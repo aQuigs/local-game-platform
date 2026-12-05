@@ -1,0 +1,50 @@
+# local-game-platform
+
+Game Night (`com.sqftware.gamenight`): card games with friends in the same room, with no internet. It is a platform, not one game: each game is a rules module built on shared constructs (players, turns, piles, hands). Shithead and War come first. Native Kotlin + Jetpack Compose, built and tested entirely from the CLI.
+
+## Decided so far
+
+- **Rules are enforced.** The app deals, tracks turns, allows only legal moves and names the winner. The pile and move model stays general enough that a rule-free open table can later be just another game.
+- **One phone hosts and is the authority.** It runs the rules and holds the whole state. Every other device is a thin client: it sends moves and gets back only the view its player may see. Hidden cards never leave the host, a reconnect is a resent view, and a client needs no game logic.
+- **Local Wi-Fi is the first transport.** The host serves the game on the local network: a shared Wi-Fi or one phone's hotspot, neither needing internet. It is the only transport a browser can join, and extra players can be driven from the Mac against the emulator. The transport is a port, so Nearby Connections (no network at all, but Android only and real phones only) can become a second adapter.
+- **A game is a pure rules module:** state, legal moves, applying a move and a per-player view, with a seeded shuffle and no Android. Every game passes one shared contract test: the same seed gives the same game, no card is lost or duplicated, no hidden card reaches a view, and random play always finishes.
+- **One generic table UI.** A game describes its piles and who may see them, and one renderer draws any card game, so a new game is rules only. A screen of a game's own is the escape hatch, not the norm.
+- **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead defaults: 3 face-down, 3 face-up and 3 in hand; swap hand and face-up cards before play; play equal or higher, several of one rank at once; 2 resets the pile; 10 or four of a kind burns it, and burning gives another turn. Off by default: 7 means the next player plays 7 or lower, 8 skips, jokers.
+- **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
+- **Players are friends on Android.** A browser client for a laptop comes later. No accounts: a player is a display name kept on the device.
+- **Not yet:** pass-and-play on one phone (wanted, not urgent), bots, betting, stats.
+- **Naming:** the game is Shithead in the app and "Palace" in store listing text, where Play allows no profanity.
+
+## Commands
+
+```bash
+./gradlew testDebugUnitTest          # JVM unit tests (pre-commit runs them too)
+./gradlew assembleDebug              # → app/build/outputs/apk/debug/app-debug.apk
+./gradlew lintDebug                  # Android lint → app/build/reports/lint-results-debug.html
+scripts/emulator-lock.sh <command>   # device work: boots this repo's AVD, runs the command, stops it
+scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # Compose UI tests on the emulator
+scripts/emulator-lock.sh scripts/run.sh  # install the debug build and open it (VARIANT=Release for the minified build)
+scripts/screenshot.sh [name]         # adb screencap → screenshots/<name>.png (gitignored)
+scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, print the PR body's media table
+```
+
+## Layout
+
+```text
+app/src/main/kotlin/com/sqftware/gamenight/
+└── MainActivity.kt      # placeholder screen; becomes the composition root that wires adapters into the UI
+scripts/                 # emulator, run, screenshot helpers (zsh)
+```
+
+## How we work
+
+- Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
+- The user merges every PR, except one that only refreshes shared files.
+- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user.
+
+## Don't
+
+- Give a platform, cards or game module an Android dependency.
+- Build a player's view anywhere but on the host, or send a client state its player may not see.
+- Put one game's rule in a shared module; shared modules hold only what more than one game uses.
+- Add libraries (DI, navigation, Hilt) before a feature needs them.
