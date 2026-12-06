@@ -32,6 +32,10 @@
     <string name="access_settings">Open settings</string>
     <string name="access_dismiss">Not now</string>
 
+    <string name="presence_channel">At a table</string>
+    <string name="presence_hosting">Hosting %1$s</string>
+    <string name="presence_visiting">At %1$s\'s table</string>
+
     <string name="table_of">%1$s\'s table</string>
     <string name="leave_title">Leave %1$s\'s table?</string>
     <string name="leave">Leave</string>

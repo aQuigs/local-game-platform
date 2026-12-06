@@ -28,7 +28,7 @@ class GameNightAppTest {
     val compose = createComposeRule()
 
     private fun open() {
-        val model = GameNightModel(TestNeighborhood(), TestPlayerName("Ann"), seeds = { SHORT_GAME })
+        val model = GameNightModel(TestNeighborhood(), TestPlayerName("Ann"), TestPresence(), seeds = { SHORT_GAME })
 
         compose.setContent { GameNightTheme { GameNightApp(model) } }
     }
