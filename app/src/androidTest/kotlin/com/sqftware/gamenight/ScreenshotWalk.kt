@@ -1,0 +1,249 @@
+package com.sqftware.gamenight
+
+import android.graphics.Bitmap
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.ui.theme.GameNightTheme
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Not a test: a walk through every screen of play between phones, saving a picture of each for a person to look at. One
+ * emulator cannot reach those screens by hand, since most need a second phone. Here they are the real screens over real
+ * models, in the app's own window, with the other phones driven through their models.
+ *
+ * It runs only when asked, and the pictures land with the build's other test output:
+ * `./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.shots=true`
+ */
+@RunWith(AndroidJUnit4::class)
+class ScreenshotWalk : PhonesNearby() {
+    @get:Rule
+    override val compose = createAndroidComposeRule<MainActivity>()
+
+    private val arguments = InstrumentationRegistry.getArguments()
+    private val others = CoroutineScope(Dispatchers.Default)
+
+    private val access = TestAccess()
+
+    @Before
+    fun onlyWhenAsked() = assumeTrue("pictures were not asked for", arguments.getString("shots") == "true")
+
+    @After
+    fun closeOtherTables() = others.cancel()
+
+    private fun show(phone: GameNightModel) = compose.runOnUiThread {
+        compose.activity.setContent {
+            GameNightTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    GameNightApp(phone, access)
+                }
+            }
+        }
+    }
+
+    private fun shoot(name: String) {
+        val folder = File(checkNotNull(arguments.getString("additionalTestOutputDir")) { "nowhere to save pictures" })
+
+        compose.waitForIdle()
+        // What was just drawn takes a moment to reach the display, which is what is pictured
+        Thread.sleep(500)
+        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+
+        folder.mkdirs()
+        File(folder, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A table whose host answers whoever reaches it only as [serve] does, for what no real host can be made to say. */
+    private fun openTable(host: String, serve: suspend (Connection) -> Unit) {
+        others.launch { neighborhood.open(Sign(host, "War"), serve) { awaitCancellation() } }
+    }
+
+    @Test
+    fun aHostsNight() {
+        val ann = phone("Pixel 8")
+        val bea = phone("Bea")
+        show(ann)
+        shoot("home-before-a-name")
+
+        tap("Change")
+        compose.onNodeWithTag("name").performTextReplacement("Ann")
+        // The keyboard is still sliding up
+        Thread.sleep(1_500)
+        shoot("home-name")
+        tap("Save")
+        shoot("home")
+
+        tap("War")
+        shoot("setup")
+
+        access.allowed = false
+        tap("Invite phones nearby")
+        shoot("permission-refused")
+        tap("Not now")
+        access.allowed = true
+
+        neighborhood.cannotOpen = true
+        tap("Invite phones nearby")
+        awaitText("Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.")
+        shoot("setup-could-not-open")
+        neighborhood.cannotOpen = false
+
+        tap("Invite phones nearby")
+        awaitText("Your table")
+        shoot("host-lobby-alone")
+
+        bea.joins()
+        awaitText("Bea")
+        shoot("host-lobby-one-guest")
+        tap("Deal")
+        awaitDescribed("Ann: Deck, 26 cards")
+        repeat(3) {
+            compose.turnACard(Seat(0))
+            bea.turnsACard()
+        }
+        compose.turnACard(Seat(0))
+        shoot("host-table")
+
+        Espresso.pressBack()
+        shoot("host-leave-game")
+        tap("Keep playing")
+
+        playToTheEnd(here = Seat(0), other = bea)
+        shoot("host-game-over")
+
+        tap("Back to the lobby")
+        awaitText("Your table")
+        phone("Bartholomew Fitzgerald").joins()
+        phone("Cy").joins()
+        awaitText("Cy")
+        shoot("host-lobby-full")
+
+        tap("Close table")
+        shoot("host-close-table")
+        compose.inDialog("Stay").performClick()
+
+        tap("Deal")
+        awaitDescribed("Ann: Deck, 13 cards")
+        shoot("host-table-of-four")
+    }
+
+    @Test
+    fun aGuestsNight() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+
+        tap("Join a table nearby")
+        shoot("find-looking")
+
+        compose.mainClock.advanceTimeBy(10_000)
+        shoot("find-nothing-yet")
+
+        ann.hostsWar()
+        openTable("Bartholomew Fitzgerald") { awaitCancellation() }
+        awaitText("Ann's table")
+        awaitText("Bartholomew Fitzgerald's table")
+        shoot("find-tables")
+
+        tap("Bartholomew Fitzgerald's table")
+        shoot("joining")
+        tap("Cancel")
+
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
+        shoot("guest-lobby")
+
+        tap("Leave")
+        shoot("guest-leave-lobby")
+        tap("Stay")
+
+        ann.deals()
+        awaitDescribed("Bea: Deck, 26 cards")
+        repeat(3) {
+            compose.turnACard(Seat(1))
+            ann.turnsACard()
+        }
+        compose.turnACard(Seat(1))
+        shoot("guest-table")
+
+        Espresso.pressBack()
+        shoot("guest-leave-game")
+        tap("Keep playing")
+
+        playToTheEnd(here = Seat(1), other = ann)
+        shoot("guest-game-over")
+
+        ann.does { home() }
+        awaitText("Ann closed the table.")
+        shoot("parted-ended")
+    }
+
+    @Test
+    fun everyWayOfBeingTurnedAway() {
+        val ann = phone("Ann")
+        val eve = phone("Eve")
+        show(eve)
+        ann.hostsWar()
+        listOf("Bea", "Cy", "Dee").forEach { phone(it).joins() }
+        // What a host says to a phone whose app is too old or too new for it, which two copies of one app never are
+        openTable("Flo") { line -> line.send("""{"type":"parted","why":"OTHER_VERSION"}""") }
+
+        joinByTouch("Ann")
+        awaitText("Ann's table is full.")
+        shoot("parted-full")
+        tap("OK")
+
+        ann.deals()
+        joinByTouch("Ann")
+        awaitText("A game is under way at Ann's table.")
+        shoot("parted-under-way")
+        tap("OK")
+
+        joinByTouch("Flo")
+        awaitText("Update Game Night on both phones.")
+        shoot("parted-other-version")
+        tap("OK")
+
+        tap("Join a table nearby")
+        awaitText("Ann's table")
+        neighborhood.cannotReach = true
+        tap("Ann's table")
+        awaitText("Could not reach Ann's table.")
+        shoot("parted-unreachable")
+    }
+
+    @Test
+    fun aLineThatDrops() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+        midGame(ann, bea)
+
+        runBlocking { neighborhood.cutLines() }
+        awaitText("Lost the connection to Ann's table.")
+        shoot("parted-lost")
+    }
+}

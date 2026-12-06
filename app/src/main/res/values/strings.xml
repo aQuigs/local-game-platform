@@ -2,16 +2,79 @@
 <resources>
     <string name="app_name">Game Night</string>
 
+    <string name="home_playing_as">Playing as %1$s</string>
+    <string name="home_rename">Change</string>
+    <string name="home_join">Join a table nearby</string>
     <string name="home_heading">Pick a game</string>
     <plurals name="home_players">
         <item quantity="one">%1$d to %2$d player</item>
         <item quantity="other">%1$d to %2$d players</item>
     </plurals>
 
-    <string name="setup_players">Players</string>
+    <string name="name_title">Your name</string>
+    <string name="name_help">The other players see this. Leave it empty to go by this phone\'s name.</string>
+    <string name="name_save">Save</string>
+    <string name="name_cancel">Cancel</string>
+
     <string name="setup_house_rules">House rules</string>
+    <string name="setup_nearby">On phones nearby</string>
+    <string name="setup_nearby_text">Everyone plays on their own phone.</string>
+    <string name="setup_invite">Invite phones nearby</string>
+    <string name="setup_unopened">Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.</string>
+    <string name="setup_here">On this phone</string>
+    <string name="setup_here_text">Everyone shares this phone.</string>
+    <string name="setup_players">Players</string>
     <string name="setup_deal">Deal</string>
     <string name="setup_back">Back</string>
+
+    <string name="access_title">Allow nearby devices</string>
+    <string name="access_text">Game Night uses your Wi-Fi or hotspot to find the other phones at a table, and needs your OK to do that. It never uses the internet. You can allow it in the app\'s settings, under Permissions.</string>
+    <string name="access_settings">Open settings</string>
+    <string name="access_dismiss">Not now</string>
+
+    <string name="table_of">%1$s\'s table</string>
+    <string name="leave_title">Leave %1$s\'s table?</string>
+    <string name="leave">Leave</string>
+    <string name="stay">Stay</string>
+    <string name="close_title">Close this table?</string>
+    <string name="close_table">Close table</string>
+
+    <string name="lobby_yours">Your table</string>
+    <string name="lobby_you">You</string>
+    <string name="lobby_how_to_join">To join, friends connect to the same Wi-Fi as this phone, or to its hotspot, then tap “Join a table nearby”.</string>
+    <string name="lobby_full">The table is full.</string>
+    <plurals name="lobby_needs">
+        <item quantity="one">%1$s needs at least %2$d player.</item>
+        <item quantity="other">%1$s needs at least %2$d players.</item>
+    </plurals>
+    <plurals name="lobby_takes">
+        <item quantity="one">%1$s takes %2$d to %3$d player.</item>
+        <item quantity="other">%1$s takes %2$d to %3$d players.</item>
+    </plurals>
+    <string name="lobby_deal">Deal</string>
+    <string name="lobby_waiting">Waiting for %1$s to deal</string>
+    <string name="lobby_close_text">Everyone at it is sent home.</string>
+
+    <string name="find_title">Join a table</string>
+    <string name="find_looking">Looking for tables nearby…</string>
+    <string name="find_help">To find a friend\'s table, connect to the same Wi-Fi as their phone, or to its hotspot.</string>
+    <string name="find_nothing_yet">Some Wi-Fi networks, like guest networks in hotels and cafés, keep phones from seeing each other. If your friend\'s table does not show up, connect both phones to one phone\'s hotspot instead.</string>
+    <string name="find_back">Back</string>
+
+    <string name="joining">Joining %1$s\'s table…</string>
+    <string name="joining_cancel">Cancel</string>
+    <string name="parted_full">%1$s\'s table is full.</string>
+    <string name="parted_under_way">A game is under way at %1$s\'s table.</string>
+    <string name="parted_under_way_advice">You can join once %1$s is back in the lobby.</string>
+    <string name="parted_other_version">This phone and %1$s\'s have different versions of Game Night.</string>
+    <string name="parted_other_version_advice">Update Game Night on both phones.</string>
+    <string name="parted_ended">%1$s closed the table.</string>
+    <string name="parted_lost">Lost the connection to %1$s\'s table.</string>
+    <string name="parted_lost_advice">Check that this phone is still on the same Wi-Fi as %1$s\'s, or on its hotspot, then rejoin.</string>
+    <string name="parted_unreachable">Could not reach %1$s\'s table.</string>
+    <string name="parted_unreachable_advice">Check that this phone is on the same Wi-Fi as %1$s\'s, or on its hotspot.</string>
+    <string name="parted_rejoin">Rejoin</string>
+    <string name="parted_ok">OK</string>
 
     <string name="player_name">Player %1$d</string>
 
@@ -24,12 +87,15 @@
     <string name="table_aside">%1$s: %2$d</string>
     <string name="table_leave_title">Leave this game?</string>
     <string name="table_leave_text">It ends for everyone at the table.</string>
-    <string name="table_leave">Leave</string>
+    <string name="table_end_title">End this game?</string>
+    <string name="table_end_text">Going back to the lobby ends this game for everyone and keeps the table. Closing the table sends everyone home.</string>
+    <string name="table_guest_leave_text">Your seat is kept until this game ends. To come back, join this table again.</string>
     <string name="table_stay">Keep playing</string>
 
     <string name="over_title">Game over</string>
     <string name="over_place">%1$s  %2$s</string>
     <string name="over_done">Done</string>
+    <string name="over_lobby">Back to the lobby</string>
     <string name="over_again">Play again</string>
     <string-array name="places">
         <item>1st</item>

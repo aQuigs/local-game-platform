@@ -1,11 +1,10 @@
 package com.sqftware.gamenight.lan
 
-import android.Manifest
 import android.net.ConnectivityManager
 import android.net.nsd.NsdManager
-import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sqftware.gamenight.allowTheLocalNetwork
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
@@ -54,12 +53,7 @@ class LanNeighborhoodTest {
     private val room = Room(War, CardWire, host = "Ann")
 
     @Before
-    fun allowTheLocalNetwork() {
-        // What a player is asked for from Android 17, which is the first to know of it
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.ACCESS_LOCAL_NETWORK)
-        }
-    }
+    fun asAPlayerWhoSaidYes() = allowTheLocalNetwork()
 
     // On the main thread, where the app's screens will call from and Android throws at any network call made there
     private fun onTheMainThread(test: suspend CoroutineScope.() -> Unit) = runBlocking(Dispatchers.Main) { withTimeout(60_000, test) }

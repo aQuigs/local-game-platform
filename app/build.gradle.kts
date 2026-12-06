@@ -39,6 +39,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    // No version of its own: the activity library brings the rest of androidx.lifecycle, which holds this to the same one
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
 
@@ -52,4 +54,6 @@ dependencies {
     // ui-test-junit4 only brings Espresso 3.5.0 at runtime, which cannot inject input on API 34 and later
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    // A neighborhood with no network under it, so that two phones at one table can be tested on one device
+    androidTestImplementation(testFixtures(project(":platform")))
 }

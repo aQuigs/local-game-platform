@@ -12,7 +12,8 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **A game is a pure rules module:** state, legal moves, applying a move and a per-player view, with a seeded shuffle and no Android. Every game passes one shared contract test: the same seed gives the same game, the table always holds exactly the pack, a view shows no face its pile hides, a move never changes the state it was played on, and random play always finishes. Which piles a game deals face down is the game's own rule, tested with the game.
 - **One generic table UI.** A game describes its piles (what they are called, how they lie, who may see them), and one renderer draws any card game, so a new game is rules only. A screen of a game's own is the escape hatch, not the norm. A game's words (pile names, rule labels, notices) are plain English in the rules module; translating them would mean sending keys instead.
 - **A screen reaches a game only through `SeatLink`,** one seat's snapshots and its moves, so the table is the same screen whether the match runs on this phone or on a host across the room.
-- **Until phones can join, every seat sits at the one phone.** That suits War, where no card is hidden from anyone. It stands in for joining and is not pass-and-play: a game with hands needs the phone handed over between turns.
+- **A game is set up once and played either way:** opened to phones nearby, where the host's lobby fills as friends join and everyone plays on their own phone, or with every seat at the one phone. The second suits War, where no card is hidden from anyone, and is not pass-and-play: a game with hands needs the phone handed over between turns.
+- **A guest's seat is held while its game lasts.** The host keeps it through a dropped line or a Leave, and the guest's phone remembers the key to it per table for as long as the app runs, so coming back by any route gives the seat back. A host can end a game and keep the table, which is the way out when a guest is gone for good.
 - **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead defaults: 3 face-down, 3 face-up and 3 in hand; swap hand and face-up cards before play; play equal or higher, several of one rank at once; 2 resets the pile; 10 or four of a kind burns it, and burning gives another turn. Off by default: 7 means the next player plays 7 or lower, 8 skips, jokers.
 - **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
 - **Players are friends on Android 14 or newer.** Older versions cannot stop a lookup of a table that never answers, and it then blocks every later one. A browser client for a laptop comes later. No accounts: a player is a display name kept on the device.
@@ -29,6 +30,7 @@ scripts/emulator-lock.sh <command>   # device work: boots this repo's AVD, runs 
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # Compose UI tests on the emulator
 scripts/emulator-lock.sh scripts/run.sh  # install the debug build and open it (VARIANT=Release for the minified build)
 scripts/screenshot.sh [name]         # adb screencap → screenshots/<name>.png (gitignored)
+scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.shots=true  # ScreenshotWalk: a picture of every screen of play between phones
 scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, print the PR body's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name>"  # join a hosted table from the Mac as an extra player (4th argument: pause per move, ms)
 ```
@@ -43,9 +45,11 @@ cards/                   # any card game: cards, Table (piles and who sees their
 games/war/               # War's rules
 transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, with no Android in it
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays the first move it is offered
-app/                     # Android: the composition root (Catalog lists the games, GameNightModel holds the screen) and the Compose UI
+app/                     # Android: the composition root (MainActivity), Catalog (the games), GameNightModel (where the app is: home, setup, playing,
+                         #   hosting, finding, visiting; it reaches other phones only through Neighborhood), GameNightApp (draws that screen)
 app/.../lan/             # LanNeighborhood: the Neighborhood on Android, service discovery over transport/lan
-app/.../ui/              # home (pick a game), setup (players and house rules, drawn from the game's options), table (any card game), cards, theme
+app/.../ui/              # home (name, join, pick a game), setup (house rules, then nearby or on this phone), lobby, visit (find a table, joining, parted),
+                         #   table (any card game, told whether this phone is the host, a guest or holds every seat), access (the local network permission), cards, theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
 ```
@@ -58,7 +62,7 @@ A new card game is a module under `games/` that implements `CardGame` and whose 
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
-- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device.
+- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device. Screens between phones are tested on one device with two models on `TestNeighborhood` (`PhonesNearby`).
 
 ## Don't
 

@@ -1,0 +1,132 @@
+package com.sqftware.gamenight.ui.lobby
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.inDialog
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.theme.GameNightTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LobbyScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var dealt = 0
+    private var left = 0
+
+    private fun host(vararg players: String) = compose.setContent {
+        GameNightTheme {
+            HostLobby("War", players.toList(), Seat(0), takes = 2..4, onDeal = { dealt++ }, onClose = { left++ })
+        }
+    }
+
+    private fun guest(vararg players: String, seat: Int = 1) = compose.setContent {
+        GameNightTheme {
+            GuestLobby("War", players.toList(), Seat(seat), onLeave = { left++ })
+        }
+    }
+
+    @Test
+    fun aHostAloneIsToldHowOthersJoinAndHowManyTheGameNeeds() {
+        host("Ann")
+
+        compose.onNodeWithText("Your table").assertExists()
+        compose.onNodeWithText("Join a table nearby", substring = true).assertExists()
+        compose.onNodeWithText("War needs at least 2 players.").assertExists()
+        compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
+        compose.onNodeWithText("Deal").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aHostWithEnoughPlayersCanDealAndIsToldHowManyMoreTheGameTakes() {
+        host("Ann", "Bea")
+
+        compose.onNodeWithText("War needs at least 2 players.").assertDoesNotExist()
+        compose.onNodeWithText("War takes 2 to 4 players.").assertExists()
+        compose.onNodeWithText("Join a table nearby", substring = true).assertExists()
+        compose.onNodeWithText("Deal").assertIsEnabled().performClick()
+
+        assertEquals(1, dealt)
+    }
+
+    @Test
+    fun aHostWhoseTableIsFullIsToldSoInsteadOfHowOthersJoin() {
+        host("Ann", "Bea", "Cy", "Dee")
+
+        compose.onNodeWithText("The table is full.").assertExists()
+        compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("War takes 2 to 4 players.").assertExists()
+        compose.onNodeWithText("Deal").assertIsEnabled()
+    }
+
+    @Test
+    fun everyoneIsListedInSeatOrderWithThePlayerOnThisPhoneMarked() {
+        guest("Ann", "Bea", "Cy", seat = 2)
+
+        compose.onNodeWithTag(playerTag(Seat(0))).assertTextEquals("Ann")
+        compose.onNodeWithTag(playerTag(Seat(1))).assertTextEquals("Bea")
+        compose.onNodeWithTag(playerTag(Seat(2))).assertTextContains("Cy").assertTextContains("You")
+    }
+
+    @Test
+    fun aGuestWaitsForTheHostAndCannotDeal() {
+        guest("Ann", "Bea")
+
+        compose.onNodeWithText("Ann's table").assertExists()
+        compose.onNodeWithText("Waiting for Ann to deal").assertExists()
+        compose.onNodeWithText("Deal").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHostAloneClosesItsTableWithoutBeingAsked() {
+        host("Ann")
+
+        Espresso.pressBack()
+
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun aHostWithGuestsIsAskedBeforeItsTableCloses() {
+        host("Ann", "Bea")
+
+        Espresso.pressBack()
+        compose.onNodeWithText("Close this table?").assertExists()
+        compose.onNodeWithText("Stay").performClick()
+        assertEquals(0, left)
+
+        compose.onNodeWithText("Close table").performClick()
+        compose.onNodeWithText("Everyone at it is sent home.").assertExists()
+        compose.inDialog("Close table").performClick()
+
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun aGuestIsAskedBeforeLeaving() {
+        guest("Ann", "Bea")
+
+        Espresso.pressBack()
+        compose.onNodeWithText("Leave Ann's table?").assertExists()
+        compose.onNodeWithText("Stay").performClick()
+        compose.onNodeWithText("Leave Ann's table?").assertDoesNotExist()
+        assertEquals(0, left)
+
+        compose.onNodeWithText("Leave").performClick()
+        compose.inDialog("Leave").performClick()
+
+        assertEquals(1, left)
+    }
+}

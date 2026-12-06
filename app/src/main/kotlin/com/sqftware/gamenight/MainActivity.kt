@@ -4,24 +4,25 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.sqftware.gamenight.ui.home.HomeScreen
-import com.sqftware.gamenight.ui.setup.SetupScreen
-import com.sqftware.gamenight.ui.table.Player
-import com.sqftware.gamenight.ui.table.TableScreen
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sqftware.gamenight.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 
-/** The composition root: the one place that knows both the games and the screens. */
+/** The composition root: the one place that knows what the app is made of, and gives the model what it depends on. */
 class MainActivity : ComponentActivity() {
-    private val model: GameNightModel by viewModels()
+    private val model: GameNightModel by viewModels {
+        viewModelFactory {
+            // The application's context, since the model outlives any one activity
+            initializer { GameNightModel(LanNeighborhood(applicationContext), SavedPlayerName(applicationContext)) }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The table is dark cloth in light and dark mode alike, so the system bars always need light icons
@@ -34,32 +35,6 @@ class MainActivity : ComponentActivity() {
                     GameNightApp(model)
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun GameNightApp(model: GameNightModel) {
-    when (val screen = model.screen) {
-        Screen.Home -> HomeScreen(Catalog, onPick = model::setUp)
-
-        is Screen.Setup -> {
-            BackHandler(onBack = model::home)
-            SetupScreen(
-                screen.game,
-                screen.players,
-                screen.rules,
-                onPlayers = { model.setUp(screen.game, it, screen.rules) },
-                onRules = { model.setUp(screen.game, screen.players, it) },
-                onDeal = { model.deal(screen) },
-                onBack = model::home,
-            )
-        }
-
-        is Screen.Playing -> {
-            val players = screen.links.map { Player(it.seat, stringResource(R.string.player_name, it.seat.index + 1)) }
-
-            TableScreen(players, screen.links, onPlayAgain = { model.deal(screen.setup) }, onLeave = model::home)
         }
     }
 }

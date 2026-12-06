@@ -45,12 +45,23 @@ class SetupScreenTest {
 
     private val playerCounts = mutableListOf<Int>()
     private val ruleSets = mutableListOf<Rules>()
+    private var invited = 0
     private var dealt = 0
 
-    private fun show(players: Int = 2, rules: Rules = Rules.DEFAULT) {
+    private fun show(players: Int = 2, rules: Rules = Rules.DEFAULT, unopened: Boolean = false) {
         compose.setContent {
             GameNightTheme {
-                SetupScreen(Snap, players, rules, onPlayers = { playerCounts += it }, onRules = { ruleSets += it }, onDeal = { dealt++ }, onBack = {})
+                SetupScreen(
+                    Snap,
+                    players,
+                    rules,
+                    unopened,
+                    onPlayers = { playerCounts += it },
+                    onRules = { ruleSets += it },
+                    onInvite = { invited++ },
+                    onDeal = { dealt++ },
+                    onBack = {},
+                )
             }
         }
     }
@@ -98,11 +109,37 @@ class SetupScreenTest {
     }
 
     @Test
-    fun dealStartsTheGame() {
+    fun dealStartsTheGameOnThisPhone() {
         show()
 
         compose.onNodeWithText("Deal").performClick()
 
         assertEquals(1, dealt)
+        assertEquals(0, invited)
+    }
+
+    @Test
+    fun invitingOpensTheGameToPhonesNearby() {
+        show()
+
+        compose.onNodeWithText("Invite phones nearby").performClick()
+
+        assertEquals(1, invited)
+        assertEquals(0, dealt)
+    }
+
+    @Test
+    fun aTableThatCouldNotBeOpenedSaysSoAndWhatToTry() {
+        show(unopened = true)
+
+        compose.onNodeWithText("Could not open a table.", substring = true).assertExists()
+        compose.onNodeWithText("Wi-Fi", substring = true).assertExists()
+    }
+
+    @Test
+    fun nothingIsSaidOfATableUntilOneFailsToOpen() {
+        show()
+
+        compose.onNodeWithText("Could not open a table.", substring = true).assertDoesNotExist()
     }
 }
