@@ -229,7 +229,7 @@ class ShitheadTest {
         assertEquals("$two $four: those cards are out of the game, and you go again.", special(Shithead.tenBurns, false))
         assertEquals("$two $ten", special(Shithead.fourOfAKindBurns, false))
         assertEquals("${told[3]} After a 7, the next play must be 7 or lower.", special(Shithead.sevenOrLower, true))
-        assertEquals("${told[3]} An 8 skips the next player, unless only two are left.", special(Shithead.eightSkips, true))
+        assertEquals("${told[3]} An 8 skips the next player. With two players left, you play again if you can.", special(Shithead.eightSkips, true))
     }
 
     @Test
@@ -554,16 +554,65 @@ class ShitheadTest {
     }
 
     @Test
-    fun withTwoSeatsLeftAnEightSkipsNobody() {
+    fun withTwoSeatsLeftASeatThatCanFollowItsEightPlaysAgain() {
         val rules = plain.with(Shithead.eightSkips, true)
 
-        val twoPlayers = game(seat("8C KD"), seat("3C"), rules = rules).playing(a, "8C")
-        val twoLeftByIt = game(seat("8C"), seat("3C"), seat("4C"), rules = rules).playing(a, "8C")
+        val fromHand = game(seat("8C KD"), seat("3C"), rules = rules).playing(a, "8C")
+        val fromFaceUp = game(seat("8C", faceUp = "KD"), seat("3C"), rules = rules).playing(a, "8C")
+        val withTheCardDrawn = game(seat("8C"), seat("3C"), deck = "KD", rules = rules).playing(a, "8C")
 
-        for (played in listOf(twoPlayers, twoLeftByIt)) {
+        for (played in listOf(fromHand, fromFaceUp, withTheCardDrawn)) {
+            assertEquals(a, played.turn)
+            assertEquals(Notice("is skipped by an 8", b), Shithead.notice(played))
+            assertEquals(plays("KD"), played.offered(a))
+        }
+
+        val pastTheSeatOut = game(seat("8C KD"), seat(), seat("4C"), rules = rules).copy(out = listOf(b)).playing(a, "8C")
+
+        assertEquals(a, pastTheSeatOut.turn)
+        assertEquals(Notice("is skipped by an 8", c), Shithead.notice(pastTheSeatOut))
+    }
+
+    @Test
+    fun withTwoSeatsLeftAnEightItsSeatCannotFollowSkipsNobody() {
+        val rules = plain.with(Shithead.eightSkips, true)
+
+        val fromHand = game(seat("8C 4D"), seat("3C"), rules = rules).playing(a, "8C")
+        val fromFaceUp = game(seat("8C", faceUp = "4D", blind = "KD"), seat("3C"), rules = rules).playing(a, "8C")
+        val withTheCardDrawn = game(seat("8C"), seat("3C"), deck = "4D", rules = rules).playing(a, "8C")
+
+        for (played in listOf(fromHand, fromFaceUp, withTheCardDrawn)) {
             assertEquals(b, played.turn)
             assertEquals(Notice("plays an 8", a), Shithead.notice(played))
         }
+    }
+
+    @Test
+    fun withTwoSeatsLeftABlindCardFollowsAnEightWhateverItIs() {
+        val rules = plain.with(Shithead.eightSkips, true)
+
+        val played = game(seat("8C", blind = "4D"), seat("3C"), rules = rules).playing(a, "8C")
+        val turnedOver = game(seat(blind = "8C 4D"), seat("3C"), rules = rules).turningBlind(a, 0)
+
+        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(played))
+        assertEquals(Notice("is skipped by 8♣", b), Shithead.notice(turnedOver))
+        for (again in listOf(played, turnedOver)) {
+            assertEquals(a, again.turn)
+            again.turningBlind(a, 0).assertPile("4D 8C", Shithead.hand(a))
+        }
+    }
+
+    @Test
+    fun anEightThatIsTheLastCardOfItsSeatStillSkipsTheNext() {
+        val rules = plain.with(Shithead.eightSkips, true)
+
+        val twoLeft = game(seat("8C"), seat("3C"), seat("4C"), rules = rules).playing(a, "8C")
+        val oneLeft = game(seat("8C"), seat("3C"), rules = rules).playing(a, "8C")
+
+        assertEquals(listOf(a), twoLeft.out)
+        assertEquals(c, twoLeft.turn)
+        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(twoLeft))
+        assertEquals(Notice("is the Shithead", b), Shithead.notice(oneLeft))
     }
 
     @Test
@@ -574,7 +623,7 @@ class ShitheadTest {
             rules = plain.with(Shithead.eightSkips, true),
         )
 
-        // Were an 8 another turn, neither seat would ever have a second move to choose from
+        // Were an 8 always another turn, neither seat would ever have a second move to choose from
         repeat(20) {
             val turn = state.turn!!
             Shithead.legalMoves(state, turn).firstOrNull()?.let { state = Shithead.play(state, turn, it) }

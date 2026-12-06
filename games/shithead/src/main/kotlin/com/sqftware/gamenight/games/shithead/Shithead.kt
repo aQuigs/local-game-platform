@@ -81,7 +81,7 @@ object Shithead : CardGame<ShitheadState> {
             "A 10 can go on anything and burns the pile: $burning".takeIf { rules[tenBurns] },
             fourBurn.takeIf { rules[fourOfAKindBurns] },
             "After a 7, the next play must be 7 or lower.".takeIf { rules[sevenOrLower] },
-            "An 8 skips the next player, unless only two are left.".takeIf { rules[eightSkips] },
+            "An 8 skips the next player. With two players left, you play again if you can.".takeIf { rules[eightSkips] },
         ).joinToString(" ").ifEmpty { null }
     }
 
@@ -239,14 +239,15 @@ object Shithead : CardGame<ShitheadState> {
         val after = if (cleared.source(seat) == null) cleared.copy(out = out + seat) else cleared
 
         val next = after.following(seat)
-        // With two seats left a skip would only be another turn, and a seat that cannot follow its own 8 could take it back forever
-        val skips = rank == Rank.EIGHT && rules[eightSkips] && players - after.out.size > 2
+        val pastNext = after.following(next)
+        // Skipping the only other seat is another turn: a seat that cannot follow its own 8 would only take it back, and two such seats forever
+        val skips = rank == Rank.EIGHT && rules[eightSkips] && (pastNext != seat || after.plays(seat).any { it is CardMove.Play })
 
         return after.copy(
             turn = when {
                 // Before the skip, since 8s that burn the pile go with it and pass over nobody
                 burns -> if (seat in after.out) next else seat
-                skips -> after.following(next)
+                skips -> pastNext
                 else -> next
             },
             notice = when {
