@@ -1,0 +1,103 @@
+package com.sqftware.gamenight.platform
+
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * What every game must hold to, whatever its rules. A game's tests extend this, and it plays the game at random at every
+ * table size and under every choice of each house rule.
+ */
+abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
+    /** One whole game: [matches] plays it afresh each time it is walked, from the deal to the end. */
+    protected class Playthrough<S, M, V>(val description: String, val matches: Sequence<Match<S, M, V>>)
+
+    /** Seeds tried at every table size and rule choice; each deals another game and picks other moves. */
+    protected open val seeds: LongRange = 1L..5L
+
+    /** A game still going after this many moves counts as one that never ends. */
+    protected open val moveLimit = 100_000
+
+    @Test
+    fun theSameSeedAndMovesGiveTheSameGame() {
+        for (playthrough in playthroughs()) {
+            val once = playthrough.matches.map { it.state }.toList()
+            val again = playthrough.matches.map { it.state }.toList()
+
+            assertEquals(playthrough.description, once, again)
+        }
+    }
+
+    @Test
+    fun randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() {
+        for (playthrough in playthroughs()) {
+            val end = playthrough.matches.last()
+            val places = checkNotNull(end.outcome).places
+
+            assertEquals(playthrough.description, end.seats, places.flatten().sortedBy { it.index })
+            assertTrue("${playthrough.description}: a place with no seat in it", places.none { it.isEmpty() })
+            assertEquals("${playthrough.description}: moves left after the end", emptySet<Seat>(), end.toAct)
+        }
+    }
+
+    @Test
+    fun everyHouseRuleHasAKeyOfItsOwn() {
+        val keys = game.options.map { it.key }
+
+        assertEquals(keys.distinct(), keys)
+    }
+
+    protected fun playthroughs(): List<Playthrough<S, M, V>> = buildList {
+        for (players in game.players) {
+            for ((ruleName, rules) in ruleChoices()) {
+                for (seed in seeds) {
+                    val description = "${game.name}, $players players, $ruleName, seed $seed"
+                    add(Playthrough(description, playAtRandom(description, players, rules, seed)))
+                }
+            }
+        }
+    }
+
+    /** The defaults, then each other choice of each option on its own; trying every combination would grow too fast. */
+    private fun ruleChoices(): List<Pair<String, Rules>> =
+        listOf("default rules" to Rules.DEFAULT) + game.options.flatMap { it.otherChoices() }
+
+    private fun <T : Any> RuleOption<T>.otherChoices(): List<Pair<String, Rules>> =
+        choices.filter { it != default }.map { "$key=$it" to Rules.DEFAULT.with(this, it) }
+
+    /**
+     * Ends at the first match with an outcome, and fails rather than end any other way. It also fails a game whose move
+     * changes the state it was given, which every walk would otherwise read as the same game played twice.
+     */
+    private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long) = sequence {
+        val random = Random(seed)
+        var match = Match.start(game, players, rules, seed)
+        yield(match)
+
+        while (match.outcome == null) {
+            if (match.version >= moveLimit) {
+                throw AssertionError("$description: still going after $moveLimit moves")
+            }
+
+            val waitingOn = match.toAct.toList()
+            if (waitingOn.isEmpty()) {
+                throw AssertionError("$description: not over, yet nobody can move at version ${match.version}")
+            }
+
+            val seat = waitingOn.random(random)
+            val move = match.snapshot(seat).moves.random(random)
+            val before = match
+            val unchanged = before.state.hashCode()
+
+            match = when (val played = before.play(seat, move, before.version)) {
+                is Played.Accepted -> played.match
+                is Played.Refused -> throw AssertionError("$description: a legal move was refused as ${played.reason}")
+            }
+            if (before.state.hashCode() != unchanged) {
+                throw AssertionError("$description: the move to version ${match.version} changed the state it was played on")
+            }
+            yield(match)
+        }
+    }
+}

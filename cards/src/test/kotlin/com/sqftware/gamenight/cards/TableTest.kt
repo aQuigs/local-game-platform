@@ -1,0 +1,83 @@
+package com.sqftware.gamenight.cards
+
+import com.sqftware.gamenight.platform.Seat
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class TableTest {
+    private val deck = PileId("deck")
+    private val discard = PileId("discard")
+    private val hand = PileId("hand", Seat(0))
+
+    private val table = Table(
+        mapOf(
+            deck to Pile(cards("2C 3C 4C 5C"), Faces.DOWN),
+            discard to Pile(cards("9H"), Faces.UP),
+            hand to Pile(cards("KS QS"), Faces.OWNER),
+        ),
+    )
+
+    @Test
+    fun aStandardDeckHasFiftyTwoDifferentCards() {
+        assertEquals(52, standardDeck().toSet().size)
+    }
+
+    @Test
+    fun movedCardsLeaveTheirPileAndLandOnTheOtherInTheOrderGiven() {
+        val moved = table.move(deck, listOf(3, 0), discard)
+
+        assertEquals(cards("3C 4C"), moved[deck])
+        assertEquals(cards("9H 5C 2C"), moved[discard])
+        assertEquals(cards("KS QS"), moved[hand])
+    }
+
+    @Test
+    fun cardsTurnedFromTheTopLandOneAtATime() {
+        val moved = table.moveTop(deck, 3, discard)
+
+        assertEquals(cards("2C"), moved[deck])
+        assertEquals(cards("9H 5C 4C 3C"), moved[discard])
+    }
+
+    @Test
+    fun aWholePileMovesKeepingItsOrder() {
+        val moved = table.moveAll(hand, discard)
+
+        assertEquals(emptyList<Card>(), moved[hand])
+        assertEquals(cards("9H KS QS"), moved[discard])
+    }
+
+    @Test
+    fun aShuffleReordersOnePileAndKeepsItsCards() {
+        val shuffled = table.shuffle(deck, Random(7))
+
+        assertEquals(table[deck].toSet(), shuffled[deck].toSet())
+        assertEquals(table[discard], shuffled[discard])
+        assertEquals(shuffled, table.shuffle(deck, Random(7)))
+    }
+
+    @Test
+    fun aMoveThatNamesAMissingPileOrCardOrTheSameCardTwiceIsRefused() {
+        assertThrows(IllegalArgumentException::class.java) { table.move(PileId("nowhere"), listOf(0), deck) }
+        assertThrows(IndexOutOfBoundsException::class.java) { table.move(deck, listOf(4), discard) }
+        assertThrows(IllegalArgumentException::class.java) { table.move(deck, listOf(1, 1), discard) }
+        assertThrows(IllegalArgumentException::class.java) { table.move(deck, listOf(1), deck) }
+        assertThrows(IllegalArgumentException::class.java) { table.moveTop(deck, 5, discard) }
+        assertThrows(IllegalArgumentException::class.java) { table.moveTop(deck, -1, discard) }
+    }
+
+    @Test
+    fun aSeatSeesFaceUpPilesAndItsOwnHandButOnlyTheBacksOfTheRest() {
+        val owner = table.viewFor(Seat(0)).piles.associate { it.id to it.cards }
+        val other = table.viewFor(Seat(1)).piles.associate { it.id to it.cards }
+
+        assertEquals(listOf(null, null, null, null), owner[deck])
+        assertEquals(cards("9H"), owner[discard])
+        assertEquals(cards("KS QS"), owner[hand])
+
+        assertEquals(cards("9H"), other[discard])
+        assertEquals(listOf(null, null), other[hand])
+    }
+}
