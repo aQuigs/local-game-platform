@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,6 +19,8 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -232,6 +235,21 @@ class ScreenshotWalk : PhonesNearby() {
 
         compose.mainClock.advanceTimeBy(10_000)
         shoot("find-nothing-yet")
+
+        tap("Enter an address")
+        compose.onNodeWithTag(ADDRESS_TAG).performTextInput("192.168.1")
+        // The keyboard is still sliding up
+        Thread.sleep(1_500)
+        shoot("find-address")
+        tap("Join")
+        shoot("find-address-unread")
+
+        compose.onNodeWithTag(ADDRESS_TAG).performTextReplacement("10.0.0.9")
+        tap("Join")
+        awaitText("Could not reach the table at 10.0.0.9.")
+        shoot("parted-unreachable-typed")
+        tap("OK")
+        tap("Join a table nearby")
 
         ann.hostsWar()
         openTable("Bartholomew Fitzgerald") { awaitCancellation() }

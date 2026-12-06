@@ -70,6 +70,16 @@ class GuestTest {
     }
 
     @Test
+    fun theTablesSignIsWhatItsHostSaysOfItMadeFitForAScreen() = runTest {
+        visiting()
+        assertEquals(null, guest.visit.value.sign)
+
+        host.send(seated.copy(players = listOf(" Ann\u0000", "Bea"), game = "Count\ndown" + "x".repeat(40)).written())
+
+        assertEquals(Sign("Ann", "Countdown" + "x".repeat(15)), guest.visit.first { it.place != null }.sign)
+    }
+
+    @Test
     fun aGameIsFollowedOnOnlyFromTheSameSeatAtATableOfAsMany() = runTest {
         visiting()
 
@@ -102,6 +112,6 @@ class GuestTest {
         host.close()
         visiting.join()
 
-        assertEquals(Visit(Place<Int, Int>(listOf("Ann", "Bea"), Seat(1), link = null), key = "k", parted = Parting.LOST), guest.visit.value)
+        assertEquals(Visit(Place<Int, Int>(listOf("Ann", "Bea"), Seat(1), link = null), key = "k", parted = Parting.LOST, sign = Sign("Ann", "Countdown")), guest.visit.value)
     }
 }

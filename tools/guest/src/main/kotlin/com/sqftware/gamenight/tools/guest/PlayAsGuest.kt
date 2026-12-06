@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  * is offered, until it is no longer at the table. It [say]s each thing that happens, and answers why it left. What it
  * leaves to chance is seeded by its name, so that two runs differ only where the table does.
  */
-internal suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (String) -> Unit): Parting = coroutineScope {
+suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (String) -> Unit): Parting = coroutineScope {
     val guest = Guest(line, CardWire)
     val random = Random(name.hashCode())
     launch { guest.join(name) }
@@ -57,9 +57,18 @@ internal suspend fun playAsGuest(line: Connection, name: String, pause: Duration
     checkNotNull(guest.visit.value.parted)
 }
 
-private suspend fun SeatLink<CardMove, TableView>.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
+/**
+ * Plays this seat's game to its end, each move a [pause] after it is offered and chosen as [chosen] says. It [say]s each
+ * move it makes and then the result, naming the [players] by their seats.
+ */
+suspend fun SeatLink<CardMove, TableView>.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
     // Other seats' moves bring new snapshots of the same offer, which is to be answered only once
-    snapshots.distinctUntilChangedBy { it.offeredSince to it.outcome }.collectLatest { now ->
+    val untilOver = snapshots.distinctUntilChangedBy { it.offeredSince to it.outcome }.transformWhile {
+        emit(it)
+        it.outcome == null
+    }
+
+    untilOver.collectLatest { now ->
         val outcome = now.outcome
         val move = now.chosen(random)
 

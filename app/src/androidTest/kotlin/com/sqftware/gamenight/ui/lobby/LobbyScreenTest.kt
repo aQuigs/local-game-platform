@@ -26,9 +26,9 @@ class LobbyScreenTest {
     private var dealt = 0
     private var left = 0
 
-    private fun host(vararg players: String) = compose.setContent {
+    private fun host(vararg players: String, typed: List<String> = emptyList()) = compose.setContent {
         GameNightTheme {
-            HostLobby("War", players.toList(), Seat(0), takes = 2..4, onDeal = { dealt++ }, onClose = { left++ })
+            HostLobby("War", players.toList(), Seat(0), takes = 2..4, typed, onDeal = { dealt++ }, onClose = { left++ })
         }
     }
 
@@ -46,7 +46,15 @@ class LobbyScreenTest {
         compose.onNodeWithText("Join a table nearby", substring = true).assertExists()
         compose.onNodeWithText("War needs at least 2 players.").assertExists()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
+        compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aHostIsToldEverythingAFriendCanTypeWhosePhoneDoesNotFindTheTable() {
+        host("Ann", typed = listOf("192.168.1.23", "10.0.0.5:4000"))
+
+        compose.onNodeWithText("Not on a friend's list? They can enter 192.168.1.23 or 10.0.0.5:4000").assertExists()
     }
 
     @Test
@@ -63,10 +71,11 @@ class LobbyScreenTest {
 
     @Test
     fun aHostWhoseTableIsFullIsToldSoInsteadOfHowOthersJoin() {
-        host("Ann", "Bea", "Cy", "Dee")
+        host("Ann", "Bea", "Cy", "Dee", typed = listOf("192.168.1.23"))
 
         compose.onNodeWithText("The table is full.").assertExists()
         compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
         compose.onNodeWithText("War takes 2 to 4 players.").assertExists()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }

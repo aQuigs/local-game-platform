@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,8 +50,9 @@ class LanTest {
         suspend fun link(): SeatLink<Int, Int> = guest.visit.first { it.place?.link != null }.place!!.link!!
     }
 
+    // On any free port, never the one the app asks for: a table open on this machine must not change what is tested
     private fun onTheNetwork(test: suspend CoroutineScope.(port: Int) -> Unit) = runBlocking(Dispatchers.Default) {
-        withTimeout(30_000) { hostOverLan(room::serve) { port -> coroutineScope { test(port) } } }
+        withTimeout(30_000) { hostOverLan(room::serve, port = 0) { port -> coroutineScope { test(port) } } }
     }
 
     /** A guest on a device of its own, once the host has seated it. */
@@ -130,7 +133,7 @@ class LanTest {
     @Test
     fun theHostNoticesAGuestThatHasGoneSilent() = runBlocking(Dispatchers.Default) {
         withTimeout(30_000) {
-            hostOverLan(room::serve, askEvery = 200.milliseconds) { port ->
+            hostOverLan(room::serve, port = 0, askEvery = 200.milliseconds) { port ->
                 knock(port).use { socket ->
                     socket.say(JOIN)
                     room.place.first { it.players == listOf("Ann", "Bea") }
@@ -160,7 +163,7 @@ class LanTest {
         val done = CompletableDeferred<Unit>()
 
         withTimeout(30_000) {
-            hostOverLan({ line -> room.serve(line).also { done.complete(Unit) } }) { port ->
+            hostOverLan({ line -> room.serve(line).also { done.complete(Unit) } }, port = 0) { port ->
                 knock(port).use { socket ->
                     socket.say(JOIN)
                     room.place.first { it.players == listOf("Ann", "Bea") }
@@ -232,6 +235,27 @@ class LanTest {
         val reached = runBlocking { runCatching { visitOverLan("127.0.0.1", port) { } } }
 
         assertTrue("$reached", reached.isFailure)
+    }
+
+    @Test
+    fun aTableOpensOnThePortAskedForAndOnAnotherWhenThatIsTaken() = runBlocking(Dispatchers.Default) {
+        val asked = ServerSocket(0).use { it.localPort }
+
+        withTimeout(30_000) {
+            hostOverLan(room::serve, port = asked) { first ->
+                assertEquals(asked, first)
+
+                hostOverLan(Room(Countdown, wire, host = "Zed")::serve, port = asked) { second ->
+                    assertNotEquals(asked, second)
+
+                    coroutineScope {
+                        assertEquals(listOf("Ann", "Bea"), visit(first, "Bea").guest.visit.value.place?.players)
+                        assertEquals(listOf("Zed", "Cy"), visit(second, "Cy").guest.visit.value.place?.players)
+                        coroutineContext.cancelChildren()
+                    }
+                }
+            }
+        }
     }
 
     /** A device that asks for the table the way the app does, and from then on does only what a test makes it do. */

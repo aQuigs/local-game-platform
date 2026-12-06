@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.lan
 
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,6 +20,7 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.shown
 import java.io.IOException
 import java.net.ConnectException
+import java.net.Inet4Address
 import java.net.ServerSocket
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
@@ -26,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -67,6 +70,14 @@ class LanNeighborhoodTest {
 
     private fun CoroutineScope.visiting(table: OpenTable, name: String): Job =
         launch { neighborhood.visit(table) { line -> Guest(line, CardWire).join(name) } }
+
+    /** The Wi-Fi the emulator is on, which it prefers to its mobile data. */
+    private val wifi get() = connectivity.activeNetwork!!.also { assertTrue(connectivity.getNetworkCapabilities(it)!!.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) }
+
+    /** This device's address on its Wi-Fi: the emulator has another like it on its mobile data. */
+    private val onWifi get() = connectivity.getLinkProperties(wifi)!!.linkAddresses.firstNotNullOf { (it.address as? Inet4Address)?.hostAddress }
+
+    private fun typed(what: String): OpenTable = checkNotNull(neighborhood.tableAt(what)) { "$what names no table" }
 
     @Test
     fun aGuestFindsATableOpenOnTheNetworkAndIsDealtIn() = onTheMainThread {
@@ -192,6 +203,105 @@ class LanNeighborhoodTest {
 
             assertEquals("a table found afresh is listed again", table, found(sign))
         }
+    }
+
+    @Test
+    fun aTableIsReachedByTypingWhatItsHostIsTold() = onTheMainThread {
+        neighborhood.open(sign("Ann"), room::serve) { typed ->
+            assertEquals("this device's address on its Wi-Fi, and not the one on its mobile data", listOf(onWifi), typed)
+
+            val table = typed(" ${typed.single()}\n")
+            assertEquals("nothing is known of a table until its host answers", Sign(typed.single(), ""), table.sign)
+            val visiting = visiting(table, "Bea")
+
+            assertEquals(listOf("Ann", "Bea"), room.place.first { it.players.size == 2 }.players)
+            assertNull("the app is held to a network only until the line is made", connectivity.boundNetworkForProcess)
+
+            room.close()
+            visiting.join()
+        }
+    }
+
+    @Test
+    fun aTableOpenedAgainAsSoonAsItClosedIsTypedTheSame() = onTheMainThread {
+        suspend fun typedAtATableAGuestCameTo(): List<String> {
+            val room = Room(War, CardWire, host = "Ann")
+
+            return neighborhood.open(sign("Ann"), room::serve) { typed ->
+                val visiting = visiting(typed(typed.first()), "Bea")
+                room.place.first { it.players.size == 2 }
+                room.close()
+                visiting.join()
+
+                typed
+            }
+        }
+
+        assertEquals(typedAtATableAGuestCameTo(), typedAtATableAGuestCameTo())
+    }
+
+    @Test
+    fun aTableTypedIsReachedOverTheWifi() = onTheMainThread {
+        // A device that takes every call and never answers one, so that a visit to it stays reaching
+        withContext(Dispatchers.IO) { ServerSocket(0) }.use { silent ->
+            val visiting = visiting(typed("$onWifi.${silent.localPort}"), "Bea")
+            yield()
+            assertEquals("mobile data reaches no table, and is what Android would send by on a Wi-Fi with no internet", wifi, connectivity.boundNetworkForProcess)
+
+            visiting.cancelAndJoin()
+            assertNull(connectivity.boundNetworkForProcess)
+        }
+    }
+
+    @Test
+    fun onlyAnAddressOnThisDevicesWifiIsReachedOverIt() {
+        assertEquals(wifi, neighborhood.wifiOn("10.0.2.2"))
+        assertNull("the way to a hotspot this phone runs is Android's to find", neighborhood.wifiOn("192.168.43.7"))
+    }
+
+    @Test
+    fun aDeviceAnnouncedUnderAnAddressIsNoTableToFindNorWhatTypingTheAddressReaches() = onTheMainThread {
+        val impostor = sign("Mal")
+        val bystander = sign("Dee")
+        val tables = MutableStateFlow(emptyList<OpenTable>())
+        val looking = launch { neighborhood.tables.collect { tables.value = it } }
+
+        neighborhood.open(sign("Ann"), room::serve) { typed ->
+            withContext(Dispatchers.IO) { ServerSocket(0) }.use { silent ->
+                nsd.announcing(service(impostor, silent.localPort).apply { serviceName = typed.first() }) {
+                    // Announced after the impostor, and given a moment more once found, so that the impostor has had
+                    // every chance to be found too
+                    nsd.announcing(service(bystander, silent.localPort)) {
+                        tables.first { open -> open.any { it.sign == bystander } }
+                        delay(2_000)
+                        assertEquals(emptyList<OpenTable>(), tables.value.filter { it.sign == impostor })
+                    }
+                    looking.cancel()
+
+                    val visiting = visiting(typed(typed.first()), "Bea")
+                    assertEquals(listOf("Ann", "Bea"), room.place.first { it.players.size == 2 }.players)
+
+                    room.close()
+                    visiting.join()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aTableTypedWhereNoneIsOpenIsNotReached() = onTheMainThread {
+        val nothingListens = withContext(Dispatchers.IO) { ServerSocket(0).use { it.localPort } }
+
+        val reached = runCatching { neighborhood.visit(typed("$onWifi:$nothingListens")) { } }
+
+        assertTrue("$reached", reached.exceptionOrNull() is IOException)
+        assertNull("a visit that fails holds the app to no network either", connectivity.boundNetworkForProcess)
+    }
+
+    @Test
+    fun whatIsTypedThatIsNoAddressOnALocalNetworkNamesNoTable() {
+        // The last is an address in the digits of another script, which Android's own patterns take for digits too
+        listOf("", "Ann's table", "gamenight.local", "10.0.2", "10.0.2.2:0", "8.8.8.8", "١٠.٠.٢.٢").forEach { assertNull(it, neighborhood.tableAt(it)) }
     }
 
     @Test

@@ -35,10 +35,11 @@ fun playerTag(seat: Seat) = "player:${seat.index}"
 
 /**
  * A table between games on the phone that hosts it, which is the one that deals. [takes] is how many players the game
- * can be dealt to. Closing the table sends everyone at it home.
+ * can be dealt to, and [typed] what a friend whose phone does not find the table can type to reach it. Closing the
+ * table sends everyone at it home.
  */
 @Composable
-fun HostLobby(game: String, players: List<String>, seat: Seat, takes: IntRange, onDeal: () -> Unit, onClose: () -> Unit) {
+fun HostLobby(game: String, players: List<String>, seat: Seat, takes: IntRange, typed: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
     val full = players.size >= takes.last
     val dealable = players.size in takes
     var closing by rememberSaveable { mutableStateOf(false) }
@@ -53,6 +54,14 @@ fun HostLobby(game: String, players: List<String>, seat: Seat, takes: IntRange, 
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        if (!full && typed.isNotEmpty()) {
+            Text(
+                stringResource(R.string.lobby_typed, typed.joinToString(stringResource(R.string.lobby_typed_or))),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         // What the host is waiting for: enough players to deal, or once there are, whoever else is still to come
         if (dealable) {

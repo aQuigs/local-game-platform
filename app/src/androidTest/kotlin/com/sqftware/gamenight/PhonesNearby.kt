@@ -2,6 +2,8 @@ package com.sqftware.gamenight
 
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
@@ -13,6 +15,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
+import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -59,10 +62,21 @@ abstract class PhonesNearby {
         tap("$host's table")
     }
 
-    /** A game under way at [host]'s table, with [guest] in it on the phone that is drawn, one card turned. */
-    protected fun midGame(host: GameNightModel, guest: GameNightModel) {
+    /** Asks for a seat from the phone that is drawn at the table [address] says where to find. */
+    protected fun joinByTyping(address: String) {
+        tap("Join a table nearby")
+        tap("Enter an address")
+        compose.onNodeWithTag(ADDRESS_TAG).performTextInput(address)
+        tap("Join")
+    }
+
+    /**
+     * A game under way at [host]'s table, with [guest] in it on the phone that is drawn, one card turned. The guest
+     * finds the table unless it is given another way to [join] it.
+     */
+    protected fun midGame(host: GameNightModel, guest: GameNightModel, join: () -> Unit = { joinByTouch(host.name) }) {
         host.hostsWar()
-        joinByTouch(host.name)
+        join()
         awaitText("Waiting for ${host.name} to deal")
         host.deals()
         awaitDescribed("${guest.name}: Deck, 26 cards")
@@ -84,6 +98,14 @@ abstract class PhonesNearby {
     }
 
     protected fun GameNightModel.deals() = does { deal(screen as Screen.Hosting) }
+
+    /** What the lobby of the table this phone hosts says a guest can type, which it has to say once the table is open. */
+    protected fun GameNightModel.typed(): String {
+        val hosting = screen as Screen.Hosting
+
+        await("$name's table to say how it is reached") { hosting.typed.value.isNotEmpty() }
+        return hosting.typed.value.single()
+    }
 
     protected fun GameNightModel.visit(): Visit<CardMove, TableView> = (screen as Screen.Visiting).visit.value
 

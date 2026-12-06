@@ -1,0 +1,17 @@
+plugins {
+    id("gamenight.kotlin-module")
+    application
+}
+
+dependencies {
+    implementation(project(":games:war"))
+    implementation(project(":transport:lan"))
+    // Plays its own seat the way a guest run from the computer does
+    implementation(project(":tools:guest"))
+}
+
+application {
+    mainClass = "com.sqftware.gamenight.tools.host.MainKt"
+    // Ktor logs through SLF4J, which would otherwise warn on every run that it has nowhere to log to
+    applicationDefaultJvmArgs = listOf("-Dslf4j.internal.verbosity=ERROR")
+}

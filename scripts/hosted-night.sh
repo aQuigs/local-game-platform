@@ -1,21 +1,26 @@
 #!/bin/zsh
 
 # Checks that the app really hosts a game for players on other devices: it hosts on the emulator, and two guests play
-# from this computer over the real network adapter, through the forwarded port of the table it opens.
+# from this computer over the real network adapter, through the forwarded port of the table it opens. And the other way
+# around: that it sits down at a table hosted on this computer, reached by typing where the table is.
 #
 #   scripts/hosted-night.sh            the debug build. HostedNightTest plays the host through two games of War, back
 #                                      to the lobby and closing the table, and then through a game of Shithead to its
 #                                      end; the guests must agree on every result. Then the app is played by touch: a
-#                                      guest that goes silent mid-game must be cut off, and a host who leaves the app
-#                                      for others mid-game must keep every guest.
+#                                      guest that goes silent mid-game must be cut off, a host who leaves the app for
+#                                      others mid-game must keep every guest, and as a guest the app types its way to
+#                                      a table here, plays its seat through both of the host's games and is told when
+#                                      the table closes.
 #   scripts/hosted-night.sh release    the minified build, which is what ships and which no test can drive, played by
 #                                      touch: a game is dealt and played a while, and closing the table sends both
-#                                      guests home. Then the silent guest and the host who looks away again.
+#                                      guests home. Then the silent guest, the host who looks away and the guest who
+#                                      types its way in again.
 #   scripts/hosted-night.sh debug away only the scenarios named after the build
 #
 # Run it holding the emulator: ANDROID_SERIAL=emulator-5554 scripts/emulator-lock.sh scripts/hosted-night.sh [release]
 # It builds nothing, so that nothing slow happens while the emulator is held. Build first:
-#   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist     (assembleRelease for release)
+#   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist :tools:host:installDist
+#   (assembleRelease in place of the first two for release)
 # Its logs are kept under build/logs/hosted-night-<build>/, and it exits 0 only when every scenario passed.
 
 set -u
@@ -25,7 +30,18 @@ cd "$(dirname "$0")/.."
 APP=com.sqftware.gamenight
 BUILD=${1:-debug}
 GUEST=tools/guest/build/install/guest/bin/guest
+HOST=tools/host/build/install/host/bin/host
 LOGS=build/logs/hosted-night-$BUILD
+
+# Where the emulator finds this computer, and the port a table opens on unless it is taken. An address goes without the
+# port when it is this one, and has any other as a fifth number, on a host's screen as here.
+HERE=10.0.2.2
+USUAL_PORT=29452
+
+# A deal of two-player War that its guest plays out in 29 turns, so that two whole games played by touch take minutes
+# and not half an hour. The app is given twice that before its game is given up on.
+SHORT_GAME=700
+TURNS=60
 
 # How long each wait may last, in seconds. A table where nothing moves fails HostedNightTest in half a minute, so the
 # night's own deadline is only for a game that keeps moving and never ends.
@@ -83,8 +99,8 @@ uninstall() {
   adb uninstall $APP > /dev/null 2>&1
 }
 
-# Puts away whatever a scenario started, however far it got: its guests, a test still playing the host, the forwarded
-# port and the app
+# Puts away whatever a scenario started, however far it got: its guests, a test or a tool still playing the host, the
+# forwarded port and the app
 end_scenario() {
   local pid
 
@@ -227,22 +243,25 @@ tap() {
   adb shell input tap ${=at}
 }
 
-# The app as its player launches it, already allowed onto the local network, hosting War for two guests who have sat down
-host_by_touch() {
+# The app as its player launches it, already allowed onto the local network
+open_app() {
   if (( $(adb shell getprop ro.build.version.sdk) >= 37 )); then
     adb shell pm grant $APP android.permission.ACCESS_LOCAL_NETWORK || { say "the local network could not be allowed"; return 1 }
   fi
   adb shell am force-stop $APP
   adb shell am start -W -n $APP/.MainActivity > /dev/null
+}
 
-  tap War && tap 'Invite phones nearby' && await_table || return 1
+# The app hosting War for two guests who have sat down
+host_by_touch() {
+  open_app && tap War && tap 'Invite phones nearby' && await_table || return 1
   start_guest Bea
   start_guest Cy
   await_screen Bea > /dev/null && await_screen Cy > /dev/null
 }
 
-# Turns the host's card as often as asked, each once its deck is offered again: in War nothing moves until every seat
-# has. Fewer if the game ends first: a host that runs out of cards is offered none, and its guests play on to the end at once.
+# Turns the app's card as often as asked, each once its deck is offered again: in War nothing moves until every seat
+# has. Fewer if the game ends first: a seat that runs out of cards is offered none, and the others play on to the end at once.
 turn_cards() {
   local turned=0 deadline=$(( SECONDS + SCREEN_WAIT )) at
 
@@ -258,7 +277,7 @@ turn_cards() {
       (( turned++ ))
       deadline=$(( SECONDS + SCREEN_WAIT ))
     elif (( SECONDS >= deadline )); then
-      say "the host was offered no card within $SCREEN_WAIT s, and the game is not over"
+      say "the app was offered no card within $SCREEN_WAIT s, and the game is not over"
       return 1
     fi
   done
@@ -403,6 +422,53 @@ away() {
   fi
 }
 
+# A table hosted on this computer, which the app reaches as a guest does whose phone did not find it: by typing where
+# it is. It plays its seat through both games of the host's night, and is told by name who closed the table.
+visit() {
+  local log=$LOGS/visit-host.log deadline=$(( SECONDS + OPEN_WAIT )) address=$HERE opened code
+
+  $HOST Mac 2 $USUAL_PORT $SHORT_GAME > $log 2>&1 &
+  RUNNING=$!
+
+  until opened=$(grep -o 'on port [0-9]*' $log); do
+    if (( SECONDS >= deadline )) || ! kill -0 $RUNNING 2>/dev/null; then
+      say "no table was opened on this computer within $OPEN_WAIT s: $(tail -1 $log)"
+      return 1
+    fi
+    sleep 0.2
+  done
+  [[ ${opened##* } == $USUAL_PORT ]] || address+=.${opened##* }
+
+  open_app && tap 'Join a table nearby' && tap 'Enter an address' && await_screen Join > /dev/null || return 1
+  adb shell input text $address
+  await_screen $address > /dev/null && tap Join || return 1
+
+  # A new deal is 26 cards to each of two seats, which neither has left when this deal has been played out
+  play_out && await_screen '*: Deck, 26 cards' > /dev/null && play_out && await_screen 'Mac closed the table.' > /dev/null || return 1
+
+  if ! await_exit $RUNNING $LEAVE_WAIT; then
+    say "the host was still at its table $LEAVE_WAIT s after the app was told it had closed"
+    return 1
+  fi
+  wait $RUNNING
+  code=$?
+  RUNNING=
+
+  if [[ $code != 0 || $(tail -1 $log) != 'Closed the table' ]]; then
+    say "the host should have ended by closing its table, not with \"$(tail -1 $log)\" and an exit of $code"
+    return 1
+  fi
+  if (( $(grep -c '^Result:' $log) != 2 )); then
+    say "the host should have seen two results, not $(grep -c '^Result:' $log)"
+    return 1
+  fi
+}
+
+# Plays the app's seat to the end of the game it is in
+play_out() {
+  turn_cards $TURNS && await_screen 'Game over' > /dev/null
+}
+
 # Waits for Android to be running no service of the app: one left behind would say the app is at a table it has closed
 await_unkept() {
   local deadline=$(( SECONDS + LEAVE_WAIT )) services
@@ -435,13 +501,13 @@ run() {
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night shithead silent away)
+    SCENARIOS=(night shithead silent away visit)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;
   release)
     APKS=(app/build/outputs/apk/release/app-release.apk)
-    SCENARIOS=(smoke silent away)
+    SCENARIOS=(smoke silent away visit)
     need $APKS[1] assembleRelease
     ;;
   *)
@@ -450,6 +516,7 @@ case $BUILD in
     ;;
 esac
 need $GUEST :tools:guest:installDist
+need $HOST :tools:host:installDist
 
 if (( $# > 1 )); then
   for scenario in ${@:2}; do

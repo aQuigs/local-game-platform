@@ -1,10 +1,15 @@
 package com.sqftware.gamenight
 
-/** What keeps this phone at a table: hosting a game there, or sitting at one that [Visiting.host] hosts. */
+import com.sqftware.gamenight.platform.Sign
+
+/**
+ * What keeps this phone at a table: hosting a game there, or sitting at the one that went by [Visiting.table] when it
+ * was asked for a seat.
+ */
 sealed interface Stay {
     data class Hosting(val game: String) : Stay
 
-    data class Visiting(val host: String) : Stay
+    data class Visiting(val table: Sign) : Stay
 }
 
 /**

@@ -14,6 +14,7 @@ import com.sqftware.gamenight.MainActivity
 import com.sqftware.gamenight.Presence
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Stay
+import com.sqftware.gamenight.wordsFor
 
 private const val TAG = "TableService"
 private const val CHANNEL = "table"
@@ -59,7 +60,7 @@ class ServicePresence(private val context: Context) : Presence {
 
     private fun said(stay: Stay): String = when (stay) {
         is Stay.Hosting -> context.getString(R.string.presence_hosting, stay.game)
-        is Stay.Visiting -> context.getString(R.string.presence_visiting, stay.host)
+        is Stay.Visiting -> context.getString(R.string.presence_visiting, context.resources.wordsFor(stay.table).table)
     }
 
     private companion object {

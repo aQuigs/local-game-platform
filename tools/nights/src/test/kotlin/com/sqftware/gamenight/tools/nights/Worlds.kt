@@ -134,10 +134,10 @@ internal class Loopback : Neighborhood {
 
     private class Taken : Exception()
 
-    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend () -> T): T {
+    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
         while (true) {
             try {
-                return hostOverLan(serve) { port -> announced(OpenTable("$port", sign), whileOpen) }
+                return hostOverLan(serve) { port -> announced(OpenTable("$port", sign)) { whileOpen(emptyList()) } }
             } catch (taken: Taken) {
                 // On another port, then
             }
@@ -159,6 +159,8 @@ internal class Loopback : Neighborhood {
             open.update { it - table }
         }
     }
+
+    override fun tableAt(typed: String): OpenTable? = null
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         if (table !in open.value) throw IOException("closed")

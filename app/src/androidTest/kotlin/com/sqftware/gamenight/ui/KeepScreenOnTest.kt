@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.stillTable
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
@@ -49,7 +50,7 @@ class KeepScreenOnTest {
 
     @Test
     fun aHostsLobbyKeepsTheScreenOn() = staysOnOnlyWhileShown {
-        HostLobby("War", listOf("Ann"), Seat(0), takes = 2..4, onDeal = {}, onClose = {})
+        HostLobby("War", listOf("Ann"), Seat(0), takes = 2..4, typed = emptyList(), onDeal = {}, onClose = {})
     }
 
     @Test
@@ -59,7 +60,7 @@ class KeepScreenOnTest {
 
     @Test
     fun askingForASeatKeepsTheScreenOn() = staysOnOnlyWhileShown {
-        JoiningScreen("Ann", onLeave = {})
+        JoiningScreen(Sign("Ann", "War"), onLeave = {})
     }
 
     @Test
