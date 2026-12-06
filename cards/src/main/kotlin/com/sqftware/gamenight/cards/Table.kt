@@ -2,8 +2,10 @@ package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.platform.Seat
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** Names a pile. One that belongs to a seat carries the seat, so each player has, say, a deck of their own. */
+@Serializable
 data class PileId(val name: String, val seat: Seat? = null)
 
 /** Who sees the faces of a pile's cards. */
@@ -31,11 +33,14 @@ enum class PileLayout {
 data class Pile(val cards: List<Card>, val faces: Faces, val label: String, val layout: PileLayout = PileLayout.STACK)
 
 /** A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. */
+@Serializable
 data class PileView(val id: PileId, val label: String, val layout: PileLayout, val cards: List<Card?>)
 
 /** A line of table talk about what just happened, such as who took the cards; [seat] is whom it is about, if anyone. */
+@Serializable
 data class Notice(val text: String, val seat: Seat? = null)
 
+@Serializable
 data class TableView(val piles: List<PileView>, val notice: Notice? = null)
 
 /**

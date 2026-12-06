@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.cards
 
+import kotlinx.serialization.Serializable
+
 enum class Suit(val symbol: Char) {
     CLUBS('♣'),
     DIAMONDS('♦'),
@@ -24,6 +26,7 @@ enum class Rank(val symbol: String) {
     ACE("A"),
 }
 
+@Serializable
 data class Card(val rank: Rank, val suit: Suit) {
     override fun toString() = "${rank.symbol}${suit.symbol}"
 }

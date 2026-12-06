@@ -1,0 +1,90 @@
+package com.sqftware.gamenight.platform
+
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+/** One end of a line with no network under it: what this end sends, the other receives. */
+class TestLine internal constructor(private val outgoing: Channel<String>, private val arriving: Channel<String>) : Connection {
+    private val written = CopyOnWriteArrayList<String>()
+
+    /** Everything this end has sent, exactly as it crossed. */
+    val sent: List<String> get() = written
+
+    override val incoming: Flow<String> = arriving.receiveAsFlow()
+
+    override suspend fun send(message: String) {
+        if (outgoing.trySend(message).isSuccess) {
+            written += message
+        }
+    }
+
+    override suspend fun close() {
+        outgoing.close()
+        arriving.close()
+    }
+}
+
+/** The two ends of one line. */
+fun connectedLines(): Pair<TestLine, TestLine> {
+    val oneWay = Channel<String>(Channel.UNLIMITED)
+    val otherWay = Channel<String>(Channel.UNLIMITED)
+
+    return TestLine(oneWay, otherWay) to TestLine(otherWay, oneWay)
+}
+
+/**
+ * A guest on a device of its own, with both ends of its line to the host for a test to cut or listen in on. [serving] is
+ * the host looking after its line, and [visiting] the guest following the table.
+ */
+class TestGuest<M, V>(val guest: Guest<M, V>, val hostEnd: TestLine, val guestEnd: TestLine, val serving: Job, val visiting: Job) {
+    suspend fun place(): Place<M, V> = guest.visit.first { it.place != null }.place!!
+
+    /** This guest's line to a game, once one is dealt that [fits]. */
+    suspend fun link(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
+        guest.visit.first { visit -> visit.place?.link?.let(fits) == true }.place!!.link!!
+
+    suspend fun parted(): Parting = guest.visit.first { it.parted != null }.parted!!
+}
+
+/**
+ * Connects a guest to [room] and has it ask for a seat. Both ends run in this scope, until it ends or the line is cut,
+ * and each end is closed when the code it was handed to returns, as an adapter closes it. The host reaches its end
+ * [through] whatever a test puts in the way.
+ */
+fun <M, V> CoroutineScope.join(
+    room: Room<*, M, V>,
+    wire: Wire<M, V>,
+    name: String,
+    key: String? = null,
+    through: (Connection) -> Connection = { it },
+): TestGuest<M, V> {
+    val (hostEnd, guestEnd) = connectedLines()
+    val guest = Guest(guestEnd, wire)
+
+    val serving = launch {
+        try {
+            room.serve(through(hostEnd))
+        } finally {
+            hostEnd.close()
+        }
+    }
+    val visiting = launch {
+        try {
+            guest.join(name, key)
+        } finally {
+            guestEnd.close()
+        }
+    }
+
+    return TestGuest(guest, hostEnd, guestEnd, serving, visiting)
+}
+
+/** The host's own line to a game, once one is dealt that [fits]. */
+suspend fun <M, V> Room<*, M, V>.hostLink(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
+    place.first { it.link?.let(fits) == true }.link!!

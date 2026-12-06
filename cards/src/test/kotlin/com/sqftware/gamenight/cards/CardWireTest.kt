@@ -1,0 +1,68 @@
+package com.sqftware.gamenight.cards
+
+import com.sqftware.gamenight.platform.Room
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.hostLink
+import com.sqftware.gamenight.platform.join
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Cards as they cross a line. A change here is a change every app already out there has to follow. */
+class CardWireTest {
+    private fun written(card: Card) = Json.encodeToString(Card.serializer(), card)
+
+    @Test
+    fun aMoveIsWrittenLikeThis() {
+        val flip: CardMove = CardMove.Flip(PileId("deck", Seat(1)), PileId("pile"))
+
+        val written = Json.encodeToString(CardWire.move, flip)
+
+        assertEquals("""{"type":"flip","from":{"name":"deck","seat":1},"to":{"name":"pile"}}""", written)
+        assertEquals(flip, Json.decodeFromString(CardWire.move, written))
+    }
+
+    @Test
+    fun aViewCrossesWithItsHiddenCardsStillHidden() {
+        val view = TableView(
+            listOf(
+                PileView(PileId("hand", Seat(0)), "Hand", PileLayout.ROW, cards("7H KS")),
+                PileView(PileId("deck"), "Deck", PileLayout.STACK, listOf(null, null)),
+            ),
+            Notice("takes the cards", Seat(1)),
+        )
+
+        val written = Json.encodeToString(CardWire.view, view)
+
+        assertEquals(
+            """{"piles":[{"id":{"name":"hand","seat":0},"label":"Hand","layout":"ROW","cards":[{"rank":"SEVEN","suit":"HEARTS"},""" +
+                """{"rank":"KING","suit":"SPADES"}]},{"id":{"name":"deck"},"label":"Deck","layout":"STACK","cards":[null,null]}],""" +
+                """"notice":{"text":"takes the cards","seat":1}}""",
+            written,
+        )
+        assertEquals(view, Json.decodeFromString(CardWire.view, written))
+    }
+
+    @Test
+    fun nothingSentToAGuestNamesACardItsSeatMayNotSee() = runTest {
+        val room = Room(Turnover, CardWire, host = "Ann")
+        val bea = backgroundScope.join(room, CardWire, "Bea").also { it.place() }
+        room.deal(Rules.DEFAULT)
+        val annSees = room.hostLink().snapshots.first().view.piles.associate { it.id to it.cards }
+        val beaSees = bea.link().snapshots.first().view.piles.associate { it.id to it.cards }
+
+        val sentToBea = bea.hostEnd.sent.joinToString("\n")
+        val annsHand = annSees.getValue(Turnover.hand(Seat(0))).filterNotNull()
+        val beasHand = beaSees.getValue(Turnover.hand(Seat(1))).filterNotNull()
+
+        // The host's device holds every card, so this is the whole of what a guest's device could ever learn
+        assertEquals(2, annsHand.size)
+        assertEquals(emptyList<Card>(), annsHand.filter { written(it) in sentToBea })
+        assertEquals("a guest is sent its own hand", beasHand, beasHand.filter { written(it) in sentToBea })
+        assertEquals(2, beasHand.size)
+        assertEquals("the deal names two cards to a guest, and they are its own hand", 2, Regex(""""rank":""").findAll(bea.hostEnd.sent.last()).count())
+    }
+}

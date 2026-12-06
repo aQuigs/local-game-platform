@@ -13,7 +13,7 @@ object Countdown : Game<Countdown.State, Int, Int> {
     override val players = 2..3
     override val options = listOf(startOption)
 
-    override fun start(players: Int, rules: Rules, seed: Long) = State(rules[startOption], Seat((seed % players).toInt()), players)
+    override fun start(players: Int, rules: Rules, seed: Long) = State(rules[startOption], Seat(seed.mod(players)), players)
 
     override fun legalMoves(state: State, seat: Seat) =
         if (seat == state.turn && state.winner == null) listOf(1, 2).filter { it <= state.left } else emptyList()
