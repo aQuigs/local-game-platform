@@ -371,13 +371,14 @@ smoke() {
   done
 }
 
-# A guest that says nothing is cut off by the host, which only the guest can show: had the host kept its line, it would
-# wake and carry on playing
+# A guest that says nothing is cut off by the host, which shows it as away. The guest shows it too: had the host kept
+# its line, it would wake and carry on playing
 silent() {
   host_by_touch && tap Deal && turn_cards 3 || return 1
 
   kill -STOP $GUESTS[Cy]
   sleep $SILENCE
+  await_screen Away > /dev/null || return 1
   kill -CONT $GUESTS[Cy]
   # At once: a guest still at the table seconds after it woke was never cut off
   left Cy LOST 5 || return 1

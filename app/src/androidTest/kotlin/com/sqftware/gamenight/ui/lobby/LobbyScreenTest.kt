@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.inDialog
+import com.sqftware.gamenight.platform.Guide
+import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
@@ -26,15 +29,17 @@ class LobbyScreenTest {
     private var dealt = 0
     private var left = 0
 
-    private fun host(vararg players: String, typed: List<String> = emptyList()) = compose.setContent {
+    private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
+
+    private fun host(vararg players: String, typed: List<String> = emptyList(), guide: Guide = this.guide) = compose.setContent {
         GameNightTheme {
-            HostLobby("War", players.toList(), Seat(0), takes = 2..4, typed, onDeal = { dealt++ }, onClose = { left++ })
+            HostLobby("War", guide, players.toList(), Seat(0), takes = 2..4, typed, onDeal = { dealt++ }, onClose = { left++ })
         }
     }
 
-    private fun guest(vararg players: String, seat: Int = 1) = compose.setContent {
+    private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) = compose.setContent {
         GameNightTheme {
-            GuestLobby("War", players.toList(), Seat(seat), onLeave = { left++ })
+            GuestLobby("War", guide, players.toList(), Seat(seat), returning, onLeave = { left++ })
         }
     }
 
@@ -96,6 +101,51 @@ class LobbyScreenTest {
         compose.onNodeWithText("Ann's table").assertExists()
         compose.onNodeWithText("Waiting for Ann to deal").assertExists()
         compose.onNodeWithText("Deal").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGuestWithNoLineToItsHostIsToldItIsReconnectingAndCanLeave() {
+        guest("Ann", "Bea", returning = true)
+
+        compose.onNodeWithText("Reconnecting…").assertExists()
+        compose.onNodeWithText("Waiting for Ann to deal").assertDoesNotExist()
+        compose.onNodeWithText("Leave").performClick()
+        compose.inDialog("Leave").performClick()
+
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun aHostCanReadHowItsGameIsPlayed() {
+        host("Ann")
+
+        readsHowToPlay()
+    }
+
+    @Test
+    fun aGuestCanReadHowItsHostsGameIsPlayed() {
+        guest("Ann", "Bea")
+
+        readsHowToPlay()
+    }
+
+    private fun readsHowToPlay() {
+        compose.onNodeWithText("How to play").performClick()
+        compose.onNodeWithText("Turn a card.").assertExists()
+        compose.onNodeWithText("House rules at this table").assertExists()
+        compose.onNode(hasText("Jokers") and hasText("On")).assertExists()
+        compose.onNode(hasText("Rounds") and hasText("All")).assertExists()
+
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Turn a card.").assertDoesNotExist()
+        assertEquals(0, left)
+    }
+
+    @Test
+    fun aHostWhoseAppDoesNotSayHowToPlayLeavesNothingToRead() {
+        guest("Ann", "Bea", guide = Guide())
+
+        compose.onNodeWithText("How to play").assertDoesNotExist()
     }
 
     @Test

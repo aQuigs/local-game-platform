@@ -65,7 +65,7 @@ fun <M, V> CoroutineScope.join(
     through: (Connection) -> Connection = { it },
 ): TestGuest<M, V> {
     val (hostEnd, guestEnd) = connectedLines()
-    val guest = Guest(guestEnd, wire)
+    val guest = Guest(wire)
 
     val serving = launch {
         try {
@@ -76,7 +76,7 @@ fun <M, V> CoroutineScope.join(
     }
     val visiting = launch {
         try {
-            guest.join(name, key)
+            guest.join(guestEnd, name, key)
         } finally {
             guestEnd.close()
         }

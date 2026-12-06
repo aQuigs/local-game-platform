@@ -1,8 +1,14 @@
 package com.sqftware.gamenight.ui.setup
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -78,6 +84,27 @@ class SetupScreenTest {
         compose.onNodeWithText("Invite phones nearby").assertExists()
         compose.onNodeWithText("On this phone").assertDoesNotExist()
         compose.onNodeWithText("Deal").assertDoesNotExist()
+    }
+
+    @Test
+    fun howToPlayFollowsTheRulesAsTheyAreChosen() {
+        var rules by mutableStateOf(Rules.DEFAULT)
+        compose.setContent {
+            GameNightTheme {
+                SetupScreen(Snap, 2, rules, unopened = false, sharesOnePhone = true, onPlayers = {}, onRules = {}, onInvite = {}, onDeal = {}, onBack = {})
+            }
+        }
+
+        compose.onNodeWithText("How to play").performClick()
+        compose.onNodeWithText("Be quick.").assertExists()
+        compose.onNode(hasText("Jokers") and hasText("Off") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNode(hasText("Lives") and hasText("3") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNodeWithText("Close").performClick()
+
+        rules = rules.with(Snap.jokers, true).with(Snap.lives, 5)
+        compose.onNodeWithText("How to play").performClick()
+        compose.onNode(hasText("Jokers") and hasText("On") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNode(hasText("Lives") and hasText("5") and hasAnyAncestor(isDialog())).assertExists()
     }
 
     @Test

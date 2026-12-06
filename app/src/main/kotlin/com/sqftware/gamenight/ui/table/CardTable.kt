@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -58,13 +59,17 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.PlayingCard
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import androidx.compose.ui.semantics.Role as SemanticsRole
 
-/** A seat as the table shows it. [here] is a seat played on this device, whose piles can be touched. */
-data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here: Boolean)
+/**
+ * A seat as the table shows it. [here] is a seat played on this device, whose piles can be touched, and [away] one whose
+ * player's device has lost its line.
+ */
+data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here: Boolean, val away: Boolean = false)
 
 /** Everything the table draws. It works nothing out about the game: the rules have already said what may be done. */
 data class TableUi(
@@ -72,6 +77,7 @@ data class TableUi(
     val seats: List<SeatUi>,
     /** What each seat played on this device may do now. */
     val moves: Map<Seat, List<CardMove>>,
+    val holdup: Holdup? = null,
 )
 
 private val MaxCardWidth = 72.dp
@@ -99,6 +105,9 @@ private const val BACKS_SHOWN = 3
 /** A seat that picks its cards is given this much more of the table than the seats it only watches. */
 private const val PICKING_SEAT_WEIGHT = 1.5f
 
+/** How strongly the name of a seat whose player is away is drawn. */
+private const val AWAY_ALPHA = 0.6f
+
 /** The height kept beside a seat's name for what it can do with its cards, whether or not there is anything now. */
 private val ControlsHeight = 48.dp
 
@@ -117,10 +126,11 @@ private sealed interface Touch {
 
 /**
  * Any card game's table: each seat's piles on its own side, and the piles nobody owns in the middle. The first seat played
- * on this device sits nearest; the others follow in order across the far side.
+ * on this device sits nearest; the others follow in order across the far side. [onHowToPlay] is given where there is
+ * something to read of how the game is played.
  */
 @Composable
-fun CardTable(ui: TableUi, onMove: (Seat, CardMove) -> Unit, modifier: Modifier = Modifier) {
+fun CardTable(ui: TableUi, onMove: (Seat, CardMove) -> Unit, modifier: Modifier = Modifier, onHowToPlay: (() -> Unit)? = null) {
     val near = ui.seats.firstOrNull { it.here } ?: ui.seats.first()
     val nearAt = ui.seats.indexOf(near)
     val far = ui.seats.drop(nearAt + 1) + ui.seats.take(nearAt)
@@ -164,7 +174,7 @@ fun CardTable(ui: TableUi, onMove: (Seat, CardMove) -> Unit, modifier: Modifier 
 
         Middle(ui.view, ui.seats, touches)
 
-        SeatArea(near, ui, touches, offers[near.seat], { onMove(near.seat, it) }, Alignment.Bottom, Modifier.weight(nearWeight).fillMaxWidth())
+        SeatArea(near, ui, touches, offers[near.seat], { onMove(near.seat, it) }, Alignment.Bottom, Modifier.weight(nearWeight).fillMaxWidth(), onHowToPlay)
     }
 }
 
@@ -193,17 +203,18 @@ private fun SeatArea(
     onMove: (CardMove) -> Unit,
     edge: Alignment.Vertical,
     modifier: Modifier,
+    onHowToPlay: (() -> Unit)? = null,
 ) {
     val piles = ui.view.pilesOf(seat.seat)
     // Kept for any seat that picks its cards, whether or not it can now, so that they do not shift as its turn comes
-    val controls = offer?.takeIf { piles.any { pile -> pile.pickedFrom(seat) } || it.picks || it.takes.isNotEmpty() }
+    val controls = offer?.takeIf { piles.any { pile -> pile.pickedFrom(seat) } || it.picks || it.takes.isNotEmpty() || ui.holdup != null }
 
     Column(
         modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(Gap, edge),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val name = @Composable {
+        val title = @Composable {
             if (controls != null) {
                 // Each takes only the room it needs, up to its share: the name keeps a quarter however many controls there are
                 Row(Modifier.fillMaxWidth().heightIn(min = ControlsHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -211,10 +222,20 @@ private fun SeatArea(
                     // A seat to act is waited on itself, even in the moment before what it is offered can be touched
                     val waitingOn = if (seat.toAct) emptyList() else ui.seats.filter { it.toAct }
 
-                    Controls(ui.view, controls, waitingOn, onMove, Modifier.weight(3f, fill = false))
+                    Controls(ui.view, controls, waitingOn, ui.holdup, onMove, Modifier.weight(3f, fill = false))
                 }
             } else {
                 SeatName(seat)
+            }
+        }
+        val name = @Composable {
+            if (onHowToPlay != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                    HowToPlayMark(onHowToPlay)
+                    title()
+                }
+            } else {
+                title()
             }
         }
         // Weighted so the name is given its room first, and the cards fit themselves to what height is left
@@ -235,16 +256,18 @@ private fun SeatArea(
  * What a seat can do with its cards now, each in a control of its own: play what it has picked, onto the pile named, or
  * take a pile. The words name piles as the game does, so they read right for whatever game the piles belong to. Controls
  * that do not fit side by side take another line, since one out of reach is a move that cannot be made. A seat with
- * nothing to do is told the seats the table is [waitingOn].
+ * nothing to do is told the seats the table is [waitingOn], and one at a table that has a [holdup] is offered its way out.
  */
 @Composable
-private fun Controls(view: TableView, offer: Offer, waitingOn: List<SeatUi>, onMove: (CardMove) -> Unit, modifier: Modifier = Modifier) {
+private fun Controls(view: TableView, offer: Offer, waitingOn: List<SeatUi>, holdup: Holdup?, onMove: (CardMove) -> Unit, modifier: Modifier = Modifier) {
     val hint = when {
+        holdup?.words != null -> holdup.words
+
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
         offer.picks -> stringResource(R.string.table_pick).takeIf { offer.ready.isEmpty() }
 
         // What the game says may be meant for seats still to act, as when all choose at once and this one has chosen
-        waitingOn.isNotEmpty() -> stringResource(R.string.table_waiting_on, waitingOn.joinToString { it.name })
+        waitingOn.isNotEmpty() -> waitingWords(waitingOn)
 
         else -> null
     }
@@ -264,6 +287,10 @@ private fun Controls(view: TableView, offer: Offer, waitingOn: List<SeatUi>, onM
         if (hint != null) {
             Text(hint, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+
+        if (holdup != null) {
+            OutlinedButton(onClick = holdup.onWayOut) { Text(holdup.wayOut) }
+        }
     }
 }
 
@@ -271,16 +298,22 @@ private fun Controls(view: TableView, offer: Offer, waitingOn: List<SeatUi>, onM
 private fun SeatName(seat: SeatUi, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (seat.toAct) {
-            val waiting = stringResource(R.string.table_waiting_on, seat.name)
+            val waiting = waitingWords(listOf(seat))
             Box(Modifier.size(8.dp).clip(CircleShape).background(LocalTableColors.current.playable).semantics { contentDescription = waiting })
         }
-        Text(
-            seat.name,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // Under the name, not beside it: at a full table there is hardly room across for the name
+        Column(Modifier.alpha(if (seat.away) AWAY_ALPHA else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                seat.name,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (seat.away) {
+                Text(stringResource(R.string.table_away), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
     }
 }
 

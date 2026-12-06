@@ -26,7 +26,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.Page
@@ -39,7 +41,7 @@ fun playerTag(seat: Seat) = "player:${seat.index}"
  * table sends everyone at it home.
  */
 @Composable
-fun HostLobby(game: String, players: List<String>, seat: Seat, takes: IntRange, typed: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
+fun HostLobby(game: String, guide: Guide, players: List<String>, seat: Seat, takes: IntRange, typed: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
     val full = players.size >= takes.last
     val dealable = players.size in takes
     var closing by rememberSaveable { mutableStateOf(false) }
@@ -47,7 +49,7 @@ fun HostLobby(game: String, players: List<String>, seat: Seat, takes: IntRange, 
     // A host sitting alone closes a table nobody else is at, which there is nothing to ask about
     val close = { if (players.size == 1) onClose() else closing = true }
 
-    Lobby(game, stringResource(R.string.lobby_yours), players, seat, onBack = close) {
+    Lobby(game, guide, stringResource(R.string.lobby_yours), players, seat, onBack = close) {
         // A table with no seat left stops inviting
         Text(
             stringResource(if (full) R.string.lobby_full else R.string.lobby_how_to_join),
@@ -88,14 +90,17 @@ fun HostLobby(game: String, players: List<String>, seat: Seat, takes: IntRange, 
     }
 }
 
-/** A table between games on a guest's phone, which waits for the host to deal. [players] starts with the host. */
+/**
+ * A table between games on a guest's phone, which waits for the host to deal, or while it is [returning] for its line to
+ * the host. [players] starts with the host.
+ */
 @Composable
-fun GuestLobby(game: String, players: List<String>, seat: Seat, onLeave: () -> Unit) {
+fun GuestLobby(game: String, guide: Guide, players: List<String>, seat: Seat, returning: Boolean, onLeave: () -> Unit) {
     val host = players.first()
     var leaving by rememberSaveable { mutableStateOf(false) }
 
-    Lobby(game, stringResource(R.string.table_of, host), players, seat, onBack = { leaving = true }) {
-        Text(stringResource(R.string.lobby_waiting, host), style = MaterialTheme.typography.bodyLarge)
+    Lobby(game, guide, stringResource(R.string.table_of, host), players, seat, onBack = { leaving = true }) {
+        Text(if (returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, host), style = MaterialTheme.typography.bodyLarge)
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             OutlinedButton(onClick = { leaving = true }) { Text(stringResource(R.string.leave)) }
@@ -119,12 +124,12 @@ fun GuestLobby(game: String, players: List<String>, seat: Seat, onLeave: () -> U
  * player on this phone marked. Under that comes whatever [content] the phone's part in the table adds.
  */
 @Composable
-private fun Lobby(game: String, whose: String, players: List<String>, seat: Seat, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun Lobby(game: String, guide: Guide, whose: String, players: List<String>, seat: Seat, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
     KeepScreenOn()
 
     Page {
-        Text(game, style = MaterialTheme.typography.displaySmall)
+        GameTitle(game, guide)
         Text(whose, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

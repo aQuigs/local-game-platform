@@ -10,7 +10,10 @@ private const val LONGEST_LABEL = 80
 
 /** How a game is played at one table, for its players to read: [howToPlay] a paragraph at a time, and its house rules in the game's order. */
 @Serializable
-data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList())
+data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList()) {
+    /** As it is at the table of a host whose app does not say. */
+    val isEmpty get() = howToPlay.isEmpty() && rules.isEmpty()
+}
 
 /** A house rule as a table plays it, in words. */
 @Serializable

@@ -1,0 +1,190 @@
+package com.sqftware.gamenight.ui.table
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.inDialog
+import com.sqftware.gamenight.platform.Guide
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.theme.GameNightTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** A table that a lost connection is holding up, its own phone's or another's, and what can be read there meanwhile. */
+@RunWith(AndroidJUnit4::class)
+class HeldUpTableTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val done = mutableListOf<String>()
+    private val host = Role.Host(onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onLeave = { done += "leave" })
+
+    private fun guest(returning: Boolean) = Role.Guest("Ann", returning, onLeave = { done += "leave" })
+
+    /** A table of [players] as the first of them sees it, waiting on the seats [toAct], with the players in [away] gone. */
+    private fun show(
+        role: Role,
+        players: Int = 3,
+        toAct: Set<Int>,
+        away: Set<Int> = emptySet(),
+        moves: HandTable.() -> List<CardMove> = { emptyList() },
+        outcome: Outcome? = null,
+        guide: Guide = Guide(),
+    ): HandTable {
+        val table = HandTable(players)
+        val link = WrittenLink(table.me, table.view(hand = "3C 7H 7S", notice = Notice("plays on")), table.moves(), toAct.map(::Seat).toSet(), outcome)
+
+        compose.setContent {
+            GameNightTheme {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 760.dp))) {
+                    TableScreen(table.players.map { it.copy(away = it.seat.index in away) }, listOf(link), role, "War", guide)
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+
+        return table
+    }
+
+    @Test
+    fun aSeatThatIsOnlySlowIsWaitedOn() {
+        show(host, toAct = setOf(1), away = setOf(2))
+
+        compose.onNodeWithText("Waiting on Bea").assertExists()
+        compose.onNodeWithText("lost connection", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSeatThatLostItsConnectionIsSaidToHaveAndMarkedAndTheGameStillSaysWhatItSaid() {
+        show(guest(returning = false), toAct = setOf(1), away = setOf(1))
+
+        compose.onNodeWithText("Bea lost connection").assertExists()
+        compose.onNodeWithContentDescription("Bea lost connection").assertExists()
+        compose.onNodeWithText("Away").assertIsDisplayed()
+        compose.onNodeWithText("Waiting on", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("plays on").assertExists()
+        compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
+    }
+
+    @Test
+    fun severalSeatsThatLostTheirConnectionsAreNamedTogether() {
+        show(host, toAct = setOf(1, 2), away = setOf(1, 2))
+
+        compose.onNodeWithText("Bea and Cy lost connection").assertExists()
+    }
+
+    @Test
+    fun aSeatThatIsSlowIsToldFromOneThatLostItsConnection() {
+        show(host, toAct = setOf(1, 2), away = setOf(2))
+
+        compose.onNodeWithText("Cy lost connection. Waiting on Bea").assertExists()
+    }
+
+    @Test
+    fun aPlayerAwayIsMarkedAtAFullTableToo() {
+        show(host, players = 5, toAct = setOf(3), away = setOf(3))
+
+        compose.onNodeWithText("Away").assertIsDisplayed()
+        compose.onNodeWithText("Dee").assertIsDisplayed()
+    }
+
+    @Test
+    fun aHostWaitingOnASeatThatIsAwayIsOfferedTheLobbyAndAskedFirst() {
+        show(host, toAct = setOf(1), away = setOf(1))
+
+        compose.onNodeWithText("Back to the lobby").performClick()
+        compose.onNodeWithText("End this game?").assertExists()
+        assertEquals(emptyList<String>(), done)
+
+        compose.inDialog("Back to the lobby").performClick()
+        assertEquals(listOf("lobby"), done)
+    }
+
+    @Test
+    fun aHostWithAMoveOfItsOwnIsLeftToMakeIt() {
+        show(host, toAct = setOf(0, 1), away = setOf(1), moves = { listOf(play(0)) })
+
+        compose.onNodeWithText("Away").assertExists()
+        compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGuestWithNoLineToItsHostHasNoMovesAndCanLeave() {
+        val table = show(guest(returning = true), toAct = setOf(0), moves = { listOf(play(0)) })
+
+        compose.onNodeWithText("Reconnecting…").assertExists()
+        compose.onNodeWithTag(cardTag(table.hand(), 0)).assertHasNoClickAction()
+
+        compose.onNodeWithText("Leave").performClick()
+        compose.onNodeWithText("Leave Ann's table?").assertExists()
+        compose.inDialog("Leave").performClick()
+        assertEquals(listOf("leave"), done)
+    }
+
+    @Test
+    fun aGuestWhoseLineIsBackHasItsMovesAgain() {
+        val table = HandTable(players = 2)
+        val link = WrittenLink(table.me, table.view(hand = "3C 7H 7S"), listOf(table.play(0)))
+        var returning by mutableStateOf(true)
+        compose.setContent { GameNightTheme { TableScreen(table.players, listOf(link), guest(returning)) } }
+        compose.mainClock.advanceTimeBy(1_000)
+
+        returning = false
+        // A tap on Leave as the line comes back must not land on a move
+        compose.onNodeWithTag(cardTag(table.hand(), 0)).assertHasNoClickAction()
+        compose.mainClock.advanceTimeBy(1_000)
+
+        compose.onNodeWithTag(cardTag(table.hand(), 0)).assertHasClickAction()
+        compose.onNodeWithText("Reconnecting…").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGuestWithNoLineToItsHostIsToldSoOfAFinishedGameToo() {
+        show(guest(returning = true), players = 2, toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(0)), setOf(Seat(1)))))
+        compose.mainClock.advanceTimeBy(2_000)
+
+        compose.onNodeWithText("Game over").assertExists()
+        compose.onNodeWithText("Reconnecting…").assertExists()
+        compose.onNodeWithText("Leave").assertExists()
+        compose.onNodeWithText("Waiting for Ann to deal").assertDoesNotExist()
+    }
+
+    @Test
+    fun howToPlayCanBeReadAtTheTable() {
+        show(host, toAct = setOf(0), guide = Guide(listOf("Turn a card.")))
+
+        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText("Turn a card.").assertExists()
+        compose.onNodeWithText("House rules at this table").assertDoesNotExist()
+
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Turn a card.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTableWithNothingToReadOffersNothing() {
+        show(host, toAct = setOf(0))
+
+        compose.onNodeWithContentDescription("How to play").assertDoesNotExist()
+    }
+}

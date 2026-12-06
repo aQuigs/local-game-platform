@@ -24,6 +24,8 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.Page
 
 /**
@@ -46,7 +48,7 @@ fun SetupScreen(
     onBack: () -> Unit,
 ) {
     Page(spacing = 20.dp) {
-        Text(game.name, style = MaterialTheme.typography.displaySmall)
+        GameTitle(game.name, game.guide(rules))
 
         if (game.options.isNotEmpty()) {
             Text(stringResource(R.string.setup_house_rules), style = MaterialTheme.typography.titleLarge)

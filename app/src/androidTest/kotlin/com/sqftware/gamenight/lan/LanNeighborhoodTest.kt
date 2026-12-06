@@ -68,7 +68,7 @@ class LanNeighborhoodTest {
     private suspend fun found(sign: Sign): OpenTable = neighborhood.tables.mapNotNull { tables -> tables.find { it.sign == sign } }.first()
 
     private fun CoroutineScope.visiting(table: OpenTable, name: String): Job =
-        launch { neighborhood.visit(table) { line -> Guest(line, CardWire).join(name) } }
+        launch { neighborhood.visit(table) { line -> Guest(CardWire).join(line, name) } }
 
     /** The Wi-Fi the emulator is on, which it prefers to its mobile data. */
     private val wifi get() = connectivity.activeNetwork!!.also { assertTrue(connectivity.getNetworkCapabilities(it)!!.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) }
@@ -85,7 +85,7 @@ class LanNeighborhoodTest {
         neighborhood.open(sign, room::serve) {
             val table = found(sign)
             val guest = CompletableDeferred<Guest<CardMove, TableView>>()
-            val visiting = launch { neighborhood.visit(table) { line -> Guest(line, CardWire).also(guest::complete).join("Bea") } }
+            val visiting = launch { neighborhood.visit(table) { line -> Guest(CardWire).also(guest::complete).join(line, "Bea") } }
 
             assertEquals(listOf("Ann", "Bea"), room.place.first { it.players.size == 2 }.players)
             // The game below is then played on a line made while the app was held to its table's network, and since let go

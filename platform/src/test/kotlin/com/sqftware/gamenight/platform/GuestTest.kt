@@ -9,6 +9,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** A guest against a host that says whatever a test has it say. */
@@ -16,12 +17,12 @@ class GuestTest {
     private val wire = Wire(version = 1, Int.serializer(), Int.serializer())
     private val lines = connectedLines()
     private val host = lines.first
-    private val guest = Guest(lines.second, wire)
+    private val guest = Guest(wire)
     private val seated = FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1)
 
     private fun place(players: List<String>, seat: Seat) = Place<Int, Int>(players, seat, link = null, away = emptySet(), Guide())
 
-    private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join("Bea") }
+    private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join(lines.second, "Bea") }
 
     private fun showing(toAct: Set<Seat> = emptySet(), places: List<Set<Seat>>? = null, view: JsonElement = JsonPrimitive(5)) =
         FromHost.Showing(match = 1, version = 0, offeredSince = 0, toAct, places, view, emptyList())
@@ -119,6 +120,17 @@ class GuestTest {
         host.send(showing().written())
         host.send(joined.written())
         assertEquals(place(joined.players, Seat(0)), guest.visit.first { it.place?.players == joined.players }.place)
+    }
+
+    @Test
+    fun aGameIsFollowedOnOnlyWithTheSameKey() = runTest {
+        visiting()
+
+        host.send(seated.written())
+        host.send(showing().written())
+        host.send(seated.copy(key = "another").written())
+
+        assertNull(guest.visit.first { it.key == "another" }.place?.link)
     }
 
     @Test

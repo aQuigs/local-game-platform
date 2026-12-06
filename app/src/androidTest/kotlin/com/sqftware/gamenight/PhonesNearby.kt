@@ -16,6 +16,8 @@ import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,9 +34,18 @@ abstract class PhonesNearby {
     protected val neighborhood = TestNeighborhood()
     private val phones = mutableListOf<GameNightModel>()
 
-    /** A phone whose player is called [name]. A table it hosts deals every game from [seed]. */
-    protected fun phone(name: String, presence: Presence = TestPresence(), seed: Long = SHORT_GAME) =
-        GameNightModel(neighborhood, TestPlayerName(name), presence, seeds = { seed }).also { phones += it }
+    /**
+     * A phone whose player is called [name]. A table it hosts deals every game from [seed], and it goes on asking for its
+     * seat at one it has lost its line to for as long as [patience].
+     */
+    protected fun phone(name: String, presence: Presence = TestPresence(), seed: Long = SHORT_GAME, patience: Duration = 30.seconds) =
+        GameNightModel(neighborhood, TestPlayerName(name), presence, seeds = { seed }, patience).also { phones += it }
+
+    /** Cuts every line and keeps any more from being had, so that whoever was on one is left to do without. */
+    protected fun goOutOfRange() {
+        neighborhood.cannotReach = true
+        runBlocking { neighborhood.cutLines() }
+    }
 
     @After
     fun turnEveryPhoneOff() = phones.forEach { it.viewModelScope.cancel() }

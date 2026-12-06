@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -21,12 +22,12 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -156,6 +157,9 @@ class ScreenshotWalk : PhonesNearby() {
 
         tap("Shithead")
         shoot("shithead-setup")
+        tap("How to play")
+        shoot("setup-how-to-play")
+        tap("Close")
         tap("Invite phones nearby")
         awaitText("Your table")
         bea.joins()
@@ -327,12 +331,59 @@ class ScreenshotWalk : PhonesNearby() {
     @Test
     fun aLineThatDrops() {
         val ann = phone("Ann")
-        val bea = phone("Bea")
+        val bea = phone("Bea", patience = 8.seconds)
         show(bea)
-        midGame(ann, bea)
+        ann.hostsWar()
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
 
-        runBlocking { neighborhood.cutLines() }
-        awaitText("Lost the connection to Ann's table.")
+        goOutOfRange()
+        awaitText("Reconnecting…")
+        shoot("guest-lobby-reconnecting")
+        neighborhood.cannotReach = false
+        awaitText("Waiting for Ann to deal")
+
+        tap("How to play")
+        shoot("lobby-how-to-play")
+        tap("Close")
+
+        ann.deals()
+        awaitDescribed("Bea: Deck, 26 cards")
+        goOutOfRange()
+        awaitText("Reconnecting…")
+        shoot("guest-reconnecting")
+
+        compose.waitUntil("Bea to give up", 15_000) { compose.shows("Lost the connection to Ann's table.") }
         shoot("parted-lost")
+    }
+
+    /** A guest gone from a full table, as its host sees it and as another guest does. */
+    @Test
+    fun aPlayerWhoIsAway() {
+        val ann = phone("Ann")
+        val guests = listOf("Bea", "Cy", "Dee", "Eve").map { phone(it) }
+        ann.hosts(Shithead)
+        guests.forEach { it.joins() }
+        ann.deals()
+        guests.forEach { guest -> await("a game for ${guest.name}") { guest.link() != null } }
+
+        // All choose their cards at once, and Dee is gone before choosing
+        guests[2].does { home() }
+        val players = sensiblePlayers(5)
+        await("everyone else to choose") {
+            (listOf(ann) + guests).withIndex().filter { it.value !== guests[2] }.forEach { (seat, phone) -> phone.plays(players[seat]) }
+            ann.showing()?.toAct == setOf(Seat(3))
+        }
+
+        show(ann)
+        awaitText("Dee lost connection")
+        shoot("host-table-away")
+
+        show(guests[0])
+        awaitText("Dee lost connection")
+        shoot("guest-table-away")
+
+        compose.onNodeWithContentDescription("How to play").performClick()
+        shoot("table-how-to-play")
     }
 }
