@@ -3,11 +3,9 @@ package com.sqftware.gamenight.lan
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
-import android.os.Build
 import android.util.Log
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Neighborhood
@@ -48,7 +46,7 @@ private const val GAME = "game"
 // Android answers in a moment when it answers at all, which it never does for a table that closed while being asked after
 private val ANSWER_WAIT = 5.seconds
 
-// Before Android 14 the first answer about a table can be an address of no use here, or none, where the next is good
+// On a busy Wi-Fi the first answer about a table can be none, or come before its IPv4 address is known, where the next is good
 private const val RESOLVE_ATTEMPTS = 3
 private val RESOLVE_PAUSE = 500.milliseconds
 
@@ -70,8 +68,8 @@ class LanNeighborhood(context: Context) : Neighborhood {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
     private val connectivity = context.applicationContext.getSystemService(ConnectivityManager::class.java)
 
-    // Counts those holding it. Without it the Wi-Fi radio drops the packets tables are announced and asked after in:
-    // always before Android 14, and since then whenever the app is not in front.
+    // Counts those holding it. Without it the Wi-Fi radio drops the packets tables are announced and asked after in
+    // whenever the app is not in front.
     private val multicast = context.applicationContext.getSystemService(WifiManager::class.java)?.createMulticastLock(TAG)
 
     // Every table found and not known to have gone, whoever was looking. They stay once nobody is: by the time a guest
@@ -82,7 +80,7 @@ class LanNeighborhood(context: Context) : Neighborhood {
     // finding its table: it is left off the list, and kept as a door for a guest whose line dropped to come back by.
     private val unreached = MutableStateFlow(emptySet<String>())
 
-    // Before Android 14 a second resolution is refused while a first is running
+    // The resolver some devices still run refuses a second resolution while a first is running
     private val resolving = Mutex()
 
     // Holding the app to a network is one setting for the whole app, so one visit at a time has it: a visit letting go
@@ -199,14 +197,13 @@ class LanNeighborhood(context: Context) : Neighborhood {
         holding.lock()
 
         try {
-            val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) door.network else wifi()
-            Log.i(TAG, "Visiting the table at ${door.address}:${door.port} over ${network ?: "whichever network Android prefers"}")
+            Log.i(TAG, "Visiting the table at ${door.address}:${door.port} over ${door.network ?: "whichever network Android prefers"}")
 
             // A Wi-Fi with no internet, as a hotspot or a router on its own has none, is not the network Android sends
             // by while the phone has mobile data. The WebSocket library offers no say over its socket, so the whole
             // app is held to the table's network while the socket is made. Not when there is none to name: a phone
             // that is the hotspot reaches its guests anyway.
-            network?.let(connectivity::bindProcessToNetwork)
+            door.network?.let(connectivity::bindProcessToNetwork)
 
             return visitOverLan(door.address, door.port) { line ->
                 reached = true
@@ -240,12 +237,6 @@ class LanNeighborhood(context: Context) : Neighborhood {
         }
     }
 
-    /** The Wi-Fi network this device is on, if it is on one. Asked for only before Android 13, where nothing else lists the networks at once. */
-    @Suppress("DEPRECATION")
-    private fun wifi(): Network? = connectivity.allNetworks.firstOrNull { network ->
-        connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-    }
-
     /** All that Android can learn of a service it [found], or null if it cannot, as when the service has just gone. */
     private suspend fun resolved(found: NsdServiceInfo): NsdServiceInfo? = resolving.withLock {
         withTimeoutOrNull(ANSWER_WAIT) {
@@ -256,15 +247,14 @@ class LanNeighborhood(context: Context) : Neighborhood {
                     override fun onResolveFailed(unresolved: NsdServiceInfo, error: Int) = waiting.resume(null)
                 }
 
-                // The one way to resolve that every Android this app runs on has. Its replacement, from Android 14,
-                // follows a service for as long as it is watched, which a table found and then visited has no use for.
+                // Asked once, though Android calls that way out of date: its replacement follows a service for as long
+                // as it is watched, which a table found and then visited has no use for.
                 @Suppress("DEPRECATION")
                 nsd.resolveService(found, listener)
 
-                // Android 14 is the first that can stop a resolution. Before it, one never answered stays in the way of the next.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    waiting.invokeOnCancellation { unlessForgotten { nsd.stopServiceResolution(listener) } }
-                }
+                // One never answered would stay in the way of the next. Android 14 is the first that can stop one,
+                // which is why the app asks for no less.
+                waiting.invokeOnCancellation { unlessForgotten { nsd.stopServiceResolution(listener) } }
             }
         }
     }
@@ -274,15 +264,10 @@ class LanNeighborhood(context: Context) : Neighborhood {
         val sign = Sign(attributes[HOST]?.decodeToString()?.shown() ?: return null, attributes[GAME]?.decodeToString()?.shown() ?: return null)
 
         // IPv4 only: every home Wi-Fi and phone hotspot gives out such an address, and an IPv6 address on the local link
-        // is of no use without naming the interface it is reached through. Before Android 14 a service has one address.
-        val address = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            hostAddresses.firstNotNullOfOrNull { it as? Inet4Address }
-        } else {
-            @Suppress("DEPRECATION")
-            host as? Inet4Address
-        }
+        // is of no use without naming the interface it is reached through.
+        val address = hostAddresses.firstNotNullOfOrNull { it as? Inet4Address }?.hostAddress ?: return null
 
-        return Door(sign, address?.hostAddress ?: return null, port, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) network else null)
+        return Door(sign, address, port, network)
     }
 }
 

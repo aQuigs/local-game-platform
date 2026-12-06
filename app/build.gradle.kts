@@ -14,7 +14,8 @@ android {
 
     defaultConfig {
         applicationId = "com.sqftware.gamenight"
-        minSdk = 30
+        // Android 14: the first that can stop a lookup of a table that never answers, which otherwise blocks every later one
+        minSdk = 34
         targetSdk = 37
         versionName = "0.1.0"
     }

@@ -7,8 +7,6 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Tables are announced and looked for in multicast packets, which the Wi-Fi radio otherwise drops -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <!-- A guest reaches a table over the Wi-Fi it was found on, which has to be told from mobile data -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:icon="@mipmap/ic_launcher"

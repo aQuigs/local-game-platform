@@ -15,7 +15,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **Until phones can join, every seat sits at the one phone.** That suits War, where no card is hidden from anyone. It stands in for joining and is not pass-and-play: a game with hands needs the phone handed over between turns.
 - **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead defaults: 3 face-down, 3 face-up and 3 in hand; swap hand and face-up cards before play; play equal or higher, several of one rank at once; 2 resets the pile; 10 or four of a kind burns it, and burning gives another turn. Off by default: 7 means the next player plays 7 or lower, 8 skips, jokers.
 - **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
-- **Players are friends on Android.** A browser client for a laptop comes later. No accounts: a player is a display name kept on the device.
+- **Players are friends on Android 14 or newer.** Older versions cannot stop a lookup of a table that never answers, and it then blocks every later one. A browser client for a laptop comes later. No accounts: a player is a display name kept on the device.
 - **Not yet:** pass-and-play on one phone (wanted, not urgent), bots, betting, stats.
 - **Naming:** the game is Shithead in the app and "Palace" in store listing text, where Play allows no profanity.
 
