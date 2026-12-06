@@ -33,6 +33,7 @@ apply(from = "../scripts/android-app.gradle")
 
 dependencies {
     implementation(project(":games:war"))
+    implementation(project(":transport:lan"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

@@ -46,7 +46,7 @@ class Room<S, M, V>(
         fun withoutTheGone() = copy(members = members.filter { it.here })
     }
 
-    private val seating = MutableStateFlow(Seating<S, M, V>(listOf(Member(host.asName(), key = null, line = null)), dealt = null))
+    private val seating = MutableStateFlow(Seating<S, M, V>(listOf(Member(host.shown(), key = null, line = null)), dealt = null))
 
     /** Where the host's own player stands, now and as it changes. */
     val place: Flow<Place<M, V>> = seating.map { it.placeOf(0) }.distinctUntilChanged()
@@ -147,7 +147,7 @@ class Room<S, M, V>(
             }
 
             val key = before.members.getOrNull(returning)?.key ?: newKey()
-            val member = before.members.getOrNull(returning)?.copy(line = line) ?: Member(join.name.asName(), key, line)
+            val member = before.members.getOrNull(returning)?.copy(line = line) ?: Member(join.name.shown(), key, line)
             val members = if (returning >= 0) before.members.with(returning, member) else before.members + member
 
             if (seating.compareAndSet(before, before.copy(members = members))) {
@@ -203,17 +203,6 @@ class Room<S, M, V>(
 
     // Made apart from the shuffles, so that the key a guest is given tells it nothing about the cards
     private fun newKey() = UUID.randomUUID().toString()
-}
-
-private const val LONGEST_NAME = 24
-
-/** A name as the table shows it, however it arrived: on one line, and short enough to sit beside a pile of cards. */
-private fun String.asName(): String {
-    val shown = filterNot(Char::isISOControl).trim()
-    // Counted in whole characters, so that an emoji at the end is kept or dropped and never cut in half
-    val kept = shown.offsetByCodePoints(0, minOf(LONGEST_NAME, shown.codePointCount(0, shown.length)))
-
-    return shown.substring(0, kept).trim().ifEmpty { "?" }
 }
 
 private fun <T> List<T>.with(index: Int, item: T) = toMutableList().also { it[index] = item }

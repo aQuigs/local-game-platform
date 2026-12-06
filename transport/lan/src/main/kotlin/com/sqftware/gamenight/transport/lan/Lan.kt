@@ -80,7 +80,7 @@ suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, askEvery: Durat
 
 /**
  * Reaches the table a device at [host] opened on [port], and runs [visit] with the line to it, which is cut when [visit]
- * is done. Fails with an [IOException] if no table answers there.
+ * is done. Fails with an [IOException], and nothing else, if no table answers there.
  */
 suspend fun <T> visitOverLan(host: String, port: Int, askEvery: Duration = ASK_EVERY, visit: suspend (Connection) -> T): T {
     val client = HttpClient(io.ktor.client.engine.cio.CIO) {
@@ -93,10 +93,16 @@ suspend fun <T> visitOverLan(host: String, port: Int, askEvery: Duration = ASK_E
     }
 
     try {
-        // A device can take the call and then never answer it, as an app frozen in the background does, and nothing
-        // else gives up on that
-        val socket = withTimeoutOrNull(askEvery * 2) { client.webSocketSession(host = host, port = port, path = PATH) }
-            ?: throw IOException("Nothing at $host:$port answered")
+        val socket = try {
+            // A device can take the call and then never answer it, as an app frozen in the background does, and
+            // nothing else gives up on that
+            withTimeoutOrNull(askEvery * 2) { client.webSocketSession(host = host, port = port, path = PATH) }
+        } catch (failure: Exception) {
+            // What answers without being a table, a web server say, fails in ways of the library's own that no caller
+            // should have to know. Only this coroutine being cancelled is let through as it is.
+            currentCoroutineContext().ensureActive()
+            throw failure as? IOException ?: IOException("What answered at $host:$port is not a table", failure)
+        } ?: throw IOException("Nothing at $host:$port answered")
 
         return visit(SocketLine(socket))
     } finally {

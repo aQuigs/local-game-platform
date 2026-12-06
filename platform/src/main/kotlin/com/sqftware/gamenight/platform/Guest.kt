@@ -19,7 +19,8 @@ data class Visit<M, V>(val place: Place<M, V>? = null, val key: String? = null, 
 
 /**
  * A player on a device that is not the host's. It knows only what the host sends: where it stands, and what its own seat
- * may see. Its game is played through the same [SeatLink] as a game hosted here.
+ * may see. Its game is played through the same [SeatLink] as a game hosted here. It trusts the host with the game, not
+ * with its own screen: names are cut to fit, and a table that names a seat nobody has is one it cannot read.
  */
 class Guest<M, V>(private val line: Connection, private val wire: Wire<M, V>) {
     private inner class Link(val match: Int, override val seat: Seat, first: Snapshot<M, V>) : SeatLink<M, V> {
@@ -63,18 +64,25 @@ class Guest<M, V>(private val line: Connection, private val wire: Wire<M, V>) {
     private fun heard(message: FromHost): Boolean {
         when (message) {
             is FromHost.Seated -> {
-                link = link?.takeIf { it.match == message.match }
-                standing.value = Visit(Place(message.players, message.seat, link), message.key)
+                // A seat nobody at the table has leaves this app as little to draw as a deal it has never heard of
+                if (message.seat.index !in message.players.indices) {
+                    return parted(Parting.OTHER_VERSION)
+                }
+
+                // A game is followed on only from the same seat at a table of as many: what it last showed may fit no other
+                val players = standing.value.place?.players?.size
+                link = link?.takeIf { it.match == message.match && it.seat == message.seat && players == message.players.size }
+                standing.value = Visit(Place(message.players.map(String::shown), message.seat, link), message.key)
             }
 
             is FromHost.Showing -> standing.value.place?.let { place ->
                 val showing = link?.takeIf { it.match == message.match }
-                val snapshot = wire.readSnapshot(message)
+                val snapshot = wire.readSnapshot(message)?.takeIf { it.seats.all { seat -> seat.index in place.players.indices } }
 
                 if (snapshot == null) {
-                    // The host has dealt something this app has never heard of, and a table it cannot draw is no use to its player
-                    standing.update { it.copy(parted = Parting.OTHER_VERSION) }
-                    return false
+                    // The host has dealt something this app has never heard of, or named a seat nobody at the table
+                    // has, and a table it cannot draw is no use to its player
+                    return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
                     showing.latest.value = snapshot
                 } else {
@@ -83,12 +91,19 @@ class Guest<M, V>(private val line: Connection, private val wire: Wire<M, V>) {
                 }
             }
 
-            is FromHost.Parted -> {
-                standing.update { it.copy(parted = message.why) }
-                return false
-            }
+            is FromHost.Parted -> return parted(message.why)
         }
 
         return true
     }
+
+    /** Leaves the table for [why], and answers that there is nothing more to listen for. */
+    private fun parted(why: Parting): Boolean {
+        standing.update { it.copy(parted = why) }
+
+        return false
+    }
 }
+
+/** Every seat a snapshot names. */
+private val Snapshot<*, *>.seats get() = toAct + outcome?.places.orEmpty().flatten()

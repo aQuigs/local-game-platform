@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,6 +21,19 @@ class GuestTest {
 
     private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join("Bea") }
 
+    private fun showing(toAct: Set<Seat> = emptySet(), places: List<Set<Seat>>? = null, view: JsonElement = JsonPrimitive(5)) =
+        FromHost.Showing(match = 1, version = 0, offeredSince = 0, toAct, places, view, emptyList())
+
+    /** A host that has [said] this leaves the guest with a table it cannot read, which to its player is an app to update. */
+    private fun cannotRead(vararg said: FromHost) = runTest {
+        val visiting = visiting()
+
+        said.forEach { host.send(it.written()) }
+        visiting.join()
+
+        assertEquals(Parting.OTHER_VERSION, guest.visit.value.parted)
+    }
+
     @Test
     fun aGoodbyeIsTheLastThingItListensFor() = runTest {
         val visiting = visiting()
@@ -31,14 +45,43 @@ class GuestTest {
     }
 
     @Test
-    fun aTableItCannotReadIsOneItsAppNeedsUpdatingFor() = runTest {
-        val visiting = visiting()
+    fun aDealItHasNeverHeardOfIsOneItCannotRead() = cannotRead(seated, showing(view = JsonPrimitive("a card")))
+
+    @Test
+    fun aTableWithNobodyAtItIsOneItCannotRead() = cannotRead(seated.copy(players = emptyList()))
+
+    @Test
+    fun aSeatOfItsOwnThatNobodyAtTheTableHasIsOneItCannotRead() = cannotRead(seated.copy(seat = Seat(2)))
+
+    @Test
+    fun aTurnForASeatNobodyAtTheTableHasIsOneItCannotRead() = cannotRead(seated, showing(toAct = setOf(Seat(1), Seat(2))))
+
+    @Test
+    fun aResultThatPlacesASeatNobodyAtTheTableHasIsOneItCannotRead() =
+        cannotRead(seated, showing(places = listOf(setOf(Seat(0)), setOf(Seat(-1)))))
+
+    @Test
+    fun aNameIsShownOnOneShortLineWhateverTheHostSends() = runTest {
+        visiting()
+
+        host.send(seated.copy(players = listOf("Ann\n" + "x".repeat(40), " Bea\u0000")).written())
+
+        assertEquals(listOf("Ann" + "x".repeat(21), "Bea"), guest.visit.first { it.place != null }.place?.players)
+    }
+
+    @Test
+    fun aGameIsFollowedOnOnlyFromTheSameSeatAtATableOfAsMany() = runTest {
+        visiting()
 
         host.send(seated.written())
-        host.send(FromHost.Showing(match = 1, version = 0, offeredSince = 0, emptySet(), places = null, JsonPrimitive("a card"), emptyList()).written())
-        visiting.join()
+        host.send(showing().written())
+        host.send(seated.copy(seat = Seat(0)).written())
+        assertEquals(Place<Int, Int>(listOf("Ann", "Bea"), Seat(0), link = null), guest.visit.first { it.place?.seat == Seat(0) }.place)
 
-        assertEquals(Parting.OTHER_VERSION, guest.visit.value.parted)
+        val joined = seated.copy(seat = Seat(0), players = listOf("Ann", "Bea", "Cy"))
+        host.send(showing().written())
+        host.send(joined.written())
+        assertEquals(Place<Int, Int>(joined.players, Seat(0), link = null), guest.visit.first { it.place?.players == joined.players }.place)
     }
 
     @Test

@@ -8,7 +8,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **One phone hosts and is the authority.** It runs the rules and holds the whole state. Every other device is a thin client: it sends moves and gets back only the view its player may see. Hidden cards never leave the host, a reconnect is a resent view, and a client needs no game logic.
 - **A move answers a snapshot.** It is refused as stale once its seat has moved, or what its seat may do has changed, since then. So a second tap never plays into a situation its player has not seen, while seats acting at once (every flip in War) do not make each other stale. The table screen adds the other half: moves newly offered to a seat cannot be touched until they have been on screen a moment, so a tap already on its way lands on nothing.
 - **A table of players is a `Room` on the host, and each other device is a `Guest`.** The host's own player has seat 0. A guest asks to join, is told who is at the table, and from the deal is sent snapshots for its own seat only. A guest whose line drops mid-game keeps its seat and gets it back with the key it was given when seated. Messages are JSON, which a browser can speak; each game family supplies how its moves and views are written (`CardWire`), and `WireTest` and `CardWireTest` pin the format. A host and a guest sit at one table only if their apps agree on both versions: `PROTOCOL` for the platform's messages and `Wire.version` for the family's, each raised with any change an older app could not read.
-- **Local Wi-Fi is the first transport.** The host serves the game on the local network: a shared Wi-Fi or one phone's hotspot, neither needing internet. It is the only transport a browser can join, and extra players can be driven from the Mac against the emulator. The transport is a port, so Nearby Connections (no network at all, but Android only and real phones only) can become a second adapter. `transport/lan` carries each line over a WebSocket, and each end takes the other for gone after a few seconds of silence, since a phone out of range says nothing.
+- **Local Wi-Fi is the first transport.** The host serves the game on the local network: a shared Wi-Fi or one phone's hotspot, neither needing internet. It is the only transport a browser can join, and extra players can be driven from the Mac against the emulator. The transport is a port, so Nearby Connections (no network at all, but Android only and real phones only) can become a second adapter. `transport/lan` carries each line over a WebSocket, and each end takes the other for gone after a few seconds of silence, since a phone out of range says nothing. On Android a table is announced and found as a `_gamenight._tcp` service, and from Android 17 the player must allow the local network (`ACCESS_LOCAL_NETWORK`) before the app hosts or looks.
 - **A game is a pure rules module:** state, legal moves, applying a move and a per-player view, with a seeded shuffle and no Android. Every game passes one shared contract test: the same seed gives the same game, the table always holds exactly the pack, a view shows no face its pile hides, a move never changes the state it was played on, and random play always finishes. Which piles a game deals face down is the game's own rule, tested with the game.
 - **One generic table UI.** A game describes its piles (what they are called, how they lie, who may see them), and one renderer draws any card game, so a new game is rules only. A screen of a game's own is the escape hatch, not the norm. A game's words (pile names, rule labels, notices) are plain English in the rules module; translating them would mean sending keys instead.
 - **A screen reaches a game only through `SeatLink`,** one seat's snapshots and its moves, so the table is the same screen whether the match runs on this phone or on a host across the room.
@@ -37,12 +37,14 @@ scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, pr
 
 ```text
 platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), SeatLink, house-rule options,
-                         #   and playing across devices: Room (host), Guest, the messages between them, Connection (the port a transport implements)
+                         #   and playing across devices: Room (host), Guest, the messages between them, Connection (the port a transport implements),
+                         #   Neighborhood (the port to the devices nearby: open a table, list the open ones, visit one)
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/war/               # War's rules
 transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, with no Android in it
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays the first move it is offered
 app/                     # Android: the composition root (Catalog lists the games, GameNightModel holds the screen) and the Compose UI
+app/.../lan/             # LanNeighborhood: the Neighborhood on Android, service discovery over transport/lan
 app/.../ui/              # home (pick a game), setup (players and house rules, drawn from the game's options), table (any card game), cards, theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
@@ -56,11 +58,12 @@ A new card game is a module under `games/` that implements `CardGame` and whose 
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
-- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user.
+- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device.
 
 ## Don't
 
 - Give a platform, cards or game module an Android dependency.
 - Build a player's view anywhere but on the host, or send a client state its player may not see.
 - Put one game's rule in a shared module; shared modules hold only what more than one game uses.
+- Trust what another device sends with this phone's screen: its text goes through `shown()`, and a `Neighborhood` fails only with an `IOException`.
 - Add libraries (DI, navigation, Hilt) before a feature needs them.
