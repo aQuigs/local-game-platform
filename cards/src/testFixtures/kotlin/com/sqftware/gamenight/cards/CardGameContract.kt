@@ -51,16 +51,23 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
     }
 
     @Test
-    fun everyMoveOfferedNamesPilesOnTheTable() {
+    fun everyMoveOfferedNamesPilesAndCardsOnTheTable() {
         for (playthrough in playthroughs()) {
             for (match in playthrough.matches) {
-                val ids = game.table(match.state).ids
+                val table = game.table(match.state)
 
                 for (move in match.seats.flatMap { match.snapshot(it).moves }) {
-                    val named = when (move) {
+                    val told = "${playthrough.description}, version ${match.version}: $move"
+                    val piles = when (move) {
                         is CardMove.Flip -> listOf(move.from, move.to)
+                        is CardMove.Play -> listOf(move.from, move.to)
+                        is CardMove.Take -> listOf(move.from, move.to)
                     }
-                    assertTrue("${playthrough.description}, version ${match.version}: $move", ids.containsAll(named))
+
+                    assertTrue(told, table.ids.containsAll(piles))
+                    if (move is CardMove.Play) {
+                        assertTrue(told, move.positions.all { it in table[move.from].indices })
+                    }
                 }
             }
         }

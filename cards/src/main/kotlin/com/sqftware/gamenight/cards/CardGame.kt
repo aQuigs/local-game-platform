@@ -19,13 +19,31 @@ sealed interface CardMove {
     @Serializable
     @SerialName("flip")
     data class Flip(val from: PileId, val to: PileId) : CardMove
+
+    /**
+     * Plays the cards at [positions] in [from], counted from the bottom, onto [to]. A card nobody sees is played the same
+     * way, since its place is all that names it. The positions rise, so that each choice of cards is one move and not
+     * one for every order it could be named in.
+     */
+    @Serializable
+    @SerialName("play")
+    data class Play(val from: PileId, val positions: List<Int>, val to: PileId) : CardMove {
+        init {
+            require(positions.zipWithNext().all { (lower, higher) -> lower < higher }) { "$positions do not rise" }
+        }
+    }
+
+    /** Takes every card of [from] into [to]. */
+    @Serializable
+    @SerialName("take")
+    data class Take(val from: PileId, val to: PileId) : CardMove
 }
 
 /**
  * How any card game's moves and views are written to reach a guest's device. Its version is raised with a new kind of
  * [CardMove] or [PileLayout], or any other change to them that `CardWireTest` shows up.
  */
-val CardWire = Wire(version = 1, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 2, CardMove.serializer(), TableView.serializer())
 
 /** A game played with cards on a [Table]. It says where the cards lie, and what each seat sees follows from that. */
 interface CardGame<S> : Game<S, CardMove, TableView> {

@@ -113,6 +113,16 @@ class CardGameContractTest {
                 Turnover.legalMoves(state, seat).map { CardMove.Flip(PileId("nowhere"), Turnover.pile) }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(lost).everyMoveOfferedNamesPilesOnTheTable() }
+        assertThrows(AssertionError::class.java) { contractFor(lost).everyMoveOfferedNamesPilesAndCardsOnTheTable() }
+    }
+
+    @Test
+    fun aGameThatOffersAPlayOfACardThatIsNotThereFails() {
+        val short = object : Broken() {
+            override fun legalMoves(state: Turnover.State, seat: Seat) =
+                Turnover.legalMoves(state, seat).map { CardMove.Play(Turnover.hand(seat), listOf(2), Turnover.pile) }
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(short).everyMoveOfferedNamesPilesAndCardsOnTheTable() }
     }
 }

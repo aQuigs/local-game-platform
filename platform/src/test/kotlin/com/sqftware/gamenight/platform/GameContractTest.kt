@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -64,6 +66,18 @@ class GameContractTest {
         val contract = object : GameContract<MutableList<Int>, Int, Int>(scribbler) {}
 
         assertThrows(AssertionError::class.java) { contract.randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
+    }
+
+    @Test
+    fun aGameIsPlayedWithTheMovesItsContractChooses() {
+        // Always taking 1 makes a game last exactly as many moves as its count starts from
+        val oneAtATime = object : GameContract<Countdown.State, Int, Int>(Countdown) {
+            override fun choose(snapshot: Snapshot<Int, Int>, random: Random) = snapshot.moves.min()
+
+            fun lengths() = playthroughs().map { it.matches.last().version }.toSet()
+        }
+
+        assertEquals(Countdown.startOption.choices.toSet(), oneAtATime.lengths())
     }
 
     @Test
