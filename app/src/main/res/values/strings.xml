@@ -113,7 +113,14 @@
     <string name="table_aside">%1$s: %2$d</string>
     <string name="table_play_to">Play to %1$s</string>
     <string name="table_take">Take %1$s</string>
-    <string name="table_pick">Pick cards to play</string>
+    <string name="table_lay">Lay %1$s</string>
+    <string name="table_turn">Turn a card</string>
+    <string name="table_your_turn">Your turn</string>
+    <string name="table_pick">Pick cards</string>
+    <string name="card_can_be_picked">Can be picked</string>
+    <string name="card_picked">Picked</string>
+    <string name="card_pick">pick</string>
+    <string name="card_put_back">put back</string>
     <string name="table_leave_title">Leave this game?</string>
     <string name="table_leave_text">It ends for everyone at the table.</string>
     <string name="table_end_title">End this game?</string>

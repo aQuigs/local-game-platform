@@ -23,11 +23,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +79,9 @@ sealed interface Role {
 /** How long a seat's moves are shown before they can be touched. */
 private const val SETTLE_MILLIS = 400L
 
+/** How long the last play of a game is shown before its result covers the table. */
+private const val LAST_PLAY_MILLIS = 1_000L
+
 /**
  * A card game in progress, for the seats played on this device. It reaches the game only through each seat's [links]
  * entry, so it is the same screen whether the match runs here or on another phone. [guide] is how its [game] is played.
@@ -97,8 +103,19 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[links.first().seat]
     val over = shown?.outcome != null
+    val resultDue by produceState(initialValue = false, over) {
+        if (over) {
+            delay(LAST_PLAY_MILLIS)
+            value = true
+        }
+    }
     var leaving by remember { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
+
+    // Not on a phone everyone plays around, where some seat's turn is always starting
+    if (links.size == 1 && shown != null) {
+        TickAsTurnStarts(hasMove = shown.moves.isNotEmpty())
+    }
 
     BackHandler {
         when (role) {
@@ -132,7 +149,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
                 onHowToPlay = { reading = true }.takeUnless { guide.isEmpty },
             )
 
-            shown.outcome?.let { outcome ->
+            shown.outcome?.takeIf { resultDue }?.let { outcome ->
                 GameOver(outcome, players, here = snapshots.keys, said = shown.view.notice) { WhatNext(role, onLeave = { leaving = true }) }
             }
         }
@@ -196,6 +213,21 @@ private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
             onStay = onStay,
             onLeave = role.onLeave,
         )
+    }
+}
+
+/** Ticks, for a player looking elsewhere, as a seat that had no move is given one. */
+@Composable
+private fun TickAsTurnStarts(hasMove: Boolean) {
+    val haptics = LocalHapticFeedback.current
+    // Saved, so that turning the phone during a turn does not start it again
+    var hadMove by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(hasMove) {
+        if (hasMove && !hadMove) {
+            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+        }
+        hadMove = hasMove
     }
 }
 

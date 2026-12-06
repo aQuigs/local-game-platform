@@ -3,22 +3,42 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
@@ -27,7 +47,11 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.theme.LocalTableColors
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,25 +68,56 @@ class PickAndPlayTest {
     private val bea = Seat(1)
     private val played = mutableListOf<Pair<Seat, CardMove>>()
     private var view by mutableStateOf(table.view(hand = "3C 7H 7S 9D"))
+    private var moves by mutableStateOf(emptyList<CardMove>())
+
+    /** A hand too long to fit, and its positions in the order it is laid in. */
+    private val long = table.view(hand = HandTable.many(22))
+    private val leftToRight = long.piles.first { it.id == table.hand() }.cards.map { checkNotNull(it) }.let { hand -> hand.indices.sortedWith(compareBy({ hand[it].rank }, { hand[it].suit })) }
 
     /** Either seven, both of them, or the nine: the three beats nothing. */
     private val aboveTheSix = listOf(table.play(1), table.play(2), table.play(1, 2), table.play(3))
 
-    private fun show(moves: List<CardMove>, shown: TableView = view, toAct: Set<Seat> = setOf(ann)) {
+    private var gold = Color.Unspecified
+    private var face = Color.Unspecified
+
+    private fun show(
+        offered: List<CardMove>,
+        shown: TableView = view,
+        toAct: Set<Seat> = setOf(ann),
+        phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
+    ) {
         view = shown
+        moves = offered
 
         compose.setContent {
             GameNightTheme {
+                gold = LocalTableColors.current.playable
+                face = LocalTableColors.current.cardFace
                 val seats = table.players.map { SeatUi(it.seat, it.name, toAct = it.seat in toAct, here = it.seat == ann) }
 
-                CardTable(TableUi(view, seats, mapOf(ann to moves)), onMove = { seat, move -> played += seat to move })
+                DeviceConfigurationOverride(phone) {
+                    CardTable(TableUi(view, seats, mapOf(ann to moves)), onMove = { seat, move -> played += seat to move })
+                }
             }
         }
     }
 
-    private fun card(position: Int, pile: PileId = table.hand()) = compose.onNodeWithTag(cardTag(pile, position))
+    // Unmerged, since the cards of a pile none can be picked from are read out as one with it
+    private fun card(position: Int, pile: PileId = table.hand()) = compose.onNodeWithTag(cardTag(pile, position), useUnmergedTree = true)
 
-    private fun backsIn(pile: PileId) = compose.onAllNodes(hasContentDescription("Face-down card") and hasAnyAncestor(hasTestTag(pileTag(pile))))
+    private fun cardsIn(pile: PileId): Int = (0 until 52).count { compose.onAllNodesWithTag(cardTag(pile, it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+
+    /** The color of the screen halfway down the card at [position], so far from its left edge. */
+    private fun colorBeside(position: Int, fromItsLeft: Dp): Color {
+        val bounds = card(position).fetchSemanticsNode().boundsInRoot
+
+        return colorAt(bounds.left + with(compose.density) { fromItsLeft.toPx() }, bounds.center.y)
+    }
+
+    private fun colorAt(x: Float, y: Float): Color = compose.onRoot().captureToImage().toPixelMap()[x.roundToInt(), y.roundToInt()]
+
+    /** The row a hand too long to fit is scrolled in. */
+    private fun row() = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag(cardTag(table.hand(), 0))), useUnmergedTree = true)
 
     @Test
     fun aCardIsPickedByTouchingItAndPlayedByTheControlThatNamesWhereItGoes() {
@@ -88,15 +143,120 @@ class PickAndPlayTest {
     }
 
     @Test
-    fun onlyACardThatCanJoinThePickCanBeTouched() {
+    fun touchingACardThatCannotJoinThePickPicksItInstead() {
         show(aboveTheSix)
-        card(0).assertHasNoClickAction()
-        card(3).assertIsOff()
 
         card(1).performClick()
+        card(2).performClick()
+        card(3).performClick()
 
-        card(3).assertHasNoClickAction()
+        card(1).assertIsOff()
         card(2).assertIsOff()
+        compose.onNodeWithText("Play to pile").performClick()
+        assertEquals(listOf(ann to table.play(3)), played)
+    }
+
+    @Test
+    fun aCardThatCannotBePlayedIsDimmedAndCannotBeTouched() {
+        show(aboveTheSix)
+
+        card(0).assertHasNoClickAction()
+        assertNotEquals(face, colorBeside(0, fromItsLeft = 3.dp))
+        (1..3).forEach { assertEquals(face, colorBeside(it, fromItsLeft = 3.dp)) }
+    }
+
+    @Test
+    fun noCardIsDimmedOutOfTurn() {
+        show(emptyList(), toAct = setOf(bea))
+
+        (0..3).forEach { assertEquals(face, colorBeside(it, fromItsLeft = 3.dp)) }
+    }
+
+    @Test
+    fun theRingOfAPickedCardLiesOutsideIt() {
+        show(aboveTheSix)
+        card(1).performClick()
+
+        assertEquals(gold, colorBeside(1, fromItsLeft = (-2).dp))
+        assertNotEquals(gold, colorBeside(1, fromItsLeft = 2.dp))
+    }
+
+    @Test
+    fun aCardThatCanBePickedSaysSoAndSaysWhenItIs() {
+        show(aboveTheSix)
+        fun says(state: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state)
+
+        card(1).assert(says("Can be picked"))
+        card(0).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+
+        card(1).performClick()
+        card(1).assert(says("Picked"))
+        card(2).assert(says("Can be picked"))
+    }
+
+    @Test
+    fun thePileAPickGoesToIsTouchedToPlayIt() {
+        show(aboveTheSix)
+        compose.onNodeWithTag(pileTag(table.pile)).assertHasNoClickAction()
+
+        card(1).performClick()
+        compose.onNodeWithTag(pileTag(table.pile)).performClick()
+
+        assertEquals(listOf(ann to table.play(1)), played)
+    }
+
+    @Test
+    fun aPileThatMayBeTakenIsTouchedToTakeIt() {
+        show(listOf(table.take))
+
+        compose.onNodeWithTag(pileTag(table.pile)).performClick()
+
+        assertEquals(listOf<Pair<Seat, CardMove>>(ann to table.take), played)
+    }
+
+    @Test
+    fun theFirstCardsToLeavePlayDoNotMoveTheRest() {
+        show(aboveTheSix, table.view(hand = "3C 7H 7S 9D", burned = 0))
+        val before = card(1).fetchSemanticsNode().boundsInRoot
+
+        view = table.view(hand = "3C 7H 7S 9D", burned = 10)
+        compose.onNodeWithText("Burned: 10").assertExists()
+
+        assertEquals(before, card(1).fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
+    fun theHandIsLargeEnoughToTouchOnASmallPhone() = assertTheHandIsLargeEnough(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 700.dp)))
+
+    @Test
+    fun theHandIsLargeEnoughToTouchOnASmallPhoneInLargeTextUnderALongNotice() = assertTheHandIsLargeEnough(
+        DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 700.dp)) then DeviceConfigurationOverride.FontScale(2f),
+        table.view(hand = "3C 7H 7S 9D", notice = Notice("Pick 3 cards to lay face up")),
+    )
+
+    @Test
+    fun theHandIsLargeEnoughToTouchInLargeText() = assertTheHandIsLargeEnough(DeviceConfigurationOverride.ForcedSize(DpSize(411.dp, 830.dp)) then DeviceConfigurationOverride.FontScale(2f))
+
+    /** On a [phone] given as what is left of its screen beside its system bars. */
+    private fun assertTheHandIsLargeEnough(phone: DeviceConfigurationOverride, shown: TableView = view) {
+        show(aboveTheSix, shown, phone = phone)
+        val node = card(1).fetchSemanticsNode()
+        val width = node.size.width / node.layoutInfo.density.density
+
+        assertTrue("a card in hand is $width dp wide", width >= 48)
+    }
+
+    @Test
+    fun onceTheHandIsGoneTheNextPileIsLaidOutAsTheHandWas() {
+        show(emptyList())
+        val hand = card(0).fetchSemanticsNode().boundsInRoot
+
+        view = table.view(hand = "", up = "4D JC 2S 5H")
+        val up = card(0, table.up()).fetchSemanticsNode().boundsInRoot
+
+        assertEquals(hand.size, up.size)
+        assertEquals(hand.top, up.top)
+        assertTrue("the cards nobody has seen lie above", card(0, table.down()).fetchSemanticsNode().boundsInRoot.bottom < up.top)
     }
 
     @Test
@@ -114,16 +274,18 @@ class PickAndPlayTest {
     @Test
     fun nothingCanBePlayedUntilThePickIsAWholePlay() {
         show(table.laying(count = 3, of = 6), table.view(hand = "3C 7H 7S 9D KC 2H", up = ""))
-        compose.onNodeWithText("Pick cards to play").assertExists()
+        compose.onNodeWithText("Pick cards").assertExists()
 
         card(0).performClick()
         card(4).performClick()
-        compose.onNodeWithText("Play to face up").assertDoesNotExist()
+        compose.onNodeWithText("Lay face up").assertDoesNotExist()
 
         card(2).performClick()
-        compose.onNodeWithText("Pick cards to play").assertDoesNotExist()
+        // One card too many is not to be touched, though it is no less playable than those that were
         card(5).assertHasNoClickAction()
-        compose.onNodeWithText("Play to face up").performClick()
+        assertEquals(face, colorBeside(5, fromItsLeft = 3.dp))
+        compose.onNodeWithText("Pick cards").assertDoesNotExist()
+        compose.onNodeWithText("Lay face up").performClick()
 
         assertEquals(listOf<Pair<Seat, CardMove>>(ann to CardMove.Play(table.hand(), listOf(0, 2, 4), table.up())), played)
     }
@@ -143,7 +305,7 @@ class PickAndPlayTest {
     fun aPileToTakeHasAControlThatNamesIt() {
         show(listOf(table.take))
 
-        compose.onNodeWithText("Pick cards to play").assertDoesNotExist()
+        compose.onNodeWithText("Pick cards").assertDoesNotExist()
         compose.onNodeWithText("Take pile").performClick()
 
         assertEquals(listOf<Pair<Seat, CardMove>>(ann to table.take), played)
@@ -166,7 +328,7 @@ class PickAndPlayTest {
     fun aSeatWithNothingToDoIsOfferedNothingAndToldWhoTheTableWaitsOn() {
         show(emptyList(), toAct = setOf(bea))
 
-        compose.onNodeWithText("Pick cards to play").assertDoesNotExist()
+        compose.onNodeWithText("Pick cards").assertDoesNotExist()
         compose.onNodeWithText("Waiting on Bea").assertExists()
         (0..3).forEach { card(it).assertHasNoClickAction() }
     }
@@ -194,18 +356,74 @@ class PickAndPlayTest {
 
     @Test
     fun theFarCardOfAHandTooLongForTheScreenIsScrolledToAndPlayed() {
-        val long = table.view(hand = HandTable.many(22))
-        val hand = long.piles.first { it.id == table.hand() }.cards.map { checkNotNull(it) }
-        val far = hand.indices.maxWith(compareBy({ hand[it].rank }, { hand[it].suit }))
-        show(hand.indices.map { table.play(it) }, long)
+        val far = leftToRight.last()
+        show(leftToRight.map { table.play(it) }, long)
 
         compose.makeByTouch(table.play(far), long)
 
         assertEquals(listOf(ann to table.play(far)), played)
         // Wholly in view, to the pixel: a row that ended short of its last card could never show all of it
-        val row = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag(cardTag(table.hand(), far)))).fetchSemanticsNode().boundsInRoot
+        val row = row().fetchSemanticsNode().boundsInRoot
         val shown = card(far).fetchSemanticsNode()
         assertTrue("the card ends at ${shown.positionInRoot.x + shown.size.width}, the row at ${row.right}", shown.positionInRoot.x + shown.size.width <= row.right)
+    }
+
+    @Test
+    fun aTurnWhosePlayableCardsAreAllOutOfViewBringsTheFirstOfThemIntoIt() {
+        val (first, second) = leftToRight.takeLast(2)
+        show(emptyList(), long, toAct = setOf(bea))
+        card(first).assertIsNotDisplayed()
+
+        moves = listOf(table.play(first), table.play(second))
+        compose.waitForIdle()
+
+        val shown = card(first).fetchSemanticsNode()
+        assertEquals("the whole of it is in view", shown.size.width.toFloat(), shown.boundsInRoot.width)
+    }
+
+    @Test
+    fun aRowThatShowsACardThatCanBePlayedIsNotScrolled() {
+        // In view, but right of the middle, where it would be brought if it were not
+        val seen = leftToRight[8]
+        show(emptyList(), long, toAct = setOf(bea))
+        card(seen).assertIsDisplayed()
+        val before = card(seen).fetchSemanticsNode().positionInRoot
+
+        moves = listOf(table.play(seen), table.play(leftToRight.last()))
+        compose.waitForIdle()
+
+        assertEquals(before, card(seen).fetchSemanticsNode().positionInRoot)
+    }
+
+    @Test
+    fun aPlayerWhoScrollsAwayFromTheCardsThatCanBePlayedIsNotScrolledBack() {
+        val far = leftToRight.last()
+        show(listOf(table.play(far)), long)
+        card(far).assertIsDisplayed()
+
+        row().performTouchInput { swipeRight() }
+        card(far).assertIsNotDisplayed()
+
+        // As when another seat plays, which changes nothing this one may do
+        view = long.copy(piles = long.piles.map { if (it.id == table.pile) it.copy(cards = cards("KC")) else it })
+        card(far).assertIsNotDisplayed()
+    }
+
+    @Test
+    fun aRowFadesOutAtTheEdgeThatMoreOfItsCardsLieBeyond() {
+        show(emptyList(), long, toAct = setOf(bea))
+        val row = row().fetchSemanticsNode().boundsInRoot
+        val inset = with(compose.density) { 7.dp.toPx() }
+
+        // Low on the cards, where nothing is printed on them
+        fun bright(x: Float) = colorAt(x, row.bottom - inset).luminance() > 0.5f
+
+        assertTrue("the first card shows", bright(row.left + inset))
+        assertFalse("the row fades at its right", bright(row.right - 1))
+
+        row().performTouchInput { repeat(3) { swipeLeft() } }
+        assertFalse("the row fades at its left", bright(row.left))
+        assertTrue("the last card shows", bright(row.right - inset))
     }
 
     @Test
@@ -220,12 +438,12 @@ class PickAndPlayTest {
     fun anotherSeatsLongRowOfBacksIsAFewBacksAndACount() {
         show(emptyList(), table.view(hand = "3C", down = 5, others = { Holding(hand = 9, up = "KD 3S 8H", down = 2) }))
 
-        backsIn(table.hand(bea)).assertCountEquals(3)
-        compose.onNode(hasText("9") and hasAnyAncestor(hasTestTag(pileTag(table.hand(bea))))).assertExists()
+        assertEquals(3, cardsIn(table.hand(bea)))
+        compose.onNodeWithTag(pileTag(table.hand(bea))).assertTextEquals("9")
         // Two are few enough to draw as they are
-        backsIn(table.down(bea)).assertCountEquals(2)
+        assertEquals(2, cardsIn(table.down(bea)))
         // This seat's own are each drawn however many there are, since it is to pick from them, though not now
-        backsIn(table.down()).assertCountEquals(5)
+        assertEquals(5, cardsIn(table.down()))
     }
 
     @Test
@@ -247,7 +465,7 @@ class PickAndPlayTest {
         val buy = CardMove.Play(market, listOf(4), table.hand())
         show(listOf(buy), laidOut)
 
-        backsIn(market).assertCountEquals(5)
+        assertEquals(5, cardsIn(market))
         card(4, market).performClick()
         compose.onNodeWithText("Play to hand").performClick()
 

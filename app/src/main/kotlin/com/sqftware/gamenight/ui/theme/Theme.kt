@@ -21,6 +21,8 @@ data class TableColors(
     val slot: Color,
     /** Rings what the player may touch now. */
     val playable: Color,
+    /** Laid over a card that cannot be played now, among others that can. */
+    val dimmed: Color,
 )
 
 private val Felt = Color(0xFF14432E)
@@ -59,6 +61,7 @@ private val Colors = TableColors(
     cardEdge = Color(0xFFB9B2A0),
     slot = Color(0x33FFFFFF),
     playable = Gold,
+    dimmed = Felt.copy(alpha = 0.55f),
 )
 
 val LocalTableColors = staticCompositionLocalOf { Colors }

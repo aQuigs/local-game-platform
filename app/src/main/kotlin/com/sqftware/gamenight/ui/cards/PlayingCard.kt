@@ -34,15 +34,21 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 /** A card is this many times as tall as it is wide. */
 const val CARD_ASPECT = 1.4f
 
+/** Its corners are rounded to this much of its width. */
+const val CARD_CORNER = 0.09f
+
 /** How a card is read aloud and found by tests, since its face is drawn rather than written. */
 fun Card?.spoken(): String =
     if (this == null) "Face-down card" else "${rank.name.lowercase()} of ${suit.name.lowercase()}"
 
-/** One card [width] wide: its face, or its back when [card] is null because this player may not see it. */
+/**
+ * One card [width] wide: its face, or its back when [card] is null because this player may not see it. It is read aloud
+ * as [said], if at all. One that is [dimmed] cannot be played now, among others that can.
+ */
 @Composable
-fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier) {
+fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: String? = card.spoken(), dimmed: Boolean = false) {
     val colors = LocalTableColors.current
-    val shape = RoundedCornerShape(width * 0.09f)
+    val shape = RoundedCornerShape(width * CARD_CORNER)
 
     Box(
         modifier
@@ -51,12 +57,17 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier) {
             .background(if (card == null) colors.cardBack else colors.cardFace)
             .border(width * 0.015f, colors.cardEdge, shape)
             // The rank written in the corner would otherwise be read out a second time, after the card's name
-            .clearAndSetSemantics { contentDescription = card.spoken() },
+            .clearAndSetSemantics { if (said != null) contentDescription = said },
     ) {
         if (card == null) {
             CardBack(colors.cardBackPattern)
         } else {
             CardFace(card, width, if (card.suit == Suit.DIAMONDS || card.suit == Suit.HEARTS) colors.cardRed else colors.cardInk)
+        }
+
+        // Not made see-through, which would show the card it lies over
+        if (dimmed) {
+            Box(Modifier.fillMaxSize().background(colors.dimmed))
         }
     }
 }

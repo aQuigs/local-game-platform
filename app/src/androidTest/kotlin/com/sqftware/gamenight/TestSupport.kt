@@ -146,7 +146,7 @@ fun ComposeTestRule.makeByTouch(move: CardMove, view: TableView, picked: () -> U
         is CardMove.Play -> {
             move.positions.forEach { touchCard(move.from, it) }
             picked()
-            tap("Play to ${named[move.to]}")
+            tap(if (move.to.seat != null && move.to.seat == move.from.seat) "Lay ${named[move.to]}" else "Play to ${named[move.to]}")
         }
     }
 }
