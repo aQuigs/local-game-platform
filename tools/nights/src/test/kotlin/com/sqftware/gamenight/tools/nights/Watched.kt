@@ -59,6 +59,8 @@ internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, Table
     override val players: IntRange get() = game.players
     override val options: List<RuleOption<*>> get() = game.options
 
+    override fun howToPlay(rules: Rules) = game.howToPlay(rules)
+
     override fun start(players: Int, rules: Rules, seed: Long): Step<S> {
         val deal = Deal(game, players).also { this.deal = it }
 

@@ -25,6 +25,12 @@ interface Game<S, M, V> {
     val options: List<RuleOption<*>>
 
     /**
+     * How the game is played at a table with these [rules], a short paragraph at a time, for someone who never has: what
+     * they are trying to do, what they do on a turn, and what any special card does. Every house rule shows in it.
+     */
+    fun howToPlay(rules: Rules): List<String>
+
+    /**
      * Deals a new game. Everything random in it comes from [seed], so the same seed and moves give the same game. That holds
      * within one build of the app, not across them, since a newer Kotlin may shuffle differently: keep a game by keeping
      * its state, never its seed and moves.

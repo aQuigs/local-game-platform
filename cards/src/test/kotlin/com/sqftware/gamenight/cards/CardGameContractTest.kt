@@ -26,6 +26,8 @@ object Turnover : CardGame<Turnover.State> {
     override val players = 2..3
     override val options = emptyList<RuleOption<*>>()
 
+    override fun howToPlay(rules: Rules) = listOf("Turn the top card of your hand onto the pile.")
+
     override fun start(players: Int, rules: Rules, seed: Long): State {
         val cards = standardDeck().shuffled(Random(seed))
         val hands = seats(players).associate { hand(it) to Pile(cards.subList(it.index * 2, it.index * 2 + 2), Faces.OWNER, "Hand") }

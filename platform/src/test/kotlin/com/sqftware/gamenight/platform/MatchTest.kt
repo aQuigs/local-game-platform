@@ -68,6 +68,8 @@ class MatchTest {
         override val players = 2..2
         override val options = emptyList<RuleOption<*>>()
 
+        override fun howToPlay(rules: Rules) = listOf("Add one.")
+
         override fun start(players: Int, rules: Rules, seed: Long) = 0
 
         override fun legalMoves(state: Int, seat: Seat) = listOf(Unit)

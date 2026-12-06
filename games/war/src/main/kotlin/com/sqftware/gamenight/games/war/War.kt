@@ -64,6 +64,26 @@ object War : CardGame<WarState> {
     override val players = 2..4
     override val options = listOf(stakeOption, roundsOption)
 
+    override fun howToPlay(rules: Rules): List<String> {
+        val limit = rules[roundsOption].limit
+        val aim = if (limit == null) "Win all the cards." else "Win the most cards."
+        val end = if (limit == null) "The last player with cards wins." else "After $limit rounds, the player with the most cards wins."
+        val stake = when (rules[stakeOption]) {
+            1 -> "a card"
+            2 -> "two cards"
+            else -> "some cards"
+        }
+
+        return listOf(
+            "$aim Everyone starts with an equal share of the pack, face down.",
+            "Each round, everyone turns over their top card. The highest card takes them all, and aces are high. " +
+                "When your deck runs out, the cards you have won become your new deck.",
+            "If the highest cards tie, it's war! The tied players each lay $stake face down and turn over one more. " +
+                "The highest of those takes everything on the table.",
+            "Run out of cards and you're out. $end",
+        )
+    }
+
     fun deck(seat: Seat) = PileId("deck", seat)
 
     /**
@@ -114,11 +134,17 @@ object War : CardGame<WarState> {
 
     override fun table(state: WarState) = state.table
 
-    override fun notice(state: WarState): Notice? = when (val ended = state.ended) {
+    override fun notice(state: WarState): Notice? = outcome(state)?.let(::lastWord) ?: when (val ended = state.ended) {
         is Ended.WonBy -> Notice("takes the cards", ended.seat)
         Ended.Abandoned -> Notice("Nobody wins these cards")
         // A seat that already has a card showing is turning another, which only a war asks for
         null -> if (state.toFlip.any { state.table[faceUp(it)].isNotEmpty() }) Notice("War!") else null
+    }
+
+    private fun lastWord(outcome: Outcome): Notice {
+        val winner = outcome.places.first().singleOrNull()
+
+        return if (winner == null) Notice("It's a tie for first place") else Notice("wins the game", winner)
     }
 
     override fun legalMoves(state: WarState, seat: Seat): List<CardMove> {

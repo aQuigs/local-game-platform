@@ -51,6 +51,8 @@ class GameContractTest {
             override val players = 2..2
             override val options = emptyList<RuleOption<*>>()
 
+            override fun howToPlay(rules: Rules) = listOf("Take turns adding 1.")
+
             override fun start(players: Int, rules: Rules, seed: Long) = mutableListOf<Int>()
 
             override fun legalMoves(state: MutableList<Int>, seat: Seat) =
@@ -87,6 +89,26 @@ class GameContractTest {
         }
 
         assertThrows(AssertionError::class.java) { contractFor(doubled).everyHouseRuleHasAKeyOfItsOwn() }
+    }
+
+    @Test
+    fun aGameThatDoesNotSayHowItIsPlayedFails() {
+        for (nothing in listOf(emptyList(), listOf("Take 1 or 2.", " "))) {
+            val silent = object : Broken() {
+                override fun howToPlay(rules: Rules) = nothing
+            }
+
+            assertThrows(AssertionError::class.java) { contractFor(silent).theGameSaysHowItIsPlayedUnderEachHouseRule() }
+        }
+    }
+
+    @Test
+    fun aGameThatSaysItIsPlayedTheSameWhateverTheHouseRulesFails() {
+        val stubborn = object : Broken() {
+            override fun howToPlay(rules: Rules) = Countdown.howToPlay(Rules.DEFAULT)
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(stubborn).theGameSaysHowItIsPlayedUnderEachHouseRule() }
     }
 
     @Test

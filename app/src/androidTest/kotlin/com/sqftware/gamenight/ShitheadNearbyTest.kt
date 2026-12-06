@@ -43,7 +43,7 @@ class ShitheadNearbyTest : PhonesNearby() {
             listOf(other to players[1 - seat.index]),
             each = {
                 // Waited for once the game has said it, since the next move takes it off the screen
-                if (here.showing()?.view?.notice?.text == BURNS) {
+                if (BURNS in here.showing()?.view?.notice?.text.orEmpty()) {
                     await("the burn to be drawn") { compose.shows(hasText(BURNS, substring = true)) }
                     burned = true
                 }

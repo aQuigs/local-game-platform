@@ -176,7 +176,7 @@ class ScreenshotWalk : PhonesNearby() {
                 if (shot.add(state)) shoot(state)
             },
             each = {
-                if (ann.showing()?.view?.notice?.text == "burns the pile" && shot.add("shithead-burn")) {
+                if ("burns the pile" in ann.showing()?.view?.notice?.text.orEmpty() && shot.add("shithead-burn")) {
                     await("the burn to be drawn") { compose.shows(hasText("burns the pile", substring = true)) }
                     shoot("shithead-burn")
                 }

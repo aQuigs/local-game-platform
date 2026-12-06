@@ -56,6 +56,16 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
         assertEquals(keys.distinct(), keys)
     }
 
+    @Test
+    fun theGameSaysHowItIsPlayedUnderEachHouseRule() {
+        val said = ruleChoices().map { (ruleName, rules) -> ruleName to game.howToPlay(rules) }
+
+        for ((ruleName, text) in said) {
+            assertTrue("${game.name}, $ruleName: $text", text.isNotEmpty() && text.none { it.isBlank() })
+            assertEquals("${game.name}: played alike", listOf(ruleName), said.filter { it.second == text }.map { it.first })
+        }
+    }
+
     protected fun playthroughs(): List<Playthrough<S, M, V>> = buildList {
         for (players in game.players) {
             for ((ruleName, rules) in ruleChoices()) {

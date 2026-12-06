@@ -52,5 +52,8 @@ interface CardGame<S> : Game<S, CardMove, TableView> {
     /** What the table should be told about the state it is in, if anything. */
     fun notice(state: S): Notice? = null
 
-    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat), notice(state))
+    /** What [seat] is told: what the whole table is, unless the game has something to say to that seat alone. */
+    fun notice(state: S, seat: Seat): Notice? = notice(state)
+
+    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat), notice(state, seat))
 }

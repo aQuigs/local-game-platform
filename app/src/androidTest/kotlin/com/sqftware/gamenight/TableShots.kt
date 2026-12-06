@@ -37,6 +37,8 @@ private object SixRules : Game<Unit, Unit, Unit> {
     override val options = listOf("Swap cards before play", "A 2 resets the pile", "A 10 burns the pile", "Four of a kind burns the pile", "After a 7, play 7 or lower", "Jokers")
         .mapIndexed { at, label -> RuleOption("six.$at", label, choices = listOf(false, true), default = at < 4) }
 
+    override fun howToPlay(rules: Rules) = emptyList<String>()
+
     override fun start(players: Int, rules: Rules, seed: Long) = Unit
 
     override fun legalMoves(state: Unit, seat: Seat) = emptyList<Unit>()
