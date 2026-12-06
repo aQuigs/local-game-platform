@@ -15,6 +15,14 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import kotlin.random.Random
 
+/** How a battle ended. */
+sealed interface Ended {
+    data class WonBy(val seat: Seat) : Ended
+
+    /** A war whose every seat ran out of cards: nobody takes what is on the table, and it leaves the game. */
+    data object Abandoned : Ended
+}
+
 data class WarState(
     val table: Table,
     val players: Int,
@@ -26,11 +34,13 @@ data class WarState(
     val toFlip: Set<Seat>,
     /** The seats in the battle on the table: everyone still in the game, or after a tie only the seats fighting the war. */
     val fighting: Set<Seat>,
-    /** Who won the battle on the table. Its cards lie there for all to see until the next card is turned. */
-    val winner: Seat?,
+    /** How the battle on the table ended, once it has. Its cards lie there for all to see until the next card is turned. */
+    val ended: Ended?,
     /** The seats that ran out of cards, first out first; seats that went out in the same battle share an entry. */
     val out: List<Set<Seat>>,
-)
+) {
+    val winner: Seat? get() = (ended as? Ended.WonBy)?.seat
+}
 
 /**
  * War: everyone turns their top card and the highest takes them all. A tie is a war between the tied seats: each lays
@@ -55,7 +65,7 @@ object War : CardGame<WarState> {
 
     fun faceDown(seat: Seat) = PileId("faceDown", seat)
 
-    /** Cards out of the game: those left over from an uneven deal, and those of a war nobody could finish. */
+    /** Cards out of the game: those left over from an uneven deal, and those of a war that was abandoned. */
     val removed = PileId("removed")
 
     override fun start(players: Int, rules: Rules, seed: Long): WarState {
@@ -80,7 +90,7 @@ object War : CardGame<WarState> {
             put(removed, Pile(leftOver, Faces.DOWN))
         }
 
-        return WarState(Table(piles), decks.size, stake, seed, toFlip = emptySet(), fighting = emptySet(), winner = null, out = emptyList())
+        return WarState(Table(piles), decks.size, stake, seed, toFlip = emptySet(), fighting = emptySet(), ended = null, out = emptyList())
             .droppingSeatsWithoutCards()
             .startingBattle()
     }
@@ -92,16 +102,15 @@ object War : CardGame<WarState> {
             return emptyList()
         }
 
-        // Once a battle is won, anyone still in starts the next one by turning a card. The winner's deck may be empty then,
+        // Once a battle has ended, anyone still in starts the next one by turning a card. A winner's deck may be empty then,
         // when every card it has left lies on the table it is about to collect.
-        val mayFlip = if (state.winner != null) state.stillIn else state.toFlip
+        val mayFlip = if (state.ended != null) state.stillIn else state.toFlip
 
         return if (seat in mayFlip) listOf(CardMove.Flip(deck(seat), faceUp(seat))) else emptyList()
     }
 
     override fun play(state: WarState, seat: Seat, move: CardMove): WarState {
-        val battle = if (state.winner != null) state.collected(state.winner).startingBattle() else state
-        val flipped = battle.flipped(seat)
+        val flipped = state.cleared().flipped(seat)
 
         return if (flipped.toFlip.isEmpty()) flipped.decided() else flipped
     }
@@ -116,7 +125,14 @@ object War : CardGame<WarState> {
 
     private fun WarState.cardsLeft(seat: Seat) = table[deck(seat)].size + table[winnings(seat)].size
 
-    private fun WarState.startingBattle() = copy(toFlip = stillIn, fighting = stillIn, winner = null)
+    private fun WarState.startingBattle() = copy(toFlip = stillIn, fighting = stillIn, ended = null)
+
+    /** Takes a battle that has ended off the table, to its winner or out of the game, and starts the next. */
+    private fun WarState.cleared(): WarState = when (ended) {
+        null -> this
+        is Ended.WonBy -> sweptTo(winnings(ended.seat)).restocked(ended.seat).startingBattle()
+        Ended.Abandoned -> sweptTo(removed).startingBattle()
+    }
 
     /** In a war, a seat first lays its stake face down, or as much of it as leaves one card to turn. */
     private fun WarState.flipped(seat: Seat): WarState {
@@ -151,16 +167,11 @@ object War : CardGame<WarState> {
         val able = if (tied.size == 1) tied else tied.filter { cardsLeft(it) > 0 }
 
         return when (able.size) {
-            0 -> stalemate()
-            1 -> copy(winner = able.single(), fighting = emptySet()).droppingSeatsWithoutCards(except = able.single())
+            0 -> copy(ended = Ended.Abandoned, fighting = emptySet()).droppingSeatsWithoutCards()
+            1 -> copy(ended = Ended.WonBy(able.single()), fighting = emptySet()).droppingSeatsWithoutCards(except = able.single())
             else -> copy(toFlip = able.toSet(), fighting = able.toSet())
         }
     }
-
-    /** Nobody in the war can turn another card, so nobody wins what is on the table and it leaves the game. */
-    private fun WarState.stalemate() = sweptTo(removed).droppingSeatsWithoutCards().startingBattle()
-
-    private fun WarState.collected(winner: Seat) = sweptTo(winnings(winner)).restocked(winner)
 
     /** Moves every card of the battle on the table onto [pile]. */
     private fun WarState.sweptTo(pile: PileId): WarState {
