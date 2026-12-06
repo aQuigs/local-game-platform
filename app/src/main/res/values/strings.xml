@@ -1,4 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Game Night</string>
+
+    <string name="home_heading">Pick a game</string>
+    <plurals name="home_players">
+        <item quantity="one">%1$d to %2$d player</item>
+        <item quantity="other">%1$d to %2$d players</item>
+    </plurals>
+
+    <string name="setup_players">Players</string>
+    <string name="setup_house_rules">House rules</string>
+    <string name="setup_deal">Deal</string>
+    <string name="setup_back">Back</string>
+
+    <string name="player_name">Player %1$d</string>
+
+    <string name="table_waiting_on">Waiting on %1$s</string>
+    <plurals name="pile_described">
+        <item quantity="one">%1$s, %2$d card</item>
+        <item quantity="other">%1$s, %2$d cards</item>
+    </plurals>
+    <string name="pile_owned">%1$s: %2$s</string>
+    <string name="table_aside">%1$s: %2$d</string>
+    <string name="table_leave_title">Leave this game?</string>
+    <string name="table_leave_text">It ends for everyone at the table.</string>
+    <string name="table_leave">Leave</string>
+    <string name="table_stay">Keep playing</string>
+
+    <string name="over_title">Game over</string>
+    <string name="over_place">%1$s  %2$s</string>
+    <string name="over_done">Done</string>
+    <string name="over_again">Play again</string>
+    <string-array name="places">
+        <item>1st</item>
+        <item>2nd</item>
+        <item>3rd</item>
+        <item>4th</item>
+        <item>5th</item>
+        <item>6th</item>
+        <item>7th</item>
+        <item>8th</item>
+    </string-array>
 </resources>

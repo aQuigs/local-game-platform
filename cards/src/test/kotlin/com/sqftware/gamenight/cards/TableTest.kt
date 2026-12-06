@@ -13,9 +13,9 @@ class TableTest {
 
     private val table = Table(
         mapOf(
-            deck to Pile(cards("2C 3C 4C 5C"), Faces.DOWN),
-            discard to Pile(cards("9H"), Faces.UP),
-            hand to Pile(cards("KS QS"), Faces.OWNER),
+            deck to Pile(cards("2C 3C 4C 5C"), Faces.DOWN, "Deck"),
+            discard to Pile(cards("9H"), Faces.UP, "Discard", PileLayout.ROW),
+            hand to Pile(cards("KS QS"), Faces.OWNER, "Hand"),
         ),
     )
 
@@ -70,8 +70,8 @@ class TableTest {
 
     @Test
     fun aSeatSeesFaceUpPilesAndItsOwnHandButOnlyTheBacksOfTheRest() {
-        val owner = table.viewFor(Seat(0)).piles.associate { it.id to it.cards }
-        val other = table.viewFor(Seat(1)).piles.associate { it.id to it.cards }
+        val owner = table.viewFor(Seat(0)).associate { it.id to it.cards }
+        val other = table.viewFor(Seat(1)).associate { it.id to it.cards }
 
         assertEquals(listOf(null, null, null, null), owner[deck])
         assertEquals(cards("9H"), owner[discard])
@@ -79,5 +79,13 @@ class TableTest {
 
         assertEquals(cards("9H"), other[discard])
         assertEquals(listOf(null, null), other[hand])
+    }
+
+    @Test
+    fun aViewCarriesWhatEachPileIsCalledAndHowItLies() {
+        val discardView = table.viewFor(Seat(0)).single { it.id == discard }
+
+        assertEquals("Discard", discardView.label)
+        assertEquals(PileLayout.ROW, discardView.layout)
     }
 }

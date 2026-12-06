@@ -1,0 +1,158 @@
+package com.sqftware.gamenight.ui.cards
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.ui.theme.LocalTableColors
+
+/** A card is this many times as tall as it is wide. */
+const val CARD_ASPECT = 1.4f
+
+/** How a card is read aloud and found by tests, since its face is drawn rather than written. */
+fun Card?.spoken(): String =
+    if (this == null) "Face-down card" else "${rank.name.lowercase()} of ${suit.name.lowercase()}"
+
+/** One card [width] wide: its face, or its back when [card] is null because this player may not see it. */
+@Composable
+fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier) {
+    val colors = LocalTableColors.current
+    val shape = RoundedCornerShape(width * 0.09f)
+
+    Box(
+        modifier
+            .size(width, width * CARD_ASPECT)
+            .clip(shape)
+            .background(if (card == null) colors.cardBack else colors.cardFace)
+            .border(width * 0.015f, colors.cardEdge, shape)
+            // The rank written in the corner would otherwise be read out a second time, after the card's name
+            .clearAndSetSemantics { contentDescription = card.spoken() },
+    ) {
+        if (card == null) {
+            CardBack(colors.cardBackPattern)
+        } else {
+            CardFace(card, width, if (card.suit == Suit.DIAMONDS || card.suit == Suit.HEARTS) colors.cardRed else colors.cardInk)
+        }
+    }
+}
+
+@Composable
+private fun CardFace(card: Card, width: Dp, ink: Color) {
+    // Sized from the card rather than in sp, so a large system font cannot push the corner index off a small card
+    val index = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.26f).toSp()) }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(start = width * 0.08f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(card.rank.symbol, style = index)
+            SuitMark(card.suit, ink, width * 0.2f)
+        }
+        SuitMark(card.suit, ink, width * 0.46f, Modifier.align(Alignment.Center).offset(y = width * 0.16f))
+    }
+}
+
+/** Drawn rather than written: as text, a suit comes out as a color emoji on many phones, in the phone's own style. */
+@Composable
+private fun SuitMark(suit: Suit, color: Color, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).drawWithCache {
+            val shape = suit.shape(this.size.minDimension)
+
+            onDrawBehind { drawPath(shape, color) }
+        },
+    )
+}
+
+/** The suit's outline in a square [side] across, as curves between points given in fractions of that square. */
+private fun Suit.shape(side: Float): Path = Path().apply {
+    fun move(x: Float, y: Float) = moveTo(x * side, y * side)
+    fun line(x: Float, y: Float) = lineTo(x * side, y * side)
+    fun curve(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) = cubicTo(x1 * side, y1 * side, x2 * side, y2 * side, x * side, y * side)
+    fun dot(x: Float, y: Float, radius: Float) = addOval(Rect(Offset(x * side, y * side), radius * side))
+    fun stem() {
+        move(0.5f, 0.55f)
+        line(0.66f, 1f)
+        line(0.34f, 1f)
+        close()
+    }
+
+    when (this@shape) {
+        Suit.DIAMONDS -> {
+            move(0.5f, 0f)
+            line(0.9f, 0.5f)
+            line(0.5f, 1f)
+            line(0.1f, 0.5f)
+            close()
+        }
+
+        Suit.HEARTS -> {
+            move(0.5f, 1f)
+            curve(0.2f, 0.75f, 0f, 0.55f, 0f, 0.3f)
+            curve(0f, 0.1f, 0.15f, 0f, 0.27f, 0f)
+            curve(0.38f, 0f, 0.47f, 0.07f, 0.5f, 0.2f)
+            curve(0.53f, 0.07f, 0.62f, 0f, 0.73f, 0f)
+            curve(0.85f, 0f, 1f, 0.1f, 1f, 0.3f)
+            curve(1f, 0.55f, 0.8f, 0.75f, 0.5f, 1f)
+            close()
+        }
+
+        Suit.SPADES -> {
+            move(0.5f, 0f)
+            curve(0.8f, 0.25f, 1f, 0.4f, 1f, 0.58f)
+            curve(1f, 0.72f, 0.87f, 0.8f, 0.75f, 0.8f)
+            curve(0.64f, 0.8f, 0.55f, 0.75f, 0.5f, 0.66f)
+            curve(0.45f, 0.75f, 0.36f, 0.8f, 0.25f, 0.8f)
+            curve(0.13f, 0.8f, 0f, 0.72f, 0f, 0.58f)
+            curve(0f, 0.4f, 0.2f, 0.25f, 0.5f, 0f)
+            close()
+            stem()
+        }
+
+        Suit.CLUBS -> {
+            dot(0.5f, 0.24f, 0.24f)
+            dot(0.24f, 0.58f, 0.24f)
+            dot(0.76f, 0.58f, 0.24f)
+            dot(0.5f, 0.5f, 0.14f)
+            stem()
+        }
+    }
+}
+
+@Composable
+private fun CardBack(pattern: Color) {
+    Canvas(Modifier.fillMaxSize().padding(4.dp)) {
+        val step = size.width / 4
+        var offset = -size.height
+
+        // A lattice of diagonals both ways, clipped to the card
+        while (offset < size.width) {
+            drawLine(pattern, Offset(offset, 0f), Offset(offset + size.height, size.height), strokeWidth = step / 6)
+            drawLine(pattern, Offset(offset + size.height, 0f), Offset(offset, size.height), strokeWidth = step / 6)
+            offset += step
+        }
+    }
+}

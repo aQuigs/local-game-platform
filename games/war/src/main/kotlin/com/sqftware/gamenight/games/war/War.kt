@@ -4,8 +4,10 @@ import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
+import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
@@ -82,12 +84,12 @@ object War : CardGame<WarState> {
         val everyone = seats(decks.size)
         val piles = buildMap {
             for (seat in everyone) {
-                put(deck(seat), Pile(decks[seat.index], Faces.DOWN))
-                put(winnings(seat), Pile(emptyList(), Faces.DOWN))
-                put(faceDown(seat), Pile(emptyList(), Faces.DOWN))
-                put(faceUp(seat), Pile(emptyList(), Faces.UP))
+                put(deck(seat), Pile(decks[seat.index], Faces.DOWN, "Deck"))
+                put(winnings(seat), Pile(emptyList(), Faces.DOWN, "Won"))
+                put(faceDown(seat), Pile(emptyList(), Faces.DOWN, "Stake"))
+                put(faceUp(seat), Pile(emptyList(), Faces.UP, "Played", PileLayout.ROW))
             }
-            put(removed, Pile(leftOver, Faces.DOWN))
+            put(removed, Pile(leftOver, Faces.DOWN, "Out of play", PileLayout.ASIDE))
         }
 
         return WarState(Table(piles), decks.size, stake, seed, toFlip = emptySet(), fighting = emptySet(), ended = null, out = emptyList())
@@ -96,6 +98,13 @@ object War : CardGame<WarState> {
     }
 
     override fun table(state: WarState) = state.table
+
+    override fun notice(state: WarState): Notice? = when (val ended = state.ended) {
+        is Ended.WonBy -> Notice("takes the cards", ended.seat)
+        Ended.Abandoned -> Notice("Nobody wins these cards")
+        // A seat that already has a card showing is turning another, which only a war asks for
+        null -> if (state.toFlip.any { state.table[faceUp(it)].isNotEmpty() }) Notice("War!") else null
+    }
 
     override fun legalMoves(state: WarState, seat: Seat): List<CardMove> {
         if (outcome(state) != null) {
