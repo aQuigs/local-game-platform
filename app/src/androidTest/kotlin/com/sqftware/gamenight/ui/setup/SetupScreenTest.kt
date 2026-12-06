@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.setup
 
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -22,10 +23,11 @@ import org.junit.runner.RunWith
 private object Snap : Game<Unit, Unit, Unit> {
     val pace = RuleOption("snap.pace", "Pace", choices = listOf("Slow", "Fast"), default = "Slow")
     val lives = RuleOption("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
+    val jokers = RuleOption("snap.jokers", "Jokers", choices = listOf(false, true), default = false)
 
     override val name = "Snap"
     override val players = 2..5
-    override val options = listOf(pace, lives)
+    override val options = listOf(pace, lives, jokers)
 
     override fun start(players: Int, rules: Rules, seed: Long) = Unit
 
@@ -48,7 +50,7 @@ class SetupScreenTest {
     private var invited = 0
     private var dealt = 0
 
-    private fun show(players: Int = 2, rules: Rules = Rules.DEFAULT, unopened: Boolean = false) {
+    private fun show(players: Int = 2, rules: Rules = Rules.DEFAULT, unopened: Boolean = false, sharesOnePhone: Boolean = true) {
         compose.setContent {
             GameNightTheme {
                 SetupScreen(
@@ -56,6 +58,7 @@ class SetupScreenTest {
                     players,
                     rules,
                     unopened,
+                    sharesOnePhone,
                     onPlayers = { playerCounts += it },
                     onRules = { ruleSets += it },
                     onInvite = { invited++ },
@@ -64,6 +67,15 @@ class SetupScreenTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun aGameThatCannotShareOnePhoneIsOfferedOnlyToPhonesNearby() {
+        show(sharesOnePhone = false)
+
+        compose.onNodeWithText("Invite phones nearby").assertExists()
+        compose.onNodeWithText("On this phone").assertDoesNotExist()
+        compose.onNodeWithText("Deal").assertDoesNotExist()
     }
 
     @Test
@@ -87,6 +99,16 @@ class SetupScreenTest {
         compose.onNodeWithTag("players:2").assertIsNotSelected()
         compose.onNodeWithTag("snap.pace:Fast").assertIsSelected()
         compose.onNodeWithTag("snap.lives:3").assertIsSelected()
+    }
+
+    @Test
+    fun aRuleThatIsOnOrOffIsOfferedInThoseWords() {
+        show()
+
+        compose.onNodeWithTag("snap.jokers:false").assertTextEquals("Off").assertIsSelected()
+        compose.onNodeWithTag("snap.jokers:true").assertTextEquals("On").performClick()
+
+        assertEquals(listOf(Rules.DEFAULT.with(Snap.jokers, true)), ruleSets)
     }
 
     @Test

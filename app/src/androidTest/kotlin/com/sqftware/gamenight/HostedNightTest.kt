@@ -8,10 +8,16 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.ui.lobby.playerTag
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -56,17 +62,25 @@ class HostedNightTest {
         .fetchSemanticsNodes()
         .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() }
 
+    /** What the host's own seat is shown of its game: the cards a player looks at before touching one. */
+    private fun showing(): Snapshot<CardMove, TableView>? = runBlocking {
+        val model = ViewModelProvider(compose.activity)[GameNightModel::class.java]
+
+        (model.screen as? Screen.Hosting)?.room?.place?.first()?.link?.snapshots?.first()
+    }
+
     /**
-     * Turns the host's card whenever it is offered one, until the game is over. The guests answer at once, so a table
-     * where nothing changes for [STALL_MILLIS] has stopped, and waiting longer would only hold the emulator.
+     * Makes the host's [move] whenever it has one, until the game is over: unless told otherwise, turning its card. The
+     * guests answer at once, so a table where nothing changes for [STALL_MILLIS] has stopped, and waiting longer would
+     * only hold the emulator.
      */
-    private fun playToTheResult() {
+    private fun playToTheResult(move: () -> Unit = { compose.turnACard(Seat(0)) }) {
         val started = SystemClock.elapsedRealtime()
         var before = table()
         var moved = started
 
         while (!shows("Game over")) {
-            compose.turnACard(Seat(0))
+            move()
 
             val now = SystemClock.elapsedRealtime()
             val table = table()
@@ -91,13 +105,27 @@ class HostedNightTest {
         }
     }
 
-    @Test
-    fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
-        tap("War")
+    /** Opens a table of [game] and waits for two guests to sit down at it. It answers who is at the table. */
+    private fun opensATableOf(game: String): List<String> {
+        tap(game)
         tap("Invite phones nearby")
         await("the lobby of a table that opened", OPEN_MILLIS) { shows("Your table") }
         await("two guests to sit down", JOIN_MILLIS) { compose.shows(hasTestTag(playerTag(Seat(2)))) }
-        val players = List(3) { seated(Seat(it)) }
+
+        return List(3) { seated(Seat(it)) }
+    }
+
+    private fun closesTheTable() {
+        tap("Back to the lobby")
+        await("the lobby again", DEAL_MILLIS) { shows("Your table") }
+        tap("Close table")
+        compose.inDialog("Close table").performClick()
+        await("home, once the table has closed", DEAL_MILLIS) { shows("Pick a game") }
+    }
+
+    @Test
+    fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
+        val players = opensATableOf("War")
 
         tap("Deal")
         playToTheResult()
@@ -108,11 +136,28 @@ class HostedNightTest {
         playToTheResult()
         assertTheResultNames(players)
 
-        tap("Back to the lobby")
-        await("the lobby again", DEAL_MILLIS) { shows("Your table") }
-        tap("Close table")
-        compose.inDialog("Close table").performClick()
-        await("home, once the table has closed", DEAL_MILLIS) { shows("Pick a game") }
+        closesTheTable()
+    }
+
+    /**
+     * A game with hands: plays of several cards, cards nobody has seen and a pile taken all cross to the guests and
+     * back. The host makes each of its moves by touching its cards and the control that plays them.
+     */
+    @Test
+    fun aHostPlaysAGameOfShitheadToItsEndWithItsGuests() {
+        val players = opensATableOf("Shithead")
+        val host = SensiblePlayer(seed = 0)
+
+        tap("Deal")
+        playToTheResult {
+            val showing = showing()
+
+            host.answer(showing)?.let { compose.makeByTouch(it, checkNotNull(showing).view) }
+        }
+        assertTheResultNames(players)
+        assertTrue(compose.shows(hasText("is the Shithead", substring = true)))
+
+        closesTheTable()
     }
 
     private companion object {

@@ -29,10 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Seat
@@ -86,7 +88,7 @@ fun TableScreen(players: List<Player>, links: List<SeatLink<CardMove, TableView>
 private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role) {
     val snapshots = links.associate { it.seat to it.snapshots.collectAsState(initial = null).value }
     val touchable = snapshots.mapValues { (_, snapshot) -> settledMoves(snapshot) }
-    // The table is drawn as the first seat here sees it; with several seats here, none of them can hold hidden cards yet
+    // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[links.first().seat]
     val over = shown?.outcome != null
     var leaving by remember { mutableStateOf(false) }
@@ -120,7 +122,9 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
                 Modifier.safeDrawingPadding(),
             )
 
-            shown.outcome?.let { outcome -> GameOver(outcome, players) { WhatNext(role, onLeave = { leaving = true }) } }
+            shown.outcome?.let { outcome ->
+                GameOver(outcome, players, here = snapshots.keys, said = shown.view.notice) { WhatNext(role, onLeave = { leaving = true }) }
+            }
         }
     }
 
@@ -190,12 +194,15 @@ private fun settledMoves(snapshot: Snapshot<CardMove, TableView>?): List<CardMov
 }
 
 /**
- * Who placed where, over the table as the game left it, and under that whatever [next] offers. It scrolls, since a full
- * table's places do not fit a phone held sideways.
+ * How the game ended, over the table as it left it, and under that whatever [next] offers. First comes what the game
+ * [said] of its end, since only the game knows what its result means: who took the last trick, or who was left holding
+ * cards. Then who placed where, with the seats played [here] picked out when others played too. It scrolls, since a
+ * full table's places do not fit a phone held sideways.
  */
 @Composable
-private fun GameOver(outcome: Outcome, players: List<Player>, next: @Composable () -> Unit) {
+private fun GameOver(outcome: Outcome, players: List<Player>, here: Set<Seat>, said: Notice?, next: @Composable () -> Unit) {
     val ordinals = stringArrayResource(R.array.places)
+    val othersPlayed = players.any { it.seat !in here }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -206,12 +213,22 @@ private fun GameOver(outcome: Outcome, players: List<Player>, next: @Composable 
             ) {
                 Text(stringResource(R.string.over_title), style = MaterialTheme.typography.headlineSmall)
 
+                if (said != null) {
+                    Text(said.about(players.firstOrNull { it.seat == said.seat }?.name), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                }
+
                 outcome.places.forEachIndexed { place, seats ->
                     val names = players.filter { it.seat in seats }.joinToString { it.name }
                     // A place past the last one there is a word for is given as its number
                     val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }
+                    val mine = othersPlayed && seats.any { it in here }
 
-                    Text(stringResource(R.string.over_place, ordinal, names), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    Text(
+                        stringResource(R.string.over_place, ordinal, names),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
+                    )
                 }
 
                 next()

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.HostedMatch
@@ -21,6 +22,7 @@ import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Visit
+import com.sqftware.gamenight.platform.seats
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
@@ -37,16 +39,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Every game the app offers. A new game is added here and nowhere else in the app. */
-val Catalog: List<CardGame<*>> = listOf(War)
+val Catalog: List<CardGame<*>> = listOf(Shithead, War)
 
 /** How long a search that failed waits before it looks again. */
 private const val LOOK_AGAIN_MILLIS = 3_000L
+
+/**
+ * Whether every seat sees the same of the table [this] deals. A game that deals a seat cards of its own, such as a hand,
+ * does not, and so has no way to be played on a screen that all its players look at.
+ */
+private fun <S> CardGame<S>.dealsEverySeatTheSameView(players: Int, rules: Rules): Boolean {
+    val table = table(start(players, rules, seed = 0))
+
+    return seats(players).map(table::viewFor).distinct().size == 1
+}
 
 sealed interface Screen {
     data object Home : Screen
 
     /** [unopened] says the table this set up could not be opened to phones nearby. */
-    data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen
+    data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen {
+        /** Whether the game can be played with every seat at this phone, whose one screen shows everyone the same. */
+        val sharesOnePhone: Boolean = game.dealsEverySeatTheSameView(players, rules)
+    }
 
     /** A game under way on this phone, with a link for each seat played here. */
     class Playing(val setup: Setup, val links: List<SeatLink<CardMove, TableView>>) : Screen
@@ -111,6 +126,8 @@ class GameNightModel(
 
     /** Deals a game with every seat played on this phone. */
     fun deal(setup: Screen.Setup) {
+        check(setup.sharesOnePhone) { "${setup.game.name} deals a seat cards of its own, which one screen cannot keep from the others" }
+
         screen = Screen.Playing(setup, setup.game.hostedHere(setup.players, setup.rules, seeds()))
     }
 

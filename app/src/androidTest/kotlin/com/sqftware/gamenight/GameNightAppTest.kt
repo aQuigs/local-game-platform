@@ -40,6 +40,20 @@ class GameNightAppTest {
         compose.onNodeWithText("Deal").performClick()
     }
 
+    @Test
+    fun onlyAGameThatShowsEverySeatTheSameCanShareThePhone() {
+        open()
+
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithText("On this phone").assertExists()
+        Espresso.pressBack()
+
+        // Shithead deals each seat a hand, which a screen everyone looks at could not keep from the others
+        compose.onNodeWithText("Shithead").performClick()
+        compose.onNodeWithText("Invite phones nearby").assertExists()
+        compose.onNodeWithText("On this phone").assertDoesNotExist()
+    }
+
     /** Lets the moment pass that the table holds a new offer for before it can be touched. */
     private fun settle() = compose.mainClock.advanceTimeBy(1_000)
 

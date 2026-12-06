@@ -42,6 +42,7 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocal
                 screen.players,
                 screen.rules,
                 screen.unopened,
+                screen.sharesOnePhone,
                 onPlayers = { model.setUp(screen.game, it, screen.rules) },
                 onRules = { model.setUp(screen.game, screen.players, it) },
                 onInvite = { nearby { model.host(screen) } },

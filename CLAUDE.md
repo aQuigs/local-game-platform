@@ -10,9 +10,9 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **A table of players is a `Room` on the host, and each other device is a `Guest`.** The host's own player has seat 0. A guest asks to join, is told who is at the table, and from the deal is sent snapshots for its own seat only. A guest whose line drops mid-game keeps its seat and gets it back with the key it was given when seated. Messages are JSON, which a browser can speak; each game family supplies how its moves and views are written (`CardWire`), and `WireTest` and `CardWireTest` pin the format. A host and a guest sit at one table only if their apps agree on both versions: `PROTOCOL` for the platform's messages and `Wire.version` for the family's, each raised with any change an older app could not read.
 - **Local Wi-Fi is the first transport.** The host serves the game on the local network: a shared Wi-Fi or one phone's hotspot, neither needing internet. It is the only transport a browser can join, and extra players can be driven from the Mac against the emulator. The transport is a port, so Nearby Connections (no network at all, but Android only and real phones only) can become a second adapter. `transport/lan` carries each line over a WebSocket, and each end takes the other for gone after a few seconds of silence, since a phone out of range says nothing. On Android a table is announced and found as a `_gamenight._tcp` service, and from Android 17 the player must allow the local network (`ACCESS_LOCAL_NETWORK`) before the app hosts or looks.
 - **A game is a pure rules module:** state, legal moves, applying a move and a per-player view, with a seeded shuffle and no Android. Every game passes one shared contract test: the same seed gives the same game, the table always holds exactly the pack, a view shows no face its pile hides, a move never changes the state it was played on, and play always finishes. The contract plays at random unless a game's tests tell its player how to choose: Shithead's leans to its lowest rank, since a player with no sense can keep that game going past any bound. Which piles a game deals face down is the game's own rule, tested with the game.
-- **One generic table UI.** A game describes its piles (what they are called, how they lie, who may see them), and one renderer draws any card game, so a new game is rules only. A screen of a game's own is the escape hatch, not the norm. A game's words (pile names, rule labels, notices) are plain English in the rules module; translating them would mean sending keys instead.
+- **One generic table UI.** A game describes its piles (what they are called, how they lie, who may see them), and one renderer draws any card game, so a new game is rules only. It offers moves from the legal moves alone: a player touches a pile to turn its card, or picks cards a play may hold and plays them, or takes a pile. A screen of a game's own is the escape hatch, not the norm. A game's words (pile names, rule labels, notices) are plain English in the rules module; translating them would mean sending keys instead.
 - **A screen reaches a game only through `SeatLink`,** one seat's snapshots and its moves, so the table is the same screen whether the match runs on this phone or on a host across the room.
-- **A game is set up once and played either way:** opened to phones nearby, where the host's lobby fills as friends join and everyone plays on their own phone, or with every seat at the one phone. The second suits War, where no card is hidden from anyone, and is not pass-and-play: a game with hands needs the phone handed over between turns.
+- **A game is set up once and played either way:** opened to phones nearby, where the host's lobby fills as friends join and everyone plays on their own phone, or with every seat at the one phone. The second is offered only for a game that shows every seat the same, as War does, and is not pass-and-play: a game with hands needs the phone handed over between turns.
 - **A guest's seat is held while its game lasts.** The host keeps it through a dropped line or a Leave, and the guest's phone remembers the key to it per table for as long as the app runs, so coming back by any route gives the seat back. A host can end a game and keep the table, which is the way out when a guest is gone for good.
 - **A table outlasts its app being out of sight.** Android stops an app once other apps are in front of it, which would drop every line. So while the app hosts or sits at a table, a `connectedDevice` foreground service keeps it running, behind the `Presence` port, and its notification says what the app is still doing. The service owns no table.
 - **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead's are each on or off. On by default: choose which 3 of your 6 cards lie face up, a 2 goes on anything, a 10 or four of a kind burns the pile. Off: after a 7 the next play is 7 or lower, an 8 skips the next player. Fixed: 3 face down, 3 face up and 3 in hand; play equal or higher, several of one rank at once; a burn gives another turn; the pile is taken only by a seat that can play nothing. Jokers are not in yet.
@@ -37,7 +37,7 @@ scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, pr
 scripts/emulator-lock.sh scripts/hosted-night.sh          # the app hosts a real night for two players run from the Mac; build first:
                                                           #   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist
 scripts/emulator-lock.sh scripts/hosted-night.sh release  # the same by touch on the minified build; first: ./gradlew assembleRelease :tools:guest:installDist
-scripts/emulator-lock.sh scripts/hosted-night.sh debug away  # only the scenarios named: night (debug), smoke (release), silent, away
+scripts/emulator-lock.sh scripts/hosted-night.sh debug away  # only the scenarios named: night and shithead (debug), smoke (release), silent, away
 ```
 
 ## Layout
@@ -48,23 +48,23 @@ platform/                # any game: Game (the rules contract), Match (the one p
                          #   Neighborhood (the port to the devices nearby: open a table, list the open ones, visit one)
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/war/               # War's rules
-games/shithead/          # Shithead's rules; not in the app's Catalog until the table screen can offer its moves
+games/shithead/          # Shithead's rules
 transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, with no Android in it
-tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays the first move it is offered
+tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays it to the end, mostly by its lowest cards, with its choices seeded by its name
 app/                     # Android: the composition root (MainActivity), Catalog (the games), GameNightModel (where the app is: home, setup, playing,
                          #   hosting, finding, visiting; it reaches other phones only through Neighborhood, and stays at a table through Presence),
                          #   GameNightApp (draws that screen)
 app/.../lan/             # LanNeighborhood: the Neighborhood on Android, service discovery over transport/lan
 app/.../presence/        # ServicePresence and TableService: Presence on Android, a foreground service for as long as the app is at a table
 app/.../ui/              # home (name, join, pick a game), setup (house rules, then nearby or on this phone), lobby, visit (find a table, joining, parted),
-                         #   table (any card game, told whether this phone is the host, a guest or holds every seat), access (the local network permission), cards, theme
+                         #   table (any card game, told whether this phone is the host, a guest or holds every seat; Picking works out what can be touched), access (the local network permission), cards, theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
 ```
 
 Dependencies point one way: `games/* → cards → platform` and `transport/* → platform`, and none of them knows Android. `tools/*` are for development only: the app never depends on them. A game and a transport never know each other. They answer to `testDebugUnitTest` too, so the shared CI and pre-commit commands run their JVM tests.
 
-A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `CardTable` then fails to compile until it says which pile that move is made by touching. The app learns of a new game by one line in `Catalog`.
+A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `Offer` (in `ui/table/Picking.kt`, plain Kotlin tested on the JVM) then fails to compile until it says how that move is offered. The app learns of a new game by one line in `Catalog`.
 
 ## How we work
 

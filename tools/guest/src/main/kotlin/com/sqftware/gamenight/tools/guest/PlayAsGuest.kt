@@ -9,6 +9,8 @@ import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Snapshot
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -18,12 +20,13 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 
 /**
- * Sits down as [name] at the card table [line] reaches and plays every game dealt there, always the first move it is
- * offered and a [pause] after it is offered, until it is no longer at the table. It [say]s each thing that happens, and
- * answers why it left.
+ * Sits down as [name] at the card table [line] reaches and plays every game dealt there, each move a [pause] after it
+ * is offered, until it is no longer at the table. It [say]s each thing that happens, and answers why it left. What it
+ * leaves to chance is seeded by its name, so that two runs differ only where the table does.
  */
 internal suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (String) -> Unit): Parting = coroutineScope {
     val guest = Guest(line, CardWire)
+    val random = Random(name.hashCode())
     launch { guest.join(name) }
 
     var seated: Place<CardMove, TableView>? = null
@@ -46,7 +49,7 @@ internal suspend fun playAsGuest(line: Connection, name: String, pause: Duration
 
             place.link?.let { link ->
                 say("Dealt a game")
-                link.playFirstMoves(place.players, pause, say)
+                link.playEachOffer(place.players, pause, random, say)
             }
         }
     }
@@ -54,11 +57,11 @@ internal suspend fun playAsGuest(line: Connection, name: String, pause: Duration
     checkNotNull(guest.visit.value.parted)
 }
 
-private suspend fun SeatLink<CardMove, TableView>.playFirstMoves(players: List<String>, pause: Duration, say: (String) -> Unit) {
+private suspend fun SeatLink<CardMove, TableView>.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
     // Other seats' moves bring new snapshots of the same offer, which is to be answered only once
     snapshots.distinctUntilChangedBy { it.offeredSince to it.outcome }.collectLatest { now ->
         val outcome = now.outcome
-        val move = now.moves.firstOrNull()
+        val move = now.chosen(random)
 
         if (outcome != null) {
             say("Result: ${outcome.named(players)}")
@@ -68,6 +71,27 @@ private suspend fun SeatLink<CardMove, TableView>.playFirstMoves(players: List<S
             play(move, now.version)
         }
     }
+}
+
+/**
+ * The move to make of those offered: three times in four a play of the lowest rank its seat sees it may play, as a
+ * player shedding cards would, and otherwise any of them. The first move offered, every time, leaves some games of
+ * shedding cards unfinished, and the lowest rank every time goes around forever in a few. Where there is one thing to
+ * do, as in War, this does it.
+ */
+internal fun Snapshot<CardMove, TableView>.chosen(random: Random): CardMove? {
+    if (moves.isEmpty()) {
+        return null
+    }
+
+    val seen = view.piles.associate { it.id to it.cards }
+    // A play has a rank when its cards share one its seat can see: cards of several ranks, or one lying face down, are left to chance
+    val byRank = moves.filterIsInstance<CardMove.Play>().groupBy { play ->
+        play.positions.map { seen[play.from]?.getOrNull(it)?.rank }.distinct().singleOrNull()
+    }
+    val lowest = byRank.keys.filterNotNull().minOrNull()
+
+    return if (lowest == null || random.nextInt(4) == 0) moves.random(random) else byRank.getValue(lowest).random(random)
 }
 
 private fun Outcome.named(players: List<String>) =

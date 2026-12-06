@@ -1,0 +1,118 @@
+package com.sqftware.gamenight.ui.table
+
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PileView
+import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.seats
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** What one seat holds: so many cards in hand, the cards it has laid face up, and so many nobody has seen. */
+data class Holding(val hand: Int = 3, val up: String = "", val down: Int = 3)
+
+/**
+ * A table of the kind a game with hands deals, laid out by hand as [me] sees it: each seat has a hand only it sees, cards
+ * laid face up and cards nobody sees, around a deck, a pile played on and cards burned. No rules stand behind it. A test
+ * says what lies where and which moves are legal, which is all a table screen is ever told.
+ */
+class HandTable(players: Int, val me: Seat = Seat(0)) {
+    val seats = seats(players)
+    val players = seats.map { Player(it, NAMES[it.index]) }
+    val deck = PileId("deck")
+    val pile = PileId("pile")
+    val burned = PileId("burned")
+
+    fun hand(seat: Seat = me) = PileId("hand", seat)
+
+    fun up(seat: Seat = me) = PileId("up", seat)
+
+    fun down(seat: Seat = me) = PileId("down", seat)
+
+    /** [hand] and [up] are [me]'s cards, written bottom first; [others] says what every other seat holds. */
+    fun view(
+        hand: String,
+        up: String = "4D JC 2S",
+        down: Int = 3,
+        others: (Seat) -> Holding = { Holding(up = FACE_UP[it.index]) },
+        deck: Int = 20,
+        pile: String = "9C 5H 6C",
+        burned: Int = 0,
+        notice: Notice? = null,
+    ): TableView {
+        val mine = listOf(
+            PileView(hand(), "Hand", PileLayout.SPREAD, cards(hand)),
+            PileView(up(), "Face up", PileLayout.SPREAD, cards(up)),
+            PileView(down(), "Face down", PileLayout.SPREAD, hidden(down)),
+        )
+        val theirs = seats.filter { it != me }.flatMap { seat ->
+            val holding = others(seat)
+
+            listOf(
+                PileView(hand(seat), "Hand", PileLayout.SPREAD, hidden(holding.hand)),
+                PileView(up(seat), "Face up", PileLayout.SPREAD, cards(holding.up)),
+                PileView(down(seat), "Face down", PileLayout.SPREAD, hidden(holding.down)),
+            )
+        }
+        val shared = listOf(
+            PileView(this.deck, "Deck", PileLayout.STACK, hidden(deck)),
+            PileView(this.pile, "Pile", PileLayout.STACK, cards(pile)),
+            PileView(this.burned, "Burned", PileLayout.ASIDE, hidden(burned)),
+        )
+
+        return TableView(mine + theirs + shared, notice)
+    }
+
+    /** A play of [me]'s cards at [positions] in [from], onto the pile unless told otherwise. */
+    fun play(vararg positions: Int, from: PileId = hand(), to: PileId = pile) = CardMove.Play(from, positions.toList(), to)
+
+    /** Every way of laying [count] of the first [of] cards in hand face up. */
+    fun laying(count: Int, of: Int): List<CardMove> = (0 until of).toList().choose(count).map { CardMove.Play(hand(), it, up()) }
+
+    val take get() = CardMove.Take(pile, hand())
+
+    private fun hidden(count: Int) = List<Card?>(count) { null }
+
+    private fun List<Int>.choose(count: Int): List<List<Int>> = when {
+        count == 0 -> listOf(emptyList())
+        isEmpty() -> emptyList()
+        else -> drop(1).choose(count - 1).map { listOf(first()) + it } + drop(1).choose(count)
+    }
+
+    companion object {
+        val NAMES = listOf("Ann", "Bea", "Cy", "Dee", "Eve")
+        private val FACE_UP = listOf("4D JC 2S", "KD 3S 8H", "10C QH 5D", "AS 7C 2D", "6S JH 9S")
+
+        /** As many cards as asked, none of them twice, for a hand long enough to try a screen. */
+        fun many(count: Int): String = standardDeck().shuffled(kotlin.random.Random(7)).take(count).joinToString(" ") { card ->
+            card.rank.symbol + card.suit.name.first()
+        }
+    }
+}
+
+/**
+ * [seat]'s link to a table that shows [view] and offers [moves], changed only by a test writing to [snapshots]. What its
+ * player plays is kept in [played], since nothing answers it.
+ */
+class WrittenLink(
+    override val seat: Seat,
+    view: TableView,
+    moves: List<CardMove> = emptyList(),
+    toAct: Set<Seat> = if (moves.isEmpty()) emptySet() else setOf(seat),
+    outcome: Outcome? = null,
+) : SeatLink<CardMove, TableView> {
+    override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves, offeredSince = 0, toAct, outcome))
+    val played = mutableListOf<CardMove>()
+
+    override fun play(move: CardMove, seen: Int) {
+        played += move
+    }
+}
