@@ -1,0 +1,68 @@
+package com.sqftware.gamenight.cards
+
+import com.sqftware.gamenight.platform.GameContract
+import com.sqftware.gamenight.platform.Rules
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What every card game must hold to on top of [GameContract], checked at every step of every random game. */
+abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract<S, CardMove, TableView>(game) {
+    /** The cards the game is played with. A game that uses two packs, or strips one down, says so here. */
+    protected open val pack: List<Card> = standardDeck()
+
+    @Test
+    fun theTableAlwaysHoldsExactlyThePack() {
+        val whole = pack.sortedBy { it.toString() }
+
+        for (playthrough in playthroughs()) {
+            for (match in playthrough.matches) {
+                val now = game.table(match.state).cards.sortedBy { it.toString() }
+                assertEquals("${playthrough.description}, version ${match.version}", whole, now)
+            }
+        }
+    }
+
+    @Test
+    fun anotherSeedDealsOtherCards() {
+        for (players in game.players) {
+            val deals = seeds.map { game.table(game.start(players, Rules.DEFAULT, it)) }
+
+            assertTrue("${game.name}, $players players: every seed dealt the same cards", deals.distinct().size > 1)
+        }
+    }
+
+    /**
+     * Holds a game that builds its own view to what its piles' faces allow. Which piles a game deals face down is the
+     * game's own rule, and its own tests say what each seat should see.
+     */
+    @Test
+    fun aViewShowsEveryPileAndOnlyTheFacesItsPileAllows() {
+        for (playthrough in playthroughs()) {
+            for (match in playthrough.matches) {
+                val table = game.table(match.state)
+
+                for (seat in match.seats) {
+                    val expected = table.viewFor(seat)
+                    assertEquals("${playthrough.description}, version ${match.version}, $seat", expected, match.snapshot(seat).view)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun everyMoveOfferedNamesPilesOnTheTable() {
+        for (playthrough in playthroughs()) {
+            for (match in playthrough.matches) {
+                val ids = game.table(match.state).ids
+
+                for (move in match.seats.flatMap { match.snapshot(it).moves }) {
+                    val named = when (move) {
+                        is CardMove.Flip -> listOf(move.from, move.to)
+                    }
+                    assertTrue("${playthrough.description}, version ${match.version}: $move", ids.containsAll(named))
+                }
+            }
+        }
+    }
+}

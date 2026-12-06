@@ -1,4 +1,6 @@
 pluginManagement {
+    includeBuild("build-logic")
+
     repositories {
         google()
         mavenCentral()
@@ -15,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "local-game-platform"
-include(":app")
+include(":app", ":platform", ":cards", ":games:war")
