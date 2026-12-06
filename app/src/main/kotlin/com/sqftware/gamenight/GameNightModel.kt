@@ -134,7 +134,7 @@ class GameNightModel(
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
-        val room = setup.game.room(host = name)
+        val room = setup.game.room(name, setup.rules)
         val typed = MutableStateFlow(emptyList<String>())
         val hosting = Screen.Hosting(setup, room, typed)
         val left = Job()
@@ -172,7 +172,7 @@ class GameNightModel(
      * game, the cards are put away instead and the lobby says how many it needs.
      */
     fun deal(hosting: Screen.Hosting) {
-        if (!hosting.room.deal(hosting.setup.rules)) {
+        if (!hosting.room.deal()) {
             hosting.room.gather()
         }
     }
@@ -243,5 +243,5 @@ class GameNightModel(
         return hosted.seats.map(hosted::link)
     }
 
-    private fun <S> CardGame<S>.room(host: String): Room<S, CardMove, TableView> = Room(this, CardWire, host, seeds)
+    private fun <S> CardGame<S>.room(host: String, rules: Rules): Room<S, CardMove, TableView> = Room(this, CardWire, host, rules, seeds)
 }

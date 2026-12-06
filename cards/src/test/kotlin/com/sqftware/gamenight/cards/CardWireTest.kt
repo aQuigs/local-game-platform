@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.hostLink
 import com.sqftware.gamenight.platform.join
@@ -76,7 +75,7 @@ class CardWireTest {
     fun nothingSentToAGuestNamesACardItsSeatMayNotSee() = runTest {
         val room = Room(Turnover, CardWire, host = "Ann")
         val bea = backgroundScope.join(room, CardWire, "Bea").also { it.place() }
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val annSees = room.hostLink().snapshots.first().view.piles.associate { it.id to it.cards }
         val beaSees = bea.link().snapshots.first().view.piles.associate { it.id to it.cards }
 

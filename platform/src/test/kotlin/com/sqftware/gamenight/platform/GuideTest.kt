@@ -1,0 +1,25 @@
+package com.sqftware.gamenight.platform
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class GuideTest {
+    private val jokers = RuleOption("jokers", "Jokers", choices = listOf(false, true), default = false)
+    private val game = object : Game<Countdown.State, Int, Int> by Countdown {
+        override val options = listOf(jokers, Countdown.startOption)
+    }
+
+    @Test
+    fun aGuideHoldsHowTheGameIsPlayedAndEveryHouseRuleAsTheTableChoseIt() {
+        val chosen = Rules.DEFAULT.with(jokers, true).with(Countdown.startOption, 5)
+
+        assertEquals(
+            Guide(Countdown.howToPlay(Rules.DEFAULT), listOf(HouseRule.Switch("Jokers", on = false), HouseRule.Pick("Count to start from", "10"))),
+            game.guide(Rules.DEFAULT),
+        )
+        assertEquals(
+            Guide(Countdown.howToPlay(chosen), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Count to start from", "5"))),
+            game.guide(chosen),
+        )
+    }
+}

@@ -21,7 +21,7 @@ data class Visit<M, V>(val place: Place<M, V>? = null, val key: String? = null, 
 /**
  * A player on a device that is not the host's. It knows only what the host sends: where it stands, and what its own seat
  * may see. Its game is played through the same [SeatLink] as a game hosted here. It trusts the host with the game, not
- * with its own screen: names are cut to fit, and a table that names a seat nobody has is one it cannot read.
+ * with its own screen: what it reads out is cut to fit, and a table that names a seat nobody has is one it cannot read.
  */
 class Guest<M, V>(private val line: Connection, private val wire: Wire<M, V>) {
     private inner class Link(val match: Int, override val seat: Seat, first: Snapshot<M, V>) : SeatLink<M, V> {
@@ -66,15 +66,16 @@ class Guest<M, V>(private val line: Connection, private val wire: Wire<M, V>) {
         when (message) {
             is FromHost.Seated -> {
                 // A seat nobody at the table has leaves this app as little to draw as a deal it has never heard of
-                if (message.seat.index !in message.players.indices) {
+                if ((message.away + message.seat).any { it.index !in message.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 }
 
                 // A game is followed on only from the same seat at a table of as many: what it last showed may fit no other
                 val before = standing.value.place?.players?.size
-                val players = message.players.map(String::shown)
+                val players = message.players.map { it.shown() }
                 link = link?.takeIf { it.match == message.match && it.seat == message.seat && before == players.size }
-                standing.value = Visit(Place(players, message.seat, link), message.key, sign = Sign(players.first(), message.game.shown()))
+                val place = Place(players, message.seat, link, message.away, message.guide.shown())
+                standing.value = Visit(place, message.key, sign = Sign(players.first(), message.game.shown()))
             }
 
             is FromHost.Showing -> standing.value.place?.let { place ->

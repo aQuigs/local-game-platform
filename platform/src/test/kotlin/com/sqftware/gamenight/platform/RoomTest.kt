@@ -12,6 +12,7 @@ import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,14 +42,17 @@ class RoomTest {
         override suspend fun send(message: String) = awaitCancellation()
     }
 
+    private fun place(players: List<String>, seat: Seat, link: SeatLink<Int, Int>? = null) =
+        Place(players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT))
+
     private suspend fun SeatLink<Int, Int>.showing(view: Int) = snapshots.first { it.view == view }
 
     @Test
     fun aGuestIsSeatedAfterTheHostAndEveryoneLearnsWhoIsAtTheTable() = runTest {
         val bea = join("Bea")
 
-        assertEquals(Place<Int, Int>(listOf("Ann", "Bea"), Seat(1), link = null), bea.place())
-        assertEquals(Place<Int, Int>(listOf("Ann", "Bea"), Seat(0), link = null), room.place.first { it.players.size == 2 })
+        assertEquals(place(listOf("Ann", "Bea"), Seat(1)), bea.place())
+        assertEquals(place(listOf("Ann", "Bea"), Seat(0)), room.place.first { it.players.size == 2 })
 
         val cy = join("  Cy  ")
 
@@ -67,6 +71,41 @@ class RoomTest {
     }
 
     @Test
+    fun playersCalledTheSameAreNumberedAfterTheFirst() = runTest {
+        assertEquals(listOf("Ann", "Ann 2"), join("Ann").place().players)
+        assertEquals(listOf("Ann", "Ann 2", "Ann 3"), join(" Ann\n").place().players)
+    }
+
+    @Test
+    fun aNumberSomeoneAlreadyGoesByIsPassedOver() = runTest {
+        join("Ann 2").place()
+
+        assertEquals(listOf("Ann", "Ann 2", "Ann 3"), join("Ann").place().players)
+    }
+
+    @Test
+    fun aNumberedNameIsNoLongerThanAnyOther() = runTest {
+        val grin = "\uD83D\uDE00"
+        val longest = "x".repeat(21) + " " + grin + grin
+        join(longest).place()
+
+        assertEquals("x".repeat(21) + " 2", join(longest).place().players[2])
+    }
+
+    @Test
+    fun aNumberedGuestComesBackAsItWasSeated() = runTest {
+        val first = join("Bea").also { it.place() }
+        val second = join("Bea").also { it.place() }
+        room.deal()
+        second.link()
+
+        second.guestEnd.close()
+        room.place.first { it.away == setOf(Seat(2)) }
+        assertEquals(listOf("Ann", "Bea", "Bea 2"), join("Bea", second.guest.visit.value.key).place().players)
+        assertEquals(listOf("Ann", "Bea", "Bea 2"), first.place().players)
+    }
+
+    @Test
     fun aGuestWhoLeavesBeforeTheDealGivesUpItsSeatAndThoseAfterMoveUp() = runTest {
         val bea = join("Bea")
         val cy = join("Cy")
@@ -74,7 +113,7 @@ class RoomTest {
 
         bea.guestEnd.close()
 
-        assertEquals(Place<Int, Int>(listOf("Ann", "Cy"), Seat(1), link = null), cy.guest.visit.first { it.place?.seat == Seat(1) }.place)
+        assertEquals(place(listOf("Ann", "Cy"), Seat(1)), cy.guest.visit.first { it.place?.seat == Seat(1) }.place)
         assertEquals(Parting.LOST, bea.parted())
     }
 
@@ -116,17 +155,17 @@ class RoomTest {
 
     @Test
     fun aDealNeedsAsManyPlayersAsTheGameTakes() = runTest {
-        assertFalse(room.deal(Rules.DEFAULT))
+        assertFalse(room.deal())
 
         join("Bea").place()
 
-        assertTrue(room.deal(Rules.DEFAULT))
+        assertTrue(room.deal())
     }
 
     @Test
     fun aDealReachesEveryGuestAndAMoveByAnyoneIsSeenByAll() = runTest {
         val bea = join("Bea").also { it.place() }
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val ann = room.hostLink()
         val beas = bea.link()
         assertEquals(emptyList<Int>(), beas.showing(10).moves)
@@ -142,7 +181,7 @@ class RoomTest {
     fun onlyALegalMoveInTheGameBeingPlayedChangesAnything() = runTest {
         val bea = join("Bea").also { it.place() }
         firstTurn = Seat(1)
-        room.deal(Rules.DEFAULT.with(Countdown.startOption, 5))
+        room.deal()
         val ann = room.hostLink()
         val beas = bea.link()
         val start = beas.snapshots.first { it.moves.isNotEmpty() }
@@ -153,16 +192,16 @@ class RoomTest {
         bea.guestEnd.send("""{"type":"play","match":1,"seen":${start.version},"move":3}""")
         beas.play(2, seen = start.version)
 
-        // Messages are read in the order sent, and the count can only have gone from 5 to 3 in one move if the four before
+        // Messages are read in the order sent, and the count can only have gone from 10 to 8 in one move if the four before
         // the last were turned down
-        assertEquals(1, ann.showing(3).version)
+        assertEquals(1, ann.showing(8).version)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aGuestCannotMoveForAnotherSeat() = runTest {
         val bea = join("Bea").also { it.place() }
-        room.deal(Rules.DEFAULT)
+        room.deal()
 
         // It is the host's turn, and a move the host could make arrives on a guest's line
         bea.link().play(1, seen = 0)
@@ -175,7 +214,7 @@ class RoomTest {
     fun aGuestWhoseLineDropsMidGameKeepsItsSeatAndComesBackToItWithItsKey() = runTest {
         val bea = join("Bea").also { it.place() }
         val key = bea.guest.visit.value.key
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val ann = room.hostLink()
         bea.link()
 
@@ -188,15 +227,101 @@ class RoomTest {
 
         val back = join("Bea again", key)
 
-        assertEquals(Place(listOf("Ann", "Bea"), Seat(1), back.link()), back.place())
+        assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link()), back.place())
         assertEquals(listOf(1, 2), back.link().showing(8).moves)
+    }
+
+    @Test
+    fun aGuestWhoseLineDropsMidGameIsAwayToEveryoneElseUntilItComesBack() = runTest {
+        val bea = join("Bea").also { it.place() }
+        val cy = join("Cy").also { it.place() }
+        val key = cy.guest.visit.value.key
+        firstTurn = Seat(1)
+        room.deal()
+        val ann = room.hostLink()
+        val beas = bea.link()
+        val offer = beas.snapshots.first { it.moves.isNotEmpty() }
+        cy.link()
+
+        suspend fun assertEveryoneSeesAway(vararg away: Seat) {
+            val hosts = room.place.first { it.away == away.toSet() }
+            val guests = bea.guest.visit.first { it.place?.away == away.toSet() }.place
+
+            assertSame("the host's game goes on", ann, hosts.link)
+            assertSame("a guest's game goes on", beas, guests?.link)
+        }
+
+        cy.guestEnd.close()
+        assertEveryoneSeesAway(Seat(2))
+
+        // A move chosen before the line dropped still counts
+        beas.play(2, offer.version)
+        assertEquals(setOf(Seat(2)), ann.showing(8).toAct)
+
+        val back = join("Cy", key)
+        assertEveryoneSeesAway()
+        assertEquals(listOf(1, 2), back.link().showing(8).moves)
+        assertEquals(emptySet<Seat>(), back.place().away)
+    }
+
+    @Test
+    fun aGuestComingBackIsToldWhoElseIsAway() = runTest {
+        val bea = join("Bea").also { it.place() }
+        val cy = join("Cy").also { it.place() }
+        val key = bea.guest.visit.value.key
+        room.deal()
+
+        bea.guestEnd.close()
+        cy.guestEnd.close()
+        room.place.first { it.away == setOf(Seat(1), Seat(2)) }
+
+        assertEquals(setOf(Seat(2)), join("Bea", key).place().away)
+    }
+
+    @Test
+    fun nobodyIsAwayOnceTheGameTheyLeftIsOver() = runTest {
+        for (moveOn in listOf<() -> Unit>({ room.gather() }, { room.deal() })) {
+            val bea = join("Bea").also { it.place() }
+            val cy = join("Cy").also { it.place() }
+            room.deal()
+            cy.guestEnd.close()
+            bea.guest.visit.first { it.place?.away == setOf(Seat(2)) }
+
+            moveOn()
+
+            val without = bea.guest.visit.first { it.place?.players == listOf("Ann", "Bea") }.place
+            assertEquals(emptySet<Seat>(), without?.away)
+            assertEquals(emptySet<Seat>(), room.place.first().away)
+
+            room.gather()
+            bea.guestEnd.close()
+            room.place.first { it.players == listOf("Ann") }
+        }
+    }
+
+    @Test
+    fun aTableIsPlayedByTheRulesItWasMadeWithAndEveryoneIsToldThemFromTheStart() = runTest {
+        for (rules in listOf(Rules.DEFAULT, Rules.DEFAULT.with(Countdown.startOption, 5))) {
+            val room = Room(Countdown, wire, host = "Ann", rules)
+            val bea = backgroundScope.join(room, wire, "Bea")
+            val guide = Countdown.guide(rules)
+
+            assertEquals(guide, bea.place().guide)
+            assertEquals(guide, room.place.first().guide)
+
+            room.deal()
+
+            assertEquals(rules[Countdown.startOption], bea.link().snapshots.first().view)
+            assertEquals(guide, bea.place().guide)
+            assertEquals(guide, room.place.first().guide)
+        }
     }
 
     @Test
     fun aGuestComesBackAtOnceThoughItsOldLineNeverFinishesClosing() = runTest {
         val bea = join("Bea", through = ::NeverCloses).also { it.place() }
         val key = bea.guest.visit.value.key
-        room.deal(Rules.DEFAULT)
+        room.deal()
         bea.link()
 
         val back = join("Bea", key)
@@ -218,7 +343,7 @@ class RoomTest {
     @Test
     fun aLineThatLosesItsSeatToANewOneIsClosedEvenIfTheNewOneGoesDownAtOnce() = runTest {
         val bea = join("Bea").also { it.place() }
-        room.deal(Rules.DEFAULT)
+        room.deal()
 
         val (hostEnd, guestEnd) = connectedLines()
         guestEnd.send(FromGuest.Join(PROTOCOL, wire.version, "Bea", bea.guest.visit.value.key).written())
@@ -234,7 +359,7 @@ class RoomTest {
     fun aLineThatHasLostItsSeatToANewOneCannotMoveForIt() = runTest {
         val bea = join("Bea", through = ::StaysOpen).also { it.place() }
         firstTurn = Seat(1)
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val old = bea.link()
         join("Bea", bea.guest.visit.value.key).link()
 
@@ -250,7 +375,7 @@ class RoomTest {
         val cy = join("Cy")
         assertEquals(listOf("Ann", "Bea", "Cy"), cy.guest.visit.first { it.place?.players?.size == 3 }.place?.players)
 
-        room.deal(Rules.DEFAULT)
+        room.deal()
         room.hostLink().play(2, seen = 0)
         assertEquals(setOf(Seat(1)), cy.link().showing(8).toAct)
 
@@ -262,11 +387,11 @@ class RoomTest {
     fun aMoveMadeInAGameThatWasPutAwayCannotTouchTheNextOne() = runTest {
         val bea = join("Bea").also { it.place() }
         firstTurn = Seat(1)
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val old = bea.link()
 
         room.gather()
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val new = bea.link { it !== old }
         old.play(1, seen = 0)
         new.play(2, seen = 0)
@@ -278,28 +403,28 @@ class RoomTest {
     fun aGuestMovedUpASeatBetweenGamesPlaysTheNextFromItsNewSeat() = runTest {
         val bea = join("Bea").also { it.place() }
         val cy = join("Cy").also { it.place() }
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val old = cy.link()
         bea.guestEnd.close()
         bea.serving.join()
 
         // Put away and dealt in one breath, so that a guest hears only of the new game and never of the table between
         room.gather()
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val new = cy.link { it !== old }
 
         assertEquals(Seat(1), new.seat)
-        assertEquals(Place(listOf("Ann", "Cy"), Seat(1), new), cy.guest.visit.value.place)
+        assertEquals(place(listOf("Ann", "Cy"), Seat(1), new), cy.guest.visit.value.place)
     }
 
     @Test
     fun dealingAgainStartsANewGameThatMovesInTheOldOneCannotTouch() = runTest {
         val bea = join("Bea").also { it.place() }
         firstTurn = Seat(1)
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val old = bea.link()
 
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val new = bea.link { it !== old }
         old.play(1, seen = 0)
         new.play(2, seen = 0)
@@ -311,7 +436,7 @@ class RoomTest {
     @Test
     fun gatheringPutsTheGameAwayAndLetsTheTableChange() = runTest {
         val bea = join("Bea").also { it.place() }
-        room.deal(Rules.DEFAULT)
+        room.deal()
         bea.link()
 
         room.gather()

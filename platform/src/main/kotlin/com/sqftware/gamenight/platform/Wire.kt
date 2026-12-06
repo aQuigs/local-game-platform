@@ -61,11 +61,20 @@ internal sealed interface FromGuest {
 internal sealed interface FromHost {
     /**
      * Where a guest stands, sent when it is seated and again whenever the table changes: who is there in seat order,
-     * which seat is the guest's, and the number of the match being played, if one is.
+     * which seat is the guest's, the number of the match being played, if one is, whose lines are down, and how the
+     * game is played here.
      */
     @Serializable
     @SerialName("seated")
-    data class Seated(val game: String, val players: List<String>, val seat: Seat, val key: String, val match: Int?) : FromHost
+    data class Seated(
+        val game: String,
+        val players: List<String>,
+        val seat: Seat,
+        val key: String,
+        val match: Int?,
+        val away: Set<Seat> = emptySet(),
+        val guide: Guide = Guide(),
+    ) : FromHost
 
     /** One [Snapshot] of match number [match], for the seat it is sent to. */
     @Serializable

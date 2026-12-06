@@ -19,6 +19,7 @@ import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.platform.Wire
+import com.sqftware.gamenight.platform.guide
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -72,7 +73,8 @@ private class Screen(val link: SeatLink<CardMove, TableView>, val now: Snapshot<
  */
 internal class Night(private val seed: Long, private val world: World, private val random: Random = Random(seed)) {
     private val game: Watched<*> = if (random.nextBoolean()) Watched(War) else Watched(Shithead)
-    private val room = game.room()
+    private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
+    private val room = game.room(rules)
     private val faults = ConcurrentLinkedQueue<String>()
     private val scope = CoroutineScope(world.context + SupervisorJob() + CoroutineExceptionHandler { _, thrown -> faults += thrown.stackTraceToString() })
     private val log = ArrayDeque<String>()
@@ -267,6 +269,8 @@ internal class Night(private val seed: Long, private val world: World, private v
             when {
                 sitting.visit.parted != null -> return "$sitting parted, and is still here"
                 at.players != place.players -> return "$sitting takes the table for ${at.players}, not ${place.players}"
+                at.away != place.away -> return "$sitting takes ${at.away} to be away, not ${place.away}"
+                at.guide != place.guide -> return "$sitting is told to play by ${at.guide}, not ${place.guide}"
                 name != named[sitting.visit.key] -> return "$sitting is in the seat of $name"
                 (at.link == null) != (deal == null) -> return "$sitting has ${at.link} when the host has ${place.link}"
             }
@@ -281,6 +285,8 @@ internal class Night(private val seed: Long, private val world: World, private v
         val taken = live.map { it.visit.place!!.seat.index } + 0
         when {
             place.players.size > game.players.last -> return "${place.players} are too many"
+            place.guide != game.guide(rules) -> return "the host is told to play by ${place.guide}, not $rules"
+            place.away != place.players.indices.minus(taken).map(::Seat).toSet() -> return "seats $taken are held, and ${place.away} away"
             taken.distinct() != taken -> return "seats $taken are held twice"
             deal == null && taken.size != place.players.size -> return "${place.players} are at the table, but only $live are here"
         }
@@ -380,7 +386,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val quiet = complaint() == null
         val here = 1 + sittings.count { it.live }
         val before = screens().map { it.second.link }
-        val dealt = room.deal(game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) })
+        val dealt = room.deal()
         if (dealt) deals += game.deal!!
         say("the host deals: $dealt")
 
@@ -652,4 +658,4 @@ private val CardMove.seat get() = when (this) {
     is CardMove.Take -> to.seat
 }
 
-private fun <S> Watched<S>.room(): Room<Step<S>, CardMove, TableView> = Room(this, CardWire, host = "Host")
+private fun <S> Watched<S>.room(rules: Rules): Room<Step<S>, CardMove, TableView> = Room(this, CardWire, host = "Host", rules)
