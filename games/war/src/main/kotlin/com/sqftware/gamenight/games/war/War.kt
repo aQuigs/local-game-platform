@@ -25,11 +25,18 @@ sealed interface Ended {
     data object Abandoned : Ended
 }
 
+/** How many rounds a game lasts: with no [limit], as many as it takes one seat to win every card. Written as the setup page shows it. */
+data class Rounds(val limit: Int?) {
+    override fun toString() = limit?.toString() ?: "All"
+}
+
 data class WarState(
     val table: Table,
     val players: Int,
     /** How many cards each seat lays face down when a battle ties. */
     val stake: Int,
+    /** Rounds still to play, or null for as many as it takes. A round is one battle, with every war it comes to. */
+    val roundsLeft: Int?,
     /** Feeds each shuffle of a seat's winnings and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
     /** The seats still to turn a card in the battle on the table. */
@@ -46,14 +53,16 @@ data class WarState(
 
 /**
  * War: everyone turns their top card and the highest takes them all. A tie is a war between the tied seats: each lays
- * cards face down, turns one more, and the highest of those takes everything on the table. The last seat with cards wins.
+ * cards face down, turns one more, and the highest of those takes everything on the table. The last seat with cards wins,
+ * or the one with the most when the house rules stop it sooner.
  */
 object War : CardGame<WarState> {
     val stakeOption = RuleOption("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
+    val roundsOption = RuleOption("war.rounds", "Rounds to play, then most cards wins", listOf(null, 30, 60, 100).map(::Rounds), default = Rounds(null))
 
     override val name = "War"
     override val players = 2..4
-    override val options = listOf(stakeOption)
+    override val options = listOf(stakeOption, roundsOption)
 
     fun deck(seat: Seat) = PileId("deck", seat)
 
@@ -76,11 +85,17 @@ object War : CardGame<WarState> {
         val each = cards.size / players
         val decks = cards.chunked(each).take(players)
 
-        return deal(decks, cards.drop(each * players), rules[stakeOption], random.nextLong())
+        return deal(decks, cards.drop(each * players), rules[stakeOption], rules[roundsOption].limit, random.nextLong())
     }
 
     /** A game from decks as given, bottom card first, for [start] and for tests that need to know every card. */
-    internal fun deal(decks: List<List<Card>>, leftOver: List<Card> = emptyList(), stake: Int = stakeOption.default, seed: Long = 0): WarState {
+    internal fun deal(
+        decks: List<List<Card>>,
+        leftOver: List<Card> = emptyList(),
+        stake: Int = stakeOption.default,
+        rounds: Int? = null,
+        seed: Long = 0,
+    ): WarState {
         val everyone = seats(decks.size)
         val piles = buildMap {
             for (seat in everyone) {
@@ -92,7 +107,7 @@ object War : CardGame<WarState> {
             put(removed, Pile(leftOver, Faces.DOWN, "Out of play", PileLayout.ASIDE))
         }
 
-        return WarState(Table(piles), decks.size, stake, seed, toFlip = emptySet(), fighting = emptySet(), ended = null, out = emptyList())
+        return WarState(Table(piles), decks.size, stake, rounds, seed, toFlip = emptySet(), fighting = emptySet(), ended = null, out = emptyList())
             .droppingSeatsWithoutCards()
             .startingBattle()
     }
@@ -127,12 +142,22 @@ object War : CardGame<WarState> {
     override fun outcome(state: WarState): Outcome? {
         val stillIn = state.stillIn
 
-        return if (stillIn.size > 1) null else Outcome(listOfNotNull(stillIn.takeIf { it.isNotEmpty() }) + state.out.reversed())
+        if (stillIn.size > 1 && state.roundsLeft != 0) {
+            return null
+        }
+
+        val byCards = stillIn.groupBy { state.cardsWon(it) }.toSortedMap(reverseOrder()).values.map { it.toSet() }
+
+        return Outcome(byCards + state.out.reversed())
     }
 
     private val WarState.stillIn: Set<Seat> get() = seats(players).toSet() - out.flatten().toSet()
 
     private fun WarState.cardsLeft(seat: Seat) = table[deck(seat)].size + table[winnings(seat)].size
+
+    /** A seat's cards when a battle has ended, with those on the table if it won them. */
+    private fun WarState.cardsWon(seat: Seat) =
+        cardsLeft(seat) + if (seat == winner) seats(players).sumOf { table[faceUp(it)].size + table[faceDown(it)].size } else 0
 
     private fun WarState.startingBattle() = copy(toFlip = stillIn, fighting = stillIn, ended = null)
 
@@ -176,10 +201,16 @@ object War : CardGame<WarState> {
         val able = if (tied.size == 1) tied else tied.filter { cardsLeft(it) > 0 }
 
         return when (able.size) {
-            0 -> copy(ended = Ended.Abandoned, fighting = emptySet()).droppingSeatsWithoutCards()
-            1 -> copy(ended = Ended.WonBy(able.single()), fighting = emptySet()).droppingSeatsWithoutCards(except = able.single())
+            0 -> ended(Ended.Abandoned)
+            1 -> ended(Ended.WonBy(able.single()))
             else -> copy(toFlip = able.toSet(), fighting = able.toSet())
         }
+    }
+
+    private fun WarState.ended(how: Ended): WarState {
+        val over = copy(ended = how, fighting = emptySet(), roundsLeft = roundsLeft?.minus(1))
+
+        return over.droppingSeatsWithoutCards(except = over.winner)
     }
 
     /** Moves every card of the battle on the table onto [pile]. */
