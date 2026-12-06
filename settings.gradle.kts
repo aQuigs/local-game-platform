@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "local-game-platform"
-include(":app", ":platform", ":cards", ":games:war", ":games:shithead", ":transport:lan", ":tools:guest")
+include(":app", ":platform", ":cards", ":games:war", ":games:shithead", ":transport:lan", ":tools:guest", ":tools:nights")

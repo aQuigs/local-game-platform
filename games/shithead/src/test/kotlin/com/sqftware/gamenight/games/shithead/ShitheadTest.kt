@@ -17,6 +17,7 @@ import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -472,12 +473,49 @@ class ShitheadTest {
     }
 
     @Test
-    fun withTwoPlayersASkipGivesTheSameSeatAnotherTurn() {
-        val skipped = game(seat("8C KD"), seat("3C"), rules = plain.with(Shithead.eightSkips, true)).playing(a, "8C")
+    fun withTwoSeatsLeftAnEightSkipsNobody() {
+        val rules = plain.with(Shithead.eightSkips, true)
 
-        assertEquals(a, skipped.turn)
-        assertEquals(plays("KD"), skipped.offered(a))
-        assertEquals(Notice("is skipped", b), Shithead.notice(skipped))
+        val twoPlayers = game(seat("8C KD"), seat("3C"), rules = rules).playing(a, "8C")
+        val twoLeftByIt = game(seat("8C"), seat("3C"), seat("4C"), rules = rules).playing(a, "8C")
+
+        for (played in listOf(twoPlayers, twoLeftByIt)) {
+            assertEquals(b, played.turn)
+            assertNull(Shithead.notice(played))
+        }
+    }
+
+    @Test
+    fun twoSeatsWithAnEightEachAndNothingToFollowItAreNotCaughtTakingItBackForever() {
+        var state = game(
+            seat(hand = "8C", faceUp = "3D", blind = "AH"),
+            seat(hand = "8H", faceUp = "3H", blind = "AD"),
+            rules = plain.with(Shithead.eightSkips, true),
+        )
+
+        // Were an 8 another turn, neither seat would ever have a second move to choose from
+        repeat(20) {
+            val turn = state.turn!!
+            Shithead.legalMoves(state, turn).firstOrNull()?.let { state = Shithead.play(state, turn, it) }
+        }
+
+        assertNotNull(Shithead.outcome(state))
+    }
+
+    @Test
+    fun threeSeatsWithTwoSevensAnEightAndNothingElseThatGoesOnASevenCanNeverEndTheGame() {
+        val rules = plain.with(Shithead.sevenOrLower, true).with(Shithead.eightSkips, true)
+        val reached = mutableSetOf(game(seat("7C", faceUp = "8C"), seat("8H", faceUp = "8D"), seat("7D", faceUp = "8S"), rules = rules))
+        val toPlayOn = ArrayDeque(reached)
+
+        while (toPlayOn.isNotEmpty()) {
+            val state = toPlayOn.removeFirst()
+            val turn = state.turn!!
+
+            toPlayOn += Shithead.legalMoves(state, turn).map { Shithead.play(state, turn, it) }.filter(reached::add)
+        }
+
+        assertEquals(emptyList<Outcome>(), reached.mapNotNull(Shithead::outcome))
     }
 
     @Test
@@ -485,7 +523,7 @@ class ShitheadTest {
         val rules = plain.with(Shithead.eightSkips, true)
 
         val pastTheSeatOut = game(seat("8C KD"), seat(), seat("4C"), seat("5C"), rules = rules).copy(out = listOf(b)).playing(a, "8C")
-        val goingOut = game(seat("8C"), seat("3C"), seat("4C"), rules = rules).playing(a, "8C")
+        val goingOut = game(seat("8C"), seat("3C"), seat("4C"), seat("5C"), rules = rules).playing(a, "8C")
 
         assertEquals(d, pastTheSeatOut.turn)
         assertEquals(Notice("is skipped", c), Shithead.notice(pastTheSeatOut))

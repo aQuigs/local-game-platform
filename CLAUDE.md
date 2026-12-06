@@ -15,7 +15,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **A game is set up once and played either way:** opened to phones nearby, where the host's lobby fills as friends join and everyone plays on their own phone, or with every seat at the one phone. The second is offered only for a game that shows every seat the same, as War does, and is not pass-and-play: a game with hands needs the phone handed over between turns.
 - **A guest's seat is held while its game lasts.** The host keeps it through a dropped line or a Leave, and the guest's phone remembers the key to it per table for as long as the app runs, so coming back by any route gives the seat back. A host can end a game and keep the table, which is the way out when a guest is gone for good.
 - **A table outlasts its app being out of sight.** Android stops an app once other apps are in front of it, which would drop every line. So while the app hosts or sits at a table, a `connectedDevice` foreground service keeps it running, behind the `Presence` port, and its notification says what the app is still doing. The service owns no table.
-- **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead's are each on or off. On by default: choose which 3 of your 6 cards lie face up, a 2 goes on anything, a 10 or four of a kind burns the pile. Off: after a 7 the next play is 7 or lower, an 8 skips the next player. Fixed: 3 face down, 3 face up and 3 in hand; play equal or higher, several of one rank at once; a burn gives another turn; the pile is taken only by a seat that can play nothing. Jokers are not in yet.
+- **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead's are each on or off. On by default: choose which 3 of your 6 cards lie face up, a 2 goes on anything, a 10 or four of a kind burns the pile. Off: after a 7 the next play is 7 or lower, an 8 skips the next player, and nobody once two seats are left. Fixed: 3 face down, 3 face up and 3 in hand; play equal or higher, several of one rank at once; a burn gives another turn; the pile is taken only by a seat that can play nothing. Jokers are not in yet.
 - **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
 - **Players are friends on Android 14 or newer.** Older versions cannot stop a lookup of a table that never answers, and it then blocks every later one. A browser client for a laptop comes later. No accounts: a player is a display name kept on the device.
 - **Not yet:** pass-and-play on one phone (wanted, not urgent), bots, betting, stats.
@@ -25,6 +25,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 
 ```bash
 ./gradlew testDebugUnitTest          # JVM unit tests (pre-commit runs them too)
+NIGHTS=500 FIRST_NIGHT=1000 nice -n 19 ./gradlew --no-daemon :tools:nights:testDebugUnitTest  # more random game nights than the few every test run plays; change FIRST_NIGHT for new ones
 ./gradlew assembleDebug              # → app/build/outputs/apk/debug/app-debug.apk
 ./gradlew lintDebug                  # Android lint → app/build/reports/lint-results-debug.html
 scripts/emulator-lock.sh <command>   # device work: boots this repo's AVD, runs the command, stops it
@@ -51,6 +52,7 @@ games/war/               # War's rules
 games/shithead/          # Shithead's rules
 transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, with no Android in it
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays it to the end, mostly by its lowest cards, with its choices seeded by its name
+tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong
 app/                     # Android: the composition root (MainActivity), Catalog (the games), GameNightModel (where the app is: home, setup, playing,
                          #   hosting, finding, visiting; it reaches other phones only through Neighborhood, and stays at a table through Presence),
                          #   GameNightApp (draws that screen)

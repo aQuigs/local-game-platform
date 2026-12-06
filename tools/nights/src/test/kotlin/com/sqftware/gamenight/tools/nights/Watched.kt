@@ -1,0 +1,80 @@
+package com.sqftware.gamenight.tools.nights
+
+import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.seats
+import java.util.concurrent.ConcurrentHashMap
+
+/** One state of a game being watched, and the move that led to it from the one [before]. */
+internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: CardMove?, val before: Step<S>?)
+
+/** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
+internal class Deal<S>(private val game: CardGame<S>, players: Int) {
+    private val steps = ConcurrentHashMap<Int, Step<S>>()
+    val seats = seats(players)
+
+    /** Only a state the table has really been in is ever looked at: a move that lost a race leads to one that never is. */
+    @Synchronized
+    fun reached(step: Step<S>) {
+        var new: Step<S>? = step
+        while (new != null && steps.putIfAbsent(new.version, new) == null) new = new.before
+    }
+
+    @get:Synchronized
+    val latest: Int get() = steps.size - 1
+
+    /** Who made the move to [version], and the move. */
+    fun moveTo(version: Int): Pair<Seat, CardMove>? = steps[version]?.let { step -> step.seat?.let { it to step.move!! } }
+
+    fun offered(version: Int, seat: Seat): List<CardMove> = steps.getValue(version).state.let { game.legalMoves(it, seat) }
+
+    fun snapshot(version: Int, seat: Seat): Snapshot<CardMove, TableView>? = steps[version]?.let { step ->
+        val toAct = seats.filterTo(mutableSetOf()) { game.legalMoves(step.state, it).isNotEmpty() }
+
+        Snapshot(version, game.view(step.state, seat), game.legalMoves(step.state, seat), offeredSince(version, seat), toAct, game.outcome(step.state))
+    }
+
+    private fun offeredSince(version: Int, seat: Seat): Int {
+        val now = offered(version, seat)
+        var since = version
+        while (since > 0 && steps.getValue(since).seat != seat && offered(since - 1, seat) == now) since--
+
+        return since
+    }
+}
+
+/** A game played as it is, with every state it passes through kept. */
+internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, TableView> {
+    /** The game dealt last. */
+    @Volatile
+    var deal: Deal<S>? = null
+
+    override val name: String get() = game.name
+    override val players: IntRange get() = game.players
+    override val options: List<RuleOption<*>> get() = game.options
+
+    override fun start(players: Int, rules: Rules, seed: Long): Step<S> {
+        val deal = Deal(game, players).also { this.deal = it }
+
+        return Step(deal, version = 0, game.start(players, rules, seed), seat = null, move = null, before = null).also(deal::reached)
+    }
+
+    override fun legalMoves(state: Step<S>, seat: Seat) = game.legalMoves(state.state, seat)
+
+    override fun play(state: Step<S>, seat: Seat, move: CardMove) =
+        Step(state.deal, state.version + 1, game.play(state.state, seat, move), seat, move, before = state)
+
+    override fun view(state: Step<S>, seat: Seat): TableView {
+        state.deal.reached(state)
+
+        return game.view(state.state, seat)
+    }
+
+    override fun outcome(state: Step<S>) = game.outcome(state.state)
+}
