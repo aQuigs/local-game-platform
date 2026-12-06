@@ -39,7 +39,7 @@ class FindScreenTest {
     private fun show(vararg tables: OpenTable) {
         compose.setContent {
             GameNightTheme {
-                FindScreen(tables.toList(), tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ })
+                FindScreen(tables.toList(), typed = "", tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ })
             }
         }
     }
@@ -62,7 +62,7 @@ class FindScreenTest {
         var found by mutableStateOf(emptyList<OpenTable>())
         compose.setContent {
             GameNightTheme {
-                FindScreen(found, tableAt = { null }, onJoin = {}, onBack = {})
+                FindScreen(found, typed = "", tableAt = { null }, onJoin = {}, onBack = {})
             }
         }
 

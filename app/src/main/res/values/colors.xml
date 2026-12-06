@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The launcher icon's cloth; the app's own colors live in ui/theme -->
-    <color name="icon_background">#14432E</color>
+    <!-- The table's cloth, for what is drawn before the app is: its icon and its launch. Its own colors live in ui/theme -->
+    <color name="cloth">#14432E</color>
 </resources>

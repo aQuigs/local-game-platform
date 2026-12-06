@@ -243,18 +243,25 @@ tap() {
   adb shell input tap ${=at}
 }
 
-# The app as its player launches it, already allowed onto the local network
+# The app as its player launches it for the first time, already allowed onto the local network
 open_app() {
+  adb shell pm clear $APP > /dev/null
   if (( $(adb shell getprop ro.build.version.sdk) >= 37 )); then
     adb shell pm grant $APP android.permission.ACCESS_LOCAL_NETWORK || { say "the local network could not be allowed"; return 1 }
   fi
-  adb shell am force-stop $APP
   adb shell am start -W -n $APP/.MainActivity > /dev/null
+}
+
+# Answers what the app asks on the way to the first thing tapped in it. The field has the focus already.
+give_name() {
+  await_screen 'What should friends call you?' > /dev/null || return 1
+  adb shell input text Ann
+  tap Save
 }
 
 # The app hosting War for two guests who have sat down
 host_by_touch() {
-  open_app && tap War && tap 'Invite phones nearby' && await_table || return 1
+  open_app && tap War && give_name && tap 'Open a table' && await_table || return 1
   start_guest Bea
   start_guest Cy
   await_screen Bea > /dev/null && await_screen Cy > /dev/null
@@ -295,7 +302,7 @@ close_table() {
     await_screen 'End this game?' > /dev/null || return 1
   fi
 
-  tap 'Close table' && await_screen 'Pick a game' > /dev/null
+  tap 'Close table' && await_screen 'Host a game' > /dev/null
 }
 
 # A table whose host is played by one of HostedNightTest's tests, which opens it, plays as many games as said and closes
@@ -440,7 +447,7 @@ visit() {
   done
   [[ ${opened##* } == $USUAL_PORT ]] || address+=.${opened##* }
 
-  open_app && tap 'Join a table nearby' && tap 'Enter an address' && await_screen Join > /dev/null || return 1
+  open_app && tap 'Join a table nearby' && give_name && tap 'Enter an address' && await_screen Join > /dev/null || return 1
   adb shell input text $address
   await_screen $address > /dev/null && tap Join || return 1
 

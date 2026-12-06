@@ -81,7 +81,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("The table is full.").assertExists()
         compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
         compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("War takes 2 to 4 players.").assertExists()
+        compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
 

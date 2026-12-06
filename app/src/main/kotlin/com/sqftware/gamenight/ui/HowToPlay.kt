@@ -99,7 +99,7 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
 @Composable
 private fun RuleRow(rule: HouseRule) {
     val choice = when (rule) {
-        is HouseRule.Switch -> stringResource(if (rule.on) R.string.setup_on else R.string.setup_off)
+        is HouseRule.Switch -> stringResource(if (rule.on) R.string.how_to_play_on else R.string.how_to_play_off)
         is HouseRule.Pick -> rule.choice
     }
 

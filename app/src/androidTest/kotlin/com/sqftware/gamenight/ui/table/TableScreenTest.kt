@@ -249,6 +249,17 @@ class TableScreenTest {
     }
 
     @Test
+    fun theWaysOutOfAGameAreStackedFromTheOneThatKeepsItToTheOneThatEndsTheTable() {
+        show(host, over = false)
+        Espresso.pressBack()
+
+        val buttons = listOf("Keep playing", "Back to the lobby", "Close table").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+
+        assertEquals(buttons.sortedBy { it.top }, buttons)
+        assertEquals(1, buttons.distinctBy { it.left to it.right }.size)
+    }
+
+    @Test
     fun aGuestCannotDealAndWaitsForTheHost() {
         show(guest, over = true)
 

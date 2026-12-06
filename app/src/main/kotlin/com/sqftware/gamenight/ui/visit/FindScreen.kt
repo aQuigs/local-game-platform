@@ -27,8 +27,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
@@ -47,10 +49,11 @@ private const val NOTHING_YET_MILLIS = 10_000L
  * The tables open nearby, to join one. With none found yet it keeps looking, and says what makes a table findable. Once
  * it has looked a while and found nothing, it adds what to try where the network keeps phones from seeing each other.
  * The first of those is always on offer: typing where the table is, as its host's screen shows it, which [tableAt]
- * turns into the table to join, or into null when what was typed could not be where a table is.
+ * turns into the table to join, or into null when what was typed could not be where a table is. [typed] is what was typed
+ * there before, if anything was.
  */
 @Composable
-fun FindScreen(tables: List<OpenTable>, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onBack: () -> Unit) {
+fun FindScreen(tables: List<OpenTable>, typed: String, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onBack: () -> Unit) {
     var nothingYet by remember { mutableStateOf(false) }
     var entering by rememberSaveable { mutableStateOf(false) }
 
@@ -92,6 +95,7 @@ fun FindScreen(tables: List<OpenTable>, tableAt: (String) -> OpenTable?, onJoin:
 
     if (entering) {
         AddressDialog(
+            typed,
             tableAt,
             onJoin = {
                 entering = false
@@ -102,14 +106,14 @@ fun FindScreen(tables: List<OpenTable>, tableAt: (String) -> OpenTable?, onJoin:
     }
 }
 
-/** Asks where a table is. What is typed that could not be where one is stays in the dialog, to be put right. */
+/** Asks where a table is, starting from what was typed [before]. What is typed that could not be where one is stays in the dialog, to be put right. */
 @Composable
-private fun AddressDialog(tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onDismiss: () -> Unit) {
-    var typed by rememberSaveable { mutableStateOf("") }
+private fun AddressDialog(before: String, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onDismiss: () -> Unit) {
+    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(before, TextRange(before.length))) }
     var unread by rememberSaveable { mutableStateOf(false) }
     val field = remember { FocusRequester() }
     val join = {
-        val table = tableAt(typed)
+        val table = tableAt(typed.text)
 
         if (table == null) unread = true else onJoin(table)
     }
@@ -128,8 +132,9 @@ private fun AddressDialog(tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -
             OutlinedTextField(
                 value = typed,
                 onValueChange = {
+                    // Told of the cursor moving too, which puts nothing right
+                    unread = unread && it.text == typed.text
                     typed = it
-                    unread = false
                 },
                 modifier = Modifier.focusRequester(field).testTag(ADDRESS_TAG),
                 supportingText = { Text(stringResource(if (unread) R.string.address_unread else R.string.address_help)) },

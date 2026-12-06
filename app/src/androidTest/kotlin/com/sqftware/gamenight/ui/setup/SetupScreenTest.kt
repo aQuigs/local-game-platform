@@ -3,7 +3,12 @@ package com.sqftware.gamenight.ui.setup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
@@ -13,6 +18,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
@@ -58,21 +66,29 @@ class SetupScreenTest {
     private var invited = 0
     private var dealt = 0
 
-    private fun show(players: Int = 2, rules: Rules = Rules.DEFAULT, unopened: Boolean = false, sharesOnePhone: Boolean = true) {
+    private fun show(
+        players: Int = 2,
+        rules: Rules = Rules.DEFAULT,
+        unopened: Boolean = false,
+        sharesOnePhone: Boolean = true,
+        phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
+    ) {
         compose.setContent {
             GameNightTheme {
-                SetupScreen(
-                    Snap,
-                    players,
-                    rules,
-                    unopened,
-                    sharesOnePhone,
-                    onPlayers = { playerCounts += it },
-                    onRules = { ruleSets += it },
-                    onInvite = { invited++ },
-                    onDeal = { dealt++ },
-                    onBack = {},
-                )
+                DeviceConfigurationOverride(phone) {
+                    SetupScreen(
+                        Snap,
+                        players,
+                        rules,
+                        unopened,
+                        sharesOnePhone,
+                        onPlayers = { playerCounts += it },
+                        onRules = { ruleSets += it },
+                        onInvite = { invited++ },
+                        onDeal = { dealt++ },
+                        onBack = {},
+                    )
+                }
             }
         }
     }
@@ -81,8 +97,8 @@ class SetupScreenTest {
     fun aGameThatCannotShareOnePhoneIsOfferedOnlyToPhonesNearby() {
         show(sharesOnePhone = false)
 
-        compose.onNodeWithText("Invite phones nearby").assertExists()
-        compose.onNodeWithText("On this phone").assertDoesNotExist()
+        compose.onNodeWithText("Open a table").assertExists()
+        compose.onNodeWithText("Everyone shares this phone.").assertDoesNotExist()
         compose.onNodeWithText("Deal").assertDoesNotExist()
     }
 
@@ -131,13 +147,23 @@ class SetupScreenTest {
     }
 
     @Test
-    fun aRuleThatIsOnOrOffIsOfferedInThoseWords() {
+    fun aRuleThatIsOnOrOffIsASwitch() {
         show()
 
-        compose.onNodeWithTag("snap.jokers:false").assertTextEquals("Off").assertIsSelected()
-        compose.onNodeWithTag("snap.jokers:true").assertTextEquals("On").performClick()
+        compose.onNodeWithTag("snap.jokers").assertTextEquals("Jokers").assertIsOff().performClick()
 
         assertEquals(listOf(Rules.DEFAULT.with(Snap.jokers, true)), ruleSets)
+    }
+
+    @Test
+    fun theGameCanBeStartedWithoutScrollingPastItsRules() {
+        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 560.dp)))
+
+        compose.onNodeWithTag("snap.jokers").assertIsNotDisplayed()
+        compose.onNodeWithText("Open a table").assertIsDisplayed()
+        compose.onNodeWithText("Deal").assertIsDisplayed()
+
+        compose.onNodeWithTag("snap.jokers").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -173,7 +199,7 @@ class SetupScreenTest {
     fun invitingOpensTheGameToPhonesNearby() {
         show()
 
-        compose.onNodeWithText("Invite phones nearby").performClick()
+        compose.onNodeWithText("Open a table").performClick()
 
         assertEquals(1, invited)
         assertEquals(0, dealt)

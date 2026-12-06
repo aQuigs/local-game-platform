@@ -30,6 +30,7 @@ private val FeltRaised = Color(0xFF1C5A3F)
 private val Cream = Color(0xFFFBF7EC)
 private val Ink = Color(0xFF1E1B16)
 private val Gold = Color(0xFFE6B95C)
+private val Outline = Color(0xFF6FA287)
 
 // One look in light and dark: a card table is the same cloth at any hour
 private val Scheme = darkColorScheme(
@@ -48,8 +49,9 @@ private val Scheme = darkColorScheme(
     surfaceContainer = FeltRaised,
     surfaceContainerHigh = FeltRaised,
     surfaceContainerHighest = Color(0xFF256B4C),
-    outline = Color(0xFF6FA287),
-    outlineVariant = Color(0xFF2F7354),
+    outline = Outline,
+    // Around an outlined button, where anything fainter is lost against the cloth
+    outlineVariant = Outline,
 )
 
 private val Colors = TableColors(

@@ -109,7 +109,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
             value = true
         }
     }
-    var leaving by remember { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
 
     // Not on a phone everyone plays around, where some seat's turn is always starting

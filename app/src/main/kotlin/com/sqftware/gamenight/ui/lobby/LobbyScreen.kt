@@ -51,26 +51,25 @@ fun HostLobby(game: String, guide: Guide, players: List<String>, seat: Seat, tak
 
     Lobby(game, guide, stringResource(R.string.lobby_yours), players, seat, onBack = close) {
         // A table with no seat left stops inviting
-        Text(
-            stringResource(if (full) R.string.lobby_full else R.string.lobby_how_to_join),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!full) {
+            Text(stringResource(R.string.lobby_how_to_join), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        if (!full && typed.isNotEmpty()) {
-            Text(
-                stringResource(R.string.lobby_typed, typed.joinToString(stringResource(R.string.lobby_typed_or))),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (typed.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.lobby_typed, typed.joinToString(stringResource(R.string.lobby_typed_or))),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
-        // What the host is waiting for: enough players to deal, or once there are, whoever else is still to come
-        if (dealable) {
-            Text(pluralStringResource(R.plurals.lobby_takes, takes.last, game, takes.first, takes.last), style = MaterialTheme.typography.bodyLarge)
-        } else {
-            Text(pluralStringResource(R.plurals.lobby_needs, takes.first, game, takes.first), style = MaterialTheme.typography.bodyLarge)
+        // What the host is waiting for: enough players to deal, then whoever else is still to come, then nobody
+        val waitingFor = when {
+            full -> stringResource(R.string.lobby_full)
+            dealable -> pluralStringResource(R.plurals.lobby_takes, takes.last, game, takes.first, takes.last)
+            else -> pluralStringResource(R.plurals.lobby_needs, takes.first, game, takes.first)
         }
+        Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
             OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }

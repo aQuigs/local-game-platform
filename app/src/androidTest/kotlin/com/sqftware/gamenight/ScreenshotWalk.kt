@@ -71,6 +71,13 @@ class ScreenshotWalk : PhonesNearby() {
 
     private fun shoot(name: String) = compose.shoot(name)
 
+    private fun shootWithKeyboard(name: String) {
+        compose.waitForIdle()
+        // The keyboard is still sliding up
+        Thread.sleep(1_500)
+        shoot(name)
+    }
+
     /** A table whose host answers whoever reaches it only as [serve] does, for what no real host can be made to say. */
     private fun openTable(host: String, serve: suspend (Connection) -> Unit) {
         others.launch { neighborhood.open(Sign(host, "War"), serve) { awaitCancellation() } }
@@ -78,35 +85,37 @@ class ScreenshotWalk : PhonesNearby() {
 
     @Test
     fun aHostsNight() {
-        val ann = phone("Pixel 8")
+        val ann = phone("Pixel 8", isNameChosen = false)
         val bea = phone("Bea")
         show(ann)
         shoot("home-before-a-name")
 
-        tap("Change")
-        compose.onNodeWithTag("name").performTextReplacement("Ann")
-        // The keyboard is still sliding up
-        Thread.sleep(1_500)
-        shoot("home-name")
-        tap("Save")
-        shoot("home")
-
         tap("War")
+        shootWithKeyboard("home-asks-name")
+        compose.onNodeWithTag("name").performTextInput("Ann")
+        tap("Save")
         shoot("setup")
 
+        tap("Back")
+        shoot("home")
+        tap("Change")
+        shootWithKeyboard("home-name")
+        tap("Cancel")
+        tap("War")
+
         access.allowed = false
-        tap("Invite phones nearby")
+        tap("Open a table")
         shoot("permission-refused")
         tap("Not now")
         access.allowed = true
 
         neighborhood.cannotOpen = true
-        tap("Invite phones nearby")
+        tap("Open a table")
         awaitText("Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.")
         shoot("setup-could-not-open")
         neighborhood.cannotOpen = false
 
-        tap("Invite phones nearby")
+        tap("Open a table")
         awaitText("Your table")
         shoot("host-lobby-alone")
 
@@ -162,7 +171,7 @@ class ScreenshotWalk : PhonesNearby() {
         tap("How to play")
         shoot("setup-how-to-play")
         tap("Close")
-        tap("Invite phones nearby")
+        tap("Open a table")
         awaitText("Your table")
         bea.joins()
         awaitText("Bea")
@@ -255,7 +264,6 @@ class ScreenshotWalk : PhonesNearby() {
         awaitText("Could not reach the table at 10.0.0.9.")
         shoot("parted-unreachable-typed")
         tap("OK")
-        tap("Join a table nearby")
 
         ann.hostsWar()
         openTable("Bartholomew Fitzgerald") { awaitCancellation() }
@@ -312,17 +320,18 @@ class ScreenshotWalk : PhonesNearby() {
         tap("OK")
 
         ann.deals()
-        joinByTouch("Ann")
+        awaitText("Ann's table")
+        tap("Ann's table")
         awaitText("A game is under way at Ann's table.")
         shoot("parted-under-way")
         tap("OK")
 
-        joinByTouch("Flo")
+        awaitText("Flo's table")
+        tap("Flo's table")
         awaitText("Update Game Night on both phones.")
         shoot("parted-other-version")
         tap("OK")
 
-        tap("Join a table nearby")
         awaitText("Ann's table")
         neighborhood.cannotReach = true
         tap("Ann's table")

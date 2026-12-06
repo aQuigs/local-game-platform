@@ -35,7 +35,15 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocal
     val nearby = access.asking(onRefused = { refused = true })
 
     when (val screen = model.screen) {
-        Screen.Home -> HomeScreen(Catalog, model.name, onRename = model::rename, onPick = model::setUp, onJoin = { nearby(model::find) })
+        Screen.Home -> HomeScreen(
+            Catalog,
+            model.name,
+            model.isNameChosen,
+            model.asksName,
+            onRename = model::rename,
+            onPick = model::setUp,
+            onJoin = { nearby(model::find) },
+        )
 
         is Screen.Setup -> {
             BackHandler(onBack = model::home)
@@ -70,7 +78,16 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocal
             val tables by screen.tables.collectAsStateWithLifecycle(initialValue = emptyList())
 
             BackHandler(onBack = model::home)
-            FindScreen(tables, model::tableAt, onJoin = model::visit, onBack = model::home)
+            FindScreen(
+                tables,
+                screen.typed,
+                tableAt = {
+                    screen.typed = it
+                    model.tableAt(it)
+                },
+                onJoin = model::visit,
+                onBack = model::home,
+            )
         }
 
         is Screen.Visiting -> key(screen) { Visited(screen, model) }
@@ -115,7 +132,10 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
             // asked for by the sign it has come to go by, so that a host's name once learned is not forgotten
             val rejoin = { model.visit(screen.table.copy(sign = sign)) }.takeIf { parted == Parting.LOST && model.hasSatAt(screen.table) }
 
-            PartedScreen(sign, parted, onRejoin = rejoin, onLeave = model::home)
+            // A guest who was never seated is still looking for a table, where one whose table is over or left is not
+            val turnedAway = parted != Parting.ENDED && rejoin == null
+
+            PartedScreen(sign, parted, onRejoin = rejoin, onLeave = { if (turnedAway) model.findAnother(screen) else model.home() })
         }
 
         place == null -> JoiningScreen(sign, onLeave = model::home)
