@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
@@ -24,51 +25,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
-    /**
-     * Three times in four a seat plays the lowest rank it sees it may, as a player would, and otherwise any move at all,
-     * so that every kind of legal move is still made. Left to chance alone a seat plays a king as readily as a 3 and the
-     * pile keeps coming back to whoever is nearly out: with "2 resets" or "Four of a kind burns" off, about 1% of such
-     * games run past the contract's bound.
-     */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random): CardMove {
-        val seen = snapshot.view.piles.associate { it.id to it.cards }
-        val plays = snapshot.moves.filterIsInstance<CardMove.Play>().filter { it.to == Shithead.pile }
-        // A card lying face down has no rank its seat can see, so a play of one is left to chance
-        val byRank = plays.groupBy { seen.getValue(it.from)[it.positions.first()]?.rank }
-        val lowest = byRank.keys.filterNotNull().minOrNull()
-
-        return if (lowest == null || random.nextInt(4) == 0) snapshot.moves.random(random) else byRank.getValue(lowest).random(random)
-    }
+    /** Left to chance alone, a seat plays a king as readily as a 3, and about 1% of games run past the contract's bound. */
+    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
     @Test
-    fun onceTheCardsAreChosenOnlyTheSeatWhoseTurnItIsActsAndItTakesThePileOnlyForWantOfAPlay() {
-        for (playthrough in playthroughs()) {
-            for (match in playthrough.matches) {
-                val turn = match.state.turn ?: continue
-                val told = "${playthrough.description}, version ${match.version}"
-                val moves = match.snapshot(turn).moves
+    fun onceTheCardsAreChosenOnlyTheSeatWhoseTurnItIsActsAndItTakesThePileOnlyForWantOfAPlay() = everyMatch { match, told ->
+        val turn = match.state.turn ?: return@everyMatch
+        val moves = match.snapshot(turn).moves
 
-                if (match.outcome == null) {
-                    assertEquals(told, setOf(turn), match.toAct)
-                }
-                if (moves.any { it is CardMove.Take }) {
-                    assertEquals(told, 1, moves.size)
-                }
-            }
+        if (match.outcome == null) {
+            assertEquals(told, setOf(turn), match.toAct)
+        }
+        if (moves.any { it is CardMove.Take }) {
+            assertEquals(told, 1, moves.size)
         }
     }
 
     @Test
-    fun noHandIsShortOfThreeWhileTheDeckLasts() {
-        for (playthrough in playthroughs()) {
-            for (match in playthrough.matches) {
-                val table = match.state.table
-                val short = match.seats.filter { table[Shithead.hand(it)].size < 3 }
+    fun noHandIsShortOfThreeWhileTheDeckLasts() = everyMatch { match, told ->
+        val table = match.state.table
 
-                if (table[Shithead.deck].isNotEmpty()) {
-                    assertEquals("${playthrough.description}, version ${match.version}", emptyList<Seat>(), short)
-                }
-            }
+        if (table[Shithead.deck].isNotEmpty()) {
+            assertEquals(told, emptyList<Seat>(), match.seats.filter { table[Shithead.hand(it)].size < 3 })
         }
     }
 }
@@ -199,44 +177,32 @@ class ShitheadTest {
         assertEquals(setOf(allChose.state.turn), allChose.toAct)
     }
 
-    private val told = listOf(
-        "Get rid of all your cards. The last player still holding any is the Shithead.",
-        "You start with three cards face down that nobody has seen, and six in your hand. " +
-            "Pick three of the six to lay face up. You'll play those near the end, so choose good ones.",
-        "On your turn, play a card that matches or beats the top of the pile. Aces are high. " +
-            "You can play several cards of the same rank together. Until the deck runs out, you draw back up to three. " +
-            "If you can't play, you take the whole pile into your hand.",
-        "A 2 can go on anything, and anything can go on a 2. A 10 can go on anything and burns the pile: " +
-            "those cards are out of the game, and you go again. Four of a kind on top of the pile burns it too.",
-        "When your hand is empty and the deck is gone, play your face-up cards. After those, play your face-down cards " +
-            "one at a time, without looking. If one can't go on the pile, you take it and the pile.",
-    )
-
     @Test
-    fun aNewcomerIsToldHowToPlay() {
-        assertEquals(told, Shithead.howToPlay(Rules.DEFAULT))
+    fun aNewcomerIsToldOfEachHouseRuleOnlyWhereItIsOn() {
+        val phrases = mapOf(
+            Shithead.chooseFaceUp to "Pick three of the six",
+            Shithead.twoResets to "A 2 can go on anything",
+            Shithead.tenBurns to "A 10 can go on anything",
+            Shithead.fourOfAKindBurns to "Four of a kind",
+            Shithead.sevenOrLower to "After a 7",
+            Shithead.eightSkips to "An 8 skips",
+        )
+        assertEquals(Shithead.options, phrases.keys.toList())
+
+        for ((option, phrase) in phrases) {
+            val told = listOf(true, false).filter { on -> phrase in Shithead.howToPlay(Rules.DEFAULT.with(option, on)).joinToString() }
+            assertEquals(option.label, listOf(true), told)
+        }
     }
 
     @Test
-    fun aNewcomerIsToldOfTheHouseRules() {
-        val two = "A 2 can go on anything, and anything can go on a 2."
-        val ten = "A 10 can go on anything and burns the pile: those cards are out of the game, and you go again."
-        val four = "Four of a kind on top of the pile burns it"
-        fun special(option: RuleOption<Boolean>, on: Boolean) = Shithead.howToPlay(Rules.DEFAULT.with(option, on))[3]
+    fun aNewcomerIsToldOnceWhatBurningIsAndNothingOfSpecialCardsWhereThereAreNone() {
+        fun told(vararg off: RuleOption.Switch) = Shithead.howToPlay(off.fold(Rules.DEFAULT) { rules, option -> rules.with(option, false) })
+        fun List<String>.sayWhatBurningIs() = joinToString().split("out of the game").size - 1
 
-        assertEquals("You start with three cards face down that nobody has seen, three face up, and three in your hand.", Shithead.howToPlay(plain)[1])
-        assertEquals("$ten $four too.", special(Shithead.twoResets, false))
-        assertEquals("$two $four: those cards are out of the game, and you go again.", special(Shithead.tenBurns, false))
-        assertEquals("$two $ten", special(Shithead.fourOfAKindBurns, false))
-        assertEquals("${told[3]} After a 7, the next play must be 7 or lower.", special(Shithead.sevenOrLower, true))
-        assertEquals("${told[3]} An 8 skips the next player. With two players left, you play again if you can.", special(Shithead.eightSkips, true))
-    }
-
-    @Test
-    fun aNewcomerToATableWithNoSpecialCardsIsToldOfNone() {
-        val none = listOf(Shithead.twoResets, Shithead.tenBurns, Shithead.fourOfAKindBurns).fold(Rules.DEFAULT) { rules, option -> rules.with(option, false) }
-
-        assertEquals(told - told[3], Shithead.howToPlay(none))
+        assertEquals(1, told().sayWhatBurningIs())
+        assertEquals(1, told(Shithead.tenBurns).sayWhatBurningIs())
+        assertEquals(told().size - 1, told(Shithead.twoResets, Shithead.tenBurns, Shithead.fourOfAKindBurns).size)
     }
 
     @Test

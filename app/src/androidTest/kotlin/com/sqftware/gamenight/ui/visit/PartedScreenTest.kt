@@ -25,53 +25,49 @@ class PartedScreenTest {
     private var rejoined = 0
     private var left = 0
 
-    private fun show(why: Parting, host: String = "Ann") =
-        compose.show { PartedScreen(OpenTable("a", Sign(host, "War")), why, onRejoin = { rejoined++ }, onLeave = { left++ }) }
+    private val anns = OpenTable("a", Sign("Ann", "War"))
+    private val typed = OpenTable("10.0.2.2", sign = null)
+    private var parted by mutableStateOf(anns to Parting.ENDED)
+
+    private fun show(why: Parting) {
+        parted = anns to why
+        compose.show { PartedScreen(parted.first, parted.second, onRejoin = { rejoined++ }, onLeave = { left++ }) }
+    }
 
     @Test
-    fun aFullTableSaysSo() {
+    fun eachWayOfPartingIsSaidOfATableByItsHostsNameOrByWhereItIs() {
         show(Parting.FULL)
 
-        compose.onNodeWithText("Ann's table is full.").assertExists()
+        val said = listOf(
+            (anns to Parting.FULL) to listOf("Ann's table is full."),
+            (anns to Parting.UNDER_WAY) to listOf("A game is under way at Ann's table.", "You can join once Ann is back in the lobby."),
+            (anns to Parting.OTHER_VERSION) to listOf("This phone and Ann's have different versions of Game Night.", "Update Game Night on both phones."),
+            (anns to Parting.ENDED) to listOf("Ann closed the table."),
+            (anns to Parting.UNREACHABLE) to listOf("Could not reach Ann's table."),
+            (anns to Parting.LOST) to listOf("Lost the connection to Ann's table."),
+            // A name starts a sentence as its player wrote it
+            (OpenTable("a", Sign("ann", "War")) to Parting.ENDED) to listOf("ann closed the table."),
+            (typed to Parting.FULL) to listOf("The table at 10.0.2.2 is full."),
+            (typed to Parting.UNDER_WAY) to listOf("A game is under way at the table at 10.0.2.2.", "You can join once the host is back in the lobby."),
+            (typed to Parting.OTHER_VERSION) to listOf("This phone and the host's have different versions of Game Night."),
+            (typed to Parting.ENDED) to listOf("The host closed the table."),
+            (typed to Parting.UNREACHABLE) to listOf("Could not reach the table at 10.0.2.2.", "Check that this phone is on the same Wi-Fi as the host's, or on its hotspot."),
+            (typed to Parting.LOST) to listOf(
+                "Lost the connection to the table at 10.0.2.2.",
+                "Check that this phone is still on the same Wi-Fi as the host's, or on its hotspot, then rejoin.",
+            ),
+        )
+        for ((now, lines) in said) {
+            parted = now
+            lines.forEach { compose.onNodeWithText(it).assertExists() }
+        }
     }
 
     @Test
-    fun aGameUnderWaySaysWhenToComeBack() {
-        show(Parting.UNDER_WAY)
-
-        compose.onNodeWithText("A game is under way at Ann's table.").assertExists()
-        compose.onNodeWithText("You can join once Ann is back in the lobby.").assertExists()
-    }
-
-    @Test
-    fun anotherVersionSaysToUpdateBothPhones() {
-        show(Parting.OTHER_VERSION)
-
-        compose.onNodeWithText("This phone and Ann's have different versions of Game Night.").assertExists()
-        compose.onNodeWithText("Update Game Night on both phones.").assertExists()
-    }
-
-    @Test
-    fun aTableThatWasClosedSaysWhoClosedIt() {
-        show(Parting.ENDED)
-
-        compose.onNodeWithText("Ann closed the table.").assertExists()
-    }
-
-    @Test
-    fun aHostsNameIsLeftAsItsPlayerWroteItWhereItStartsASentence() {
-        show(Parting.ENDED, host = "ann")
-
-        compose.onNodeWithText("ann closed the table.").assertExists()
-    }
-
-    @Test
-    fun aTableNeverSatAtCouldNotBeReachedAndOffersNoWayBackIn() {
+    fun aTableNeverSatAtOffersNoWayBackIn() {
         show(Parting.UNREACHABLE)
 
-        compose.onNodeWithText("Could not reach Ann's table.").assertExists()
         compose.onNodeWithText("Rejoin").assertDoesNotExist()
-
         compose.onNodeWithText("OK").performClick()
 
         assertEquals(1, left)
@@ -81,8 +77,6 @@ class PartedScreenTest {
     fun aSeatWhoseLineDroppedCanBeRejoinedOrLeft() {
         show(Parting.LOST)
 
-        compose.onNodeWithText("Lost the connection to Ann's table.").assertExists()
-
         compose.onNodeWithText("Rejoin").performClick()
         assertEquals(1, rejoined)
 
@@ -91,35 +85,13 @@ class PartedScreenTest {
     }
 
     @Test
-    fun aTableKnownOnlyByWhereItIsGoesByThatAndItsHostByNoName() {
-        var why by mutableStateOf(Parting.FULL)
-        compose.show { PartedScreen(OpenTable("10.0.2.2", sign = null), why, onRejoin = {}, onLeave = {}) }
-
-        val said = mapOf(
-            Parting.FULL to listOf("The table at 10.0.2.2 is full."),
-            Parting.UNDER_WAY to listOf("A game is under way at the table at 10.0.2.2.", "You can join once the host is back in the lobby."),
-            Parting.OTHER_VERSION to listOf("This phone and the host's have different versions of Game Night."),
-            Parting.ENDED to listOf("The host closed the table."),
-            Parting.UNREACHABLE to listOf("Could not reach the table at 10.0.2.2.", "Check that this phone is on the same Wi-Fi as the host's, or on its hotspot."),
-            Parting.LOST to listOf(
-                "Lost the connection to the table at 10.0.2.2.",
-                "Check that this phone is still on the same Wi-Fi as the host's, or on its hotspot, then rejoin.",
-            ),
-        )
-        for ((parting, lines) in said) {
-            why = parting
-            lines.forEach { compose.onNodeWithText(it).assertExists() }
-        }
-    }
-
-    @Test
     fun joiningSaysWhichTableByItsHostOrByWhereItIs() {
-        var table by mutableStateOf(OpenTable("a", Sign("Ann", "War")))
+        var table by mutableStateOf(anns)
         compose.show { JoiningScreen(table, onLeave = {}) }
 
         compose.onNodeWithText("Joining Ann's table…").assertExists()
 
-        table = OpenTable("10.0.2.2", sign = null)
+        table = typed
         compose.onNodeWithText("Joining the table at 10.0.2.2…").assertExists()
     }
 

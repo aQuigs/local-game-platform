@@ -1,42 +1,51 @@
 package com.sqftware.gamenight
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.Visit
-import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
+import com.sqftware.gamenight.ui.theme.GameNightTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertTrue
+import org.junit.Rule
 
 /**
  * Phones at one table, in one process: the app on one of them is drawn and played by touch, and every other is driven
  * through its model, as its own screen would drive it. Between them is a neighborhood with no network under it.
  */
 abstract class PhonesNearby {
-    abstract val compose: ComposeTestRule
+    /** The app's own window, for pictures of what a player sees. */
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
 
     protected val neighborhood = TestNeighborhood()
+    protected val access = TestAccess()
     private val phones = mutableListOf<GameNightModel>()
+    private val strangers = CoroutineScope(Dispatchers.Default)
 
     /**
      * A phone whose player is called [name], or that is called that itself until they choose. A table it hosts deals every
@@ -54,8 +63,21 @@ abstract class PhonesNearby {
 
     protected fun goOutOfRange() = runBlocking { neighborhood.goOutOfRange() }
 
+    /** A table whose host answers whoever reaches it only as [serve] does, for what no real host can be made to say. */
+    protected fun openTable(host: String, serve: suspend (Connection) -> Unit) {
+        strangers.launch { neighborhood.open(Sign(host, "War"), serve) { awaitCancellation() } }
+    }
+
     @After
-    fun turnEveryPhoneOff() = phones.forEach { it.viewModelScope.cancel() }
+    fun turnEveryPhoneOff() {
+        phones.forEach { it.viewModelScope.cancel() }
+        strangers.cancel()
+    }
+
+    /** Draws [phone], which is the one played by touch from then on. */
+    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme { GameNightApp(phone, access) } } }
+
+    protected fun shoot(name: String, moment: Long = 500) = compose.shoot(name, moment)
 
     protected fun tap(text: String) = compose.tap(text)
 
@@ -78,29 +100,6 @@ abstract class PhonesNearby {
         tap("Join a table nearby")
         awaitText("$host's table")
         tap("$host's table")
-    }
-
-    /** Asks for a seat from the phone that is drawn at the table [address] says where to find. */
-    protected fun joinByTyping(address: String) {
-        tap("Join a table nearby")
-        tap("Enter an address")
-        compose.onNodeWithTag(ADDRESS_TAG).performTextInput(address)
-        tap("Join")
-    }
-
-    /**
-     * A game under way at [host]'s table, with [guest] in it on the phone that is drawn, one card turned. The guest
-     * finds the table unless it is given another way to [join] it.
-     */
-    protected fun midGame(host: GameNightModel, guest: GameNightModel, join: () -> Unit = { joinByTouch(host.name) }) {
-        host.hostsWar()
-        join()
-        awaitText("Waiting for ${host.name} to deal")
-        host.deals()
-        awaitDescribed("${guest.name}: Deck, 26 cards")
-
-        assertTrue(compose.turnACard(Seat(1)))
-        awaitDescribed("${guest.name}: Deck, 25 cards")
     }
 
     /** Something done on a phone that is not drawn, on the thread its own screen would do it from. */
@@ -153,23 +152,8 @@ abstract class PhonesNearby {
         move != null
     }
 
-    protected fun playToTheEnd(here: Seat, other: GameNightModel) {
-        var turns = 0
-        var waits = 0
-
-        while (!compose.shows("Game over")) {
-            // A card the other phone turns twice over, before it hears of the first, is refused as any second tap is
-            val played = compose.turnACard(here) or other.turnsACard()
-
-            if (played) {
-                waits = 0
-            } else {
-                Thread.sleep(20)
-                assertTrue("nothing to turn for some seconds, yet the game is not over", ++waits < 250)
-            }
-            assertTrue("still playing after $turns turns of a game known to be short", ++turns < 1_000)
-        }
-    }
+    /** A card the [other] phone turns twice over, before it hears of the first, is refused as any second tap is. */
+    protected fun playToTheEnd(here: Seat, other: GameNightModel) = compose.playUntil { compose.turnACard(here) or other.turnsACard() }
 
     /** What a phone's own seat is shown of the game it is in, as its screen would be. */
     protected fun GameNightModel.showing(): Snapshot<CardMove, TableView>? = runBlocking { link()?.snapshots?.first() }
@@ -203,36 +187,22 @@ abstract class PhonesNearby {
         picked: (CardMove) -> Unit = {},
         each: () -> Unit = {},
         done: () -> Boolean = { compose.shows("Game over") },
-    ): List<CardMove> {
-        val touched = mutableListOf<CardMove>()
-        var moves = 0
-        var waits = 0
-
-        while (true) {
+    ): List<CardMove> = buildList {
+        val drawn = {
             each()
-            if (done()) {
-                return touched
-            }
-            assertTrue("still playing after $moves moves, which no game these tests deal should take", moves < MOST_MOVES)
+            done()
+        }
 
+        compose.playUntil(drawn) {
             val before = here.showing()?.version
-            val touch = here.touches(mine, picked)?.also { touched += it }
-            val made = touch ?: others.firstNotNullOfOrNull { (phone, player) -> phone.plays(player) }
+            val touched = here.touches(mine, picked)?.also { add(it) }
+            val made = touched ?: others.firstNotNullOfOrNull { (phone, player) -> phone.plays(player) }
 
             if (made != null) {
-                moves++
-                waits = 0
                 await("$made to reach the phone that is drawn") { here.showing()?.version != before }
-            } else {
-                Thread.sleep(20)
-                // The result shows only once the last play has been on screen a moment
-                compose.mainClock.advanceTimeBy(20)
-                assertTrue("nobody has had a move for some seconds, yet the game goes on", ++waits < 250)
             }
-        }
-    }
 
-    private companion object {
-        const val MOST_MOVES = 500
+            made != null
+        }
     }
 }

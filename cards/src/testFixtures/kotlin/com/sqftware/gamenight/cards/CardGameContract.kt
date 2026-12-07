@@ -15,12 +15,7 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
     fun theTableAlwaysHoldsExactlyThePack() {
         val whole = pack.sortedBy { it.toString() }
 
-        for (playthrough in playthroughs()) {
-            for (match in playthrough.matches) {
-                val now = game.table(match.state).cards.sortedBy { it.toString() }
-                assertEquals("${playthrough.description}, version ${match.version}", whole, now)
-            }
-        }
+        everyMatch { match, told -> assertEquals(told, whole, game.table(match.state).cards.sortedBy { it.toString() }) }
     }
 
     @Test
@@ -37,17 +32,10 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
      * game's own rule, and its own tests say what each seat should see.
      */
     @Test
-    fun aViewShowsEveryPileAndOnlyTheFacesItsPileAllows() {
-        for (playthrough in playthroughs()) {
-            for (match in playthrough.matches) {
-                val table = game.table(match.state)
+    fun aViewShowsEveryPileAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
+        val table = game.table(match.state)
 
-                for (seat in match.seats) {
-                    val expected = table.viewFor(seat)
-                    assertEquals("${playthrough.description}, version ${match.version}, $seat", expected, match.snapshot(seat).view.piles)
-                }
-            }
-        }
+        match.seats.forEach { assertEquals("$told, $it", table.viewFor(it), match.snapshot(it).view.piles) }
     }
 
     @Test
@@ -59,41 +47,31 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
 
     /** A table screen draws such a pile with the one it lies on, so over any other it would not be drawn at all. */
     @Test
-    fun aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat() {
-        for (playthrough in playthroughs()) {
-            for (match in playthrough.matches) {
-                val told = "${playthrough.description}, version ${match.version}"
-                val piles = match.snapshot(match.seats.first()).view.piles
-                val over = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { pile to it.pile } }
+    fun aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat() = everyMatch { match, told ->
+        val piles = match.snapshot(match.seats.first()).view.piles
+        val over = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { pile to it.pile } }
 
-                for ((pile, under) in over) {
-                    val lies = piles.any { it.id == under && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && it.layout in setOf(PileLayout.STACK, PileLayout.ROW) }
-                    assertTrue("$told: ${pile.id} over $under", lies)
-                }
-                assertEquals(told, over.size, over.distinctBy { (_, under) -> under }.size)
-            }
+        for ((pile, under) in over) {
+            val lies = piles.any { it.id == under && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && it.layout in setOf(PileLayout.STACK, PileLayout.ROW) }
+            assertTrue("$told: ${pile.id} over $under", lies)
         }
+        assertEquals(told, over.size, over.distinctBy { (_, under) -> under }.size)
     }
 
     @Test
-    fun everyMoveOfferedNamesPilesAndCardsOnTheTable() {
-        for (playthrough in playthroughs()) {
-            for (match in playthrough.matches) {
-                val table = game.table(match.state)
+    fun everyMoveOfferedNamesPilesAndCardsOnTheTable() = everyMatch { match, told ->
+        val table = game.table(match.state)
 
-                for (move in match.seats.flatMap { match.snapshot(it).moves }) {
-                    val told = "${playthrough.description}, version ${match.version}: $move"
-                    val piles = when (move) {
-                        is CardMove.Flip -> listOf(move.from, move.to)
-                        is CardMove.Play -> listOf(move.from, move.to)
-                        is CardMove.Take -> listOf(move.from, move.to)
-                    }
+        for (move in match.seats.flatMap { match.snapshot(it).moves }) {
+            val piles = when (move) {
+                is CardMove.Flip -> listOf(move.from, move.to)
+                is CardMove.Play -> listOf(move.from, move.to)
+                is CardMove.Take -> listOf(move.from, move.to)
+            }
 
-                    assertTrue(told, table.ids.containsAll(piles))
-                    if (move is CardMove.Play) {
-                        assertTrue(told, move.positions.all { it in table[move.from].indices })
-                    }
-                }
+            assertTrue("$told: $move", table.ids.containsAll(piles))
+            if (move is CardMove.Play) {
+                assertTrue("$told: $move", move.positions.all { it in table[move.from].indices })
             }
         }
     }

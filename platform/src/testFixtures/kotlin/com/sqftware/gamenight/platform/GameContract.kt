@@ -66,6 +66,10 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
         }
     }
 
+    /** Runs [check] on every match of every playthrough, with what to call it should it fail. */
+    protected fun everyMatch(check: (match: Match<S, M, V>, told: String) -> Unit) =
+        playthroughs().forEach { game -> game.matches.forEach { check(it, "${game.description}, version ${it.version}") } }
+
     protected fun playthroughs(): List<Playthrough<S, M, V>> = buildList {
         for (players in game.players) {
             for ((ruleName, rules) in ruleChoices()) {

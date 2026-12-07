@@ -3,6 +3,7 @@ package com.sqftware.gamenight.tools.nights
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
@@ -47,8 +48,9 @@ import kotlinx.serialization.json.Json
 internal data class Tally(
     val nights: Int = 0,
     val games: Int = 0,
-    /** Games played to their end. */
+    /** Games played to their end, and which they were. */
     val finished: Int = 0,
+    val played: Set<String> = emptySet(),
     /** Games put away for going on too long. */
     val endless: Int = 0,
     val moves: Int = 0,
@@ -58,6 +60,7 @@ internal data class Tally(
         nights + other.nights,
         games + other.games,
         finished + other.finished,
+        played + other.played,
         endless + other.endless,
         moves + other.moves,
         troubles + other.troubles,
@@ -72,7 +75,8 @@ private class Screen(val link: SeatLink<CardMove, TableView>, val now: Snapshot<
  * played, and what goes wrong. It fails with the [seed] and what led up to it when the table does not do as it promises.
  */
 internal class Night(private val seed: Long, private val world: World, private val random: Random = Random(seed)) {
-    private val game: Watched<*> = if (random.nextBoolean()) Watched(War) else Watched(Shithead)
+    // By twos, since odd nights go wrong more often than even ones
+    private val game: Watched<*> = if (seed / 2 % 2 == 0L) Watched(War) else Watched(Shithead)
     private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
     private val room = game.room(rules)
     private val faults = ConcurrentLinkedQueue<String>()
@@ -188,7 +192,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         }
         scope.cancel()
 
-        return Tally(nights = 1, deals.size, finished, endless, deals.sumOf { it.latest }, troubles)
+        return Tally(nights = 1, deals.size, finished, if (finished > 0) setOf(game.name) else emptySet(), endless, deals.sumOf { it.latest }, troubles)
     }
 
     private fun open() {
@@ -462,7 +466,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
         for ((_, screen) in able) {
             if (random.nextInt(8) == 0) continue
-            val move = choose(screen.now)
+            val move = screen.now.sensibleMove(random)!!
             ask(screen.link, move, screen.now.version)
             if (troubled > 0 && random.nextInt(10) == 0) ask(screen.link, move, screen.now.version)
             if (hasty == 0) world.pass(random.nextInt(30))
@@ -475,15 +479,6 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun ask(link: SeatLink<CardMove, TableView>, move: CardMove, seen: Int) {
         if (link.seat == Seat(0)) hostAsked += move to seen
         link.play(move, seen)
-    }
-
-    /** Three times in four the lowest rank, as someone trying to be rid of cards would: Shithead may never end otherwise. */
-    private fun choose(now: Snapshot<CardMove, TableView>): CardMove {
-        val cards = now.view.piles.associate { it.id to it.cards }
-        val byRank = now.moves.filterIsInstance<CardMove.Play>().groupBy { cards.getValue(it.from)[it.positions.first()]?.rank }
-        val lowest = byRank.keys.filterNotNull().minOrNull()
-
-        return (if (lowest == null || random.nextInt(4) == 0) now.moves else byRank.getValue(lowest)).random(random)
     }
 
     /** The game waits on someone who is not here: they come back, or the host gives them up. */

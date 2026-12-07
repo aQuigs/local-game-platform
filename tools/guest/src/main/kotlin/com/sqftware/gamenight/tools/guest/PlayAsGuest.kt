@@ -3,13 +3,13 @@ package com.sqftware.gamenight.tools.guest
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.Snapshot
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.coroutineScope
@@ -62,7 +62,7 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
 }
 
 /**
- * Plays this seat's game to its end, each move a [pause] after it is offered and chosen as [chosen] says. It [say]s each
+ * Plays this seat's game to its end, each move a [pause] after it is offered. It [say]s each
  * move it makes and then the result, naming the [players] by their seats.
  */
 suspend fun SeatLink<CardMove, TableView>.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
@@ -74,7 +74,7 @@ suspend fun SeatLink<CardMove, TableView>.playEachOffer(players: List<String>, p
 
     untilOver.collectLatest { now ->
         val outcome = now.outcome
-        val move = now.chosen(random)
+        val move = now.sensibleMove(random)
 
         if (outcome != null) {
             say("Result: ${outcome.named(players)}")
@@ -84,27 +84,6 @@ suspend fun SeatLink<CardMove, TableView>.playEachOffer(players: List<String>, p
             play(move, now.version)
         }
     }
-}
-
-/**
- * The move to make of those offered: three times in four a play of the lowest rank its seat sees it may play, as a
- * player shedding cards would, and otherwise any of them. The first move offered, every time, leaves some games of
- * shedding cards unfinished, and the lowest rank every time goes around forever in a few. Where there is one thing to
- * do, as in War, this does it.
- */
-internal fun Snapshot<CardMove, TableView>.chosen(random: Random): CardMove? {
-    if (moves.isEmpty()) {
-        return null
-    }
-
-    val seen = view.piles.associate { it.id to it.cards }
-    // A play has a rank when its cards share one its seat can see: cards of several ranks, or one lying face down, are left to chance
-    val byRank = moves.filterIsInstance<CardMove.Play>().groupBy { play ->
-        play.positions.map { seen[play.from]?.getOrNull(it)?.rank }.distinct().singleOrNull()
-    }
-    val lowest = byRank.keys.filterNotNull().minOrNull()
-
-    return if (lowest == null || random.nextInt(4) == 0) moves.random(random) else byRank.getValue(lowest).random(random)
 }
 
 private fun Outcome.named(players: List<String>) =

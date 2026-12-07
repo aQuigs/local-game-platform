@@ -1,6 +1,5 @@
 package com.sqftware.gamenight
 
-import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -74,28 +73,16 @@ class HostedNightTest {
 
     /**
      * Makes the host's [move] whenever it has one, until the game is over: unless told otherwise, turning its card. The
-     * guests answer at once, so a table where nothing changes for [STALL_MILLIS] has stopped, and waiting longer would
-     * only hold the emulator.
+     * guests answer at once, so a table where nothing changes for long has stopped.
      */
     private fun playToTheResult(move: () -> Unit = { compose.turnACard(Seat(0)) }) {
-        val started = SystemClock.elapsedRealtime()
         var before = table()
-        var moved = started
 
-        while (!shows("Game over")) {
+        compose.playUntil(stall = STALL_MILLIS) {
             move()
-            // The result shows only once the last play has been on screen a moment
-            compose.mainClock.advanceTimeByFrame()
+            val now = table()
 
-            val now = SystemClock.elapsedRealtime()
-            val table = table()
-            if (table != before) {
-                before = table
-                moved = now
-            }
-
-            assertTrue("nothing has moved at the table for ${STALL_MILLIS / 1_000} s, and the game is not over: $table", now - moved < STALL_MILLIS)
-            assertTrue("still playing after ${GAME_MILLIS / 60_000} min", now - started < GAME_MILLIS)
+            (now != before).also { before = now }
         }
     }
 
@@ -170,6 +157,5 @@ class HostedNightTest {
         const val JOIN_MILLIS = 60_000L
         const val DEAL_MILLIS = 10_000L
         const val STALL_MILLIS = 30_000L
-        const val GAME_MILLIS = 4 * 60_000L
     }
 }

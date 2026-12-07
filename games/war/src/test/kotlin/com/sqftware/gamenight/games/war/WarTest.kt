@@ -18,14 +18,10 @@ import org.junit.Test
 
 class WarContractTest : CardGameContract<WarState>(War) {
     @Test
-    fun aSeatAskedToTurnACardHasADeckUnlessItJustWonWithEveryCardItHad() {
-        for (playthrough in playthroughs()) {
-            for (match in playthrough.matches) {
-                val withoutADeck = match.toAct.filter { match.state.table[War.deck(it)].isEmpty() }
+    fun aSeatAskedToTurnACardHasADeckUnlessItJustWonWithEveryCardItHad() = everyMatch { match, told ->
+        val withoutADeck = match.toAct.filter { match.state.table[War.deck(it)].isEmpty() }
 
-                assertEquals("${playthrough.description}, version ${match.version}", listOfNotNull(match.state.winner).filter { it in withoutADeck }, withoutADeck)
-            }
-        }
+        assertEquals(told, listOfNotNull(match.state.winner).filter { it in withoutADeck }, withoutADeck)
     }
 }
 
@@ -268,26 +264,10 @@ class WarTest {
     }
 
     @Test
-    fun aNewcomerIsToldHowToPlay() {
-        val told = listOf(
-            "Win all the cards. Everyone starts with an equal share of the pack, face down.",
-            "Each round, everyone turns over their top card. The highest card wins the round and all its cards. Aces are high. " +
-                "When your deck runs out, the cards you have won become your new deck.",
-            "If the highest cards tie, it's war! The tied players each lay some cards face down and turn over one more. " +
-                "The highest of those wins everything on the table.",
-            "Run out of cards and you're out. The last player with cards wins.",
-        )
-
-        assertEquals(told, War.howToPlay(Rules.DEFAULT))
-    }
-
-    @Test
-    fun aNewcomerIsToldOfTheHouseRules() {
-        fun told(rules: Rules) = War.howToPlay(rules).joinToString(" ")
-
-        for ((stake, laid) in listOf(1 to "lay a card face down", 2 to "lay two cards face down")) {
-            val staked = told(Rules.DEFAULT.with(War.stakeOption, stake))
-            assertTrue(staked, laid in staked)
+    fun aNewcomerIsToldHowManyCardsAWarLaysFaceDown() {
+        for ((stake, laid) in listOf(1 to "a card", 2 to "two cards", 3 to "some cards")) {
+            val told = War.howToPlay(Rules.DEFAULT.with(War.stakeOption, stake)).joinToString()
+            assertTrue(told, "each lay $laid face down" in told)
         }
     }
 

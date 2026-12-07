@@ -4,8 +4,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,101 +15,93 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
-import com.sqftware.gamenight.platform.HouseRules
-import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.TestNeighborhood
-import com.sqftware.gamenight.platform.TestPresence
-import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.table.pileTag
-import com.sqftware.gamenight.ui.theme.GameNightTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The whole app with its real games, played by touch as two people sharing the phone would. */
+/** The whole app with its real games on one phone, played by touch as two people sharing it would. */
 @RunWith(AndroidJUnit4::class)
-class GameNightAppTest {
-    @get:Rule
-    val compose = createComposeRule()
-
-    private fun open(name: SavedPlayerName = playerName("Ann")) {
-        val model = GameNightModel(TestNeighborhood(), name, HouseRules(TestStore()), TestPresence(), seeds = { SHORT_GAME })
-
-        compose.setContent { GameNightTheme { GameNightApp(model, TestAccess()) } }
-    }
-
-    private var sawAWar = false
-
+class GameNightAppTest : PhonesNearby() {
     private fun dealWar() {
-        compose.onNodeWithText("War").performClick()
-        compose.onNodeWithText("Deal").performClick()
+        show(phone("Ann"))
+        tap("War")
+        tap("Deal")
     }
 
     @Test
-    fun onlyAGameThatShowsEverySeatTheSameCanShareThePhone() {
-        open()
+    fun aPlayerWithNoNameIsAskedForOneOnTheWayToWhatTheyTappedAndTheirTableGoesByIt() {
+        show(phone("Pixel 8", isNameChosen = false))
+        shoot("home-before-a-name")
 
-        compose.onNodeWithText("War").performClick()
-        compose.onNodeWithText("Deal").assertExists()
-        Espresso.pressBack()
-
-        // Shithead deals each seat a hand, which a screen everyone looks at could not keep from the others
-        compose.onNodeWithText("Shithead").performClick()
-        compose.onNodeWithText("Open a table").assertExists()
-        compose.onNodeWithText("Deal").assertDoesNotExist()
-    }
-
-    @Test
-    fun aPlayerWithNoNameIsAskedForOneOnTheWayToWhatTheyTapped() {
-        open(playerName("Pixel 8", isChosen = false))
-
-        compose.onNodeWithText("War").performClick()
+        tap("War")
         compose.onNodeWithText("What should friends call you?").assertExists()
+        shoot("home-asks-name", KEYBOARD)
         compose.nameField().performTextInput("Ann")
-        compose.onNodeWithText("Save").performClick()
+        tap("Save")
         compose.onNodeWithText("House rules").assertExists()
+        shoot("setup")
 
         // By touch, since a key pressed while the keyboard is closing only closes it
-        compose.onNodeWithText("Back").performClick()
+        tap("Back")
         compose.onNodeWithText("Playing as Ann").assertExists()
-        compose.onNodeWithText("War").performClick()
-        compose.onNodeWithText("House rules").assertExists()
+        shoot("home")
+        tap("Change")
+        shoot("home-name", KEYBOARD)
+        tap("Cancel")
+        compose.awaitNoKeyboard()
+
+        hostByTouch()
+        compose.onNodeWithTag(playerTag(Seat(0))).assertTextContains("Ann")
+        assertEquals("Ann", theTable().sign?.host)
     }
 
     @Test
     fun aPlayerWhoGivesNoNameGoesOnByThePhonesAndIsNotAskedAgain() {
-        open(playerName("Pixel 8", isChosen = false))
+        show(phone("Pixel 8", isNameChosen = false))
 
-        compose.onNodeWithText("Join a table nearby").performClick()
-        compose.onNodeWithText("Skip").performClick()
+        tap("Join a table nearby")
+        tap("Skip")
         compose.onNodeWithText("Join a table").assertExists()
 
-        compose.onNodeWithText("Back").performClick()
+        tap("Back")
         compose.onNodeWithText("Playing as Pixel 8").assertExists()
-        compose.onNodeWithText("War").performClick()
+        tap("War")
         compose.onNodeWithText("House rules").assertExists()
     }
 
     @Test
-    fun aGameIsSetUpWithTheRulesItWasLastDealtWith() {
-        open()
-        compose.onNodeWithText("War").performClick()
-        compose.onNodeWithTag("war.stake:1").performClick()
-        compose.onNodeWithText("Deal").performClick()
-        Espresso.pressBack()
-        compose.onNodeWithText("Leave").performClick()
+    fun aGameIsPlayedByTheRulesChosenForItAndSetUpWithThemTheNextTime() {
+        fun stake(cards: Int) = compose.onNodeWithTag("war.stake:$cards")
+        show(phone("Ann"))
 
-        compose.onNodeWithText("War").performClick()
-        compose.onNodeWithTag("war.stake:1").assertIsSelected()
+        tap("War")
+        stake(1).performClick()
+        tap("Deal")
+        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
+        tap("Close")
+        Espresso.pressBack()
+        tap("Leave")
+        tap("War")
+        stake(1).assertIsSelected()
 
         // Only looked at, and so not what the table plays by
-        compose.onNodeWithTag("war.stake:2").performClick()
+        stake(2).performClick()
         Espresso.pressBack()
-        compose.onNodeWithText("War").performClick()
-        compose.onNodeWithTag("war.stake:1").assertIsSelected()
+        tap("War")
+        stake(1).assertIsSelected()
+
+        stake(2).performClick()
+        tap("Open a table")
+        awaitText("Your table")
+        tap("Close table")
+        tap("War")
+        stake(2).assertIsSelected()
     }
 
     /** Lets the moment pass that the table holds a new offer for before it can be touched. */
@@ -115,40 +109,33 @@ class GameNightAppTest {
 
     private fun deck(seat: Int) = compose.onNodeWithTag(pileTag(War.deck(Seat(seat))))
 
-    /** Touches every deck the table offers, and says whether there was one. */
-    private fun turnCards(): Boolean = seats(2).map { compose.turnACard(it) }.any { it }
-
-    private fun playToTheEnd() {
-        var rounds = 0
-        while (!compose.shows("Game over")) {
-            // With nothing to touch, the last card has been on screen long enough for the result to show
-            assertTrue("nothing to touch, yet the game is not over", turnCards() || compose.shows("Game over"))
-            assertTrue("still playing after ${++rounds} rounds of a game known to be short", rounds < 100)
-            sawAWar = sawAWar || compose.shows("War!")
-        }
-    }
+    private fun assertJustDealt() = compose.onAllNodesWithContentDescription("Deck, 26 cards", substring = true).assertCountEquals(2)
 
     @Test
-    fun aGameOfWarIsPlayedFromTheListOfGamesToItsResultAndDealtAgain() {
-        open()
+    fun aGameOfWarIsPlayedToItsResultAndDealtAgainAndLeftWithoutAskingOnceItIsOver() {
+        var sawAWar = false
+        fun playOut() = compose.playUntil {
+            seats(2).map { compose.turnACard(it) }.any { it }.also { sawAWar = sawAWar || compose.shows("War!") }
+        }
         dealWar()
-        compose.onAllNodesWithContentDescription("Deck, 26 cards", substring = true).assertCountEquals(2)
+        assertJustDealt()
 
-        playToTheEnd()
-
+        playOut()
         assertTrue("this deal goes to war, and the table should have said so", sawAWar)
         compose.onNodeWithText("1st", substring = true).assertExists()
         compose.onNodeWithText("2nd", substring = true).assertExists()
 
-        compose.onNodeWithText("Play again").performClick()
-
+        tap("Play again")
         compose.onNodeWithText("Game over").assertDoesNotExist()
-        compose.onAllNodesWithContentDescription("Deck, 26 cards", substring = true).assertCountEquals(2)
+        assertJustDealt()
+
+        playOut()
+        Espresso.pressBack()
+        compose.onNodeWithText("Host a game").assertExists()
     }
 
     @Test
     fun aPileJustOfferedCannotBeTouchedUntilItHasBeenOnScreenAMoment() {
-        open()
         dealWar()
         deck(0).assertHasNoClickAction()
 
@@ -170,36 +157,14 @@ class GameNightAppTest {
 
     @Test
     fun backDuringAGameAsksBeforeLeavingIt() {
-        open()
         dealWar()
 
         Espresso.pressBack()
-        compose.onNodeWithText("Keep playing").performClick()
-        compose.onAllNodesWithContentDescription("Deck, 26 cards", substring = true).assertCountEquals(2)
+        tap("Keep playing")
+        assertJustDealt()
 
         Espresso.pressBack()
-        compose.onNodeWithText("Leave").performClick()
-        compose.onNodeWithText("Host a game").assertExists()
-    }
-
-    @Test
-    fun backFromAFinishedGameReturnsToTheListOfGamesWithoutAsking() {
-        open()
-        dealWar()
-        playToTheEnd()
-
-        Espresso.pressBack()
-
-        compose.onNodeWithText("Host a game").assertExists()
-    }
-
-    @Test
-    fun backFromSetupReturnsToTheListOfGames() {
-        open()
-        compose.onNodeWithText("War").performClick()
-
-        Espresso.pressBack()
-
+        tap("Leave")
         compose.onNodeWithText("Host a game").assertExists()
     }
 }

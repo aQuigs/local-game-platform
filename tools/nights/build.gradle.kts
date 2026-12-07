@@ -6,7 +6,7 @@ dependencies {
     testImplementation(project(":games:war"))
     testImplementation(project(":games:shithead"))
     testImplementation(testFixtures(project(":transport:lan")))
-    testImplementation(testFixtures(project(":platform")))
+    testImplementation(testFixtures(project(":cards")))
 }
 
 tasks.withType<Test>().configureEach {
