@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
@@ -88,6 +89,12 @@ class NearbyPlayTest : PhonesNearby() {
         playToTheEnd(here = Seat(0), other = bea)
         tap("Back to the lobby")
         awaitText("Your table")
+        fun standings() = bea.visit().place?.standings.orEmpty()
+        await("Bea to hear how the night stands") { standings().map { it.tally.played } == listOf(2, 2) }
+        val standings = standings()
+        standings.forEach { (name, tally) -> awaitDescribed("$name: 2 played, ${tally.won} won, ${tally.lost} lost") }
+        compose.onNodeWithContentDescription("${standings.last().player}: 2 played", substring = true).performScrollTo()
+        shoot("host-lobby-standings")
         phone("Bartholomew Fitzgerald").joins()
         phone("Cy").joins()
         awaitText("Cy")
@@ -110,6 +117,17 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Host a game")
         await("Bea to be told the table closed") { bea.visit().parted == Parting.ENDED }
         assertEquals(emptyList<OpenTable>(), runBlocking { neighborhood.tables.first() })
+
+        // The game that was put away is not among them
+        tap("Your stats")
+        val anns = standings.single { it.player == "Ann" }.tally
+        awaitDescribed("War: 2 played, ${anns.won} won, ${anns.lost} lost")
+        shoot("stats")
+        tap("Back")
+
+        // The night goes on at the next table
+        hostByTouch()
+        standings.forEach { (name, tally) -> awaitDescribed("$name: 2 played, ${tally.won} won, ${tally.lost} lost") }
     }
 
     @Test

@@ -6,13 +6,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** A table this device hosts for those nearby. It is open while [stay] runs, until the host [leave]s. */
-class HostedTable<S, M, V>(private val game: Game<S, M, V>, wire: Wire<M, V>, private val host: String, rules: Rules, seeds: () -> Long) {
-    private val room = Room(game, wire, host, rules, seeds)
+class HostedTable<S, M, V>(
+    private val game: Game<S, M, V>,
+    wire: Wire<M, V>,
+    private val host: String,
+    rules: Rules,
+    seeds: () -> Long,
+    night: Night = Night(),
+) {
+    private val room = Room(game, wire, host, rules, seeds, night)
     private val left = Job()
     private val reachedBy = MutableStateFlow(emptyList<String>())
 
     /** Where the host's own player stands. */
     val place: Flow<Place<M, V>> get() = room.place
+
+    val night: Night get() = room.night
 
     /** What a guest whose device does not find the table can type to reach it, known once the table is open. */
     val typed: StateFlow<List<String>> get() = reachedBy
@@ -42,4 +51,6 @@ class HostedTable<S, M, V>(private val game: Game<S, M, V>, wire: Wire<M, V>, pr
 
     /** Puts the game away, finished or not, and goes back to the lobby. */
     fun gather() = room.gather()
+
+    fun clearBoard() = room.clearBoard()
 }

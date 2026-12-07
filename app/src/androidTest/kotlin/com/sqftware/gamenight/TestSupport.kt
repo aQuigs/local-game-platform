@@ -46,6 +46,7 @@ import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.cardTag
@@ -92,7 +93,8 @@ fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: 
 }
 
 /** A seat in the lobby of a table of War. */
-fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide()) = Place<CardMove, TableView>("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide)
+fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide(), standings: List<Standing> = emptyList()) =
+    Place<CardMove, TableView>("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide, standings)
 
 /** Shows [screen] as the app does. */
 fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme(screen) }

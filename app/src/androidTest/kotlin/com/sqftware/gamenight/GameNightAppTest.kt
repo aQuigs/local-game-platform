@@ -104,6 +104,18 @@ class GameNightAppTest : PhonesNearby() {
         stake(2).assertIsSelected()
     }
 
+    @Test
+    fun aPlayerWhoHasPlayedWithNobodyHasNoStatsYet() {
+        show(phone("Ann"))
+
+        tap("Your stats")
+        compose.onNodeWithText("Play at a table with friends, and how you did shows up here.").assertExists()
+        shoot("stats-empty")
+
+        Espresso.pressBack()
+        compose.onNodeWithText("Host a game").assertExists()
+    }
+
     /** Lets the moment pass that the table holds a new offer for before it can be touched. */
     private fun settle() = compose.mainClock.advanceTimeBy(1_000)
 

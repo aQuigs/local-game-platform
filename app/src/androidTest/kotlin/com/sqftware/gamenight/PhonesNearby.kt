@@ -12,6 +12,7 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
+import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
@@ -58,7 +59,7 @@ abstract class PhonesNearby {
         isNameChosen: Boolean = true,
         patience: Duration = 30.seconds,
         neighborhood: Neighborhood = this.neighborhood,
-    ) = GameNightModel(neighborhood, playerName(name, isNameChosen), HouseRules(TestStore()), TestPresence(), HandOrders(TestStore()), seeds = { seed }, patience).also { phones += it }
+    ) = GameNightModel(neighborhood, playerName(name, isNameChosen), HouseRules(TestStore()), PlayerStats(TestStore()), TestPresence(), HandOrders(TestStore()), seeds = { seed }, patience).also { phones += it }
 
     protected val GameNightModel.name get() = player.name
 

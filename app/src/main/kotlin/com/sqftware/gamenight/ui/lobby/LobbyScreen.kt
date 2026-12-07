@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,13 +35,14 @@ import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.qr.QrCode
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
 
 /** [typed] is what a friend whose phone does not find the table can type to reach it, and [pages] what one without the app opens, the best first. */
 @Composable
-fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: List<String>, pages: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
+fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: List<String>, pages: List<String>, onDeal: () -> Unit, onClear: () -> Unit, onClose: () -> Unit) {
     val seated = place.players.size
     val full = seated >= takes.last
     val dealable = seated in takes
@@ -49,7 +51,7 @@ fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: Li
     // A host sitting alone closes a table nobody else is at, which there is nothing to ask about
     val close = { if (seated == 1) onClose() else closing = true }
 
-    Lobby(place, stringResource(R.string.lobby_yours), onBack = close) {
+    Lobby(place, stringResource(R.string.lobby_yours), onBack = close, onClear) {
         // A table with no seat left stops inviting
         if (!full && !reachable) {
             Caption(stringResource(R.string.lobby_no_wifi), error = true)
@@ -136,7 +138,7 @@ fun GuestLobby(place: Place<*, *>, returning: Boolean, onLeave: () -> Unit) {
 }
 
 @Composable
-private fun Lobby(place: Place<*, *>, whose: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun Lobby(place: Place<*, *>, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
     KeepScreenOn()
 
@@ -149,6 +151,15 @@ private fun Lobby(place: Place<*, *>, whose: String, onBack: () -> Unit, content
         }
 
         content()
+
+        // Under the buttons, which are where they were however many have played
+        if (place.standings.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.lobby_tonight), style = MaterialTheme.typography.titleMedium)
+                onClear?.let { TextButton(onClick = it) { Text(stringResource(R.string.lobby_clear)) } }
+            }
+            Tallies(place.standings.map { it.player to it.tally })
+        }
     }
 }
 

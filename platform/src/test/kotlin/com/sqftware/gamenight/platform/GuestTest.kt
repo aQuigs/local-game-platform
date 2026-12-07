@@ -18,7 +18,8 @@ class GuestTest {
     private val guest = Guest(Countdown.wire)
     private val seated = FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1)
 
-    private fun place(players: List<String>, seat: Seat) = Place<Int, Int>("Countdown", players, seat, link = null, away = emptySet(), Guide())
+    private fun place(players: List<String>, seat: Seat, match: String? = "k 1") =
+        Place<Int, Int>("Countdown", players, seat, link = null, away = emptySet(), Guide(), match = match)
 
     private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join(lines.second, "Bea") }
 
@@ -97,12 +98,21 @@ class GuestTest {
     }
 
     @Test
+    fun standingsAreCutToFitWhateverTheHostSends() = runTest {
+        visiting()
+
+        host.send(seated.copy(standings = List(50) { Standing("Bea\n" + "x".repeat(50), Tally(played = 1)) }).written())
+
+        assertEquals(List(20) { Standing("Bea" + "x".repeat(21), Tally(played = 1)) }, guest.visit.first { it.place != null }.place!!.standings)
+    }
+
+    @Test
     fun anOlderHostSaysNothingOfWhoIsAwayOrHowToPlay() = runTest {
         visiting()
 
         host.send("""{"type":"seated","game":"Countdown","players":["Ann","Bea"],"seat":1,"key":"k","match":null}""")
 
-        assertEquals(place(listOf("Ann", "Bea"), Seat(1)), guest.visit.first { it.place != null }.place)
+        assertEquals(place(listOf("Ann", "Bea"), Seat(1), match = null), guest.visit.first { it.place != null }.place)
     }
 
     @Test

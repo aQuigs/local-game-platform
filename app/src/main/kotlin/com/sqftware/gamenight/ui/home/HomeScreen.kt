@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +33,7 @@ import com.sqftware.gamenight.ui.TypingDialog
 
 /** Where a night starts: who this phone's player is, a table nearby to join, and the [games] to host one of. */
 @Composable
-fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName: Boolean, onRename: (String) -> Unit, onPick: (G) -> Unit, onJoin: () -> Unit) {
+fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName: Boolean, onRename: (String) -> Unit, onPick: (G) -> Unit, onJoin: () -> Unit, onStats: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
 
     Page {
@@ -50,6 +51,7 @@ fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName:
         }
 
         Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
+        OutlinedButton(onClick = onStats, Modifier.fillMaxWidth()) { Text(stringResource(R.string.stats_title)) }
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 

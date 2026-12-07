@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -10,6 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -41,8 +44,8 @@ class RoomTest {
         override suspend fun send(message: String) = awaitCancellation()
     }
 
-    private fun place(players: List<String>, seat: Seat, link: SeatLink<Int, Int>? = null) =
-        Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT))
+    private fun place(players: List<String>, seat: Seat, link: SeatLink<Int, Int>? = null, match: String? = null) =
+        Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match)
 
     private suspend fun SeatLink<Int, Int>.showing(view: Int) = snapshots.first { it.view == view }
 
@@ -226,7 +229,7 @@ class RoomTest {
 
         val back = join("Bea again", key)
 
-        assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link()), back.place())
+        assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link(), "$key 1"), back.place())
         assertEquals(listOf(1, 2), back.link().showing(8).moves)
     }
 
@@ -417,7 +420,7 @@ class RoomTest {
         val new = cy.link { it !== old }
 
         assertEquals(Seat(1), new.seat)
-        assertEquals(place(listOf("Ann", "Cy"), Seat(1), new), cy.guest.visit.value.place)
+        assertEquals(place(listOf("Ann", "Cy"), Seat(1), new, "${cy.guest.visit.value.key} 2"), cy.guest.visit.value.place)
     }
 
     @Test
@@ -451,5 +454,108 @@ class RoomTest {
         assertEquals(Parting.ENDED, bea.parted())
         assertEquals(Parting.ENDED, join("Cy").parted())
         assertEquals(listOf("Ann"), room.place.first().players)
+    }
+
+    /** Two from the ten there are, each turn, as far as [left], which at 0 is the first player's win. */
+    private suspend fun takeTurns(first: SeatLink<Int, Int>, second: SeatLink<Int, Int>, left: Int = 0) =
+        (10 downTo left + 2 step 2).forEachIndexed { turn, view -> (if (turn % 2 == 0) first else second).run { play(2, showing(view).version) } }
+
+    @Test
+    fun everyoneIsToldHowTheNightStandsOnceAGameEndsAndAGuestWhoComesBackIsToldAgain() = runTest {
+        val annAhead = listOf(Standing("Ann", Tally(played = 1, won = 1)), Standing("Bea", Tally(played = 1, lost = 1)))
+        val bea = seated("Bea")
+        room.deal()
+
+        takeTurns(room.hostLink(), bea.link())
+
+        assertEquals(annAhead, room.place.first { it.standings.isNotEmpty() }.standings)
+        bea.guest.visit.first { it.place?.standings == annAhead }
+
+        bea.guestEnd.close()
+        room.place.first { it.away.isNotEmpty() }
+        val back = join("Bea", bea.guest.visit.value.key).place()
+        assertEquals(annAhead, back.standings)
+        assertEquals("the same game, come back to", bea.place().match, back.match)
+
+        room.gather()
+        assertEquals(annAhead, room.place.first { it.link == null }.standings)
+    }
+
+    @Test
+    fun aTableOpenedAfterAnotherGoesOnFromHowThatLeftTheNight() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        takeTurns(room.hostLink(), bea.link())
+        val first = room.place.first().match
+        room.close()
+
+        val next = Room(Countdown, Countdown.wire, host = "Ann", seeds = { 1 }, night = room.night)
+        val back = backgroundScope.join(next, Countdown.wire, "Bea").also { it.place() }
+        next.deal()
+        assertNotEquals("the first game at each table, told apart", first, next.place.first().match)
+        takeTurns(back.link(), next.hostLink())
+
+        val even = Tally(played = 2, won = 1, lost = 1)
+        back.guest.visit.first { it.place?.standings == listOf(Standing("Ann", even), Standing("Bea", even)) }
+    }
+
+    @Test
+    fun aTableOpenedMoreThanSixHoursAfterTheLastGameEndedStartsANewNight() = runTest {
+        var now = Instant.parse("2026-12-05T18:00:00Z")
+        val table = Room(Countdown, Countdown.wire, host = "Ann", seeds = { 0 }, now = { now })
+        val bea = backgroundScope.join(table, Countdown.wire, "Bea").also { it.place() }
+        suspend fun nextTable() = Room(Countdown, Countdown.wire, host = "Ann", night = table.night, now = { now }).place.first().standings
+
+        // The game ends long after its table opened, and the night is counted from its end
+        table.deal()
+        now += Duration.ofHours(5)
+        takeTurns(table.hostLink(), bea.link())
+
+        now += Duration.ofHours(6)
+        assertEquals(listOf("Ann", "Bea"), nextTable().map { it.player })
+
+        now += Duration.ofSeconds(1)
+        assertEquals(emptyList<Standing>(), nextTable())
+    }
+
+    @Test
+    fun aBoardTheHostClearsIsEmptyForEveryoneAndForTheNextTable() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        takeTurns(room.hostLink(), bea.link())
+        bea.guest.visit.first { it.place?.standings?.size == 2 }
+        room.gather()
+
+        room.clearBoard()
+
+        bea.guest.visit.first { it.place?.standings?.isEmpty() == true }
+        assertEquals(emptyList<Standing>(), room.place.first().standings)
+        assertEquals(Night(), room.night)
+    }
+
+    @Test
+    fun aGamePutAwayBeforeItsLastMoveIsNotCounted() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        val anns = room.hostLink()
+        takeTurns(anns, bea.link(), left = 2)
+        val last = anns.showing(2)
+        room.gather()
+
+        anns.play(2, last.version)
+
+        assertEquals(emptyList<Standing>(), room.place.first().standings)
+    }
+
+    @Test
+    fun eachGameDealtGoesByANameOfItsOwn() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        bea.link()
+        val first = listOf(room.place.first().match, bea.place().match)
+        room.deal()
+        val second = listOf(room.place.first().match, bea.guest.visit.first { it.place?.match != first[1] }.place?.match)
+
+        assertEquals(4, (first + second).filterNotNull().distinct().size)
     }
 }

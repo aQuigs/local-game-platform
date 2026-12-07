@@ -13,13 +13,16 @@ import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Neighborhood
+import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.VisitedTable
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hosted
@@ -30,10 +33,13 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 sealed interface Screen {
     data object Home : Screen
+
+    data class Stats(val tallies: Map<String, Tally>) : Screen
 
     /** [unopened] says the table this set up could not be opened to phones nearby. */
     data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen {
@@ -67,6 +73,7 @@ class GameNightModel(
     private val neighborhood: Neighborhood,
     private val names: SavedPlayerName,
     private val houseRules: HouseRules,
+    private val stats: PlayerStats,
     private val presence: Presence,
     val handOrders: HandOrders,
     private val seeds: () -> Long = Random::nextLong,
@@ -88,6 +95,9 @@ class GameNightModel(
     private var asksName = !player.isChosen
 
     private val visits = Visits(CardWire)
+
+    // How the last table this phone hosted left the night, which goes on at the next, whatever its game
+    private var night = Night()
 
     // Ends the table this phone hosts or is visiting, if it has one
     private var leaveTable: () -> Unit = {}
@@ -117,6 +127,8 @@ class GameNightModel(
     /** Back to the list of games, closing a table hosted here or leaving one being visited. */
     fun home() = show(Screen.Home)
 
+    fun stats() = show(Screen.Stats(stats.tallies))
+
     fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game]) = show(Screen.Setup(game, players, rules))
 
     /** Deals a game with every seat played on this phone. */
@@ -129,16 +141,19 @@ class GameNightModel(
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
-        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds)
+        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds, night)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules
         show(hosting)
-        leaveTable = table::leave
+        leaveTable = {
+            night = table.night
+            table.leave()
+        }
 
         viewModelScope.launch {
             try {
-                table.stay(neighborhood, presence)
+                stats.during(table.place) { table.stay(neighborhood, presence) }
             } catch (unopened: IOException) {
                 if (screen === hosting) show(setup.copy(unopened = true))
             }
@@ -160,7 +175,9 @@ class GameNightModel(
         val visited = visits.to(table)
 
         show(Screen.Visiting(visited, from))
-        leaveTable = viewModelScope.launch { visited.stay(player.name, patience, neighborhood, presence) }::cancel
+        leaveTable = viewModelScope.launch {
+            stats.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, neighborhood, presence) }
+        }::cancel
     }
 
     /** Leaves a table being visited: for another, when it would not have this phone, and otherwise for home. */

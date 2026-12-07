@@ -44,7 +44,17 @@ function lobby({ place, returning }, act) {
         h('ol', { class: 'players' }, place.players.map((name, seat) => h('li', {}, h('span', {}, name), seat === place.seat && h('small', {}, 'You')))),
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${host} to deal`),
         h('button', { onclick: act.leave }, 'Leave'),
+        standings(place),
         guide(place),
+    );
+}
+
+function standings({ standings: tonight = [] }) {
+    const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
+
+    return tonight.length > 0 && h('table', { class: 'standings' },
+        row('th', 'Tonight', 'Played', 'Won', 'Lost'),
+        tonight.map(({ player, tally: { played, won = 0, lost = 0 } }) => row('td', player, played, won, lost)),
     );
 }
 

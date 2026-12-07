@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.lobby
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,6 +25,8 @@ import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Standing
+import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
@@ -35,11 +41,16 @@ class LobbyScreenTest {
 
     private var dealt = 0
     private var left = 0
+    private var cleared = 0
+
+    private val tonight = listOf(Standing("Bea", Tally(played = 3, won = 2)), Standing("Ann", Tally(played = 3, won = 1, lost = 2)))
 
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
-    private fun host(vararg players: String, typed: List<String> = emptyList(), pages: List<String> = emptyList(), reachable: Boolean = true) =
-        compose.show { HostLobby(lobby(*players, guide = guide), takes = 2..4, reachable, typed, pages, onDeal = { dealt++ }, onClose = { left++ }) }
+    private fun host(vararg players: String, typed: List<String> = emptyList(), pages: List<String> = emptyList(), reachable: Boolean = true, standings: List<Standing> = emptyList()) =
+        compose.show {
+            HostLobby(lobby(*players, guide = guide, standings = standings), takes = 2..4, reachable, typed, pages, onDeal = { dealt++ }, onClear = { cleared++ }, onClose = { left++ })
+        }
 
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
         compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, onLeave = { left++ }) }
@@ -225,5 +236,29 @@ class LobbyScreenTest {
         compose.inDialog("Leave").performClick()
 
         assertEquals(1, left)
+    }
+
+    @Test
+    fun howTheNightStandsIsShownOnceAGameHasBeenPlayed() {
+        var standings by mutableStateOf(emptyList<Standing>())
+        compose.show { GuestLobby(lobby("Ann", "Bea", seat = 1, standings = standings), returning = false, onLeave = {}) }
+        compose.onNodeWithText("Tonight").assertDoesNotExist()
+
+        standings = tonight
+
+        compose.onNodeWithText("Tonight").assertExists()
+        compose.onNodeWithContentDescription("Bea: 3 played, 2 won, 0 lost").assertExists()
+        compose.onNodeWithContentDescription("Ann: 3 played, 1 won, 2 lost").assertExists()
+        // Which is for the host to do
+        compose.onNodeWithText("Clear").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHostClearsHowTheNightStands() {
+        host("Ann", "Bea", standings = tonight)
+
+        compose.onNodeWithText("Clear").performScrollTo().performClick()
+
+        assertEquals(1, cleared)
     }
 }

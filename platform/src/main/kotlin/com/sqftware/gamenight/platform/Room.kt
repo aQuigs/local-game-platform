@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import java.time.Instant
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
@@ -16,10 +17,26 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have dropped. */
-data class Place<M, V>(val game: String, val players: List<String>, val seat: Seat, val link: SeatLink<M, V>?, val away: Set<Seat>, val guide: Guide) {
+/**
+ * Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have
+ * dropped, and [standings] how everyone has done there tonight. [match] tells the game dealt from any other, and is the
+ * same each time the device comes back to it.
+ */
+data class Place<M, V>(
+    val game: String,
+    val players: List<String>,
+    val seat: Seat,
+    val link: SeatLink<M, V>?,
+    val away: Set<Seat>,
+    val guide: Guide,
+    val standings: List<Standing> = emptyList(),
+    val match: String? = null,
+) {
     val host get() = players.first()
 }
+
+/** A game's name apart from every other: which it is of those dealt to the holder of [key], which is to one seat at one table. */
+internal fun matchName(key: String, number: Int) = "$key $number"
 
 /**
  * A table of players gathered on the host's device, and the game they play. The host's own player has seat 0. A guest is
@@ -31,6 +48,9 @@ class Room<S, M, V>(
     host: String,
     private val rules: Rules = Rules.DEFAULT,
     private val seeds: () -> Long = Random::nextLong,
+    night: Night = Night(),
+    // Not a clock that stops while the device sleeps
+    private val now: () -> Instant = Instant::now,
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
         /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
@@ -48,7 +68,15 @@ class Room<S, M, V>(
      * Nobody joins or moves seat while a game is [dealt]. [deals] numbers each game dealt at this table, so that a move made
      * in one can never be taken for a move in another.
      */
-    private data class Seating<M, V>(val members: List<Member>, val dealt: Dealt<M, V>?, val deals: Int = 0, val open: Boolean = true) {
+    private data class Seating<M, V>(
+        val members: List<Member>,
+        val dealt: Dealt<M, V>?,
+        val deals: Int = 0,
+        val open: Boolean = true,
+        val night: Night = Night(),
+    ) {
+        val names get() = members.map { it.name }
+
         val away get() = members.indices.filterNot { members[it].here }.map(::Seat).toSet()
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
@@ -61,11 +89,17 @@ class Room<S, M, V>(
         fun withoutTheGone() = copy(members = members.filter { it.here })
     }
 
+    private val id = UUID.randomUUID().toString()
     private val guide = game.guide(rules)
-    private val seating = MutableStateFlow(Seating<M, V>(listOf(Member(host.shown(), key = null, line = null)), dealt = null))
+    private val seating = MutableStateFlow(Seating<M, V>(listOf(Member(host.shown(), key = null, line = null)), dealt = null, night = night.at(now())))
+
+    /** How the night stands, for the next table this host opens to go on from. */
+    val night: Night get() = seating.value.night
 
     /** Where the host's own player stands. */
-    val place: Flow<Place<M, V>> = seating.map { now -> Place(game.name, now.members.map { it.name }, Seat(0), now.dealt?.links?.first(), now.away, guide) }.distinctUntilChanged()
+    val place: Flow<Place<M, V>> = seating.map { now ->
+        Place(game.name, now.names, Seat(0), now.dealt?.links?.first(), now.away, guide, now.night.standings, now.dealt?.let { matchName(id, it.number) })
+    }.distinctUntilChanged()
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
     fun deal(): Boolean = canDeal(seating.getAndUpdate { if (canDeal(it)) dealt(it) else it })
@@ -74,10 +108,18 @@ class Room<S, M, V>(
 
     private fun dealt(now: Seating<M, V>): Seating<M, V> {
         val staying = now.withoutTheGone()
+        val number = now.deals + 1
         val match = Match.start(game, staying.members.size, rules, seeds())
 
-        return staying.copy(dealt = Dealt(now.deals + 1, match.hosted()), deals = now.deals + 1)
+        return staying.copy(dealt = Dealt(number, match.hosted { over(number, it) }), deals = number)
     }
+
+    /** Counts a game that has ended, unless it was put away first. */
+    private fun over(number: Int, outcome: Outcome) =
+        seating.update { if (it.dealt?.number == number) it.copy(night = Night(it.night.standings.after(it.names, outcome), now())) else it }
+
+    /** Forgets how everyone has done tonight. */
+    fun clearBoard() = seating.update { it.copy(night = Night()) }
 
     /** Puts the game away so that the table can change: guests may join again, and those whose lines dropped have gone. */
     fun gather() = seating.update { it.withoutTheGone().copy(dealt = null) }
@@ -144,7 +186,7 @@ class Room<S, M, V>(
             return now.withLine(kept, line)
         }
 
-        val name = join.name.shown().toldFrom(now.members.map { it.name })
+        val name = join.name.shown().toldFrom(now.names)
         // Made apart from the shuffles, so that the key a guest is given tells it nothing about the cards
         val key = UUID.randomUUID().toString()
 
@@ -160,8 +202,7 @@ class Room<S, M, V>(
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
-                val names = now.members.map { it.name }
-                line.connection.send(FromHost.Seated(game.name, names, Seat(seat), key, now.dealt?.number, now.away, guide).written())
+                line.connection.send(FromHost.Seated(game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, guide, now.night.standings).written())
                 now.dealt?.run { links[seat].snapshots.collect { line.connection.send(wire.showing(number, it).written()) } }
             }
         }

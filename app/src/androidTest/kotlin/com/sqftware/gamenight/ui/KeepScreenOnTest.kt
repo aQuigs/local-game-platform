@@ -52,7 +52,7 @@ class KeepScreenOnTest {
 
     @Test
     fun aHostsLobbyKeepsTheScreenOn() = staysOnOnlyWhileShown {
-        HostLobby(lobby("Ann"), takes = 2..4, reachable = true, typed = emptyList(), pages = emptyList(), onDeal = {}, onClose = {})
+        HostLobby(lobby("Ann"), takes = 2..4, reachable = true, typed = emptyList(), pages = emptyList(), onDeal = {}, onClear = {}, onClose = {})
     }
 
     @Test
