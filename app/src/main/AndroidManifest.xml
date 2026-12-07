@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- A table is hosted and joined over sockets on the local network; the app never reaches the internet -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- From Android 17 the player must also allow reaching devices on the local network -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Tables are announced and looked for in multicast packets, which the Wi-Fi radio otherwise drops -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

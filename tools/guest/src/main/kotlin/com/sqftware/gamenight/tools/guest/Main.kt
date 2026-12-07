@@ -2,6 +2,7 @@ package com.sqftware.gamenight.tools.guest
 
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.transport.lan.visitOverLan
+import java.io.IOException
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
@@ -23,8 +24,8 @@ fun main(args: Array<String>) {
                 playAsGuest(line, name, pause.milliseconds, ::println)
             }
         }
-    } catch (failure: Exception) {
-        // A host that cannot be found, or something else answering on the port, fails in ways other than an IOException
+    } catch (failure: IOException) {
+        // Once the table is reached, a failure is not one of reaching it, and is shown whole
         if (reached) throw failure
         fail("No table to be reached at $host:$port: $failure")
     }

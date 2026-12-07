@@ -1,0 +1,120 @@
+package com.sqftware.gamenight.platform
+
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
+
+// How long a table that is closing waits for the lines it is still serving to be told so
+private const val GOODBYE_MILLIS = 1_000L
+
+/**
+ * A neighborhood with no network under it: whatever shares one instance is nearby. A table opened on it is found and
+ * reached by anything else holding it, over lines a test can cut, and a test can have it fail the ways a network does.
+ */
+class TestNeighborhood : Neighborhood {
+    /** A table, and the scope whose children are the lines it is [serving]. */
+    private class Opened(val table: OpenTable, val serve: suspend (Connection) -> Unit, val serving: CoroutineScope) {
+        val lines = mutableListOf<TestLine>()
+        var closed = false
+    }
+
+    private val open = MutableStateFlow(emptyList<Opened>())
+    private val opened = AtomicInteger()
+
+    /** While set, no table can be opened, as on a device with no network to open one on. */
+    @Volatile
+    var cannotOpen = false
+
+    /** While set, a table that is found cannot be reached, as when its host has gone out of range. */
+    @Volatile
+    var cannotReach = false
+
+    override val tables: Flow<List<OpenTable>> = open.map { now -> now.map { it.table } }.distinctUntilChanged()
+
+    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend () -> T): T {
+        // No network opens a table at once, so whoever asks for one can be cancelled before it is open
+        yield()
+
+        if (cannotOpen) {
+            throw IOException("No table can be opened here")
+        }
+
+        // A line that fails takes only itself down, never the table or the lines beside it
+        return supervisorScope {
+            val table = Opened(OpenTable("table-${opened.incrementAndGet()}", sign), serve, serving = this)
+            open.update { it + table }
+
+            try {
+                whileOpen()
+            } finally {
+                open.update { it - table }
+                val lines = synchronized(table) {
+                    table.closed = true
+                    table.lines.toList()
+                }
+                val served = coroutineContext.job.children.toList()
+
+                // As a table on a network does: a line still being served has a moment to be told the table has
+                // closed, and is then dropped whether or not it was
+                withContext(NonCancellable) {
+                    withTimeoutOrNull(GOODBYE_MILLIS) { served.joinAll() }
+                    lines.forEach { it.close() }
+                }
+                coroutineContext.cancelChildren()
+            }
+        }
+    }
+
+    override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
+        // Nor is a table reached at once
+        yield()
+
+        val reached = open.value.firstOrNull { it.table == table }?.takeUnless { cannotReach }
+        val (hostEnd, guestEnd) = connectedLines()
+
+        // Held against the table closing, so that every line it is handed is one its closing drops
+        val served = reached != null && synchronized(reached) {
+            if (!reached.closed) {
+                reached.lines += hostEnd
+                reached.serving.launch {
+                    try {
+                        reached.serve(hostEnd)
+                    } finally {
+                        hostEnd.close()
+                    }
+                }
+            }
+
+            !reached.closed
+        }
+
+        if (!served) {
+            throw IOException("${table.sign.host}'s table cannot be reached")
+        }
+
+        try {
+            return visit(guestEnd)
+        } finally {
+            guestEnd.close()
+        }
+    }
+
+    /** Cuts every line to every open table with nothing said, as when a device walks out of range. The tables stay open. */
+    suspend fun cutLines() {
+        open.value.flatMap { table -> synchronized(table) { table.lines.toList() } }.forEach { it.close() }
+    }
+}

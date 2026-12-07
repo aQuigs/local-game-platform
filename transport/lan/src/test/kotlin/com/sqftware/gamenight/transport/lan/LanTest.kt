@@ -182,6 +182,15 @@ class LanTest {
     }
 
     @Test
+    fun whatAnswersWithoutBeingATableIsNotReached() = runBlocking(Dispatchers.Default) {
+        webServer().use { door ->
+            val reached = withTimeout(30_000) { runCatching { visitOverLan("127.0.0.1", door.localPort) { } } }
+
+            assertTrue("$reached", reached.exceptionOrNull() is IOException)
+        }
+    }
+
+    @Test
     fun aMessageTooLargeToBeFromTheAppCutsOnlyTheLineItCameOn() = onTheNetwork { port ->
         val bea = visit(port, "Bea")
 
@@ -256,6 +265,21 @@ class LanTest {
 
         getOutputStream().write(byteArrayOf(0x81.toByte(), (0x80 or text.size).toByte(), 0, 0, 0, 0) + text)
         getOutputStream().flush()
+    }
+
+    /** Something else on the network that a device might be pointed at: it hears one request out, and has no such page. */
+    private fun webServer() = ServerSocket(0).also { door ->
+        thread(isDaemon = true) {
+            door.accept().use { socket ->
+                val asked = socket.getInputStream().bufferedReader()
+                do {
+                    val line = asked.readLine()
+                } while (!line.isNullOrEmpty())
+
+                socket.getOutputStream().write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                socket.getOutputStream().flush()
+            }
+        }
     }
 
     /** A host that lets one device in and then says nothing more, like a phone gone out of range. */
