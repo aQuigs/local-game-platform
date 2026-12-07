@@ -14,6 +14,7 @@ import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WarContractTest : CardGameContract<WarState>(War) {
@@ -104,7 +105,32 @@ class WarTest {
         assertEquals(Notice("War!"), War.notice(tied))
         assertEquals(Notice("War!"), War.notice(tied.flip(b)))
         assertEquals(Notice("takes the cards", a), War.notice(tied.flip(b, a)))
-        assertEquals(Notice("Nobody wins these cards"), War.notice(War.deal(listOf(cards("7H"), cards("7S"))).flip(a, b)))
+
+        val abandoned = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"), cards("2D 4D"))).flip(a, b, c, d)
+        assertEquals(Notice("Nobody wins these cards"), War.notice(abandoned))
+    }
+
+    @Test
+    fun theLastWordIsWhoWonTheGameHoweverItsLastBattleWent() {
+        val outright = War.deal(listOf(cards("2C 9H"), cards("5S"))).flip(a, b)
+        val byTheSeatOutsideAnAbandonedWar = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"))).flip(a, b, c)
+        val onCardsThoughItLostTheLastRound = War.deal(listOf(cards("2C 9H"), cards("3C 4D 4S 4H 5S")), rounds = 1).flip(a, b)
+
+        assertEquals(Notice("wins the game", a), War.notice(outright))
+        assertEquals(Notice("wins the game", c), War.notice(byTheSeatOutsideAnAbandonedWar))
+        assertEquals(Notice("takes the cards", a), War.notice(onCardsThoughItLostTheLastRound.copy(roundsLeft = 1)))
+        assertEquals(Notice("wins the game", b), War.notice(onCardsThoughItLostTheLastRound))
+    }
+
+    @Test
+    fun theLastWordOfATieAtTheTopNamesNobody() {
+        val everyone = War.deal(listOf(cards("7H"), cards("7S"))).flip(a, b)
+        val twoOfThree = War.deal(listOf(cards("2C 2D 9H"), cards("3C 4D 5D 5H 8S 6S"), cards("3D 4S")), rounds = 1).flip(a, b, c)
+
+        for (tied in listOf(everyone, twoOfThree)) {
+            assertEquals(2, War.outcome(tied)!!.places.first().size)
+            assertEquals(Notice("It's a tie for first place"), War.notice(tied))
+        }
     }
 
     @Test
@@ -293,6 +319,34 @@ class WarTest {
         val over = War.deal(listOf(cards("2C 9H"), cards("5S")), rounds = 5).flip(a, b)
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), War.outcome(over))
+    }
+
+    @Test
+    fun aNewcomerIsToldHowToPlay() {
+        val told = listOf(
+            "Win all the cards. Everyone starts with an equal share of the pack, face down.",
+            "Each round, everyone turns over their top card. The highest card takes them all, and aces are high. " +
+                "When your deck runs out, the cards you have won become your new deck.",
+            "If the highest cards tie, it's war! The tied players each lay some cards face down and turn over one more. " +
+                "The highest of those takes everything on the table.",
+            "Run out of cards and you're out. The last player with cards wins.",
+        )
+
+        assertEquals(told, War.howToPlay(Rules.DEFAULT))
+    }
+
+    @Test
+    fun aNewcomerIsToldOfTheHouseRules() {
+        fun told(rules: Rules) = War.howToPlay(rules).joinToString(" ")
+
+        val limited = told(Rules.DEFAULT.with(War.roundsOption, Rounds(60)))
+        assertTrue(limited, "Win the most cards. " in limited && "you're out. After 60 rounds, the player with the most cards wins." in limited)
+        assertTrue(limited, "all the cards" !in limited && "last player" !in limited)
+
+        for ((stake, laid) in listOf(1 to "lay a card face down", 2 to "lay two cards face down")) {
+            val staked = told(Rules.DEFAULT.with(War.stakeOption, stake))
+            assertTrue(staked, laid in staked)
+        }
     }
 
     @Test

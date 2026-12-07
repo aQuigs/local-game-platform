@@ -13,6 +13,8 @@ object Countdown : Game<Countdown.State, Int, Int> {
     override val players = 2..3
     override val options = listOf(startOption)
 
+    override fun howToPlay(rules: Rules) = listOf("On your turn, take 1 or 2 from the ${rules[startOption]} there are. Whoever takes the last one wins.")
+
     override fun start(players: Int, rules: Rules, seed: Long) = State(rules[startOption], Seat(seed.mod(players)), players)
 
     override fun legalMoves(state: State, seat: Seat) =

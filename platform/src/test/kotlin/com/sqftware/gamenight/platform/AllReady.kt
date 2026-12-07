@@ -6,6 +6,8 @@ internal object AllReady : Game<Set<Seat>, Unit, Int> {
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
 
+    override fun howToPlay(rules: Rules) = listOf("Say when you are ready.")
+
     override fun start(players: Int, rules: Rules, seed: Long) = emptySet<Seat>()
 
     override fun legalMoves(state: Set<Seat>, seat: Seat) = if (seat in state) emptyList() else listOf(Unit)

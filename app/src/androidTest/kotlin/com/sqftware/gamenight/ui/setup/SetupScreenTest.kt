@@ -29,6 +29,8 @@ private object Snap : Game<Unit, Unit, Unit> {
     override val players = 2..5
     override val options = listOf(pace, lives, jokers)
 
+    override fun howToPlay(rules: Rules) = listOf("Be quick.")
+
     override fun start(players: Int, rules: Rules, seed: Long) = Unit
 
     override fun legalMoves(state: Unit, seat: Seat) = emptyList<Unit>()

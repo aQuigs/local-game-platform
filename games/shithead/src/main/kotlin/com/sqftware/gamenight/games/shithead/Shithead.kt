@@ -29,7 +29,7 @@ data class ShitheadState(
     val turn: Seat?,
     /** The seats with no card left, first out first. */
     val out: List<Seat>,
-    /** What the table is told about where the deal or the last move left the game, if anything. */
+    /** What the table is told about where the last move left the game, if anything. */
     val notice: Notice?,
 )
 
@@ -54,6 +54,36 @@ object Shithead : CardGame<ShitheadState> {
 
     /** How many cards a seat is dealt blind, face up and in hand, and what a hand is drawn back up to. */
     private const val ROW = 3
+
+    override fun howToPlay(rules: Rules) = listOfNotNull(
+        "Get rid of all your cards. The last player still holding any is the Shithead.",
+        if (rules[chooseFaceUp]) {
+            "You have three cards face down that nobody has seen, and six in your hand. " +
+                "Pick three of the six to lay face up. You'll play those near the end, so choose good ones."
+        } else {
+            "You have three cards face down that nobody has seen, three face up, and three in your hand."
+        },
+        "On your turn, play a card that matches or beats the top of the pile. Aces are high. " +
+            "You can play several cards of the same rank together. Until the deck runs out, you draw back up to three. " +
+            "If you can't play, you take the whole pile into your hand.",
+        specialCards(rules),
+        "When your hand is empty and the deck is gone, play your face-up cards. After those, play your face-down cards " +
+            "one at a time, without looking. If one can't go on the pile, you take it and the pile.",
+    )
+
+    /** What the special cards do, or null at a table that has none. */
+    private fun specialCards(rules: Rules): String? {
+        val burning = "those cards are out of the game, and you go again."
+        val fourBurn = if (rules[tenBurns]) "Four of a kind on top of the pile burns it too." else "Four of a kind on top of the pile burns it: $burning"
+
+        return listOfNotNull(
+            "A 2 can go on anything, and anything can go on a 2.".takeIf { rules[twoResets] },
+            "A 10 can go on anything and burns the pile: $burning".takeIf { rules[tenBurns] },
+            fourBurn.takeIf { rules[fourOfAKindBurns] },
+            "After a 7, the next play must be 7 or lower.".takeIf { rules[sevenOrLower] },
+            "An 8 skips the next player, unless only two are left.".takeIf { rules[eightSkips] },
+        ).joinToString(" ").ifEmpty { null }
+    }
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -94,12 +124,14 @@ object Shithead : CardGame<ShitheadState> {
         }
         val dealt = ShitheadState(Table(piles), seats.size, rules, turn = null, out = emptyList(), notice = null)
 
-        return if (rules[chooseFaceUp]) dealt.copy(notice = Notice("Pick $ROW cards to lay face up")) else dealt.started()
+        return if (rules[chooseFaceUp]) dealt else dealt.started()
     }
 
     override fun table(state: ShitheadState) = state.table
 
     override fun notice(state: ShitheadState) = state.notice
+
+    override fun notice(state: ShitheadState, seat: Seat) = if (state.hasToChoose(seat)) Notice("Pick $ROW cards to lay face up") else notice(state)
 
     override fun legalMoves(state: ShitheadState, seat: Seat): List<CardMove> = when {
         outcome(state) != null -> emptyList()
@@ -143,9 +175,11 @@ object Shithead : CardGame<ShitheadState> {
     /** The next seat after [seat] that still holds cards. */
     private fun ShitheadState.following(seat: Seat): Seat = (1..players).map { Seat((seat.index + it) % players) }.first { it !in out }
 
+    private fun ShitheadState.hasToChoose(seat: Seat) = turn == null && table[faceUp(seat)].isEmpty()
+
     /** Every three cards of its hand that a seat still to choose may lay face up. */
     private fun ShitheadState.choices(seat: Seat): List<CardMove> {
-        if (table[faceUp(seat)].isNotEmpty()) {
+        if (!hasToChoose(seat)) {
             return emptyList()
         }
 
@@ -189,11 +223,13 @@ object Shithead : CardGame<ShitheadState> {
 
     private fun ShitheadState.played(seat: Seat, move: CardMove.Play): ShitheadState {
         val rank = table[move.from][move.positions.first()].rank
-        // Only a blind card is played unseen, so only then is the table told what the card was
-        val turned = if (move.from == blind(seat)) "turns over ${table[move.from][move.positions.single()]}" else null
+        val unseen = move.from == blind(seat)
+        // A card nobody had seen is named in full, since one that is taken or burned is seen only now
+        val cards = if (unseen) table[move.from][move.positions.single()].toString() else counted(rank, move.positions.size)
+        val did = if (unseen) "turns over $cards" else "plays $cards"
 
-        if (turned != null && !accepts(rank)) {
-            return copy(table = table.move(move.from, move.positions, hand(seat))).withThePileTakenBy(seat, "$turned and takes the pile")
+        if (unseen && !accepts(rank)) {
+            return copy(table = table.move(move.from, move.positions, hand(seat))).withThePileTakenBy(seat, "$did and takes the pile")
         }
 
         val laid = table.move(move.from, move.positions, pile)
@@ -215,11 +251,22 @@ object Shithead : CardGame<ShitheadState> {
             },
             notice = when {
                 outcome(after) != null -> Notice("is the Shithead", next)
-                burns -> Notice(listOfNotNull(turned, "burns the pile").joinToString(" and "), seat)
-                skips -> Notice("is skipped", next)
-                rank == Rank.SEVEN && rules[sevenOrLower] -> Notice("7 or lower")
-                else -> turned?.let { Notice(it, seat) }
+                burns -> Notice("$did and burns the pile", seat)
+                // About the seat passed over, which nothing else on the table shows
+                skips -> Notice("is skipped by $cards", next)
+                rank == Rank.SEVEN && rules[sevenOrLower] -> Notice("$did, so the next play is 7 or lower", seat)
+                else -> Notice(did, seat)
             },
         )
+    }
+
+    /** [count] cards of [rank] as a player says it: "an 8", "a king", "two aces". */
+    private fun counted(rank: Rank, count: Int): String {
+        val name = if (rank > Rank.TEN) rank.name.lowercase() else rank.symbol
+
+        return when (count) {
+            1 -> if (rank == Rank.EIGHT || rank == Rank.ACE) "an $name" else "a $name"
+            else -> "${listOf("two", "three", "four")[count - 2]} ${name}s"
+        }
     }
 }
