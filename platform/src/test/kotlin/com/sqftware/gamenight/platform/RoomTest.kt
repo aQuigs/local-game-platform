@@ -383,19 +383,23 @@ class RoomTest {
     }
 
     @Test
-    fun aMoveMadeInAGameThatWasPutAwayCannotTouchTheNextOne() = runTest {
+    fun aMoveMadeInAnEarlierGameCannotTouchTheNextOne() = runTest {
         val bea = seated("Bea")
         firstTurn = Seat(1)
         room.deal()
-        val old = bea.link()
 
-        room.gather()
-        room.deal()
-        val new = bea.link { it !== old }
-        old.play(1, seen = 0)
-        new.play(2, seen = 0)
+        for (putAway in listOf<() -> Unit>({ room.gather() }, {})) {
+            val old = bea.link()
 
-        assertEquals(1, room.hostLink().showing(8).version)
+            putAway()
+            room.deal()
+            val new = bea.link { it !== old }
+            old.play(1, seen = 0)
+            new.play(2, seen = 0)
+
+            // Had the move on the old game's line been played, the count would have passed through 9
+            assertEquals(1, room.hostLink().showing(8).version)
+        }
     }
 
     @Test
@@ -414,22 +418,6 @@ class RoomTest {
 
         assertEquals(Seat(1), new.seat)
         assertEquals(place(listOf("Ann", "Cy"), Seat(1), new), cy.guest.visit.value.place)
-    }
-
-    @Test
-    fun dealingAgainStartsANewGameThatMovesInTheOldOneCannotTouch() = runTest {
-        val bea = seated("Bea")
-        firstTurn = Seat(1)
-        room.deal()
-        val old = bea.link()
-
-        room.deal()
-        val new = bea.link { it !== old }
-        old.play(1, seen = 0)
-        new.play(2, seen = 0)
-
-        // Had the move on the old game's line been played, the count would have passed through 9
-        assertEquals(1, room.hostLink().showing(8).version)
     }
 
     @Test

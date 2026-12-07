@@ -1,9 +1,12 @@
 package com.sqftware.gamenight.tools.nights
 
+import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.transport.lan.thisMachine
 import java.util.stream.LongStream
 import kotlin.random.Random
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
@@ -22,15 +25,24 @@ class NightsTest {
     private val first = System.getenv("FIRST_NIGHT")?.toLong() ?: 1L
 
     @Test
-    fun inOneThread() = nights(asked ?: 5) { seed -> Shuffled(Random(seed)) }
+    fun inOneThread() {
+        val tally = nights(asked ?: 5) { seed -> Shuffled(Random(seed)) }
+
+        // Only of the nights played every time, which are known to be calm enough
+        if (asked == null) assertEquals(setOf(War.name, Shithead.name), tally.played)
+    }
 
     @Test
-    fun onManyThreads() = nights(asked ?: 4) { Threads(TestNeighborhood()) }
+    fun onManyThreads() {
+        nights(asked ?: 4) { Threads(TestNeighborhood()) }
+    }
 
     @Test
-    fun overANetwork() = nights(asked?.let { it / 20 + 1 } ?: 2) { Threads(thisMachine()) }
+    fun overANetwork() {
+        nights(asked?.let { it / 20 + 1 } ?: 2) { Threads(thisMachine()) }
+    }
 
-    private fun nights(count: Int, world: (seed: Long) -> World) {
+    private fun nights(count: Int, world: (seed: Long) -> World): Tally {
         val started = System.nanoTime()
         val nights = LongStream.range(first, first + count).parallel().mapToObj { runCatching { Night(it, world(it)).play() } }.toList()
         val tally = nights.mapNotNull { it.getOrNull() }.fold(Tally(), Tally::plus)
@@ -40,5 +52,7 @@ class NightsTest {
         failed.forEach { println(it.message!!.lineSequence().first().take(300)) }
         // The one with least to read through
         failed.minByOrNull { it.message!!.length }?.let { throw it }
+
+        return tally
     }
 }

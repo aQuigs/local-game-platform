@@ -7,7 +7,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
@@ -70,7 +69,7 @@ class TableShots {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Before
-    fun onlyWhenAsked() = assumeTrue("pictures were not asked for", InstrumentationRegistry.getArguments().getString("shots") == "true")
+    fun onlyWhenAsked() = assumeTrue("pictures were not asked for", shotsAskedFor)
 
     /** The table as the seat [table] is seen from finds it, with [moves] its own to make. */
     private fun show(table: HandTable, view: TableView, moves: List<CardMove> = emptyList(), toAct: Set<Seat> = setOf(table.me), outcome: Outcome? = null) {

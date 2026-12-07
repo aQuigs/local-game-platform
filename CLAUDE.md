@@ -32,7 +32,7 @@ scripts/emulator-lock.sh <command>   # device work: boots this repo's AVD, runs 
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # Compose UI tests on the emulator
 scripts/emulator-lock.sh scripts/run.sh  # install the debug build and open it (VARIANT=Release for the minified build)
 scripts/screenshot.sh [name]         # adb screencap → screenshots/<name>.png (gitignored)
-scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.shots=true  # ScreenshotWalk: a picture of every screen of play between phones
+scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.shots=true  # the same tests, with a picture of every screen of play between phones
 scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, print the PR body's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name>"  # join a hosted table from the Mac as an extra player (4th argument: pause per move, ms)
 ./gradlew -q :tools:host:run --args="<name> [players] [port] [seed]"  # host War from the Mac; the emulator joins by typing 10.0.2.2

@@ -3,6 +3,7 @@ package com.sqftware.gamenight
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Rules
@@ -10,11 +11,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
 import kotlin.random.Random
 
-/**
- * A player that sheds its cards with some sense, for a game that play at random does not always bring to an end: three
- * times in four it plays the lowest rank it sees it may, and otherwise any move at all. It answers each offer once, so a
- * test may ask it as often as it likes, and it plays one game.
- */
+/** A player of one game that makes each [sensibleMove] once, however often a test asks it. */
 class SensiblePlayer(seed: Long) {
     private val random = Random(seed)
     private var answered: Int? = null
@@ -26,14 +23,7 @@ class SensiblePlayer(seed: Long) {
         }
         answered = snapshot.offeredSince
 
-        val seen = snapshot.view.piles.associate { it.id to it.cards }
-        // A play has a rank when its cards share one its seat can see: cards of several ranks, or one lying face down, are left to chance
-        val byRank = snapshot.moves.filterIsInstance<CardMove.Play>().groupBy { play ->
-            play.positions.map { seen[play.from]?.getOrNull(it)?.rank }.distinct().singleOrNull()
-        }
-        val lowest = byRank.keys.filterNotNull().minOrNull()
-
-        return if (lowest == null || random.nextInt(4) == 0) snapshot.moves.random(random) else byRank.getValue(lowest).random(random)
+        return snapshot.sensibleMove(random)
     }
 }
 

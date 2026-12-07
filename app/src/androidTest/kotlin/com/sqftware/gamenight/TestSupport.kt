@@ -1,8 +1,11 @@
 package com.sqftware.gamenight
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -48,6 +51,7 @@ import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertTrue
 
 /** A deal of two-player War that goes to war and still ends in 44 cards turned. */
 const val SHORT_GAME = 700L
@@ -172,16 +176,56 @@ fun ComposeTestRule.touchCard(pile: PileId, position: Int) {
 }
 
 /**
- * Saves a picture of the screen as it is, called [name], with the build's other test output. For a run that was asked
- * for pictures, which is the only kind told where to put them.
+ * Makes one [move] after another until [over]. It fails once nothing has moved for [stall] milliseconds, and at a game that
+ * goes on and on.
  */
-fun ComposeTestRule.shoot(name: String) {
-    val arguments = InstrumentationRegistry.getArguments()
-    val folder = File(checkNotNull(arguments.getString("additionalTestOutputDir")) { "nowhere to save pictures" })
+fun ComposeTestRule.playUntil(over: () -> Boolean = { shows("Game over") }, stall: Long = 10_000, move: () -> Boolean) {
+    val started = SystemClock.elapsedRealtime()
+    var moved = started
+
+    while (!over()) {
+        if (move()) {
+            moved = SystemClock.elapsedRealtime()
+        } else {
+            Thread.sleep(20)
+            // The result shows only once the last play has been on screen a moment
+            mainClock.advanceTimeBy(20)
+        }
+
+        val now = SystemClock.elapsedRealtime()
+        assertTrue("nothing has moved for ${stall / 1_000} s, yet the game goes on", now - moved < stall)
+        assertTrue("still playing after ${LONGEST_GAME / 60_000} min", now - started < LONGEST_GAME)
+    }
+}
+
+private const val LONGEST_GAME = 4 * 60_000L
+
+/** Whether this run was asked for pictures. */
+val shotsAskedFor get() = InstrumentationRegistry.getArguments().getString("shots") == "true"
+
+/** How long the keyboard takes to slide up. */
+const val KEYBOARD = 2_000L
+
+/** Waits for the keyboard to have slid away: a page moves as it does, out from under a tap. */
+fun ComposeTestRule.awaitNoKeyboard() {
+    val device = InstrumentationRegistry.getInstrumentation().uiAutomation
+
+    // Android lists its windows only to those who ask for this
+    device.serviceInfo = device.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+    waitUntil("the keyboard to be gone", 5_000) { device.windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } }
+}
+
+/**
+ * Saves a picture of the screen as it is, called [name], with the build's other test output, if pictures were asked for.
+ * What was just drawn takes a [moment] to reach the display, which is what is pictured.
+ */
+fun ComposeTestRule.shoot(name: String, moment: Long = 500) {
+    if (!shotsAskedFor) return
+
+    val folder = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")) { "nowhere to save pictures" })
 
     waitForIdle()
-    // What was just drawn takes a moment to reach the display, which is what is pictured
-    Thread.sleep(500)
+    Thread.sleep(moment)
     val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
 
     folder.mkdirs()
