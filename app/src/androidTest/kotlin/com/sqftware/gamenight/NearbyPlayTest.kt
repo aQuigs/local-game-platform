@@ -100,6 +100,33 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aHostWhosePhoneDropsOffItsNetworkIsToldUntilItIsBack() {
+        show(phone("Ann"))
+        hostByTouch()
+
+        neighborhood.reachable.value = false
+        await("word that nobody can join") { compose.shows(hasText("nobody can join", substring = true)) }
+        assertEquals("the table stays open", "War", theTable().sign.game)
+
+        neighborhood.reachable.value = true
+        await("how to join again") { compose.shows(hasText("Join a table nearby", substring = true)) }
+        compose.onNodeWithText("nobody can join", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun someoneLookingForATableOnNoNetworkIsToldUntilTheyAreOnOne() {
+        neighborhood.reachable.value = false
+        show(phone("Bea"))
+
+        tap("Join a table nearby")
+        awaitText("This phone is not on Wi-Fi.")
+
+        neighborhood.reachable.value = true
+        awaitText("Looking for tables nearby…")
+        compose.onNodeWithText("This phone is not on Wi-Fi.").assertDoesNotExist()
+    }
+
+    @Test
     fun aGuestFindsATableIsDealtInPlaysToTheEndAndSeesTheTableClose() {
         val ann = phone("Ann")
         val bea = phone("Bea")

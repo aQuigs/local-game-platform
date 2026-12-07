@@ -76,10 +76,12 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocal
         is Screen.Finding -> key(screen) {
             // Looking keeps the radio busy, so it stops while the app is out of sight
             val tables by screen.tables.collectAsStateWithLifecycle(initialValue = emptyList())
+            val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
 
             BackHandler(onBack = model::home)
             FindScreen(
                 tables,
+                reachable,
                 screen.typed,
                 tableAt = {
                     screen.typed = it
@@ -107,7 +109,9 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     val game = screen.setup.game
 
     if (link == null) {
-        HostLobby(game.name, place.guide, place.players, place.seat, takes = game.players, typed, onDeal = { model.deal(screen) }, onClose = model::home)
+        val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
+
+        HostLobby(game.name, place.guide, place.players, place.seat, takes = game.players, reachable, typed, onDeal = { model.deal(screen) }, onClose = model::home)
     } else {
         val role = Role.Host(onPlayAgain = { model.deal(screen) }, onLobby = { model.gather(screen) }, onLeave = model::home)
 

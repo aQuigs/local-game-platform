@@ -50,18 +50,19 @@ private const val NOTHING_YET_MILLIS = 10_000L
  * it has looked a while and found nothing, it adds what to try where the network keeps phones from seeing each other.
  * The first of those is always on offer: typing where the table is, as its host's screen shows it, which [tableAt]
  * turns into the table to join, or into null when what was typed could not be where a table is. [typed] is what was typed
- * there before, if anything was.
+ * there before, if anything was. While this phone is not [reachable] by any nearby, there is nothing to look for, and it
+ * says so instead.
  */
 @Composable
-fun FindScreen(tables: List<OpenTable>, typed: String, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onBack: () -> Unit) {
+fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onBack: () -> Unit) {
     var nothingYet by remember { mutableStateOf(false) }
     var entering by rememberSaveable { mutableStateOf(false) }
 
     // Counted afresh each time the list empties: a table that showed up and went was not being hidden by the network
-    LaunchedEffect(tables.isEmpty()) {
+    LaunchedEffect(tables.isEmpty(), reachable) {
         nothingYet = false
 
-        if (tables.isEmpty()) {
+        if (tables.isEmpty() && reachable) {
             delay(NOTHING_YET_MILLIS)
             nothingYet = true
         }
@@ -70,7 +71,9 @@ fun FindScreen(tables: List<OpenTable>, typed: String, tableAt: (String) -> Open
     Page {
         Text(stringResource(R.string.find_title), style = MaterialTheme.typography.displaySmall)
 
-        if (tables.isEmpty()) {
+        if (!reachable) {
+            Text(stringResource(R.string.find_no_wifi), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+        } else if (tables.isEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(stringResource(R.string.find_looking), style = MaterialTheme.typography.titleMedium)

@@ -48,6 +48,9 @@ class TestNeighborhood : Neighborhood {
     @Volatile
     var cannotReach = false
 
+    /** A test sets it to false for a device that is on no network. Tables are opened and reached regardless. */
+    override val reachable = MutableStateFlow(true)
+
     override val tables: Flow<List<OpenTable>> = open.map { now -> now.map { it.table } }.distinctUntilChanged()
 
     override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {

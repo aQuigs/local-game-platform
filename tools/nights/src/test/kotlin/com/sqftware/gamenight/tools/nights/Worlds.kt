@@ -19,6 +19,7 @@ import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -129,6 +130,8 @@ internal class Threads(override val neighborhood: Neighborhood) : World {
 /** This machine's own network, where a table is told from another by its port. */
 internal class Loopback : Neighborhood {
     private val open = MutableStateFlow(emptyList<OpenTable>())
+
+    override val reachable: Flow<Boolean> = flowOf(true)
 
     override val tables: Flow<List<OpenTable>> = open
 

@@ -114,6 +114,9 @@ class GameNightModel(
     var asksName: Boolean by mutableStateOf(!names.isChosen)
         private set
 
+    /** Whether this phone can reach phones nearby at all, asked only while it is being collected. */
+    val reachable: Flow<Boolean> = neighborhood.reachable
+
     // Ends the table this phone hosts or is visiting, if it has one
     private var leaveTable: () -> Unit = {}
 

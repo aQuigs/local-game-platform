@@ -99,7 +99,7 @@ class LanNeighborhood(context: Context) : Neighborhood {
             return hearingMulticast {
                 hostOverLan(serve.loggingFailure()) { port ->
                     nsd.announcing(service(sign, port)) {
-                        val typed = localAddresses().map { LanAddress(it, port).typed }
+                        val typed = links().localAddresses().map { LanAddress(it, port).typed }
 
                         // The port is what a guest driven from a computer is pointed at, through adb forward
                         Log.i(TAG, "A table is open on port $port, and reached by typing any of $typed")
@@ -124,6 +124,8 @@ class LanNeighborhood(context: Context) : Neighborhood {
             throw failure.asIOException("The table could not be opened")
         }
     }
+
+    override val reachable: Flow<Boolean> = reachable(links = ::links)
 
     override val tables: Flow<List<OpenTable>> = callbackFlow {
         // What this look has found and not lost. A table found by an earlier look only is still reached, but not listed.
@@ -199,7 +201,7 @@ class LanNeighborhood(context: Context) : Neighborhood {
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         // Only a table that was typed goes by an address: no table found does
-        val door = LanAddress.read(table.id)?.let { Door(table.sign, it.host, it.port) { wifiOn(it.host) } }
+        val door = LanAddress.read(table.id)?.let { Door(table.sign, it.host, it.port) { networkOf(it.host) } }
             ?: doors.value[table.id]
             ?: throw IOException("No table ${table.id} has been found")
         var reached = false
@@ -255,43 +257,41 @@ class LanNeighborhood(context: Context) : Neighborhood {
     }
 
     /**
-     * This device's addresses on the networks it shares with devices nearby, a Wi-Fi's first. They are read off its
-     * interfaces, since Android names no network for a hotspot this phone runs, leaving out those of the networks it
-     * does name that are no Wi-Fi: mobile data and a VPN have addresses that look as local, and no guest reaches this
-     * device by them.
+     * This device's interfaces, and what Android has over each. They are read off the device and not off the networks
+     * Android names, since it names none for a hotspot this phone runs.
      */
-    private fun localAddresses(): List<String> {
-        val wifiByInterface = networks().associate { connectivity.getLinkProperties(it)?.interfaceName to isWifi(it) }
+    private fun links(): List<Link> {
+        val named = networks().associate { connectivity.getLinkProperties(it)?.interfaceName to if (isShared(it)) Link.Kind.SHARED else Link.Kind.ELSEWHERE }
 
         return NetworkInterface.getNetworkInterfaces().asSequence()
-            .filter { it.isUp && !it.isLoopback && wifiByInterface[it.name] != false }
-            .sortedByDescending { wifiByInterface[it.name] == true }
-            .flatMap { it.inetAddresses.asSequence() }
-            .filter { it is Inet4Address && it.isSiteLocalAddress }
-            .mapNotNull { it.hostAddress }
+            .filter { it.isUp && !it.isLoopback }
+            .map { Link(named[it.name] ?: Link.Kind.UNNAMED, it.inetAddresses.toList()) }
             .toList()
     }
 
     /**
-     * The Wi-Fi that [address] is on, if this device is on it too: the network a table there is reached over. An address on no Wi-Fi of this device's is left to Android, which knows the way to the guests
-     * of a hotspot this phone runs.
+     * The Wi-Fi or Ethernet that [address] is on, if this device is on it too: the network a table there is reached
+     * over. An address on none of this device's is left to Android, which knows the way to the guests of a hotspot this
+     * phone runs.
      */
-    internal fun wifiOn(address: String): Network? {
+    internal fun networkOf(address: String): Network? {
         val there = InetAddresses.parseNumericAddress(address)
 
         return networks().firstOrNull { network ->
-            isWifi(network) && connectivity.getLinkProperties(network)?.routes.orEmpty().any { !it.hasGateway() && it.matches(there) }
+            isShared(network) && connectivity.getLinkProperties(network)?.routes.orEmpty().any { !it.hasGateway() && it.matches(there) }
         }
     }
 
-    // Asked for once, though Android calls that way out of date: its replacement watches networks come and go for as
-    // long as it is left to, which one look has no use for
+    // Asked for, though Android calls that way out of date: its replacement watches networks come and go, and would
+    // still say nothing of a hotspot
     @Suppress("DEPRECATION")
     private fun networks(): List<Network> = connectivity.allNetworks.toList()
 
     // A VPN counts as carried by the Wi-Fi under it too, and reaches no device nearby
-    private fun isWifi(network: Network): Boolean = connectivity.getNetworkCapabilities(network)
-        ?.let { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) } == true
+    private fun isShared(network: Network): Boolean = connectivity.getNetworkCapabilities(network)?.let {
+        (it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) &&
+            !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+    } == true
 
     /** All that Android can learn of a service it [found], or null if it cannot, as when the service has just gone. */
     private suspend fun resolved(found: NsdServiceInfo): NsdServiceInfo? = resolving.withLock {
@@ -325,7 +325,7 @@ class LanNeighborhood(context: Context) : Neighborhood {
         val foundOn = network
 
         // A Wi-Fi this phone dropped off and came back to is another network to Android than the one the table was found on
-        return Door(sign, address, port) { wifiOn(address) ?: foundOn }
+        return Door(sign, address, port) { networkOf(address) ?: foundOn }
     }
 }
 

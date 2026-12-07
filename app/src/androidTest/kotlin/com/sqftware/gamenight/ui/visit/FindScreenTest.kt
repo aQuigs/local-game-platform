@@ -36,10 +36,10 @@ class FindScreenTest {
     private var back = 0
 
     /** Only one thing typed is where a table could be. */
-    private fun show(vararg tables: OpenTable) {
+    private fun show(vararg tables: OpenTable, reachable: Boolean = true) {
         compose.setContent {
             GameNightTheme {
-                FindScreen(tables.toList(), typed = "", tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ })
+                FindScreen(tables.toList(), reachable, typed = "", tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ })
             }
         }
     }
@@ -55,6 +55,23 @@ class FindScreenTest {
 
         compose.onNodeWithText("Looking for tables nearby…").assertExists()
         compose.onNodeWithText("same Wi-Fi", substring = true).assertExists()
+        compose.onNodeWithText("This phone is not on Wi-Fi.").assertDoesNotExist()
+    }
+
+    @Test
+    fun onNoNetworkItSaysSoInsteadOfLookingAndAnAddressCanStillBeTyped() {
+        show(reachable = false)
+
+        compose.mainClock.advanceTimeBy(10_500)
+        compose.onNodeWithText("This phone is not on Wi-Fi.").assertExists()
+        compose.onNodeWithText("same Wi-Fi", substring = true).assertExists()
+        compose.onNodeWithText("Looking for tables nearby…").assertDoesNotExist()
+        compose.onNodeWithText("hotspot instead", substring = true).assertDoesNotExist()
+
+        enter("10.0.0.7")
+        compose.onNodeWithText("Join").performClick()
+
+        assertEquals(listOf(typed), joined)
     }
 
     @Test
@@ -62,7 +79,7 @@ class FindScreenTest {
         var found by mutableStateOf(emptyList<OpenTable>())
         compose.setContent {
             GameNightTheme {
-                FindScreen(found, typed = "", tableAt = { null }, onJoin = {}, onBack = {})
+                FindScreen(found, reachable = true, typed = "", tableAt = { null }, onJoin = {}, onBack = {})
             }
         }
 
