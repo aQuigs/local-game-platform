@@ -30,6 +30,7 @@ scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # Compose UI tests
 scripts/emulator-lock.sh scripts/run.sh  # install the debug build and open it (VARIANT=Release for the minified build)
 scripts/screenshot.sh [name]         # adb screencap → screenshots/<name>.png (gitignored)
 scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, print the PR body's media table
+./gradlew -q :tools:guest:run --args="<host> <port> <name>"  # join a hosted table from the Mac as an extra player (4th argument: pause per move, ms)
 ```
 
 ## Layout
@@ -40,13 +41,14 @@ platform/                # any game: Game (the rules contract), Match (the one p
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/war/               # War's rules
 transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, with no Android in it
+tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays the first move it is offered
 app/                     # Android: the composition root (Catalog lists the games, GameNightModel holds the screen) and the Compose UI
 app/.../ui/              # home (pick a game), setup (players and house rules, drawn from the game's options), table (any card game), cards, theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
 ```
 
-Dependencies point one way: `games/* → cards → platform` and `transport/* → platform`, and none of them knows Android. A game and a transport never know each other. They answer to `testDebugUnitTest` too, so the shared CI and pre-commit commands run their JVM tests.
+Dependencies point one way: `games/* → cards → platform` and `transport/* → platform`, and none of them knows Android. `tools/*` are for development only: the app never depends on them. A game and a transport never know each other. They answer to `testDebugUnitTest` too, so the shared CI and pre-commit commands run their JVM tests.
 
 A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `CardTable` then fails to compile until it says which pile that move is made by touching. The app learns of a new game by one line in `Catalog`.
 
