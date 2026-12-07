@@ -27,7 +27,6 @@ dependencies {
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.core.ktx)
     // No version of its own: the activity library brings the rest of androidx.lifecycle, which holds this to the same one
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.ui)

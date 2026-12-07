@@ -31,60 +31,26 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.device.LocalNetworkAccess
 import com.sqftware.gamenight.games.war.War
-import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.ui.table.cardTag
 import com.sqftware.gamenight.ui.table.pileTag
 import java.io.File
-import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A deal of two-player War that goes to war and still ends in 44 cards turned. */
 const val SHORT_GAME = 700L
 
-/** A name kept only as long as the test: one its player chose, unless they are still to choose and go by the phone's. */
-class TestPlayerName(private val phone: String, override var isChosen: Boolean = true) : PlayerName {
-    override var name: String = phone
-        set(value) {
-            isChosen = value.isNotBlank()
-            field = value.trim().ifEmpty { phone }
-        }
-}
-
-/** House rules kept only as long as the test. */
-class TestHouseRules : HouseRules {
-    private val kept = mutableMapOf<Game<*, *, *>, Rules>()
-
-    override fun get(game: Game<*, *, *>): Rules = kept[game] ?: Rules.DEFAULT
-
-    override fun set(game: Game<*, *, *>, rules: Rules) {
-        kept[game] = rules
-    }
-}
+/** A player called [name]: one they chose, unless they are still to choose and go by the phone's. */
+fun playerName(name: String, isChosen: Boolean = true) = SavedPlayerName(if (isChosen) TestStore("name" to name) else TestStore(), device = name)
 
 /** Has nothing to ask the player, until a test has it ask for what Android refuses unasked, as it does anything an app never declared. */
 class TestAccess(var allowed: Boolean = true) : LocalNetworkAccess {
     override val missing get() = "undeclared".takeUnless { allowed }
-}
-
-/** Keeps nothing, and tells a test what the app asked to be kept at. */
-class TestPresence : Presence {
-    /** What the app is being kept at now, the latest last. */
-    val stays = CopyOnWriteArrayList<Stay>()
-
-    override suspend fun <T> during(stay: Stay, atTheTable: suspend () -> T): T {
-        stays += stay
-
-        try {
-            return atTheTable()
-        } finally {
-            stays -= stay
-        }
-    }
 }
 
 /** Gives the app what a player is asked for from Android 17, which is the first to know of it. */

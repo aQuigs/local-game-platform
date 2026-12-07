@@ -1,4 +1,4 @@
-package com.sqftware.gamenight.presence
+package com.sqftware.gamenight.device
 
 import android.Manifest
 import android.app.Notification
@@ -8,9 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sqftware.gamenight.Stay
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.platform.Stay
+import com.sqftware.gamenight.tableNotice
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -29,6 +30,7 @@ class ServicePresenceTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context get() = compose.activity.applicationContext
+    private val presence get() = ServicePresence(context, context::tableNotice)
 
     /** The service runs either way, but only a player who allowed notifications is shown a notice a test can read. */
     @Before
@@ -45,14 +47,14 @@ class ServicePresenceTest {
 
     @Test
     fun theDeviceSaysWhatTheAppIsKeptAtForAsLongAsItIs() = runBlocking {
-        ServicePresence(context).during(Stay.Hosting("War")) { awaitSaid("Hosting War") }
+        presence.during(Stay.Hosting("War")) { awaitSaid("Hosting War") }
 
         awaitSaid()
     }
 
     @Test
     fun aTableReachedByTypingWhereItIsIsSaidToBeThere() = runBlocking {
-        ServicePresence(context).during(Stay.Visiting(OpenTable("10.0.2.2", sign = null))) { awaitSaid("At the table at 10.0.2.2") }
+        presence.during(Stay.Visiting(OpenTable("10.0.2.2", sign = null))) { awaitSaid("At the table at 10.0.2.2") }
 
         awaitSaid()
     }
@@ -61,9 +63,9 @@ class ServicePresenceTest {
     fun aTableStillClosingDoesNotTakeTheNextTablesNotice() = runBlocking {
         val closed = CompletableDeferred<Unit>()
         // Undispatched, so that this table is the first to be kept
-        val closing = launch(start = CoroutineStart.UNDISPATCHED) { ServicePresence(context).during(Stay.Hosting("War")) { closed.await() } }
+        val closing = launch(start = CoroutineStart.UNDISPATCHED) { presence.during(Stay.Hosting("War")) { closed.await() } }
 
-        ServicePresence(context).during(Stay.Visiting(OpenTable("a", Sign("Ann", "War")))) {
+        presence.during(Stay.Visiting(OpenTable("a", Sign("Ann", "War")))) {
             awaitSaid("At Ann's table")
 
             closed.complete(Unit)

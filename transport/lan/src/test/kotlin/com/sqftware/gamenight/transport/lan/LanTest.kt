@@ -151,7 +151,7 @@ class LanTest {
                 visitOverLan("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> guest.join(line, "Bea") }
             }
 
-            assertEquals(Parting.LOST, guest.visit.value.parted)
+            assertEquals(Parting.UNREACHABLE, guest.visit.value.parted)
         }
     }
 

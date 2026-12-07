@@ -51,11 +51,7 @@ abstract class NeighborhoodContract {
 
     protected suspend fun found(): OpenTable = neighborhood.tables.first { tables -> tables.any { it.sign == sign } }.first { it.sign == sign }
 
-    protected fun CoroutineScope.visiting(table: OpenTable, name: String = "Bea"): Pair<Guest<Int, Int>, Job> {
-        val guest = Guest(Countdown.wire)
-
-        return guest to launch { neighborhood.visit(table) { line -> guest.join(line, name) } }
-    }
+    protected fun CoroutineScope.visiting(table: OpenTable, name: String = "Bea") = visit(neighborhood, table, Countdown.wire, name)
 
     protected suspend fun assertUnreachable(table: OpenTable) {
         val reached = runCatching { neighborhood.visit(table) { } }

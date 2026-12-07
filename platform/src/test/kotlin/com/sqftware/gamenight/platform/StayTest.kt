@@ -225,7 +225,7 @@ class StayTest {
 
         staying.join()
 
-        assertEquals(Visit<Int, Int>(parted = Parting.LOST), now)
+        assertEquals(Visit<Int, Int>(parted = Parting.UNREACHABLE), now)
         assertEquals(1, asked.size)
     }
 

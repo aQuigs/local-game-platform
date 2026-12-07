@@ -1,0 +1,67 @@
+package com.sqftware.gamenight.ui
+
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+
+/** Asks for one line of text, starting from what it was [before]. [onType] is told what is typed and answers what to keep of it. */
+@Composable
+fun TypingDialog(
+    title: String,
+    before: String,
+    help: String,
+    confirm: String,
+    dismiss: String,
+    keyboard: KeyboardOptions,
+    tag: String,
+    onDone: (String) -> Unit,
+    onDismiss: () -> Unit,
+    isError: Boolean = false,
+    onType: (String) -> String = { it },
+) {
+    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(before, TextRange(before.length))) }
+    val field = remember { FocusRequester() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            // The keyboard comes up only for a field in the window in use, which the dialog's is not at first
+            val inUse = LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(inUse) {
+                if (inUse) field.requestFocus()
+            }
+
+            OutlinedTextField(
+                value = typed,
+                // Told of the cursor moving too, which types nothing
+                onValueChange = { typed = if (it.text == typed.text) it else it.copy(text = onType(it.text)) },
+                modifier = Modifier.focusRequester(field).testTag(tag),
+                supportingText = { Text(help) },
+                isError = isError,
+                singleLine = true,
+                keyboardOptions = keyboard,
+                keyboardActions = KeyboardActions(onAny = { onDone(typed.text) }),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onDone(typed.text) }) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } },
+    )
+}

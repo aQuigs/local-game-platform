@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.ui.lobby.playerTag
@@ -42,7 +43,7 @@ class HostedNightTest {
             assumeTrue("a hosted night was not asked for", InstrumentationRegistry.getArguments().getString("hostedNight") == "true")
             allowTheLocalNetwork()
             // So that the app does not stop to ask
-            SavedPlayerName(InstrumentationRegistry.getInstrumentation().targetContext).name = "Ann"
+            Preferences(InstrumentationRegistry.getInstrumentation().targetContext, "player")["name"] = "Ann"
         }
     }
 
@@ -68,7 +69,7 @@ class HostedNightTest {
     private fun showing(): Snapshot<CardMove, TableView>? = runBlocking {
         val model = ViewModelProvider(compose.activity)[GameNightModel::class.java]
 
-        (model.screen as? Screen.Hosting)?.room?.place?.first()?.link?.snapshots?.first()
+        (model.screen as? Screen.Hosting)?.table?.place?.first()?.link?.snapshots?.first()
     }
 
     /**

@@ -3,9 +3,8 @@ package com.sqftware.gamenight.platform
 import kotlinx.coroutines.flow.Flow
 
 /**
- * A line to one other device, carrying whole messages of text in the order they were sent. How they travel is an
- * adapter's business: local Wi-Fi first. The adapter that opens a line closes it when the code it handed the line to
- * returns.
+ * A line to one other device, carrying whole messages of text in the order they were sent. The adapter that opens a line
+ * closes it when the code it handed the line to returns.
  */
 interface Connection {
     /** Each message from the other end. It ends when the line goes down, whichever end that was. */

@@ -43,12 +43,9 @@ fun JoiningScreen(table: OpenTable, onLeave: () -> Unit) {
     }
 }
 
-/**
- * Why this phone is not, or is no longer, at [table]. [onRejoin] is given when its line dropped while it held a seat
- * there, which it can then ask to have back. Without it, a line that dropped is a table that could not be reached.
- */
+/** Why this phone is not, or is no longer, at [table], with a way back to a seat it may still have there. */
 @Composable
-fun PartedScreen(table: OpenTable, why: Parting, onRejoin: (() -> Unit)?, onLeave: () -> Unit) {
+fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onLeave: () -> Unit) {
     val words = LocalResources.current.wordsFor(table)
 
     BackHandler(onBack = onLeave)
@@ -59,8 +56,8 @@ fun PartedScreen(table: OpenTable, why: Parting, onRejoin: (() -> Unit)?, onLeav
             Parting.UNDER_WAY -> stringResource(R.string.parted_under_way, words.table) to stringResource(R.string.parted_under_way_advice, words.host)
             Parting.OTHER_VERSION -> stringResource(R.string.parted_other_version, words.host) to stringResource(R.string.parted_other_version_advice)
             Parting.ENDED -> stringResource(R.string.parted_ended, words.startingHost) to null
-            Parting.LOST if onRejoin != null -> stringResource(R.string.parted_lost, words.table) to stringResource(R.string.parted_lost_advice, words.host)
-            Parting.LOST -> stringResource(R.string.parted_unreachable, words.table) to stringResource(R.string.parted_unreachable_advice, words.host)
+            Parting.LOST -> stringResource(R.string.parted_lost, words.table) to stringResource(R.string.parted_lost_advice, words.host)
+            Parting.UNREACHABLE -> stringResource(R.string.parted_unreachable, words.table) to stringResource(R.string.parted_unreachable_advice, words.host)
         }
 
         Text(said, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
@@ -68,7 +65,7 @@ fun PartedScreen(table: OpenTable, why: Parting, onRejoin: (() -> Unit)?, onLeav
             Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
 
-        if (onRejoin != null) {
+        if (why == Parting.LOST) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
                 Button(onClick = onRejoin) { Text(stringResource(R.string.parted_rejoin)) }

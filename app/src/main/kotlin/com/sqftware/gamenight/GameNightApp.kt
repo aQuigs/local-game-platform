@@ -12,7 +12,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sqftware.gamenight.device.LocalNetworkAccess
 import com.sqftware.gamenight.platform.OpenTable
-import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
@@ -36,15 +35,23 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
     val nearby = access.asking(onRefused = { refused = true })
 
     when (val screen = model.screen) {
-        Screen.Home -> HomeScreen(
-            Catalog,
-            model.name,
-            model.isNameChosen,
-            model.asksName,
-            onRename = model::rename,
-            onPick = model::setUp,
-            onJoin = { nearby(model::find) },
-        )
+        Screen.Home -> {
+            val go = { errand: Errand ->
+                when (errand) {
+                    is Errand.SetUp -> model.setUp(errand.game)
+                    Errand.Join -> nearby(model::find)
+                }
+            }
+
+            HomeScreen(
+                Catalog,
+                model.player,
+                asksName = model.interrupted != null,
+                onRename = { model.rename(it)?.let(go) },
+                onPick = { model.begin(Errand.SetUp(it))?.let(go) },
+                onJoin = { model.begin(Errand.Join)?.let(go) },
+            )
+        }
 
         is Screen.Setup -> {
             BackHandler(onBack = model::home)
@@ -101,46 +108,34 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
     }
 }
 
-/** A table hosted here: its lobby, or its game for as long as one is dealt. */
 @Composable
 private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
-    val place = screen.room.place.collectAsState(initial = null).value ?: return
-    val typed by screen.typed.collectAsState()
+    val place = screen.table.place.collectAsState(initial = null).value ?: return
+    val typed by screen.table.typed.collectAsState()
     val link = place.link
     val game = screen.setup.game
 
     if (link == null) {
         val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
 
-        HostLobby(game.name, place.guide, place.players, place.seat, takes = game.players, reachable, typed, onDeal = { model.deal(screen) }, onClose = model::home)
+        HostLobby(game.name, place.guide, place.players, place.seat, takes = game.players, reachable, typed, onDeal = screen.table::deal, onClose = model::home)
     } else {
-        val role = Role.Host(onPlayAgain = { model.deal(screen) }, onLobby = { model.gather(screen) }, onLeave = model::home)
+        val role = Role.Host(onPlayAgain = screen.table::deal, onLobby = screen.table::gather, onLeave = model::home)
 
         TableScreen(place.seated(), listOf(link), role, game.name, place.guide)
     }
 }
 
-/** A visit to a table hosted elsewhere: asking for a seat, the lobby, the game, and how it ended. */
 @Composable
 private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
-    val visit by screen.visit.collectAsState()
-    // A table goes by what its host says of it from the moment it seats this phone, which is the first that one reached
-    // by typing where it is has to go by
-    val table = screen.table.copy(sign = visit.sign ?: screen.table.sign)
+    val visit by screen.visited.visit.collectAsState()
+    val table = screen.visited.table
     val place = visit.place
     val link = place?.link
     val parted = visit.parted
 
     when {
-        parted != null -> {
-            // A seat is only worth asking back for where one was held, on this visit or one before it
-            val rejoin = { model.visit(table) }.takeIf { parted == Parting.LOST && model.hasSatAt(table) }
-
-            // A guest who was never seated is still looking for a table, where one whose table is over or left is not
-            val turnedAway = parted != Parting.ENDED && rejoin == null
-
-            PartedScreen(table, parted, onRejoin = rejoin, onLeave = { if (turnedAway) model.findAnother(screen) else model.home() })
-        }
+        parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
 
         place == null -> JoiningScreen(table, onLeave = model::home)
 
