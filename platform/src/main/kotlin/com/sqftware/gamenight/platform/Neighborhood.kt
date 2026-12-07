@@ -31,6 +31,9 @@ interface Neighborhood {
     /** The table a guest means by [typed], or null when that could not name one. Only a [visit] learns whether it is there. */
     fun tableAt(typed: String): OpenTable?
 
+    /** The address of the page that seats a browser at the table reached by [typed], where there is one. */
+    fun pageAt(typed: String): String? = null
+
     /** Runs [visit] with a line to [table], which is closed when it returns. */
     suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T
 }

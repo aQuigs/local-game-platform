@@ -215,6 +215,18 @@ class LanTest {
     }
 
     @Test
+    fun aBrowserGetsALineFromTheHostsOwnPageAndNoOtherSite() = onTheNetwork { port ->
+        knock(port, "Origin: http://elsewhere.example\r\n").use { socket -> assertEquals("turned away by policy", 1008, socket.closeCode()) }
+
+        knock(port, "Origin: http://localhost\r\n").use { socket ->
+            socket.say(JOIN)
+            assertEquals(listOf("Ann", "Bea"), room.place.first { it.players.size == 2 }.players)
+        }
+
+        room.close()
+    }
+
+    @Test
     fun aDeviceThatAsksAndAsksWithoutReadingTheAnswersIsCutOff() = onTheNetwork { port ->
         knock(port).use { socket ->
             // Each ping must be answered with its own 125 bytes, and the answers nobody reads pile up at the host
@@ -261,10 +273,10 @@ class LanTest {
     }
 
     /** A device that asks for the table the way the app does, and from then on does only what a test makes it do. */
-    private fun knock(port: Int) = Socket("127.0.0.1", port).apply {
+    private fun knock(port: Int, header: String = "") = Socket("127.0.0.1", port).apply {
         soTimeout = 20_000
         getOutputStream().write(
-            ("GET /table HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+            ("GET /table HTTP/1.1\r\nHost: localhost\r\n${header}Upgrade: websocket\r\nConnection: Upgrade\r\n" +
                 "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n").toByteArray(),
         )
     }

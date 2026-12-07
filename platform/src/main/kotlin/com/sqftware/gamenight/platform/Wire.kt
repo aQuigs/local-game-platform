@@ -33,7 +33,7 @@ enum class Parting {
 }
 
 /** As [Wire.version], for the messages below. */
-internal const val PROTOCOL = 1
+const val PROTOCOL = 1
 
 @Serializable
 internal sealed interface FromGuest {

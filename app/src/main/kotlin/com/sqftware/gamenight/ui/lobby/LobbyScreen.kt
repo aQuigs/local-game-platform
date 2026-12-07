@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -33,12 +34,13 @@ import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.qr.QrCode
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
 
-/** [typed] is what a friend whose phone does not find the table can type to reach it. */
+/** [typed] is what a friend whose phone does not find the table can type to reach it, and [pages] what one without the app opens, the best first. */
 @Composable
-fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
+fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: List<String>, pages: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
     val seated = place.players.size
     val full = seated >= takes.last
     val dealable = seated in takes
@@ -54,8 +56,13 @@ fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: Li
         } else if (!full) {
             Caption(stringResource(R.string.lobby_how_to_join))
 
+            val or = stringResource(R.string.lobby_typed_or)
             if (typed.isNotEmpty()) {
-                Caption(stringResource(R.string.lobby_typed, typed.joinToString(stringResource(R.string.lobby_typed_or))))
+                Caption(stringResource(R.string.lobby_typed, typed.joinToString(or)))
+            }
+            if (pages.isNotEmpty()) {
+                Caption(stringResource(R.string.lobby_pages, pages.joinToString(or)))
+                JoiningCode(pages.first())
             }
         }
 
@@ -80,6 +87,24 @@ fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: Li
             leave = stringResource(R.string.close_table),
             onStay = { closing = false },
             onLeave = onClose,
+        )
+    }
+}
+
+/** A way to show [page] as a code for a phone's camera. It covers the lobby, which has no room for one large enough to scan across a table. */
+@Composable
+private fun JoiningCode(page: String) {
+    var showing by rememberSaveable { mutableStateOf(false) }
+    val close = { showing = false }
+
+    OutlinedButton(onClick = { showing = true }) { Text(stringResource(R.string.lobby_code)) }
+
+    if (showing) {
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(R.string.lobby_code_title)) },
+            text = { QrCode(page, stringResource(R.string.lobby_code_described, page)) },
+            confirmButton = { Button(onClick = close) { Text(stringResource(R.string.how_to_play_close)) } },
         )
     }
 }

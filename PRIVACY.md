@@ -7,6 +7,8 @@ Game Night collects no personal data.
 - While you are at a table, a notification shows that the game is still running. Allowing notifications is optional.
 - The display name you choose is shown to the players at your table. It and your house rules are stored on your phone, in
   the app's private storage.
+- A web browser used to join a table keeps the player's name and seat in that browser, and sends them only to the phone
+  hosting the table, over your local network.
 - There are no ads, no analytics, no accounts and no third-party services.
 - If your phone backs up app data to your own Google account (Android's standard backup), that copy is managed by Google
   under your account settings. The developer never receives it.

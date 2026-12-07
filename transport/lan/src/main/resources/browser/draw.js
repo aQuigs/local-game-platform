@@ -1,0 +1,85 @@
+import { h, update } from './dom.js';
+import { table } from './table.js';
+
+// The longest name a table shows
+const LONGEST_NAME = 24;
+
+/** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
+export function draw(page, state, offer, { reading, order }, act) {
+    const fresh = h('main', { id: page.id }, screen(state, offer, order, act), reading && state.place && guideOver(state.place, act));
+
+    update(page, fresh);
+}
+
+function screen(state, offer, order, act) {
+    if (state.parted) return parted(state, act);
+    if (state.showing) return table(state, offer, order, act);
+    if (state.place) return lobby(state, act);
+    if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'));
+    return welcome(act);
+}
+
+function welcome(act) {
+    const join = (event) => {
+        const name = event.target.elements.name.value.trim();
+
+        event.preventDefault();
+        if (name) act.join(name);
+    };
+
+    return h('form', { class: 'sheet', onsubmit: join },
+        h('h1', {}, 'Game Night'),
+        h('label', { for: 'name' }, 'What should friends call you?'),
+        h('input', { id: 'name', name: 'name', maxlength: LONGEST_NAME, value: localStorage.getItem('name') ?? '', required: '', autofocus: '', autocomplete: 'off' }),
+        h('button', { class: 'main' }, 'Join the table'),
+    );
+}
+
+function lobby({ place, returning }, act) {
+    const [host] = place.players;
+
+    return h('section', { class: 'sheet' },
+        h('h1', {}, place.game),
+        h('h2', {}, `${host}'s table`),
+        h('ol', { class: 'players' }, place.players.map((name, seat) => h('li', {}, h('span', {}, name), seat === place.seat && h('small', {}, 'You')))),
+        h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${host} to deal`),
+        h('button', { onclick: act.leave }, 'Leave'),
+        guide(place),
+    );
+}
+
+function guide({ guide: { howToPlay = [], rules = [] } = {} }) {
+    const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
+
+    return h('div', { class: 'guide' },
+        howToPlay.length > 0 && h('h3', {}, 'How to play'),
+        howToPlay.map((paragraph) => h('p', {}, paragraph)),
+        rules.length > 0 && h('h3', {}, 'House rules at this table'),
+        rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
+    );
+}
+
+function guideOver(place, act) {
+    return h('div', { class: 'over', onclick: act.read }, h('section', { class: 'sheet' }, h('h1', {}, place.game), guide(place), h('button', { class: 'main' }, 'Close')));
+}
+
+function parted({ place, parted: why }, act) {
+    const host = place?.players[0] ?? 'The host';
+    const wifi = "Check that this computer is still on the same Wi-Fi as the host's phone, or on its hotspot.";
+    const [said, advice, again] = {
+        FULL: ['The table is full.', '', 'Try again'],
+        UNDER_WAY: ['A game is under way.', 'You can join once the host is back in the lobby.', 'Try again'],
+        OTHER_VERSION: ["The host's phone has another version of Game Night.", 'Load this page again to get it.', 'Load again'],
+        ENDED: [`${host} closed the table.`, '', 'Try again'],
+        LOST: ['Lost the connection to the table.', wifi, 'Rejoin'],
+        UNREACHABLE: ['Could not reach the table.', wifi, 'Try again'],
+        ELSEWHERE: ['You are at this table in another window.', '', 'Play here'],
+    }[why];
+
+    return h('section', { class: 'sheet' },
+        h('h1', {}, said),
+        advice && h('p', {}, advice),
+        h('button', { class: 'main', onclick: why === 'OTHER_VERSION' ? () => location.reload() : act.rejoin }, again),
+        h('button', { onclick: act.leave }, 'Leave'),
+    );
+}

@@ -149,6 +149,8 @@ class GameNightModel(
 
     fun tableAt(typed: String): OpenTable? = neighborhood.tableAt(typed)
 
+    fun pageAt(typed: String): String? = neighborhood.pageAt(typed)
+
     fun visit(table: OpenTable) {
         val from = when (val now = screen) {
             is Screen.Finding -> now
