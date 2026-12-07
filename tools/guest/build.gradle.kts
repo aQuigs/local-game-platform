@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":cards"))
     implementation(project(":transport:lan"))
 
+    testImplementation(project(":games:shithead"))
     testImplementation(project(":games:war"))
     testImplementation(testFixtures(project(":platform")))
 }

@@ -3,12 +3,14 @@ package com.sqftware.gamenight
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.lifecycle.viewModelScope
+import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
 import kotlinx.coroutines.cancel
@@ -27,8 +29,9 @@ abstract class PhonesNearby {
     protected val neighborhood = TestNeighborhood()
     private val phones = mutableListOf<GameNightModel>()
 
-    protected fun phone(name: String, presence: Presence = TestPresence()) =
-        GameNightModel(neighborhood, TestPlayerName(name), presence, seeds = { SHORT_GAME }).also { phones += it }
+    /** A phone whose player is called [name]. A table it hosts deals every game from [seed]. */
+    protected fun phone(name: String, presence: Presence = TestPresence(), seed: Long = SHORT_GAME) =
+        GameNightModel(neighborhood, TestPlayerName(name), presence, seeds = { seed }).also { phones += it }
 
     @After
     fun turnEveryPhoneOff() = phones.forEach { it.viewModelScope.cancel() }
@@ -42,9 +45,9 @@ abstract class PhonesNearby {
 
     protected fun awaitDescribed(description: String) = await("\"$description\" on screen") { compose.shows(hasContentDescription(description)) }
 
-    /** Opens a table of War on the phone that is drawn, as far as its lobby. */
-    protected fun hostByTouch() {
-        tap("War")
+    /** Opens a table of [game] on the phone that is drawn, as far as its lobby. */
+    protected fun hostByTouch(game: String = "War") {
+        tap(game)
         tap("Invite phones nearby")
         awaitText("Your table")
     }
@@ -73,8 +76,10 @@ abstract class PhonesNearby {
 
     protected fun theTable(): OpenTable = runBlocking { neighborhood.tables.first { it.isNotEmpty() }.single() }
 
-    protected fun GameNightModel.hostsWar() = does {
-        setUp(War)
+    protected fun GameNightModel.hostsWar() = hosts(War)
+
+    protected fun GameNightModel.hosts(game: CardGame<*>) = does {
+        setUp(game)
         host(screen as Screen.Setup)
     }
 
@@ -124,5 +129,68 @@ abstract class PhonesNearby {
             }
             assertTrue("still playing after $turns turns of a game known to be short", ++turns < 1_000)
         }
+    }
+
+    /** What a phone's own seat is shown of the game it is in, as its screen would be. */
+    protected fun GameNightModel.showing(): Snapshot<CardMove, TableView>? = runBlocking { link()?.snapshots?.first() }
+
+    /** Makes, on a phone that is not drawn, the move [player] would of what its seat is offered, and answers it. */
+    protected fun GameNightModel.plays(player: SensiblePlayer): CardMove? {
+        val showing = showing()
+
+        return player.answer(showing)?.also { link()?.play(it, checkNotNull(showing).version) }
+    }
+
+    /**
+     * Makes, on the phone that is drawn, the move [player] would of what its seat is offered, and answers it. The move is
+     * made by touch, as [makeByTouch] makes one, and [picked] is told it once its cards are picked and nothing is yet played.
+     */
+    protected fun GameNightModel.touches(player: SensiblePlayer, picked: (CardMove) -> Unit = {}): CardMove? {
+        val showing = showing()
+
+        return player.answer(showing)?.also { move -> compose.makeByTouch(move, checkNotNull(showing).view) { picked(move) } }
+    }
+
+    /**
+     * Plays a game with hands on until [done]: the phone that is drawn by touch, as [mine] would, and every other through
+     * its model as its own player would. One move is made at a time and has reached the phone drawn before the next, so
+     * that [each] sees the screen after every one. It answers the moves the phone drawn made.
+     */
+    protected fun playHands(
+        here: GameNightModel,
+        mine: SensiblePlayer,
+        others: List<Pair<GameNightModel, SensiblePlayer>>,
+        picked: (CardMove) -> Unit = {},
+        each: () -> Unit = {},
+        done: () -> Boolean = { compose.shows("Game over") },
+    ): List<CardMove> {
+        val touched = mutableListOf<CardMove>()
+        var moves = 0
+        var waits = 0
+
+        while (true) {
+            each()
+            if (done()) {
+                return touched
+            }
+            assertTrue("still playing after $moves moves, which no game these tests deal should take", moves < MOST_MOVES)
+
+            val before = here.showing()?.version
+            val touch = here.touches(mine, picked)?.also { touched += it }
+            val made = touch ?: others.firstNotNullOfOrNull { (phone, player) -> phone.plays(player) }
+
+            if (made != null) {
+                moves++
+                waits = 0
+                await("$made to reach the phone that is drawn") { here.showing()?.version != before }
+            } else {
+                Thread.sleep(20)
+                assertTrue("nobody has had a move for some seconds, yet the game goes on", ++waits < 250)
+            }
+        }
+    }
+
+    private companion object {
+        const val MOST_MOVES = 500
     }
 }

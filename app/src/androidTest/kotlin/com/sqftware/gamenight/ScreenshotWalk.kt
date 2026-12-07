@@ -1,10 +1,10 @@
 package com.sqftware.gamenight
 
-import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -12,11 +12,12 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.ui.theme.GameNightTheme
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -64,17 +65,7 @@ class ScreenshotWalk : PhonesNearby() {
         }
     }
 
-    private fun shoot(name: String) {
-        val folder = File(checkNotNull(arguments.getString("additionalTestOutputDir")) { "nowhere to save pictures" })
-
-        compose.waitForIdle()
-        // What was just drawn takes a moment to reach the display, which is what is pictured
-        Thread.sleep(500)
-        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-
-        folder.mkdirs()
-        File(folder, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    private fun shoot(name: String) = compose.shoot(name)
 
     /** A table whose host answers whoever reaches it only as [serve] does, for what no real host can be made to say. */
     private fun openTable(host: String, serve: suspend (Connection) -> Unit) {
@@ -148,6 +139,86 @@ class ScreenshotWalk : PhonesNearby() {
         tap("Deal")
         awaitDescribed("Ann: Deck, 13 cards")
         shoot("host-table-of-four")
+    }
+
+    /** Shithead from the deal to the result, as its host plays it: one picture of each kind of thing a player does. */
+    @Test
+    fun aGameOfShithead() {
+        val host = Seat(0)
+        val ann = phone("Ann", seed = aShuffleThatShowsEverything(host))
+        val bea = phone("Bea")
+        val players = sensiblePlayers(2)
+        val shot = mutableSetOf<String>()
+        show(ann)
+
+        tap("Shithead")
+        shoot("shithead-setup")
+        tap("Invite phones nearby")
+        awaitText("Your table")
+        bea.joins()
+        awaitText("Bea")
+        tap("Deal")
+        awaitText("Pick 3 cards to lay face up")
+
+        playHands(
+            ann,
+            players[0],
+            listOf(bea to players[1]),
+            picked = { move ->
+                val state = when {
+                    move is CardMove.Take -> "shithead-take"
+                    move is CardMove.Play && move.to == Shithead.faceUp(host) -> "shithead-choosing"
+                    move is CardMove.Play && move.from == Shithead.blind(host) -> "shithead-blind"
+                    move is CardMove.Play && move.positions.size > 1 -> "shithead-pick-several"
+                    else -> "shithead-pick"
+                }
+
+                if (shot.add(state)) shoot(state)
+            },
+            each = {
+                if (ann.showing()?.view?.notice?.text == "burns the pile" && shot.add("shithead-burn")) {
+                    await("the burn to be drawn") { compose.shows(hasText("burns the pile", substring = true)) }
+                    shoot("shithead-burn")
+                }
+            },
+        )
+        shoot("shithead-over")
+    }
+
+    @Test
+    fun aTableOfThreeAtShithead() = theFirstTurnsOfATableOf(3)
+
+    @Test
+    fun aTableOfFiveAtShithead() = theFirstTurnsOfATableOf(5)
+
+    /** A table of [size] as its host sees it: choosing, waiting on the others, and its first turn. */
+    private fun theFirstTurnsOfATableOf(size: Int) {
+        val ann = phone("Ann")
+        val guests = listOf("Bea", "Cy", "Dee", "Eve").take(size - 1).map { phone(it) }
+        val players = sensiblePlayers(size)
+        val shot = mutableSetOf<String>()
+        show(ann)
+
+        hostByTouch("Shithead")
+        guests.forEach { it.joins() }
+        awaitText(guests.last().name)
+        tap("Deal")
+        awaitText("Pick 3 cards to lay face up")
+
+        playHands(
+            ann,
+            players[0],
+            guests.mapIndexed { index, guest -> guest to players[index + 1] },
+            picked = { move ->
+                val state = if (move is CardMove.Play && move.to == Shithead.faceUp(Seat(0))) "shithead-$size-choosing" else "shithead-$size-turn"
+
+                if (shot.add(state)) shoot(state)
+            },
+            each = {
+                if (compose.shows(hasText("Waiting on", substring = true)) && shot.add("shithead-$size-waiting")) shoot("shithead-$size-waiting")
+            },
+            done = { "shithead-$size-turn" in shot },
+        )
     }
 
     @Test

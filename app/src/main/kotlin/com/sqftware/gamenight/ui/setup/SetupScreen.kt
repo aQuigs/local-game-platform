@@ -30,7 +30,7 @@ import com.sqftware.gamenight.ui.Page
  * Sets a game up before anyone is dealt in: the house rules, and where its players sit. It draws whatever options the
  * game declares, so a game gets its rule setup without a screen of its own. [players] counts only a game shared on this
  * phone, since a table opened to phones nearby is played by whoever joins it. [unopened] says such a table could not be
- * opened.
+ * opened. Sharing this phone is offered only for a game that [sharesOnePhone].
  */
 @Composable
 fun SetupScreen(
@@ -38,6 +38,7 @@ fun SetupScreen(
     players: Int,
     rules: Rules,
     unopened: Boolean,
+    sharesOnePhone: Boolean,
     onPlayers: (Int) -> Unit,
     onRules: (Rules) -> Unit,
     onInvite: () -> Unit,
@@ -61,11 +62,13 @@ fun SetupScreen(
             Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
         }
 
-        WayToPlay(stringResource(R.string.setup_here), stringResource(R.string.setup_here_text)) {
-            Choice(stringResource(R.string.setup_players), "players", game.players.toList(), players, onPlayers)
-            // Drawn in the stronger outline: on a card the usual one all but disappears, and the button reads as switched off
-            OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-                Text(stringResource(R.string.setup_deal))
+        if (sharesOnePhone) {
+            WayToPlay(stringResource(R.string.setup_here), stringResource(R.string.setup_here_text)) {
+                Choice(stringResource(R.string.setup_players), "players", game.players.toList(), players, onPlayers)
+                // Drawn in the stronger outline: on a card the usual one all but disappears, and the button reads as switched off
+                OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                    Text(stringResource(R.string.setup_deal))
+                }
             }
         }
 
@@ -105,9 +108,17 @@ private fun <T : Any> Choice(label: String, tag: String, choices: List<T>, chose
                     shape = SegmentedButtonDefaults.itemShape(position, choices.size),
                     modifier = Modifier.testTag("$tag:$choice"),
                 ) {
-                    Text(choice.toString())
+                    Text(choice.shown())
                 }
             }
         }
     }
+}
+
+/** A choice as its button says it. A rule that is on or off is offered in those words, in the player's language. */
+@Composable
+private fun Any.shown(): String = when (this) {
+    true -> stringResource(R.string.setup_on)
+    false -> stringResource(R.string.setup_off)
+    else -> toString()
 }

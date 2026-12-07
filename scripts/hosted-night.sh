@@ -3,10 +3,11 @@
 # Checks that the app really hosts a game for players on other devices: it hosts on the emulator, and two guests play
 # from this computer over the real network adapter, through the forwarded port of the table it opens.
 #
-#   scripts/hosted-night.sh            the debug build. HostedNightTest plays the host through two games, back to the
-#                                      lobby and closing the table, and the guests must agree on both results. Then
-#                                      the app is played by touch: a guest that goes silent mid-game must be cut off,
-#                                      and a host who leaves the app for others mid-game must keep every guest.
+#   scripts/hosted-night.sh            the debug build. HostedNightTest plays the host through two games of War, back
+#                                      to the lobby and closing the table, and then through a game of Shithead to its
+#                                      end; the guests must agree on every result. Then the app is played by touch: a
+#                                      guest that goes silent mid-game must be cut off, and a host who leaves the app
+#                                      for others mid-game must keep every guest.
 #   scripts/hosted-night.sh release    the minified build, which is what ships and which no test can drive, played by
 #                                      touch: a game is dealt and played a while, and closing the table sends both
 #                                      guests home. Then the silent guest and the host who looks away again.
@@ -278,14 +279,15 @@ close_table() {
   tap 'Close table' && await_screen 'Pick a game' > /dev/null
 }
 
-# Two games, the lobby between tables and a table closed, with the host played by HostedNightTest
-night() {
-  local name
+# A table whose host is played by one of HostedNightTest's tests, which opens it, plays as many games as said and closes
+# it. The guests sit down once it opens, and must each have been shown every result, and the same ones.
+played_by_test() {
+  local test=$1 games=$2 name
 
   # Not through the function, so that what is waited for and stopped is adb itself. Its own deadline is a last resort,
   # for when this script is no longer there to stop it.
-  $WITHIN $(( NIGHT_WAIT + 60 )) adb shell am instrument -w -e hostedNight true -e class $APP.HostedNightTest \
-    $APP.test/androidx.test.runner.AndroidJUnitRunner > $LOGS/night-instrument.log 2>&1 &
+  $WITHIN $(( NIGHT_WAIT + 60 )) adb shell am instrument -w -e hostedNight true -e class $APP.HostedNightTest#$test \
+    $APP.test/androidx.test.runner.AndroidJUnitRunner > $LOGS/$SCENARIO-instrument.log 2>&1 &
   RUNNING=$!
 
   await_table || return 1
@@ -298,24 +300,35 @@ night() {
   fi
   RUNNING=
 
-  if ! grep -q '^OK (1 test)' $LOGS/night-instrument.log; then
-    say "HostedNightTest did not pass, see $LOGS/night-instrument.log"
+  if ! grep -q '^OK (1 test)' $LOGS/$SCENARIO-instrument.log; then
+    say "HostedNightTest did not pass, see $LOGS/$SCENARIO-instrument.log"
     return 1
   fi
 
   for name in Bea Cy; do
     left $name ENDED || return 1
 
-    if (( $(grep -c '^Result:' $LOGS/night-$name.log) != 2 )); then
-      say "$name should have seen two results, not $(grep -c '^Result:' $LOGS/night-$name.log)"
+    if (( $(grep -c '^Result:' $LOGS/$SCENARIO-$name.log) != games )); then
+      say "$name should have seen $games results, not $(grep -c '^Result:' $LOGS/$SCENARIO-$name.log)"
       return 1
     fi
   done
 
-  if [[ $(grep '^Result:' $LOGS/night-Bea.log) != $(grep '^Result:' $LOGS/night-Cy.log) ]]; then
+  if [[ $(grep '^Result:' $LOGS/$SCENARIO-Bea.log) != $(grep '^Result:' $LOGS/$SCENARIO-Cy.log) ]]; then
     say "the guests were shown different results"
     return 1
   fi
+}
+
+# Two games of War, the lobby between them and the table closed
+night() {
+  played_by_test aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt 2
+}
+
+# A game of Shithead to its end. Its moves name cards, some of them cards nobody has seen, and a guest has to shed its
+# own with some sense for the game to end at all
+shithead() {
+  played_by_test aHostPlaysAGameOfShitheadToItsEndWithItsGuests 1
 }
 
 # A game dealt and played a while on the build that ships, then the table closed under it
@@ -416,13 +429,13 @@ run() {
 
   end_scenario
   there && adb logcat -d -T "$SINCE" -s LanNeighborhood:V AndroidRuntime:E TestRunner:V > $LOGS/$1-logcat.log 2>/dev/null
-  SUMMARY+=("$outcome  ${(r:7:)1} $(( SECONDS - started )) s")
+  SUMMARY+=("$outcome  ${(r:9:)1} $(( SECONDS - started )) s")
 }
 
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night silent away)
+    SCENARIOS=(night shithead silent away)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;

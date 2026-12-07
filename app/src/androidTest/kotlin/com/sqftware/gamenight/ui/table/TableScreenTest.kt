@@ -2,8 +2,14 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -11,9 +17,11 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.stillTable
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
@@ -52,6 +60,46 @@ class TableScreenTest {
 
         compose.onNodeWithText("1st Bea").assertExists()
         compose.onNodeWithText("2nd Ann").assertExists()
+    }
+
+    @Test
+    fun aFinishedGameSaysWhatTheGameSaidOfItsEnd() {
+        val link = stillTable(bea, players.map { it.seat }, Outcome(listOf(setOf(bea), setOf(ann))), Notice("is left holding cards", ann))
+
+        compose.setContent {
+            GameNightTheme {
+                TableScreen(players, listOf(link), guest)
+            }
+        }
+
+        // Once on the table, as it was said, and once over the places it explains
+        compose.onAllNodesWithText("Ann is left holding cards").assertCountEquals(2)
+    }
+
+    @Test
+    fun aPickOutlastsAnotherSeatsMoveButNotAChangeInWhatItsOwnSeatMayDo() {
+        val table = HandTable(players = 2)
+        val moves = listOf(table.play(1), table.play(2), table.play(1, 2))
+        val link = WrittenLink(ann, table.view(hand = "3C 7H 7S"), moves)
+        val picked = compose.onNodeWithTag(cardTag(table.hand(), 1))
+
+        compose.setContent {
+            GameNightTheme {
+                TableScreen(players, listOf(link), host)
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        picked.performClick()
+
+        // Bea plays, which changes the table and nothing Ann may do
+        link.snapshots.value = Snapshot(version = 1, table.view(hand = "3C 7H 7S", pile = "9C 5H"), moves, offeredSince = 0, toAct = setOf(ann), outcome = null)
+        picked.assertIsOn()
+
+        // Ann is offered her moves anew: she picked before seeing what they are now, so the pick is not kept for her
+        link.snapshots.value = Snapshot(version = 2, table.view(hand = "3C 7H 7S", pile = "9C 5H"), moves, offeredSince = 2, toAct = setOf(ann), outcome = null)
+        picked.assertHasNoClickAction()
+        compose.mainClock.advanceTimeBy(1_000)
+        picked.assertIsOff()
     }
 
     @Test

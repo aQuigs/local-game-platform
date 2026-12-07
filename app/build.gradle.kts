@@ -34,6 +34,7 @@ apply(from = "../scripts/android-app.gradle")
 
 dependencies {
     implementation(project(":games:war"))
+    implementation(project(":games:shithead"))
     implementation(project(":transport:lan"))
 
     implementation(platform(libs.androidx.compose.bom))
@@ -56,4 +57,6 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     // A neighborhood with no network under it, so that two phones at one table can be tested on one device
     androidTestImplementation(testFixtures(project(":platform")))
+    // Cards as a test writes them
+    androidTestImplementation(testFixtures(project(":cards")))
 }

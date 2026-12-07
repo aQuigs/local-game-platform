@@ -3,6 +3,7 @@ package com.sqftware.gamenight.tools.guest
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Parting
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.hostLink
 import com.sqftware.gamenight.transport.lan.hostOverLan
 import com.sqftware.gamenight.transport.lan.visitOverLan
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,8 +42,9 @@ class PlayAsGuestTest {
         private fun List<String>.results() = filter { it.startsWith("Result: ") }
     }
 
-    private suspend fun SeatLink<CardMove, TableView>.playToTheEnd(): Outcome = snapshots.first { now ->
-        now.moves.firstOrNull()?.let { play(it, now.version) }
+    /** The host's own seat, played as the guests play theirs. */
+    private suspend fun SeatLink<CardMove, TableView>.playToTheEnd(random: Random = Random(0)): Outcome = snapshots.first { now ->
+        now.chosen(random)?.let { play(it, now.version) }
         now.outcome != null
     }.outcome!!
 
@@ -68,6 +71,29 @@ class PlayAsGuestTest {
                     guests.forEach {
                         assertEquals(Parting.ENDED, it.visiting.await())
                         assertEquals("Left: ENDED", it.said.value.last())
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun guestsPlayAGameOfSheddingCardsToItsEndWhateverTheShuffle() = runBlocking(Dispatchers.Default) {
+        withTimeout(60_000) {
+            for (shuffle in 1L..8L) {
+                val room = Room(Shithead, CardWire, host = "Ann", seeds = { shuffle })
+
+                hostOverLan(room::serve) { port ->
+                    coroutineScope {
+                        val guests = listOf("Bea", "Cy").map { Visitor(this, port, it) }
+                        val players = room.place.first { it.players.size == 3 }.players
+
+                        assertTrue(room.deal(Rules.DEFAULT))
+                        val result = room.hostLink().playToTheEnd(Random(shuffle)).resultFor(players)
+                        guests.forEach { assertEquals("shuffle $shuffle", listOf(result), it.results(1)) }
+
+                        room.close()
+                        guests.forEach { assertEquals(Parting.ENDED, it.visiting.await()) }
                     }
                 }
             }
