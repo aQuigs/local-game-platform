@@ -3,9 +3,10 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -14,11 +15,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -115,6 +117,20 @@ class PickAndPlayTest {
     }
 
     private fun colorAt(x: Float, y: Float): Color = compose.onRoot().captureToImage().toPixelMap()[x.roundToInt(), y.roundToInt()]
+
+    /** Whether the card at [position] in hand shows enough to be told and touched, rather than lying packed among others. */
+    private fun isSpread(position: Int): Boolean {
+        val next = leftToRight.getOrNull(leftToRight.indexOf(position) + 1) ?: return true
+        val node = card(position).fetchSemanticsNode()
+
+        return card(next).fetchSemanticsNode().positionInRoot.x - node.positionInRoot.x > node.size.width * 0.4f
+    }
+
+    /** Touches the sliver of it that shows however tightly it is packed. */
+    private fun touchItsEdge(position: Int) {
+        card(position).performTouchInput { click(Offset(2.dp.toPx(), centerY)) }
+        compose.waitForIdle()
+    }
 
     /** The row a hand too long to fit is scrolled in. */
     private fun row() = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag(cardTag(table.hand(), 0))), useUnmergedTree = true)
@@ -252,8 +268,10 @@ class PickAndPlayTest {
         val before = card(0, table.up()).fetchSemanticsNode().boundsInRoot
 
         view = table.view(hand = "")
+        val after = card(0, table.up()).fetchSemanticsNode().boundsInRoot
 
-        assertTrue(card(0, table.up()).fetchSemanticsNode().boundsInRoot.top > before.top)
+        assertTrue("lower", after.top > before.top)
+        assertTrue("and larger", after.width > before.width)
     }
 
     @Test
@@ -379,24 +397,27 @@ class PickAndPlayTest {
     fun aTurnWhosePlayableCardsAreAllOutOfViewBringsTheFirstOfThemIntoIt() {
         val (first, second) = leftToRight.takeLast(2)
         show(emptyList(), long, toAct = setOf(bea))
-        card(first).assertIsNotDisplayed()
+        assertFalse(isSpread(first))
 
         moves = listOf(table.play(first), table.play(second))
         compose.waitForIdle()
 
-        val shown = card(first).fetchSemanticsNode()
-        assertEquals("the whole of it is in view", shown.size.width.toFloat(), shown.boundsInRoot.width)
+        assertTrue(isSpread(first))
     }
 
     @Test
     fun aRowThatShowsACardThatCanBePlayedIsNotScrolled() {
-        // In view, but right of the middle, where it would be brought if it were not
-        val seen = leftToRight[8]
         show(emptyList(), long, toAct = setOf(bea))
-        card(seen).assertIsDisplayed()
+        row().performSemanticsAction(SemanticsActions.ScrollBy) { it(with(compose.density) { 300.dp.toPx() }, 0f) }
+        compose.waitForIdle()
+
+        val packed = leftToRight.first()
+        val seen = leftToRight.first { isSpread(it) }
+        assertNotEquals(packed, seen)
         val before = card(seen).fetchSemanticsNode().positionInRoot
 
-        moves = listOf(table.play(seen), table.play(leftToRight.last()))
+        // The first of them is the one that would be brought out
+        moves = listOf(table.play(packed), table.play(seen))
         compose.waitForIdle()
 
         assertEquals(before, card(seen).fetchSemanticsNode().positionInRoot)
@@ -404,33 +425,75 @@ class PickAndPlayTest {
 
     @Test
     fun aPlayerWhoScrollsAwayFromTheCardsThatCanBePlayedIsNotScrolledBack() {
-        val far = leftToRight.last()
+        val far = leftToRight[20]
         show(listOf(table.play(far)), long)
-        card(far).assertIsDisplayed()
+        compose.waitForIdle()
+        assertTrue(isSpread(far))
 
         row().performTouchInput { swipeRight() }
-        card(far).assertIsNotDisplayed()
+        assertFalse(isSpread(far))
 
         // As when another seat plays, which changes nothing this one may do
         view = long.copy(piles = long.piles.map { if (it.id == table.pile) it.copy(cards = cards("KC")) else it })
-        card(far).assertIsNotDisplayed()
+        compose.waitForIdle()
+        assertFalse(isSpread(far))
     }
 
     @Test
-    fun aRowFadesOutAtTheEdgeThatMoreOfItsCardsLieBeyond() {
+    fun aHandTooLongToFitPacksItsCardsAtTheSideThatMoreLieOnAndAllOfThemShow() {
         show(emptyList(), long, toAct = setOf(bea))
-        val row = row().fetchSemanticsNode().boundsInRoot
-        val inset = with(compose.density) { 7.dp.toPx() }
+        val (first, second) = leftToRight
+        val nextToLast = leftToRight[20]
 
-        // Low on the cards, where nothing is printed on them
-        fun bright(x: Float) = colorAt(x, row.bottom - inset).luminance() > 0.5f
-
-        assertTrue("the first card shows", bright(row.left + inset))
-        assertFalse("the row fades at its right", bright(row.right - 1))
+        assertTrue(isSpread(first) && isSpread(second))
+        assertFalse(isSpread(nextToLast))
 
         row().performTouchInput { repeat(3) { swipeLeft() } }
-        assertFalse("the row fades at its left", bright(row.left))
-        assertTrue("the last card shows", bright(row.right - inset))
+        compose.waitForIdle()
+        assertFalse(isSpread(first))
+        assertTrue(isSpread(nextToLast))
+
+        leftToRight.forEach { card(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun aTouchOnAPackedCardBringsItOutAndPicksNothing() {
+        val last = leftToRight.last()
+        val packed = leftToRight[16]
+        show(leftToRight.map { table.play(it) }, long)
+
+        // All of it shows, though it lies with those packed
+        touchItsEdge(last)
+        card(last).assertIsOn()
+        assertFalse(isSpread(packed))
+
+        touchItsEdge(packed)
+        assertTrue(isSpread(packed))
+        card(packed).assertIsOff()
+        card(last).assertIsOn()
+
+        touchItsEdge(packed)
+        card(packed).assertIsOn()
+    }
+
+    @Test
+    fun aPackedCardThatCannotBePlayedIsBroughtOutByATouchToo() {
+        show(emptyList(), long, toAct = setOf(bea))
+        val packed = leftToRight[16]
+        assertFalse(isSpread(packed))
+
+        touchItsEdge(packed)
+
+        assertTrue(isSpread(packed))
+    }
+
+    @Test
+    fun theHandLiesAlongTheBottomUnderWhatItsPlayerCanDo() {
+        show(listOf(table.take))
+        val hand = card(0).fetchSemanticsNode().boundsInRoot
+
+        assertTrue(compose.onNodeWithText("Take pile").fetchSemanticsNode().boundsInRoot.bottom <= hand.top)
+        assertTrue(compose.onRoot().fetchSemanticsNode().boundsInRoot.bottom - hand.bottom < hand.height / 4)
     }
 
     @Test

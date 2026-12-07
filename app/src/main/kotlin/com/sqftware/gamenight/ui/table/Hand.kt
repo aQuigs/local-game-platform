@@ -1,94 +1,61 @@
 package com.sqftware.gamenight.ui.table
 
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
-import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
-import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
-/** Cards in a hand overlap no further than this much of a card apart, and scroll once that is not enough. */
-private const val CLOSEST = 0.45f
-
-/** The near seat's hand, in rank order whatever order it came in. Each card keeps its own position, which is what a move names. */
+/** The cards a seat holds. At the start of its turn, one that can be played is brought to where they are spread. */
 @Composable
-fun Hand(pile: PileView, owner: SeatUi, touch: Touch?, modifier: Modifier) {
-    val faces = pile.cards.filterNotNull()
-    val order = if (faces.size == pile.cards.size) faces.indices.sortedWith(compareBy({ faces[it].rank }, { faces[it].suit })) else pile.cards.indices.toList()
+fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
+    // For the ring of a picked card, which a hand that scrolls would cut off
+    val margin = if (spot.fanned) 0.dp else Ring * 2
+    val density = LocalDensity.current
+    val spread = with(density) { HandSpread(spot.shown.size, card.toPx(), (width - margin * 2).toPx()) }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
-    BoxWithConstraints(modifier.fillMaxWidth(), Alignment.BottomCenter) {
-        // For a moment after an empty hand is filled, this is still the room it had when empty
-        val card = min(TableCard, (maxHeight - Lift) / CARD_ASPECT).coerceAtLeast(1.dp)
-        val last = order.lastIndex
-        val step = if (last > 0) ((maxWidth - card) / last).coerceIn(card * CLOSEST, card + Gap) else 0.dp
-        val scrolls = card + step * last > maxWidth
-        val scroll = rememberScrollState()
-        // In whole pixels, as each card is placed: a width rounded on its own can end a pixel short of the last card
-        val reach = with(LocalDensity.current) { ((step * last).roundToPx() + card.roundToPx()).toDp() }
+    // Against the scroll, which would otherwise carry the card along
+    fun x(index: Int) = spread.x(index, scroll.value.toFloat()) + scroll.value
 
-        if (scrolls && touch is Touch.Cards) {
-            val density = LocalDensity.current
-            val playable = order.indices.filter { touch.offer.canPlay(pile.id, order[it]) }
+    fun isSpread(index: Int) = spread.isSpread(index, scroll.value.toFloat())
 
-            // Only as these change, so that a player who then scrolls them out of view is left to
-            LaunchedEffect(pile.cards, playable) { with(density) { scroll.showOneOf(playable, last, step.toPx(), card.toPx(), maxWidth.toPx()) } }
-        }
-
-        // With room at either end for the ring of a picked card, which a scrolled row would cut off
-        Box(if (scrolls) Modifier.fadedAtTheEdges(scroll, MaterialTheme.colorScheme.background).horizontalScroll(scroll).padding(horizontal = Ring * 2) else Modifier) {
-            Box(Modifier.size(reach, card * CARD_ASPECT + Lift).pile(pile, owner, touch, card)) {
-                order.forEachIndexed { place, position -> PileCard(pile, position, card, touch, Modifier.offset(step * place, Lift)) }
-            }
+    fun bringOut(index: Int) {
+        if (!isSpread(index)) {
+            scope.launch { scroll.animateScrollTo(spread.scrollTo(index).roundToInt()) }
         }
     }
-}
 
-/** Scrolls to the first of [places], unless one of them is in view already or the player is scrolling. */
-private suspend fun ScrollState.showOneOf(places: List<Int>, last: Int, step: Float, card: Float, width: Float) {
-    val inView = value.toFloat()..value + width
-    val seen = places.any { it * step in inView && it * step + (if (it == last) card else step) in inView }
+    val playable = (touch as? Touch.Cards)?.let { cards -> spot.shown.indices.filter { cards.offer.canPlay(spot.pile.id, spot.shown[it]) } }.orEmpty()
 
-    if (places.isEmpty() || seen || isScrollInProgress) {
-        return
+    // Only as these change, so that a player who then scrolls them away is left to
+    LaunchedEffect(spot.pile.cards, playable) {
+        if (playable.none(::isSpread) && !scroll.isScrollInProgress) {
+            playable.firstOrNull()?.let(::bringOut)
+        }
     }
 
-    // To the middle, where what can be played after it shows too
-    animateScrollTo((places.first() * step - (width - card) / 2).roundToInt().coerceAtLeast(0))
-}
+    // Too little of a packed card shows to be sure it is the one meant, so a touch only brings it out. The last has none over it
+    val picking = (touch as? Touch.Cards)?.let { cards ->
+        Touch.Cards(cards.offer) { position -> spot.shown.indexOf(position).let { if (isSpread(it) || it == spot.shown.lastIndex) cards.onTouch(position) else bringOut(it) } }
+    }
+    val bringing = Modifier.pointerInput(spread) { detectTapGestures { at -> spot.shown.indices.lastOrNull { x(it) <= at.x }?.let(::bringOut) } }
+    val scrolls = if (spread.maxScroll > 0) Modifier.horizontalScroll(scroll) else Modifier
+    val length = width - margin * 2 + with(density) { spread.maxScroll.toDp() }
+    val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * CARD_ASPECT)
 
-private fun Modifier.fadedAtTheEdges(scroll: ScrollState, background: Color): Modifier = drawWithContent {
-    drawContent()
-
-    val fade = 32.dp.toPx()
-
-    fun fadeOut(from: Float, to: Float, beyond: Int) = drawRect(
-        Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background.copy(alpha = min(1f, beyond / fade))), startX = from, endX = to),
-        topLeft = Offset(min(from, to), -Ring.toPx() * 2),
-        size = Size(fade, size.height + Ring.toPx() * 4),
-    )
-
-    fadeOut(from = fade, to = 0f, beyond = scroll.value)
-    fadeOut(from = size.width - fade, to = size.width, beyond = scroll.maxValue - scroll.value)
+    PileCards(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, x = { x(it) })
 }

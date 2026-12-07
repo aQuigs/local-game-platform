@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -36,18 +35,20 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.CARD_CORNER
 import com.sqftware.gamenight.ui.cards.PlayingCard
 import com.sqftware.gamenight.ui.cards.spoken
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import kotlin.math.roundToInt
 
 /** How far a picked card stands out of its pile. */
 internal val Lift = 10.dp
@@ -71,36 +72,41 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     val width = card * spot.firstInCards + step * (spot.places - 1)
 
     @Composable
-    fun Cards(pile: PileView, positions: List<Int>, modifier: Modifier) {
-        val touch = touches[pile.id]
-
-        Box(modifier.size(width, card * CARD_ASPECT).pile(pile, owner, touch, card)) {
-            positions.forEachIndexed { at, position -> PileCard(pile, position, card, touch, Modifier.offset(x = (if (spot.fanned) card * PEEK else step) * at)) }
-
-            if (pile.cards.isEmpty() && pile.place == PilePlace.AtSeat) {
-                Box(Modifier.fillMaxSize().border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)))
-            }
-            if ((spot.named || spot.fanned) && pile.cards.size > 1) {
-                // At the corner of what shows of it, if another pile lies over it
-                Count(pile.cards.size, Modifier.width(if (spot.fanned) width else min(card, step)))
-            }
-        }
+    fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
+        // Counted at the corner of what shows of it, if another pile lies over it
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = min(card, step).takeIf { spot.named }, x = { (step * it).toPx() })
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(card * spot.heightInCards)) {
-            Cards(spot.pile, spot.shown, Modifier)
+            if (spot.held) {
+                Hand(spot, owner, touches[spot.pile.id], card, width)
+            } else {
+                Row(spot.pile, spot.shown, if (spot.pile.cards.isEmpty()) Modifier.border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else Modifier)
+            }
 
             spot.over?.let { over ->
                 // With no cards of its own it must not lie in the way of those under it
                 val clear = over.cards.isEmpty() && over.id !in touches
 
-                Cards(over, over.cards.indices.toList(), if (clear) Modifier.padding(top = card * CARD_ASPECT) else Modifier.padding(top = card * PEEK))
+                Row(over, over.cards.indices.toList(), Modifier.padding(top = card * if (clear) CARD_ASPECT else PEEK))
             }
         }
 
         if (spot.named) {
             Text(spot.pile.label, Modifier.wrapContentSize(unbounded = true).readOutWithItsPile(), style = MaterialTheme.typography.labelSmall, softWrap = false)
+        }
+    }
+}
+
+/** A pile's cards at these [positions] in it, the first of them lying at the [x] of 0, and so on. */
+@Composable
+fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, x: Density.(Int) -> Float) {
+    Box(modifier.pile(pile, owner, touch, card)) {
+        positions.forEachIndexed { at, position -> PileCard(pile, position, card, touch, Modifier.offset { IntOffset(x(at).roundToInt(), 0) }) }
+
+        if (countedIn != null && pile.cards.size > 1) {
+            Count(pile.cards.size, Modifier.width(countedIn))
         }
     }
 }
