@@ -23,14 +23,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.wordsFor
 
-/** The moment between asking for a seat at the table that goes by [table] and being given one. */
+/** The moment between asking for a seat at [table] and being given one. */
 @Composable
-fun JoiningScreen(table: Sign, onLeave: () -> Unit) {
+fun JoiningScreen(table: OpenTable, onLeave: () -> Unit) {
     val words = LocalResources.current.wordsFor(table)
 
     BackHandler(onBack = onLeave)
@@ -44,12 +44,11 @@ fun JoiningScreen(table: Sign, onLeave: () -> Unit) {
 }
 
 /**
- * Why this phone is not, or is no longer, at the table that goes by [table]. [onRejoin] is given when its line dropped
- * while it held a seat there, which it can then ask to have back. Without it, a line that dropped is a table that could
- * not be reached.
+ * Why this phone is not, or is no longer, at [table]. [onRejoin] is given when its line dropped while it held a seat
+ * there, which it can then ask to have back. Without it, a line that dropped is a table that could not be reached.
  */
 @Composable
-fun PartedScreen(table: Sign, why: Parting, onRejoin: (() -> Unit)?, onLeave: () -> Unit) {
+fun PartedScreen(table: OpenTable, why: Parting, onRejoin: (() -> Unit)?, onLeave: () -> Unit) {
     val words = LocalResources.current.wordsFor(table)
 
     BackHandler(onBack = onLeave)

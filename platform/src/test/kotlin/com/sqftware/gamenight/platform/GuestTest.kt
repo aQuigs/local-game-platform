@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -14,10 +13,9 @@ import org.junit.Test
 
 /** A guest against a host that says whatever a test has it say. */
 class GuestTest {
-    private val wire = Wire(version = 1, Int.serializer(), Int.serializer())
     private val lines = connectedLines()
     private val host = lines.first
-    private val guest = Guest(wire)
+    private val guest = Guest(Countdown.wire)
     private val seated = FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1)
 
     private fun place(players: List<String>, seat: Seat) = Place<Int, Int>(players, seat, link = null, away = emptySet(), Guide())

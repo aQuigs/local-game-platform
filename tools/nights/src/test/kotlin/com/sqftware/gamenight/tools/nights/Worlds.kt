@@ -1,13 +1,7 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Neighborhood
-import com.sqftware.gamenight.platform.OpenTable
-import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestNeighborhood
-import com.sqftware.gamenight.transport.lan.hostOverLan
-import com.sqftware.gamenight.transport.lan.visitOverLan
-import java.io.IOException
 import java.util.concurrent.ThreadLocalRandom
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
@@ -17,10 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestDispatcher
@@ -124,50 +114,5 @@ internal class Threads(override val neighborhood: Neighborhood) : World {
 
     override suspend fun hiccup() {
         if (ThreadLocalRandom.current().nextInt(4) == 0) yield()
-    }
-}
-
-/** This machine's own network, where a table is told from another by its port. */
-internal class Loopback : Neighborhood {
-    private val open = MutableStateFlow(emptyList<OpenTable>())
-
-    override val reachable: Flow<Boolean> = flowOf(true)
-
-    override val tables: Flow<List<OpenTable>> = open
-
-    private class Taken : Exception()
-
-    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
-        while (true) {
-            try {
-                return hostOverLan(serve) { port -> announced(OpenTable("$port", sign)) { whileOpen(emptyList()) } }
-            } catch (taken: Taken) {
-                // On another port, then
-            }
-        }
-    }
-
-    private suspend fun <T> announced(table: OpenTable, whileOpen: suspend () -> T): T {
-        // A Mac lets a table have a port that another program listens on at 127.0.0.1 alone, and that one gets the calls
-        try {
-            visitOverLan("127.0.0.1", table.id.toInt()) { }
-        } catch (answeredByAnother: IOException) {
-            throw Taken()
-        }
-        open.update { it + table }
-
-        try {
-            return whileOpen()
-        } finally {
-            open.update { it - table }
-        }
-    }
-
-    override fun tableAt(typed: String): OpenTable? = null
-
-    override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
-        if (table !in open.value) throw IOException("closed")
-
-        return visitOverLan("127.0.0.1", table.id.toInt(), visit = visit)
     }
 }

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.platform.TestNeighborhood
+import com.sqftware.gamenight.transport.lan.thisMachine
 import java.util.stream.LongStream
 import kotlin.random.Random
 import org.junit.Test
@@ -27,7 +28,7 @@ class NightsTest {
     fun onManyThreads() = nights(asked ?: 4) { Threads(TestNeighborhood()) }
 
     @Test
-    fun overANetwork() = nights(asked?.let { it / 20 + 1 } ?: 2) { Threads(Loopback()) }
+    fun overANetwork() = nights(asked?.let { it / 20 + 1 } ?: 2) { Threads(thisMachine()) }
 
     private fun nights(count: Int, world: (seed: Long) -> World) {
         val started = System.nanoTime()

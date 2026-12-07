@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -29,7 +30,7 @@ class PartedScreenTest {
 
         compose.setContent {
             GameNightTheme {
-                PartedScreen(Sign(host, "War"), why, onRejoin = rejoin.takeIf { seated }, onLeave = { left++ })
+                PartedScreen(OpenTable("a", Sign(host, "War")), why, onRejoin = rejoin.takeIf { seated }, onLeave = { left++ })
             }
         }
     }
@@ -102,7 +103,7 @@ class PartedScreenTest {
         var seated by mutableStateOf(false)
         compose.setContent {
             GameNightTheme {
-                PartedScreen(Sign("10.0.2.2", ""), why, onRejoin = {}.takeIf { seated }, onLeave = {})
+                PartedScreen(OpenTable("10.0.2.2", sign = null), why, onRejoin = {}.takeIf { seated }, onLeave = {})
             }
         }
 
@@ -125,7 +126,7 @@ class PartedScreenTest {
 
     @Test
     fun joiningSaysWhichTableByItsHostOrByWhereItIs() {
-        var table by mutableStateOf(Sign("Ann", "War"))
+        var table by mutableStateOf(OpenTable("a", Sign("Ann", "War")))
         compose.setContent {
             GameNightTheme {
                 JoiningScreen(table, onLeave = {})
@@ -134,7 +135,7 @@ class PartedScreenTest {
 
         compose.onNodeWithText("Joining Ann's table…").assertExists()
 
-        table = Sign("10.0.2.2", "")
+        table = OpenTable("10.0.2.2", sign = null)
         compose.onNodeWithText("Joining the table at 10.0.2.2…").assertExists()
     }
 

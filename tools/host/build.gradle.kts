@@ -8,6 +8,8 @@ dependencies {
     implementation(project(":transport:lan"))
     // Plays its own seat the way a guest run from the computer does
     implementation(project(":tools:guest"))
+
+    testImplementation(testFixtures(project(":transport:lan")))
 }
 
 application {

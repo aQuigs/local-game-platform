@@ -12,6 +12,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.connectedLines
 import com.sqftware.gamenight.platform.hostLink
 import com.sqftware.gamenight.platform.join
+import com.sqftware.gamenight.transport.lan.freePort
 import com.sqftware.gamenight.transport.lan.hostOverLan
 import com.sqftware.gamenight.transport.lan.visitOverLan
 import kotlin.random.Random
@@ -56,7 +57,7 @@ class PlayAsGuestTest {
     @Test
     fun guestsPlayEveryGameDealtUntilTheHostClosesTheTable() = runBlocking(Dispatchers.Default) {
         withTimeout(60_000) {
-            hostOverLan(room::serve, port = 0) { port ->
+            hostOverLan(room::serve, port = freePort()) { port ->
                 coroutineScope {
                     val guests = listOf("Bea", "Cy").map { Visitor(this, port, it) }
                     val players = room.place.first { it.players.size == 3 }.players
@@ -130,7 +131,7 @@ class PlayAsGuestTest {
     @Test
     fun aGuestTurnedAwaySaysWhy() = runBlocking(Dispatchers.Default) {
         withTimeout(60_000) {
-            hostOverLan(room::serve, port = 0) { port ->
+            hostOverLan(room::serve, port = freePort()) { port ->
                 coroutineScope {
                     repeat(War.players.last - 1) { Visitor(this, port, "Guest $it") }
                     room.place.first { it.players.size == War.players.last }

@@ -43,14 +43,20 @@ fun connectedLines(): Pair<TestLine, TestLine> {
  * the host looking after its line, and [visiting] the guest following the table.
  */
 class TestGuest<M, V>(val guest: Guest<M, V>, val hostEnd: TestLine, val guestEnd: TestLine, val serving: Job, val visiting: Job) {
-    suspend fun place(): Place<M, V> = guest.visit.first { it.place != null }.place!!
+    suspend fun place() = guest.place()
 
-    /** This guest's line to a game, once one is dealt that [fits]. */
-    suspend fun link(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
-        guest.visit.first { visit -> visit.place?.link?.let(fits) == true }.place!!.link!!
+    suspend fun link(fits: (SeatLink<M, V>) -> Boolean = { true }) = guest.link(fits)
 
-    suspend fun parted(): Parting = guest.visit.first { it.parted != null }.parted!!
+    suspend fun parted() = guest.parted()
 }
+
+suspend fun <M, V> Guest<M, V>.place(): Place<M, V> = visit.first { it.place != null }.place!!
+
+/** This guest's line to a game, once one is dealt that [fits]. */
+suspend fun <M, V> Guest<M, V>.link(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
+    visit.first { visit -> visit.place?.link?.let(fits) == true }.place!!.link!!
+
+suspend fun Guest<*, *>.parted(): Parting = visit.first { it.parted != null }.parted!!
 
 /**
  * Connects a guest to [room] and has it ask for a seat. Both ends run in this scope, until it ends or the line is cut,

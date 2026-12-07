@@ -5,7 +5,7 @@ plugins {
 dependencies {
     testImplementation(project(":games:war"))
     testImplementation(project(":games:shithead"))
-    testImplementation(project(":transport:lan"))
+    testImplementation(testFixtures(project(":transport:lan")))
     testImplementation(testFixtures(project(":platform")))
 }
 

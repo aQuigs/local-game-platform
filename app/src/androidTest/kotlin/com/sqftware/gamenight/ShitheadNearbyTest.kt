@@ -68,7 +68,7 @@ class ShitheadNearbyTest : PhonesNearby() {
         show(ann)
 
         hostByTouch("Shithead")
-        assertEquals("Shithead", theTable().sign.game)
+        assertEquals("Shithead", theTable().sign?.game)
         bea.joins()
         awaitText("Bea")
         tap("Deal")

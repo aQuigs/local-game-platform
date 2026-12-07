@@ -1,8 +1,8 @@
-package com.sqftware.gamenight.lan
+package com.sqftware.gamenight.transport.lan
 
-import com.sqftware.gamenight.lan.Link.Kind.ELSEWHERE
-import com.sqftware.gamenight.lan.Link.Kind.SHARED
-import com.sqftware.gamenight.lan.Link.Kind.UNNAMED
+import com.sqftware.gamenight.transport.lan.Link.Kind.ELSEWHERE
+import com.sqftware.gamenight.transport.lan.Link.Kind.SHARED
+import com.sqftware.gamenight.transport.lan.Link.Kind.UNNAMED
 import java.net.InetAddress
 import java.net.SocketException
 import kotlin.time.Duration.Companion.milliseconds

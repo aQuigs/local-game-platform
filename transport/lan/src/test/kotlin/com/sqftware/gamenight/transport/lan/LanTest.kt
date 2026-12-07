@@ -8,8 +8,9 @@ import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.hostLink
+import com.sqftware.gamenight.platform.link
+import com.sqftware.gamenight.platform.parted
 import java.io.DataInputStream
 import java.io.IOException
 import java.net.ServerSocket
@@ -30,7 +31,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -38,29 +38,26 @@ import org.junit.Test
 
 /** A host and its guests on this machine's own network: real sockets, with nothing between them but the wire. */
 class LanTest {
-    private val wire = Wire(version = 1, Int.serializer(), Int.serializer())
-
     /** What the app's guest says first, for a device a test drives by hand. */
     private val JOIN = """{"type":"join","protocol":1,"wire":1,"name":"Bea"}"""
 
     // Countdown gives the first turn to the seat its seed names: the host
-    private val room = Room(Countdown, wire, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })
+    private val room = Room(Countdown, Countdown.wire, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })
 
-    private class Visitor(val guest: Guest<Int, Int>, val visiting: Job) {
-        suspend fun link(): SeatLink<Int, Int> = guest.visit.first { it.place?.link != null }.place!!.link!!
-    }
+    private class Visitor(val guest: Guest<Int, Int>, val visiting: Job)
 
     // On any free port, never the one the app asks for: a table open on this machine must not change what is tested
     private fun onTheNetwork(test: suspend CoroutineScope.(port: Int) -> Unit) = runBlocking(Dispatchers.Default) {
-        withTimeout(30_000) { hostOverLan(room::serve, port = 0) { port -> coroutineScope { test(port) } } }
+        withTimeout(30_000) { hostOverLan(room::serve, port = freePort()) { port -> coroutineScope { test(port) } } }
     }
 
     /** A guest on a device of its own, once the host has seated it. */
     private suspend fun CoroutineScope.visit(port: Int, name: String, key: String? = null): Visitor {
-        val guest = CompletableDeferred<Guest<Int, Int>>()
-        val visiting = launch { visitOverLan("127.0.0.1", port) { line -> Guest(wire).also(guest::complete).join(line, name, key) } }
+        val guest = Guest(Countdown.wire)
+        val visiting = launch { visitOverLan("127.0.0.1", port) { line -> guest.join(line, name, key) } }
+        guest.visit.first { it.place != null || it.parted != null }
 
-        return Visitor(guest.await(), visiting).also { it.guest.visit.first { visit -> visit.place != null || visit.parted != null } }
+        return Visitor(guest, visiting)
     }
 
     private suspend fun SeatLink<Int, Int>.showing(view: Int) = snapshots.first { it.view == view }
@@ -72,7 +69,7 @@ class LanTest {
 
         room.deal()
         val ann = room.hostLink()
-        val beas = bea.link()
+        val beas = bea.guest.link()
 
         ann.play(2, seen = ann.showing(5).version)
         beas.play(2, seen = beas.showing(3).version)
@@ -82,7 +79,7 @@ class LanTest {
         assertEquals(over, beas.snapshots.first { it.outcome != null }.outcome)
 
         room.close()
-        assertEquals(Parting.ENDED, bea.guest.visit.first { it.parted != null }.parted)
+        assertEquals(Parting.ENDED, bea.guest.parted())
         bea.visiting.join()
     }
 
@@ -92,14 +89,14 @@ class LanTest {
         val key = bea.guest.visit.value.key
         room.deal()
         val ann = room.hostLink()
-        bea.link()
+        bea.guest.link()
 
         bea.visiting.cancelAndJoin()
         ann.play(2, seen = 0)
         val back = visit(port, "Bea", key)
 
         assertEquals(Seat(1), back.guest.visit.value.place?.seat)
-        back.link().play(1, seen = back.link().showing(3).version)
+        back.guest.link().play(1, seen = back.guest.link().showing(3).version)
         assertEquals(setOf(Seat(0)), ann.showing(2).toAct)
 
         room.close()
@@ -133,7 +130,7 @@ class LanTest {
     @Test
     fun theHostNoticesAGuestThatHasGoneSilent() = runBlocking(Dispatchers.Default) {
         withTimeout(30_000) {
-            hostOverLan(room::serve, port = 0, askEvery = 200.milliseconds) { port ->
+            hostOverLan(room::serve, port = freePort(), askEvery = 200.milliseconds) { port ->
                 knock(port).use { socket ->
                     socket.say(JOIN)
                     room.place.first { it.players == listOf("Ann", "Bea") }
@@ -147,14 +144,14 @@ class LanTest {
     @Test
     fun aGuestNoticesAHostThatHasGoneSilent() = runBlocking(Dispatchers.Default) {
         silentHost().use { door ->
-            val guest = CompletableDeferred<Guest<Int, Int>>()
+            val guest = Guest(Countdown.wire)
 
             withTimeout(30_000) {
                 // The call must first be taken within twice this, which a busy machine does not manage in a fraction of a second
-                visitOverLan("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> Guest(wire).also(guest::complete).join(line, "Bea") }
+                visitOverLan("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> guest.join(line, "Bea") }
             }
 
-            assertEquals(Parting.LOST, guest.await().visit.value.parted)
+            assertEquals(Parting.LOST, guest.visit.value.parted)
         }
     }
 
@@ -163,7 +160,7 @@ class LanTest {
         val done = CompletableDeferred<Unit>()
 
         withTimeout(30_000) {
-            hostOverLan({ line -> room.serve(line).also { done.complete(Unit) } }, port = 0) { port ->
+            hostOverLan({ line -> room.serve(line).also { done.complete(Unit) } }, port = freePort()) { port ->
                 knock(port).use { socket ->
                     socket.say(JOIN)
                     room.place.first { it.players == listOf("Ann", "Bea") }
@@ -179,7 +176,7 @@ class LanTest {
 
     @Test
     fun aDeviceThatTakesTheCallAndNeverAnswersIsGivenUpOn() = runBlocking(Dispatchers.Default) {
-        ServerSocket(0).use { door ->
+        ServerSocket(freePort()).use { door ->
             val reached = withTimeout(30_000) { runCatching { visitOverLan("127.0.0.1", door.localPort, askEvery = 200.milliseconds) { } } }
 
             assertTrue("$reached", reached.exceptionOrNull() is IOException)
@@ -208,7 +205,7 @@ class LanTest {
         }
 
         room.deal()
-        assertEquals(5, bea.link().snapshots.first().view)
+        assertEquals(5, bea.guest.link().snapshots.first().view)
         room.close()
     }
 
@@ -239,13 +236,13 @@ class LanTest {
 
     @Test
     fun aTableOpensOnThePortAskedForAndOnAnotherWhenThatIsTaken() = runBlocking(Dispatchers.Default) {
-        val asked = ServerSocket(0).use { it.localPort }
+        val asked = freePort()
 
         withTimeout(30_000) {
             hostOverLan(room::serve, port = asked) { first ->
                 assertEquals(asked, first)
 
-                hostOverLan(Room(Countdown, wire, host = "Zed")::serve, port = asked) { second ->
+                hostOverLan(Room(Countdown, Countdown.wire, host = "Zed")::serve, port = asked) { second ->
                     assertNotEquals(asked, second)
 
                     coroutineScope {
@@ -294,7 +291,7 @@ class LanTest {
     }
 
     /** Something else on the network that a device might be pointed at: it hears one request out, and has no such page. */
-    private fun webServer() = ServerSocket(0).also { door ->
+    private fun webServer() = ServerSocket(freePort()).also { door ->
         thread(isDaemon = true) {
             door.accept().use { socket ->
                 val asked = socket.getInputStream().bufferedReader()
@@ -309,7 +306,7 @@ class LanTest {
     }
 
     /** A host that lets one device in and then says nothing more, like a phone gone out of range. */
-    private fun silentHost() = ServerSocket(0).also { door ->
+    private fun silentHost() = ServerSocket(freePort()).also { door ->
         thread(isDaemon = true) {
             val socket = door.accept()
             val asked = socket.getInputStream().bufferedReader()

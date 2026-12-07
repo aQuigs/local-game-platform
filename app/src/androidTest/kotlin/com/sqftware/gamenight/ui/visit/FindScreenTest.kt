@@ -30,7 +30,7 @@ class FindScreenTest {
 
     private val anns = OpenTable("a", Sign("Ann", "War"))
     private val cys = OpenTable("c", Sign("Cy", "Shithead"))
-    private val typed = OpenTable("10.0.0.7", Sign("10.0.0.7", ""))
+    private val typed = OpenTable("10.0.0.7", sign = null)
     private val unread = "That is not an address a table can be at. Check it against the host's screen."
     private val joined = mutableListOf<OpenTable>()
     private var back = 0

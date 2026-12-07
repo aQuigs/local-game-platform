@@ -12,8 +12,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.sqftware.gamenight.lan.LanNeighborhood
+import com.sqftware.gamenight.device.DeviceLocalNetworkAccess
+import com.sqftware.gamenight.device.DeviceNetwork
+import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.presence.ServicePresence
+import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 
 /** The composition root: the one place that knows what the app is made of, and gives the model what it depends on. */
@@ -23,7 +26,7 @@ class MainActivity : ComponentActivity() {
             // The application's context, since the model outlives any one activity
             initializer {
                 GameNightModel(
-                    LanNeighborhood(applicationContext),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext)),
                     SavedPlayerName(applicationContext),
                     SavedHouseRules(applicationContext),
                     ServicePresence(applicationContext),
@@ -40,7 +43,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             GameNightTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    GameNightApp(model)
+                    GameNightApp(model, DeviceLocalNetworkAccess(applicationContext))
                 }
             }
         }

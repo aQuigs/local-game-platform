@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,12 +22,10 @@ import org.junit.Test
 /** A guest that stays at a table for as long as it can get back to it, on a clock that only a test moves. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StayTest {
-    private val wire = Wire(version = 1, Int.serializer(), Int.serializer())
-
     // Countdown gives the first turn to the seat its seed names
     private var firstTurn = Seat(0)
-    private val room = Room(Countdown, wire, host = "Ann", seeds = { firstTurn.index.toLong() })
-    private val guest = Guest(wire)
+    private val room = Room(Countdown, Countdown.wire, host = "Ann", seeds = { firstTurn.index.toLong() })
+    private val guest = Guest(Countdown.wire)
     private val now get() = guest.visit.value
 
     // When each line was asked for, and the ends of those there were
@@ -64,7 +61,7 @@ class StayTest {
     private suspend fun dealt(): SeatLink<Int, Int> {
         room.deal()
 
-        return guest.visit.first { it.place?.link != null }.place!!.link!!
+        return guest.link()
     }
 
     @Test
@@ -201,7 +198,7 @@ class StayTest {
     fun aGuestTurnedAwayAsItComesBackIsToldWhyAtOnce() = runTest {
         val staying = stay()
         dropTheLine()
-        backgroundScope.join(room, wire, "Cy").place()
+        backgroundScope.join(room, Countdown.wire, "Cy").place()
         room.deal()
 
         staying.join()
@@ -214,7 +211,7 @@ class StayTest {
     fun aGuestThatDropsOutOfTheLobbyIsSeatedThereAgain() = runTest {
         stay()
         dropTheLine()
-        backgroundScope.join(room, wire, "Cy").place()
+        backgroundScope.join(room, Countdown.wire, "Cy").place()
 
         advanceTimeBy(3.seconds)
 

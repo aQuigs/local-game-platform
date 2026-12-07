@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- A table is hosted and joined over sockets on the local network; the app never reaches the internet -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- From Android 17 the player must also allow reaching devices on the local network -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Tables are announced and looked for in multicast packets, which the Wi-Fi radio otherwise drops -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- A table reached by typing its address was found on no network, so the Wi-Fi has to be told from mobile data:
+         to reach it over, and to say which of a host's own addresses a guest can type. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+</manifest>

@@ -14,7 +14,6 @@ import org.junit.Test
 
 /** A room on real threads, as an adapter runs it: every guest's line is served at once, while the host's screen deals. */
 class RoomThreadsTest {
-    private val wire = Wire(version = 1, Int.serializer(), Int.serializer())
 
     /** Runs [attempt] over and over, since a race shows only now and then. Each gets a scope of its own for its lines. */
     private fun manyTimesOnThreads(attempt: suspend (lines: CoroutineScope) -> Unit) = runBlocking(Dispatchers.Default) {
@@ -33,8 +32,8 @@ class RoomThreadsTest {
 
     @Test
     fun guestsArrivingAtTheSameMomentEachGetASeatOfTheirOwnOrAreToldTheTableIsFull() = manyTimesOnThreads { lines ->
-        val room = Room(Countdown, wire, host = "Ann")
-        val guests = List(6) { lines.join(room, wire, "Guest $it") }
+        val room = Room(Countdown, Countdown.wire, host = "Ann")
+        val guests = List(6) { lines.join(room, Countdown.wire, "Guest $it") }
 
         val table = room.place.first { it.players.size == 3 }.players
         val answers = guests.map { guest -> guest.guest.visit.first { it.parted != null || it.place?.players == table } }
@@ -48,14 +47,14 @@ class RoomThreadsTest {
 
     @Test
     fun aGuestComingBackJustAsItsOldLineDropsAlwaysEndsUpInItsSeat() = manyTimesOnThreads { lines ->
-        val room = Room(Countdown, wire, host = "Ann", seeds = { 0 })
-        val bea = lines.join(room, wire, "Bea")
+        val room = Room(Countdown, Countdown.wire, host = "Ann", seeds = { 0 })
+        val bea = lines.join(room, Countdown.wire, "Bea")
         val key = bea.guest.visit.first { it.key != null }.key
         room.deal()
         bea.link()
 
         lines.launch { bea.guestEnd.close() }
-        val back = lines.join(room, wire, "Bea", key)
+        val back = lines.join(room, Countdown.wire, "Bea", key)
         room.hostLink().play(2, seen = 0)
 
         assertEquals(listOf(1, 2), back.link().snapshots.first { it.view == 8 }.moves)

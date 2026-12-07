@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.Stay
+import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -51,7 +52,7 @@ class ServicePresenceTest {
 
     @Test
     fun aTableReachedByTypingWhereItIsIsSaidToBeThere() = runBlocking {
-        ServicePresence(context).during(Stay.Visiting(Sign("10.0.2.2", ""))) { awaitSaid("At the table at 10.0.2.2") }
+        ServicePresence(context).during(Stay.Visiting(OpenTable("10.0.2.2", sign = null))) { awaitSaid("At the table at 10.0.2.2") }
 
         awaitSaid()
     }
@@ -62,7 +63,7 @@ class ServicePresenceTest {
         // Undispatched, so that this table is the first to be kept
         val closing = launch(start = CoroutineStart.UNDISPATCHED) { ServicePresence(context).during(Stay.Hosting("War")) { closed.await() } }
 
-        ServicePresence(context).during(Stay.Visiting(Sign("Ann", "War"))) {
+        ServicePresence(context).during(Stay.Visiting(OpenTable("a", Sign("Ann", "War")))) {
             awaitSaid("At Ann's table")
 
             closed.complete(Unit)

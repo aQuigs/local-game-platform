@@ -251,7 +251,7 @@ class GameNightModel(
 
         leaveTable()
         leaveTable = viewModelScope.launch {
-            presence.during(Stay.Visiting(table.sign)) {
+            presence.during(Stay.Visiting(table)) {
                 val guest = Guest(CardWire)
 
                 coroutineScope {

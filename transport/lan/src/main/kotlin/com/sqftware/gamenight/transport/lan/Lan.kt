@@ -101,11 +101,21 @@ suspend fun <T> hostOverLan(
     }
 }
 
+/** No table answered where one was looked for. */
+class UnreachableException(where: String, cause: Throwable?) : IOException("No table answers at $where", cause)
+
 /**
  * Reaches the table a device at [host] opened on [port], and runs [visit] with the line to it, which is cut when [visit]
- * is done. Fails with an [IOException], and nothing else, if no table answers there.
+ * is done. The line is made within [connecting]. Fails with an [UnreachableException], and nothing else, if there is none
+ * to be had.
  */
-suspend fun <T> visitOverLan(host: String, port: Int, askEvery: Duration = ASK_EVERY, visit: suspend (Connection) -> T): T {
+suspend fun <T> visitOverLan(
+    host: String,
+    port: Int,
+    askEvery: Duration = ASK_EVERY,
+    connecting: suspend (connect: suspend () -> Unit) -> Unit = { connect -> connect() },
+    visit: suspend (Connection) -> T,
+): T {
     val client = HttpClient(io.ktor.client.engine.cio.CIO) {
         install(io.ktor.client.plugins.websocket.WebSockets) {
             // This end, too, gives up after twice as long with no answer: the library fixes that at twice the interval
@@ -116,18 +126,22 @@ suspend fun <T> visitOverLan(host: String, port: Int, askEvery: Duration = ASK_E
     }
 
     try {
-        val socket = try {
-            // A device can take the call and then never answer it, as an app frozen in the background does, and
-            // nothing else gives up on that
-            withTimeoutOrNull(askEvery * 2) { client.webSocketSession(host = host, port = port, path = PATH) }
+        var socket: WebSocketSession? = null
+
+        try {
+            connecting {
+                // A device can take the call and then never answer it, as an app frozen in the background does, and
+                // nothing else gives up on that
+                socket = withTimeoutOrNull(askEvery * 2) { client.webSocketSession(host = host, port = port, path = PATH) }
+            }
         } catch (failure: Exception) {
             // What answers without being a table, a web server say, fails in ways of the library's own that no caller
             // should have to know. Only this coroutine being cancelled is let through as it is.
             currentCoroutineContext().ensureActive()
-            throw failure as? IOException ?: IOException("What answered at $host:$port is not a table", failure)
-        } ?: throw IOException("Nothing at $host:$port answered")
+            throw UnreachableException("$host:$port", failure)
+        }
 
-        return visit(SocketLine(socket))
+        return visit(SocketLine(socket ?: throw UnreachableException("$host:$port", cause = null)))
     } finally {
         // Cut, not closed with a goodbye: a goodbye waits for an answer, and a host that has gone silent never gives one
         client.cancel()

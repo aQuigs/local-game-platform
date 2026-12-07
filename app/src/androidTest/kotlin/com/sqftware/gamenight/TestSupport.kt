@@ -3,7 +3,6 @@ package com.sqftware.gamenight
 import android.Manifest
 import android.graphics.Bitmap
 import android.os.Build
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -30,6 +29,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.device.LocalNetworkAccess
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
@@ -37,7 +37,6 @@ import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
-import com.sqftware.gamenight.ui.access.LocalNetworkAccess
 import com.sqftware.gamenight.ui.table.cardTag
 import com.sqftware.gamenight.ui.table.pileTag
 import java.io.File
@@ -67,10 +66,9 @@ class TestHouseRules : HouseRules {
     }
 }
 
-/** A device that answers for its player without asking them: yes, until a test has it refuse. */
+/** Has nothing to ask the player, until a test has it ask for what Android refuses unasked, as it does anything an app never declared. */
 class TestAccess(var allowed: Boolean = true) : LocalNetworkAccess {
-    @Composable
-    override fun asking(onRefused: () -> Unit): (then: () -> Unit) -> Unit = { then -> if (allowed) then() else onRefused() }
+    override val missing get() = "undeclared".takeUnless { allowed }
 }
 
 /** Keeps nothing, and tells a test what the app asked to be kept at. */
