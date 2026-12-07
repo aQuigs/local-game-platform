@@ -39,7 +39,7 @@ data class Pile(val cards: List<Card>, val faces: Faces, val label: String, val 
 @Serializable
 data class PileView(val id: PileId, val label: String, val layout: PileLayout, val cards: List<Card?>)
 
-/** A line of table talk about what just happened, such as who took the cards; [seat] is whom it is about, if anyone. */
+/** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. */
 @Serializable
 data class Notice(val text: String, val seat: Seat? = null)
 

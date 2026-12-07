@@ -431,17 +431,17 @@ class NearbyPlayTest : PhonesNearby() {
         awaitDescribed("Ann: Deck, 26 cards")
 
         goOutOfRange()
-        awaitText("Away")
+        awaitText("Offline")
         assertTrue(compose.turnACard(Seat(0)))
-        awaitText("Bea lost connection")
+        awaitText("Bea is offline")
 
         tap("Back to the lobby")
         compose.onNodeWithText("End this game?").assertExists()
         compose.inDialog("Keep playing").performClick()
 
         neighborhood.cannotReach = false
-        await("Bea to be back") { !compose.shows("Away") }
-        compose.onNodeWithText("Bea lost connection").assertDoesNotExist()
+        await("Bea to be back") { !compose.shows("Offline") }
+        compose.onNodeWithText("Bea is offline").assertDoesNotExist()
         compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
     }
 

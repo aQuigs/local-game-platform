@@ -104,10 +104,10 @@ class WarTest {
         assertNull(War.notice(tied.flip(b).flip(a).flip(b)))
         assertEquals(Notice("War!"), War.notice(tied))
         assertEquals(Notice("War!"), War.notice(tied.flip(b)))
-        assertEquals(Notice("takes the cards", a), War.notice(tied.flip(b, a)))
+        assertEquals(Notice("wins the round", a), War.notice(tied.flip(b, a)))
 
         val abandoned = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"), cards("2D 4D"))).flip(a, b, c, d)
-        assertEquals(Notice("Nobody wins these cards"), War.notice(abandoned))
+        assertEquals(Notice("Nobody wins the round"), War.notice(abandoned))
     }
 
     @Test
@@ -264,10 +264,10 @@ class WarTest {
     fun aNewcomerIsToldHowToPlay() {
         val told = listOf(
             "Win all the cards. Everyone starts with an equal share of the pack, face down.",
-            "Each round, everyone turns over their top card. The highest card takes them all, and aces are high. " +
+            "Each round, everyone turns over their top card. The highest card wins the round and all its cards. Aces are high. " +
                 "When your deck runs out, the cards you have won become your new deck.",
             "If the highest cards tie, it's war! The tied players each lay some cards face down and turn over one more. " +
-                "The highest of those takes everything on the table.",
+                "The highest of those wins everything on the table.",
             "Run out of cards and you're out. The last player with cards wins.",
         )
 

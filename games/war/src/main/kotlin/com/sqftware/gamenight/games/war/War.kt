@@ -64,10 +64,10 @@ object War : CardGame<WarState> {
 
         return listOf(
             "Win all the cards. Everyone starts with an equal share of the pack, face down.",
-            "Each round, everyone turns over their top card. The highest card takes them all, and aces are high. " +
+            "Each round, everyone turns over their top card. The highest card wins the round and all its cards. Aces are high. " +
                 "When your deck runs out, the cards you have won become your new deck.",
             "If the highest cards tie, it's war! The tied players each lay $stake face down and turn over one more. " +
-                "The highest of those takes everything on the table.",
+                "The highest of those wins everything on the table.",
             "Run out of cards and you're out. The last player with cards wins.",
         )
     }
@@ -122,8 +122,8 @@ object War : CardGame<WarState> {
     override fun table(state: WarState) = state.table
 
     override fun notice(state: WarState): Notice? = outcome(state)?.let(::lastWord) ?: when (val ended = state.ended) {
-        is Ended.WonBy -> Notice("takes the cards", ended.seat)
-        Ended.Abandoned -> Notice("Nobody wins these cards")
+        is Ended.WonBy -> Notice("wins the round", ended.seat)
+        Ended.Abandoned -> Notice("Nobody wins the round")
         // A seat that already has a card showing is turning another, which only a war asks for
         null -> if (state.toFlip.any { state.table[faceUp(it)].isNotEmpty() }) Notice("War!") else null
     }

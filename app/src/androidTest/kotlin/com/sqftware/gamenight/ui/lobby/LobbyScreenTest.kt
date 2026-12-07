@@ -184,7 +184,7 @@ class LobbyScreenTest {
         assertEquals(0, left)
 
         compose.onNodeWithText("Close table").performClick()
-        compose.onNodeWithText("Everyone at it is sent home.").assertExists()
+        compose.onNodeWithText("Closing it sends everyone home.").assertExists()
         compose.inDialog("Close table").performClick()
 
         assertEquals(1, left)
