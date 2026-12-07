@@ -3,10 +3,15 @@
 Game Night collects no personal data.
 
 - The app talks only to other devices on your local network that join the same game. Nothing is sent over the internet.
-- The display name you choose is shown to the players at your table and kept on your phone.
+- Local network access lets the app find, host and join tables on your Wi-Fi or hotspot. It is used for nothing else.
+- While you are at a table, a notification shows that the game is still running. Allowing notifications is optional.
+- The display name you choose is shown to the players at your table. It and your house rules are stored on your phone, in
+  the app's private storage.
 - There are no ads, no analytics, no accounts and no third-party services.
-- Uninstalling the app deletes everything it stored.
+- If your phone backs up app data to your own Google account (Android's standard backup), that copy is managed by Google
+  under your account settings. The developer never receives it.
+- Uninstalling the app deletes everything it stored on your phone.
 
 Questions: <sqftware@gmail.com>
 
-Last updated: 2026-12-05
+Last updated: 2026-12-07
