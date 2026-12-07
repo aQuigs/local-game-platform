@@ -21,10 +21,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** What every [Neighborhood] promises, whatever is under it. One device is both host and guest. */
 abstract class NeighborhoodContract {
+    @get:Rule
+    val deadline = hardDeadline()
+
     protected abstract val neighborhood: Neighborhood
 
     protected open val callFrom: CoroutineContext = Dispatchers.Default
