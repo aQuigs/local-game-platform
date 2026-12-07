@@ -481,8 +481,8 @@ play_out() {
 await_unkept() {
   local deadline=$(( SECONDS + LEAVE_WAIT )) services
 
-  # No answer is not the answer that nothing runs
-  while services=$(adb shell dumpsys activity services $APP 2>/dev/null); [[ -z $services || $services == *ServiceRecord* ]]; do
+  # No answer is not the answer that nothing runs, and whichever service last hung is listed too, another app's as well
+  while services=$(adb shell dumpsys activity services $APP 2>/dev/null); [[ -z $services || $services == *ServiceRecord*$APP/* ]]; do
     (( SECONDS < deadline )) && there || return 1
     sleep 1
   done
