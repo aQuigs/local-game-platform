@@ -69,10 +69,13 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     }
 
     val width = card * spot.firstInCards + step * (spot.places - 1)
+    val flight = LocalFlight.current
+    // What a squared-up pile shows until the card that is on its way to its top lands
+    val under = if (spot.stacked && flight.isUnderWay) spot.pile.cards.indices.lastOrNull { !flight.isArriving(CardPlace(spot.pile.id, it)) } else null
 
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, x = { (step * it).toPx() })
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, x = { if (spot.stacked) 0f else (step * it).toPx() })
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -80,7 +83,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
             if (spot.held) {
                 Hand(spot, owner, touches[spot.pile.id], card, width)
             } else {
-                Row(spot.pile, spot.shown, if (spot.pile.cards.isEmpty()) Modifier.border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else Modifier)
+                Row(spot.pile, (listOfNotNull(under) + spot.shown).distinct(), if (spot.pile.cards.isEmpty()) Modifier.border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else Modifier)
             }
 
             spot.over?.let { over ->
@@ -117,6 +120,7 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
     val described = if (owner == null) holds else stringResource(R.string.pile_owned, owner.name, holds)
 
     return testTag(pileTag(pile.id))
+        .drawnAs(pile.id)
         // Read out as one thing, with the faces it shows, unless its cards are to be picked one by one
         .semantics(mergeDescendants = touch !is Touch.Cards) { contentDescription = described }
         .then(if (touch is Touch.Whole) Modifier.touched(touch, card) else Modifier)
@@ -143,7 +147,7 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
     PlayingCard(
         card,
         width,
-        modifier.offset(y = -lift).testTag(cardTag(pile.id, position)).then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier),
+        modifier.offset(y = -lift).drawnAs(CardPlace(pile.id, position)).testTag(cardTag(pile.id, position)).then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         said = if (card == null && !playable) null else card.spoken(),
         dimmed = offer != null && !playable,
