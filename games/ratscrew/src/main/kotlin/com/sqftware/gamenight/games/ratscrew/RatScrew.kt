@@ -1,0 +1,112 @@
+package com.sqftware.gamenight.games.ratscrew
+
+import com.sqftware.gamenight.cards.Fact
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.SlapGame
+import com.sqftware.gamenight.cards.SlapTable
+import com.sqftware.gamenight.cards.dealtOut
+import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import kotlin.random.Random
+
+/** [by] turned a face card or an ace, and the seat in turn has [chances] cards left to turn another. */
+data class Challenge(val by: Seat, val chances: Int)
+
+/** Once nobody is in turn, whoever made the [challenge] has won it, and the pile is theirs to take unless it is slapped first. */
+data class RatScrewState(val slaps: SlapTable, val rules: Rules, val challenge: Challenge? = null)
+
+/**
+ * Egyptian Rat Screw: seats turn cards onto one pile. A face card or an ace challenges the next seat to turn another within
+ * a few cards, or lose the pile. Anyone may slap a double and take it whoever's turn it is. The seat with every card wins.
+ */
+object RatScrew : SlapGame<RatScrewState>() {
+    val sandwiches = RuleOption.Switch("ratscrew.sandwiches", "Slap sandwiches too", default = true)
+
+    override val name = "Egyptian Rat Screw"
+    override val players = 2..5
+    override val options = listOf(sandwiches)
+
+    private val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)
+
+    override fun howToPlay(rules: Rules) = listOf(
+        "Win all the cards. The whole pack is dealt out face down, and nobody looks at their cards. " +
+            "Take turns turning over your top card onto the pile in the middle.",
+        "A face card or an ace is a challenge: the next player has to turn over another one. " +
+            "They get one card to do it after a jack, two after a queen, three after a king and four after an ace. " +
+            "If they do, the player after them is challenged. If they don't, the challenger touches the pile to take it.",
+        "Anyone can slap the pile when two cards of the same rank land in a row" +
+            (if (rules[sandwiches]) ", or with one card between them" else "") +
+            ". The first to slap takes the pile. Slap wrong and your top card goes to the bottom of the pile.",
+        "Out of cards? You can still slap your way back in, but slap wrong and you're out. The player who wins every card wins.",
+    )
+
+    override fun start(players: Int, rules: Rules, seed: Long) =
+        RatScrewState(deal(standardDeck().shuffled(Random(seed)).dealtOut(players)), rules)
+
+    override fun slaps(state: RatScrewState) = state.slaps
+
+    override fun inTurn(state: RatScrewState) = state.slaps.turn ?: state.challenge?.by
+
+    /** A seat with no challenge to meet is told it is its turn, so that the table always keeps room for its chances. */
+    override fun facts(state: RatScrewState, seat: Seat): List<Fact> {
+        val turn = inTurn(state)?.takeIf { outcome(state) == null } ?: return emptyList()
+        val challenge = state.challenge?.takeIf { turn == state.slaps.turn }
+
+        return listOf(Fact(if (challenge == null) "Turn" else "Chances", challenge?.chances?.toString().orEmpty(), setOf(turn)))
+    }
+
+    override fun flipped(state: RatScrewState, seat: Seat): RatScrewState {
+        val turned = state.slaps.flipped(seat)
+        val challenge = state.challenge
+        val chances = chances[turned.pile.last().rank]
+
+        return when {
+            chances != null -> state.copy(slaps = turned, challenge = Challenge(seat, chances)).wonIf(turned.turn == seat || turned.turn == null)
+
+            challenge != null -> state.copy(slaps = turned.copy(turn = seat), challenge = challenge.copy(chances = challenge.chances - 1))
+                .wonIf(challenge.chances == 1 || !turned.hasCards(seat))
+
+            else -> state.copy(slaps = turned).wonIfSpent(seat)
+        }
+    }
+
+    override fun slapped(state: RatScrewState, seat: Seat): RatScrewState = when {
+        state.isSlappable -> state.taken(seat, "slaps the pile")
+        state.slaps.turn == null && seat == state.challenge?.by -> state.taken(seat, "takes the pile")
+        else -> state.slappedWrong(seat)
+    }
+
+    private val RatScrewState.isSlappable: Boolean get() {
+        val ranks = slaps.pile.map { it.rank }.reversed()
+
+        return ranks[0] == ranks.getOrNull(1) || (rules[sandwiches] && ranks[0] == ranks.getOrNull(2))
+    }
+
+    private fun RatScrewState.wonIf(unanswered: Boolean) =
+        if (unanswered) copy(slaps = slaps.copy(turn = null, notice = Notice("wins the pile", challenge?.by))) else this
+
+    private fun RatScrewState.taken(seat: Seat, said: String): RatScrewState {
+        val taken = slaps.taken(seat, said)
+        val hasEveryCard = taken.cardless == taken.contenders.stillIn - seat
+
+        return copy(slaps = if (hasEveryCard) taken.dropping(taken.cardless) else taken, challenge = null)
+    }
+
+    private fun RatScrewState.slappedWrong(seat: Seat): RatScrewState {
+        val after = copy(slaps = slaps.slappedWrong(seat))
+
+        return when {
+            challenge == null -> after.wonIfSpent(seat)
+            // A challenger who is out can win nothing, and nobody else could take the pile for them
+            challenge.by !in after.slaps.contenders.stillIn -> after.copy(challenge = null)
+            // The seat challenged has lost the last card it could have answered with
+            else -> after.wonIf(after.slaps.turn != slaps.turn)
+        }
+    }
+
+    /** When every card is in the pile and there is nothing to slap, they all go to [last], who had the last card. */
+    private fun RatScrewState.wonIfSpent(last: Seat) = if (slaps.turn == null && !isSlappable) taken(last, "takes every card") else this
+}

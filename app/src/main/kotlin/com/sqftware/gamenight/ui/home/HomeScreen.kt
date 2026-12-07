@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -52,12 +53,10 @@ fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName:
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        for (game in games) {
-            Pick(
-                game.name,
-                pluralStringResource(R.plurals.home_players, game.players.last, game.players.first, game.players.last),
-                onPick = { onPick(game) },
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (game in games) {
+                Pick(game.name, playersOf(game.players), onPick = { onPick(game) })
+            }
         }
     }
 
@@ -79,6 +78,10 @@ fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName:
         NameDialog(stringResource(R.string.name_ask), "", stringResource(R.string.name_skip), onSave = onRename, onDismiss = { onRename("") })
     }
 }
+
+@Composable
+private fun playersOf(range: IntRange) =
+    if (range.first == range.last) pluralStringResource(R.plurals.home_players_just, range.last, range.last) else pluralStringResource(R.plurals.home_players, range.last, range.first, range.last)
 
 @Composable
 private fun NameDialog(title: String, name: String, dismiss: String, onSave: (String) -> Unit, onDismiss: () -> Unit) = TypingDialog(

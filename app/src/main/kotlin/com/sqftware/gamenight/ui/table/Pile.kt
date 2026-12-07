@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileView
@@ -60,10 +59,10 @@ fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
 fun cardTag(id: PileId, position: Int) = "card:${id.name}:${id.seat?.index ?: "table"}:$position"
 
-/** A pile in its place, with any that lies over it, and the name of one that is squared up. */
+/** A pile in its place, with any that lies over it, and the name of one that is squared up, of which so much is [showing]. */
 @Composable
-fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp, step: Dp) {
-    if (spot.vacant) {
+fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp, step: Dp, showing: Dp) {
+    if (spot.vacant && spot.pile.id !in touches) {
         // Still there to be read out, which takes a size
         Box(Modifier.size(1.dp).pile(spot.pile, owner, touch = null, card))
         return
@@ -73,8 +72,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
-        // Counted at the corner of what shows of it, if another pile lies over it
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = min(card, step).takeIf { spot.named }, x = { (step * it).toPx() })
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, x = { (step * it).toPx() })
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -89,7 +87,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
                 // With no cards of its own it must not lie in the way of those under it
                 val clear = over.cards.isEmpty() && over.id !in touches
 
-                Row(over, over.cards.indices.toList(), Modifier.padding(top = card * if (clear) CARD_ASPECT else PEEK))
+                Row(over, over.cards.indices.toList(), Modifier.padding(top = card * if (clear) CARD_ASPECT else spot.peek))
             }
         }
 
@@ -114,14 +112,24 @@ fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch
 /** What a pile is to a touch and to a screen reader, which is told whose it is, since every seat has one of the same name. */
 @Composable
 fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modifier {
-    val holds = pluralStringResource(R.plurals.pile_described, pile.cards.size, pile.label, pile.cards.size)
+    // A pile whose game gives it no name is only counted
+    val holds = pluralStringResource(R.plurals.pile_described, pile.cards.size, pile.label, pile.cards.size).removePrefix(", ")
     val described = if (owner == null) holds else stringResource(R.string.pile_owned, owner.name, holds)
-    val ring = LocalTableColors.current.playable
 
     return testTag(pileTag(pile.id))
         // Read out as one thing, with the faces it shows, unless its cards are to be picked one by one
         .semantics(mergeDescendants = touch !is Touch.Cards) { contentDescription = described }
-        .then(if (touch is Touch.Whole) Modifier.ringed(Ring, ring, card * CARD_CORNER).clickable(onClick = touch.onTouch) else Modifier)
+        .then(if (touch is Touch.Whole) Modifier.touched(touch, card) else Modifier)
+}
+
+@Composable
+private fun Modifier.touched(whole: Touch.Whole, card: Dp): Modifier {
+    val picked = stringResource(R.string.card_picked)
+
+    return offset(y = if (whole.lifted) -Lift else 0.dp)
+        .ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * CARD_CORNER)
+        .semantics { if (whole.lifted) stateDescription = picked }
+        .clickable(onClick = whole.onTouch)
 }
 
 /** The card at [position] in [pile]. Where cards are picked, one that no play holds is dimmed. */

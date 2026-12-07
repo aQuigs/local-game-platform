@@ -1,0 +1,68 @@
+package com.sqftware.gamenight.games.catalog
+
+import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.cards.sensibleMove
+import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.golf.Golf
+import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.ratscrew.RatScrew
+import com.sqftware.gamenight.games.slapjack.Slapjack
+import com.sqftware.gamenight.games.snap.Snap
+import com.sqftware.gamenight.games.speed.Speed
+import com.sqftware.gamenight.games.spoons.Spoons
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Match
+import com.sqftware.gamenight.platform.Rules
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CatalogTest {
+    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt. */
+    @Test
+    fun playersWithSomeSenseFinishEveryGame() {
+        for (game in Catalog) {
+            for (players in game.players) {
+                for (seed in 1L..2L) {
+                    assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
+                }
+            }
+        }
+    }
+
+    /** A device remembers a house rule by its key alone. */
+    @Test
+    fun noTwoGamesShareANameOrTheKeyOfAHouseRule() {
+        for (names in listOf(Catalog.map { it.name }, Catalog.flatMap { it.options }.map { it.key })) {
+            assertEquals(names.distinct(), names)
+        }
+    }
+
+    @Test
+    fun oneScreenServesEverySeatOnlyWhereNoneHasSecretsAndTheyTakeTurns() {
+        assertEquals(listOf(Blackjack, Golf, War), Catalog.filter { !it.hasHands && it.takesTurns })
+    }
+
+    @Test
+    fun theGamesPlayedWithoutTurnsSaySo() {
+        assertEquals(listOf(RatScrew, Slapjack, Snap, Speed, Spoons, OpenPlay), Catalog.filterNot { it.takesTurns })
+    }
+
+    private fun <S> CardGame<S>.ends(players: Int, seed: Long): Boolean {
+        val random = Random(seed)
+        var match = Match.start(this, players, Rules.DEFAULT, seed)
+
+        while (match.outcome == null && match.version < LONGEST) {
+            val seat = match.able.random(random)
+            match = checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
+        }
+
+        return match.outcome != null
+    }
+
+    private companion object {
+        // Moves in one game, past which nobody would wait for its end
+        const val LONGEST = 10_000
+    }
+}

@@ -38,7 +38,7 @@ class MainActivityTest {
 
     @Test
     fun aGameUnderWayIsStillThereAfterTheScreenIsRebuiltAsOnRotation() {
-        compose.onNodeWithText("War").performClick()
+        compose.tap("War")
         compose.onNodeWithText("Deal").performClick()
         // A deck just dealt can be touched only once it has been on screen a moment
         compose.mainClock.advanceTimeBy(1_000)
@@ -52,7 +52,7 @@ class MainActivityTest {
 
     @Test
     fun aPlayerAskedWhetherToLeaveIsStillBeingAskedAfterTheScreenIsRebuilt() {
-        compose.onNodeWithText("War").performClick()
+        compose.tap("War")
         compose.onNodeWithText("Deal").performClick()
         compose.onNodeWithTag(pileTag(War.deck(Seat(0)))).assertExists()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }

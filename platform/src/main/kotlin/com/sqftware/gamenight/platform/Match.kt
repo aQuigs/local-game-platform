@@ -7,7 +7,7 @@ data class Snapshot<M, V>(
     val moves: List<M>,
     /** The version at which this seat was first offered [moves]: a move answers any snapshot from then on. */
     val offeredSince: Int,
-    /** Every seat the game is waiting on. */
+    /** Every seat the game is waiting on, which a seat offered [moves] need not be. */
     val toAct: Set<Seat>,
     val outcome: Outcome?,
 )
@@ -32,7 +32,10 @@ class Match<S, M, V> private constructor(
 
     val outcome: Outcome? get() = game.outcome(state)
 
-    val toAct: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
+    /** Every seat with a legal move. */
+    val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
+
+    val toAct: Set<Seat> get() = game.waitingOn(state, able)
 
     fun snapshot(seat: Seat) = Snapshot(version, game.view(state, seat), moves.getValue(seat), offeredSince.getValue(seat), toAct, outcome)
 

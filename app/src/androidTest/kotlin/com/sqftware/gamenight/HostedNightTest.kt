@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,6 +46,7 @@ class HostedNightTest {
         }
     }
 
+    /** The v2 rule, since the first one redraws on whichever thread brings the news, which here may be the network's. */
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
@@ -86,6 +87,17 @@ class HostedNightTest {
         }
     }
 
+    /** Deals a game and makes each of the host's moves in it by touching its cards and the control that plays them. */
+    private fun playsByTouch() {
+        val host = SensiblePlayer(seed = 0)
+
+        tap("Deal")
+        playToTheResult {
+            // Whatever is said in these games is anyone's to say, and a guest has said it before a finger gets there
+            host.answer(showing())?.takeUnless { it is CardMove.Say }?.let { compose.makeByTouch(it) }
+        }
+    }
+
     private fun assertTheResultNames(players: List<String>) {
         val places = compose.onAllNodes(hasText("1st", substring = true) or hasText("2nd", substring = true) or hasText("3rd", substring = true))
             .fetchSemanticsNodes()
@@ -97,9 +109,10 @@ class HostedNightTest {
         }
     }
 
-    /** Opens a table of [game] and waits for two guests to sit down at it. It answers who is at the table. */
-    private fun opensATableOf(game: String): List<String> {
+    /** Opens a table of [game] by the house [rules] tapped and waits for two guests to sit down at it. It answers who is at the table. */
+    private fun opensATableOf(game: String, vararg rules: String): List<String> {
         tap(game)
+        rules.forEach(::tap)
         tap("Open a table")
         await("the lobby of a table that opened", OPEN_MILLIS) { shows("Your table") }
         await("two guests to sit down", JOIN_MILLIS) { compose.shows(hasTestTag(playerTag(Seat(2)))) }
@@ -133,21 +146,26 @@ class HostedNightTest {
 
     /**
      * A game with hands: plays of several cards, cards nobody has seen and a pile taken all cross to the guests and
-     * back. The host makes each of its moves by touching its cards and the control that plays them.
+     * back.
      */
     @Test
     fun aHostPlaysAGameOfShitheadToItsEndWithItsGuests() {
         val players = opensATableOf("Shithead")
-        val host = SensiblePlayer(seed = 0)
 
-        tap("Deal")
-        playToTheResult {
-            val showing = showing()
-
-            host.answer(showing)?.let { compose.makeByTouch(it, checkNotNull(showing).view) }
-        }
+        playsByTouch()
         assertTheResultNames(players)
         assertTrue(compose.shows(hasText("is the Shithead", substring = true)))
+
+        closesTheTable()
+    }
+
+    /** A long hand, passes of three cards and one hand after another. */
+    @Test
+    fun aHostPlaysAGameOfHeartsToItsEndWithItsGuests() {
+        val players = opensATableOf("Hearts", "50")
+
+        playsByTouch()
+        assertTheResultNames(players)
 
         closesTheTable()
     }

@@ -59,13 +59,15 @@ fun GameTitle(game: String, guide: Guide) {
 /** The way to read how a game is played from its table, where there is no room for the words. */
 @Composable
 fun HowToPlayMark(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val described = stringResource(R.string.how_to_play)
+    Mark(stringResource(R.string.how_to_play), onOpen, modifier) { Text("?", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge) }
+}
 
+/** A control for a table, where there is no room for the words it is [described] by. */
+@Composable
+fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // Drawn smaller than it can be touched, since every bit of width it takes is taken from what its player can do
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        OutlinedIconButton(onClick = onOpen, modifier.size(28.dp).semantics { contentDescription = described }) {
-            Text("?", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
-        }
+        OutlinedIconButton(onClick = onTouch, modifier.size(28.dp).semantics { contentDescription = described }, content = content)
     }
 }
 

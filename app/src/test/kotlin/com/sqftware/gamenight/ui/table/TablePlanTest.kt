@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
@@ -10,6 +11,7 @@ import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,8 +32,8 @@ class TablePlanTest {
 
     private fun stack(name: String, seat: Seat? = null) = PileView(PileId(name, seat), name, PileLayout.STACK, List(9) { null })
 
-    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2) =
-        TablePlan(TableView(piles.toList()), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) })
+    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK) =
+        TablePlan(TableView(piles.toList()), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
 
     private val Group.names get() = spots.map { it.pile.id.name }
 
@@ -86,6 +88,42 @@ class TablePlanTest {
     }
 
     @Test
+    fun aHandInSuitOrderTurnsFromBlackToRed() {
+        val hand = hand(ann, seven.copy(suit = Suit.DIAMONDS), seven.copy(suit = Suit.CLUBS), seven, seven.copy(suit = Suit.SPADES), seven.copy(rank = Rank.TWO))
+
+        assertEquals(listOf(1, 0, 3, 4, 2), plan(hand, order = HandOrder.SUIT).hand?.shown)
+    }
+
+    @Test
+    fun eachGamesHandIsSortedAsItLastWas() {
+        val orders = HandOrders(TestStore())
+        orders["Hearts"] = HandOrder.SUIT
+
+        assertEquals(listOf(HandOrder.SUIT, HandOrder.RANK), listOf(orders["Hearts"], orders["War"]))
+    }
+
+    @Test
+    fun whatTheTableKeepsIsToldToThoseItIsOf() {
+        val view = TableView(emptyList(), facts = listOf(Fact("Trump", "spades"), Fact("Score", "45", setOf(ann, Seat(2))), Fact("Bid", "3", setOf(ann)), Fact("Dealer", seats = setOf(bea))))
+
+        // A space written _ is one no line is broken at
+        fun said(seat: Seat?) = view.factsOf(seat).replace('\u00A0', '_')
+
+        assertEquals("Trump_spades", said(seat = null))
+        assertEquals(listOf("Score_45_· Bid_3", "Dealer", "Score_45", ""), seats(4).map(::said))
+    }
+
+    @Test
+    fun aPileIsNamedIfItIsSquaredUpAndItsGameHasANameForIt() {
+        assertTrue(Spot(stack("deck")).named)
+        assertFalse(Spot(stack("deck").copy(label = "")).named)
+        assertFalse(Spot(down(ann)).named)
+    }
+
+    @Test
+    fun moreOfASquaredUpPileThanOfARowShowsFromUnderAnother() = assertTrue(Spot(stack("top", ann), stack("bottom", ann)).heightInCards > Spot(down(ann), up(ann)).heightInCards)
+
+    @Test
     fun aStackShowsItsTop() = assertEquals(listOf(8), Spot(stack("deck")).shown)
 
     @Test
@@ -117,13 +155,31 @@ class TablePlanTest {
 
     @Test
     fun aRowOverlapsOnlyWhereThatLetsItsCardsBeWider() {
-        fun step(width: Int, height: Int) = fit(width, height, group(covered)).let { it.card to group(covered).inLines(it.lines).single().step(width.dp, it.card) }
+        fun step(width: Int, height: Int) = fit(width, height, group(covered)).let { it.card to group(covered).inLines(it.lines, clear = true).single().step(width.dp, it.card) }
 
         step(400, 400).let { (card, step) -> assertEquals(card + Gap, step) }
         step(80, 200).let { (card, step) ->
             assertTrue("$step of $card", step < card && step >= card * PEEK)
             assertTrue("wider than three side by side", card * 3 > 80.dp)
         }
+    }
+
+    @Test
+    fun besideOtherPilesTheCardsOfOneAlwaysOverlap() {
+        val run = Spot(PileView(PileId("run"), "", PileLayout.ROW, List(2) { seven }))
+        fun isOverlapping(vararg groups: Group) = Strip(groups.toList()).let { it.lines(groups.first(), 1).single().step(800.dp, 70.dp) < 70.dp }
+
+        assertFalse("alone", isOverlapping(group(run)))
+        assertTrue(isOverlapping(group(run, run)))
+        assertTrue("beside another seat's", isOverlapping(group(run), group(run)))
+        assertFalse("joined with all there is", isOverlapping(group(run, run).copy(joined = true)))
+    }
+
+    @Test
+    fun onlyAPileJoinedToTheNextIsCoveredByIt() {
+        fun showing(joined: Boolean) = Line(listOf(named, covered), joined, clear = false).showing(step = 30.dp, card = 70.dp)
+
+        assertEquals(listOf(30.dp, 70.dp), listOf(showing(joined = true), showing(joined = false)))
     }
 
     /** As on a phone of 411 by 891. */
@@ -146,7 +202,7 @@ class TablePlanTest {
             for (height in 60..400 step 20) {
                 val group = group(named, covered)
                 val fit = fit(width, height, group)
-                val lines = group.inLines(fit.lines)
+                val lines = Strip(listOf(group)).lines(group, fit.lines)
                 val wide = lines.maxOf { line -> line.spots.fold(Gap * (line.spots.size - 1)) { sum, spot -> sum + fit.card * spot.firstInCards + line.step(width.dp, fit.card) * (spot.places - 1) } }
                 val high = lines.fold(Gap * (lines.size - 1)) { sum, line -> sum + fit.card * line.spots.maxOf { it.heightInCards } + if (line.spots.any { it.named }) 16.dp else 0.dp }
 
@@ -174,6 +230,39 @@ class TablePlanTest {
                 assertTrue("all of it fits", plan.strips.sumOf { it.height(336.dp, name.dp, middle).value.toDouble() } <= height)
             }
         }
+    }
+
+    /** Kings in the Corner, as its piles grow: on a phone of 360 by 640, over a hand. */
+    @Test
+    fun runsInTheMiddleOverlapAndTakeSeveralLinesBeforeTheyShrink() {
+        fun fit(vararg lengths: Int): Fit {
+            val runs = lengths.mapIndexed { at, length -> PileView(PileId("run$at"), "", PileLayout.ROW, List(length) { seven }) }
+            val plan = plan(stack("deck"), *runs.toTypedArray(), hand(ann, seven), hand(bea, null, null), players = 2)
+            val middle = plan.middleCard(336.dp, 280.dp, 16.dp)
+
+            return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle)
+        }
+
+        val start = fit(1, 1, 1, 1, 0, 0, 0, 0)
+        val late = fit(13, 5, 2, 1, 7, 3, 1, 4)
+
+        assertTrue("$start", start.lines > 1 && start.card >= 40.dp)
+        assertTrue("$late", late.lines > 1 && late.card >= 30.dp)
+    }
+
+    /** Golf, on the same phone. */
+    @Test
+    fun columnsOfTwoPilesFitAtFiveSeats() {
+        val columns = seats(5).flatMap { seat ->
+            (1..3).flatMap { listOf(stack("top$it", seat).copy(label = "", cards = listOf(null)), stack("bottom$it", seat).copy(label = "", cards = listOf(null), place = PilePlace.Over(PileId("top$it", seat)))) } +
+                stack("drawn", seat).copy(label = "", cards = emptyList())
+        }
+        val plan = plan(*columns.toTypedArray(), stack("deck"), stack("discard"), players = 5)
+        val middle = plan.middleCard(336.dp, 400.dp, 16.dp)
+        fun card(strip: Strip) = strip.fit(336.dp, strip.height(336.dp, 16.dp, middle), 16.dp, middle).card
+
+        assertTrue("this seat's are ${card(plan.nearTable)}", card(plan.nearTable) >= 44.dp)
+        assertTrue("a far seat's are ${card(plan.farTable)}", card(plan.farTable) >= 20.dp)
     }
 
     @Test

@@ -12,7 +12,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface CardMove {
-    /** Turns a card from the top of [from] onto [to]. It names no card, since nobody sees the top of a face-down pile. */
+    /**
+     * Turns a card from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
+     * names no card, since nobody sees the top of a face-down pile.
+     */
     @Serializable
     @SerialName("flip")
     data class Flip(val from: PileId, val to: PileId) : CardMove
@@ -26,21 +29,39 @@ sealed interface CardMove {
         }
     }
 
+    /** Moves all of [from]. [word] is what a table's button for it reads where the game calls it something else, as a slap. */
     @Serializable
     @SerialName("take")
-    data class Take(val from: PileId, val to: PileId) : CardMove
+    data class Take(val from: PileId, val to: PileId, val word: String? = null) : CardMove
+
+    /**
+     * Says [word], for what no card does: a bid, the suit named trump, a pass, the call to deal the next hand. A table
+     * offers each as a button that reads [word], in the order the game gives them.
+     */
+    @Serializable
+    @SerialName("say")
+    data class Say(val word: String) : CardMove
 }
 
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 2, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 3, CardMove.serializer(), TableView.serializer())
 
 interface CardGame<S> : Game<S, CardMove, TableView> {
     /** Whether a seat ever holds cards the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean
 
+    /**
+     * Whether seats act in turn, or all at once a round at a time. Where they act whenever they like, two of them at one
+     * phone cannot be told apart, and no moment is one seat's alone to look at its hand.
+     */
+    val takesTurns: Boolean get() = true
+
     fun table(state: S): Table
 
     fun notice(state: S, seat: Seat): Notice? = null
 
-    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat), notice(state, seat))
+    /** What [seat] is told that no pile shows, which is no more than it may know. */
+    fun facts(state: S, seat: Seat): List<Fact> = emptyList()
+
+    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat), notice(state, seat), facts(state, seat))
 }

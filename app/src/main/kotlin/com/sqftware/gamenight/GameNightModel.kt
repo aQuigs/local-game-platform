@@ -9,8 +9,6 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Match
@@ -26,6 +24,7 @@ import com.sqftware.gamenight.platform.VisitedTable
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.platform.search
+import com.sqftware.gamenight.ui.table.HandOrders
 import java.io.IOException
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -33,16 +32,13 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-/** Every game the app offers. A new game is added here and nowhere else in the app. */
-val Catalog: List<CardGame<*>> = listOf(Shithead, War)
-
 sealed interface Screen {
     data object Home : Screen
 
     /** [unopened] says the table this set up could not be opened to phones nearby. */
     data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen {
         /** Whether the game can be played with every seat at this phone, whose one screen shows everyone the same. */
-        val sharesOnePhone: Boolean get() = !game.hasHands
+        val sharesOnePhone: Boolean get() = !game.hasHands && game.takesTurns
     }
 
     /** A game under way on this phone, with a link for each seat played here. */
@@ -72,6 +68,7 @@ class GameNightModel(
     private val names: SavedPlayerName,
     private val houseRules: HouseRules,
     private val presence: Presence,
+    val handOrders: HandOrders,
     private val seeds: () -> Long = Random::nextLong,
     private val patience: Duration = 30.seconds,
 ) : ViewModel() {
@@ -124,7 +121,7 @@ class GameNightModel(
 
     /** Deals a game with every seat played on this phone. */
     fun deal(setup: Screen.Setup) {
-        check(setup.sharesOnePhone) { "${setup.game.name} deals a seat cards of its own, which one screen cannot keep from the others" }
+        check(setup.sharesOnePhone) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
         show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules, seeds()).hosted()))

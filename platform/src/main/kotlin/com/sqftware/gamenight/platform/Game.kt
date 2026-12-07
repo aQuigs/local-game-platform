@@ -9,6 +9,9 @@ value class Seat(val index: Int)
 
 fun seats(count: Int): List<Seat> = List(count, ::Seat)
 
+/** These seats in turn from the one after [seat], around to [seat] itself where it is one of them. */
+fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }.partition { it.index > seat.index }.let { (after, before) -> after + before }
+
 /** How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. */
 data class Outcome(val places: List<Set<Seat>>)
 
@@ -27,8 +30,11 @@ interface Game<S, M, V> {
      */
     fun start(players: Int, rules: Rules, seed: Long): S
 
-    /** Every move [seat] may make now: none when it is not theirs to act, and none for anyone once the game is over. */
+    /** Every move [seat] may make now: none when there is nothing it can do, and none for anyone once the game is over. */
     fun legalMoves(state: S, seat: Seat): List<M>
+
+    /** The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn. */
+    fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 
     /**
      * The state after [seat] makes [move], which [Match] has checked is legal. It is a new state: the one passed in is left

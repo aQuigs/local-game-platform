@@ -19,12 +19,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +52,7 @@ import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 data class Player(val seat: Seat, val name: String, val away: Boolean = false)
 
@@ -69,21 +73,21 @@ private const val SETTLE_MILLIS = 400L
 
 private const val LAST_PLAY_MILLIS = 1_000L
 
-/** A card game in progress, for the seats with [links] here, whether the match runs on this phone or another. */
+/** A card game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be sorted if [orders] keep how. */
 @Composable
-fun TableScreen(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String = "", guide: Guide = Guide()) {
+fun TableScreen(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String = "", guide: Guide = Guide(), orders: HandOrders? = null) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
-        LinkedTable(players, links, role, game, guide)
+        LinkedTable(players, links, role, game, guide, orders)
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String, guide: Guide) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String, guide: Guide, orders: HandOrders?) {
     val snapshots = links.associate { it.seat to it.snapshots.collectAsState(initial = null).value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
-    val touchable = snapshots.mapValues { (_, snapshot) -> settledMoves(snapshot.takeUnless { returning }) }
+    val settled = snapshots.mapValues { (_, snapshot) -> settled(snapshot.takeUnless { returning }) }
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[links.first().seat]
     val over = shown?.outcome != null
@@ -95,10 +99,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
     }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
+    var order by remember { mutableStateOf(orders?.get(game) ?: HandOrder.RANK) }
 
     // Not on a phone everyone plays around, where some seat's turn is always starting
     if (links.size == 1 && shown != null) {
-        TickAsTurnStarts(hasMove = shown.moves.isNotEmpty())
+        TickAsTurnStarts(isTurn = links.single().seat in shown.toAct)
     }
 
     BackHandler {
@@ -122,13 +127,24 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
                 TableUi(
                     view = shown.view,
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
-                    moves = touchable,
+                    moves = settled.mapValues { it.value.moves },
                     // A game that is over has its own say of what comes next
                     holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
+                    live = settled.mapValues { it.value.live },
                 ),
-                onMove = { seat, move -> snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) } },
+                onMove = { seat, move ->
+                    settled.getValue(seat).onMove(move)
+                    snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
+                },
                 Modifier.safeDrawingPadding(),
                 onHowToPlay = { reading = true }.takeUnless { guide.isEmpty },
+                order,
+                onOrder = orders?.let { kept ->
+                    {
+                        order = it
+                        kept[game] = it
+                    }
+                },
             )
 
             shown.outcome?.takeIf { resultDue }?.let { outcome ->
@@ -196,33 +212,43 @@ private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     }
 }
 
-/** Ticks, for a player looking elsewhere, as a seat that had no move is given one. */
+/** Ticks, for a player looking elsewhere, as the table starts to wait on their seat. */
 @Composable
-private fun TickAsTurnStarts(hasMove: Boolean) {
+private fun TickAsTurnStarts(isTurn: Boolean) {
     val haptics = LocalHapticFeedback.current
     // Saved, so that turning the phone during a turn does not start it again
-    var hadMove by rememberSaveable { mutableStateOf(false) }
+    var wasTurn by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(hasMove) {
-        if (hasMove && !hadMove) {
+    LaunchedEffect(isTurn) {
+        if (isTurn && !wasTurn) {
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
         }
-        hadMove = hasMove
+        wasTurn = isTurn
     }
 }
 
-/** Moves can be touched once they have been on screen a moment, so that a tap already on its way lands on nothing. */
-@Composable
-private fun settledMoves(snapshot: Snapshot<CardMove, TableView>?): List<CardMove> {
-    val offer = snapshot?.offeredSince
-    var settled by remember { mutableStateOf<Int?>(null) }
+/** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */
+private class Settled(val moves: List<CardMove>, val live: List<CardMove>, val onMove: (CardMove) -> Unit)
 
-    LaunchedEffect(offer) {
-        delay(SETTLE_MILLIS)
-        settled = offer
+/** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing. */
+@Composable
+private fun settled(snapshot: Snapshot<CardMove, TableView>?): Settled {
+    val scope = rememberCoroutineScope()
+    var offered by remember(snapshot == null) { mutableStateOf(Offered()) }
+    var seen by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
+    val now = if (snapshot == null) offered else offered.then(snapshot.offeredSince, snapshot.moves)
+
+    SideEffect { offered = now }
+
+    LaunchedEffect(snapshot == null, now.offer) {
+        // Not cut short by the next offer, or moves in a game of quick ones would never settle
+        scope.launch {
+            delay(SETTLE_MILLIS)
+            seen = now.offer
+        }
     }
 
-    return if (snapshot != null && settled == offer) snapshot.moves else emptyList()
+    return Settled(now.moves, now.live(seen), onMove = { offered = offered.making(it) })
 }
 
 /** How the game ended. What it [said] comes first, since only the game knows what its result means. */

@@ -17,4 +17,22 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "local-game-platform"
-include(":app", ":platform", ":cards", ":games:war", ":games:shithead", ":transport:lan", ":device", ":tools:guest", ":tools:host", ":tools:nights")
+include(":app", ":platform", ":cards", ":transport:lan", ":device", ":tools:guest", ":tools:host", ":tools:nights")
+include(":games:blackjack")
+include(":games:catalog")
+include(":games:euchre")
+include(":games:gofish")
+include(":games:golf")
+include(":games:hearts")
+include(":games:kings")
+include(":games:oldmaid")
+include(":games:open")
+include(":games:ratscrew")
+include(":games:shithead")
+include(":games:slapjack")
+include(":games:snap")
+include(":games:spades")
+include(":games:speed")
+include(":games:spoons")
+include(":games:war")
+include(":games:whist")

@@ -1,0 +1,175 @@
+package com.sqftware.gamenight.games.ratscrew
+
+import com.sqftware.gamenight.cards.CardGameContract
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Fact
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.SlapGame
+import com.sqftware.gamenight.cards.SlapGameTests
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class RatScrewContractTest : CardGameContract<RatScrewState>(RatScrew)
+
+class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
+    private fun game(vararg decks: String, pile: String = "", rules: Rules = Rules.DEFAULT) =
+        RatScrewState(SlapGame.deal(decks.map(::cards), cards(pile)), rules)
+
+    private fun RatScrewState.assertWonBy(seat: Seat) {
+        assertNull(slaps.turn)
+        assertEquals(seat, challenge?.by)
+        assertEquals(Notice("wins the pile", seat), RatScrew.notice(this, a))
+    }
+
+    private fun assertTaken(pile: String, taken: Boolean, rules: Rules = Rules.DEFAULT) {
+        val slapped = game("2C 3C", "4C 5C", pile = pile, rules = rules).slapping(b)
+
+        slapped.assertPile(if (taken) "" else "5C $pile")
+        assertEquals(if (taken) b else a, slapped.slaps.turn)
+    }
+
+    @Test
+    fun numberCardsPassTheTurnOn() {
+        val turned = game("2C 3C", "4C 6C", "8C 10C").flipping(a).flipping(b)
+
+        turned.assertPile("3C 6C")
+        assertEquals(c, turned.slaps.turn)
+        assertEquals(listOf(Fact("Turn", seats = setOf(c))), RatScrew.facts(turned, a))
+        assertEquals(setOf(c), turned.waitingOn())
+    }
+
+    @Test
+    fun aFaceCardOrAceGivesTheNextSeatItsChances() {
+        for ((card, chances) in listOf("JC" to 1, "QC" to 2, "KC" to 3, "AC" to 4)) {
+            val challenged = game("2C $card", "3C 4D 6C 8C 10C", "5C").flipping(a)
+            assertEquals(Challenge(a, chances), challenged.challenge)
+            assertEquals(listOf(Fact("Chances", "$chances", setOf(b))), RatScrew.facts(challenged, c))
+
+            val failed = (1..chances).fold(challenged) { state, _ -> state.flipping(b) }
+
+            failed.assertWonBy(a)
+            assertEquals(listOf(Fact("Turn", seats = setOf(a))), RatScrew.facts(failed, c))
+            assertEquals("the pile is its to take", setOf(a), failed.waitingOn())
+            assertEquals(listOf(slap(b)), RatScrew.legalMoves(failed, b))
+        }
+    }
+
+    @Test
+    fun theChallengerTakesThePileUnderItsDeckAndTurnsNext() {
+        val taken = game("2C JC", "3C 4D", "5C").flipping(a).flipping(b).slapping(a)
+
+        taken.assertDeck("4D JC 2C", a)
+        taken.assertPile("")
+        assertEquals(a, taken.slaps.turn)
+        assertNull(taken.challenge)
+        assertEquals(Notice("takes the pile", a), RatScrew.notice(taken, b))
+    }
+
+    @Test
+    fun aFaceCardTurnedInTimeChallengesTheSeatAfter() {
+        val answered = game("2C KC", "3C QC 4C", "5C 6C").flipping(a).flipping(b).flipping(b)
+
+        assertEquals(Challenge(b, 2), answered.challenge)
+        assertEquals(c, answered.slaps.turn)
+    }
+
+    @Test
+    fun aSeatThatRunsOutOfCardsLosesTheChallenge() {
+        game("2C KC", "4C", "5C 6C").flipping(a).flipping(b).assertWonBy(a)
+        game("2C KC", "4C", "5C 6C", pile = "9C").flipping(a).slapping(b).assertWonBy(a)
+    }
+
+    @Test
+    fun aChallengeNobodyElseHasACardToAnswerIsWon() {
+        game("2C KC", "").flipping(a).assertWonBy(a)
+        game("KC", "").flipping(a).assertWonBy(a)
+    }
+
+    @Test
+    fun aDoubleOrASandwichMayBeSlapped() {
+        assertTaken("8C 9C 9D", taken = true)
+        assertTaken("9C 9D", taken = true)
+        assertTaken("2C 9C 8C 9D", taken = true)
+        assertTaken("9C", taken = false)
+        assertTaken("9C 8C", taken = false)
+        assertTaken("9C 9D 8C", taken = false)
+        assertTaken("9C 8C 7C 9D", taken = false)
+    }
+
+    @Test
+    fun withoutSandwichesOnlyADoubleMayBeSlapped() {
+        val plain = Rules.DEFAULT.with(RatScrew.sandwiches, false)
+
+        assertTaken("9C 8C 9D", taken = false, plain)
+        assertTaken("8C 9C 9D", taken = true, plain)
+    }
+
+    @Test
+    fun aSlapTakesThePileFromAChallengeEvenOneAlreadyWon() {
+        val challenged = game("2C KC", "3C 4C KD", "5C 6C").flipping(a).flipping(b).slapping(a)
+        assertNull(challenged.challenge)
+        assertEquals(a, challenged.slaps.turn)
+
+        val won = game("2C JC", "3C 4C", "5C 6C", pile = "4D").flipping(a).flipping(b)
+        won.assertWonBy(a)
+        won.slapping(c).assertDeck("4C JC 4D 5C 6C", c)
+    }
+
+    @Test
+    fun aWrongSlapDuringAChallengeCostsACardAndLeavesTheChallengeStanding() {
+        val challenged = game("2C KC", "3C 4C", "5C 6C").flipping(a)
+
+        for (seat in listOf(a, b, c)) {
+            val slapped = challenged.slapping(seat)
+
+            assertEquals(challenged.challenge, slapped.challenge)
+            assertEquals(b, slapped.slaps.turn)
+            assertEquals(2, slapped.slaps.pile.size)
+        }
+        assertEquals(Notice("slaps wrong and loses a card", c), RatScrew.notice(challenged.slapping(c), a))
+    }
+
+    @Test
+    fun aChallengerWhoGoesOutChallengesNobody() {
+        val slapped = game("KC", "3C 4C", "5C 6C").flipping(a).slapping(a)
+
+        assertEquals(listOf(setOf(a)), slapped.slaps.contenders.out)
+        assertNull(slapped.challenge)
+        assertEquals(c, slapped.flipping(b).slaps.turn)
+    }
+
+    @Test
+    fun aSeatWithNoCardsStaysInWhoeverTakesThePile() {
+        val taken = game("2C 3C", "", "6C 7C", pile = "9C 9D").slapping(c)
+        assertEquals(setOf(a, b, c), taken.slaps.contenders.stillIn)
+
+        val back = game("2C 3C", "", "6C 7C", pile = "9C 9D").slapping(b)
+        back.assertDeck("9D 9C", b)
+    }
+
+    @Test
+    fun theSeatThatTakesEveryCardWins() {
+        val over = game("2C KC", "", "").flipping(a).slapping(a)
+
+        assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), RatScrew.outcome(over))
+        assertEquals(Notice("wins the game", a), RatScrew.notice(over, b))
+        assertEquals(emptyList<CardMove>(), RatScrew.legalMoves(over, a))
+    }
+
+    @Test
+    fun theLastCardTurnedIsThereToSlapIfItMayBeAndOtherwiseWinsItsSeatEveryCard() {
+        val double = game("9D", "", pile = "8C 9C").flipping(a)
+        assertNull(double.slaps.turn)
+        double.slapping(b).assertDeck("9D 9C 8C", b)
+
+        for (spent in listOf(game("3C", "", pile = "8C 9C").flipping(a), game("3C", "", pile = "8C 9C").slapping(a))) {
+            spent.assertPile("")
+            assertEquals(Outcome(listOf(setOf(a), setOf(b))), RatScrew.outcome(spent))
+        }
+    }
+}

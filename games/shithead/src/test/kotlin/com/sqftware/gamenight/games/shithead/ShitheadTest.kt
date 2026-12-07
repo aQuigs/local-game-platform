@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
@@ -69,12 +70,7 @@ class ShitheadTest {
 
     private fun take(seat: Seat) = CardMove.Take(Shithead.pile, Shithead.hand(seat))
 
-    private fun ShitheadState.making(seat: Seat, move: CardMove): ShitheadState {
-        val offered = Shithead.legalMoves(this, seat)
-        assertTrue("$seat may not make $move, only $offered", move in offered)
-
-        return Shithead.play(this, seat, move)
-    }
+    private fun ShitheadState.making(seat: Seat, move: CardMove) = Shithead.making(this, seat, move)
 
     private fun ShitheadState.moving(seat: Seat, text: String, from: PileId, to: PileId) =
         making(seat, CardMove.Play(from, cards(text).map { table[from].indexOf(it) }.sorted(), to))

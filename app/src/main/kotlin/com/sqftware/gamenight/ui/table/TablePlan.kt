@@ -18,18 +18,25 @@ internal val Gap = 6.dp
 /** How much of a card shows from under another, at the least, in card widths: its rank. */
 internal const val PEEK = 0.36f
 
+/** As much of a squared-up pile, which is touched as one thing: enough for a finger. */
+private const val STACK_PEEK = 0.7f
+
+/** A space that a line is not broken at. */
+private const val UNBROKEN = '\u00A0'
+
 /** A hand whose cards are not seen is drawn as at most this many backs. */
 private const val FAN = 3
 
 /** A pile where it lies, under any that lies [over] it. A pile [fanned] is a hand whose cards this device may not see. */
-data class Spot(val pile: PileView, val over: PileView? = null, val fanned: Boolean = false) {
+data class Spot(val pile: PileView, val over: PileView? = null, val fanned: Boolean = false, private val order: HandOrder = HandOrder.RANK) {
     val held: Boolean get() = pile.isHand
+    val stacked: Boolean get() = pile.layout == PileLayout.STACK
 
-    /** The positions of the cards that are drawn, in order. A hand is in rank order, whatever order its cards came in. */
+    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in. */
     val shown: List<Int> = when {
-        pile.layout == PileLayout.STACK -> pile.cards.indices.toList().takeLast(1)
+        stacked -> pile.cards.indices.toList().takeLast(1)
         fanned -> pile.cards.indices.take(FAN)
-        held -> pile.cards.indices.sortedWith(compareBy({ pile.cards[it]?.rank }, { pile.cards[it]?.suit }))
+        held -> pile.cards.indices.sortedWith(compareBy(order.comparator) { pile.cards[it] })
         else -> pile.cards.indices.toList()
     }
 
@@ -40,43 +47,52 @@ data class Spot(val pile: PileView, val over: PileView? = null, val fanned: Bool
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
     val vacant: Boolean get() = pile.cards.isEmpty() && pile.place == PilePlace.InMiddle
 
-    val named: Boolean get() = pile.layout == PileLayout.STACK
+    val named: Boolean get() = pile.isNamed
 
-    val heightInCards: Float = if (over == null) CARD_ASPECT else CARD_ASPECT + PEEK
+    /** How much of it shows from under the pile [over] it, in card widths. */
+    val peek: Float get() = if (stacked) STACK_PEEK else PEEK
+
+    val heightInCards: Float = if (over == null) CARD_ASPECT else CARD_ASPECT + peek
 }
 
-/** Piles side by side. Those [joined] lie as one row, each as far from the last as the cards within it are. */
-class Line(val spots: List<Spot>, private val joined: Boolean) {
+/** Piles side by side. Those [joined] lie as one row, each as far from the last as the cards within it are, which may lie [clear] of each other. */
+class Line(val spots: List<Spot>, private val joined: Boolean, private val clear: Boolean) {
     private val laid = spots.filterNot { it.vacant }
     private val places = laid.sumOf { it.places }
     private val steps = maxOf(places - if (joined) 1 else laid.size, 0)
     private val apart = if (joined) 0 else laid.size - 1
     private val fixed = if (joined) 1f else laid.sum { it.firstInCards }
 
-    /** The widest cards that fit [room], either clear of each other or overlapping as far as they may. */
-    fun widest(room: Dp, overlapping: Boolean): Dp =
-        if (overlapping) (room - Gap * apart) / (fixed + PEEK * steps) else (room - Gap * (apart + steps)) / (fixed + steps)
+    /** The widest cards that fit [room], either as far apart as they may lie or overlapping as far as they may. */
+    fun widest(room: Dp, overlapping: Boolean): Dp = when {
+        overlapping -> (room - Gap * apart) / (fixed + PEEK * steps)
+        clear -> (room - Gap * (apart + steps)) / (fixed + steps)
+        else -> (room - Gap * apart) / (fixed + OVERLAP.endInclusive * steps)
+    }
 
-    /** How far from card to card within a row, which is clear of the next where there is [room]. */
-    fun step(room: Dp, card: Dp): Dp = if (steps == 0) card + Gap else min(card + Gap, (room - Gap * apart - card * fixed) / steps)
+    /** How far from card to card within a row, where there is [room]. */
+    fun step(room: Dp, card: Dp): Dp = if (steps == 0) card + Gap else min(if (clear) card + Gap else card * OVERLAP.endInclusive, (room - Gap * apart - card * fixed) / steps)
+
+    /** How much of a squared-up pile shows from under the next. */
+    fun showing(step: Dp, card: Dp): Dp = if (joined) min(step, card) else card
 
     fun between(step: Dp, card: Dp): Dp = if (joined) step - card else Gap
 }
 
 /** Piles that lie together: a seat's, or with no [seat] everyone's. One [turned] is read from across the table. */
 data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean = false, val turned: Boolean = false) {
-    fun inLines(count: Int): List<Line> = spots.chunked(maxOf(ceil(spots.size / count.toFloat()).toInt(), 1)).map { Line(it, joined) }
+    fun inLines(count: Int, clear: Boolean): List<Line> = spots.chunked(maxOf(ceil(spots.size / count.toFloat()).toInt(), 1)).map { Line(it, joined, clear) }
 }
 
 /** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
-class TablePlan(view: TableView, seats: List<SeatUi>) {
+class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
     private val piles = view.piles.filter { it.layout != PileLayout.ASIDE }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
 
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order) }
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
     val farTable = Strip(far.map { group(it, PilePlace.AtSeat) }, scale = 1 / NEARER)
@@ -100,6 +116,13 @@ class TablePlan(view: TableView, seats: List<SeatUi>) {
     private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { Spot(it, covers[it.id]) }
 }
 
+/** What the table keeps that is [seat]'s, or with no seat the whole table's, as words that take a new line only between one fact and the next. */
+fun TableView.factsOf(seat: Seat?): String =
+    facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.joinToString("$UNBROKEN· ") { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
+
+/** Whether the table shows what it is called. */
+val PileView.isNamed: Boolean get() = layout == PileLayout.STACK && label.isNotEmpty()
+
 private val PileView.isHand get() = layout == PileLayout.SPREAD && id.seat != null
 
 data class Fit(val lines: Int, val card: Dp)
@@ -109,11 +132,16 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
     private val laid = groups.filter { it.spots.isNotEmpty() }
     val isBare: Boolean get() = laid.isEmpty()
 
-    // In order of preference: clear of each other, and on few lines
+    // Beside other piles, one whose cards lay clear of each other would look like several. Those joined look like one as it is
+    private val clear = laid.sumOf { if (it.joined) 1 else it.spots.size } <= 1
+
+    // In order of preference: far from each other, and on few lines
     private val ways = listOf(false, true).flatMap { overlapping -> (1..(laid.maxOfOrNull { it.spots.size } ?: 0)).map { Way(it, overlapping) } }
 
     /** The room each group has. */
     fun room(width: Dp): Dp = (width - Gap * 2 * (groups.size - 1)) / groups.size
+
+    fun lines(group: Group, count: Int): List<Line> = group.inLines(count, clear)
 
     /** What leaves its cards widest if names are [name] high. They overlap before they shrink. */
     fun fit(width: Dp, height: Dp, name: Dp, middle: Dp): Fit =
@@ -124,7 +152,7 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
         ways.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
 
     private inner class Way(val lines: Int, private val overlapping: Boolean) {
-        private val groups = laid.map { it.inLines(lines) }
+        private val groups = laid.map { lines(it, lines) }
 
         fun across(room: Dp): Dp = groups.minOf { lines -> lines.minOf { it.widest(room, overlapping) } }
 

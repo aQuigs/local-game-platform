@@ -50,12 +50,59 @@ class TableTest {
     }
 
     @Test
+    fun cardsMovedUnderAPileLandOneBelowAnother() {
+        val moved = table.moveUnder(deck, listOf(3, 0), hand)
+
+        assertEquals(cards("3C 4C"), moved[deck])
+        assertEquals(cards("2C 5C KS QS"), moved[hand])
+    }
+
+    @Test
+    fun aWholePilePutUnderAnotherIsTurnedOver() {
+        val moved = table.moveAllUnder(hand, discard)
+
+        assertEquals(emptyList<Card>(), moved[hand])
+        assertEquals(cards("QS KS 9H"), moved[discard])
+    }
+
+    @Test
+    fun aPackDealtOutLeavesNoCardAndNoHandMoreThanOneBehind() {
+        assertEquals(listOf(cards("2C 5C"), cards("3C"), cards("4C")), cards("2C 3C 4C 5C").dealtOut(3))
+    }
+
+    @Test
     fun aShuffleReordersOnePileAndKeepsItsCards() {
         val shuffled = table.shuffle(deck, Random(7))
 
         assertEquals(table[deck].toSet(), shuffled[deck].toSet())
         assertEquals(table[discard], shuffled[discard])
         assertEquals(shuffled, table.shuffle(deck, Random(7)))
+    }
+
+    @Test
+    fun gatheringSquaresEveryCardUpInOnePile() {
+        val gathered = table.gathered(deck)
+
+        assertEquals(table.cards.toSet(), gathered[deck].toSet())
+        assertEquals(emptyList<Card>(), gathered[discard] + gathered[hand])
+    }
+
+    @Test
+    fun aDealGoesRoundThePilesOneCardAtATimeFromTheTop() {
+        val dealt = table.dealt(deck, listOf(hand, discard), each = 2)
+
+        assertEquals(emptyList<Card>(), dealt[deck])
+        assertEquals(cards("KS QS 5C 3C"), dealt[hand])
+        assertEquals(cards("9H 4C 2C"), dealt[discard])
+    }
+
+    @Test
+    fun aPileTurnedOverShowsItsCardsToWhomItsNewFacesAllow() {
+        val turned = table.turned(deck, Faces.UP)
+
+        assertEquals(Faces.UP, turned.faces(deck))
+        assertEquals(table[deck], turned.viewFor(Seat(1)).first { it.id == deck }.cards)
+        assertEquals(listOf(null, null, null, null), table.viewFor(Seat(1)).first { it.id == deck }.cards)
     }
 
     @Test

@@ -5,56 +5,57 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PilePlace
+import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.sensibleMove
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
-import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
+import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.table.HandTable
 import com.sqftware.gamenight.ui.table.Holding
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
+import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import kotlin.random.Random
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-
-/** Only what a setup screen reads matters here: a name, a range of players and rules to choose. It is never played. */
-private object SixRules : Game<Unit, Unit, Unit> {
-    override val name = "Six rules"
-    override val players = 2..5
-    override val options = listOf("Swap cards before play", "A 2 resets the pile", "A 10 burns the pile", "Four of a kind burns the pile", "After a 7, play 7 or lower", "Jokers")
-        .mapIndexed { at, label -> RuleOption.Switch("six.$at", label, default = at < 4) }
-
-    override fun howToPlay(rules: Rules) = emptyList<String>()
-
-    override fun start(players: Int, rules: Rules, seed: Long) = Unit
-
-    override fun legalMoves(state: Unit, seat: Seat) = emptyList<Unit>()
-
-    override fun play(state: Unit, seat: Seat, move: Unit) = Unit
-
-    override fun view(state: Unit, seat: Seat) = Unit
-
-    override fun outcome(state: Unit): Outcome? = null
-}
 
 /**
  * Not a test: pictures of what a game with hands asks of the screens, for a person to look at. The tables are written out
@@ -76,13 +77,13 @@ class TableShots {
         show(table, listOf(WrittenLink(table.me, view, moves, toAct, outcome)), if (table.me == Seat(0)) host else Role.Guest(table.players.first().name, onLeave = {}))
     }
 
-    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players) {
+    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players, game: CardGame<*> = Shithead) {
         compose.runOnUiThread {
             compose.activity.setContent {
                 GameNightTheme {
                     Surface(Modifier.fillMaxSize()) {
                         // Each table shown is a new one, with nothing kept from the one before it
-                        key(links) { TableScreen(players, links, role, Shithead.name, Shithead.guide(Rules.DEFAULT)) }
+                        key(links) { TableScreen(players, links, role, game.name, game.guide(Rules.DEFAULT), HandOrders(TestStore())) }
                     }
                 }
             }
@@ -177,9 +178,9 @@ class TableShots {
     @Test
     fun battlesAndWars() {
         val seen = mapOf<String, (WarState) -> Boolean>(
-            "battle" to { state -> state.toFlip.size == 1 && state.fighting.size == state.players },
+            "battle" to { state -> state.toFlip.size == 1 && state.fighting.size == state.contenders.players },
             "won" to { state -> state.winner != null },
-            "war" to { state -> seats(state.players).any { state.table[War.faceDown(it)].isNotEmpty() } && state.winner == null && state.toFlip.size == 1 },
+            "war" to { state -> state.contenders.seats.any { state.table[War.faceDown(it)].isNotEmpty() } && state.winner == null && state.toFlip.size == 1 },
         )
 
         for (players in listOf(2, 4)) {
@@ -203,6 +204,119 @@ class TableShots {
         generateSequence(War.start(players, Rules.DEFAULT, seed)) { state ->
             seats(players).firstNotNullOfOrNull { seat -> War.legalMoves(state, seat).firstOrNull()?.let { War.play(state, seat, it) } }
         }.take(60).drop(8).firstOrNull(wanted)
+    }
+
+    private fun pile(name: String, seat: Seat? = null, cards: List<Card?> = emptyList(), layout: PileLayout = PileLayout.STACK, place: PilePlace = PilePlace.AtSeat, label: String = name) =
+        PileView(PileId(name.lowercase(), seat), label, layout, cards, place)
+
+    /** A hand at every seat, of which only [table]'s own is seen. */
+    private fun hands(table: HandTable, mine: String, others: Int = cards(mine).size) =
+        table.seats.map { pile("Hand", it, if (it == table.me) cards(mine) else List(others) { null }, PileLayout.SPREAD) }
+
+    private fun touch(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).performTouchInput { click(topCenter + Offset(0f, 20f)) }
+
+    @Test
+    fun wordsAndFacts() {
+        val four = HandTable(4)
+        val scores = listOf(Fact("Score", "245", setOf(Seat(0), Seat(2))), Fact("Score", "-30", setOf(Seat(1), Seat(3))), Fact("Hand", "4"))
+        val won = four.seats.map { pile("Won", it) }
+        val bids = listOf(Seat(1) to "4", Seat(2) to "nil").map { (seat, bid) -> Fact("Bid", bid, setOf(seat)) }
+
+        show(four, TableView(hands(four, HandTable.many(13)) + won, Notice("What do you bid?"), scores + bids), (0..13).map { CardMove.Say("$it") })
+        compose.shoot("words-bids")
+        compose.onNodeWithContentDescription("Sort by suit").performClick()
+        compose.shoot("words-bids-by-suit")
+
+        val five = HandTable(5)
+        val trick = five.seats.map { pile("Trick", it, if (it.index > 2) cards("KH") else emptyList(), place = PilePlace.InMiddle, label = "") }
+        val taken = five.seats.map { seat -> pile("Won", seat, List(seat.index * 5) { null }) }
+        val facts = five.seats.flatMap { listOf(Fact("Score", "${it.index * 12}", setOf(it)), Fact("Bid", "3", setOf(it)), Fact("Won", "${it.index}", setOf(it))) } + Fact("Trump", "spades")
+        show(five, TableView(hands(five, "3C 7H 7S 9D KC 2H 10H") + trick + taken, Notice("leads hearts", Seat(3)), facts), listOf(1, 5, 6).map { five.play(it, to = PileId("trick", five.me)) })
+        pick(five.hand(), 1)
+        compose.shoot("trick-5-pick")
+
+        val rows = five.seats.map { pile("Hand", it, cards("KH 7C"), PileLayout.ROW) } + pile("Deck", cards = List(30) { null }) + pile("Dealer", cards = cards("9H"), layout = PileLayout.ROW)
+        val chips = five.seats.flatMap { listOf(Fact("Chips", "90", setOf(it)), Fact("Bet", "10", setOf(it)), Fact("Total", "17", setOf(it))) } + Fact("Dealer", "9")
+        val choices = listOf("Hit", "Stand", "Double").map { CardMove.Say(it) }
+        show(five, TableView(rows, facts = chips), choices)
+        compose.shoot("words-few")
+        show(five, five.seats.map { seat -> WrittenLink(seat, TableView(rows, facts = chips), choices.takeIf { seat == Seat(1) }.orEmpty(), setOf(Seat(1))) }, Role.OnePhone(onPlayAgain = {}, onLeave = {}))
+        compose.shoot("words-few-one-phone")
+    }
+
+    @Test
+    fun ninePilesInTheMiddle() {
+        val two = HandTable(2)
+        val runs = listOf("KH QC JD 10S 9H 8C 7D 6S 5H 4C 3D 2S AH", "9S 8D", "5C", "", "KC QD JC", "KS", "", "KD QS JH 10C 9D").mapIndexed { at, run -> pile("Run$at", cards = cards(run), layout = PileLayout.ROW, label = "") }
+        val view = TableView(hands(two, "3C 7H 7S 8H QH") + pile("Deck", cards = List(12) { null }) + runs)
+        val run = runs.map { it.id }
+        val moves = listOf(3, 6).flatMap { to -> listOf(0, 1, 2, 3, 4).map { two.play(it, to = run[to]) } } + two.play(1, to = run[7]) + listOf(3, 6, 7).map { CardMove.Take(run[1], run[it]) } + CardMove.Say("Done")
+
+        show(two, view, moves)
+        compose.shoot("nine-piles")
+        pick(two.hand(), 1)
+        compose.shoot("nine-piles-pick")
+        touch(run[1])
+        compose.shoot("nine-piles-lifted")
+    }
+
+    @Test
+    fun columnsOfTwoPiles() {
+        val five = HandTable(5)
+        fun column(seat: Seat, at: Int, up: Boolean) = PileId("top$at", seat).let { top ->
+            listOf(pile("Top$at", seat, if (up) cards("8H") else listOf(null), label = ""), pile("Bottom$at", seat, if (at == 1) cards("QC") else listOf(null), place = PilePlace.Over(top), label = ""))
+        }
+        val columns = five.seats.flatMap { seat -> (1..3).flatMap { column(seat, it, up = it == 2) } + pile("Drawn", seat, if (seat == five.me) cards("2H") else emptyList(), label = "") }
+        val view = TableView(columns + pile("Deck", cards = List(20) { null }) + pile("Discard", cards = cards("5H 9C")), facts = five.seats.map { Fact("Score", "12", setOf(it)) })
+        val mine = columns.map { it.id }.filter { it.seat == five.me && it.name != "drawn" }
+
+        show(five, view, mine.filter { it.name != "top2" && it.name != "bottom1" }.map { CardMove.Flip(it, it) })
+        compose.shoot("columns-turn")
+        show(five, view, (mine + PileId("discard")).map { five.play(0, from = PileId("drawn", five.me), to = it) })
+        pick(PileId("drawn", five.me), 0)
+        compose.shoot("columns-pick")
+    }
+
+    @Test
+    fun aCardAskedOfAnyoneElse() {
+        val four = HandTable(4)
+        val books = four.seats.map { pile("Books", it, if (it.index == 1) cards("KH KD KC KS") else emptyList()) }
+
+        show(four, TableView(hands(four, "3C 7H 7S 9D KC", others = 6) + books + pile("Deck", cards = List(20) { null })), four.seats.drop(1).flatMap { seat -> (0..4).map { four.play(it, to = four.hand(seat)) } })
+        pick(four.hand(), 1)
+        compose.shoot("ask-pick")
+    }
+
+    @Test
+    fun theListOfGames() {
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                GameNightTheme { HomeScreen(Catalog, PlayerName("Ann", isChosen = true), asksName = false, onRename = {}, onPick = {}, onJoin = {}) }
+            }
+        }
+
+        compose.shoot("home-games")
+    }
+
+    @Test
+    fun everyGameUnderWayAtAFullTable() {
+        for (game in Catalog) {
+            val table = HandTable(game.players.last)
+            val now = game.underWay(table.players.size, table.me)
+
+            show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = game)
+            compose.shoot("game-${game.name.lowercase().replace(' ', '-')}")
+        }
+    }
+
+    /** A game as [seat] finds it some moves in, with one of its own to make. */
+    private fun <S> CardGame<S>.underWay(players: Int, seat: Seat): Snapshot<CardMove, TableView> {
+        val random = Random(1)
+        val matches = generateSequence(Match.start(this, players, Rules.DEFAULT, seed = 1)) { match ->
+            match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
+        }
+
+        return matches.drop(14).map { it.snapshot(seat) }.first { it.moves.isNotEmpty() }
     }
 
     @Test

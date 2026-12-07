@@ -4,8 +4,7 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.sensibleMove
-import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.OpenTable
@@ -14,6 +13,7 @@ import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Snapshot
@@ -76,7 +76,7 @@ private class Screen(val link: SeatLink<CardMove, TableView>, val now: Snapshot<
  */
 internal class Night(private val seed: Long, private val world: World, private val random: Random = Random(seed)) {
     // By twos, since odd nights go wrong more often than even ones
-    private val game: Watched<*> = if (seed / 2 % 2 == 0L) Watched(War) else Watched(Shithead)
+    private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
     private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
     private val room = game.room(rules)
     private val faults = ConcurrentLinkedQueue<String>()
@@ -299,7 +299,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             val screen = hostScreen ?: return "the host shows no game"
             val real = deal.snapshot(deal.latest, Seat(0))!!
             if (screen.now != real) return "the host shows ${screen.now.version} when the table is at ${real.version}"
-            if (real.outcome == null && real.toAct.isEmpty()) return "nobody can move, and it is not over: $real"
+            if (real.outcome == null && real.toAct.isEmpty()) return "it waits on nobody, and it is not over: $real"
         }
 
         return wrong()
@@ -373,7 +373,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun anyKey(): String? = named.entries.sortedBy { it.value }.randomOrNull(random)?.key
 
     private fun fillTheTable() {
-        val wanted = random.nextInt(2, game.players.last + 1)
+        val wanted = game.players.random(random)
 
         repeat(50) {
             if (random.nextDouble() < troubled) trouble()
@@ -400,9 +400,9 @@ internal class Night(private val seed: Long, private val world: World, private v
         oldLinks += before
         if (dealt && random.nextDouble() < troubled) {
             // Taps meant for the game before, landing in this one
-            val moves = List(here) { game.deal!!.offered(0, Seat(it.coerceAtMost(place.players.lastIndex))) }.flatten()
+            val moves = seats(place.players.size).associateWith { game.deal!!.offered(0, it) }
             world.pass(random.nextInt(40))
-            before.forEach { link -> moves.filter { it.seat == link.seat }.randomOrNull(random)?.let { ask(link, it, seen = 0) } }
+            before.forEach { link -> moves[link.seat]?.randomOrNull(random)?.let { ask(link, it, seen = 0) } }
         }
 
         return dealt
@@ -645,12 +645,6 @@ internal class Night(private val seed: Long, private val world: World, private v
         // Characters in one message, more than a network takes
         const val TOO_LONG = 300_000
     }
-}
-
-private val CardMove.seat get() = when (this) {
-    is CardMove.Flip -> from.seat
-    is CardMove.Play -> from.seat
-    is CardMove.Take -> to.seat
 }
 
 private fun <S> Watched<S>.room(rules: Rules): Room<Step<S>, CardMove, TableView> = Room(this, CardWire, host = "Host", rules)
