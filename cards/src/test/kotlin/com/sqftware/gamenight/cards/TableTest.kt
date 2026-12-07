@@ -59,6 +59,32 @@ class TableTest {
     }
 
     @Test
+    fun gatheringSquaresEveryCardUpInOnePile() {
+        val gathered = table.gathered(deck)
+
+        assertEquals(table.cards.toSet(), gathered[deck].toSet())
+        assertEquals(emptyList<Card>(), gathered[discard] + gathered[hand])
+    }
+
+    @Test
+    fun aDealGoesRoundThePilesOneCardAtATimeFromTheTop() {
+        val dealt = table.dealt(deck, listOf(hand, discard), each = 2)
+
+        assertEquals(emptyList<Card>(), dealt[deck])
+        assertEquals(cards("KS QS 5C 3C"), dealt[hand])
+        assertEquals(cards("9H 4C 2C"), dealt[discard])
+    }
+
+    @Test
+    fun aPileTurnedOverShowsItsCardsToWhomItsNewFacesAllow() {
+        val turned = table.turned(deck, Faces.UP)
+
+        assertEquals(Faces.UP, turned.faces(deck))
+        assertEquals(table[deck], turned.viewFor(Seat(1)).first { it.id == deck }.cards)
+        assertEquals(listOf(null, null, null, null), table.viewFor(Seat(1)).first { it.id == deck }.cards)
+    }
+
+    @Test
     fun aMoveThatNamesAMissingPileOrCardOrTheSameCardTwiceIsRefused() {
         assertThrows(IllegalArgumentException::class.java) { table.move(PileId("nowhere"), listOf(0), deck) }
         assertThrows(IndexOutOfBoundsException::class.java) { table.move(deck, listOf(4), discard) }

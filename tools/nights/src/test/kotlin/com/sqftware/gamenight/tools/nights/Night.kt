@@ -14,6 +14,7 @@ import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Snapshot
@@ -400,9 +401,9 @@ internal class Night(private val seed: Long, private val world: World, private v
         oldLinks += before
         if (dealt && random.nextDouble() < troubled) {
             // Taps meant for the game before, landing in this one
-            val moves = List(here) { game.deal!!.offered(0, Seat(it.coerceAtMost(place.players.lastIndex))) }.flatten()
+            val moves = seats(place.players.size).associateWith { game.deal!!.offered(0, it) }
             world.pass(random.nextInt(40))
-            before.forEach { link -> moves.filter { it.seat == link.seat }.randomOrNull(random)?.let { ask(link, it, seen = 0) } }
+            before.forEach { link -> moves[link.seat]?.randomOrNull(random)?.let { ask(link, it, seen = 0) } }
         }
 
         return dealt
@@ -645,12 +646,6 @@ internal class Night(private val seed: Long, private val world: World, private v
         // Characters in one message, more than a network takes
         const val TOO_LONG = 300_000
     }
-}
-
-private val CardMove.seat get() = when (this) {
-    is CardMove.Flip -> from.seat
-    is CardMove.Play -> from.seat
-    is CardMove.Take -> to.seat
 }
 
 private fun <S> Watched<S>.room(rules: Rules): Room<Step<S>, CardMove, TableView> = Room(this, CardWire, host = "Host", rules)

@@ -67,6 +67,7 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
                 is CardMove.Flip -> listOf(move.from, move.to)
                 is CardMove.Play -> listOf(move.from, move.to)
                 is CardMove.Take -> listOf(move.from, move.to)
+                is CardMove.Say -> emptyList()
             }
 
             assertTrue("$told: $move", table.ids.containsAll(piles))

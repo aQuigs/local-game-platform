@@ -139,7 +139,7 @@ object Shithead : CardGame<ShitheadState> {
     override fun play(state: ShitheadState, seat: Seat, move: CardMove): ShitheadState = when (move) {
         is CardMove.Play -> if (state.turn == null) state.chosen(move) else state.played(seat, move)
         is CardMove.Take -> state.withThePileTakenBy(seat, "takes the pile")
-        is CardMove.Flip -> throw IllegalArgumentException("Shithead has no $move")
+        is CardMove.Flip, is CardMove.Say -> throw IllegalArgumentException("Shithead has no $move")
     }
 
     override fun outcome(state: ShitheadState): Outcome? {

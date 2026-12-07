@@ -16,6 +16,7 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null) {
     // One per pile, so far: two would need the table to ask which was meant
     private val turned = mutableMapOf<PileId, CardMove.Flip>()
     private val taken = mutableListOf<CardMove.Take>()
+    private val said = mutableListOf<CardMove.Say>()
 
     init {
         for (move in moves) {
@@ -24,11 +25,13 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null) {
                 is CardMove.Flip -> turned[move.from] = move
                 is CardMove.Play -> plays += move
                 is CardMove.Take -> taken += move
+                is CardMove.Say -> said += move
             }
         }
     }
 
     val takes: List<CardMove.Take> get() = taken
+    val says: List<CardMove.Say> get() = said
 
     val sources: Set<PileId> = plays.mapTo(mutableSetOf()) { it.from }
 
