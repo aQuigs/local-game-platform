@@ -59,12 +59,31 @@ class PickingTest {
     }
 
     @Test
-    fun aCardJoinsAPickOnlyIfSomePlayHoldsItWithEverythingPickedAlready() {
-        val offer = touching(aboveTheSix, 1)
+    fun aCardJoinsThePickIfSomePlayHoldsItWithEverythingPickedAlready() {
+        assertEquals(setOf(1, 2), touching(aboveTheSix, 1).touch(hand, 2)?.positions)
+    }
 
-        assertTrue(offer.canTouch(hand, 2))
-        assertFalse(offer.canTouch(hand, 3))
-        assertEquals(setOf(1), offer.touch(hand, 3)?.positions)
+    @Test
+    fun aCardNoPlayHoldsWithAnythingPickedReplacesThePick() {
+        assertEquals(setOf(3), touching(aboveTheSix, 1).touch(hand, 3)?.positions)
+        assertEquals(setOf(3), touching(aboveTheSix, 1, 2).touch(hand, 3)?.positions)
+    }
+
+    @Test
+    fun aCardThatCouldBePlayedWithOnlySomeOfThePickLeavesItAsItIs() {
+        val pairs = listOf(play(0, 1), play(1, 2))
+        val offer = touching(pairs, 0, 1)
+
+        assertEquals(setOf(0, 1), offer.touch(hand, 2)?.positions)
+        assertFalse(offer.canTouch(hand, 2))
+        assertTrue(offer.canPlay(hand, 2))
+        // Once the card it does not go with is put back, it can join
+        assertEquals(setOf(1, 2), touching(pairs, 0, 1, 0).touch(hand, 2)?.positions)
+    }
+
+    @Test
+    fun aCardNoPlayHoldsLeavesThePickAsItIs() {
+        assertEquals(setOf(1), touching(aboveTheSix, 1).touch(hand, 0)?.positions)
     }
 
     @Test
@@ -94,7 +113,9 @@ class PickingTest {
 
         val full = touching(anyThree, 0, 4, 2, view = view)
         assertEquals(listOf(play(0, 2, 4, to = laid)), full.ready)
-        assertEquals(listOf(true, false, true, false, true, false), (0..5).map { full.canTouch(hand, it) })
+        assertEquals(listOf(true, false, true, false, true, false), (0..5).map { full.isPicked(hand, it) })
+        // One card too many costs the player none of the three
+        assertEquals(setOf(0, 2, 4), full.touch(hand, 5)?.positions)
     }
 
     @Test
@@ -110,16 +131,14 @@ class PickingTest {
         val offer = touching(blind, 1, pile = unseen)
 
         assertEquals(listOf(play(1, from = unseen)), offer.ready)
-        assertFalse(offer.canTouch(unseen, 0))
+        assertEquals(setOf(0), offer.touch(unseen, 0)?.positions)
     }
 
     @Test
-    fun aCardOfAnotherPileCannotJoinAPick() {
+    fun aCardOfAnotherPileCannotJoinAPickAndSoReplacesIt() {
         val fromEither = listOf(play(1), play(0, from = unseen))
-        val offer = touching(fromEither, 1)
 
-        assertFalse(offer.canTouch(unseen, 0))
-        assertEquals(hand, offer.touch(unseen, 0)?.from)
+        assertEquals(Pick(unseen, setOf(0), listOf(null, null, null)), touching(fromEither, 1).touch(unseen, 0))
     }
 
     @Test
@@ -144,8 +163,47 @@ class PickingTest {
         val take = CardMove.Take(heap, hand)
         val offer = Offer(view(), listOf(turn, take))
 
-        assertEquals(mapOf(unseen to turn), offer.flips)
+        assertEquals(mapOf(unseen to turn, heap to take), offer.touches)
         assertEquals(listOf(take), offer.takes)
         assertFalse(offer.picks)
+    }
+
+    @Test
+    fun thePileAWholePickGoesToIsTouchedToPlayIt() {
+        assertEquals(emptyMap<PileId, CardMove>(), Offer(view(), aboveTheSix).touches)
+        assertEquals(mapOf(heap to play(1)), touching(aboveTheSix, 1).touches)
+    }
+
+    @Test
+    fun noPileIsTouchedToPlayAPickThatIsNotWholeOrMayGoToSeveral() {
+        assertEquals(emptyMap<PileId, CardMove>(), touching(listOf(play(1, 2)), 1).touches)
+        assertEquals(emptyMap<PileId, CardMove>(), touching(listOf(play(1), play(1, to = other)), 1).touches)
+    }
+
+    @Test
+    fun noPileIsTouchedToTakeItWhileCardsArePickedOrWhenAnotherMoveIsMeantAsWell() {
+        val take = CardMove.Take(heap, hand)
+        val orPlay = listOf(take, play(1, 2))
+
+        assertEquals(mapOf(heap to take), Offer(view(), orPlay).touches)
+        assertEquals(emptyMap<PileId, CardMove>(), touching(orPlay, 1).touches)
+        assertEquals(mapOf(heap to play(1, 2)), touching(orPlay, 1, 2).touches)
+        assertEquals(emptyMap<PileId, CardMove>(), Offer(view(), listOf(take, CardMove.Take(heap, laid))).touches)
+        assertEquals(emptyMap<PileId, CardMove>(), Offer(view(), listOf(take, CardMove.Flip(heap, laid))).touches)
+    }
+
+    @Test
+    fun aPileWhoseCardsArePickedIsNotTouchedWhole() {
+        assertEquals(emptyMap<PileId, CardMove>(), Offer(view(), listOf(play(0, from = unseen), CardMove.Flip(unseen, laid))).touches)
+    }
+
+    @Test
+    fun turningACardIsAllASeatCanDoOnlyWhenEveryMoveTurnsTheSamePile() {
+        val turn = CardMove.Flip(unseen, laid)
+
+        assertEquals(turn, Offer(view(), listOf(turn)).onlyTurn)
+        assertNull(Offer(view(), listOf(turn, CardMove.Flip(heap, laid))).onlyTurn)
+        assertNull(Offer(view(), listOf(turn, play(1))).onlyTurn)
+        assertNull(Offer(view(), emptyList()).onlyTurn)
     }
 }

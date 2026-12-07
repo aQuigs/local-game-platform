@@ -65,7 +65,8 @@ class GameNightAppTest {
     private fun playToTheEnd() {
         var rounds = 0
         while (!compose.shows("Game over")) {
-            assertTrue("nothing to touch, yet the game is not over", turnCards())
+            // With nothing to touch, the last card has been on screen long enough for the result to show
+            assertTrue("nothing to touch, yet the game is not over", turnCards() || compose.shows("Game over"))
             assertTrue("still playing after ${++rounds} rounds of a game known to be short", rounds < 100)
             sawAWar = sawAWar || compose.shows("War!")
         }

@@ -119,6 +119,8 @@ class ScreenshotWalk : PhonesNearby() {
             compose.turnACard(Seat(0))
             bea.turnsACard()
         }
+        awaitText("Turn a card")
+        shoot("host-turn")
         compose.turnACard(Seat(0))
         shoot("host-table")
 

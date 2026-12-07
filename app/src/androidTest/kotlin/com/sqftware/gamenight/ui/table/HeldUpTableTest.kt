@@ -132,7 +132,7 @@ class HeldUpTableTest {
         val table = show(guest(returning = true), toAct = setOf(0), moves = { listOf(play(0)) })
 
         compose.onNodeWithText("Reconnecting…").assertExists()
-        compose.onNodeWithTag(cardTag(table.hand(), 0)).assertHasNoClickAction()
+        compose.onNodeWithTag(cardTag(table.hand(), 0), useUnmergedTree = true).assertHasNoClickAction()
 
         compose.onNodeWithText("Leave").performClick()
         compose.onNodeWithText("Leave Ann's table?").assertExists()
@@ -150,7 +150,7 @@ class HeldUpTableTest {
 
         returning = false
         // A tap on Leave as the line comes back must not land on a move
-        compose.onNodeWithTag(cardTag(table.hand(), 0)).assertHasNoClickAction()
+        compose.onNodeWithTag(cardTag(table.hand(), 0), useUnmergedTree = true).assertHasNoClickAction()
         compose.mainClock.advanceTimeBy(1_000)
 
         compose.onNodeWithTag(cardTag(table.hand(), 0)).assertHasClickAction()

@@ -1,13 +1,28 @@
 package com.sqftware.gamenight.ui.table
 
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.then
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardMove
@@ -18,9 +33,13 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +52,7 @@ class CardTableTest {
     private val ann = Seat(0)
     private val bea = Seat(1)
     private val gone = PileId("gone")
+    private val readOut = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
     private val played = mutableListOf<Pair<Seat, CardMove>>()
 
     private fun deck(seat: Seat) = PileId("deck", seat)
@@ -70,8 +90,60 @@ class CardTableTest {
         compose.onNodeWithContentDescription("Bea: Deck, 1 card").assertExists()
         compose.onNodeWithContentDescription("seven of hearts").assertExists()
         compose.onNodeWithContentDescription("king of spades").assertExists()
-        // Each deck is drawn as one back however many cards it holds
-        compose.onAllNodesWithContentDescription("Face-down card").assertCountEquals(2)
+        // A deck is drawn as one back however many cards it holds
+        compose.onNodeWithTag(cardTag(deck(ann), 2), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(cardTag(deck(ann), 1), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPileNothingIsPickedFromIsReadOutAsOneThingWithTheFacesItShows() {
+        show()
+
+        compose.onNodeWithTag(pileTag(deck(ann))).assertContentDescriptionEquals("Ann: Deck, 3 cards")
+        compose.onNodeWithTag(pileTag(shown(ann))).assertContentDescriptionEquals("Ann: Played, 2 cards", "seven of hearts", "king of spades")
+        compose.onNodeWithTag(cardTag(shown(ann), 0)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSeatThatCanOnlyTurnACardHasAControlForIt() {
+        show(moves = mapOf(ann to listOf(turn(ann))))
+
+        compose.onNodeWithText("Turn a card").performClick()
+
+        assertEquals(listOf(ann to turn(ann)), played)
+    }
+
+    @Test
+    fun onAPhoneEveryonePlaysAroundACardIsTurnedOnlyByTouchingItsDeck() {
+        show(here = setOf(ann, bea), moves = mapOf(ann to listOf(turn(ann)), bea to listOf(turn(bea))))
+
+        compose.onNodeWithText("Turn a card").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatTheGameSaysAndWhoseTurnItIsAreReadOutAsTheyChange() {
+        show(view(Notice("takes the cards", bea)), moves = mapOf(bea to listOf(turn(bea))))
+
+        for (said in listOf("Bea takes the cards", "Waiting on Bea")) {
+            compose.onNodeWithText(said).assert(readOut)
+        }
+    }
+
+    @Test
+    fun whatIsReadOutAsItChangesIsOnScreenEvenWithNothingToSay() {
+        show()
+
+        // Anything with no width is left out of what a screen reader is told of, and so is its next change
+        val silent = compose.onAllNodes(readOut).fetchSemanticsNodes()
+        assertEquals(2, silent.size)
+        assertTrue(silent.all { it.size.width > 0 })
+    }
+
+    @Test
+    fun aTurnThatOnlyAControlShowsIsReadOutToo() {
+        show(moves = mapOf(ann to listOf(turn(ann))))
+
+        compose.onNodeWithContentDescription("Your turn").assert(readOut)
     }
 
     @Test
@@ -130,4 +202,127 @@ class CardTableTest {
 
         compose.onNodeWithText("Out of play: 2").assertExists()
     }
+
+    /** A screen of 360 by 640, less its system bars. */
+    private val smallPhone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 570.dp))
+
+    /** A table of four with stacks in front of each seat, and one of five with rows. */
+    private val fullTables = listOf(
+        HandTable(4) to War.view(War.start(players = 4, Rules.DEFAULT, seed = 1), ann),
+        HandTable(5).let { it to it.view(hand = "3C 7H 7S", others = { Holding(hand = 13, up = "KD 3S 8H") }) },
+    )
+
+    @Test
+    fun nothingIsCutShortWithStacksAtAFullTableOnASmallPhone() = assertNothingIsCutShort(fullTables[0], fontScale = 1f)
+
+    @Test
+    fun nothingIsCutShortWithStacksAtAFullTableOnASmallPhoneInLargeText() = assertNothingIsCutShort(fullTables[0], fontScale = 2f)
+
+    @Test
+    fun nothingIsCutShortWithRowsAtAFullTableOnASmallPhone() = assertNothingIsCutShort(fullTables[1], fontScale = 1f)
+
+    @Test
+    fun nothingIsCutShortWithRowsAtAFullTableOnASmallPhoneInLargeText() = assertNothingIsCutShort(fullTables[1], fontScale = 2f)
+
+    private fun assertNothingIsCutShort(full: Pair<HandTable, TableView>, fontScale: Float) {
+        val (table, view) = full
+        val seats = table.players.map { SeatUi(it.seat, it.name, toAct = it.seat == bea, here = it.seat == ann, away = it.seat == Seat(2)) }
+
+        compose.setContent {
+            GameNightTheme {
+                DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(fontScale)) {
+                    CardTable(TableUi(view, seats, emptyMap()), onMove = { _, _ -> })
+                }
+            }
+        }
+
+        val words = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("every other seat's cards are counted", words.count { it.said == "13" } >= seats.size - 1)
+        assertEquals(emptyList<String>(), words.filter { it.isCutShort }.map { it.said })
+    }
+
+    @Test
+    fun theHandIsLargeEnoughToTouchAtAFullTableOnASmallPhoneWhateverStandsBesideTheName() = assertTheHandIsLargeEnough(fontScale = 1f)
+
+    @Test
+    fun theHandIsLargeEnoughToTouchAtAFullTableOnASmallPhoneInLargeTextWhateverStandsBesideTheName() = assertTheHandIsLargeEnough(fontScale = 1.3f)
+
+    private fun assertTheHandIsLargeEnough(fontScale: Float) {
+        val five = HandTable(5)
+        val view = five.view(hand = "3C 7H 7S")
+        val away = setOf(Seat(1), Seat(3))
+        fun table(toAct: Set<Seat>, moves: List<CardMove> = emptyList(), holdup: Holdup? = null) =
+            TableUi(view, five.players.map { SeatUi(it.seat, it.name, it.seat in toAct, here = it.seat == ann, it.seat in away) }, mapOf(ann to moves), holdup)
+
+        val states = mapOf(
+            "a hint" to table(toAct = away + Seat(2)),
+            "a button" to table(toAct = setOf(ann), listOf(five.take)),
+            "a hint and a button" to table(toAct = away + Seat(2), holdup = Holdup(words = null, "Back to the lobby", onWayOut = {})),
+            "reconnecting" to table(toAct = setOf(ann), holdup = Holdup("Reconnecting…", "Leave", onWayOut = {})),
+        )
+        var shown by mutableStateOf(states.values.first())
+        compose.setContent {
+            GameNightTheme {
+                DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(fontScale)) {
+                    CardTable(shown, onMove = { _, _ -> }, onHowToPlay = {})
+                }
+            }
+        }
+
+        val widths = states.mapValues { (_, state) ->
+            shown = state
+            val card = compose.onNodeWithTag(cardTag(five.hand(), 0), useUnmergedTree = true).fetchSemanticsNode()
+            card.size.width / card.layoutInfo.density.density
+        }
+        assertTrue("a card in hand is, in dp, $widths", widths.values.all { it >= 48 })
+    }
+
+    @Test
+    fun aPlayersCardsStayAsTheyAreWhileTheyAreAway() {
+        val five = HandTable(5)
+        var away by mutableStateOf(emptySet<Seat>())
+        compose.setContent {
+            GameNightTheme {
+                CardTable(TableUi(five.view(hand = "3C"), five.players.map { SeatUi(it.seat, it.name, toAct = it.seat == bea, here = it.seat == ann, it.seat in away) }, emptyMap()), onMove = { _, _ -> })
+            }
+        }
+        val cards = five.seats.drop(1).map { cardTag(five.up(it), 0) }
+        fun places() = cards.map { compose.onNodeWithTag(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+        val before = places()
+
+        away = setOf(bea)
+        compose.onNodeWithText("Away").assertExists()
+
+        assertEquals(before, places())
+        assertEquals("all in a row", 1, before.distinctBy { it.top }.size)
+    }
+
+    @Test
+    fun aPlayersOwnNameHasTheRoomTheirControlsLeave() {
+        val name = "Bartholomew the Elder"
+        val seats = listOf(SeatUi(ann, name, toAct = false, here = true), SeatUi(bea, "Bea", toAct = true, here = false))
+
+        compose.setContent {
+            GameNightTheme {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 700.dp))) {
+                    CardTable(TableUi(view(), seats, emptyMap()), onMove = { _, _ -> })
+                }
+            }
+        }
+
+        compose.onNodeWithText("Waiting on Bea").assertExists()
+        assertFalse(compose.onNodeWithText(name).fetchSemanticsNode().isCutShort)
+    }
+
+    private val SemanticsNode.said get() = config[SemanticsProperties.Text].joinToString()
+
+    /** Whether its one line of words is more than the room it was given, give or take the pixel lost to rounding. */
+    private val SemanticsNode.isCutShort: Boolean
+        get() {
+            val layout = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
+            val wide = layout.getLineRight(0) - layout.getLineLeft(0)
+            val high = layout.getLineBottom(0) - layout.getLineTop(0)
+
+            return layout.lineCount > 1 || layout.isLineEllipsized(0) || wide > size.width + 1 || high > size.height + 1
+        }
 }

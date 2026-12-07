@@ -11,8 +11,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
@@ -85,8 +87,8 @@ class TableShots {
             }
         }
 
-        // What a seat is offered can be touched only once it has been on screen a moment
-        compose.mainClock.advanceTimeBy(1_000)
+        // What a seat is offered can be touched, and a result shows, only once it has been on screen a moment
+        compose.mainClock.advanceTimeBy(1_500)
     }
 
     private val host = Role.Host(onPlayAgain = {}, onLobby = {}, onLeave = {})
@@ -105,6 +107,9 @@ class TableShots {
             show(table, table.view(hand = "3C 7H 7S 9D KC"), singles)
             pick(table.hand(), 1, 2)
             compose.shoot("table-$players-pick")
+
+            pick(table.hand(), 4)
+            compose.shoot("table-$players-pick-changed")
 
             val took = Notice("played an ace", table.seats.first { it != table.me })
             show(table, table.view(hand = HandTable.many(9), pile = "9C 5H 6C AS", deck = 0, notice = took), listOf(table.take))
@@ -159,6 +164,16 @@ class TableShots {
     }
 
     @Test
+    fun aTurnWhosePlayableCardsAreAtTheFarEndOfALongHand() {
+        val three = table(3)
+        val long = three.view(hand = HandTable.many(22), deck = 0, pile = "9C 5H QD")
+        val hand = long.piles.first { it.id == three.hand() }.cards
+
+        show(three, long, hand.indices.filter { hand[it]!!.rank >= Rank.QUEEN }.map { three.play(it) })
+        compose.shoot("table-3-far-cards")
+    }
+
+    @Test
     fun aSetupPageOfRulesThatAreOnOrOff() {
         compose.runOnUiThread {
             compose.activity.setContent {
@@ -171,6 +186,15 @@ class TableShots {
         }
 
         compose.shoot("setup-six-rules")
+    }
+
+    @Test
+    fun aFullTableOfWarWhoseNearestPlayerHasALongName() {
+        val four = HandTable(4)
+        val link = WrittenLink(four.me, War.view(War.start(four.players.size, Rules.DEFAULT, seed = 1), four.me), toAct = setOf(Seat(1)))
+
+        show(four, listOf(link), host, four.players.map { if (it.seat == four.me) it.copy(name = "Bartholomew the Elder") else it })
+        compose.shoot("table-4-war")
     }
 
     @Test

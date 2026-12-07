@@ -81,6 +81,8 @@ class HostedNightTest {
 
         while (!shows("Game over")) {
             move()
+            // The result shows only once the last play has been on screen a moment
+            compose.mainClock.advanceTimeByFrame()
 
             val now = SystemClock.elapsedRealtime()
             val table = table()

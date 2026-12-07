@@ -218,6 +218,8 @@ abstract class PhonesNearby {
                 await("$made to reach the phone that is drawn") { here.showing()?.version != before }
             } else {
                 Thread.sleep(20)
+                // The result shows only once the last play has been on screen a moment
+                compose.mainClock.advanceTimeBy(20)
                 assertTrue("nobody has had a move for some seconds, yet the game goes on", ++waits < 250)
             }
         }
