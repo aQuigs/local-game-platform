@@ -252,16 +252,16 @@ fun ComposeTestRule.awaitNoKeyboard() {
 
 /**
  * Saves a picture of the screen as it is, called [name], with the build's other test output, if pictures were asked for.
- * What was just drawn takes a [moment] to reach the display, which is what is pictured.
+ * What was just drawn takes a [moment] to reach the display, which is what is pictured unless the picture is to be [taken] otherwise.
  */
-fun ComposeTestRule.shoot(name: String, moment: Long = 500) {
+fun ComposeTestRule.shoot(name: String, moment: Long = 500, taken: () -> Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation::takeScreenshot) {
     if (!shotsAskedFor) return
 
     val folder = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")) { "nowhere to save pictures" })
 
     waitForIdle()
     Thread.sleep(moment)
-    val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+    val shot = taken()
 
     folder.mkdirs()
     File(folder, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }

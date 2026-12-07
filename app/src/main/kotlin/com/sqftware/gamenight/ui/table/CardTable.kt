@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
@@ -47,6 +50,10 @@ internal const val NEARER = 1.4f
 /** The room that the way to read how to play takes of the table's corner. */
 private val Corner = 26.dp
 
+/** As much of a tablet as a table takes, in the middle of it: cards are no larger there, and would only lie farther apart. */
+private val Widest = 640.dp
+private val Tallest = 960.dp
+
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
 
@@ -67,38 +74,68 @@ fun CardTable(
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
         ControlRow(seat, ui, touches.offers.getValue(seat.seat), { onMove(seat.seat, it) }, modifier, mark)
 
-    Box(modifier.fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
-        BoxWithConstraints {
-            val inHand = min(TableCard * NEARER, maxHeight / 5 / CARD_ASPECT)
+    @Composable
+    fun FarSeats(corner: Dp) {
+        val groups = plan.farTable.groups
+        // Among many, a seat has too little width for all there is to say of it
+        val lines = if (ui.view.facts.isNotEmpty() && groups.size > 2) 2 else 1
 
-            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
-                AmongTheCards {
-                    // Among many, a seat has too little width for all there is to say of it
-                    val lines = if (ui.view.facts.isNotEmpty() && plan.farTable.groups.size > 2) 2 else 1
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
+            for (group in groups) {
+                val seat = checkNotNull(group.seat)
+                // Clear of the corner, and still in the middle where there is only one
+                val clear = Modifier.padding(start = if (groups.size == 1) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
-                        for (group in plan.farTable.groups) {
-                            val seat = checkNotNull(group.seat)
-                            // Clear of the corner, and still in the middle where there is only one
-                            val clear = Modifier.padding(start = if (plan.farTable.groups.size == 1) Corner else 0.dp, end = if (group == plan.farTable.groups.last()) Corner else 0.dp)
-
-                            if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, clear, Modifier.weight(1f))
-                        }
-                    }
-
-                    Strips(plan, ui, touches.piles, Modifier.weight(1f))
-                }
-
-                Controls(plan.near) {
-                    if (plan.hand != null && onOrder != null) {
-                        OrderMark(order.other, onOrder)
-                    }
-                }
-                plan.hand?.let { Hand(it, plan.near, touches.piles[it.pile.id], if (it.shown.isEmpty()) 1.dp else inHand, this@BoxWithConstraints.maxWidth) }
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, clear, Modifier.weight(1f))
             }
         }
+    }
 
-        onHowToPlay?.let { HowToPlayMark(it, Modifier.align(Alignment.TopEnd).offset(Out, -Out)) }
+    @Composable
+    fun NearSeat(width: Dp, tallest: Dp) {
+        Controls(plan.near) {
+            if (plan.hand != null && onOrder != null) {
+                OrderMark(order.other, onOrder)
+            }
+        }
+        plan.hand?.let { Hand(it, plan.near, touches.piles[it.pile.id], if (it.shown.isEmpty()) 1.dp else min(TableCard * NEARER, tallest / CARD_ASPECT), width) }
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize(), Alignment.Center) {
+        val beside = isBeside(maxWidth, maxHeight)
+
+        BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
+            if (beside) {
+                val side = maxWidth * 2 / 5
+
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
+                        AmongTheCards {
+                            FarSeats(corner = 0.dp)
+                            Strips(plan, plan.strips - plan.nearTable, ui, touches.piles, Modifier.weight(1f))
+                        }
+                    }
+                    Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
+                        Box(Modifier.weight(1f), Alignment.BottomCenter) {
+                            if (plan.nearTable in plan.strips) {
+                                AmongTheCards { Band(plan.nearTable, touches.piles, nameHeight(), TableCard, Modifier, Alignment.BottomCenter) }
+                            }
+                        }
+                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / 3)
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+                    AmongTheCards {
+                        FarSeats(Corner)
+                        Strips(plan, plan.strips, ui, touches.piles, Modifier.weight(1f))
+                    }
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.maxHeight / 5)
+                }
+            }
+
+            onHowToPlay?.let { HowToPlayMark(it, Modifier.align(Alignment.TopEnd).offset(Out, -Out)) }
+        }
     }
 }
 
@@ -108,21 +145,24 @@ private fun OrderMark(to: HandOrder, onOrder: (HandOrder) -> Unit) = when (to) {
     HandOrder.SUIT -> Mark(stringResource(R.string.table_by_suit), { onOrder(to) }) { SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp) }
 }
 
-/** The cards on the table, with what is said of them. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
-private fun Strips(plan: TablePlan, ui: TableUi, touches: Map<PileId, Touch>, modifier: Modifier) {
+private fun nameHeight(): Dp = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+
+/** The cards in [strips], with what is said of them. Each strip has the height its cards need, and what is over is shared out. */
+@Composable
+private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: Map<PileId, Touch>, modifier: Modifier) {
     val type = MaterialTheme.typography
+    val name = nameHeight()
 
     BoxWithConstraints(modifier) {
-        val name = with(LocalDensity.current) { type.labelSmall.lineHeight.toDp() }
         val lines = plan.aside.size + if (ui.view.facts.isEmpty()) 0 else 1
-        val said = with(LocalDensity.current) { type.titleMedium.lineHeight.toDp() } + name * lines + Gap * (plan.strips.size + lines)
-        val middle = plan.middleCard(maxWidth, maxHeight - said, name)
+        val said = with(LocalDensity.current) { type.titleMedium.lineHeight.toDp() } + name * lines + Gap * (strips.size + lines)
+        val middle = plan.middleCard(maxWidth, maxHeight - said, name, strips)
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
             @Composable
             fun Across(strip: Strip, alignment: Alignment) {
-                if (!strip.isBare) {
+                if (strip in strips) {
                     Band(strip, touches, name, middle, Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), alignment)
                 }
             }

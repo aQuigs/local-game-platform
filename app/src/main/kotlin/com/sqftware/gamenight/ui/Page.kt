@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -27,7 +29,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Column {
+        Column(Modifier.readable()) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -47,6 +49,9 @@ fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composa
     }
 }
 
+/** No wider than is easy to read, in the middle of what is. */
+fun Modifier.readable(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth()
+
 /** What a page is called, at the head of it, with room [beside] it for a way to something more. */
 @Composable
 fun PageTitle(title: String, beside: @Composable () -> Unit = {}) {
@@ -60,7 +65,7 @@ fun PageTitle(title: String, beside: @Composable () -> Unit = {}) {
 @Composable
 fun Message(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(32.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).readable().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content,
