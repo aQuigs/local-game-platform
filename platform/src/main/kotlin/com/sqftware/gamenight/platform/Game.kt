@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.platform
 
+import kotlinx.serialization.Serializable
+
 /** A place at the table, counted from 0 in the order the players sit. */
+@Serializable(with = SeatAsNumber::class)
 data class Seat(val index: Int)
 
 fun seats(count: Int): List<Seat> = List(count, ::Seat)
