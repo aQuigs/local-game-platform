@@ -31,9 +31,9 @@ class LobbyScreenTest {
 
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
-    private fun host(vararg players: String, typed: List<String> = emptyList(), guide: Guide = this.guide) = compose.setContent {
+    private fun host(vararg players: String, typed: List<String> = emptyList(), guide: Guide = this.guide, reachable: Boolean = true) = compose.setContent {
         GameNightTheme {
-            HostLobby("War", guide, players.toList(), Seat(0), takes = 2..4, typed, onDeal = { dealt++ }, onClose = { left++ })
+            HostLobby("War", guide, players.toList(), Seat(0), takes = 2..4, reachable, typed, onDeal = { dealt++ }, onClose = { left++ })
         }
     }
 
@@ -83,6 +83,23 @@ class LobbyScreenTest {
         compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
+    }
+
+    @Test
+    fun aHostOnNoNetworkIsToldNobodyCanJoinInsteadOfHow() {
+        host("Ann", "Bea", typed = listOf("192.168.1.23"), reachable = false)
+
+        compose.onNodeWithText("This phone is not on Wi-Fi, so nobody can join. Connect it to Wi-Fi or turn on its hotspot.").assertExists()
+        compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Deal").assertIsEnabled()
+    }
+
+    @Test
+    fun aHostOnANetworkIsNotToldOtherwise() {
+        host("Ann")
+
+        compose.onNodeWithText("not on Wi-Fi", substring = true).assertDoesNotExist()
     }
 
     @Test

@@ -37,11 +37,11 @@ fun playerTag(seat: Seat) = "player:${seat.index}"
 
 /**
  * A table between games on the phone that hosts it, which is the one that deals. [takes] is how many players the game
- * can be dealt to, and [typed] what a friend whose phone does not find the table can type to reach it. Closing the
- * table sends everyone at it home.
+ * can be dealt to, and [typed] what a friend whose phone does not find the table can type to reach it. While this phone
+ * is not [reachable], it says that in place of how to join. Closing the table sends everyone at it home.
  */
 @Composable
-fun HostLobby(game: String, guide: Guide, players: List<String>, seat: Seat, takes: IntRange, typed: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
+fun HostLobby(game: String, guide: Guide, players: List<String>, seat: Seat, takes: IntRange, reachable: Boolean, typed: List<String>, onDeal: () -> Unit, onClose: () -> Unit) {
     val full = players.size >= takes.last
     val dealable = players.size in takes
     var closing by rememberSaveable { mutableStateOf(false) }
@@ -51,7 +51,9 @@ fun HostLobby(game: String, guide: Guide, players: List<String>, seat: Seat, tak
 
     Lobby(game, guide, stringResource(R.string.lobby_yours), players, seat, onBack = close) {
         // A table with no seat left stops inviting
-        if (!full) {
+        if (!full && !reachable) {
+            Text(stringResource(R.string.lobby_no_wifi), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        } else if (!full) {
             Text(stringResource(R.string.lobby_how_to_join), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             if (typed.isNotEmpty()) {

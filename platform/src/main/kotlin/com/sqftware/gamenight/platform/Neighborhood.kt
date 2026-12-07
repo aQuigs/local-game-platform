@@ -22,6 +22,12 @@ interface Neighborhood {
     suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T
 
     /**
+     * Whether this device can reach devices nearby at all right now, afresh each time that changes, for as long as this
+     * is collected. Over local Wi-Fi, that is being on a network other devices can share: a Wi-Fi, or its own hotspot.
+     */
+    val reachable: Flow<Boolean>
+
+    /**
      * The tables open nearby, afresh each time one opens or closes, for as long as this is collected. Fails with an
      * [java.io.IOException] if looking cannot start.
      */

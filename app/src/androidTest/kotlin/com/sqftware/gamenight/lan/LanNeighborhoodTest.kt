@@ -205,6 +205,11 @@ class LanNeighborhoodTest {
     }
 
     @Test
+    fun aDeviceOnWifiCanReachThoseNearby() = onTheMainThread {
+        assertTrue("on $wifi", neighborhood.reachable.first())
+    }
+
+    @Test
     fun aTableIsReachedByTypingWhatItsHostIsTold() = onTheMainThread {
         neighborhood.open(sign("Ann"), room::serve) { typed ->
             assertEquals("this device's address on its Wi-Fi, and not the one on its mobile data", listOf(onWifi), typed)
@@ -254,8 +259,8 @@ class LanNeighborhoodTest {
 
     @Test
     fun onlyAnAddressOnThisDevicesWifiIsReachedOverIt() {
-        assertEquals(wifi, neighborhood.wifiOn("10.0.2.2"))
-        assertNull("the way to a hotspot this phone runs is Android's to find", neighborhood.wifiOn("192.168.43.7"))
+        assertEquals(wifi, neighborhood.networkOf("10.0.2.2"))
+        assertNull("the way to a hotspot this phone runs is Android's to find", neighborhood.networkOf("192.168.43.7"))
     }
 
     @Test
