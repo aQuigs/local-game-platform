@@ -18,47 +18,55 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.ui.KeepScreenOn
+import com.sqftware.gamenight.wordsFor
 
-/** The moment between asking for a seat at [host]'s table and being given one. */
+/** The moment between asking for a seat at the table that goes by [table] and being given one. */
 @Composable
-fun JoiningScreen(host: String, onLeave: () -> Unit) {
+fun JoiningScreen(table: Sign, onLeave: () -> Unit) {
+    val words = LocalResources.current.wordsFor(table)
+
     BackHandler(onBack = onLeave)
     KeepScreenOn()
 
     Message {
         CircularProgressIndicator()
-        Text(stringResource(R.string.joining, host), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.joining, words.table), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.joining_cancel)) }
     }
 }
 
 /**
- * Why this phone is not, or is no longer, at [host]'s table. [onRejoin] is given when its line dropped while it held a
- * seat there, which it can then ask to have back. Without it, a line that dropped is a table that could not be reached.
+ * Why this phone is not, or is no longer, at the table that goes by [table]. [onRejoin] is given when its line dropped
+ * while it held a seat there, which it can then ask to have back. Without it, a line that dropped is a table that could
+ * not be reached.
  */
 @Composable
-fun PartedScreen(host: String, why: Parting, onRejoin: (() -> Unit)?, onLeave: () -> Unit) {
+fun PartedScreen(table: Sign, why: Parting, onRejoin: (() -> Unit)?, onLeave: () -> Unit) {
+    val words = LocalResources.current.wordsFor(table)
+
     BackHandler(onBack = onLeave)
 
     Message {
         val (said, advice) = when (why) {
-            Parting.FULL -> R.string.parted_full to null
-            Parting.UNDER_WAY -> R.string.parted_under_way to R.string.parted_under_way_advice
-            Parting.OTHER_VERSION -> R.string.parted_other_version to R.string.parted_other_version_advice
-            Parting.ENDED -> R.string.parted_ended to null
-            Parting.LOST if onRejoin != null -> R.string.parted_lost to R.string.parted_lost_advice
-            Parting.LOST -> R.string.parted_unreachable to R.string.parted_unreachable_advice
+            Parting.FULL -> stringResource(R.string.parted_full, words.startingTable) to null
+            Parting.UNDER_WAY -> stringResource(R.string.parted_under_way, words.table) to stringResource(R.string.parted_under_way_advice, words.host)
+            Parting.OTHER_VERSION -> stringResource(R.string.parted_other_version, words.host) to stringResource(R.string.parted_other_version_advice)
+            Parting.ENDED -> stringResource(R.string.parted_ended, words.startingHost) to null
+            Parting.LOST if onRejoin != null -> stringResource(R.string.parted_lost, words.table) to stringResource(R.string.parted_lost_advice, words.host)
+            Parting.LOST -> stringResource(R.string.parted_unreachable, words.table) to stringResource(R.string.parted_unreachable_advice, words.host)
         }
 
-        Text(stringResource(said, host), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(said, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         advice?.let {
-            Text(stringResource(it, host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
 
         if (onRejoin != null) {

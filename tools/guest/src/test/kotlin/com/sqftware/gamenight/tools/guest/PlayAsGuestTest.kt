@@ -51,7 +51,7 @@ class PlayAsGuestTest {
     @Test
     fun guestsPlayEveryGameDealtUntilTheHostClosesTheTable() = runBlocking(Dispatchers.Default) {
         withTimeout(60_000) {
-            hostOverLan(room::serve) { port ->
+            hostOverLan(room::serve, port = 0) { port ->
                 coroutineScope {
                     val guests = listOf("Bea", "Cy").map { Visitor(this, port, it) }
                     val players = room.place.first { it.players.size == 3 }.players
@@ -103,7 +103,7 @@ class PlayAsGuestTest {
     @Test
     fun aGuestTurnedAwaySaysWhy() = runBlocking(Dispatchers.Default) {
         withTimeout(60_000) {
-            hostOverLan(room::serve) { port ->
+            hostOverLan(room::serve, port = 0) { port ->
                 coroutineScope {
                     repeat(War.players.last - 1) { Visitor(this, port, "Guest $it") }
                     room.place.first { it.players.size == War.players.last }

@@ -68,9 +68,10 @@ sealed interface Screen {
 
     /**
      * A table this phone hosts, open to phones nearby. Where [room] places the host says what to show: its lobby, or
-     * the game once one is dealt.
+     * the game once one is dealt. [typed] is what a guest whose phone does not find the table can type to reach it,
+     * known once the table is open.
      */
-    class Hosting(val setup: Setup, val room: Room<*, CardMove, TableView>) : Screen
+    class Hosting(val setup: Setup, val room: Room<*, CardMove, TableView>, val typed: StateFlow<List<String>>) : Screen
 
     /** Looking for a table to join. [tables] are looked for only while they are being collected. */
     class Finding(val tables: Flow<List<OpenTable>>) : Screen
@@ -134,7 +135,8 @@ class GameNightModel(
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
         val room = setup.game.room(host = name)
-        val hosting = Screen.Hosting(setup, room)
+        val typed = MutableStateFlow(emptyList<String>())
+        val hosting = Screen.Hosting(setup, room, typed)
         val left = Job()
 
         leaveTable()
@@ -144,7 +146,9 @@ class GameNightModel(
         viewModelScope.launch {
             try {
                 presence.during(Stay.Hosting(setup.game.name)) {
-                    neighborhood.open(Sign(name, setup.game.name), room::serve) {
+                    neighborhood.open(Sign(name, setup.game.name), room::serve) { reachedBy ->
+                        typed.value = reachedBy
+
                         try {
                             left.join()
                         } finally {
@@ -191,6 +195,12 @@ class GameNightModel(
         screen = Screen.Finding(tables)
     }
 
+    /**
+     * The table that [typed] says where to find, as its host's screen shows it, or null when that could not be where a
+     * table is. Whether one is there is learned by a [visit].
+     */
+    fun tableAt(typed: String): OpenTable? = neighborhood.tableAt(typed)
+
     /** Whether this phone has held a seat at [table], which is then worth asking to have back. */
     fun hasSatAt(table: OpenTable) = keys.containsKey(table.id)
 
@@ -202,7 +212,7 @@ class GameNightModel(
         leaveTable()
         leaveTable = viewModelScope.launch {
             try {
-                presence.during(Stay.Visiting(table.sign.host)) {
+                presence.during(Stay.Visiting(table.sign)) {
                     neighborhood.visit(table) { line ->
                         val guest = Guest(line, CardWire)
 

@@ -8,7 +8,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **One phone hosts and is the authority.** It runs the rules and holds the whole state. Every other device is a thin client: it sends moves and gets back only the view its player may see. Hidden cards never leave the host, a reconnect is a resent view, and a client needs no game logic.
 - **A move answers a snapshot.** It is refused as stale once its seat has moved, or what its seat may do has changed, since then. So a second tap never plays into a situation its player has not seen, while seats acting at once (every flip in War) do not make each other stale. The table screen adds the other half: moves newly offered to a seat cannot be touched until they have been on screen a moment, so a tap already on its way lands on nothing.
 - **A table of players is a `Room` on the host, and each other device is a `Guest`.** The host's own player has seat 0. A guest asks to join, is told who is at the table, and from the deal is sent snapshots for its own seat only. A guest whose line drops mid-game keeps its seat and gets it back with the key it was given when seated. Messages are JSON, which a browser can speak; each game family supplies how its moves and views are written (`CardWire`), and `WireTest` and `CardWireTest` pin the format. A host and a guest sit at one table only if their apps agree on both versions: `PROTOCOL` for the platform's messages and `Wire.version` for the family's, each raised with any change an older app could not read.
-- **Local Wi-Fi is the first transport.** The host serves the game on the local network: a shared Wi-Fi or one phone's hotspot, neither needing internet. It is the only transport a browser can join, and extra players can be driven from the Mac against the emulator. The transport is a port, so Nearby Connections (no network at all, but Android only and real phones only) can become a second adapter. `transport/lan` carries each line over a WebSocket, and each end takes the other for gone after a few seconds of silence, since a phone out of range says nothing. On Android a table is announced and found as a `_gamenight._tcp` service, and from Android 17 the player must allow the local network (`ACCESS_LOCAL_NETWORK`) before the app hosts or looks.
+- **Local Wi-Fi is the first transport.** The host serves the game on the local network: a shared Wi-Fi or one phone's hotspot, neither needing internet. It is the only transport a browser can join, and extra players can be driven from the Mac against the emulator. The transport is a port, so Nearby Connections (no network at all, but Android only and real phones only) can become a second adapter. `transport/lan` carries each line over a WebSocket, and each end takes the other for gone after a few seconds of silence, since a phone out of range says nothing. On Android a table is announced and found as a `_gamenight._tcp` service, and from Android 17 the player must allow the local network (`ACCESS_LOCAL_NETWORK`) before the app hosts or looks. A guest whose phone does not find a table types the address its host's lobby shows.
 - **A game is a pure rules module:** state, legal moves, applying a move and a per-player view, with a seeded shuffle and no Android. Every game passes one shared contract test: the same seed gives the same game, the table always holds exactly the pack, a view shows no face its pile hides, a move never changes the state it was played on, play always finishes, and the game's account of how it is played changes with each of its house rules. The contract plays at random unless a game's tests tell its player how to choose: Shithead's leans to its lowest rank, since a player with no sense can keep that game going past any bound. Which piles a game deals face down is the game's own rule, tested with the game.
 - **One generic table UI.** A game describes its piles (what they are called, how they lie, who may see them), and one renderer draws any card game, so a new game is rules only. It offers moves from the legal moves alone: a player touches a pile to turn its card, or picks cards a play may hold and plays them, or takes a pile. A screen of a game's own is the escape hatch, not the norm. A game's words (pile names, rule labels, notices, how it is played) are plain English in the rules module; translating them would mean sending keys instead.
 - **A screen reaches a game only through `SeatLink`,** one seat's snapshots and its moves, so the table is the same screen whether the match runs on this phone or on a host across the room.
@@ -35,10 +35,11 @@ scripts/screenshot.sh [name]         # adb screencap → screenshots/<name>.png 
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.shots=true  # ScreenshotWalk: a picture of every screen of play between phones
 scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, print the PR body's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name>"  # join a hosted table from the Mac as an extra player (4th argument: pause per move, ms)
+./gradlew -q :tools:host:run --args="<name> [players] [port] [seed]"  # host War from the Mac; the emulator joins by typing 10.0.2.2
 scripts/emulator-lock.sh scripts/hosted-night.sh          # the app hosts a real night for two players run from the Mac; build first:
-                                                          #   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist
-scripts/emulator-lock.sh scripts/hosted-night.sh release  # the same by touch on the minified build; first: ./gradlew assembleRelease :tools:guest:installDist
-scripts/emulator-lock.sh scripts/hosted-night.sh debug away  # only the scenarios named: night and shithead (debug), smoke (release), silent, away
+                                                          #   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist :tools:host:installDist
+scripts/emulator-lock.sh scripts/hosted-night.sh release  # the same by touch on the minified build; first: ./gradlew assembleRelease :tools:guest:installDist :tools:host:installDist
+scripts/emulator-lock.sh scripts/hosted-night.sh debug away  # only the scenarios named: night and shithead (debug), smoke (release), silent, away, visit
 ```
 
 ## Layout
@@ -46,16 +47,17 @@ scripts/emulator-lock.sh scripts/hosted-night.sh debug away  # only the scenario
 ```text
 platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), SeatLink, house-rule options,
                          #   and playing across devices: Room (host), Guest, the messages between them, Connection (the port a transport implements),
-                         #   Neighborhood (the port to the devices nearby: open a table, list the open ones, visit one)
+                         #   Neighborhood (the port to the devices nearby: open a table, list the open ones, name the one at a typed address, visit one)
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/war/               # War's rules
 games/shithead/          # Shithead's rules
-transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, with no Android in it
+transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, and LanAddress (what a guest types); a table opens on port 29452 unless it is taken. No Android in it
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays it to the end, mostly by its lowest cards, with its choices seeded by its name
+tools/host/              # a host run from the Mac: deals two games of War, then closes its table
 tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong
 app/                     # Android: the composition root (MainActivity), Catalog (the games), GameNightModel (where the app is: home, setup, playing,
                          #   hosting, finding, visiting; it reaches other phones only through Neighborhood, and stays at a table through Presence),
-                         #   GameNightApp (draws that screen)
+                         #   GameNightApp (draws that screen), TableWords (what a table and its host go by in a sentence)
 app/.../lan/             # LanNeighborhood: the Neighborhood on Android, service discovery over transport/lan
 app/.../presence/        # ServicePresence and TableService: Presence on Android, a foreground service for as long as the app is at a table
 app/.../ui/              # home (name, join, pick a game), setup (house rules, then nearby or on this phone), lobby, visit (find a table, joining, parted),
@@ -72,7 +74,7 @@ A new card game is a module under `games/` that implements `CardGame` and whose 
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
-- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. `scripts/hosted-night.sh` is that check: run it after a change to the transport, the adapter, the room or the screens between phones. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device. Screens between phones are tested on one device with two models on `TestNeighborhood` (`PhonesNearby`).
+- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. `scripts/hosted-night.sh` is that check: run it after a change to the transport, the adapter, the room or the screens between phones. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device, and it reaches a table hosted on the Mac by its address, which is how the `visit` scenario plays the app as a guest. Screens between phones are tested on one device with two models on `TestNeighborhood` (`PhonesNearby`).
 
 ## Don't
 

@@ -16,6 +16,7 @@ import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import java.io.IOException
+import java.net.BindException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -30,6 +31,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val PATH = "/table"
+
+/**
+ * The port a table opens on unless something else has it, so that what a guest types to reach one is as a rule an
+ * address and nothing more. No service is registered at it, and it lies below the ports that systems hand out to
+ * connections going out.
+ */
+const val DEFAULT_PORT = 29452
 
 // A device that has gone, out of range or asleep, says nothing: only its silence shows. So each end asks the other this
 // often whether it is still there, and takes it for gone after twice as long with no answer.
@@ -53,11 +61,17 @@ private fun WebSocketChannelsConfig.heldInMemory() {
 
 /**
  * Opens a table to the devices on this one's local network for as long as [whileOpen] runs, handing [serve] a line to
- * each device that connects. [whileOpen] is told the port they reach it on. When it is done, a line still being served
- * has a moment to be told so before it is cut. [askEvery] sets how soon a device that has gone silent is taken for gone.
+ * each device that connects. It opens on [port], or on any free one when that cannot be had or is 0, and [whileOpen] is
+ * told which. When it is done, a line still being served has a moment to be told so before it is cut. [askEvery] sets
+ * how soon a device that has gone silent is taken for gone.
  */
-suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, askEvery: Duration = ASK_EVERY, whileOpen: suspend (port: Int) -> T): T {
-    val server = embeddedServer(io.ktor.server.cio.CIO, port = 0) {
+suspend fun <T> hostOverLan(
+    serve: suspend (Connection) -> Unit,
+    port: Int = DEFAULT_PORT,
+    askEvery: Duration = ASK_EVERY,
+    whileOpen: suspend (port: Int) -> T,
+): T {
+    fun tableOn(port: Int) = embeddedServer(io.ktor.server.cio.CIO, port = port) {
         install(io.ktor.server.websocket.WebSockets) {
             pingPeriod = askEvery
             timeout = askEvery * 2
@@ -68,8 +82,17 @@ suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, askEvery: Durat
         routing { webSocket(PATH) { serve(SocketLine(this)) } }
     }
 
+    var server = tableOn(port)
+
     try {
-        server.startSuspend()
+        try {
+            server.startSuspend()
+        } catch (taken: BindException) {
+            // Put away like any other: all of it but its socket was made ready
+            server.stopSuspend(0, 0)
+            server = tableOn(0)
+            server.startSuspend()
+        }
 
         return whileOpen(server.engine.resolvedConnectors().first().port)
     } finally {

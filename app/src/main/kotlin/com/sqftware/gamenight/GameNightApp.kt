@@ -65,7 +65,7 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocal
             val tables by screen.tables.collectAsStateWithLifecycle(initialValue = emptyList())
 
             BackHandler(onBack = model::home)
-            FindScreen(tables, onJoin = model::visit, onBack = model::home)
+            FindScreen(tables, model::tableAt, onJoin = model::visit, onBack = model::home)
         }
 
         is Screen.Visiting -> key(screen) { Visited(screen, model) }
@@ -80,11 +80,12 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocal
 @Composable
 private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     val place = screen.room.place.collectAsState(initial = null).value ?: return
+    val typed by screen.typed.collectAsState()
     val link = place.link
     val game = screen.setup.game
 
     if (link == null) {
-        HostLobby(game.name, place.players, place.seat, takes = game.players, onDeal = { model.deal(screen) }, onClose = model::home)
+        HostLobby(game.name, place.players, place.seat, takes = game.players, typed, onDeal = { model.deal(screen) }, onClose = model::home)
     } else {
         val role = Role.Host(onPlayAgain = { model.deal(screen) }, onLobby = { model.gather(screen) }, onLeave = model::home)
 
@@ -96,22 +97,25 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
 @Composable
 private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
     val visit by screen.visit.collectAsState()
-    val host = screen.table.sign.host
+    // A table goes by what its host says of it from the moment it seats this phone, which is the first that one reached
+    // by typing where it is has to go by
+    val sign = visit.sign ?: screen.table.sign
     val place = visit.place
     val link = place?.link
     val parted = visit.parted
 
     when {
         parted != null -> {
-            // A seat is only worth asking back for where one was held, on this visit or one before it
-            val rejoin = { model.visit(screen.table) }.takeIf { parted == Parting.LOST && model.hasSatAt(screen.table) }
+            // A seat is only worth asking back for where one was held, on this visit or one before it. The table is
+            // asked for by the sign it has come to go by, so that a host's name once learned is not forgotten
+            val rejoin = { model.visit(screen.table.copy(sign = sign)) }.takeIf { parted == Parting.LOST && model.hasSatAt(screen.table) }
 
-            PartedScreen(host, parted, onRejoin = rejoin, onLeave = model::home)
+            PartedScreen(sign, parted, onRejoin = rejoin, onLeave = model::home)
         }
 
-        place == null -> JoiningScreen(host, onLeave = model::home)
+        place == null -> JoiningScreen(sign, onLeave = model::home)
 
-        link == null -> GuestLobby(screen.table.sign.game, place.players, place.seat, onLeave = model::home)
+        link == null -> GuestLobby(sign.game, place.players, place.seat, onLeave = model::home)
 
         else -> TableScreen(place.players.seated(), listOf(link), Role.Guest(place.players.first(), onLeave = model::home))
     }

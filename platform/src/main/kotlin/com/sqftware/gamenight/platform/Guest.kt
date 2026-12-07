@@ -13,9 +13,10 @@ import kotlinx.coroutines.launch
 
 /**
  * How a guest stands with a host's table: [place] once it is seated, [key] to get that seat back should its line drop,
- * and [parted] once it is no longer at the table.
+ * and [parted] once it is no longer at the table. [sign] is the table's as its host gives it on seating a guest, which
+ * is the first that a guest who reached the table without finding it learns of whose it is and what is played there.
  */
-data class Visit<M, V>(val place: Place<M, V>? = null, val key: String? = null, val parted: Parting? = null)
+data class Visit<M, V>(val place: Place<M, V>? = null, val key: String? = null, val parted: Parting? = null, val sign: Sign? = null)
 
 /**
  * A player on a device that is not the host's. It knows only what the host sends: where it stands, and what its own seat
@@ -70,9 +71,10 @@ class Guest<M, V>(private val line: Connection, private val wire: Wire<M, V>) {
                 }
 
                 // A game is followed on only from the same seat at a table of as many: what it last showed may fit no other
-                val players = standing.value.place?.players?.size
-                link = link?.takeIf { it.match == message.match && it.seat == message.seat && players == message.players.size }
-                standing.value = Visit(Place(message.players.map(String::shown), message.seat, link), message.key)
+                val before = standing.value.place?.players?.size
+                val players = message.players.map(String::shown)
+                link = link?.takeIf { it.match == message.match && it.seat == message.seat && before == players.size }
+                standing.value = Visit(Place(players, message.seat, link), message.key, sign = Sign(players.first(), message.game.shown()))
             }
 
             is FromHost.Showing -> standing.value.place?.let { place ->

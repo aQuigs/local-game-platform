@@ -15,6 +15,9 @@
     <!-- Never asked for: the service runs without it, and Android lists it among the apps that are active. A player
          who wants its notice as well can allow notifications in the device's settings, which needs this declared. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A table reached by typing its address was found on no network, so the Wi-Fi has to be told from mobile data:
+         to reach it over, and to say which of a host's own addresses a guest can type. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:icon="@mipmap/ic_launcher"

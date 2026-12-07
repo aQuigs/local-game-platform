@@ -23,13 +23,16 @@ import kotlinx.coroutines.yield
 // How long a table that is closing waits for the lines it is still serving to be told so
 private const val GOODBYE_MILLIS = 1_000L
 
+// A table here is reached by typing this and its number, and nothing else that is typed could name one
+private const val TYPED = "10.0.0."
+
 /**
  * A neighborhood with no network under it: whatever shares one instance is nearby. A table opened on it is found and
  * reached by anything else holding it, over lines a test can cut, and a test can have it fail the ways a network does.
  */
 class TestNeighborhood : Neighborhood {
-    /** A table, and the scope whose children are the lines it is [serving]. */
-    private class Opened(val table: OpenTable, val serve: suspend (Connection) -> Unit, val serving: CoroutineScope) {
+    /** A table, what a guest types to reach it, and the scope whose children are the lines it is [serving]. */
+    private class Opened(val table: OpenTable, val typed: String, val serve: suspend (Connection) -> Unit, val serving: CoroutineScope) {
         val lines = mutableListOf<TestLine>()
         var closed = false
     }
@@ -47,7 +50,7 @@ class TestNeighborhood : Neighborhood {
 
     override val tables: Flow<List<OpenTable>> = open.map { now -> now.map { it.table } }.distinctUntilChanged()
 
-    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend () -> T): T {
+    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
         // No network opens a table at once, so whoever asks for one can be cancelled before it is open
         yield()
 
@@ -58,11 +61,12 @@ class TestNeighborhood : Neighborhood {
         // The lines are served beside whoever opened the table, not under it: as on a network, they outlive it by a
         // moment even when it is cancelled. And a line that fails takes only itself down, never the lines beside it.
         val serving = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
-        val table = Opened(OpenTable("table-${opened.incrementAndGet()}", sign), serve, serving)
+        val number = opened.incrementAndGet()
+        val table = Opened(OpenTable("table-$number", sign), "$TYPED$number", serve, serving)
         open.update { it + table }
 
         try {
-            return whileOpen()
+            return whileOpen(listOf(table.typed))
         } finally {
             open.update { it - table }
             val lines = synchronized(table) {
@@ -81,11 +85,16 @@ class TestNeighborhood : Neighborhood {
         }
     }
 
+    // As on a network: what is typed need only read as a place a table could be, and nothing is known of the table there
+    override fun tableAt(typed: String): OpenTable? =
+        typed.trim().takeIf { it.startsWith(TYPED) && it.length > TYPED.length && it.drop(TYPED.length).all { digit -> digit in '0'..'9' } }
+            ?.let { OpenTable(it, Sign(it, "")) }
+
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         // Nor is a table reached at once
         yield()
 
-        val reached = open.value.firstOrNull { it.table == table }?.takeUnless { cannotReach }
+        val reached = open.value.firstOrNull { it.table == table || it.typed == table.id }?.takeUnless { cannotReach }
         val (hostEnd, guestEnd) = connectedLines()
 
         // Held against the table closing, so that every line it is handed is one its closing drops

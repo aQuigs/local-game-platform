@@ -25,6 +25,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.access.LocalNetworkAccess
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.awaitCancellation
@@ -113,6 +114,82 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Ann closed the table.")
         tap("OK")
         compose.onNodeWithText("Pick a game").assertExists()
+    }
+
+    @Test
+    fun aHostsLobbySaysWhatAGuestCanTypeToReachItsTable() {
+        val ann = phone("Ann")
+        show(ann)
+
+        hostByTouch()
+
+        awaitText("Not on a friend's list? They can enter ${ann.typed()}")
+    }
+
+    @Test
+    fun aGuestWhoTypesWhatTheHostsLobbySaysIsSeatedAtTheHostsTable() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+        ann.hostsWar()
+
+        joinByTyping(ann.typed())
+
+        // What nothing but the host's answer could have told it: whose table this is, and the game played there
+        awaitText("Waiting for Ann to deal")
+        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText("Ann's table").assertExists()
+        compose.onNodeWithTag(playerTag(Seat(1))).assertTextContains("Bea").assertTextContains("You")
+
+        ann.does { home() }
+        awaitText("Ann closed the table.")
+    }
+
+    @Test
+    fun whatIsTypedThatCouldNotBeAnAddressSaysSoAndGoesNowhere() {
+        val bea = phone("Bea")
+        show(bea)
+
+        joinByTyping("Ann's phone")
+
+        compose.onNodeWithText("That is not an address a table can be at. Check it against the host's screen.").assertExists()
+        compose.onNodeWithTag(ADDRESS_TAG).assertExists()
+        assertNotNull(bea.screen as? Screen.Finding)
+    }
+
+    @Test
+    fun anAddressWithNoTableThereCouldNotBeReachedAndOffersNoSeatToRejoin() {
+        val bea = phone("Bea")
+        show(bea)
+
+        joinByTyping("10.0.0.9")
+
+        awaitText("Could not reach the table at 10.0.0.9.")
+        compose.onNodeWithText("Rejoin").assertDoesNotExist()
+        tap("OK")
+        compose.onNodeWithText("Pick a game").assertExists()
+    }
+
+    @Test
+    fun aGuestWhoTypedItsWayInGetsItsSeatBackByRejoining() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+        midGame(ann, bea) { joinByTyping(ann.typed()) }
+
+        runBlocking { neighborhood.cutLines() }
+        awaitText("Lost the connection to Ann's table.")
+
+        // The table still goes by the name its host gave it, though it is asked for where it was typed to be
+        neighborhood.cannotReach = true
+        tap("Rejoin")
+        awaitText("Lost the connection to Ann's table.")
+        compose.onNodeWithText("Lost the connection to the table at ${ann.typed()}.").assertDoesNotExist()
+
+        neighborhood.cannotReach = false
+        tap("Rejoin")
+        awaitDescribed("Bea: Deck, 25 cards")
+        compose.onNodeWithContentDescription("Ann: Deck, 26 cards").assertExists()
     }
 
     @Test

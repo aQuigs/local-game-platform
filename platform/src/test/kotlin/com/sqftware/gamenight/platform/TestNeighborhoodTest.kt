@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -152,6 +153,35 @@ class TestNeighborhoodTest {
 
         val (again) = visiting(table, "Bea again")
         assertEquals(listOf("Ann", "Bea again"), again.visit.first { it.place != null }.place?.players)
+    }
+
+    @Test
+    fun aTableIsReachedByTypingWhatItsHostIsTold() = runTest {
+        var typed = emptyList<String>()
+        backgroundScope.launch {
+            neighborhood.open(sign, room::serve) {
+                typed = it
+                awaitCancellation()
+            }
+        }
+        runCurrent()
+
+        val table = neighborhood.tableAt(" ${typed.single()} ")!!
+        val (bea) = visiting(table)
+
+        assertEquals("nothing is known of a table until its host answers", Sign(typed.single(), ""), table.sign)
+        assertEquals(listOf("Ann", "Bea"), bea.visit.first { it.place != null }.place?.players)
+    }
+
+    @Test
+    fun whatIsTypedNamesATableOnlyIfOneCouldBeThereAndReachesOneOnlyIfOneIs() = runTest {
+        openTable()
+
+        assertNull(neighborhood.tableAt("Ann's table"))
+        assertNull(neighborhood.tableAt(found().id))
+
+        val nobodyThere = runCatching { neighborhood.visit(neighborhood.tableAt("10.0.0.99")!!) {} }
+        assertTrue("$nobodyThere", nobodyThere.exceptionOrNull() is IOException)
     }
 
     @Test

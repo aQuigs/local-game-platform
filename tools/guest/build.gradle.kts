@@ -4,7 +4,8 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":cards"))
+    // Not only used here: the host run from the computer plays its seat through this module, in the cards' own types
+    api(project(":cards"))
     implementation(project(":transport:lan"))
 
     testImplementation(project(":games:shithead"))
