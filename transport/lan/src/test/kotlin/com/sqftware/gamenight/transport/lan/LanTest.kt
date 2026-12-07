@@ -8,6 +8,7 @@ import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.platform.hostLink
 import com.sqftware.gamenight.platform.link
 import com.sqftware.gamenight.platform.parted
@@ -34,10 +35,14 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** A host and its guests on this machine's own network: real sockets, with nothing between them but the wire. */
 class LanTest {
+    @get:Rule
+    val deadline = hardDeadline()
+
     /** What the app's guest says first, for a device a test drives by hand. */
     private val JOIN = """{"type":"join","protocol":1,"wire":1,"name":"Bea"}"""
 

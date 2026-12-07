@@ -1,3 +1,4 @@
+import java.time.Duration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // A module of plain Kotlin with no Android in it: the platform, a family of games, or one game's rules.
@@ -30,4 +31,9 @@ dependencies {
 tasks.register<Test>("testDebugUnitTest") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
+}
+
+// A test that hangs would otherwise hold a CI run for hours
+tasks.withType<Test>().configureEach {
+    timeout = Duration.ofMinutes(10)
 }
