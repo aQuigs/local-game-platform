@@ -25,6 +25,7 @@ object Turnover : CardGame<Turnover.State> {
     override val name = "Turnover"
     override val players = 2..3
     override val options = emptyList<RuleOption<*>>()
+    override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf("Turn the top card of your hand onto the pile.")
 
@@ -106,6 +107,15 @@ class CardGameContractTest {
         }
 
         assertThrows(AssertionError::class.java) { contractFor(leaky).aViewShowsEveryPileAndOnlyTheFacesItsPileAllows() }
+    }
+
+    @Test
+    fun aGameThatDeniesItsHandsFails() {
+        val open = object : Broken() {
+            override val hasHands = false
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(open).seatsSeeDifferentCardsOnlyInAGameThatHasHands() }
     }
 
     @Test

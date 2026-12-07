@@ -20,9 +20,8 @@ private val ASK_EVERY = 2.seconds
 private val ANSWERED_WITHIN = 5.seconds
 
 /**
- * How a guest stands with a host's table: [place] and the table's [sign] once it is seated, [key] to get that seat back
- * should its line drop, and [parted] once it is no longer at the table. A guest that is [returning] has lost its line and
- * is asking for its seat back: [place] is then as it last was.
+ * How a guest stands with a host's table, with the [key] to get its seat back should its line drop. A guest that is
+ * [returning] has lost its line and is asking for its seat back: [place] is then as it last was.
  */
 data class Visit<M, V>(
     val place: Place<M, V>? = null,
@@ -55,15 +54,14 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
     val visit: StateFlow<Visit<M, V>> = standing.asStateFlow()
 
     /**
-     * Asks over [line] for a seat as [name], or with [key] for the seat it had, then follows the table until the host says
-     * goodbye or the line goes down. It returns when that happens. Call this or [stay], once.
+     * Asks over [line] for a seat, or with [key] for the seat it had, then follows the table until the host says goodbye or
+     * the line goes down. Call this or [stay], once.
      */
     suspend fun join(line: Connection, name: String, key: String? = null) = untilParted(key) { follow(line, name, key) }
 
     /**
-     * As [join], except that once seated, a guest whose line goes down asks for its seat back, for as long as [patience].
-     * Each time it asks over a new line, which [reach] runs it with, or fails with an [IOException] if there is none to
-     * be had.
+     * As [join], except that once seated, a guest whose line goes down asks for its seat back, for as long as [patience],
+     * each time over a new line from [reach], which fails with an [IOException] if there is none to be had.
      */
     suspend fun stay(name: String, key: String?, patience: Duration, reach: suspend (suspend (Connection) -> Unit) -> Unit) = untilParted(key) {
         suspend fun visit(key: String?) = try {
@@ -124,13 +122,12 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
     private fun heard(message: FromHost): Boolean {
         when (message) {
             is FromHost.Seated -> {
-                // A seat nobody at the table has leaves this app as little to draw as a deal it has never heard of
                 if ((message.away + message.seat).any { it.index !in message.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 }
 
-                // A game is followed on only from the same seat at a table of as many: what it last showed may fit no
-                // other. And only with the same key, since another is to a seat at a table that has begun afresh
+                // What a game last showed fits only the same seat at a table of as many, and another key is to a table
+                // that has begun afresh
                 val before = standing.value
                 val players = message.players.map { it.shown() }
                 val same = before.key == message.key && before.place?.players?.size == players.size
@@ -144,8 +141,7 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
                 val snapshot = wire.readSnapshot(message)?.takeIf { it.seats.all { seat -> seat.index in place.players.indices } }
 
                 if (snapshot == null) {
-                    // The host has dealt something this app has never heard of, or named a seat nobody at the table
-                    // has, and a table it cannot draw is no use to its player
+                    // A table this app cannot draw is no use to its player
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
                     showing.latest.value = snapshot

@@ -89,7 +89,7 @@ class PlayAsGuestTest {
             for (shuffle in 1L..8L) {
                 val room = Room(Shithead, CardWire, host = "Ann", seeds = { shuffle })
 
-                hostOverLan(room::serve) { port ->
+                hostOverLan(room::serve, port = 0) { port ->
                     coroutineScope {
                         val guests = listOf("Bea", "Cy").map { Visitor(this, port, it) }
                         val players = room.place.first { it.players.size == 3 }.players

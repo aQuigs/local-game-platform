@@ -31,5 +31,4 @@ data class Card(val rank: Rank, val suit: Suit) {
     override fun toString() = "${rank.symbol}${suit.symbol}"
 }
 
-/** The 52 cards of one pack, in no useful order. */
 fun standardDeck(): List<Card> = Suit.entries.flatMap { suit -> Rank.entries.map { Card(it, suit) } }

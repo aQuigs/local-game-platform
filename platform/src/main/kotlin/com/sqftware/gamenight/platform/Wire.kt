@@ -3,17 +3,12 @@ package com.sqftware.gamenight.platform
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
 /**
- * How one family of games writes its moves and views to cross a [Connection]. The platform writes everything else.
- * [version] is raised with any change to what they are written as that an app from before the change could not read,
- * such as a new kind of move: a host and a guest whose versions differ do not sit at one table.
+ * How one family of games writes its moves and views to cross a [Connection]. [version] is raised with any change that
+ * an app from before it could not read, such as a new kind of move.
  */
 class Wire<M, V>(val version: Int, val move: KSerializer<M>, val view: KSerializer<V>)
 
@@ -22,39 +17,31 @@ class Wire<M, V>(val version: Int, val move: KSerializer<M>, val view: KSerializ
 enum class Parting {
     FULL,
 
-    /** A game is being played, and only those dealt into it may come back to it. */
+    /** Only those dealt into the game being played may come back to it. */
     UNDER_WAY,
 
-    /** The host's app and the guest's speak different versions of these messages, so one of them needs updating. */
+    /** The host's app and the guest's do not speak the same messages. */
     OTHER_VERSION,
 
-    /** The host closed the table. */
     ENDED,
 
-    /** The line went down with nothing said, and the host may be keeping the guest's seat. Never sent: a guest works it out for itself. */
+    /** The line went down, and the host may be keeping the guest's seat. Never sent: a guest works it out for itself. */
     LOST,
 
-    /** The same for a guest that has had no seat there. */
+    /** As [LOST], for a guest that has had no seat there. */
     UNREACHABLE,
 }
 
-/**
- * Raised with any change to the messages below that an app from before the change could not follow. What a game's moves
- * and views are written as has a version of its own, [Wire.version].
- */
+/** As [Wire.version], for the messages below. */
 internal const val PROTOCOL = 1
 
 @Serializable
 internal sealed interface FromGuest {
-    /**
-     * Asks for a seat, or with the [key] a seat was given with, for that seat back after its line dropped. [protocol] and
-     * [wire] are the versions the guest's app speaks.
-     */
+    /** Asks for a seat, or with its [key] for the one held before. */
     @Serializable
     @SerialName("join")
     data class Join(val protocol: Int, val wire: Int, val name: String, val key: String? = null) : FromGuest
 
-    /** A move in match number [match], answering the snapshot numbered [seen]. */
     @Serializable
     @SerialName("play")
     data class Play(val match: Int, val seen: Int, val move: JsonElement) : FromGuest
@@ -62,11 +49,7 @@ internal sealed interface FromGuest {
 
 @Serializable
 internal sealed interface FromHost {
-    /**
-     * Where a guest stands, sent when it is seated and again whenever the table changes: who is there in seat order,
-     * which seat is the guest's, the number of the match being played, if one is, whose lines are down, and how the
-     * game is played here.
-     */
+    /** Where a guest stands, sent when it is seated and again whenever the table changes. */
     @Serializable
     @SerialName("seated")
     data class Seated(
@@ -79,7 +62,6 @@ internal sealed interface FromHost {
         val guide: Guide = Guide(),
     ) : FromHost
 
-    /** One [Snapshot] of match number [match], for the seat it is sent to. */
     @Serializable
     @SerialName("showing")
     data class Showing(
@@ -133,12 +115,3 @@ internal fun <M, V> Wire<M, V>.readSnapshot(showing: FromHost.Showing): Snapshot
         showing.places?.let(::Outcome),
     )
 }.getOrNull()
-
-/** A seat is written as its number alone. */
-internal object SeatAsNumber : KSerializer<Seat> {
-    override val descriptor = PrimitiveSerialDescriptor("Seat", PrimitiveKind.INT)
-
-    override fun serialize(encoder: Encoder, value: Seat) = encoder.encodeInt(value.index)
-
-    override fun deserialize(decoder: Decoder) = Seat(decoder.decodeInt())
-}

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GuideTest {
-    private val jokers = RuleOption("jokers", "Jokers", choices = listOf(false, true), default = false)
+    private val jokers = RuleOption.Switch("jokers", "Jokers", default = false)
     private val game = object : Game<Countdown.State, Int, Int> by Countdown {
         override val options = listOf(jokers, Countdown.startOption)
     }

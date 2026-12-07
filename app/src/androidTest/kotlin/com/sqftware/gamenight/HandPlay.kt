@@ -5,7 +5,6 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.platform.Match
-import com.sqftware.gamenight.platform.Played
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
@@ -59,7 +58,7 @@ fun <S> CardGame<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost:
         for (seat in match.seats) {
             val move = players[seat.index].answer(match.snapshot(seat)) ?: continue
 
-            match = (match.play(seat, move, match.version) as Played.Accepted).match
+            match = checkNotNull(match.play(seat, move, match.version))
             moves += seat to move
             match.snapshot(seat).view.notice?.let { said += it.text }
         }

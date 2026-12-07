@@ -9,7 +9,7 @@ import kotlinx.serialization.builtins.serializer
 object Countdown : Game<Countdown.State, Int, Int> {
     data class State(val left: Int, val turn: Seat, val players: Int, val winner: Seat? = null)
 
-    val startOption = RuleOption("countdown.start", "Count to start from", choices = listOf(5, 10, 21), default = 10)
+    val startOption = RuleOption.Pick("countdown.start", "Count to start from", choices = listOf(5, 10, 21), default = 10)
 
     val wire = Wire(version = 1, Int.serializer(), Int.serializer())
 

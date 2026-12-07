@@ -8,19 +8,17 @@ private const val MOST_ENTRIES = 20
 private const val LONGEST_PARAGRAPH = 1_000
 private const val LONGEST_LABEL = 80
 
-/** How a game is played at one table, for its players to read: [howToPlay] a paragraph at a time, and its house rules in the game's order. */
+/** How a game is played at one table, for its players to read. */
 @Serializable
 data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList()) {
     /** As it is at the table of a host whose app does not say. */
     val isEmpty get() = howToPlay.isEmpty() && rules.isEmpty()
 }
 
-/** A house rule as a table plays it, in words. */
 @Serializable
 sealed interface HouseRule {
     val label: String
 
-    /** A rule that is on or off, which a screen says in its player's language. */
     @Serializable
     @SerialName("switch")
     data class Switch(override val label: String, val on: Boolean) : HouseRule
@@ -30,13 +28,12 @@ sealed interface HouseRule {
     data class Pick(override val label: String, val choice: String) : HouseRule
 }
 
-/** How this game is played at a table with these [rules]. */
 fun Game<*, *, *>.guide(rules: Rules) = Guide(
     howToPlay(rules),
     options.map { option ->
-        when (val choice = rules[option]) {
-            is Boolean -> HouseRule.Switch(option.label, choice)
-            else -> HouseRule.Pick(option.label, choice.toString())
+        when (option) {
+            is RuleOption.Switch -> HouseRule.Switch(option.label, rules[option])
+            is RuleOption.Pick -> HouseRule.Pick(option.label, rules[option].toString())
         }
     },
 )

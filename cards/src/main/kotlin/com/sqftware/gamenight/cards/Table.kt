@@ -4,20 +4,17 @@ import com.sqftware.gamenight.platform.Seat
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
-/** Names a pile. One that belongs to a seat carries the seat, so each player has, say, a deck of their own. */
 @Serializable
 data class PileId(val name: String, val seat: Seat? = null)
 
-/** Who sees the faces of a pile's cards. */
 enum class Faces {
     UP,
 
-    /** Only the seat the pile belongs to, as with a hand. */
+    /** Seen by the seat the pile belongs to, as with a hand. */
     OWNER,
     DOWN,
 }
 
-/** How a pile's cards lie. */
 enum class PileLayout {
     /** Squared up, so only the top card and how many lie under it matter. */
     STACK,
@@ -32,7 +29,7 @@ enum class PileLayout {
     ASIDE,
 }
 
-/** The cards in one place, from the bottom to the top. [label] is what players call the pile. */
+/** [cards] run from the bottom to the top. */
 data class Pile(val cards: List<Card>, val faces: Faces, val label: String, val layout: PileLayout = PileLayout.STACK)
 
 /** A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. */
