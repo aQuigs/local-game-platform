@@ -247,16 +247,13 @@ class PickAndPlayTest {
     }
 
     @Test
-    fun onceTheHandIsGoneTheNextPileIsLaidOutAsTheHandWas() {
+    fun onceTheHandIsGoneTheCardsOnTheTableMoveDownToWhereItWas() {
         show(emptyList())
-        val hand = card(0).fetchSemanticsNode().boundsInRoot
+        val before = card(0, table.up()).fetchSemanticsNode().boundsInRoot
 
-        view = table.view(hand = "", up = "4D JC 2S 5H")
-        val up = card(0, table.up()).fetchSemanticsNode().boundsInRoot
+        view = table.view(hand = "")
 
-        assertEquals(hand.size, up.size)
-        assertEquals(hand.top, up.top)
-        assertTrue("the cards nobody has seen lie above", card(0, table.down()).fetchSemanticsNode().boundsInRoot.bottom < up.top)
+        assertTrue(card(0, table.up()).fetchSemanticsNode().boundsInRoot.top > before.top)
     }
 
     @Test
@@ -299,6 +296,16 @@ class PickAndPlayTest {
         compose.onNodeWithText("Play to pile").performClick()
 
         assertEquals(listOf(ann to blind[1]), played)
+    }
+
+    @Test
+    fun cardsLaidOutGoOntoThePlaceTheyLieOverByTouchToo() {
+        show(table.laying(count = 1, of = 4), table.view(hand = "3C 7H 7S 9D", up = ""))
+
+        card(2).performClick()
+        compose.onNodeWithTag(pileTag(table.up())).performClick()
+
+        assertEquals(listOf<Pair<Seat, CardMove>>(ann to CardMove.Play(table.hand(), listOf(2), table.up())), played)
     }
 
     @Test
@@ -440,9 +447,8 @@ class PickAndPlayTest {
 
         assertEquals(3, cardsIn(table.hand(bea)))
         compose.onNodeWithTag(pileTag(table.hand(bea))).assertTextEquals("9")
-        // Two are few enough to draw as they are
         assertEquals(2, cardsIn(table.down(bea)))
-        // This seat's own are each drawn however many there are, since it is to pick from them, though not now
+        // Cards on the table are each drawn, however many there are
         assertEquals(5, cardsIn(table.down()))
     }
 

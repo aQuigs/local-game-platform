@@ -15,12 +15,14 @@ import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.table.HandTable
 import com.sqftware.gamenight.ui.table.Holding
@@ -146,6 +148,62 @@ class TableShots {
         show(two, blind, (0..2).map { two.play(it, from = two.down()) })
         pick(two.down(), 1)
         compose.shoot("table-2-blind")
+    }
+
+    @Test
+    fun aGameOfHandsAtEachSizeOfTable() {
+        for (players in listOf(2, 3, 5)) {
+            val table = table(players)
+
+            show(table, table.view(hand = "3C 7H 9D", deck = 52 - 9 * players - 1, pile = "5H"), listOf(table.play(1), table.play(2)))
+            compose.shoot("hands-$players-start")
+
+            val late = table.view(hand = "3C 7H", up = "JC", others = { Holding(hand = it.index + 1, up = if (it.index % 2 == 0) "KD 3S" else "") }, deck = 0, burned = 11, notice = Notice("burns the pile", Seat(0)))
+            show(table, late, listOf(table.play(1)))
+            compose.shoot("hands-$players-late")
+
+            show(table, table.view(hand = "", up = "4D JC", deck = 0), listOf(table.play(1, from = table.up())))
+            pick(table.up(), 1)
+            compose.shoot("hands-$players-face-up")
+
+            show(table, table.view(hand = HandTable.many(22), deck = 0), (0 until 22).map { table.play(it) })
+            compose.shoot("hands-$players-long")
+
+            val gone = table.seats.last { it != table.me }
+            show(table, listOf(WrittenLink(table.me, table.view(hand = "3C 7H 7S"), toAct = setOf(gone))), host, table.players.map { it.copy(away = it.seat == gone) })
+            compose.shoot("hands-$players-away")
+        }
+    }
+
+    @Test
+    fun battlesAndWars() {
+        val seen = mapOf<String, (WarState) -> Boolean>(
+            "battle" to { state -> state.toFlip.size == 1 && state.fighting.size == state.players },
+            "won" to { state -> state.winner != null },
+            "war" to { state -> seats(state.players).any { state.table[War.faceDown(it)].isNotEmpty() } && state.winner == null && state.toFlip.size == 1 },
+        )
+
+        for (players in listOf(2, 4)) {
+            val table = HandTable(players)
+
+            for ((name, wanted) in seen) {
+                val state = warAt(players, wanted)
+                fun link(seat: Seat) = WrittenLink(seat, War.view(state, seat), War.legalMoves(state, seat), toAct = state.toFlip)
+
+                show(table, listOf(link(table.me)), host)
+                compose.shoot("war-$players-$name")
+
+                show(table, table.seats.map(::link), Role.OnePhone(onPlayAgain = {}, onLeave = {}))
+                compose.shoot("war-$players-$name-one-phone")
+            }
+        }
+    }
+
+    /** A game of War some rounds in, where it is as [wanted]. */
+    private fun warAt(players: Int, wanted: (WarState) -> Boolean): WarState = (1L..1_000L).firstNotNullOf { seed ->
+        generateSequence(War.start(players, Rules.DEFAULT, seed)) { state ->
+            seats(players).firstNotNullOfOrNull { seat -> War.legalMoves(state, seat).firstOrNull()?.let { War.play(state, seat, it) } }
+        }.take(60).drop(8).firstOrNull(wanted)
     }
 
     @Test

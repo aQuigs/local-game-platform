@@ -36,6 +36,7 @@ import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.show
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -143,7 +144,7 @@ class CardTableTest {
     fun aTurnThatOnlyAControlShowsIsReadOutToo() {
         show(moves = mapOf(ann to listOf(turn(ann))))
 
-        compose.onNodeWithContentDescription("Your turn").assert(readOut)
+        compose.onNodeWithText("Your turn").assert(readOut)
     }
 
     @Test
@@ -295,6 +296,61 @@ class CardTableTest {
 
         assertEquals(before, places())
         assertEquals("all in a row", 1, before.distinctBy { it.top }.size)
+    }
+
+    @Test
+    fun nothingMovesAsAPlayerWithALongNameBesideTheCornerIsWaitedOnAndGoesOffline() {
+        val five = HandTable(5)
+        val others = five.players.dropLast(1).map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
+        var last by mutableStateOf(SeatUi(five.seats.last(), "Bartholomew Fitzgerald", toAct = false, here = false))
+        compose.show {
+            DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(1.3f)) {
+                CardTable(TableUi(five.view(hand = "3C"), others + last, emptyMap()), onMove = { _, _ -> }, onHowToPlay = {})
+            }
+        }
+        val piles = five.seats.flatMap { listOf(five.hand(it), five.up(it), five.down(it)) } + five.deck + five.pile
+        fun places() = piles.map { compose.onNodeWithTag(pileTag(it)).fetchSemanticsNode().boundsInRoot }
+        val before = places()
+
+        last = last.copy(toAct = true)
+        assertEquals(before, places())
+
+        last = last.copy(away = true)
+        compose.onNodeWithText("Offline").assertExists()
+        assertEquals(before, places())
+    }
+
+    @Test
+    fun cardsLieOverThoseUnderThemCardForCard() {
+        val two = HandTable(2)
+        val seats = two.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
+        compose.show { CardTable(TableUi(two.view(hand = "3C", up = "4D JC", down = 3), seats, emptyMap()), onMove = { _, _ -> }) }
+        fun place(pile: PileId, position: Int) = compose.onNodeWithTag(cardTag(pile, position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+        for (position in 0..1) {
+            val over = place(two.up(), position)
+            val under = place(two.down(), position)
+
+            assertEquals(under.left, over.left)
+            assertTrue("the one under shows above", under.top < over.top && over.top < under.center.y)
+        }
+        assertTrue("the last lies uncovered", place(two.down(), 2).left >= place(two.up(), 1).right)
+    }
+
+    @Test
+    fun cardsInTheMiddleLieInFrontOfTheirSeats() {
+        val four = HandTable(4)
+        val view = four.seats.fold(War.start(players = 4, Rules.DEFAULT, seed = 1)) { state, seat -> War.play(state, seat, CardMove.Flip(War.deck(seat), War.faceUp(seat))) }.let { War.view(it, ann) }
+        val seats = four.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
+        compose.show { CardTable(TableUi(view, seats, emptyMap()), onMove = { _, _ -> }) }
+        fun place(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).fetchSemanticsNode().boundsInRoot
+        val played = four.seats.map { place(War.faceUp(it)) }
+        val decks = four.seats.map { place(War.deck(it)) }
+
+        assertEquals("in seat order", played.drop(1), played.drop(1).sortedBy { it.left })
+        assertEquals("along the far side", 1, played.drop(1).distinctBy { it.top }.size)
+        assertTrue("theirs nearer the middle than their decks", (1..3).all { decks[it].bottom <= played[it].top })
+        assertTrue("theirs across from this player's", played[1].bottom <= played[0].top && played[0].bottom <= decks[0].top)
     }
 
     @Test

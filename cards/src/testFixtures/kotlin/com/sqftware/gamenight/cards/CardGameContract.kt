@@ -57,6 +57,24 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
         assertEquals("${game.name} has hands", game.hasHands, differ)
     }
 
+    /** A table screen draws such a pile with the one it lies on, so over any other it would not be drawn at all. */
+    @Test
+    fun aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat() {
+        for (playthrough in playthroughs()) {
+            for (match in playthrough.matches) {
+                val told = "${playthrough.description}, version ${match.version}"
+                val piles = match.snapshot(match.seats.first()).view.piles
+                val over = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { pile to it.pile } }
+
+                for ((pile, under) in over) {
+                    val lies = piles.any { it.id == under && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && it.layout in setOf(PileLayout.STACK, PileLayout.ROW) }
+                    assertTrue("$told: ${pile.id} over $under", lies)
+                }
+                assertEquals(told, over.size, over.distinctBy { (_, under) -> under }.size)
+            }
+        }
+    }
+
     @Test
     fun everyMoveOfferedNamesPilesAndCardsOnTheTable() {
         for (playthrough in playthroughs()) {

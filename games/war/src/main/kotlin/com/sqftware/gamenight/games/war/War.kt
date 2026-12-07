@@ -8,6 +8,7 @@ import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
@@ -107,8 +108,8 @@ object War : CardGame<WarState> {
             for (seat in everyone) {
                 put(deck(seat), Pile(decks[seat.index], Faces.DOWN, "Deck"))
                 put(winnings(seat), Pile(emptyList(), Faces.DOWN, "Won"))
-                put(faceDown(seat), Pile(emptyList(), Faces.DOWN, "Stake"))
-                put(faceUp(seat), Pile(emptyList(), Faces.UP, "Played", PileLayout.ROW))
+                put(faceDown(seat), Pile(emptyList(), Faces.DOWN, "Stake", place = PilePlace.InMiddle))
+                put(faceUp(seat), Pile(emptyList(), Faces.UP, "Played", PileLayout.ROW, PilePlace.InMiddle))
             }
             put(removed, Pile(leftOver, Faces.DOWN, "Out of play", PileLayout.ASIDE))
         }

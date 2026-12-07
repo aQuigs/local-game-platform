@@ -14,7 +14,7 @@ class TableTest {
     private val table = Table(
         mapOf(
             deck to Pile(cards("2C 3C 4C 5C"), Faces.DOWN, "Deck"),
-            discard to Pile(cards("9H"), Faces.UP, "Discard", PileLayout.ROW),
+            discard to Pile(cards("9H"), Faces.UP, "Discard", PileLayout.ROW, PilePlace.InMiddle),
             hand to Pile(cards("KS QS"), Faces.OWNER, "Hand"),
         ),
     )
@@ -87,5 +87,6 @@ class TableTest {
 
         assertEquals("Discard", discardView.label)
         assertEquals(PileLayout.ROW, discardView.layout)
+        assertEquals(PilePlace.InMiddle, discardView.place)
     }
 }
