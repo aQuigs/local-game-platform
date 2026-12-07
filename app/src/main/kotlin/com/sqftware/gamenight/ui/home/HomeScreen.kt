@@ -44,6 +44,7 @@ fun <G : Game<*, *, *>> HomeScreen(
     onJoin: () -> Unit,
     onStats: () -> Unit,
     onLook: () -> Unit,
+    onSound: () -> Unit,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
 
@@ -66,6 +67,7 @@ fun <G : Game<*, *, *>> HomeScreen(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onStats, Modifier.weight(1f)) { Text(stringResource(R.string.stats_title)) }
             OutlinedButton(onClick = onLook, Modifier.weight(1f)) { Text(stringResource(R.string.look_title)) }
+            OutlinedButton(onClick = onSound, Modifier.weight(1f)) { Text(stringResource(R.string.sound_title)) }
         }
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

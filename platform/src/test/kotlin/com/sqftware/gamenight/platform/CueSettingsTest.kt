@@ -1,0 +1,33 @@
+package com.sqftware.gamenight.platform
+
+import kotlin.time.Duration.Companion.seconds
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CueSettingsTest {
+    @Test
+    fun cuesAreHeardAndFeltAndNobodyIsRemindedUntilTheirPlayerSaysOtherwise() =
+        assertEquals(CueSettings(sound = true, vibration = true, reminder = null), SavedCueSettings(TestStore()).current)
+
+    @Test
+    fun whatAPlayerChoseIsStillThereTheNextTimeTheAppRuns() {
+        for (reminder in CueSettings.reminders) {
+            val store = TestStore()
+            val chosen = CueSettings(sound = false, vibration = false, reminder)
+
+            SavedCueSettings(store).current = chosen
+
+            assertEquals(chosen, SavedCueSettings(store).current)
+        }
+    }
+
+    @Test
+    fun settingsAreReadBackAsPhonesHaveAlwaysSavedThem() {
+        val saved = TestStore("sound" to "false", "vibration" to "false", "reminder" to "20")
+
+        assertEquals(CueSettings(sound = false, vibration = false, reminder = 20.seconds), SavedCueSettings(saved).current)
+    }
+
+    @Test
+    fun aReminderNoLongerOfferedIsOff() = assertEquals(CueSettings(), SavedCueSettings(TestStore("reminder" to "7")).current)
+}

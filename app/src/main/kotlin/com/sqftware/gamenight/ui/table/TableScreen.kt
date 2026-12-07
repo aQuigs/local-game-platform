@@ -32,8 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -100,11 +98,6 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game) ?: HandOrder.RANK) }
-
-    // Not on a phone everyone plays around, where some seat's turn is always starting
-    if (links.size == 1 && shown != null) {
-        TickAsTurnStarts(isTurn = links.single().seat in shown.toAct)
-    }
 
     BackHandler {
         when (role) {
@@ -209,21 +202,6 @@ private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
             onStay = onStay,
             onLeave = role.onLeave,
         )
-    }
-}
-
-/** Ticks, for a player looking elsewhere, as the table starts to wait on their seat. */
-@Composable
-private fun TickAsTurnStarts(isTurn: Boolean) {
-    val haptics = LocalHapticFeedback.current
-    // Saved, so that turning the phone during a turn does not start it again
-    var wasTurn by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(isTurn) {
-        if (isTurn && !wasTurn) {
-            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-        }
-        wasTurn = isTurn
     }
 }
 

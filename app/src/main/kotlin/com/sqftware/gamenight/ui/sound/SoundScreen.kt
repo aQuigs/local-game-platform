@@ -1,0 +1,38 @@
+package com.sqftware.gamenight.ui.sound
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.ui.Choices
+import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.SwitchRow
+
+/** What this phone's player wants to hear and feel of a game. */
+@Composable
+fun SoundScreen(settings: CueSettings, onChange: (CueSettings) -> Unit, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+
+    Page(footer = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } }) {
+        PageTitle(stringResource(R.string.sound_title))
+
+        SwitchRow(stringResource(R.string.sound_sounds), settings.sound, tag = "sound") { onChange(settings.copy(sound = it)) }
+        SwitchRow(stringResource(R.string.sound_vibration), settings.vibration, tag = "vibration") { onChange(settings.copy(vibration = it)) }
+
+        Text(stringResource(R.string.sound_reminder), style = MaterialTheme.typography.titleMedium)
+        Choices(
+            "reminder",
+            CueSettings.reminders,
+            settings.reminder,
+            Modifier.fillMaxWidth(),
+            title = { if (it == null) stringResource(R.string.sound_reminder_off) else stringResource(R.string.sound_reminder_seconds, it.inWholeSeconds) },
+        ) { onChange(settings.copy(reminder = it)) }
+    }
+}

@@ -51,8 +51,8 @@ PYTHON=<python with playwright> scripts/emulator-lock.sh scripts/hosted-night.sh
 ```text
 platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), SeatLink, house-rule options,
                          #   and playing across devices: Room (host), Guest, the messages between them, Connection (the port a transport implements),
-                         #   HostedTable and VisitedTable (a stay at a table, from either end), HouseRules, PlayerName and PlayerStats (what a device remembers), Scores (who has won what),
-                         #   and the ports: Presence (staying at a table out of sight), KeyValueStore,
+                         #   HostedTable and VisitedTable (a stay at a table, from either end), HouseRules, PlayerName, PlayerStats and CueSettings (what a device remembers), Scores (who has won what),
+                         #   and the ports: Presence (staying at a table out of sight), KeyValueStore, Cues (what a player hears and feels of a game),
                          #   Neighborhood (the devices nearby: open a table, list the open ones, name the one at a typed address, visit one, and whether any device can be reached at all)
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/<game>/            # one game's rules
@@ -61,13 +61,13 @@ transport/lan/           # a Connection over a WebSocket on the local network: h
                          #   LanNeighborhood is the Neighborhood over it, with the device behind two ports: TableDirectory (tables announced on the network) and LocalNetwork. No Android in it.
                          #   Its resources hold the browser's page: line.js (the line to the host), offer.js (what a seat can do), draw.js and table.js (the screens), main.js (ties them together)
 device/                  # what only an Android device can do: NsdDirectory and DeviceNetwork (the LAN's two ports), Access (the permissions the player is asked for),
-                         #   ServicePresence (Presence, by a foreground service), Preferences (KeyValueStore)
+                         #   ServicePresence (Presence, by a foreground service), Preferences (KeyValueStore), DeviceCues (Cues, by sounds made in code and haptic feedback)
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays it to the end, mostly by its lowest cards, with its choices seeded by its name
 tools/host/              # a host run from the Mac: deals two games, then closes its table
 tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong
 app/                     # Android: the composition root (MainActivity), GameNightModel (which screen shows),
-                         #   GameNightApp (draws that screen), TableNotice (what the device shows while the app is out of sight), TableWords (what a table and its host go by in a sentence)
-app/.../ui/              # home (name, join, host a game), look (the felt and card back this phone's player likes, kept on it and never sent), setup (house rules, then nearby or on this phone), lobby, stats, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
+                         #   GameNightApp (draws that screen), TableCues (when a game gives its player a cue, and the turn reminder), TableNotice (what the device shows while the app is out of sight), TableWords (what a table and its host go by in a sentence)
+app/.../ui/              # home (name, join, host a game), look (the felt and card back this phone's player likes, kept on it and never sent), sound (which cues to give), setup (house rules, then nearby or on this phone), lobby, stats, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
                          #   table (any card game, told whether this phone is the host, a guest or holds every seat; TablePlan works out which pile goes where, Picking what can be touched), access (asks for the local network permission), cards, qr (an address as a code to scan), theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module), and every Android one (gamenight.android-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Match
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tally
@@ -35,6 +37,8 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -44,6 +48,8 @@ sealed interface Screen {
     data class Stats(val tallies: Map<String, Tally>) : Screen
 
     data object Look : Screen
+
+    data object Sound : Screen
 
     /** [unopened] says the table this set up could not be opened to phones nearby. */
     data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen {
@@ -65,6 +71,14 @@ sealed interface Screen {
     class Visiting(val visited: VisitedTable<CardMove, TableView>, val from: Finding) : Screen
 }
 
+/** The links to the seats played on this phone, game after game. There are none between games, or while its line is down. */
+val Screen.games: Flow<List<SeatLink<CardMove, TableView>>> get() = when (this) {
+    is Screen.Playing -> flowOf(links)
+    is Screen.Hosting -> table.place.map { listOfNotNull(it.link) }
+    is Screen.Visiting -> visited.visit.map { visit -> listOfNotNull(visit.place?.link.takeIf { visit.parted == null && !visit.returning }) }
+    Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
+}
+
 /** What a player sets out to do from home. */
 sealed interface Errand {
     data class SetUp(val game: CardGame<*>) : Errand
@@ -79,6 +93,7 @@ class GameNightModel(
     private val houseRules: HouseRules,
     private val stats: PlayerStats,
     private val looks: SavedLook,
+    private val savedCues: SavedCueSettings,
     private val presence: Presence,
     val handOrders: HandOrders,
     private val seeds: () -> Long = Random::nextLong,
@@ -92,6 +107,11 @@ class GameNightModel(
 
     var look: Look by mutableStateOf(looks.current)
         private set
+
+    var cues: CueSettings by mutableStateOf(savedCues.current)
+        private set
+
+    val tableCues = TableCues { cues }
 
     /** What the player was about to do when they were asked for a name, until they answer. */
     var interrupted: Errand? by mutableStateOf(null)
@@ -130,6 +150,13 @@ class GameNightModel(
         asksName = false
 
         return interrupted.also { interrupted = null }
+    }
+
+    fun changeSound() = show(Screen.Sound)
+
+    fun change(chosen: CueSettings) {
+        savedCues.current = chosen
+        cues = chosen
     }
 
     /** Back to the list of games, closing a table hosted here or leaving one being visited. */

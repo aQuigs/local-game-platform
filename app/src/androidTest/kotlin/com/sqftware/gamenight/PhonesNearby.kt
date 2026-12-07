@@ -14,9 +14,11 @@ import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
@@ -67,6 +69,7 @@ abstract class PhonesNearby {
         HouseRules(TestStore()),
         PlayerStats(TestStore()),
         SavedLook(TestStore()),
+        SavedCueSettings(TestStore()),
         TestPresence(),
         HandOrders(TestStore()),
         seeds = { seed },
@@ -89,7 +92,7 @@ abstract class PhonesNearby {
     }
 
     /** Draws [phone], which is the one played by touch from then on. */
-    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme(phone.look) { GameNightApp(phone, network, notices) } } }
+    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme(phone.look) { GameNightApp(phone, network, notices, TestCues()) } } }
 
     protected fun shoot(name: String, moment: Long = 500) = compose.shoot(name, moment)
 
