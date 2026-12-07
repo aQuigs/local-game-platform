@@ -18,29 +18,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.device.LocalNetworkAccess
+import com.sqftware.gamenight.device.Access
 
-/** Answers how to do what needs this access: asking the player first, where the device wants them asked. */
+/** Answers how to do what needs local network access: asking the player first, where the device wants them asked. */
 @Composable
-fun LocalNetworkAccess.asking(): (then: () -> Unit) -> Unit {
-    // Not kept across a rotation: an answer that comes back to a rebuilt screen is still recorded by the device, so the
-    // player's next touch goes ahead
-    var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
+fun Access.required(): (then: () -> Unit) -> Unit {
     var refused by rememberSaveable { mutableStateOf(false) }
-
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        val then = waiting
-        waiting = null
-
-        if (allowed) then?.invoke() else refused = true
-    }
 
     if (refused) {
         Refused(onDismiss = { refused = false })
     }
 
+    return asking { refused = true }
+}
+
+/** Answers how to do what is only better with this access: the player is asked first, until they refuse, and it is done whatever they say. */
+@Composable
+fun Access.optional(): (then: () -> Unit) -> Unit {
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val ask = asking { then ->
+        refused = true
+        then()
+    }
+
+    return { then -> if (refused) then() else ask(then) }
+}
+
+@Composable
+private fun Access.asking(onRefused: (then: () -> Unit) -> Unit): (then: () -> Unit) -> Unit {
+    // Not kept across a rotation: an answer that comes back to a rebuilt screen is still recorded by the device, so the
+    // player's next touch goes ahead
+    var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        val then = waiting ?: {}
+        waiting = null
+
+        if (allowed) then() else onRefused(then)
+    }
+
     return { then ->
-        val permission = missing
+        val permission = missing()
 
         if (permission == null) {
             then()

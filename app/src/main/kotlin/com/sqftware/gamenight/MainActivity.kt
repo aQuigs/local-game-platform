@@ -11,11 +11,12 @@ import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.cards.CardWire
-import com.sqftware.gamenight.device.DeviceLocalNetworkAccess
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.device.ServicePresence
+import com.sqftware.gamenight.device.localNetworkAccess
+import com.sqftware.gamenight.device.noticeAccess
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedPlayerName
@@ -47,7 +48,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            GameNightTheme { GameNightApp(model, DeviceLocalNetworkAccess(applicationContext)) }
+            GameNightTheme { GameNightApp(model, localNetworkAccess(), noticeAccess()) }
         }
     }
 }

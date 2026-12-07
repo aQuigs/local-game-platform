@@ -37,7 +37,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.device.LocalNetworkAccess
+import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Outcome
@@ -64,17 +64,30 @@ const val SHORT_GAME = 700L
 fun playerName(name: String, isChosen: Boolean = true) = SavedPlayerName(if (isChosen) TestStore("name" to name) else TestStore(), device = name)
 
 /** Has nothing to ask the player, until a test has it ask for what Android refuses unasked, as it does anything an app never declared. */
-class TestAccess(var allowed: Boolean = true) : LocalNetworkAccess {
-    override val missing get() = "undeclared".takeUnless { allowed }
+class TestAccess(var allowed: Boolean = true) : Access {
+    var asked = 0
+        private set
+
+    override fun missing(): String? {
+        asked++
+
+        return "undeclared".takeUnless { allowed }
+    }
 }
 
 /** Gives the app what a player is asked for from Android 17, which is the first to know of it. */
 fun allowTheLocalNetwork() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+        allow(Manifest.permission.ACCESS_LOCAL_NETWORK)
+    }
+}
+
+fun allowNotifications() = allow(Manifest.permission.POST_NOTIFICATIONS)
+
+private fun allow(permission: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.ACCESS_LOCAL_NETWORK)
-    }
+    instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, permission)
 }
 
 /**

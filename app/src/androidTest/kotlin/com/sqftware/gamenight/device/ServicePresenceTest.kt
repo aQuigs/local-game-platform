@@ -1,13 +1,12 @@
 package com.sqftware.gamenight.device
 
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import com.sqftware.gamenight.allowNotifications
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Stay
@@ -34,11 +33,7 @@ class ServicePresenceTest {
 
     /** The service runs either way, but only a player who allowed notifications is shown a notice a test can read. */
     @Before
-    fun asAPlayerWhoAllowedNotifications() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-
-        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
-    }
+    fun asAPlayerWhoSaidYes() = allowNotifications()
 
     private fun said(): List<String> = context.getSystemService(NotificationManager::class.java).activeNotifications
         .map { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }

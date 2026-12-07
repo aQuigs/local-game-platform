@@ -45,7 +45,8 @@ abstract class PhonesNearby {
     val compose = createAndroidComposeRule<MainActivity>()
 
     protected val neighborhood = TestNeighborhood()
-    protected val access = TestAccess()
+    protected val network = TestAccess()
+    protected val notices = TestAccess()
     private val phones = mutableListOf<GameNightModel>()
     private val strangers = CoroutineScope(Dispatchers.Default)
 
@@ -77,7 +78,7 @@ abstract class PhonesNearby {
     }
 
     /** Draws [phone], which is the one played by touch from then on. */
-    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme { GameNightApp(phone, access) } } }
+    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme { GameNightApp(phone, network, notices) } } }
 
     protected fun shoot(name: String, moment: Long = 500) = compose.shoot(name, moment)
 
