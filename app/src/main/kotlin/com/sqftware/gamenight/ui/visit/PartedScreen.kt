@@ -39,7 +39,7 @@ fun JoiningScreen(table: OpenTable, onLeave: () -> Unit) {
     Message {
         CircularProgressIndicator()
         Text(stringResource(R.string.joining, words.table), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.joining_cancel)) }
+        OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.cancel)) }
     }
 }
 

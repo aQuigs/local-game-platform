@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.setup
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -25,70 +26,54 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.Page
 
-/**
- * Sets a game up before anyone is dealt in: the house rules, and where its players sit. It draws whatever options the
- * game declares, so a game gets its rule setup without a screen of its own. [players] counts only a game shared on this
- * phone, since a table opened to phones nearby is played by whoever joins it. [unopened] says such a table could not be
- * opened. Sharing this phone is offered only for a game that [sharesOnePhone].
- */
+/** The house rules, whatever the game declares, and where its players sit. */
 @Composable
-fun SetupScreen(
-    game: Game<*, *, *>,
-    players: Int,
-    rules: Rules,
-    unopened: Boolean,
-    sharesOnePhone: Boolean,
-    onPlayers: (Int) -> Unit,
-    onRules: (Rules) -> Unit,
-    onInvite: () -> Unit,
-    onDeal: () -> Unit,
-    onBack: () -> Unit,
-) {
+fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: () -> Unit, onBack: () -> Unit) {
+    val game = setup.game
+
+    BackHandler(onBack = onBack)
+
     Page(
         footer = {
             Caption(stringResource(R.string.setup_nearby_text))
-            if (unopened) {
-                Text(stringResource(R.string.setup_unopened), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            if (setup.unopened) {
+                Caption(stringResource(R.string.setup_unopened), error = true)
             }
             Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
 
-            if (sharesOnePhone) {
+            if (setup.sharesOnePhone) {
                 Caption(stringResource(R.string.setup_here_text), Modifier.padding(top = 8.dp))
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
-                        Choices("players", game.players.toList(), players, onPlayers)
+                        Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }
                     }
-                    OutlinedButton(onClick = onDeal) { Text(stringResource(R.string.setup_deal)) }
+                    OutlinedButton(onClick = onDeal) { Text(stringResource(R.string.deal)) }
                 }
             }
 
-            TextButton(onClick = onBack) { Text(stringResource(R.string.setup_back)) }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         },
     ) {
-        GameTitle(game.name, game.guide(rules))
+        GameTitle(game.name, game.guide(setup.rules))
 
         if (game.options.isNotEmpty()) {
             Text(stringResource(R.string.setup_house_rules), style = MaterialTheme.typography.titleLarge)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (option in game.options) {
-                    RuleChoice(option, rules, onRules)
+                    RuleChoice(option, setup.rules) { onChange(setup.copy(rules = it)) }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun Caption(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

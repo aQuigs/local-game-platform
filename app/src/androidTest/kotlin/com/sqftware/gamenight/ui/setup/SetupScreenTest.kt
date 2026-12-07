@@ -22,19 +22,21 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.Screen
+import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Only what a setup screen reads matters here: a name, a range of players and rules to choose. It is never played. */
-private object Snap : Game<Unit, Unit, Unit> {
+private object Snap : CardGame<WarState> by War {
     val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1)
     val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
@@ -44,16 +46,6 @@ private object Snap : Game<Unit, Unit, Unit> {
     override val options = listOf(pace, lives, jokers)
 
     override fun howToPlay(rules: Rules) = listOf("Be quick.")
-
-    override fun start(players: Int, rules: Rules, seed: Long) = Unit
-
-    override fun legalMoves(state: Unit, seat: Seat) = emptyList<Unit>()
-
-    override fun play(state: Unit, seat: Seat, move: Unit) = Unit
-
-    override fun view(state: Unit, seat: Seat) = Unit
-
-    override fun outcome(state: Unit): Outcome? = null
 }
 
 @RunWith(AndroidJUnit4::class)
@@ -61,41 +53,20 @@ class SetupScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val playerCounts = mutableListOf<Int>()
-    private val ruleSets = mutableListOf<Rules>()
+    private val plain = Screen.Setup(Snap, players = 2, Rules.DEFAULT)
+    private val changes = mutableListOf<Screen.Setup>()
     private var invited = 0
     private var dealt = 0
 
-    private fun show(
-        players: Int = 2,
-        rules: Rules = Rules.DEFAULT,
-        unopened: Boolean = false,
-        sharesOnePhone: Boolean = true,
-        phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
-    ) {
-        compose.setContent {
-            GameNightTheme {
-                DeviceConfigurationOverride(phone) {
-                    SetupScreen(
-                        Snap,
-                        players,
-                        rules,
-                        unopened,
-                        sharesOnePhone,
-                        onPlayers = { playerCounts += it },
-                        onRules = { ruleSets += it },
-                        onInvite = { invited++ },
-                        onDeal = { dealt++ },
-                        onBack = {},
-                    )
-                }
-            }
+    private fun show(setup: Screen.Setup = plain, phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() }) = compose.show {
+        DeviceConfigurationOverride(phone) {
+            SetupScreen(setup, onChange = { changes += it }, onInvite = { invited++ }, onDeal = { dealt++ }, onBack = {})
         }
     }
 
     @Test
     fun aGameThatCannotShareOnePhoneIsOfferedOnlyToPhonesNearby() {
-        show(sharesOnePhone = false)
+        show(Screen.Setup(Shithead, players = 2, Rules.DEFAULT))
 
         compose.onNodeWithText("Open a table").assertExists()
         compose.onNodeWithText("Everyone shares this phone.").assertDoesNotExist()
@@ -104,12 +75,8 @@ class SetupScreenTest {
 
     @Test
     fun howToPlayFollowsTheRulesAsTheyAreChosen() {
-        var rules by mutableStateOf(Rules.DEFAULT)
-        compose.setContent {
-            GameNightTheme {
-                SetupScreen(Snap, 2, rules, unopened = false, sharesOnePhone = true, onPlayers = {}, onRules = {}, onInvite = {}, onDeal = {}, onBack = {})
-            }
-        }
+        var setup by mutableStateOf(plain)
+        compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}) }
 
         compose.onNodeWithText("How to play").performClick()
         compose.onNodeWithText("Be quick.").assertExists()
@@ -117,7 +84,7 @@ class SetupScreenTest {
         compose.onNode(hasText("Lives") and hasText("3") and hasAnyAncestor(isDialog())).assertExists()
         compose.onNodeWithText("Close").performClick()
 
-        rules = rules.with(Snap.jokers, true).with(Snap.lives, 5)
+        setup = plain.copy(rules = Rules.DEFAULT.with(Snap.jokers, true).with(Snap.lives, 5))
         compose.onNodeWithText("How to play").performClick()
         compose.onNode(hasText("Jokers") and hasText("On") and hasAnyAncestor(isDialog())).assertExists()
         compose.onNode(hasText("Lives") and hasText("5") and hasAnyAncestor(isDialog())).assertExists()
@@ -138,7 +105,7 @@ class SetupScreenTest {
 
     @Test
     fun showsWhatIsChosenStartingFromEachRulesDefault() {
-        show(players = 4, rules = Rules.DEFAULT.with(Snap.pace, 2))
+        show(plain.copy(players = 4, rules = Rules.DEFAULT.with(Snap.pace, 2)))
 
         compose.onNodeWithTag("players:4").assertIsSelected()
         compose.onNodeWithTag("players:2").assertIsNotSelected()
@@ -152,7 +119,7 @@ class SetupScreenTest {
 
         compose.onNodeWithTag("snap.jokers").assertTextEquals("Jokers").assertIsOff().performClick()
 
-        assertEquals(listOf(Rules.DEFAULT.with(Snap.jokers, true)), ruleSets)
+        assertEquals(listOf(plain.copy(rules = Rules.DEFAULT.with(Snap.jokers, true))), changes)
     }
 
     @Test
@@ -172,17 +139,17 @@ class SetupScreenTest {
 
         compose.onNodeWithTag("players:5").performClick()
 
-        assertEquals(listOf(5), playerCounts)
+        assertEquals(listOf(plain.copy(players = 5)), changes)
     }
 
     @Test
     fun choosingARuleKeepsTheOtherRulesAsTheyWere() {
         val fast = Rules.DEFAULT.with(Snap.pace, 2)
-        show(rules = fast)
+        show(plain.copy(rules = fast))
 
         compose.onNodeWithTag("snap.lives:1").performClick()
 
-        assertEquals(listOf(fast.with(Snap.lives, 1)), ruleSets)
+        assertEquals(listOf(plain.copy(rules = fast.with(Snap.lives, 1))), changes)
     }
 
     @Test
@@ -207,7 +174,7 @@ class SetupScreenTest {
 
     @Test
     fun aTableThatCouldNotBeOpenedSaysSoAndWhatToTry() {
-        show(unopened = true)
+        show(plain.copy(unopened = true))
 
         compose.onNodeWithText("Could not open a table.", substring = true).assertExists()
         compose.onNodeWithText("Wi-Fi", substring = true).assertExists()

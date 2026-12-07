@@ -12,10 +12,11 @@ import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.inDialog
+import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,17 +32,11 @@ class LobbyScreenTest {
 
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
-    private fun host(vararg players: String, typed: List<String> = emptyList(), guide: Guide = this.guide, reachable: Boolean = true) = compose.setContent {
-        GameNightTheme {
-            HostLobby("War", guide, players.toList(), Seat(0), takes = 2..4, reachable, typed, onDeal = { dealt++ }, onClose = { left++ })
-        }
-    }
+    private fun host(vararg players: String, typed: List<String> = emptyList(), reachable: Boolean = true) =
+        compose.show { HostLobby(lobby(*players, guide = guide), takes = 2..4, reachable, typed, onDeal = { dealt++ }, onClose = { left++ }) }
 
-    private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) = compose.setContent {
-        GameNightTheme {
-            GuestLobby("War", guide, players.toList(), Seat(seat), returning, onLeave = { left++ })
-        }
-    }
+    private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
+        compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, onLeave = { left++ }) }
 
     @Test
     fun aHostAloneIsToldHowOthersJoinAndHowManyTheGameNeeds() {

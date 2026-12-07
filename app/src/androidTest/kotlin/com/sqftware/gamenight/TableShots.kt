@@ -179,7 +179,7 @@ class TableShots {
             compose.activity.setContent {
                 GameNightTheme {
                     Surface(Modifier.fillMaxSize()) {
-                        SetupScreen(SixRules, players = 4, Rules.DEFAULT, unopened = false, sharesOnePhone = true, onPlayers = {}, onRules = {}, onInvite = {}, onDeal = {}, onBack = {})
+                        SetupScreen(Screen.Setup(Shithead, players = 4, Rules.DEFAULT), onChange = {}, onInvite = {}, onDeal = {}, onBack = {})
                     }
                 }
             }

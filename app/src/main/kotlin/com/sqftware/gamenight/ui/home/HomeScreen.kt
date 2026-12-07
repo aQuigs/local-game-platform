@@ -31,14 +31,7 @@ import com.sqftware.gamenight.ui.TypingDialog
 
 /** Where a night starts: who this phone's player is, a table nearby to join, and the [games] to host one of. */
 @Composable
-fun <G : Game<*, *, *>> HomeScreen(
-    games: List<G>,
-    player: PlayerName,
-    asksName: Boolean,
-    onRename: (String) -> Unit,
-    onPick: (G) -> Unit,
-    onJoin: () -> Unit,
-) {
+fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName: Boolean, onRename: (String) -> Unit, onPick: (G) -> Unit, onJoin: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
 
     Page {
@@ -73,7 +66,7 @@ fun <G : Game<*, *, *>> HomeScreen(
             stringResource(R.string.name_title),
             // The phone's own name is nothing to edit
             if (player.isChosen) player.name else "",
-            stringResource(R.string.name_cancel),
+            stringResource(R.string.cancel),
             onSave = {
                 renaming = false
                 onRename(it)
