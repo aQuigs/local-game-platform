@@ -33,6 +33,9 @@ scripts/screenshot.sh [name]         # adb screencap → screenshots/<name>.png 
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.shots=true  # ScreenshotWalk: a picture of every screen of play between phones
 scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, print the PR body's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name>"  # join a hosted table from the Mac as an extra player (4th argument: pause per move, ms)
+scripts/emulator-lock.sh scripts/hosted-night.sh          # the app hosts a real night for two players run from the Mac; build first:
+                                                          #   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist
+scripts/emulator-lock.sh scripts/hosted-night.sh release  # the same by touch on the minified build; first: ./gradlew assembleRelease :tools:guest:installDist
 ```
 
 ## Layout
@@ -62,7 +65,7 @@ A new card game is a module under `games/` that implements `CardGame` and whose 
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
-- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device. Screens between phones are tested on one device with two models on `TestNeighborhood` (`PhonesNearby`).
+- One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. `scripts/hosted-night.sh` is that check: run it after a change to the transport, the adapter, the room or the screens between phones. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device. Screens between phones are tested on one device with two models on `TestNeighborhood` (`PhonesNearby`).
 
 ## Don't
 

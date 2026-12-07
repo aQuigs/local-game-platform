@@ -1,0 +1,408 @@
+#!/bin/zsh
+
+# Checks that the app really hosts a game for players on other devices: it hosts on the emulator, and two guests play
+# from this computer over the real network adapter, through the forwarded port of the table it opens.
+#
+#   scripts/hosted-night.sh            the debug build. HostedNightTest plays the host through two games, back to the
+#                                      lobby and closing the table, and the guests must agree on both results. Then
+#                                      the app is played by touch, and a guest that goes silent mid-game must be cut off.
+#   scripts/hosted-night.sh release    the minified build, which is what ships and which no test can drive, played by
+#                                      touch: a game is dealt and played a while, and closing the table sends both
+#                                      guests home. Then the silent guest again.
+#
+# Run it holding the emulator: ANDROID_SERIAL=emulator-5554 scripts/emulator-lock.sh scripts/hosted-night.sh [release]
+# It builds nothing, so that nothing slow happens while the emulator is held. Build first:
+#   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist     (assembleRelease for release)
+# Its logs are kept under build/logs/hosted-night-<build>/, and it exits 0 only when every scenario passed.
+
+set -u
+
+cd "$(dirname "$0")/.."
+
+APP=com.sqftware.gamenight
+BUILD=${1:-debug}
+GUEST=tools/guest/build/install/guest/bin/guest
+LOGS=build/logs/hosted-night-$BUILD
+
+# How long each wait may last, in seconds. A table where nothing moves fails HostedNightTest in half a minute, so the
+# night's own deadline is only for a game that keeps moving and never ends.
+OPEN_WAIT=60
+SCREEN_WAIT=30
+NIGHT_WAIT=600
+LEAVE_WAIT=30
+ADB_WAIT=30
+INSTALL_WAIT=120
+
+# A line with no answer for 6 s is cut, and one is asked after every 3 s, so 12 s of silence is always noticed
+SILENCE=12
+
+typeset -A GUESTS
+PORT=
+SINCE=
+SCREEN=()
+RUNNING=
+SCENARIO=
+FAILED=()
+SUMMARY=()
+
+# What went wrong, kept apart from what a function answers with
+say() {
+  print -r -- "$SCENARIO: $*" >&2
+}
+
+# Put before a number of seconds and a command, kills the command if it outlives them
+WITHIN=(perl -e 'alarm shift; exec @ARGV')
+
+# Every word with the emulator has a deadline. Some of them wait for a device for as long as there is none, and a script
+# left waiting holds the one emulator from every other session on the machine.
+adb() {
+  $WITHIN $ADB_WAIT adb "$@"
+}
+
+# Whether there is still an emulator to talk to, asked before anything that would wait for one
+there() {
+  [[ $(adb get-state 2>/dev/null) == device ]]
+}
+
+need() {
+  [[ -e $1 ]] && return
+  print -r -- "$1 is missing. Build it first: ./gradlew $2"
+  exit 2
+}
+
+uninstall() {
+  adb uninstall $APP.test > /dev/null 2>&1
+  adb uninstall $APP > /dev/null 2>&1
+}
+
+# Puts away whatever a scenario started, however far it got: its guests, a test still playing the host, the forwarded
+# port and the app
+end_scenario() {
+  local pid
+
+  for pid in ${(v)GUESTS}; do
+    # KILL, since a guest stopped to make it silent hears nothing gentler
+    kill -KILL $pid 2>/dev/null
+  done
+  GUESTS=()
+
+  [[ -n $RUNNING ]] && kill $RUNNING 2>/dev/null
+  RUNNING=
+  [[ -n $PORT ]] && adb forward --remove tcp:$PORT > /dev/null 2>&1
+  PORT=
+  adb shell am force-stop $APP > /dev/null 2>&1
+}
+
+# Leaves the computer and the emulator as they were found, however the script ends
+clean_up() {
+  end_scenario
+  uninstall
+}
+
+# The emulator's clock, as its log is asked for everything since
+device_time() {
+  adb shell "date '+%m-%d %H:%M:%S.000'"
+}
+
+# Forwards the port of the table the app has opened since the scenario began, as its network adapter logs it
+await_table() {
+  local deadline=$(( SECONDS + OPEN_WAIT )) opened
+
+  while (( SECONDS < deadline )); do
+    if ! there; then
+      say "the emulator has gone"
+      return 1
+    fi
+    opened=$(adb logcat -d -T "$SINCE" -s LanNeighborhood:I 2>/dev/null | grep -o 'A table is open on port [0-9]*' | tail -1)
+
+    if [[ -n $opened ]]; then
+      PORT=${opened##* }
+      adb forward tcp:$PORT tcp:$PORT > /dev/null && return
+      say "port $PORT could not be forwarded"
+      return 1
+    fi
+    sleep 0.5
+  done
+
+  say "no table was opened within $OPEN_WAIT s"
+  return 1
+}
+
+start_guest() {
+  local pid
+
+  $GUEST 127.0.0.1 $PORT $1 0 > $LOGS/$SCENARIO-$1.log 2>&1 &
+  # By way of a variable: zsh keeps "$!" as it is written when it is assigned straight to an element
+  pid=$!
+  GUESTS[$1]=$pid
+}
+
+# Waits for a process to exit, which is the one sign that it has
+await_exit() {
+  local deadline=$(( SECONDS + $2 ))
+
+  while kill -0 $1 2>/dev/null; do
+    (( SECONDS < deadline )) || return 1
+    sleep 0.2
+  done
+}
+
+# Holds a guest to how it should have left, and how soon: its last word, and an exit of 0 for a table that ended and
+# for nothing else
+left() {
+  local name=$1 word=$2 within=${3:-$LEAVE_WAIT} log=$LOGS/$SCENARIO-$1.log code
+
+  if ! await_exit $GUESTS[$name] $within; then
+    say "$name was still at the table $within s on: $(tail -1 $log)"
+    return 1
+  fi
+  wait $GUESTS[$name]
+  code=$?
+
+  if [[ $(tail -1 $log) != "Left: $word" ]]; then
+    say "$name should have ended with \"Left: $word\", not \"$(tail -1 $log)\""
+    return 1
+  fi
+  if [[ $word == ENDED && $code != 0 || $word != ENDED && $code == 0 ]]; then
+    say "$name exited $code after \"Left: $word\""
+    return 1
+  fi
+}
+
+# Takes in the screen as it now is: each thing on it with its text, its description and where it is. A screen in motion
+# can come back empty and is looked at again, but not one there is no longer an emulator to show.
+look() {
+  local dump=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null)
+
+  SCREEN=(${(s:<node :)dump})
+  [[ -n $dump ]] || there
+}
+
+# The middle of the first thing on the screen last looked at whose text or description matches, as "x y". With
+# "offered", only if it can be touched.
+spot() {
+  local thing place
+
+  for thing in $SCREEN; do
+    [[ $thing == *(text|content-desc)=\"${~1}\"* && $thing =~ 'bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"' ]] || continue
+    place=$MATCH
+    # Whether it can be touched is said of the box a thing sits in, which is told apart only by lying in the same place
+    [[ ${2:-} != offered || -n ${(M)SCREEN:#*clickable=\"true\"*$place*} ]] || continue
+
+    print $(( (match[1] + match[3]) / 2 )) $(( (match[2] + match[4]) / 2 ))
+    return
+  done
+
+  return 1
+}
+
+# Looks at the screen until something shows on it, and says where. Each look takes a second or two, so nothing sleeps.
+await_screen() {
+  local deadline=$(( SECONDS + SCREEN_WAIT ))
+
+  while look; do
+    spot "$@" && return
+    if (( SECONDS >= deadline )); then
+      say "\"$1\" was not on screen within $SCREEN_WAIT s"
+      return 1
+    fi
+  done
+
+  say "the emulator went away while \"$1\" was looked for"
+  return 1
+}
+
+tap() {
+  local at
+
+  at=$(await_screen "$@") || return 1
+  adb shell input tap ${=at}
+}
+
+# The app as its player launches it, already allowed onto the local network, hosting War for two guests who have sat down
+host_by_touch() {
+  if (( $(adb shell getprop ro.build.version.sdk) >= 37 )); then
+    adb shell pm grant $APP android.permission.ACCESS_LOCAL_NETWORK || { say "the local network could not be allowed"; return 1 }
+  fi
+  adb shell am force-stop $APP
+  adb shell am start -W -n $APP/.MainActivity > /dev/null
+
+  tap War && tap 'Invite phones nearby' && await_table || return 1
+  start_guest Bea
+  start_guest Cy
+  await_screen Bea > /dev/null && await_screen Cy > /dev/null
+}
+
+# Turns the host's card as often as asked, each once its deck is offered again: in War nothing moves until every seat
+# has. Fewer if the game ends first: a host that runs out of cards is offered none, and its guests play on to the end at once.
+turn_cards() {
+  local turned=0 deadline=$(( SECONDS + SCREEN_WAIT )) at
+
+  while (( turned < $1 )); do
+    if ! look; then
+      say "the emulator went away mid-game"
+      return 1
+    fi
+    spot 'Game over' > /dev/null && return
+
+    if at=$(spot '*: Deck, *' offered); then
+      adb shell input tap ${=at}
+      (( turned++ ))
+      deadline=$(( SECONDS + SCREEN_WAIT ))
+    elif (( SECONDS >= deadline )); then
+      say "the host was offered no card within $SCREEN_WAIT s, and the game is not over"
+      return 1
+    fi
+  done
+}
+
+# Closes the table from its game, as far as home. Back from a game under way asks what to end. From one that is over,
+# the way is through the lobby, where closing asks.
+close_table() {
+  look
+
+  if spot 'Game over' > /dev/null; then
+    tap 'Back to the lobby' && tap 'Close table' && await_screen 'Close this table?' > /dev/null || return 1
+  else
+    adb shell input keyevent KEYCODE_BACK
+    await_screen 'End this game?' > /dev/null || return 1
+  fi
+
+  tap 'Close table' && await_screen 'Pick a game' > /dev/null
+}
+
+# Two games, the lobby between tables and a table closed, with the host played by HostedNightTest
+night() {
+  local name
+
+  # Not through the function, so that what is waited for and stopped is adb itself. Its own deadline is a last resort,
+  # for when this script is no longer there to stop it.
+  $WITHIN $(( NIGHT_WAIT + 60 )) adb shell am instrument -w -e hostedNight true -e class $APP.HostedNightTest \
+    $APP.test/androidx.test.runner.AndroidJUnitRunner > $LOGS/night-instrument.log 2>&1 &
+  RUNNING=$!
+
+  await_table || return 1
+  start_guest Bea
+  start_guest Cy
+
+  if ! await_exit $RUNNING $NIGHT_WAIT; then
+    say "the host was still playing after $NIGHT_WAIT s"
+    return 1
+  fi
+  RUNNING=
+
+  if ! grep -q '^OK (1 test)' $LOGS/night-instrument.log; then
+    say "HostedNightTest did not pass, see $LOGS/night-instrument.log"
+    return 1
+  fi
+
+  for name in Bea Cy; do
+    left $name ENDED || return 1
+
+    if (( $(grep -c '^Result:' $LOGS/night-$name.log) != 2 )); then
+      say "$name should have seen two results, not $(grep -c '^Result:' $LOGS/night-$name.log)"
+      return 1
+    fi
+  done
+
+  if [[ $(grep '^Result:' $LOGS/night-Bea.log) != $(grep '^Result:' $LOGS/night-Cy.log) ]]; then
+    say "the guests were shown different results"
+    return 1
+  fi
+}
+
+# A game dealt and played a while on the build that ships, then the table closed under it
+smoke() {
+  local turns=15 name
+
+  host_by_touch || return 1
+  $WITHIN $ADB_WAIT scripts/screenshot.sh hosted-night-lobby > /dev/null
+  tap Deal && turn_cards $turns || return 1
+  $WITHIN $ADB_WAIT scripts/screenshot.sh hosted-night-game > /dev/null
+  close_table || return 1
+
+  for name in Bea Cy; do
+    left $name ENDED || return 1
+
+    # A guest sits out a war it is not in, so it turns a few cards fewer than the host
+    if (( $(grep -c '^Played' $LOGS/smoke-$name.log) < turns / 2 )); then
+      say "$name turned only $(grep -c '^Played' $LOGS/smoke-$name.log) cards while the host turned $turns"
+      return 1
+    fi
+  done
+}
+
+# A guest that says nothing is cut off by the host, which only the guest can show: had the host kept its line, it would
+# wake and carry on playing
+silent() {
+  host_by_touch && tap Deal && turn_cards 3 || return 1
+
+  kill -STOP $GUESTS[Cy]
+  sleep $SILENCE
+  kill -CONT $GUESTS[Cy]
+  # At once: a guest still at the table seconds after it woke was never cut off
+  left Cy LOST 5 || return 1
+
+  close_table && left Bea ENDED
+}
+
+run() {
+  local started=$SECONDS outcome=PASS
+
+  SCENARIO=$1
+  SINCE=$(device_time)
+  if ! there; then
+    say "there is no emulator to host on"
+    outcome=FAIL
+  elif ! $1; then
+    outcome=FAIL
+  fi
+  [[ $outcome == PASS ]] || FAILED+=($1)
+
+  end_scenario
+  there && adb logcat -d -T "$SINCE" -s LanNeighborhood:V AndroidRuntime:E TestRunner:V > $LOGS/$1-logcat.log 2>/dev/null
+  SUMMARY+=("$outcome  ${(r:7:)1} $(( SECONDS - started )) s")
+}
+
+case $BUILD in
+  debug)
+    APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
+    SCENARIOS=(night silent)
+    need $APKS[1] assembleDebug
+    need $APKS[2] assembleDebugAndroidTest
+    ;;
+  release)
+    APKS=(app/build/outputs/apk/release/app-release.apk)
+    SCENARIOS=(smoke silent)
+    need $APKS[1] assembleRelease
+    ;;
+  *)
+    print "Usage: $0 [release]"
+    exit 2
+    ;;
+esac
+need $GUEST :tools:guest:installDist
+
+if ! there; then
+  print "No device to host on. Run this through scripts/emulator-lock.sh, with ANDROID_SERIAL set."
+  exit 2
+fi
+
+mkdir -p $LOGS
+rm -f $LOGS/*(N)
+trap clean_up EXIT
+trap 'exit 130' INT TERM
+
+# A build left by an earlier run would keep its player's name and what it was allowed
+uninstall
+for apk in $APKS; do
+  $WITHIN $INSTALL_WAIT adb install -r $apk > /dev/null || { print "$apk could not be installed"; exit 1 }
+done
+
+for scenario in $SCENARIOS; do
+  run $scenario
+done
+
+print
+print -l -- "Hosted night, $BUILD build:" "  "$^SUMMARY "Logs: $LOGS"
+(( $#FAILED == 0 ))
