@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
@@ -45,6 +46,7 @@ import com.sqftware.gamenight.ui.table.cardTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A deal of two-player War that goes to war and still ends in 44 cards turned. */
@@ -148,27 +150,22 @@ fun ComposeTestRule.makeByTouch(move: CardMove, view: TableView, picked: () -> U
     }
 }
 
-/** Touches the card at [position] in [pile] as a player would, bringing it into view first if its row has scrolled it out. */
+/** Touches the card at [position] in [pile] as a player would, scrolling it out of where a long hand packs its cards first. */
 fun ComposeTestRule.touchCard(pile: PileId, position: Int) {
     val card = hasTestTag(cardTag(pile, position))
-    val row = hasScrollAction() and hasAnyDescendant(card)
+    val hand = hasScrollAction() and hasAnyDescendant(card)
 
-    // A long hand runs off the screen and is scrolled: once, by what brings the card in. Not with performScrollTo, which
-    // scrolls again for as long as any of the card is out of sight, and so without end if a pixel of it has to stay there.
-    if (shows(row)) {
-        val seen = onNode(row).fetchSemanticsNode().boundsInRoot
-        val touched = onNode(card).fetchSemanticsNode()
-        val left = touched.positionInRoot.x
-        val right = left + touched.size.width
-        val by = when {
-            left < seen.left -> left - seen.left
-            right > seen.right -> right - seen.right
-            else -> 0f
-        }
+    if (shows(hand)) {
+        fun scrolled() = onNode(hand).fetchSemanticsNode().config[SemanticsProperties.HorizontalScrollAxisRange].value()
 
-        if (by != 0f) {
-            onNode(row).performSemanticsAction(SemanticsActions.ScrollBy) { it(by, 0f) }
-        }
+        // A packed card is drawn nearer than it lies, so it takes several scrolls to reach. One at an end never gets to the middle
+        do {
+            val before = scrolled()
+            val off = onNode(card).fetchSemanticsNode().run { positionInRoot.x + size.width / 2 } - onNode(hand).fetchSemanticsNode().boundsInRoot.center.x
+
+            onNode(hand).performSemanticsAction(SemanticsActions.ScrollBy) { it(off, 0f) }
+            waitForIdle()
+        } while (abs(scrolled() - before) > 1)
     }
     // Near its left edge, which no card lying over it hides
     onNode(card).performTouchInput { click(Offset(width * 0.2f, height * 0.5f)) }

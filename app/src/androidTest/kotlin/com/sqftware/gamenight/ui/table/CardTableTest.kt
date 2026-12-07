@@ -272,10 +272,31 @@ class CardTableTest {
 
         val widths = states.mapValues { (_, state) ->
             shown = state
-            val card = compose.onNodeWithTag(cardTag(five.hand(), 0), useUnmergedTree = true).fetchSemanticsNode()
-            card.size.width / card.layoutInfo.density.density
+            widthOf(five.hand())
         }
         assertTrue("a card in hand is, in dp, $widths", widths.values.all { it >= 48 })
+    }
+
+    @Test
+    fun onceTheHandIsGoneTheCardsLeftAreLargeEnoughToTouchAtAFullTableOnASmallPhoneInLargeText() {
+        val five = HandTable(5)
+        val seats = five.players.map { SeatUi(it.seat, it.name, toAct = it.seat == ann, here = it.seat == ann) }
+        val moves = mapOf(ann to listOf(five.play(0, from = five.up())))
+        compose.show {
+            DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(1.3f)) {
+                CardTable(TableUi(five.view(hand = ""), seats, moves), onMove = { _, _ -> }, onHowToPlay = {})
+            }
+        }
+
+        val width = widthOf(five.up())
+        assertTrue("a card left is $width dp wide", width >= 48)
+    }
+
+    /** In dp, the width of the cards in [pile]. */
+    private fun widthOf(pile: PileId): Float {
+        val card = compose.onNodeWithTag(cardTag(pile, 0), useUnmergedTree = true).fetchSemanticsNode()
+
+        return card.size.width / card.layoutInfo.density.density
     }
 
     @Test

@@ -1,0 +1,43 @@
+package com.sqftware.gamenight.ui.table
+
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/** Cards in a hand lie this much of a card apart: at most, where there is room, and at least, before they scroll. */
+internal val OVERLAP = 0.45f..0.75f
+
+/** How much of the screen the cards packed at its sides may take between them. */
+private const val PACKED = 0.4f
+
+/**
+ * Where a hand of [count] cards, each [card] wide, lies across a screen [width] wide. Too many to fit are spread in its
+ * middle and packed at each side that more of them lie on, so that all of them are always on the screen.
+ */
+data class HandSpread(private val count: Int, private val card: Float, private val width: Float) {
+    private val reach = max(width - card, 0f)
+    private val step = (reach / max(count - 1, 1)).coerceIn(card * OVERLAP.start, card * OVERLAP.endInclusive)
+    private val slack = reach - step * (count - 1)
+    private val tight = reach * PACKED / max(count, 1)
+
+    /** Less than a pixel is only rounding. */
+    val maxScroll: Float = if (slack < -1) -slack else 0f
+
+    /** Where the left edge of the card at [index] is, once scrolled by [scroll]. */
+    fun x(index: Int, scroll: Float): Float = if (maxScroll > 0) flat(index, scroll).coerceIn(packed(index)) else flat(index, scroll)
+
+    /** Whether neither the card at [index] nor the one that lies over it is packed. */
+    fun isSpread(index: Int, scroll: Float): Boolean = listOf(index, min(index + 1, count - 1)).all { abs(x(it, scroll) - flat(it, scroll)) <= 1 }
+
+    /** The scroll that leaves the card at [index] spread: as near as it comes to the middle of where neither it nor the next is packed. */
+    fun scrollTo(index: Int): Float {
+        val middle = (packed(index).start + packed(index + 1).endInclusive - step) / 2
+
+        return (flat(index, 0f) - middle).coerceIn(0f, maxScroll)
+    }
+
+    private fun flat(index: Int, scroll: Float) = max(slack, 0f) / 2 + index * step - scroll
+
+    /** How far left and right the card at [index] goes, with those before and after it packed against the sides. */
+    private fun packed(index: Int) = index * tight..reach - (count - 1 - index) * tight
+}
