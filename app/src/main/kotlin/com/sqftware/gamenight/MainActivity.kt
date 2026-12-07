@@ -23,6 +23,7 @@ import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.theme.SavedLook
 
 /** The composition root: the one place that knows what the app is made of, and gives the model what it depends on. */
 class MainActivity : ComponentActivity() {
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     HouseRules(Preferences(applicationContext, "rules")),
                     PlayerStats(Preferences(applicationContext, "stats")),
+                    SavedLook(Preferences(applicationContext, "look")),
                     ServicePresence(applicationContext, applicationContext::tableNotice),
                     HandOrders(Preferences(applicationContext, "hands")),
                 )
@@ -48,7 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            GameNightTheme { GameNightApp(model, localNetworkAccess(), noticeAccess()) }
+            GameNightTheme(model.look) { GameNightApp(model, localNetworkAccess(), noticeAccess()) }
         }
     }
 }

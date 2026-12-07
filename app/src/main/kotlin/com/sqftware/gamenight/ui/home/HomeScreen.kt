@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,16 +29,26 @@ import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.cutToShow
 import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.Pick
 import com.sqftware.gamenight.ui.TypingDialog
 
 /** Where a night starts: who this phone's player is, a table nearby to join, and the [games] to host one of. */
 @Composable
-fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName: Boolean, onRename: (String) -> Unit, onPick: (G) -> Unit, onJoin: () -> Unit, onStats: () -> Unit) {
+fun <G : Game<*, *, *>> HomeScreen(
+    games: List<G>,
+    player: PlayerName,
+    asksName: Boolean,
+    onRename: (String) -> Unit,
+    onPick: (G) -> Unit,
+    onJoin: () -> Unit,
+    onStats: () -> Unit,
+    onLook: () -> Unit,
+) {
     var renaming by rememberSaveable { mutableStateOf(false) }
 
     Page {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
+        PageTitle(stringResource(R.string.app_name))
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -51,7 +62,11 @@ fun <G : Game<*, *, *>> HomeScreen(games: List<G>, player: PlayerName, asksName:
         }
 
         Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
-        OutlinedButton(onClick = onStats, Modifier.fillMaxWidth()) { Text(stringResource(R.string.stats_title)) }
+
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onStats, Modifier.weight(1f)) { Text(stringResource(R.string.stats_title)) }
+            OutlinedButton(onClick = onLook, Modifier.weight(1f)) { Text(stringResource(R.string.look_title)) }
+        }
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 

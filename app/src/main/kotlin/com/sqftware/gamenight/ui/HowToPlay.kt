@@ -43,9 +43,7 @@ import com.sqftware.gamenight.platform.HouseRule
 fun GameTitle(game: String, guide: Guide) {
     var reading by rememberSaveable { mutableStateOf(false) }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(game, Modifier.weight(1f), style = MaterialTheme.typography.displaySmall)
-
+    PageTitle(game) {
         if (!guide.isEmpty) {
             TextButton(onClick = { reading = true }) { Text(stringResource(R.string.how_to_play)) }
         }

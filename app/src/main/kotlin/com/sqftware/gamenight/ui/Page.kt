@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,6 +44,15 @@ fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composa
                 )
             }
         }
+    }
+}
+
+/** What a page is called, at the head of it, with room [beside] it for a way to something more. */
+@Composable
+fun PageTitle(title: String, beside: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.displaySmall)
+        beside()
     }
 }
 

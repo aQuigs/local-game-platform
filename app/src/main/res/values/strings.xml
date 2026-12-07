@@ -32,6 +32,19 @@
     <string name="name_save">Save</string>
     <string name="name_skip">Skip</string>
 
+    <string name="look_title">Look</string>
+    <string name="look_felt">Felt</string>
+    <string name="look_back">Card back</string>
+    <string name="felt_green">Green</string>
+    <string name="felt_blue">Blue</string>
+    <string name="felt_burgundy">Burgundy</string>
+    <string name="felt_purple">Purple</string>
+    <string name="felt_charcoal">Charcoal</string>
+    <string name="back_lattice">Lattice</string>
+    <string name="back_diamonds">Diamonds</string>
+    <string name="back_stripes">Stripes</string>
+    <string name="back_dots">Dots</string>
+
     <string name="setup_house_rules">House rules</string>
     <string name="setup_nearby_text">Everyone plays on their own phone.</string>
     <string name="setup_invite">Open a table</string>

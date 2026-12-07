@@ -28,6 +28,8 @@ import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.platform.search
 import com.sqftware.gamenight.ui.table.HandOrders
+import com.sqftware.gamenight.ui.theme.Look
+import com.sqftware.gamenight.ui.theme.SavedLook
 import java.io.IOException
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -40,6 +42,8 @@ sealed interface Screen {
     data object Home : Screen
 
     data class Stats(val tallies: Map<String, Tally>) : Screen
+
+    data object Look : Screen
 
     /** [unopened] says the table this set up could not be opened to phones nearby. */
     data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen {
@@ -74,6 +78,7 @@ class GameNightModel(
     private val names: SavedPlayerName,
     private val houseRules: HouseRules,
     private val stats: PlayerStats,
+    private val looks: SavedLook,
     private val presence: Presence,
     val handOrders: HandOrders,
     private val seeds: () -> Long = Random::nextLong,
@@ -83,6 +88,9 @@ class GameNightModel(
         private set
 
     var player: PlayerName by mutableStateOf(names.current)
+        private set
+
+    var look: Look by mutableStateOf(looks.current)
         private set
 
     /** What the player was about to do when they were asked for a name, until they answer. */
@@ -128,6 +136,13 @@ class GameNightModel(
     fun home() = show(Screen.Home)
 
     fun stats() = show(Screen.Stats(stats.tallies))
+
+    fun changeLook() = show(Screen.Look)
+
+    fun wear(chosen: Look) {
+        looks.current = chosen
+        look = chosen
+    }
 
     fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game]) = show(Screen.Setup(game, players, rules))
 
