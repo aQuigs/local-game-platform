@@ -10,7 +10,7 @@ class MatchTest {
     private val start = Match.start(Countdown, players = 2, Rules.DEFAULT, seed = 0)
 
     private fun Match<Countdown.State, Int, Int>.afterPlaying(seat: Int, move: Int) =
-        (play(Seat(seat), move, version) as Played.Accepted).match
+        checkNotNull(play(Seat(seat), move, version))
 
     @Test
     fun aSnapshotGivesASeatItsViewItsMovesAndWhoTheGameWaitsOn() {
@@ -28,8 +28,8 @@ class MatchTest {
 
     @Test
     fun aMoveIsRefusedOutOfTurnOrWhenTheRulesDoNotAllowIt() {
-        assertEquals(Played.Refused(Refusal.NOT_LEGAL), start.play(Seat(1), 1, start.version))
-        assertEquals(Played.Refused(Refusal.NOT_LEGAL), start.play(Seat(0), 3, start.version))
+        assertNull(start.play(Seat(1), 1, start.version))
+        assertNull(start.play(Seat(0), 3, start.version))
     }
 
     @Test
@@ -37,29 +37,29 @@ class MatchTest {
         val twoMovesOn = start.afterPlaying(seat = 0, move = 1).afterPlaying(seat = 1, move = 1)
 
         // Seat 0 is offered the same moves as at the start, but its turn came round again in between
-        assertEquals(Played.Refused(Refusal.STALE), twoMovesOn.play(Seat(0), 1, seen = 0))
-        assertEquals(Played.Refused(Refusal.STALE), twoMovesOn.play(Seat(0), 1, seen = 3))
+        assertNull(twoMovesOn.play(Seat(0), 1, seen = 0))
+        assertNull(twoMovesOn.play(Seat(0), 1, seen = 3))
     }
 
     @Test
     fun seatsActingAtOnceDoNotMakeEachOtherStaleButASecondTapIs() {
         val everyoneToAct = Match.start(AllReady, players = 3, Rules.DEFAULT, seed = 0)
 
-        val oneReady = (everyoneToAct.play(Seat(0), Unit, seen = 0) as Played.Accepted).match
-        val twoReady = oneReady.play(Seat(1), Unit, seen = 0)
+        val oneReady = everyoneToAct.play(Seat(0), Unit, seen = 0)!!
+        val twoReady = oneReady.play(Seat(1), Unit, seen = 0)!!
 
-        assertEquals(setOf(Seat(2)), (twoReady as Played.Accepted).match.toAct)
-        assertEquals(Played.Refused(Refusal.STALE), twoReady.match.play(Seat(1), Unit, seen = 0))
+        assertEquals(setOf(Seat(2)), twoReady.toAct)
+        assertNull(twoReady.play(Seat(1), Unit, seen = 0))
     }
 
     @Test
     fun aSeatsOwnMoveMakesItsEarlierSnapshotStaleEvenWhenItIsOfferedTheSameMovesAgain() {
-        val counted = (Match.start(Tally, players = 2, Rules.DEFAULT, seed = 0).play(Seat(0), Unit, seen = 0) as Played.Accepted).match
+        val counted = Match.start(Tally, players = 2, Rules.DEFAULT, seed = 0).play(Seat(0), Unit, seen = 0)!!
 
-        assertEquals(Played.Refused(Refusal.STALE), counted.play(Seat(0), Unit, seen = 0))
-        assertEquals(2, (counted.play(Seat(0), Unit, seen = 1) as Played.Accepted).match.state)
+        assertNull(counted.play(Seat(0), Unit, seen = 0))
+        assertEquals(2, counted.play(Seat(0), Unit, seen = 1)?.state)
         // The other seat has not moved and is offered what it was, so its first snapshot still stands
-        assertEquals(2, (counted.play(Seat(1), Unit, seen = 0) as Played.Accepted).match.state)
+        assertEquals(2, counted.play(Seat(1), Unit, seen = 0)?.state)
     }
 
     /** Any seat may add one at any time, so a seat is offered the same move before and after making it. */

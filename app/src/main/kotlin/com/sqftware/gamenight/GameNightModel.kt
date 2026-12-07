@@ -11,7 +11,6 @@ import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
-import com.sqftware.gamenight.platform.HostedMatch
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Match
@@ -25,8 +24,8 @@ import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.VisitedTable
 import com.sqftware.gamenight.platform.Visits
+import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.platform.search
-import com.sqftware.gamenight.platform.seats
 import java.io.IOException
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -37,23 +36,13 @@ import kotlinx.coroutines.launch
 /** Every game the app offers. A new game is added here and nowhere else in the app. */
 val Catalog: List<CardGame<*>> = listOf(Shithead, War)
 
-/**
- * Whether every seat sees the same of the table [this] deals. A game that deals a seat cards of its own, such as a hand,
- * does not, and so has no way to be played on a screen that all its players look at.
- */
-private fun <S> CardGame<S>.dealsEverySeatTheSameView(players: Int, rules: Rules): Boolean {
-    val table = table(start(players, rules, seed = 0))
-
-    return seats(players).map(table::viewFor).distinct().size == 1
-}
-
 sealed interface Screen {
     data object Home : Screen
 
     /** [unopened] says the table this set up could not be opened to phones nearby. */
     data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen {
         /** Whether the game can be played with every seat at this phone, whose one screen shows everyone the same. */
-        val sharesOnePhone: Boolean = game.dealsEverySeatTheSameView(players, rules)
+        val sharesOnePhone: Boolean get() = !game.hasHands
     }
 
     /** A game under way on this phone, with a link for each seat played here. */
@@ -138,7 +127,7 @@ class GameNightModel(
         check(setup.sharesOnePhone) { "${setup.game.name} deals a seat cards of its own, which one screen cannot keep from the others" }
 
         houseRules[setup.game] = setup.rules
-        show(Screen.Playing(setup, setup.game.hostedHere(setup.players, setup.rules, seeds())))
+        show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules, seeds()).hosted()))
     }
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
@@ -179,12 +168,5 @@ class GameNightModel(
     fun leave(visiting: Screen.Visiting) = when (visiting.visited.visit.value.parted) {
         Parting.FULL, Parting.UNDER_WAY, Parting.OTHER_VERSION, Parting.UNREACHABLE -> show(visiting.from)
         Parting.ENDED, Parting.LOST, null -> home()
-    }
-
-    // Its own function so the game's state type has a name while the match is made; nothing after needs to know it
-    private fun <S> CardGame<S>.hostedHere(players: Int, rules: Rules, seed: Long): List<SeatLink<CardMove, TableView>> {
-        val hosted = HostedMatch(Match.start(this, players, rules, seed))
-
-        return hosted.seats.map(hosted::link)
     }
 }

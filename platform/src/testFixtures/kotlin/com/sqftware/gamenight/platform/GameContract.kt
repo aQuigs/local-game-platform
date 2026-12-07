@@ -108,10 +108,7 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
             val before = match
             val unchanged = before.state.hashCode()
 
-            match = when (val played = before.play(seat, move, before.version)) {
-                is Played.Accepted -> played.match
-                is Played.Refused -> throw AssertionError("$description: a legal move was refused as ${played.reason}")
-            }
+            match = before.play(seat, move, before.version) ?: throw AssertionError("$description: a legal move was refused")
             if (before.state.hashCode() != unchanged) {
                 throw AssertionError("$description: the move to version ${match.version} changed the state it was played on")
             }

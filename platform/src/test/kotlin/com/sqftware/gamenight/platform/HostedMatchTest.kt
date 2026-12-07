@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.platform
 
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.first
@@ -10,14 +9,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HostedMatchTest {
     // Seed 0 gives seat 0 the first turn, counting down from 10
-    private val hosted = HostedMatch(Match.start(Countdown, players = 2, Rules.DEFAULT, seed = 0))
-    private val first = hosted.link(Seat(0))
-    private val second = hosted.link(Seat(1))
+    private val links = Match.start(Countdown, players = 2, Rules.DEFAULT, seed = 0).hosted()
+    private val first = links[0]
+    private val second = links[1]
 
     @Test
     fun eachSeatsLinkShowsThatSeatsOwnSnapshot() = runBlocking {
@@ -41,21 +39,19 @@ class HostedMatchTest {
     @Test
     fun movesArrivingAtTheSameMomentAreAllPlayed() {
         repeat(200) {
-            val everyone = HostedMatch(Match.start(AllReady, players = 8, Rules.DEFAULT, seed = 0))
+            val everyone = Match.start(AllReady, players = 8, Rules.DEFAULT, seed = 0).hosted()
             val go = CountDownLatch(1)
-            val refusals = ConcurrentHashMap<Seat, Refusal>()
 
-            val players = everyone.seats.map { seat ->
+            val players = everyone.map { link ->
                 thread {
                     go.await()
-                    everyone.play(seat, Unit, seen = 0)?.let { refusals[seat] = it }
+                    link.play(Unit, seen = 0)
                 }
             }
             go.countDown()
             players.forEach { it.join() }
 
-            assertEquals(emptyMap<Seat, Refusal>(), refusals)
-            assertEquals(8, runBlocking { everyone.link(Seat(0)).snapshots.first() }.view)
+            assertEquals(8, runBlocking { everyone[0].snapshots.first() }.view)
         }
     }
 
@@ -65,8 +61,5 @@ class HostedMatchTest {
         first.play(2, seen = 7)
 
         assertEquals(0, first.snapshots.first().version)
-        assertEquals(Refusal.NOT_LEGAL, hosted.play(Seat(1), 1, seen = 0))
-        assertEquals(Refusal.STALE, hosted.play(Seat(0), 2, seen = 7))
-        assertNull(hosted.play(Seat(0), 2, seen = 0))
     }
 }

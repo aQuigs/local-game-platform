@@ -10,7 +10,6 @@ import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Played
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -141,7 +140,7 @@ class ShitheadTest {
         }
         assertEquals(7, dealt.table[Shithead.deck].size)
         assertEquals(setOf(dealt.turn), seats(5).filter { Shithead.legalMoves(dealt, it).isNotEmpty() }.toSet())
-        assertNull(Shithead.notice(dealt))
+        assertNull(Shithead.notice(dealt, a))
     }
 
     @Test
@@ -193,7 +192,7 @@ class ShitheadTest {
 
         // Everyone answers the first snapshot, as when three phones are tapped together
         val allChose = seats(3).fold(start) { match, seat ->
-            (match.play(seat, start.snapshot(seat).moves.first(), seen = 0) as Played.Accepted).match
+            match.play(seat, start.snapshot(seat).moves.first(), seen = 0)!!
         }
 
         assertEquals(setOf(allChose.state.turn), allChose.toAct)
@@ -284,7 +283,7 @@ class ShitheadTest {
     @Test
     fun theTableIsToldWhatEachPlayWasAsAPlayerWouldSayIt() {
         val rules = plain.with(Shithead.tenBurns, false).with(Shithead.fourOfAKindBurns, false)
-        fun told(hand: String, played: String = hand) = Shithead.notice(game(seat("$hand 3H"), seat("3C"), rules = rules).playing(a, played))
+        fun told(hand: String, played: String = hand) = Shithead.notice(game(seat("$hand 3H"), seat("3C"), rules = rules).playing(a, played), a)
 
         assertEquals(Notice("plays a 4", a), told("4C"))
         assertEquals(Notice("plays an 8", a), told("8C"))
@@ -297,7 +296,7 @@ class ShitheadTest {
         assertEquals(Notice("plays two 8s", a), told("8C 8D"))
         assertEquals(Notice("plays three aces", a), told("AC AD AH"))
         assertEquals(Notice("plays four kings", a), told("KC KD KH KS"))
-        assertEquals(Notice("plays a 9", a), Shithead.notice(game(seat(faceUp = "9S KD"), seat("3C")).playing(a, "9S")))
+        assertEquals(Notice("plays a 9", a), Shithead.notice(game(seat(faceUp = "9S KD"), seat("3C")).playing(a, "9S"), a))
     }
 
     @Test
@@ -345,7 +344,7 @@ class ShitheadTest {
         took.assertPile("4C 9D 5C KH", Shithead.hand(a))
         took.assertPile("", Shithead.pile)
         assertEquals(b, took.turn)
-        assertEquals(Notice("takes the pile", a), Shithead.notice(took))
+        assertEquals(Notice("takes the pile", a), Shithead.notice(took, a))
         assertEquals(plays("AD"), game(seat("4C AD"), seat("3C"), pile = "5C KH").offered(a))
     }
 
@@ -385,7 +384,7 @@ class ShitheadTest {
         turned.assertPile("4D", Shithead.blind(a))
         turned.assertPile("", Shithead.hand(a))
         assertEquals(b, turned.turn)
-        assertEquals(Notice("turns over K♣", a), Shithead.notice(turned))
+        assertEquals(Notice("turns over K♣", a), Shithead.notice(turned, a))
     }
 
     @Test
@@ -396,7 +395,7 @@ class ShitheadTest {
         turned.assertPile("KC", Shithead.blind(a))
         turned.assertPile("", Shithead.pile)
         assertEquals(b, turned.turn)
-        assertEquals(Notice("turns over 4♦ and takes the pile", a), Shithead.notice(turned))
+        assertEquals(Notice("turns over 4♦ and takes the pile", a), Shithead.notice(turned, a))
     }
 
     @Test
@@ -405,7 +404,7 @@ class ShitheadTest {
 
         burned.assertPile("KH 10S", Shithead.burned)
         assertEquals(a, burned.turn)
-        assertEquals(Notice("burns the pile with 10♠", a), Shithead.notice(burned))
+        assertEquals(Notice("burns the pile with 10♠", a), Shithead.notice(burned, a))
     }
 
     @Test
@@ -416,8 +415,8 @@ class ShitheadTest {
         val limited = game(seat(blind = "7C 4D"), seat("3C"), pile = "5H", rules = rules).turningBlind(a, 0)
 
         assertEquals(c, skipped.turn)
-        assertEquals(Notice("is skipped by 8♣", b), Shithead.notice(skipped))
-        assertEquals(Notice("turns over 7♣: next must be 7 or lower", a), Shithead.notice(limited))
+        assertEquals(Notice("is skipped by 8♣", b), Shithead.notice(skipped, a))
+        assertEquals(Notice("turns over 7♣: next must be 7 or lower", a), Shithead.notice(limited, a))
     }
 
     @Test
@@ -443,7 +442,7 @@ class ShitheadTest {
         burned.assertPile("KH AS 10C", Shithead.burned)
         assertEquals(a, burned.turn)
         assertEquals(plays("5D"), burned.offered(a))
-        assertEquals(Notice("burns the pile with a 10", a), Shithead.notice(burned))
+        assertEquals(Notice("burns the pile with a 10", a), Shithead.notice(burned, a))
     }
 
     @Test
@@ -456,7 +455,7 @@ class ShitheadTest {
 
         played.assertPile("9H 10C", Shithead.pile)
         assertEquals(b, played.turn)
-        assertEquals(Notice("plays a 10", a), Shithead.notice(played))
+        assertEquals(Notice("plays a 10", a), Shithead.notice(played, a))
     }
 
     @Test
@@ -466,16 +465,16 @@ class ShitheadTest {
         completed.assertPile("", Shithead.pile)
         completed.assertPile("5C 9H 9S 9D 9C", Shithead.burned)
         assertEquals(a, completed.turn)
-        assertEquals(Notice("burns the pile with a 9", a), Shithead.notice(completed))
+        assertEquals(Notice("burns the pile with a 9", a), Shithead.notice(completed, a))
 
         val atOnce = game(seat("9C 9H 9S 9D KD"), seat("3C"), pile = "5C").playing(a, "9C 9H 9S 9D")
         val blind = game(seat(blind = "9C KD"), seat("3C"), pile = "9H 9S 9D").turningBlind(a, 0)
 
         assertEquals(5, atOnce.table[Shithead.burned].size)
         assertEquals(a, atOnce.turn)
-        assertEquals(Notice("burns the pile with four 9s", a), Shithead.notice(atOnce))
+        assertEquals(Notice("burns the pile with four 9s", a), Shithead.notice(atOnce, a))
         assertEquals(a, blind.turn)
-        assertEquals(Notice("burns the pile with 9♣", a), Shithead.notice(blind))
+        assertEquals(Notice("burns the pile with 9♣", a), Shithead.notice(blind, a))
     }
 
     @Test
@@ -495,7 +494,7 @@ class ShitheadTest {
 
         played.assertPile("9H 9S 9D 9C", Shithead.pile)
         assertEquals(b, played.turn)
-        assertEquals(Notice("plays a 9", a), Shithead.notice(played))
+        assertEquals(Notice("plays a 9", a), Shithead.notice(played, a))
     }
 
     @Test
@@ -508,11 +507,11 @@ class ShitheadTest {
         assertEquals(plays("5C", "7D", "9D", "2S", "10S"), game(*seats, pile = "7H 5S", rules = rules).offered(a))
         assertEquals(
             Notice("plays a 7: next must be 7 or lower", a),
-            Shithead.notice(game(*seats, pile = "5S", rules = rules).playing(a, "7D")),
+            Shithead.notice(game(*seats, pile = "5S", rules = rules).playing(a, "7D"), a),
         )
         assertEquals(
             Notice("plays two 7s: next must be 7 or lower", a),
-            Shithead.notice(game(seat("7C 7D KD"), seat("3C"), rules = rules).playing(a, "7C 7D")),
+            Shithead.notice(game(seat("7C 7D KD"), seat("3C"), rules = rules).playing(a, "7C 7D"), a),
         )
     }
 
@@ -522,7 +521,7 @@ class ShitheadTest {
 
         assertEquals(a, burned.turn)
         assertEquals(plays("KD"), burned.offered(a))
-        assertEquals(Notice("burns the pile with a 7", a), Shithead.notice(burned))
+        assertEquals(Notice("burns the pile with a 7", a), Shithead.notice(burned, a))
     }
 
     @Test
@@ -530,7 +529,7 @@ class ShitheadTest {
         val game = game(seat("5C 7D 9D 2S 10S"), seat("3C"), pile = "7H")
 
         assertEquals(plays("7D", "9D", "2S", "10S"), game.offered(a))
-        assertEquals(Notice("plays a 7", a), Shithead.notice(game.playing(a, "7D")))
+        assertEquals(Notice("plays a 7", a), Shithead.notice(game.playing(a, "7D"), a))
     }
 
     @Test
@@ -548,9 +547,9 @@ class ShitheadTest {
         val notSkipped = game(*seats).playing(a, "8C 8D")
 
         assertEquals(c, skipped.turn)
-        assertEquals(Notice("is skipped by two 8s", b), Shithead.notice(skipped))
+        assertEquals(Notice("is skipped by two 8s", b), Shithead.notice(skipped, a))
         assertEquals(b, notSkipped.turn)
-        assertEquals(Notice("plays two 8s", a), Shithead.notice(notSkipped))
+        assertEquals(Notice("plays two 8s", a), Shithead.notice(notSkipped, a))
     }
 
     @Test
@@ -563,14 +562,14 @@ class ShitheadTest {
 
         for (played in listOf(fromHand, fromFaceUp, withTheCardDrawn)) {
             assertEquals(a, played.turn)
-            assertEquals(Notice("is skipped by an 8", b), Shithead.notice(played))
+            assertEquals(Notice("is skipped by an 8", b), Shithead.notice(played, a))
             assertEquals(plays("KD"), played.offered(a))
         }
 
         val pastTheSeatOut = game(seat("8C KD"), seat(), seat("4C"), rules = rules).copy(out = listOf(b)).playing(a, "8C")
 
         assertEquals(a, pastTheSeatOut.turn)
-        assertEquals(Notice("is skipped by an 8", c), Shithead.notice(pastTheSeatOut))
+        assertEquals(Notice("is skipped by an 8", c), Shithead.notice(pastTheSeatOut, a))
     }
 
     @Test
@@ -583,7 +582,7 @@ class ShitheadTest {
 
         for (played in listOf(fromHand, fromFaceUp, withTheCardDrawn)) {
             assertEquals(b, played.turn)
-            assertEquals(Notice("plays an 8", a), Shithead.notice(played))
+            assertEquals(Notice("plays an 8", a), Shithead.notice(played, a))
         }
     }
 
@@ -594,8 +593,8 @@ class ShitheadTest {
         val played = game(seat("8C", blind = "4D"), seat("3C"), rules = rules).playing(a, "8C")
         val turnedOver = game(seat(blind = "8C 4D"), seat("3C"), rules = rules).turningBlind(a, 0)
 
-        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(played))
-        assertEquals(Notice("is skipped by 8♣", b), Shithead.notice(turnedOver))
+        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(played, a))
+        assertEquals(Notice("is skipped by 8♣", b), Shithead.notice(turnedOver, a))
         for (again in listOf(played, turnedOver)) {
             assertEquals(a, again.turn)
             again.turningBlind(a, 0).assertPile("4D 8C", Shithead.hand(a))
@@ -611,8 +610,8 @@ class ShitheadTest {
 
         assertEquals(listOf(a), twoLeft.out)
         assertEquals(c, twoLeft.turn)
-        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(twoLeft))
-        assertEquals(Notice("is the Shithead", b), Shithead.notice(oneLeft))
+        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(twoLeft, a))
+        assertEquals(Notice("is the Shithead", b), Shithead.notice(oneLeft, a))
     }
 
     @Test
@@ -656,7 +655,7 @@ class ShitheadTest {
         val goingOut = game(seat("8C"), seat("3C"), seat("4C"), seat("5C"), rules = rules).playing(a, "8C")
 
         assertEquals(d, pastTheSeatOut.turn)
-        assertEquals(Notice("is skipped by an 8", c), Shithead.notice(pastTheSeatOut))
+        assertEquals(Notice("is skipped by an 8", c), Shithead.notice(pastTheSeatOut, a))
         assertEquals(listOf(a), goingOut.out)
         assertEquals(c, goingOut.turn)
     }
@@ -669,9 +668,9 @@ class ShitheadTest {
         val goingOut = game(seat("8C"), seat("3C"), seat("4C"), pile = "8H 8S 8D", rules = rules).playing(a, "8C")
 
         assertEquals(a, burned.turn)
-        assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(burned))
+        assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(burned, a))
         assertEquals(b, goingOut.turn)
-        assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(goingOut))
+        assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(goingOut, a))
     }
 
     @Test
@@ -703,7 +702,7 @@ class ShitheadTest {
 
         assertEquals(listOf(a), out.out)
         assertEquals(b, out.turn)
-        assertEquals(Notice("burns the pile with a 10", a), Shithead.notice(out))
+        assertEquals(Notice("burns the pile with a 10", a), Shithead.notice(out, a))
     }
 
     @Test
@@ -715,7 +714,7 @@ class ShitheadTest {
         val over = oneOut.taking(c).playing(a, "KC")
 
         assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), Shithead.outcome(over))
-        assertEquals(Notice("is the Shithead", c), Shithead.notice(over))
+        assertEquals(Notice("is the Shithead", c), Shithead.notice(over, a))
         for (seat in listOf(a, b, c)) {
             assertEquals(emptyList<CardMove>(), Shithead.legalMoves(over, seat))
         }

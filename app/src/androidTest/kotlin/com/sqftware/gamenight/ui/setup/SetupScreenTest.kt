@@ -35,9 +35,9 @@ import org.junit.runner.RunWith
 
 /** Only what a setup screen reads matters here: a name, a range of players and rules to choose. It is never played. */
 private object Snap : Game<Unit, Unit, Unit> {
-    val pace = RuleOption("snap.pace", "Pace", choices = listOf("Slow", "Fast"), default = "Slow")
-    val lives = RuleOption("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
-    val jokers = RuleOption("snap.jokers", "Jokers", choices = listOf(false, true), default = false)
+    val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1)
+    val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
+    val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
 
     override val name = "Snap"
     override val players = 2..5
@@ -132,17 +132,17 @@ class SetupScreenTest {
         }
         compose.onNodeWithText("Pace").assertExists()
         compose.onNodeWithText("Lives").assertExists()
-        compose.onNodeWithTag("snap.pace:Fast").assertExists()
+        compose.onNodeWithTag("snap.pace:2").assertExists()
         compose.onNodeWithTag("snap.lives:5").assertExists()
     }
 
     @Test
     fun showsWhatIsChosenStartingFromEachRulesDefault() {
-        show(players = 4, rules = Rules.DEFAULT.with(Snap.pace, "Fast"))
+        show(players = 4, rules = Rules.DEFAULT.with(Snap.pace, 2))
 
         compose.onNodeWithTag("players:4").assertIsSelected()
         compose.onNodeWithTag("players:2").assertIsNotSelected()
-        compose.onNodeWithTag("snap.pace:Fast").assertIsSelected()
+        compose.onNodeWithTag("snap.pace:2").assertIsSelected()
         compose.onNodeWithTag("snap.lives:3").assertIsSelected()
     }
 
@@ -177,7 +177,7 @@ class SetupScreenTest {
 
     @Test
     fun choosingARuleKeepsTheOtherRulesAsTheyWere() {
-        val fast = Rules.DEFAULT.with(Snap.pace, "Fast")
+        val fast = Rules.DEFAULT.with(Snap.pace, 2)
         show(rules = fast)
 
         compose.onNodeWithTag("snap.lives:1").performClick()

@@ -21,5 +21,17 @@ class HouseRulesTest {
     }
 
     @Test
+    fun rulesAreReadBackAsPhonesHaveAlwaysSavedThem() {
+        val jokers = RuleOption.Switch("jokers", "Jokers", default = false)
+        val game = object : Game<Countdown.State, Int, Int> by Countdown {
+            override val options = listOf(jokers, start)
+        }
+
+        val saved = HouseRules(TestStore(jokers.key to "true", start.key to "21"))[game]
+
+        assertEquals(Rules.DEFAULT.with(jokers, true).with(start, 21), saved)
+    }
+
+    @Test
     fun aChoiceItsGameNoLongerOffersIsTheDefaultAgain() = assertEquals(start.default, startSaved(TestStore(start.key to "9")))
 }

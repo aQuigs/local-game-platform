@@ -91,36 +91,30 @@ private fun Caption(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** Kept apart from [SetupScreen] so each option's own choice type is known while its choices are drawn. */
 @Composable
-private fun <T : Any> RuleChoice(option: RuleOption<T>, rules: Rules, onRules: (Rules) -> Unit) {
-    val chosen = rules[option]
-    val onChoose = { choice: T -> onRules(rules.with(option, choice)) }
+private fun RuleChoice(option: RuleOption<*>, rules: Rules, onRules: (Rules) -> Unit) = when (option) {
+    // Read out and touched as one thing, however far apart its words and its switch are
+    is RuleOption.Switch -> Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag(option.key)
+            .toggleable(rules[option], role = Role.Switch) { onRules(rules.with(option, it)) },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(option.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(rules[option], onCheckedChange = null)
+    }
 
-    if (chosen is Boolean) {
-        // Read out and touched as one thing, however far apart its words and its switch are
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag(option.key)
-                .toggleable(chosen, role = Role.Switch) { on -> onChoose(option.choices.first { it == on }) },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(option.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Switch(chosen, onCheckedChange = null)
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(option.label, style = MaterialTheme.typography.titleMedium)
-            Choices(option.key, option.choices, chosen, onChoose)
-        }
+    is RuleOption.Pick -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(option.label, style = MaterialTheme.typography.titleMedium)
+        Choices(option.key, option.choices, rules[option]) { onRules(rules.with(option, it)) }
     }
 }
 
 @Composable
-private fun <T : Any> Choices(tag: String, choices: List<T>, chosen: T, onChoose: (T) -> Unit) {
+private fun Choices(tag: String, choices: List<Int>, chosen: Int, onChoose: (Int) -> Unit) {
     SingleChoiceSegmentedButtonRow {
         choices.forEachIndexed { position, choice ->
             SegmentedButton(

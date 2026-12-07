@@ -242,23 +242,23 @@ class RoomTest {
         val offer = beas.snapshots.first { it.moves.isNotEmpty() }
         cy.link()
 
-        suspend fun assertEveryoneSeesAway(vararg away: Seat) {
-            val hosts = room.place.first { it.away == away.toSet() }
-            val guests = bea.guest.visit.first { it.place?.away == away.toSet() }.place
+        suspend fun assertEveryoneSeesAway(away: Set<Seat>) {
+            val hosts = room.place.first { it.away == away }
+            val guests = bea.guest.visit.first { it.place?.away == away }.place
 
             assertSame("the host's game goes on", ann, hosts.link)
             assertSame("a guest's game goes on", beas, guests?.link)
         }
 
         cy.guestEnd.close()
-        assertEveryoneSeesAway(Seat(2))
+        assertEveryoneSeesAway(setOf(Seat(2)))
 
         // A move chosen before the line dropped still counts
         beas.play(2, offer.version)
         assertEquals(setOf(Seat(2)), ann.showing(8).toAct)
 
         val back = join("Cy", key)
-        assertEveryoneSeesAway()
+        assertEveryoneSeesAway(emptySet())
         assertEquals(listOf(1, 2), back.link().showing(8).moves)
         assertEquals(emptySet<Seat>(), back.place().away)
     }

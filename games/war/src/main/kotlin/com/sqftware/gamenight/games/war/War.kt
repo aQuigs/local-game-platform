@@ -17,7 +17,6 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import kotlin.random.Random
 
-/** How a battle ended. */
 sealed interface Ended {
     data class WonBy(val seat: Seat) : Ended
 
@@ -28,7 +27,6 @@ sealed interface Ended {
 data class WarState(
     val table: Table,
     val players: Int,
-    /** How many cards each seat lays face down when a battle ties. */
     val stake: Int,
     /** Feeds each shuffle of a seat's winnings and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
@@ -49,11 +47,12 @@ data class WarState(
  * cards face down, turns one more, and the highest of those takes everything on the table. The last seat with cards wins.
  */
 object War : CardGame<WarState> {
-    val stakeOption = RuleOption("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
+    val stakeOption = RuleOption.Pick("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
 
     override val name = "War"
     override val players = 2..4
     override val options = listOf(stakeOption)
+    override val hasHands = false
 
     override fun howToPlay(rules: Rules): List<String> {
         val stake = when (rules[stakeOption]) {
@@ -121,7 +120,7 @@ object War : CardGame<WarState> {
 
     override fun table(state: WarState) = state.table
 
-    override fun notice(state: WarState): Notice? = outcome(state)?.let(::lastWord) ?: when (val ended = state.ended) {
+    override fun notice(state: WarState, seat: Seat): Notice? = outcome(state)?.let(::lastWord) ?: when (val ended = state.ended) {
         is Ended.WonBy -> Notice("wins the round", ended.seat)
         Ended.Abandoned -> Notice("Nobody wins the round")
         // A seat that already has a card showing is turning another, which only a war asks for
@@ -221,7 +220,6 @@ object War : CardGame<WarState> {
         return over.droppingSeatsWithoutCards(except = over.winner)
     }
 
-    /** Moves every card of the battle on the table onto [pile]. */
     private fun WarState.sweptTo(pile: PileId): WarState {
         val swept = seats(players).fold(table) { table, seat -> table.moveAll(faceUp(seat), pile).moveAll(faceDown(seat), pile) }
 

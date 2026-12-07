@@ -8,8 +8,6 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Played
-import com.sqftware.gamenight.platform.Refusal
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import org.junit.Assert.assertEquals
@@ -37,7 +35,8 @@ class WarTest {
     private val c = Seat(2)
     private val d = Seat(3)
 
-    private fun WarState.flip(vararg seats: Seat) = seats.fold(this) { state, seat ->
+    // Not a vararg, which Kotlin does not allow of a value class
+    private fun WarState.flip(one: Seat, two: Seat? = null, three: Seat? = null, four: Seat? = null, five: Seat? = null) = listOfNotNull(one, two, three, four, five).fold(this) { state, seat ->
         val flip = CardMove.Flip(War.deck(seat), War.faceUp(seat))
         assertEquals("what $seat may do", listOf(flip), War.legalMoves(state, seat))
 
@@ -100,14 +99,14 @@ class WarTest {
     fun theTableIsToldOfAWarAndOfHowEachBattleEnds() {
         val tied = War.deal(listOf(cards("2C KD 3D 4D 5D 7H"), cards("2S QC 3S 4S 5S 7S"))).flip(a, b)
 
-        assertNull(War.notice(War.deal(listOf(cards("2C 9H"), cards("3C 5S")))))
-        assertNull(War.notice(tied.flip(b).flip(a).flip(b)))
-        assertEquals(Notice("War!"), War.notice(tied))
-        assertEquals(Notice("War!"), War.notice(tied.flip(b)))
-        assertEquals(Notice("wins the round", a), War.notice(tied.flip(b, a)))
+        assertNull(War.notice(War.deal(listOf(cards("2C 9H"), cards("3C 5S"))), a))
+        assertNull(War.notice(tied.flip(b).flip(a).flip(b), a))
+        assertEquals(Notice("War!"), War.notice(tied, a))
+        assertEquals(Notice("War!"), War.notice(tied.flip(b), a))
+        assertEquals(Notice("wins the round", a), War.notice(tied.flip(b, a), a))
 
         val abandoned = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"), cards("2D 4D"))).flip(a, b, c, d)
-        assertEquals(Notice("Nobody wins the round"), War.notice(abandoned))
+        assertEquals(Notice("Nobody wins the round"), War.notice(abandoned, a))
     }
 
     @Test
@@ -115,15 +114,15 @@ class WarTest {
         val outright = War.deal(listOf(cards("2C 9H"), cards("5S"))).flip(a, b)
         val byTheSeatOutsideAnAbandonedWar = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"))).flip(a, b, c)
 
-        assertEquals(Notice("wins the game", a), War.notice(outright))
-        assertEquals(Notice("wins the game", c), War.notice(byTheSeatOutsideAnAbandonedWar))
+        assertEquals(Notice("wins the game", a), War.notice(outright, a))
+        assertEquals(Notice("wins the game", c), War.notice(byTheSeatOutsideAnAbandonedWar, a))
     }
 
     @Test
     fun theLastWordOfATieAtTheTopNamesNobody() {
         val tied = War.deal(listOf(cards("7H"), cards("7S"))).flip(a, b)
 
-        assertEquals(Notice("It's a tie for first place"), War.notice(tied))
+        assertEquals(Notice("It's a tie for first place"), War.notice(tied, a))
     }
 
     @Test
@@ -233,14 +232,14 @@ class WarTest {
 
         // Everyone answers the first snapshot, as when four phones are tapped together
         val allTurned = listOf(a, b, c, d).fold(start) { match, seat ->
-            (match.play(seat, flip(seat), seen = 0) as Played.Accepted).match
+            match.play(seat, flip(seat), seen = 0)!!
         }
 
         assertEquals(4, allTurned.version)
         // The battle is decided and every deck is offered again, so a second tap from any seat would clear a result
         // its player has not seen: the first seat's, or the last's, whose own tap decided it
         for (seat in listOf(a, d)) {
-            assertEquals(Played.Refused(Refusal.STALE), allTurned.play(seat, flip(seat), seen = 0))
+            assertNull(allTurned.play(seat, flip(seat), seen = 0))
         }
     }
 

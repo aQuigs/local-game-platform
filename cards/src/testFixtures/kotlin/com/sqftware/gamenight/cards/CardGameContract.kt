@@ -51,6 +51,13 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
     }
 
     @Test
+    fun seatsSeeDifferentCardsOnlyInAGameThatHasHands() {
+        val differ = playthroughs().any { it.matches.any { match -> match.seats.distinctBy { seat -> match.snapshot(seat).view.piles }.size > 1 } }
+
+        assertEquals("${game.name} has hands", game.hasHands, differ)
+    }
+
+    @Test
     fun everyMoveOfferedNamesPilesAndCardsOnTheTable() {
         for (playthrough in playthroughs()) {
             for (match in playthrough.matches) {

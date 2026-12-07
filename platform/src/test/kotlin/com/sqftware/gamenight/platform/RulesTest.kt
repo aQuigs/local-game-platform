@@ -5,8 +5,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RulesTest {
-    private val stake = RuleOption("stake", "Stake", choices = listOf(1, 2, 3), default = 3)
-    private val jokers = RuleOption("jokers", "Jokers", choices = listOf(false, true), default = false)
+    private val stake = RuleOption.Pick("stake", "Stake", choices = listOf(1, 2, 3), default = 3)
+    private val jokers = RuleOption.Switch("jokers", "Jokers", default = false)
 
     @Test
     fun anOptionNobodySetKeepsItsDefault() {
@@ -35,8 +35,8 @@ class RulesTest {
 
     @Test
     fun anOptionNeverAnswersWithAChoiceItDoesNotOffer() {
-        val sameKeyOtherType = RuleOption("stake", "Stake", choices = listOf(false, true), default = false)
-        val sameKeyOtherChoices = RuleOption("stake", "Stake", choices = listOf(10, 20), default = 10)
+        val sameKeyOtherType = RuleOption.Switch("stake", "Stake", default = false)
+        val sameKeyOtherChoices = RuleOption.Pick("stake", "Stake", choices = listOf(10, 20), default = 10)
         val rules = Rules.DEFAULT.with(stake, 1)
 
         assertEquals(false, rules[sameKeyOtherType])
@@ -45,6 +45,6 @@ class RulesTest {
 
     @Test
     fun anOptionCannotDefaultToAChoiceItDoesNotOffer() {
-        assertThrows(IllegalArgumentException::class.java) { RuleOption("stake", "Stake", choices = listOf(1, 2), default = 3) }
+        assertThrows(IllegalArgumentException::class.java) { RuleOption.Pick("stake", "Stake", choices = listOf(1, 2), default = 3) }
     }
 }

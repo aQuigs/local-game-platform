@@ -85,7 +85,7 @@ class GameContractTest {
     @Test
     fun aGameWithTwoHouseRulesUnderOneKeyFails() {
         val doubled = object : Broken() {
-            override val options = Countdown.options + RuleOption(Countdown.startOption.key, "Another", listOf(false, true), false)
+            override val options = Countdown.options + RuleOption.Switch(Countdown.startOption.key, "Another", default = false)
         }
 
         assertThrows(AssertionError::class.java) { contractFor(doubled).everyHouseRuleHasAKeyOfItsOwn() }

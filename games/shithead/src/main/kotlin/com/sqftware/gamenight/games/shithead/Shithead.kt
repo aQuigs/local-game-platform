@@ -18,7 +18,6 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import kotlin.random.Random
 
-/** The cards one seat is dealt. */
 internal data class Dealt(val blind: List<Card>, val faceUp: List<Card>, val hand: List<Card>)
 
 data class ShitheadState(
@@ -39,18 +38,17 @@ data class ShitheadState(
  * the pile, and a seat that can play nothing takes the pile into its hand.
  */
 object Shithead : CardGame<ShitheadState> {
-    private val onOrOff = listOf(false, true)
-
-    val chooseFaceUp = RuleOption("shithead.chooseFaceUp", "Choose your face-up cards", onOrOff, default = true)
-    val twoResets = RuleOption("shithead.twoResets", "A 2 goes on anything", onOrOff, default = true)
-    val tenBurns = RuleOption("shithead.tenBurns", "A 10 burns the pile", onOrOff, default = true)
-    val fourOfAKindBurns = RuleOption("shithead.fourOfAKindBurns", "Four of a kind burns the pile", onOrOff, default = true)
-    val sevenOrLower = RuleOption("shithead.sevenOrLower", "After a 7, play 7 or lower", onOrOff, default = false)
-    val eightSkips = RuleOption("shithead.eightSkips", "An 8 skips the next player", onOrOff, default = false)
+    val chooseFaceUp = RuleOption.Switch("shithead.chooseFaceUp", "Choose your face-up cards", default = true)
+    val twoResets = RuleOption.Switch("shithead.twoResets", "A 2 goes on anything", default = true)
+    val tenBurns = RuleOption.Switch("shithead.tenBurns", "A 10 burns the pile", default = true)
+    val fourOfAKindBurns = RuleOption.Switch("shithead.fourOfAKindBurns", "Four of a kind burns the pile", default = true)
+    val sevenOrLower = RuleOption.Switch("shithead.sevenOrLower", "After a 7, play 7 or lower", default = false)
+    val eightSkips = RuleOption.Switch("shithead.eightSkips", "An 8 skips the next player", default = false)
 
     override val name = "Shithead"
     override val players = 2..5
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, sevenOrLower, eightSkips)
+    override val hasHands = true
 
     /** How many cards a seat is dealt blind, face up and in hand, and what a hand is drawn back up to. */
     private const val ROW = 3
@@ -97,7 +95,6 @@ object Shithead : CardGame<ShitheadState> {
     /** The cards played, whose top the next play must match or beat. */
     val pile = PileId("pile")
 
-    /** Cards out of the game. */
     val burned = PileId("burned")
 
     override fun start(players: Int, rules: Rules, seed: Long): ShitheadState {
@@ -129,9 +126,7 @@ object Shithead : CardGame<ShitheadState> {
 
     override fun table(state: ShitheadState) = state.table
 
-    override fun notice(state: ShitheadState) = state.notice
-
-    override fun notice(state: ShitheadState, seat: Seat) = if (state.hasToChoose(seat)) Notice("Pick $ROW cards to lay face up") else notice(state)
+    override fun notice(state: ShitheadState, seat: Seat) = if (state.hasToChoose(seat)) Notice("Pick $ROW cards to lay face up") else state.notice
 
     override fun legalMoves(state: ShitheadState, seat: Seat): List<CardMove> = when {
         outcome(state) != null -> emptyList()
@@ -152,13 +147,10 @@ object Shithead : CardGame<ShitheadState> {
         return if (holding.size > 1) null else Outcome((state.out + holding).map { setOf(it) })
     }
 
-    /** The ranks that go on anything. */
     private val ShitheadState.wild get() = setOfNotNull(Rank.TWO.takeIf { rules[twoResets] }, Rank.TEN.takeIf { rules[tenBurns] })
 
-    /** The ranks a house rule gives a power. */
     private val ShitheadState.powers get() = wild + setOfNotNull(Rank.SEVEN.takeIf { rules[sevenOrLower] }, Rank.EIGHT.takeIf { rules[eightSkips] })
 
-    /** Whether a card of [rank] may be played on the pile as it lies. */
     private fun ShitheadState.accepts(rank: Rank): Boolean {
         val top = table[pile].lastOrNull()?.rank
 
@@ -172,7 +164,6 @@ object Shithead : CardGame<ShitheadState> {
     /** Where a seat plays from: its hand while it has one, then its face-up cards, then its blind ones. Null once it holds nothing. */
     private fun ShitheadState.source(seat: Seat): PileId? = listOf(hand(seat), faceUp(seat), blind(seat)).firstOrNull { table[it].isNotEmpty() }
 
-    /** The next seat after [seat] that still holds cards. */
     private fun ShitheadState.following(seat: Seat): Seat = (1..players).map { Seat((seat.index + it) % players) }.first { it !in out }
 
     private fun ShitheadState.hasToChoose(seat: Seat) = turn == null && table[faceUp(seat)].isEmpty()
