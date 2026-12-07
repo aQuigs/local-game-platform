@@ -242,6 +242,60 @@ class WarTest {
     }
 
     @Test
+    fun withNoLimitOnItsRoundsAGameGoesOn() {
+        val decks = listOf(cards("2C 3D 9H"), cards("3C 4D 5S"))
+
+        assertNull(War.outcome(War.deal(decks).flip(a, b, a, b)))
+        assertNull(War.start(players = 2, Rules.DEFAULT, seed = 1).roundsLeft)
+        assertEquals(30, War.start(players = 2, Rules.DEFAULT.with(War.roundsOption, Rounds(30)), seed = 1).roundsLeft)
+        assertEquals(listOf("All", "30", "60", "100"), War.roundsOption.choices.map { it.toString() })
+    }
+
+    @Test
+    fun whenItsRoundsRunOutTheMostCardsWinsCountingThoseJustWon() {
+        // Before the last card is turned b holds more, and what it loses to a lies on the table
+        val lastRound = War.deal(listOf(cards("2C 2D 9H"), cards("3C 4D 4S 5S")), rounds = 1).flip(a)
+        assertNull(War.outcome(lastRound))
+
+        val over = lastRound.flip(b)
+
+        assertEquals(Outcome(listOf(setOf(a), setOf(b))), War.outcome(over))
+        assertEquals(emptyList<CardMove>(), War.legalMoves(over, a) + War.legalMoves(over, b))
+    }
+
+    @Test
+    fun aWarIsPartOfTheRoundThatCameToIt() {
+        val decks = listOf(cards("2C 3H KD 5D 7H"), cards("2S 4H QC 5S 7S"))
+
+        val warWon = War.deal(decks, stake = 1, rounds = 2).flip(a, b, a, b)
+
+        assertEquals(1, warWon.roundsLeft)
+        assertNull(War.outcome(warWon))
+    }
+
+    @Test
+    fun seatsWithAsManyCardsWhenTheRoundsRunOutShareAPlaceAboveThoseAlreadyOut() {
+        val round = War.deal(listOf(cards("2C 2D 9H"), cards("3C 4D 5S"), cards("3D 4C 6S"), cards("2H")), rounds = 1)
+
+        assertEquals(Outcome(listOf(setOf(a), setOf(b, c), setOf(d))), War.outcome(round.flip(a, b, c, d)))
+    }
+
+    @Test
+    fun theCardsOfAWarAbandonedInTheLastRoundCountForNobody() {
+        val over = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C 5C"), cards("2D 4D")), rounds = 1).flip(a, b, c, d)
+
+        assertEquals(Ended.Abandoned, over.ended)
+        assertEquals(Outcome(listOf(setOf(c), setOf(d), setOf(a, b))), War.outcome(over))
+    }
+
+    @Test
+    fun aGameWonBeforeItsRoundsRunOutEndsThere() {
+        val over = War.deal(listOf(cards("2C 9H"), cards("5S")), rounds = 5).flip(a, b)
+
+        assertEquals(Outcome(listOf(setOf(a), setOf(b))), War.outcome(over))
+    }
+
+    @Test
     fun anUnevenDealSetsTheSpareCardAside() {
         val three = War.start(players = 3, Rules.DEFAULT, seed = 1)
 
