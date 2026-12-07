@@ -51,7 +51,7 @@ class RoomThreadsTest {
         val room = Room(Countdown, wire, host = "Ann", seeds = { 0 })
         val bea = lines.join(room, wire, "Bea")
         val key = bea.guest.visit.first { it.key != null }.key
-        room.deal(Rules.DEFAULT)
+        room.deal()
         bea.link()
 
         lines.launch { bea.guestEnd.close() }
@@ -70,7 +70,7 @@ class RoomThreadsTest {
 
         // The host deals as soon as it may, so that the deal lands among the guests still arriving
         room.place.first { it.players.size >= 2 }
-        room.deal(Rules.DEFAULT)
+        room.deal()
 
         val answers = guests.map { guest -> guest.guest.visit.first { it.parted != null || it.place?.link != null } }
         val dealtIn = room.place.first { it.link != null }.players.size - 1

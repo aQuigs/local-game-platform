@@ -8,21 +8,26 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.connectedLines
 import com.sqftware.gamenight.platform.hostLink
+import com.sqftware.gamenight.platform.join
 import com.sqftware.gamenight.transport.lan.hostOverLan
 import com.sqftware.gamenight.transport.lan.visitOverLan
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,14 +61,14 @@ class PlayAsGuestTest {
                     val guests = listOf("Bea", "Cy").map { Visitor(this, port, it) }
                     val players = room.place.first { it.players.size == 3 }.players
 
-                    assertTrue(room.deal(Rules.DEFAULT))
+                    assertTrue(room.deal())
                     val first = room.hostLink()
                     val results = mutableListOf(first.playToTheEnd().resultFor(players))
                     guests.forEach { assertEquals(results, it.results(1)) }
 
                     // Back to the lobby and dealt again there, as a host does between games
                     room.gather()
-                    assertTrue(room.deal(Rules.DEFAULT))
+                    assertTrue(room.deal())
                     results += room.hostLink { it !== first }.playToTheEnd().resultFor(players)
                     guests.forEach { assertEquals(results, it.results(2)) }
 
@@ -88,7 +93,7 @@ class PlayAsGuestTest {
                         val guests = listOf("Bea", "Cy").map { Visitor(this, port, it) }
                         val players = room.place.first { it.players.size == 3 }.players
 
-                        assertTrue(room.deal(Rules.DEFAULT))
+                        assertTrue(room.deal())
                         val result = room.hostLink().playToTheEnd(Random(shuffle)).resultFor(players)
                         guests.forEach { assertEquals("shuffle $shuffle", listOf(result), it.results(1)) }
 
@@ -98,6 +103,28 @@ class PlayAsGuestTest {
                 }
             }
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aGuestPlaysOnWhenAnotherDropsOut() = runTest {
+        val (hostEnd, guestEnd) = connectedLines()
+        val said = mutableListOf<String>()
+        backgroundScope.launch { room.serve(hostEnd) }
+        backgroundScope.launch { playAsGuest(guestEnd, "Bea", Duration.ZERO, said::add) }
+        val cy = backgroundScope.join(room, CardWire, "Cy")
+        room.place.first { it.players.size == 3 }
+        room.deal()
+        cy.link()
+        runCurrent()
+        val before = said.toList()
+
+        cy.guestEnd.close()
+        room.place.first { it.away.isNotEmpty() }
+        runCurrent()
+
+        assertEquals(1, before.count { it == "Dealt a game" })
+        assertEquals(before, said)
     }
 
     @Test

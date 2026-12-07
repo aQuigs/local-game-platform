@@ -15,7 +15,9 @@ import kotlin.time.Duration
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 
@@ -30,7 +32,9 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
     launch { guest.join(name) }
 
     var seated: Place<CardMove, TableView>? = null
-    val untilParted = guest.visit.transformWhile {
+    // Another guest's line dropping changes nothing this one does, and is not to set it playing the same game afresh
+    val unlessAway = guest.visit.map { it.copy(place = it.place?.copy(away = emptySet())) }.distinctUntilChanged()
+    val untilParted = unlessAway.transformWhile {
         emit(it)
         it.parted == null
     }

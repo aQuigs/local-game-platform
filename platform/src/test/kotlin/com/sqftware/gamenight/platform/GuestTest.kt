@@ -19,6 +19,8 @@ class GuestTest {
     private val guest = Guest(lines.second, wire)
     private val seated = FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1)
 
+    private fun place(players: List<String>, seat: Seat) = Place<Int, Int>(players, seat, link = null, away = emptySet(), Guide())
+
     private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join("Bea") }
 
     private fun showing(toAct: Set<Seat> = emptySet(), places: List<Set<Seat>>? = null, view: JsonElement = JsonPrimitive(5)) =
@@ -54,6 +56,9 @@ class GuestTest {
     fun aSeatOfItsOwnThatNobodyAtTheTableHasIsOneItCannotRead() = cannotRead(seated.copy(seat = Seat(2)))
 
     @Test
+    fun aSeatAwayThatNobodyAtTheTableHasIsOneItCannotRead() = cannotRead(seated.copy(away = setOf(Seat(0), Seat(2))))
+
+    @Test
     fun aTurnForASeatNobodyAtTheTableHasIsOneItCannotRead() = cannotRead(seated, showing(toAct = setOf(Seat(1), Seat(2))))
 
     @Test
@@ -80,18 +85,40 @@ class GuestTest {
     }
 
     @Test
+    fun aGuideIsCutToFitWhateverTheHostSends() = runTest {
+        val rules = listOf(HouseRule.Switch("A\n" + "x".repeat(100), on = true), HouseRule.Pick(" B\u2028 ", "\u0000" + "y".repeat(100)))
+        visiting()
+
+        host.send(seated.copy(guide = Guide(List(50) { "Play\n" + "z".repeat(5_000) }, rules + List(50) { rules.first() })).written())
+
+        val guide = guest.visit.first { it.place != null }.place!!.guide
+        assertEquals(List(20) { "Play" + "z".repeat(996) }, guide.howToPlay)
+        assertEquals(20, guide.rules.size)
+        assertEquals(listOf(HouseRule.Switch("A" + "x".repeat(79), on = true), HouseRule.Pick("B", "y".repeat(24))), guide.rules.take(2))
+    }
+
+    @Test
+    fun anOlderHostSaysNothingOfWhoIsAwayOrHowToPlay() = runTest {
+        visiting()
+
+        host.send("""{"type":"seated","game":"Countdown","players":["Ann","Bea"],"seat":1,"key":"k","match":null}""")
+
+        assertEquals(place(listOf("Ann", "Bea"), Seat(1)), guest.visit.first { it.place != null }.place)
+    }
+
+    @Test
     fun aGameIsFollowedOnOnlyFromTheSameSeatAtATableOfAsMany() = runTest {
         visiting()
 
         host.send(seated.written())
         host.send(showing().written())
         host.send(seated.copy(seat = Seat(0)).written())
-        assertEquals(Place<Int, Int>(listOf("Ann", "Bea"), Seat(0), link = null), guest.visit.first { it.place?.seat == Seat(0) }.place)
+        assertEquals(place(listOf("Ann", "Bea"), Seat(0)), guest.visit.first { it.place?.seat == Seat(0) }.place)
 
         val joined = seated.copy(seat = Seat(0), players = listOf("Ann", "Bea", "Cy"))
         host.send(showing().written())
         host.send(joined.written())
-        assertEquals(Place<Int, Int>(joined.players, Seat(0), link = null), guest.visit.first { it.place?.players == joined.players }.place)
+        assertEquals(place(joined.players, Seat(0)), guest.visit.first { it.place?.players == joined.players }.place)
     }
 
     @Test
@@ -112,6 +139,6 @@ class GuestTest {
         host.close()
         visiting.join()
 
-        assertEquals(Visit(Place<Int, Int>(listOf("Ann", "Bea"), Seat(1), link = null), key = "k", parted = Parting.LOST, sign = Sign("Ann", "Countdown")), guest.visit.value)
+        assertEquals(Visit(place(listOf("Ann", "Bea"), Seat(1)), key = "k", parted = Parting.LOST, sign = Sign("Ann", "Countdown")), guest.visit.value)
     }
 }

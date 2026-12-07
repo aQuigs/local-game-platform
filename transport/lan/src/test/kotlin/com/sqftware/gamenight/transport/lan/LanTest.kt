@@ -44,7 +44,7 @@ class LanTest {
     private val JOIN = """{"type":"join","protocol":1,"wire":1,"name":"Bea"}"""
 
     // Countdown gives the first turn to the seat its seed names: the host
-    private val room = Room(Countdown, wire, host = "Ann", seeds = { 0 })
+    private val room = Room(Countdown, wire, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })
 
     private class Visitor(val guest: Guest<Int, Int>, val visiting: Job) {
         suspend fun link(): SeatLink<Int, Int> = guest.visit.first { it.place?.link != null }.place!!.link!!
@@ -70,7 +70,7 @@ class LanTest {
         val bea = visit(port, "Bea")
         assertEquals(listOf("Ann", "Bea"), room.place.first { it.players.size == 2 }.players)
 
-        room.deal(Rules.DEFAULT.with(Countdown.startOption, 5))
+        room.deal()
         val ann = room.hostLink()
         val beas = bea.link()
 
@@ -90,7 +90,7 @@ class LanTest {
     fun aGuestWhoseLineIsCutMidGameComesBackToItsSeat() = onTheNetwork { port ->
         val bea = visit(port, "Bea")
         val key = bea.guest.visit.value.key
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val ann = room.hostLink()
         bea.link()
 
@@ -99,8 +99,8 @@ class LanTest {
         val back = visit(port, "Bea", key)
 
         assertEquals(Seat(1), back.guest.visit.value.place?.seat)
-        back.link().play(1, seen = back.link().showing(8).version)
-        assertEquals(setOf(Seat(0)), ann.showing(7).toAct)
+        back.link().play(1, seen = back.link().showing(3).version)
+        assertEquals(setOf(Seat(0)), ann.showing(2).toAct)
 
         room.close()
         back.visiting.join()
@@ -207,8 +207,8 @@ class LanTest {
             assertEquals("the host hangs up, saying the message was too big", 1009, socket.closeCode())
         }
 
-        room.deal(Rules.DEFAULT)
-        assertEquals(10, bea.link().snapshots.first().view)
+        room.deal()
+        assertEquals(5, bea.link().snapshots.first().view)
         room.close()
     }
 

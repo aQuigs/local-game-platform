@@ -14,7 +14,6 @@ import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.shown
@@ -92,7 +91,7 @@ class LanNeighborhoodTest {
             // The game below is then played on a line made while the app was held to its table's network, and since let go
             assertNull("the app is held to a network only until the line is made", connectivity.boundNetworkForProcess)
 
-            assertTrue(room.deal(Rules.DEFAULT))
+            assertTrue(room.deal())
             val link = guest.await().visit.first { it.place?.link != null }.place!!.link!!
 
             assertEquals(listOf(CardMove.Flip(War.deck(Seat(1)), War.faceUp(Seat(1)))), link.snapshots.first().moves)

@@ -18,6 +18,19 @@ class WireTest {
     }
 
     @Test
+    fun aGuestIsToldWhoIsAwayAndHowToPlayLikeThis() {
+        val guide = Guide(listOf("Win."), listOf(HouseRule.Switch("Jokers", on = false), HouseRule.Pick("Rounds", "All")))
+        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(0), key = "k", match = 3, away = setOf(Seat(1)), guide)
+
+        assertEquals(
+            """{"type":"seated","game":"War","players":["Ann","Bea"],"seat":0,"key":"k","match":3,"away":[1],"guide":{"howToPlay":["Win."],""" +
+                """"rules":[{"type":"switch","label":"Jokers","on":false},{"type":"pick","label":"Rounds","choice":"All"}]}}""",
+            seated.written(),
+        )
+        assertEquals(seated, readFromHost(seated.written()))
+    }
+
+    @Test
     fun aSnapshotCrossesWithEverythingItHolds() {
         val playing = Snapshot(version = 4, view = 10, moves = listOf(1, 2), offeredSince = 3, toAct = setOf(Seat(0)), outcome = null)
         val over = playing.copy(moves = emptyList(), toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0), Seat(2)))))

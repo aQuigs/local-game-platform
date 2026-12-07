@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.war
 
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.hostLink
 import com.sqftware.gamenight.platform.join
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,7 +33,7 @@ class WarRoomTest {
     fun aWholeGameIsPlayedBetweenAHostAndGuestsWhoEachKnowOnlyWhatTheyAreSent() = runTest {
         val room = Room(War, CardWire, host = "Ann", seeds = { 4 })
         val guests = listOf("Bea", "Cy").map { backgroundScope.join(room, CardWire, it).also { guest -> guest.place() } }
-        room.deal(Rules.DEFAULT)
+        room.deal()
         val everyone = listOf(room.hostLink()) + guests.map { it.link() }
 
         var rounds = 0

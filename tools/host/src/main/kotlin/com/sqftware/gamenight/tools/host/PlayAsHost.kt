@@ -3,7 +3,6 @@ package com.sqftware.gamenight.tools.host
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.tools.guest.playEachOffer
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -14,7 +13,7 @@ import kotlinx.coroutines.flow.first
 private const val GAMES = 2
 
 /**
- * Hosts a night at [room]'s table: deals by the default rules once [players] are seated, and plays the host's own seat
+ * Hosts a night at [room]'s table: deals once [players] are seated, and plays the host's own seat
  * as a guest run from the computer plays its own. A result is left on the table for a [rest], so that a guest sees it
  * before the next deal takes it away, and after the second the table is closed. It [say]s each thing that happens.
  */
@@ -35,7 +34,7 @@ internal suspend fun playAsHost(room: Room<*, CardMove, TableView>, players: Int
 
                 place.players.size >= players
             }
-        } while (!room.deal(Rules.DEFAULT))
+        } while (!room.deal())
 
         val dealt = room.place.first { it.link != null }
         say("Dealt a game")
