@@ -27,9 +27,9 @@ import kotlinx.coroutines.launch
  * leaves to chance is seeded by its name, so that two runs differ only where the table does.
  */
 suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (String) -> Unit): Parting = coroutineScope {
-    val guest = Guest(line, CardWire)
+    val guest = Guest(CardWire)
     val random = Random(name.hashCode())
-    launch { guest.join(name) }
+    launch { guest.join(line, name) }
 
     var seated: Place<CardMove, TableView>? = null
     // Another guest's line dropping changes nothing this one does, and is not to set it playing the same game afresh

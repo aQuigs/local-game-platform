@@ -12,14 +12,17 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.table.HandTable
 import com.sqftware.gamenight.ui.table.Holding
+import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
@@ -70,13 +73,13 @@ class TableShots {
         show(table, listOf(WrittenLink(table.me, view, moves, toAct, outcome)), if (table.me == Seat(0)) host else Role.Guest(table.players.first().name, onLeave = {}))
     }
 
-    private fun show(table: HandTable, links: List<WrittenLink>, role: Role) {
+    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players) {
         compose.runOnUiThread {
             compose.activity.setContent {
                 GameNightTheme {
                     Surface(Modifier.fillMaxSize()) {
                         // Each table shown is a new one, with nothing kept from the one before it
-                        key(links) { TableScreen(table.players, links, role) }
+                        key(links) { TableScreen(players, links, role, Shithead.name, Shithead.guide(Rules.DEFAULT)) }
                     }
                 }
             }
@@ -138,6 +141,21 @@ class TableShots {
         show(two, blind, (0..2).map { two.play(it, from = two.down()) })
         pick(two.down(), 1)
         compose.shoot("table-2-blind")
+    }
+
+    @Test
+    fun theLeastRoomThereIsBesideAName() {
+        val five = HandTable(5)
+        val named = five.players.map { if (it.seat == five.me) it.copy(name = "Bartholomew Fitzgerald") else it }
+        val choices = listOf(five.play(1), five.play(2), five.play(1, 2), five.take)
+
+        show(five, listOf(WrittenLink(five.me, five.view(hand = "3C 7H 7S"), choices)), host, named)
+        pick(five.hand(), 1)
+        compose.shoot("table-5-long-name")
+
+        val away = named.map { it.copy(away = it.seat in setOf(Seat(1), Seat(3))) }
+        show(five, listOf(WrittenLink(five.me, five.view(hand = "3C 7H 7S"), toAct = setOf(Seat(1), Seat(2), Seat(3)))), host, away)
+        compose.shoot("table-5-away")
     }
 
     @Test

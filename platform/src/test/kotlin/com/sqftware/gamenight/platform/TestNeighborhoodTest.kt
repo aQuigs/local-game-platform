@@ -43,8 +43,8 @@ class TestNeighborhoodTest {
         lateinit var guest: Guest<Int, Int>
         val visit = backgroundScope.launch {
             neighborhood.visit(table) { line ->
-                guest = Guest(line, wire)
-                guest.join(name)
+                guest = Guest(wire)
+                guest.join(line, name)
             }
         }
         runCurrent()

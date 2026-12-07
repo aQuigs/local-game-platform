@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,15 +37,18 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import kotlinx.coroutines.delay
 
-data class Player(val seat: Seat, val name: String)
+/** [away] is a player whose device has lost its line to the table. */
+data class Player(val seat: Seat, val name: String, val away: Boolean = false)
 
 /**
  * Whose game this is to run, which decides what the player here may do about the game itself: only the phone running it
@@ -64,9 +68,9 @@ sealed interface Role {
 
     /**
      * A guest at [host]'s table, where only the host deals. Leaving takes nobody else along, and the host keeps its
-     * seat for as long as the game it was dealt into lasts.
+     * seat for as long as the game it was dealt into lasts. While [returning] it has no line to the host, and so no moves.
      */
-    class Guest(val host: String, override val onLeave: () -> Unit) : Role
+    class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
 }
 
 /** How long a seat's moves are shown before they can be touched. */
@@ -74,24 +78,27 @@ private const val SETTLE_MILLIS = 400L
 
 /**
  * A card game in progress, for the seats played on this device. It reaches the game only through each seat's [links]
- * entry, so it is the same screen whether the match runs here or on another phone.
+ * entry, so it is the same screen whether the match runs here or on another phone. [guide] is how its [game] is played.
  */
 @Composable
-fun TableScreen(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role) {
+fun TableScreen(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String = "", guide: Guide = Guide()) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
-        LinkedTable(players, links, role)
+        LinkedTable(players, links, role, game, guide)
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String, guide: Guide) {
     val snapshots = links.associate { it.seat to it.snapshots.collectAsState(initial = null).value }
-    val touchable = snapshots.mapValues { (_, snapshot) -> settledMoves(snapshot) }
+    val returning = role is Role.Guest && role.returning
+    // With no line there is nothing to offer, and what is offered once it is back is offered afresh
+    val touchable = snapshots.mapValues { (_, snapshot) -> settledMoves(snapshot.takeUnless { returning }) }
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[links.first().seat]
     val over = shown?.outcome != null
     var leaving by remember { mutableStateOf(false) }
+    var reading by rememberSaveable { mutableStateOf(false) }
 
     BackHandler {
         when (role) {
@@ -115,11 +122,14 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
             CardTable(
                 TableUi(
                     view = shown.view,
-                    seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots) },
+                    seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
                     moves = touchable,
+                    // A game that is over has its own say of what comes next
+                    holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
                 ),
                 onMove = { seat, move -> snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) } },
                 Modifier.safeDrawingPadding(),
+                onHowToPlay = { reading = true }.takeUnless { guide.isEmpty },
             )
 
             shown.outcome?.let { outcome ->
@@ -131,6 +141,20 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
     if (leaving) {
         Leaving(role, over, onStay = { leaving = false })
     }
+    if (reading) {
+        HowToPlay(game, guide, onClose = { reading = false })
+    }
+}
+
+/** What keeps the player here from playing on, if it is anyone's line: their own, or on the host's phone a guest's. */
+@Composable
+private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Set<Seat>, onWayOut: () -> Unit): Holdup? = when {
+    role is Role.Guest && role.returning -> Holdup(stringResource(R.string.reconnecting), stringResource(R.string.leave), onWayOut)
+
+    // Not while the host has a move of its own to make, which is what it should be looking at
+    role is Role.Host && here.none { it in toAct } && players.any { it.away && it.seat in toAct } -> Holdup(words = null, stringResource(R.string.over_lobby), onWayOut)
+
+    else -> null
 }
 
 /** Asks before leaving, in words that are true of whoever is leaving: what it ends, and for whom. */
@@ -245,7 +269,7 @@ private fun WhatNext(role: Role, onLeave: () -> Unit) {
         is Role.Host -> Choices(R.string.over_lobby, role.onLobby, R.string.over_again, role.onPlayAgain)
 
         is Role.Guest -> {
-            Text(stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(if (role.returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
         }
     }

@@ -129,7 +129,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val job: Job = scope.launch {
             try {
                 world.neighborhood.visit(table!!) { reached ->
-                    val guest = Guest(reached, wire)
+                    val guest = Guest(wire)
                     line = reached
 
                     coroutineScope {
@@ -141,7 +141,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                         }
 
                         try {
-                            guest.join(name, key)
+                            guest.join(reached, name, key)
                         } finally {
                             withContext(NonCancellable) { watching.cancelAndJoin() }
                             seen(guest.visit.value)

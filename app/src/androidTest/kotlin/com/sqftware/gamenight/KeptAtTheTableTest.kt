@@ -9,7 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Sign
-import kotlinx.coroutines.runBlocking
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -106,12 +106,14 @@ class KeptAtTheTableTest : PhonesNearby() {
     }
 
     @Test
-    fun aGuestWhoseLineIsLostIsNoLongerKeptAtTheTable() {
-        val bea = phone("Bea", kept)
+    fun aGuestIsKeptAtTheTableWhileItIsReconnectingAndNoLongerOnceItHasGivenUp() {
+        val bea = phone("Bea", kept, patience = 3.seconds)
         phone("Ann").hostsWar()
         bea.joins()
 
-        runBlocking { neighborhood.cutLines() }
+        goOutOfRange()
+        await("Bea to be reconnecting") { bea.visit().returning }
+        awaitKeptAt(Stay.Visiting(Sign("Ann", "War")))
 
         bea.awaitParted(Parting.LOST)
         awaitKeptAt()

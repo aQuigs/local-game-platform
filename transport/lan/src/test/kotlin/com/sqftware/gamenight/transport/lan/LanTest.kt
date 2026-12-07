@@ -58,7 +58,7 @@ class LanTest {
     /** A guest on a device of its own, once the host has seated it. */
     private suspend fun CoroutineScope.visit(port: Int, name: String, key: String? = null): Visitor {
         val guest = CompletableDeferred<Guest<Int, Int>>()
-        val visiting = launch { visitOverLan("127.0.0.1", port) { line -> Guest(line, wire).also(guest::complete).join(name, key) } }
+        val visiting = launch { visitOverLan("127.0.0.1", port) { line -> Guest(wire).also(guest::complete).join(line, name, key) } }
 
         return Visitor(guest.await(), visiting).also { it.guest.visit.first { visit -> visit.place != null || visit.parted != null } }
     }
@@ -151,7 +151,7 @@ class LanTest {
 
             withTimeout(30_000) {
                 // The call must first be taken within twice this, which a busy machine does not manage in a fraction of a second
-                visitOverLan("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> Guest(line, wire).also(guest::complete).join("Bea") }
+                visitOverLan("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> Guest(wire).also(guest::complete).join(line, "Bea") }
             }
 
             assertEquals(Parting.LOST, guest.await().visit.value.parted)

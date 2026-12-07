@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.ui.access.DeviceLocalNetworkAccess
 import com.sqftware.gamenight.ui.access.LocalNetworkAccess
 import com.sqftware.gamenight.ui.access.LocalNetworkRefused
@@ -54,7 +56,10 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocal
         is Screen.Playing -> {
             val players = screen.links.map { Player(it.seat, stringResource(R.string.player_name, it.seat.index + 1)) }
 
-            TableScreen(players, screen.links, Role.OnePhone(onPlayAgain = { model.deal(screen.setup) }, onLeave = model::home))
+            val role = Role.OnePhone(onPlayAgain = { model.deal(screen.setup) }, onLeave = model::home)
+            val game = screen.setup.game
+
+            TableScreen(players, screen.links, role, game.name, game.guide(screen.setup.rules))
         }
 
         // What each of these last collected belongs to its own table, and must not show for a moment at the next one
@@ -85,11 +90,11 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     val game = screen.setup.game
 
     if (link == null) {
-        HostLobby(game.name, place.players, place.seat, takes = game.players, typed, onDeal = { model.deal(screen) }, onClose = model::home)
+        HostLobby(game.name, place.guide, place.players, place.seat, takes = game.players, typed, onDeal = { model.deal(screen) }, onClose = model::home)
     } else {
         val role = Role.Host(onPlayAgain = { model.deal(screen) }, onLobby = { model.gather(screen) }, onLeave = model::home)
 
-        TableScreen(place.players.seated(), listOf(link), role)
+        TableScreen(place.seated(), listOf(link), role, game.name, place.guide)
     }
 }
 
@@ -115,10 +120,14 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
 
         place == null -> JoiningScreen(sign, onLeave = model::home)
 
-        link == null -> GuestLobby(sign.game, place.players, place.seat, onLeave = model::home)
+        link == null -> GuestLobby(sign.game, place.guide, place.players, place.seat, visit.returning, onLeave = model::home)
 
-        else -> TableScreen(place.players.seated(), listOf(link), Role.Guest(place.players.first(), onLeave = model::home))
+        else -> {
+            val role = Role.Guest(place.players.first(), visit.returning, onLeave = model::home)
+
+            TableScreen(place.seated(), listOf(link), role, sign.game, place.guide)
+        }
     }
 }
 
-private fun List<String>.seated() = mapIndexed { index, name -> Player(Seat(index), name) }
+private fun Place<*, *>.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }

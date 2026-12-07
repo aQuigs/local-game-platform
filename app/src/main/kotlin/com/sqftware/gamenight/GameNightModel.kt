@@ -16,7 +16,6 @@ import com.sqftware.gamenight.platform.HostedMatch
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
-import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.SeatLink
@@ -26,6 +25,8 @@ import com.sqftware.gamenight.platform.seats
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -35,7 +36,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Every game the app offers. A new game is added here and nowhere else in the app. */
@@ -85,13 +85,15 @@ sealed interface Screen {
 
 /**
  * Where the app is, kept across a rotation. It reaches phones nearby only through [neighborhood], and stays at a table
- * of theirs while it is out of sight through [presence]. [seeds] gives each new game its shuffle.
+ * of theirs while it is out of sight through [presence]. [seeds] gives each new game its shuffle. [patience] is how long
+ * it goes on asking for its seat at a table whose line dropped.
  */
 class GameNightModel(
     private val neighborhood: Neighborhood,
     private val names: PlayerName,
     private val presence: Presence,
     private val seeds: () -> Long = Random::nextLong,
+    private val patience: Duration = 30.seconds,
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set
@@ -204,33 +206,28 @@ class GameNightModel(
     /** Whether this phone has held a seat at [table], which is then worth asking to have back. */
     fun hasSatAt(table: OpenTable) = keys.containsKey(table.id)
 
-    /** Asks for a seat at [table]: the one this phone held there before, where its host still keeps it. */
+    /**
+     * Asks for a seat at [table]: the one this phone held there before, where its host still keeps it. Should its line
+     * then drop, it asks again by itself before it gives the table up.
+     */
     fun visit(table: OpenTable) {
         val key = keys[table.id]
         val seen = MutableStateFlow(Visit<CardMove, TableView>())
 
         leaveTable()
         leaveTable = viewModelScope.launch {
-            try {
-                presence.during(Stay.Visiting(table.sign)) {
-                    neighborhood.visit(table) { line ->
-                        val guest = Guest(line, CardWire)
+            presence.during(Stay.Visiting(table.sign)) {
+                val guest = Guest(CardWire)
 
-                        coroutineScope {
-                            launch { guest.join(name, key) }
-                            guest.visit
-                                .onEach { now ->
-                                    now.key?.let { keys[table.id] = it }
-                                    seen.value = now
-                                }
-                                .first { it.parted != null }
+                coroutineScope {
+                    launch { guest.stay(name, key, patience) { neighborhood.visit(table, it) } }
+                    guest.visit
+                        .onEach { now ->
+                            now.key?.let { keys[table.id] = it }
+                            seen.value = now
                         }
-                    }
+                        .first { it.parted != null }
                 }
-            } catch (unreachable: IOException) {
-                // A table that cannot be reached and a line that fails both leave this phone parted with nothing said.
-                // A line that fails only after the host has said why it parted changes nothing
-                seen.update { if (it.parted == null) it.copy(parted = Parting.LOST) else it }
             }
         }::cancel
         screen = Screen.Visiting(table, seen)

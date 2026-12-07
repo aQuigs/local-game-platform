@@ -2,10 +2,15 @@ package com.sqftware.gamenight
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,13 +26,16 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.access.LocalNetworkAccess
 import com.sqftware.gamenight.ui.lobby.playerTag
+import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -36,6 +44,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +54,8 @@ import org.junit.runner.RunWith
 class NearbyPlayTest : PhonesNearby() {
     @get:Rule
     override val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun GameNightModel.place() = runBlocking { (screen as Screen.Hosting).room.place.first() }
 
     private fun show(phone: GameNightModel, access: LocalNetworkAccess = TestAccess()) {
         compose.setContent { GameNightTheme { GameNightApp(phone, access) } }
@@ -173,15 +184,14 @@ class NearbyPlayTest : PhonesNearby() {
     @Test
     fun aGuestWhoTypedItsWayInGetsItsSeatBackByRejoining() {
         val ann = phone("Ann")
-        val bea = phone("Bea")
+        val bea = phone("Bea", patience = IMPATIENT)
         show(bea)
         midGame(ann, bea) { joinByTyping(ann.typed()) }
 
-        runBlocking { neighborhood.cutLines() }
+        goOutOfRange()
         awaitText("Lost the connection to Ann's table.")
 
         // The table still goes by the name its host gave it, though it is asked for where it was typed to be
-        neighborhood.cannotReach = true
         tap("Rejoin")
         awaitText("Lost the connection to Ann's table.")
         compose.onNodeWithText("Lost the connection to the table at ${ann.typed()}.").assertDoesNotExist()
@@ -277,15 +287,14 @@ class NearbyPlayTest : PhonesNearby() {
     @Test
     fun aGuestWhoseLineDropsMidGameGetsItsSeatBackByRejoining() {
         val ann = phone("Ann")
-        val bea = phone("Bea")
+        val bea = phone("Bea", patience = IMPATIENT)
         show(bea)
         midGame(ann, bea)
 
-        runBlocking { neighborhood.cutLines() }
+        goOutOfRange()
         awaitText("Lost the connection to Ann's table.")
 
         // A seat is not lost by asking for it back too soon, while the table still cannot be reached
-        neighborhood.cannotReach = true
         tap("Rejoin")
         awaitText("Lost the connection to Ann's table.")
 
@@ -296,15 +305,152 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
-    fun aGuestWhoLeftAfterItsLineDroppedGetsItsSeatBackByFindingTheTableAgain() {
+    fun aGuestWhoseLineDropsMidGameStaysAtTheTableWithNoMovesAndComesBackByItself() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+        ann.hostsWar()
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
+        ann.deals()
+        await("a card for Bea to turn") { compose.shows(hasTestTag(pileTag(War.deck(Seat(1)))) and hasClickAction()) }
+
+        goOutOfRange()
+        awaitText("Reconnecting…")
+        compose.onNodeWithContentDescription("Bea: Deck, 26 cards").assertHasNoClickAction()
+        ann.turnsACard()
+
+        neighborhood.cannotReach = false
+        awaitDescribed("Ann: Deck, 25 cards")
+        compose.onNodeWithText("Reconnecting…").assertDoesNotExist()
+        assertTrue(compose.turnACard(Seat(1)))
+        await("Bea's card to be turned") { !compose.shows(hasContentDescription("Bea: Deck, 26 cards")) }
+    }
+
+    @Test
+    fun aGuestWhoseLineDropsInTheLobbyStaysThereAndComesBackByItself() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+        ann.hostsWar()
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
+
+        goOutOfRange()
+        awaitText("Reconnecting…")
+        compose.onNodeWithTag(playerTag(Seat(0))).assertTextEquals("Ann")
+
+        neighborhood.cannotReach = false
+        awaitText("Waiting for Ann to deal")
+        compose.onNodeWithText("Reconnecting…").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGuestCanLeaveWhileItIsReconnecting() {
         val ann = phone("Ann")
         val bea = phone("Bea")
         show(bea)
         midGame(ann, bea)
+        goOutOfRange()
+        awaitText("Reconnecting…")
 
-        runBlocking { neighborhood.cutLines() }
+        tap("Leave")
+        compose.inDialog("Leave").performClick()
+        compose.onNodeWithText("Pick a game").assertExists()
+
+        // Its seat is there to be had again, and nothing takes it
+        neighborhood.cannotReach = false
+        Thread.sleep(3_000)
+        assertEquals(setOf(Seat(1)), ann.place().away)
+    }
+
+    @Test
+    fun aHostIsToldWhenAGuestLosesItsConnectionAndOfferedTheLobby() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(ann)
+        hostByTouch()
+        bea.joins()
+        awaitText("Bea")
+        tap("Deal")
+        awaitDescribed("Ann: Deck, 26 cards")
+
+        goOutOfRange()
+        awaitText("Away")
+        assertTrue(compose.turnACard(Seat(0)))
+        awaitText("Bea lost connection")
+
+        tap("Back to the lobby")
+        compose.onNodeWithText("End this game?").assertExists()
+        compose.inDialog("Keep playing").performClick()
+
+        neighborhood.cannotReach = false
+        await("Bea to be back") { !compose.shows("Away") }
+        compose.onNodeWithText("Bea lost connection").assertDoesNotExist()
+        compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
+    }
+
+    @Test
+    fun theHouseRulesAHostChoseReachAGuestsLobbyAndTable() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+        ann.does {
+            setUp(War, rules = Rules.DEFAULT.with(War.stakeOption, 1))
+            host(screen as Screen.Setup)
+        }
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
+
+        tap("How to play")
+        compose.onNodeWithText("The tied players each lay a card face down", substring = true).assertExists()
+        compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
+        tap("Close")
+
+        ann.deals()
+        awaitDescribed("Bea: Deck, 26 cards")
+        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
+        tap("Close")
+        compose.onNodeWithText("House rules at this table").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHostCanReadHowToPlayInItsLobby() {
+        val ann = phone("Ann")
+        show(ann)
+        hostByTouch()
+
+        tap("How to play")
+
+        compose.onNodeWithText("House rules at this table").assertExists()
+    }
+
+    @Test
+    fun howToPlayCanBeReadFromAGameOnOnePhone() {
+        val ann = phone("Ann")
+        show(ann)
+        ann.does {
+            setUp(War, rules = Rules.DEFAULT.with(War.stakeOption, 2))
+            deal(screen as Screen.Setup)
+        }
+
+        compose.onNodeWithContentDescription("How to play").performClick()
+
+        compose.onNode(hasText("Cards face down in a war") and hasText("2")).assertExists()
+    }
+
+    @Test
+    fun aGuestWhoLeftAfterItsLineDroppedGetsItsSeatBackByFindingTheTableAgain() {
+        val ann = phone("Ann")
+        val bea = phone("Bea", patience = IMPATIENT)
+        show(bea)
+        midGame(ann, bea)
+
+        goOutOfRange()
         awaitText("Lost the connection to Ann's table.")
         tap("Leave")
+        neighborhood.cannotReach = false
 
         joinByTouch("Ann")
 
@@ -531,5 +677,10 @@ class NearbyPlayTest : PhonesNearby() {
         compose.onNodeWithText("Allow nearby devices").assertExists()
         compose.onNodeWithText("Looking for tables nearby…").assertDoesNotExist()
         assertNull(bea.screen as? Screen.Finding)
+    }
+
+    private companion object {
+        /** Too little to ask even once for a seat that is lost. */
+        val IMPATIENT = 1.seconds
     }
 }

@@ -1,0 +1,111 @@
+package com.sqftware.gamenight.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.Guide
+import com.sqftware.gamenight.platform.HouseRule
+
+/** A game's name at the head of a page, and beside it a way to read its [guide], unless that has nothing in it. */
+@Composable
+fun GameTitle(game: String, guide: Guide) {
+    var reading by rememberSaveable { mutableStateOf(false) }
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(game, Modifier.weight(1f), style = MaterialTheme.typography.displaySmall)
+
+        if (!guide.isEmpty) {
+            TextButton(onClick = { reading = true }) { Text(stringResource(R.string.how_to_play)) }
+        }
+    }
+
+    if (reading) {
+        HowToPlay(game, guide, onClose = { reading = false })
+    }
+}
+
+/** The way to read how a game is played from its table, where there is no room for the words. */
+@Composable
+fun HowToPlayMark(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val described = stringResource(R.string.how_to_play)
+
+    // Drawn smaller than it can be touched, since every bit of width it takes is taken from what its player can do
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        OutlinedIconButton(onClick = onOpen, modifier.size(28.dp).semantics { contentDescription = described }) {
+            Text("?", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** How [game] is played at this table, over the whole screen. */
+@Composable
+fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(game, style = MaterialTheme.typography.displaySmall)
+
+                    for (paragraph in guide.howToPlay) {
+                        Text(paragraph, style = MaterialTheme.typography.bodyLarge)
+                    }
+
+                    if (guide.rules.isNotEmpty()) {
+                        Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    }
+                    for (rule in guide.rules) {
+                        RuleRow(rule)
+                    }
+                }
+
+                Button(onClick = onClose, Modifier.align(Alignment.End)) { Text(stringResource(R.string.how_to_play_close)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RuleRow(rule: HouseRule) {
+    val choice = when (rule) {
+        is HouseRule.Switch -> stringResource(if (rule.on) R.string.setup_on else R.string.setup_off)
+        is HouseRule.Pick -> rule.choice
+    }
+
+    // Read out as one thing, so that a choice is heard with the rule it is of
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(rule.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(choice, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}

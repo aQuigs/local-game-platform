@@ -273,8 +273,7 @@ class LanNeighborhood(context: Context) : Neighborhood {
     }
 
     /**
-     * The Wi-Fi that [address] is on, if this device is on it too: the network a table that was typed, so found on none,
-     * is reached over. An address on no Wi-Fi of this device's is left to Android, which knows the way to the guests
+     * The Wi-Fi that [address] is on, if this device is on it too: the network a table there is reached over. An address on no Wi-Fi of this device's is left to Android, which knows the way to the guests
      * of a hotspot this phone runs.
      */
     internal fun wifiOn(address: String): Network? {
@@ -325,7 +324,8 @@ class LanNeighborhood(context: Context) : Neighborhood {
         val address = hostAddresses.firstNotNullOfOrNull { it as? Inet4Address }?.hostAddress ?: return null
         val foundOn = network
 
-        return Door(sign, address, port) { foundOn }
+        // A Wi-Fi this phone dropped off and came back to is another network to Android than the one the table was found on
+        return Door(sign, address, port) { wifiOn(address) ?: foundOn }
     }
 }
 

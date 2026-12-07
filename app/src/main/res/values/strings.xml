@@ -29,6 +29,10 @@
     <string name="setup_off">Off</string>
     <string name="setup_back">Back</string>
 
+    <string name="how_to_play">How to play</string>
+    <string name="how_to_play_rules">House rules at this table</string>
+    <string name="how_to_play_close">Close</string>
+
     <string name="access_title">Allow nearby devices</string>
     <string name="access_text">Game Night uses your Wi-Fi or hotspot to find the other phones at a table, and needs your OK to do that. It never uses the internet. You can allow it in the app\'s settings, under Permissions.</string>
     <string name="access_settings">Open settings</string>
@@ -81,6 +85,7 @@
 
     <string name="joining">Joining %1$s…</string>
     <string name="joining_cancel">Cancel</string>
+    <string name="reconnecting">Reconnecting…</string>
     <string name="parted_full">%1$s is full.</string>
     <string name="parted_under_way">A game is under way at %1$s.</string>
     <string name="parted_under_way_advice">You can join once %1$s is back in the lobby.</string>
@@ -97,6 +102,9 @@
     <string name="player_name">Player %1$d</string>
 
     <string name="table_waiting_on">Waiting on %1$s</string>
+    <string name="table_lost">%1$s lost connection</string>
+    <string name="table_lost_and_waiting">%1$s lost connection. Waiting on %2$s</string>
+    <string name="table_away">Away</string>
     <plurals name="pile_described">
         <item quantity="one">%1$s, %2$d card</item>
         <item quantity="other">%1$s, %2$d cards</item>
