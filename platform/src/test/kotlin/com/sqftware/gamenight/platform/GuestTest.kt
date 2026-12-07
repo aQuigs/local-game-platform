@@ -18,7 +18,7 @@ class GuestTest {
     private val guest = Guest(Countdown.wire)
     private val seated = FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1)
 
-    private fun place(players: List<String>, seat: Seat) = Place<Int, Int>(players, seat, link = null, away = emptySet(), Guide())
+    private fun place(players: List<String>, seat: Seat) = Place<Int, Int>("Countdown", players, seat, link = null, away = emptySet(), Guide())
 
     private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join(lines.second, "Bea") }
 
@@ -149,6 +149,6 @@ class GuestTest {
         host.close()
         visiting.join()
 
-        assertEquals(Visit(place(listOf("Ann", "Bea"), Seat(1)), key = "k", parted = Parting.LOST, sign = Sign("Ann", "Countdown")), guest.visit.value)
+        assertEquals(Visit(place(listOf("Ann", "Bea"), Seat(1)), key = "k", parted = Parting.LOST), guest.visit.value)
     }
 }

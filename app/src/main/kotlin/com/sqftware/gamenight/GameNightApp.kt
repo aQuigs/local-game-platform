@@ -1,21 +1,16 @@
 package com.sqftware.gamenight
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sqftware.gamenight.device.LocalNetworkAccess
-import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
-import com.sqftware.gamenight.ui.access.LocalNetworkRefused
 import com.sqftware.gamenight.ui.access.asking
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
@@ -31,8 +26,7 @@ import com.sqftware.gamenight.ui.visit.PartedScreen
 /** The screen the model says the app is on. [access] is asked before anything that reaches phones nearby. */
 @Composable
 fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
-    var refused by rememberSaveable { mutableStateOf(false) }
-    val nearby = access.asking(onRefused = { refused = true })
+    val nearby = access.asking()
 
     when (val screen = model.screen) {
         Screen.Home -> {
@@ -53,21 +47,13 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
             )
         }
 
-        is Screen.Setup -> {
-            BackHandler(onBack = model::home)
-            SetupScreen(
-                screen.game,
-                screen.players,
-                screen.rules,
-                screen.unopened,
-                screen.sharesOnePhone,
-                onPlayers = { model.setUp(screen.game, it, screen.rules) },
-                onRules = { model.setUp(screen.game, screen.players, it) },
-                onInvite = { nearby { model.host(screen) } },
-                onDeal = { model.deal(screen) },
-                onBack = model::home,
-            )
-        }
+        is Screen.Setup -> SetupScreen(
+            screen,
+            onChange = { model.setUp(it.game, it.players, it.rules) },
+            onInvite = { nearby { model.host(screen) } },
+            onDeal = { model.deal(screen) },
+            onBack = model::home,
+        )
 
         is Screen.Playing -> {
             val players = screen.links.map { Player(it.seat, stringResource(R.string.player_name, it.seat.index + 1)) }
@@ -86,7 +72,6 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
             val tables by screen.tables.collectAsStateWithLifecycle(initialValue = emptyList())
             val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
 
-            BackHandler(onBack = model::home)
             FindScreen(
                 tables,
                 reachable,
@@ -102,10 +87,6 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
 
         is Screen.Visiting -> key(screen) { Visited(screen, model) }
     }
-
-    if (refused) {
-        LocalNetworkRefused(onDismiss = { refused = false })
-    }
 }
 
 @Composable
@@ -113,16 +94,15 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     val place = screen.table.place.collectAsState(initial = null).value ?: return
     val typed by screen.table.typed.collectAsState()
     val link = place.link
-    val game = screen.setup.game
 
     if (link == null) {
         val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
 
-        HostLobby(game.name, place.guide, place.players, place.seat, takes = game.players, reachable, typed, onDeal = screen.table::deal, onClose = model::home)
+        HostLobby(place, takes = screen.setup.game.players, reachable, typed, onDeal = screen.table::deal, onClose = model::home)
     } else {
         val role = Role.Host(onPlayAgain = screen.table::deal, onLobby = screen.table::gather, onLeave = model::home)
 
-        TableScreen(place.seated(), listOf(link), role, game.name, place.guide)
+        TableScreen(place.seated(), listOf(link), role, place.game, place.guide)
     }
 }
 
@@ -139,16 +119,14 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
 
         place == null -> JoiningScreen(table, onLeave = model::home)
 
-        link == null -> GuestLobby(table.game, place.guide, place.players, place.seat, visit.returning, onLeave = model::home)
+        link == null -> GuestLobby(place, visit.returning, onLeave = model::home)
 
         else -> {
-            val role = Role.Guest(place.players.first(), visit.returning, onLeave = model::home)
+            val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-            TableScreen(place.seated(), listOf(link), role, table.game, place.guide)
+            TableScreen(place.seated(), listOf(link), role, place.game, place.guide)
         }
     }
 }
-
-private val OpenTable.game get() = sign?.game.orEmpty()
 
 private fun Place<*, *>.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }

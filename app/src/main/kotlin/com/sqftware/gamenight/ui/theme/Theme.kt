@@ -1,11 +1,15 @@
 package com.sqftware.gamenight.ui.theme
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /** What a card and the cloth under it are painted with; the Material scheme has no roles for these. */
@@ -71,6 +75,9 @@ val LocalTableColors = staticCompositionLocalOf { Colors }
 @Composable
 fun GameNightTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalTableColors provides Colors) {
-        MaterialTheme(colorScheme = Scheme, content = content)
+        MaterialTheme(colorScheme = Scheme) {
+            // A surface stretches what is directly on it, which would undo a test's smaller screen
+            Surface(Modifier.fillMaxSize()) { Box { content() } }
+        }
     }
 }

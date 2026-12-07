@@ -20,10 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/**
- * A screen of things to read and choose between, one under the other, which scrolls when they do not all fit. Whatever
- * is in its [footer] stays in view under them.
- */
+/** A screen of things to read and choose between, which scrolls when they do not all fit. Its [footer] stays in view under them. */
 @Composable
 fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -53,7 +50,15 @@ fun Pick(title: String, detail: String, onPick: () -> Unit, modifier: Modifier =
     Card(onClick = onPick, modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Caption(detail)
         }
     }
+}
+
+/** A line about something else on the page, or an [error] with it. */
+@Composable
+fun Caption(text: String, modifier: Modifier = Modifier, error: Boolean = false) {
+    val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Text(text, modifier, color, style = MaterialTheme.typography.bodyMedium)
 }

@@ -13,27 +13,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.device.LocalNetworkAccess
 
-/**
- * Answers how to ask for this access: given what to do once the app has it, it does that, asking the player first where the
- * device wants them asked. [onRefused] is called instead when the answer is no.
- */
+/** Answers how to do what needs this access: asking the player first, where the device wants them asked. */
 @Composable
-fun LocalNetworkAccess.asking(onRefused: () -> Unit): (then: () -> Unit) -> Unit {
+fun LocalNetworkAccess.asking(): (then: () -> Unit) -> Unit {
     // Not kept across a rotation: an answer that comes back to a rebuilt screen is still recorded by the device, so the
     // player's next touch goes ahead
     var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var refused by rememberSaveable { mutableStateOf(false) }
 
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         val then = waiting
         waiting = null
 
-        if (allowed) then?.invoke() else onRefused()
+        if (allowed) then?.invoke() else refused = true
+    }
+
+    if (refused) {
+        Refused(onDismiss = { refused = false })
     }
 
     return { then ->
@@ -50,12 +53,9 @@ fun LocalNetworkAccess.asking(onRefused: () -> Unit): (then: () -> Unit) -> Unit
     }
 }
 
-/**
- * What the player is told after refusing. Once refused twice the device stops asking, so the way back is the app's page
- * in the device's settings, which it offers to open.
- */
+/** Once refused twice the device stops asking, so the way back is the app's page in its settings. */
 @Composable
-fun LocalNetworkRefused(onDismiss: () -> Unit) {
+private fun Refused(onDismiss: () -> Unit) {
     val context = LocalContext.current
 
     AlertDialog(
@@ -74,7 +74,6 @@ fun LocalNetworkRefused(onDismiss: () -> Unit) {
     )
 }
 
-/** Opens this app's page in the device's settings, where its permissions are. */
 private fun Context.openAppSettings() {
     val settings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
 

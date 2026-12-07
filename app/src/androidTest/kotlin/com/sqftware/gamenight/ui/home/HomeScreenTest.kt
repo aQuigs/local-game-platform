@@ -12,7 +12,7 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.PlayerName
-import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,13 +27,8 @@ class HomeScreenTest {
     private val picked = mutableListOf<Game<*, *, *>>()
     private var joins = 0
 
-    private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) {
-        compose.setContent {
-            GameNightTheme {
-                HomeScreen(listOf(War), PlayerName(name, isNameChosen), asksName, onRename = { names += it }, onPick = { picked += it }, onJoin = { joins++ })
-            }
-        }
-    }
+    private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) =
+        compose.show { HomeScreen(listOf(War), PlayerName(name, isNameChosen), asksName, onRename = { names += it }, onPick = { picked += it }, onJoin = { joins++ }) }
 
     @Test
     fun showsWhoThePlayerIsAndEveryGame() {

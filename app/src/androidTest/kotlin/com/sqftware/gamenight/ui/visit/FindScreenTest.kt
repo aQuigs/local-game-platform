@@ -16,8 +16,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
-import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,13 +36,8 @@ class FindScreenTest {
     private var back = 0
 
     /** Only one thing typed is where a table could be. */
-    private fun show(vararg tables: OpenTable, reachable: Boolean = true) {
-        compose.setContent {
-            GameNightTheme {
-                FindScreen(tables.toList(), reachable, typed = "", tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ })
-            }
-        }
-    }
+    private fun show(vararg tables: OpenTable, reachable: Boolean = true) =
+        compose.show { FindScreen(tables.toList(), reachable, typed = "", tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ }) }
 
     private fun enter(address: String) {
         compose.onNodeWithText("Enter an address").performClick()
@@ -77,11 +72,7 @@ class FindScreenTest {
     @Test
     fun afterLookingAWhileWithNothingFoundItSaysWhatToTryUntilATableShowsUp() {
         var found by mutableStateOf(emptyList<OpenTable>())
-        compose.setContent {
-            GameNightTheme {
-                FindScreen(found, reachable = true, typed = "", tableAt = { null }, onJoin = {}, onBack = {})
-            }
-        }
+        compose.show { FindScreen(found, reachable = true, typed = "", tableAt = { null }, onJoin = {}, onBack = {}) }
 
         compose.mainClock.advanceTimeBy(9_000)
         compose.onNodeWithText("hotspot instead", substring = true).assertDoesNotExist()

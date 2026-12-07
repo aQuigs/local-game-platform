@@ -27,9 +27,10 @@ data class Visit<M, V>(
     val place: Place<M, V>? = null,
     val key: String? = null,
     val parted: Parting? = null,
-    val sign: Sign? = null,
     val returning: Boolean = false,
-)
+) {
+    val sign get() = place?.run { Sign(host, game) }
+}
 
 /**
  * A player on a device that is not the host's. It trusts the host with the game, not with its own screen: what it reads
@@ -132,8 +133,8 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
                 val players = message.players.map { it.shown() }
                 val same = before.key == message.key && before.place?.players?.size == players.size
                 link = link?.takeIf { same && it.match == message.match && it.seat == message.seat }
-                val place = Place(players, message.seat, link, message.away, message.guide.shown())
-                standing.value = Visit(place, message.key, sign = Sign(players.first(), message.game.shown()))
+                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown())
+                standing.value = Visit(place, message.key)
             }
 
             is FromHost.Showing -> standing.value.place?.let { place ->

@@ -3,6 +3,7 @@ package com.sqftware.gamenight
 import android.Manifest
 import android.graphics.Bitmap
 import android.os.Build
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -31,7 +33,9 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.device.LocalNetworkAccess
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
@@ -39,6 +43,7 @@ import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.ui.table.cardTag
 import com.sqftware.gamenight.ui.table.pileTag
+import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -76,6 +81,12 @@ fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: 
         override fun play(move: CardMove, seen: Int) = Unit
     }
 }
+
+/** A seat in the lobby of a table of War. */
+fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide()) = Place<CardMove, TableView>("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide)
+
+/** Shows [screen] as the app does. */
+fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme(screen) }
 
 fun ComposeTestRule.shows(what: SemanticsMatcher) = onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
 

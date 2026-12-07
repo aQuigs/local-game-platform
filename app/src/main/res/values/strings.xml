@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name">Game Night</string>
 
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="deal">Deal</string>
+
     <string name="home_playing_as">Playing as %1$s</string>
     <string name="home_rename">Change</string>
     <string name="home_join">Join a table nearby</string>
@@ -15,7 +19,6 @@
     <string name="name_ask">What should friends call you?</string>
     <string name="name_help">The other players see this. Leave it empty to go by this phone\'s name.</string>
     <string name="name_save">Save</string>
-    <string name="name_cancel">Cancel</string>
     <string name="name_skip">Skip</string>
 
     <string name="setup_house_rules">House rules</string>
@@ -24,8 +27,6 @@
     <string name="setup_unopened">Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.</string>
     <string name="setup_here_text">Everyone shares this phone.</string>
     <string name="setup_players">Players</string>
-    <string name="setup_deal">Deal</string>
-    <string name="setup_back">Back</string>
 
     <string name="how_to_play">How to play</string>
     <string name="how_to_play_rules">House rules at this table</string>
@@ -67,7 +68,6 @@
         <item quantity="one">%1$s takes %2$d to %3$d player.</item>
         <item quantity="other">%1$s takes %2$d to %3$d players.</item>
     </plurals>
-    <string name="lobby_deal">Deal</string>
     <string name="lobby_waiting">Waiting for %1$s to deal</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
@@ -77,16 +77,13 @@
     <string name="find_help">To find a friend\'s table, connect to the same Wi-Fi as their phone, or to its hotspot.</string>
     <string name="find_nothing_yet">Some Wi-Fi networks keep phones from finding each other. If your friend\'s table does not show up, tap “Enter an address” and type the one their screen shows. Where that fails too, as on guest networks in hotels and cafés, connect both phones to one phone\'s hotspot instead.</string>
     <string name="find_enter">Enter an address</string>
-    <string name="find_back">Back</string>
 
     <string name="address_title">Enter an address</string>
     <string name="address_help">As the host\'s screen shows it, like 192.168.1.23</string>
     <string name="address_unread">That is not an address a table can be at. Check it against the host\'s screen.</string>
     <string name="address_join">Join</string>
-    <string name="address_cancel">Cancel</string>
 
     <string name="joining">Joining %1$s…</string>
-    <string name="joining_cancel">Cancel</string>
     <string name="reconnecting">Reconnecting…</string>
     <string name="parted_full">%1$s is full.</string>
     <string name="parted_under_way">A game is under way at %1$s.</string>

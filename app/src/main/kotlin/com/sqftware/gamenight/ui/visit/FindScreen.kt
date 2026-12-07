@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.visit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
+import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Pick
 import com.sqftware.gamenight.ui.TypingDialog
@@ -45,6 +47,8 @@ private const val NOTHING_YET_MILLIS = 10_000L
 fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onBack: () -> Unit) {
     var nothingYet by remember { mutableStateOf(false) }
     var entering by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(onBack = onBack)
 
     // Counted afresh each time the list empties: a table that showed up and went was not being hidden by the network
     LaunchedEffect(tables.isEmpty(), reachable) {
@@ -72,14 +76,14 @@ fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, table
             Pick(LocalResources.current.wordsFor(table).startingTable, table.sign?.game.orEmpty(), onPick = { onJoin(table) }, Modifier.testTag(tableTag(table)))
         }
 
-        Text(stringResource(R.string.find_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Caption(stringResource(R.string.find_help))
 
         if (nothingYet) {
-            Text(stringResource(R.string.find_nothing_yet), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Caption(stringResource(R.string.find_nothing_yet))
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.find_back)) }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
             OutlinedButton(onClick = { entering = true }) { Text(stringResource(R.string.find_enter)) }
         }
     }
@@ -106,7 +110,7 @@ private fun AddressDialog(before: String, tableAt: (String) -> OpenTable?, onJoi
         before,
         stringResource(if (unread) R.string.address_unread else R.string.address_help),
         stringResource(R.string.address_join),
-        stringResource(R.string.address_cancel),
+        stringResource(R.string.cancel),
         // Everything a host's screen shows is digits and dots, a port too, so the keypad that has just those types all of
         // it with nothing to hunt for
         KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Go),

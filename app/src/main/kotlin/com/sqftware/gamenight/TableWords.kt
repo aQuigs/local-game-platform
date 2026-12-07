@@ -3,10 +3,7 @@ package com.sqftware.gamenight
 import android.content.res.Resources
 import com.sqftware.gamenight.platform.OpenTable
 
-/**
- * What a table and its host go by in a sentence, decided here for everything that names one. [startingTable] and
- * [startingHost] are the same where they start a sentence.
- */
+/** What a table and its host go by in a sentence, and where they start one. */
 class TableWords(val table: String, val host: String, val startingTable: String = table, val startingHost: String = host)
 
 fun Resources.wordsFor(table: OpenTable): TableWords {

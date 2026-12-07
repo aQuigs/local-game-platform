@@ -14,11 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/**
- * Asks before a player leaves a table or a game. Its caller gives the words, since what leaving ends, and for whom,
- * depends on who is leaving and what from. [instead] names a way out that is neither staying nor leaving, where there
- * is one, and [onInstead] takes it.
- */
+/** Asks before a player leaves a table or a game. [instead] names a way out that is neither staying nor leaving, where there is one. */
 @Composable
 fun LeaveDialog(
     title: String,

@@ -11,7 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Sign
-import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,13 +25,8 @@ class PartedScreenTest {
     private var rejoined = 0
     private var left = 0
 
-    private fun show(why: Parting, host: String = "Ann") {
-        compose.setContent {
-            GameNightTheme {
-                PartedScreen(OpenTable("a", Sign(host, "War")), why, onRejoin = { rejoined++ }, onLeave = { left++ })
-            }
-        }
-    }
+    private fun show(why: Parting, host: String = "Ann") =
+        compose.show { PartedScreen(OpenTable("a", Sign(host, "War")), why, onRejoin = { rejoined++ }, onLeave = { left++ }) }
 
     @Test
     fun aFullTableSaysSo() {
@@ -98,11 +93,7 @@ class PartedScreenTest {
     @Test
     fun aTableKnownOnlyByWhereItIsGoesByThatAndItsHostByNoName() {
         var why by mutableStateOf(Parting.FULL)
-        compose.setContent {
-            GameNightTheme {
-                PartedScreen(OpenTable("10.0.2.2", sign = null), why, onRejoin = {}, onLeave = {})
-            }
-        }
+        compose.show { PartedScreen(OpenTable("10.0.2.2", sign = null), why, onRejoin = {}, onLeave = {}) }
 
         val said = mapOf(
             Parting.FULL to listOf("The table at 10.0.2.2 is full."),
@@ -124,11 +115,7 @@ class PartedScreenTest {
     @Test
     fun joiningSaysWhichTableByItsHostOrByWhereItIs() {
         var table by mutableStateOf(OpenTable("a", Sign("Ann", "War")))
-        compose.setContent {
-            GameNightTheme {
-                JoiningScreen(table, onLeave = {})
-            }
-        }
+        compose.show { JoiningScreen(table, onLeave = {}) }
 
         compose.onNodeWithText("Joining Ann's table…").assertExists()
 

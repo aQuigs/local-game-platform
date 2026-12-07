@@ -42,7 +42,7 @@ class RoomTest {
     }
 
     private fun place(players: List<String>, seat: Seat, link: SeatLink<Int, Int>? = null) =
-        Place(players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT))
+        Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT))
 
     private suspend fun SeatLink<Int, Int>.showing(view: Int) = snapshots.first { it.view == view }
 

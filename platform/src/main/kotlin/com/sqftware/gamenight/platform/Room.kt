@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have dropped. */
-data class Place<M, V>(val players: List<String>, val seat: Seat, val link: SeatLink<M, V>?, val away: Set<Seat>, val guide: Guide)
+data class Place<M, V>(val game: String, val players: List<String>, val seat: Seat, val link: SeatLink<M, V>?, val away: Set<Seat>, val guide: Guide) {
+    val host get() = players.first()
+}
 
 /**
  * A table of players gathered on the host's device, and the game they play. The host's own player has seat 0. A guest is
@@ -63,7 +65,7 @@ class Room<S, M, V>(
     private val seating = MutableStateFlow(Seating<M, V>(listOf(Member(host.shown(), key = null, line = null)), dealt = null))
 
     /** Where the host's own player stands. */
-    val place: Flow<Place<M, V>> = seating.map { now -> Place(now.members.map { it.name }, Seat(0), now.dealt?.links?.first(), now.away, guide) }.distinctUntilChanged()
+    val place: Flow<Place<M, V>> = seating.map { now -> Place(game.name, now.members.map { it.name }, Seat(0), now.dealt?.links?.first(), now.away, guide) }.distinctUntilChanged()
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
     fun deal(): Boolean = canDeal(seating.getAndUpdate { if (canDeal(it)) dealt(it) else it })
