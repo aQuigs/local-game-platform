@@ -5,32 +5,32 @@
     <string name="home_playing_as">Playing as %1$s</string>
     <string name="home_rename">Change</string>
     <string name="home_join">Join a table nearby</string>
-    <string name="home_heading">Pick a game</string>
+    <string name="home_heading">Host a game</string>
     <plurals name="home_players">
         <item quantity="one">%1$d to %2$d player</item>
         <item quantity="other">%1$d to %2$d players</item>
     </plurals>
 
     <string name="name_title">Your name</string>
+    <string name="name_ask">What should friends call you?</string>
     <string name="name_help">The other players see this. Leave it empty to go by this phone\'s name.</string>
     <string name="name_save">Save</string>
     <string name="name_cancel">Cancel</string>
+    <string name="name_skip">Skip</string>
 
     <string name="setup_house_rules">House rules</string>
-    <string name="setup_nearby">On phones nearby</string>
     <string name="setup_nearby_text">Everyone plays on their own phone.</string>
-    <string name="setup_invite">Invite phones nearby</string>
+    <string name="setup_invite">Open a table</string>
     <string name="setup_unopened">Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.</string>
-    <string name="setup_here">On this phone</string>
     <string name="setup_here_text">Everyone shares this phone.</string>
     <string name="setup_players">Players</string>
     <string name="setup_deal">Deal</string>
-    <string name="setup_on">On</string>
-    <string name="setup_off">Off</string>
     <string name="setup_back">Back</string>
 
     <string name="how_to_play">How to play</string>
     <string name="how_to_play_rules">House rules at this table</string>
+    <string name="how_to_play_on">On</string>
+    <string name="how_to_play_off">Off</string>
     <string name="how_to_play_close">Close</string>
 
     <string name="access_title">Allow nearby devices</string>

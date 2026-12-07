@@ -1,9 +1,18 @@
 package com.sqftware.gamenight.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 /**
  * Asks before a player leaves a table or a game. Its caller gives the words, since what leaving ends, and for whom,
@@ -25,13 +34,19 @@ fun LeaveDialog(
         onDismissRequest = onStay,
         title = { Text(title) },
         text = text?.let { { Text(it) } },
+        // One under the other, with the way back plainest and the way out, which cannot be taken back, farthest from it
         confirmButton = {
-            // The dialog lays its buttons out in a row that wraps, so a third is simply another in the row
-            if (instead != null) {
-                TextButton(onClick = onInstead) { Text(instead) }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(onClick = onStay, Modifier.fillMaxWidth()) { Text(stay) }
+
+                if (instead != null) {
+                    OutlinedButton(onClick = onInstead, Modifier.fillMaxWidth()) { Text(instead) }
+                }
+
+                TextButton(onClick = onLeave, Modifier.fillMaxWidth(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text(leave)
+                }
             }
-            TextButton(onClick = onLeave) { Text(leave) }
         },
-        dismissButton = { TextButton(onClick = onStay) { Text(stay) } },
     )
 }

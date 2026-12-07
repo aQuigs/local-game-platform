@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Neighborhood
@@ -91,7 +94,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         tap("Close table")
         compose.inDialog("Close table").performClick()
-        awaitText("Pick a game")
+        awaitText("Host a game")
         await("Bea to be told the table closed") { bea.visit().parted == Parting.ENDED }
         assertEquals(emptyList<OpenTable>(), runBlocking { neighborhood.tables.first() })
     }
@@ -124,7 +127,22 @@ class NearbyPlayTest : PhonesNearby() {
         ann.does { home() }
         awaitText("Ann closed the table.")
         tap("OK")
-        compose.onNodeWithText("Pick a game").assertExists()
+        compose.onNodeWithText("Host a game").assertExists()
+    }
+
+    @Test
+    fun aGameIsSetUpWithTheRulesATableOfItWasLastOpenedWith() {
+        show(phone("Ann"))
+        tap("Shithead")
+        compose.onNodeWithTag(Shithead.eightSkips.key).assertIsOff().performClick()
+        tap("Open a table")
+        awaitText("Your table")
+        tap("Close table")
+
+        tap("Shithead")
+
+        compose.onNodeWithTag(Shithead.eightSkips.key).assertIsOn()
+        compose.onNodeWithTag(Shithead.sevenOrLower.key).assertIsOff()
     }
 
     @Test
@@ -169,7 +187,7 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
-    fun anAddressWithNoTableThereCouldNotBeReachedAndOffersNoSeatToRejoin() {
+    fun anAddressWithNoTableThereCouldNotBeReachedAndIsThereToBePutRight() {
         val bea = phone("Bea")
         show(bea)
 
@@ -178,7 +196,15 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Could not reach the table at 10.0.0.9.")
         compose.onNodeWithText("Rejoin").assertDoesNotExist()
         tap("OK")
-        compose.onNodeWithText("Pick a game").assertExists()
+        tap("Enter an address")
+        compose.onNodeWithTag(ADDRESS_TAG).assertTextContains("10.0.0.9")
+
+        // Not for the next search, which may be for another table
+        tap("Cancel")
+        tap("Back")
+        tap("Join a table nearby")
+        tap("Enter an address")
+        compose.onNodeWithText("10.0.0.9").assertDoesNotExist()
     }
 
     @Test
@@ -266,7 +292,7 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Ann's table is full.")
         compose.onNodeWithText("Rejoin").assertDoesNotExist()
         tap("OK")
-        compose.onNodeWithText("Pick a game").assertExists()
+        assertBackAtTheTables()
     }
 
     @Test
@@ -282,6 +308,8 @@ class NearbyPlayTest : PhonesNearby() {
 
         awaitText("A game is under way at Ann's table.")
         compose.onNodeWithText("Rejoin").assertDoesNotExist()
+        tap("OK")
+        assertBackAtTheTables()
     }
 
     @Test
@@ -356,7 +384,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         tap("Leave")
         compose.inDialog("Leave").performClick()
-        compose.onNodeWithText("Pick a game").assertExists()
+        compose.onNodeWithText("Host a game").assertExists()
 
         // Its seat is there to be had again, and nothing takes it
         neighborhood.cannotReach = false
@@ -491,7 +519,13 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Could not reach Ann's table.")
         compose.onNodeWithText("Rejoin").assertDoesNotExist()
         tap("OK")
-        compose.onNodeWithText("Pick a game").assertExists()
+        assertBackAtTheTables()
+    }
+
+    /** Where Ann's is still listed, and can be joined again. */
+    private fun assertBackAtTheTables() {
+        compose.onNodeWithText("Join a table").assertExists()
+        awaitText("Ann's table")
     }
 
     @Test
@@ -503,7 +537,7 @@ class NearbyPlayTest : PhonesNearby() {
             }
         }
         val ann = phone("Ann")
-        show(GameNightModel(failsAsItCloses, TestPlayerName("Eve"), TestPresence()))
+        show(GameNightModel(failsAsItCloses, TestPlayerName("Eve"), TestHouseRules(), TestPresence()))
         ann.hostsWar()
         listOf("Bea", "Cy", "Dee").forEach { phone(it).joins() }
 
@@ -520,13 +554,13 @@ class NearbyPlayTest : PhonesNearby() {
         val unsearchable = object : Neighborhood by neighborhood {
             override val tables = flow<List<OpenTable>> { throw IOException("nothing to look on") }
         }
-        show(GameNightModel(unsearchable, TestPlayerName("Bea"), TestPresence()))
+        show(GameNightModel(unsearchable, TestPlayerName("Bea"), TestHouseRules(), TestPresence()))
 
         tap("Join a table nearby")
 
         compose.onNodeWithText("Looking for tables nearby…").assertExists()
         tap("Back")
-        compose.onNodeWithText("Pick a game").assertExists()
+        compose.onNodeWithText("Host a game").assertExists()
     }
 
     @Test
@@ -543,7 +577,7 @@ class NearbyPlayTest : PhonesNearby() {
             }
         }
         val ann = phone("Ann")
-        show(GameNightModel(failsOnce, TestPlayerName("Bea"), TestPresence()))
+        show(GameNightModel(failsOnce, TestPlayerName("Bea"), TestHouseRules(), TestPresence()))
         ann.hostsWar()
 
         tap("Join a table nearby")
@@ -568,7 +602,7 @@ class NearbyPlayTest : PhonesNearby() {
                 }
             }
         }
-        show(GameNightModel(watched, TestPlayerName("Bea"), TestPresence()))
+        show(GameNightModel(watched, TestPlayerName("Bea"), TestHouseRules(), TestPresence()))
 
         tap("Join a table nearby")
         await("the search to start") { looking.get() == 1 }
@@ -594,8 +628,8 @@ class NearbyPlayTest : PhonesNearby() {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Pick a game").assertExists()
-        compose.onNodeWithText("Invite phones nearby").assertDoesNotExist()
+        compose.onNodeWithText("Host a game").assertExists()
+        compose.onNodeWithText("Open a table").assertDoesNotExist()
     }
 
     @Test
@@ -605,13 +639,13 @@ class NearbyPlayTest : PhonesNearby() {
         neighborhood.cannotOpen = true
 
         tap("War")
-        tap("Invite phones nearby")
+        tap("Open a table")
 
         awaitText("Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.")
-        compose.onNodeWithText("Invite phones nearby").assertExists()
+        compose.onNodeWithText("Open a table").assertExists()
 
         neighborhood.cannotOpen = false
-        tap("Invite phones nearby")
+        tap("Open a table")
         awaitText("Your table")
     }
 
@@ -647,7 +681,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("Leave")
         compose.inDialog("Leave").performClick()
 
-        compose.onNodeWithText("Pick a game").assertExists()
+        compose.onNodeWithText("Host a game").assertExists()
         await("Bea's seat to be given up") { runBlocking { (ann.screen as Screen.Hosting).room.place.first().players } == listOf("Ann") }
     }
 
@@ -657,13 +691,13 @@ class NearbyPlayTest : PhonesNearby() {
         show(ann, TestAccess(allowed = false))
 
         tap("War")
-        tap("Invite phones nearby")
+        tap("Open a table")
 
         compose.onNodeWithText("Allow nearby devices").assertExists()
         compose.onNodeWithText("Open settings").assertExists()
         tap("Not now")
         compose.onNodeWithText("Allow nearby devices").assertDoesNotExist()
-        compose.onNodeWithText("Invite phones nearby").assertExists()
+        compose.onNodeWithText("Open a table").assertExists()
         assertEquals(emptyList<OpenTable>(), runBlocking { neighborhood.tables.first() })
     }
 

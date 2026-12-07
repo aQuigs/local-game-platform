@@ -35,11 +35,11 @@ abstract class PhonesNearby {
     private val phones = mutableListOf<GameNightModel>()
 
     /**
-     * A phone whose player is called [name]. A table it hosts deals every game from [seed], and it goes on asking for its
-     * seat at one it has lost its line to for as long as [patience].
+     * A phone whose player is called [name], or that is called that itself until they choose. A table it hosts deals every
+     * game from [seed], and it goes on asking for its seat at one it has lost its line to for as long as [patience].
      */
-    protected fun phone(name: String, presence: Presence = TestPresence(), seed: Long = SHORT_GAME, patience: Duration = 30.seconds) =
-        GameNightModel(neighborhood, TestPlayerName(name), presence, seeds = { seed }, patience).also { phones += it }
+    protected fun phone(name: String, presence: Presence = TestPresence(), seed: Long = SHORT_GAME, isNameChosen: Boolean = true, patience: Duration = 30.seconds) =
+        GameNightModel(neighborhood, TestPlayerName(name, isNameChosen), TestHouseRules(), presence, seeds = { seed }, patience).also { phones += it }
 
     /** Cuts every line and keeps any more from being had, so that whoever was on one is left to do without. */
     protected fun goOutOfRange() {
@@ -62,7 +62,7 @@ abstract class PhonesNearby {
     /** Opens a table of [game] on the phone that is drawn, as far as its lobby. */
     protected fun hostByTouch(game: String = "War") {
         tap(game)
-        tap("Invite phones nearby")
+        tap("Open a table")
         awaitText("Your table")
     }
 

@@ -3,11 +3,13 @@ package com.sqftware.gamenight
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
@@ -27,10 +29,10 @@ class GameNightAppTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun open() {
-        val model = GameNightModel(TestNeighborhood(), TestPlayerName("Ann"), TestPresence(), seeds = { SHORT_GAME })
+    private fun open(name: PlayerName = TestPlayerName("Ann")) {
+        val model = GameNightModel(TestNeighborhood(), name, TestHouseRules(), TestPresence(), seeds = { SHORT_GAME })
 
-        compose.setContent { GameNightTheme { GameNightApp(model) } }
+        compose.setContent { GameNightTheme { GameNightApp(model, TestAccess()) } }
     }
 
     private var sawAWar = false
@@ -45,13 +47,63 @@ class GameNightAppTest {
         open()
 
         compose.onNodeWithText("War").performClick()
-        compose.onNodeWithText("On this phone").assertExists()
+        compose.onNodeWithText("Deal").assertExists()
         Espresso.pressBack()
 
         // Shithead deals each seat a hand, which a screen everyone looks at could not keep from the others
         compose.onNodeWithText("Shithead").performClick()
-        compose.onNodeWithText("Invite phones nearby").assertExists()
-        compose.onNodeWithText("On this phone").assertDoesNotExist()
+        compose.onNodeWithText("Open a table").assertExists()
+        compose.onNodeWithText("Deal").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPlayerWithNoNameIsAskedForOneOnTheWayToWhatTheyTapped() {
+        open(TestPlayerName("Pixel 8", isChosen = false))
+
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithText("What should friends call you?").assertExists()
+        compose.nameField().performTextInput("Ann")
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("House rules").assertExists()
+
+        // By touch, since a key pressed while the keyboard is closing only closes it
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Playing as Ann").assertExists()
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithText("House rules").assertExists()
+    }
+
+    @Test
+    fun aPlayerWhoGivesNoNameGoesOnByThePhonesAndIsNotAskedAgain() {
+        open(TestPlayerName("Pixel 8", isChosen = false))
+
+        compose.onNodeWithText("Join a table nearby").performClick()
+        compose.onNodeWithText("Skip").performClick()
+        compose.onNodeWithText("Join a table").assertExists()
+
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Playing as Pixel 8").assertExists()
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithText("House rules").assertExists()
+    }
+
+    @Test
+    fun aGameIsSetUpWithTheRulesItWasLastDealtWith() {
+        open()
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithTag("war.stake:1").performClick()
+        compose.onNodeWithText("Deal").performClick()
+        Espresso.pressBack()
+        compose.onNodeWithText("Leave").performClick()
+
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithTag("war.stake:1").assertIsSelected()
+
+        // Only looked at, and so not what the table plays by
+        compose.onNodeWithTag("war.stake:2").performClick()
+        Espresso.pressBack()
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithTag("war.stake:1").assertIsSelected()
     }
 
     /** Lets the moment pass that the table holds a new offer for before it can be touched. */
@@ -123,7 +175,7 @@ class GameNightAppTest {
 
         Espresso.pressBack()
         compose.onNodeWithText("Leave").performClick()
-        compose.onNodeWithText("Pick a game").assertExists()
+        compose.onNodeWithText("Host a game").assertExists()
     }
 
     @Test
@@ -134,7 +186,7 @@ class GameNightAppTest {
 
         Espresso.pressBack()
 
-        compose.onNodeWithText("Pick a game").assertExists()
+        compose.onNodeWithText("Host a game").assertExists()
     }
 
     @Test
@@ -144,6 +196,6 @@ class GameNightAppTest {
 
         Espresso.pressBack()
 
-        compose.onNodeWithText("Pick a game").assertExists()
+        compose.onNodeWithText("Host a game").assertExists()
     }
 }

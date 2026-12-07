@@ -22,7 +22,12 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             // The application's context, since the model outlives any one activity
             initializer {
-                GameNightModel(LanNeighborhood(applicationContext), SavedPlayerName(applicationContext), ServicePresence(applicationContext))
+                GameNightModel(
+                    LanNeighborhood(applicationContext),
+                    SavedPlayerName(applicationContext),
+                    SavedHouseRules(applicationContext),
+                    ServicePresence(applicationContext),
+                )
             }
         }
     }

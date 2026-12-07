@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,7 +31,9 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
@@ -43,15 +47,24 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** A deal of two-player War that goes to war and still ends in 44 cards turned. */
 const val SHORT_GAME = 700L
 
-/** A name kept only as long as the test, on a phone called [phone]. */
-class TestPlayerName(private val phone: String) : PlayerName {
-    private var chosen: String? = null
-
-    override var name: String
-        get() = chosen ?: phone
+/** A name kept only as long as the test: one its player chose, unless they are still to choose and go by the phone's. */
+class TestPlayerName(private val phone: String, override var isChosen: Boolean = true) : PlayerName {
+    override var name: String = phone
         set(value) {
-            chosen = value.trim().ifEmpty { null }
+            isChosen = value.isNotBlank()
+            field = value.trim().ifEmpty { phone }
         }
+}
+
+/** House rules kept only as long as the test. */
+class TestHouseRules : HouseRules {
+    private val kept = mutableMapOf<Game<*, *, *>, Rules>()
+
+    override fun get(game: Game<*, *, *>): Rules = kept[game] ?: Rules.DEFAULT
+
+    override fun set(game: Game<*, *, *>, rules: Rules) {
+        kept[game] = rules
+    }
 }
 
 /** A device that answers for its player without asking them: yes, until a test has it refuse. */
@@ -108,6 +121,15 @@ fun ComposeTestRule.tap(text: String) = onNodeWithText(text).performClick()
 
 /** A button of a dialog, told apart from one with the same words on the screen under it. */
 fun ComposeTestRule.inDialog(text: String) = onNode(hasText(text) and hasAnyAncestor(isDialog()))
+
+/** The field a name is typed in, once it has the focus, which it is given only when the device has brought its dialog to the front. */
+fun ComposeTestRule.nameField(): SemanticsNodeInteraction {
+    val field = hasTestTag("name") and isFocused()
+
+    waitUntil("the name to have the focus", 5_000) { shows(field) }
+
+    return onNode(field)
+}
 
 /** Touches [seat]'s deck of War once it may be touched, and says whether it was offered. */
 fun ComposeTestRule.turnACard(seat: Seat): Boolean {

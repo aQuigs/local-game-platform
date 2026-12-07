@@ -41,6 +41,8 @@ class HostedNightTest {
         override fun before() {
             assumeTrue("a hosted night was not asked for", InstrumentationRegistry.getArguments().getString("hostedNight") == "true")
             allowTheLocalNetwork()
+            // So that the app does not stop to ask
+            SavedPlayerName(InstrumentationRegistry.getInstrumentation().targetContext).name = "Ann"
         }
     }
 
@@ -110,7 +112,7 @@ class HostedNightTest {
     /** Opens a table of [game] and waits for two guests to sit down at it. It answers who is at the table. */
     private fun opensATableOf(game: String): List<String> {
         tap(game)
-        tap("Invite phones nearby")
+        tap("Open a table")
         await("the lobby of a table that opened", OPEN_MILLIS) { shows("Your table") }
         await("two guests to sit down", JOIN_MILLIS) { compose.shows(hasTestTag(playerTag(Seat(2)))) }
 
@@ -122,7 +124,7 @@ class HostedNightTest {
         await("the lobby again", DEAL_MILLIS) { shows("Your table") }
         tap("Close table")
         compose.inDialog("Close table").performClick()
-        await("home, once the table has closed", DEAL_MILLIS) { shows("Pick a game") }
+        await("home, once the table has closed", DEAL_MILLIS) { shows("Host a game") }
     }
 
     @Test

@@ -1,24 +1,28 @@
 package com.sqftware.gamenight.ui.setup
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Game
@@ -47,80 +51,86 @@ fun SetupScreen(
     onDeal: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Page(spacing = 20.dp) {
-        GameTitle(game.name, game.guide(rules))
-
-        if (game.options.isNotEmpty()) {
-            Text(stringResource(R.string.setup_house_rules), style = MaterialTheme.typography.titleLarge)
-            for (option in game.options) {
-                RuleChoice(option, rules, onRules)
-            }
-        }
-
-        WayToPlay(stringResource(R.string.setup_nearby), stringResource(R.string.setup_nearby_text)) {
+    Page(
+        footer = {
+            Caption(stringResource(R.string.setup_nearby_text))
             if (unopened) {
                 Text(stringResource(R.string.setup_unopened), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
             Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
-        }
 
-        if (sharesOnePhone) {
-            WayToPlay(stringResource(R.string.setup_here), stringResource(R.string.setup_here_text)) {
-                Choice(stringResource(R.string.setup_players), "players", game.players.toList(), players, onPlayers)
-                // Drawn in the stronger outline: on a card the usual one all but disappears, and the button reads as switched off
-                OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-                    Text(stringResource(R.string.setup_deal))
+            if (sharesOnePhone) {
+                Caption(stringResource(R.string.setup_here_text), Modifier.padding(top = 8.dp))
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
+                        Choices("players", game.players.toList(), players, onPlayers)
+                    }
+                    OutlinedButton(onClick = onDeal) { Text(stringResource(R.string.setup_deal)) }
+                }
+            }
+
+            TextButton(onClick = onBack) { Text(stringResource(R.string.setup_back)) }
+        },
+    ) {
+        GameTitle(game.name, game.guide(rules))
+
+        if (game.options.isNotEmpty()) {
+            Text(stringResource(R.string.setup_house_rules), style = MaterialTheme.typography.titleLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (option in game.options) {
+                    RuleChoice(option, rules, onRules)
                 }
             }
         }
-
-        TextButton(onClick = onBack) { Text(stringResource(R.string.setup_back)) }
     }
 }
 
-/** One of the ways to start the game, set apart so that what is chosen inside it plainly belongs to it alone. */
 @Composable
-private fun WayToPlay(title: String, text: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            content()
-        }
-    }
+private fun Caption(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** Kept apart from [SetupScreen] so each option's own choice type is known while its buttons are drawn. */
+/** Kept apart from [SetupScreen] so each option's own choice type is known while its choices are drawn. */
 @Composable
 private fun <T : Any> RuleChoice(option: RuleOption<T>, rules: Rules, onRules: (Rules) -> Unit) {
-    Choice(option.label, option.key, option.choices, rules[option]) { onRules(rules.with(option, it)) }
-}
+    val chosen = rules[option]
+    val onChoose = { choice: T -> onRules(rules.with(option, choice)) }
 
-@Composable
-private fun <T : Any> Choice(label: String, tag: String, choices: List<T>, chosen: T, onChoose: (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
-
-        SingleChoiceSegmentedButtonRow {
-            choices.forEachIndexed { position, choice ->
-                SegmentedButton(
-                    selected = choice == chosen,
-                    onClick = { onChoose(choice) },
-                    shape = SegmentedButtonDefaults.itemShape(position, choices.size),
-                    modifier = Modifier.testTag("$tag:$choice"),
-                ) {
-                    Text(choice.shown())
-                }
-            }
+    if (chosen is Boolean) {
+        // Read out and touched as one thing, however far apart its words and its switch are
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag(option.key)
+                .toggleable(chosen, role = Role.Switch) { on -> onChoose(option.choices.first { it == on }) },
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(option.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Switch(chosen, onCheckedChange = null)
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(option.label, style = MaterialTheme.typography.titleMedium)
+            Choices(option.key, option.choices, chosen, onChoose)
         }
     }
 }
 
-/** A choice as its button says it. A rule that is on or off is offered in those words, in the player's language. */
 @Composable
-private fun Any.shown(): String = when (this) {
-    true -> stringResource(R.string.setup_on)
-    false -> stringResource(R.string.setup_off)
-    else -> toString()
+private fun <T : Any> Choices(tag: String, choices: List<T>, chosen: T, onChoose: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow {
+        choices.forEachIndexed { position, choice ->
+            SegmentedButton(
+                selected = choice == chosen,
+                onClick = { onChoose(choice) },
+                shape = SegmentedButtonDefaults.itemShape(position, choices.size),
+                modifier = Modifier.testTag("$tag:$choice"),
+            ) {
+                Text(choice.toString())
+            }
+        }
+    }
 }

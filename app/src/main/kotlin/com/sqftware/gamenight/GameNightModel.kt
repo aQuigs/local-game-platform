@@ -74,23 +74,27 @@ sealed interface Screen {
     class Hosting(val setup: Setup, val room: Room<*, CardMove, TableView>, val typed: StateFlow<List<String>>) : Screen
 
     /** Looking for a table to join. [tables] are looked for only while they are being collected. */
-    class Finding(val tables: Flow<List<OpenTable>>) : Screen
+    class Finding(val tables: Flow<List<OpenTable>>) : Screen {
+        /** What was last typed to say where a table is, so that a slip in it can be put right rather than typed again. */
+        var typed: String by mutableStateOf("")
+    }
 
     /**
      * A visit to [table], hosted on another phone, from asking for a seat until [visit] says this phone has parted from
-     * it.
+     * it. [from] is the search it came of.
      */
-    class Visiting(val table: OpenTable, val visit: StateFlow<Visit<CardMove, TableView>>) : Screen
+    class Visiting(val table: OpenTable, val visit: StateFlow<Visit<CardMove, TableView>>, val from: Finding) : Screen
 }
 
 /**
  * Where the app is, kept across a rotation. It reaches phones nearby only through [neighborhood], and stays at a table
- * of theirs while it is out of sight through [presence]. [seeds] gives each new game its shuffle. [patience] is how long
- * it goes on asking for its seat at a table whose line dropped.
+ * of theirs while it is out of sight through [presence]. [names] and [houseRules] outlast it. [seeds] gives each new
+ * game its shuffle. [patience] is how long it goes on asking for its seat at a table whose line dropped.
  */
 class GameNightModel(
     private val neighborhood: Neighborhood,
     private val names: PlayerName,
+    private val houseRules: HouseRules,
     private val presence: Presence,
     private val seeds: () -> Long = Random::nextLong,
     private val patience: Duration = 30.seconds,
@@ -100,6 +104,14 @@ class GameNightModel(
 
     /** What this phone's player is called at any table. */
     var name: String by mutableStateOf(names.name)
+        private set
+
+    /** Whether that is a name they chose. */
+    var isNameChosen: Boolean by mutableStateOf(names.isChosen)
+        private set
+
+    /** Whether they are still to be asked for one: once each time the app runs, until they give it. */
+    var asksName: Boolean by mutableStateOf(!names.isChosen)
         private set
 
     // Ends the table this phone hosts or is visiting, if it has one
@@ -114,6 +126,8 @@ class GameNightModel(
     fun rename(chosen: String) {
         names.name = chosen
         name = names.name
+        isNameChosen = names.isChosen
+        asksName = false
     }
 
     /** Back to the list of games, closing a table hosted here or leaving one being visited. */
@@ -123,7 +137,7 @@ class GameNightModel(
         screen = Screen.Home
     }
 
-    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = Rules.DEFAULT) {
+    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game]) {
         screen = Screen.Setup(game, players, rules)
     }
 
@@ -131,6 +145,7 @@ class GameNightModel(
     fun deal(setup: Screen.Setup) {
         check(setup.sharesOnePhone) { "${setup.game.name} deals a seat cards of its own, which one screen cannot keep from the others" }
 
+        houseRules[setup.game] = setup.rules
         screen = Screen.Playing(setup, setup.game.hostedHere(setup.players, setup.rules, seeds()))
     }
 
@@ -141,6 +156,7 @@ class GameNightModel(
         val hosting = Screen.Hosting(setup, room, typed)
         val left = Job()
 
+        houseRules[setup.game] = setup.rules
         leaveTable()
         leaveTable = { left.complete() }
         screen = hosting
@@ -183,6 +199,17 @@ class GameNightModel(
     fun gather(hosting: Screen.Hosting) = hosting.room.gather()
 
     fun find() {
+        screen = search()
+    }
+
+    /** Back to the search that [turnedAway] came of, for another table or the same one again. */
+    fun findAnother(turnedAway: Screen.Visiting) {
+        leaveTable()
+        leaveTable = {}
+        screen = turnedAway.from
+    }
+
+    private fun search(): Screen.Finding {
         // A search that fails has found nothing, and is started again after a pause: the screen says it is looking for
         // as long as it shows, so something has to be
         val tables = neighborhood.tables.retryWhen { failed, _ ->
@@ -194,7 +221,7 @@ class GameNightModel(
             failed is IOException
         }
 
-        screen = Screen.Finding(tables)
+        return Screen.Finding(tables)
     }
 
     /**
@@ -211,6 +238,11 @@ class GameNightModel(
      * then drop, it asks again by itself before it gives the table up.
      */
     fun visit(table: OpenTable) {
+        val from = when (val now = screen) {
+            is Screen.Finding -> now
+            is Screen.Visiting -> now.from
+            else -> search()
+        }
         val key = keys[table.id]
         val seen = MutableStateFlow(Visit<CardMove, TableView>())
 
@@ -230,7 +262,7 @@ class GameNightModel(
                 }
             }
         }::cancel
-        screen = Screen.Visiting(table, seen)
+        screen = Screen.Visiting(table, seen, from)
     }
 
     // Each its own function so the game's state type has a name while the match or room is made; nothing after needs to know it

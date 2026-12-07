@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +26,7 @@ class SavedPlayerNameTest {
     @Test
     fun aPlayerWhoHasChosenNoNameGoesByThePhonesModel() {
         assertEquals(Build.MODEL, SavedPlayerName(context).name)
+        assertFalse(SavedPlayerName(context).isChosen)
     }
 
     @Test
@@ -31,6 +34,7 @@ class SavedPlayerNameTest {
         SavedPlayerName(context).name = "  Ann  "
 
         assertEquals("Ann", SavedPlayerName(context).name)
+        assertTrue(SavedPlayerName(context).isChosen)
     }
 
     @Test
@@ -40,5 +44,6 @@ class SavedPlayerNameTest {
         SavedPlayerName(context).name = "   "
 
         assertEquals(Build.MODEL, SavedPlayerName(context).name)
+        assertFalse(SavedPlayerName(context).isChosen)
     }
 }
