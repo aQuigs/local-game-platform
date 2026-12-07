@@ -87,7 +87,7 @@ fun CardTable(ui: TableUi, onMove: (Seat, CardMove) -> Unit, modifier: Modifier 
     val far = ui.seats.drop(nearAt + 1) + ui.seats.take(nearAt)
 
     // One move per pile, so far: two moves made by touching the same pile would need the table to ask which was meant
-    val plays = ui.moves.flatMap { (seat, moves) -> moves.map { move -> move.pileToTouch() to { onMove(seat, move) } } }.toMap()
+    val plays = ui.moves.flatMap { (seat, moves) -> moves.mapNotNull { move -> move.pileToTouch()?.let { it to { onMove(seat, move) } } } }.toMap()
 
     Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,9 +108,15 @@ fun CardTable(ui: TableUi, onMove: (Seat, CardMove) -> Unit, modifier: Modifier 
 
 private fun TableView.pilesOf(seat: Seat?) = piles.filter { it.id.seat == seat }
 
-/** The pile a player touches to make this move. Exhaustive, so a new kind of move does not compile until the table offers it. */
-private fun CardMove.pileToTouch(): PileId = when (this) {
+/**
+ * The pile a player touches to make this move, or null for a move the table cannot offer yet. Exhaustive, so a new kind of
+ * move does not compile until the table says which it is.
+ */
+private fun CardMove.pileToTouch(): PileId? = when (this) {
     is CardMove.Flip -> from
+
+    // Not offered yet: a play names cards, where a touch so far names only a pile, and a take belongs with the plays
+    is CardMove.Play, is CardMove.Take -> null
 }
 
 @Composable

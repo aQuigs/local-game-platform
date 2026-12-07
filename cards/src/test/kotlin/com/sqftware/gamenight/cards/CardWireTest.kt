@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /** Cards as they cross a line. A change here is a change every app already out there has to follow. */
@@ -16,13 +17,38 @@ class CardWireTest {
     private fun written(card: Card) = Json.encodeToString(Card.serializer(), card)
 
     @Test
-    fun aMoveIsWrittenLikeThis() {
-        val flip: CardMove = CardMove.Flip(PileId("deck", Seat(1)), PileId("pile"))
+    fun eachKindOfMoveIsWrittenLikeThis() {
+        val hand = PileId("hand", Seat(1))
+        val pile = PileId("pile")
+        val moves = mapOf(
+            CardMove.Flip(PileId("deck", Seat(1)), pile) to """{"type":"flip","from":{"name":"deck","seat":1},"to":{"name":"pile"}}""",
+            CardMove.Play(hand, listOf(0, 2), pile) to """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,2],"to":{"name":"pile"}}""",
+            CardMove.Take(pile, hand) to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1}}""",
+        )
 
-        val written = Json.encodeToString(CardWire.move, flip)
+        for ((move, written) in moves) {
+            assertEquals(written, Json.encodeToString(CardWire.move, move))
+            assertEquals(move, Json.decodeFromString(CardWire.move, written))
+        }
+    }
 
-        assertEquals("""{"type":"flip","from":{"name":"deck","seat":1},"to":{"name":"pile"}}""", written)
-        assertEquals(flip, Json.decodeFromString(CardWire.move, written))
+    @Test
+    fun aPlayThatNamesItsCardsInAnotherOrderOrTwiceIsNoMove() {
+        val hand = PileId("hand", Seat(1))
+        val pile = PileId("pile")
+
+        assertThrows(IllegalArgumentException::class.java) { CardMove.Play(hand, listOf(2, 0), pile) }
+        assertThrows(IllegalArgumentException::class.java) { CardMove.Play(hand, listOf(1, 1), pile) }
+        assertThrows(IllegalArgumentException::class.java) {
+            Json.decodeFromString(CardWire.move, """{"type":"play","from":{"name":"hand","seat":1},"positions":[2,0],"to":{"name":"pile"}}""")
+        }
+    }
+
+    @Test
+    fun eachWayAPileLiesIsWrittenLikeThis() {
+        val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
+
+        assertEquals(listOf("STACK", "ROW", "SPREAD", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","cards":[]}""" }, written)
     }
 
     @Test

@@ -25,6 +25,9 @@ enum class PileLayout {
     /** Side by side, with every card showing. */
     ROW,
 
+    /** Side by side and apart, so that any one card can be picked out: a hand, or cards laid out to choose from. */
+    SPREAD,
+
     /** Out of the way: cards that have left play, where all that matters is how many. Only for a pile no seat owns, so far. */
     ASIDE,
 }

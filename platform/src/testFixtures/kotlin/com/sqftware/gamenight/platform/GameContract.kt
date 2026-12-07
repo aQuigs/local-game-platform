@@ -19,6 +19,14 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
     /** A game still going after this many moves counts as one that never ends. */
     protected open val moveLimit = 100_000
 
+    /**
+     * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another. The player the contract plays
+     * with has to be able to end the game, and one that plays at random cannot be relied on to in a game where shedding
+     * cards takes some sense. Such a game's tests give the player that sense here, from what its seat sees and no more,
+     * and still let it make every kind of legal move.
+     */
+    protected open fun choose(snapshot: Snapshot<M, V>, random: Random): M = snapshot.moves.random(random)
+
     @Test
     fun theSameSeedAndMovesGiveTheSameGame() {
         for (playthrough in playthroughs()) {
@@ -86,7 +94,7 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
             }
 
             val seat = waitingOn.random(random)
-            val move = match.snapshot(seat).moves.random(random)
+            val move = choose(match.snapshot(seat), random)
             val before = match
             val unchanged = before.state.hashCode()
 
