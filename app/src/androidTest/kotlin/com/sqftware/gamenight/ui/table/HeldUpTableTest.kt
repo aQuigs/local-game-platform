@@ -69,7 +69,7 @@ class HeldUpTableTest {
         show(host, toAct = setOf(1), away = setOf(2))
 
         compose.onNodeWithText("Waiting on Bea").assertExists()
-        compose.onNodeWithText("lost connection", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("is offline", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
     }
 
@@ -77,9 +77,9 @@ class HeldUpTableTest {
     fun aSeatThatLostItsConnectionIsSaidToHaveAndMarkedAndTheGameStillSaysWhatItSaid() {
         show(guest(returning = false), toAct = setOf(1), away = setOf(1))
 
-        compose.onNodeWithText("Bea lost connection").assertExists()
-        compose.onNodeWithContentDescription("Bea lost connection").assertExists()
-        compose.onNodeWithText("Away").assertIsDisplayed()
+        compose.onNodeWithText("Bea is offline").assertExists()
+        compose.onNodeWithContentDescription("Bea is offline").assertExists()
+        compose.onNodeWithText("Offline").assertIsDisplayed()
         compose.onNodeWithText("Waiting on", substring = true).assertDoesNotExist()
         compose.onNodeWithText("plays on").assertExists()
         compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
@@ -89,21 +89,21 @@ class HeldUpTableTest {
     fun severalSeatsThatLostTheirConnectionsAreNamedTogether() {
         show(host, toAct = setOf(1, 2), away = setOf(1, 2))
 
-        compose.onNodeWithText("Bea and Cy lost connection").assertExists()
+        compose.onNodeWithText("Bea and Cy are offline").assertExists()
     }
 
     @Test
     fun aSeatThatIsSlowIsToldFromOneThatLostItsConnection() {
         show(host, toAct = setOf(1, 2), away = setOf(2))
 
-        compose.onNodeWithText("Cy lost connection. Waiting on Bea").assertExists()
+        compose.onNodeWithText("Cy is offline. Waiting on Bea").assertExists()
     }
 
     @Test
     fun aPlayerAwayIsMarkedAtAFullTableToo() {
         show(host, players = 5, toAct = setOf(3), away = setOf(3))
 
-        compose.onNodeWithText("Away").assertIsDisplayed()
+        compose.onNodeWithText("Offline").assertIsDisplayed()
         compose.onNodeWithText("Dee").assertIsDisplayed()
     }
 
@@ -123,7 +123,7 @@ class HeldUpTableTest {
     fun aHostWithAMoveOfItsOwnIsLeftToMakeIt() {
         show(host, toAct = setOf(0, 1), away = setOf(1), moves = { listOf(play(0)) })
 
-        compose.onNodeWithText("Away").assertExists()
+        compose.onNodeWithText("Offline").assertExists()
         compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
     }
 

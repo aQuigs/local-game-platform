@@ -122,9 +122,9 @@ class CardTableTest {
 
     @Test
     fun whatTheGameSaysAndWhoseTurnItIsAreReadOutAsTheyChange() {
-        show(view(Notice("takes the cards", bea)), moves = mapOf(bea to listOf(turn(bea))))
+        show(view(Notice("wins the round", bea)), moves = mapOf(bea to listOf(turn(bea))))
 
-        for (said in listOf("Bea takes the cards", "Waiting on Bea")) {
+        for (said in listOf("Bea wins the round", "Waiting on Bea")) {
             compose.onNodeWithText(said).assert(readOut)
         }
     }
@@ -191,9 +191,9 @@ class CardTableTest {
 
     @Test
     fun aNoticeNamesTheSeatItIsAbout() {
-        show(view(Notice("takes the cards", bea)))
+        show(view(Notice("wins the round", bea)))
 
-        compose.onNodeWithText("Bea takes the cards").assertExists()
+        compose.onNodeWithText("Bea wins the round").assertExists()
     }
 
     @Test
@@ -291,7 +291,7 @@ class CardTableTest {
         val before = places()
 
         away = setOf(bea)
-        compose.onNodeWithText("Away").assertExists()
+        compose.onNodeWithText("Offline").assertExists()
 
         assertEquals(before, places())
         assertEquals("all in a row", 1, before.distinctBy { it.top }.size)

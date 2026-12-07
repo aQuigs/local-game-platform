@@ -387,11 +387,11 @@ class ScreenshotWalk : PhonesNearby() {
         }
 
         show(ann)
-        awaitText("Dee lost connection")
+        awaitText("Dee is offline")
         shoot("host-table-away")
 
         show(guests[0])
-        awaitText("Dee lost connection")
+        awaitText("Dee is offline")
         shoot("guest-table-away")
 
         compose.onNodeWithContentDescription("How to play").performClick()

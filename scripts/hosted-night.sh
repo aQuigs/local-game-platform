@@ -385,7 +385,7 @@ silent() {
 
   kill -STOP $GUESTS[Cy]
   sleep $SILENCE
-  await_screen Away > /dev/null || return 1
+  await_screen Offline > /dev/null || return 1
   kill -CONT $GUESTS[Cy]
   # At once: a guest still at the table seconds after it woke was never cut off
   left Cy LOST 5 || return 1

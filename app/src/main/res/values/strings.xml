@@ -69,7 +69,7 @@
     </plurals>
     <string name="lobby_deal">Deal</string>
     <string name="lobby_waiting">Waiting for %1$s to deal</string>
-    <string name="lobby_close_text">Everyone at it is sent home.</string>
+    <string name="lobby_close_text">Closing it sends everyone home.</string>
 
     <string name="find_title">Join a table</string>
     <string name="find_looking">Looking for tables nearby…</string>
@@ -104,9 +104,11 @@
     <string name="player_name">Player %1$d</string>
 
     <string name="table_waiting_on">Waiting on %1$s</string>
-    <string name="table_lost">%1$s lost connection</string>
-    <string name="table_lost_and_waiting">%1$s lost connection. Waiting on %2$s</string>
-    <string name="table_away">Away</string>
+    <plurals name="table_offline">
+        <item quantity="one">%1$s is offline</item>
+        <item quantity="other">%1$s are offline</item>
+    </plurals>
+    <string name="table_away">Offline</string>
     <plurals name="pile_described">
         <item quantity="one">%1$s, %2$d card</item>
         <item quantity="other">%1$s, %2$d cards</item>
@@ -124,7 +126,7 @@
     <string name="card_pick">pick</string>
     <string name="card_put_back">put back</string>
     <string name="table_leave_title">Leave this game?</string>
-    <string name="table_leave_text">It ends for everyone at the table.</string>
+    <string name="table_leave_text">Leaving ends it for everyone.</string>
     <string name="table_end_title">End this game?</string>
     <string name="table_end_text">Going back to the lobby ends this game for everyone and keeps the table. Closing the table sends everyone home.</string>
     <string name="table_guest_leave_text">Your seat is kept until this game ends. To come back, join this table again.</string>

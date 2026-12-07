@@ -57,7 +57,7 @@ class CardWireTest {
                 PileView(PileId("hand", Seat(0)), "Hand", PileLayout.ROW, cards("7H KS")),
                 PileView(PileId("deck"), "Deck", PileLayout.STACK, listOf(null, null)),
             ),
-            Notice("takes the cards", Seat(1)),
+            Notice("wins the round", Seat(1)),
         )
 
         val written = Json.encodeToString(CardWire.view, view)
@@ -65,7 +65,7 @@ class CardWireTest {
         assertEquals(
             """{"piles":[{"id":{"name":"hand","seat":0},"label":"Hand","layout":"ROW","cards":[{"rank":"SEVEN","suit":"HEARTS"},""" +
                 """{"rank":"KING","suit":"SPADES"}]},{"id":{"name":"deck"},"label":"Deck","layout":"STACK","cards":[null,null]}],""" +
-                """"notice":{"text":"takes the cards","seat":1}}""",
+                """"notice":{"text":"wins the round","seat":1}}""",
             written,
         )
         assertEquals(view, Json.decodeFromString(CardWire.view, written))

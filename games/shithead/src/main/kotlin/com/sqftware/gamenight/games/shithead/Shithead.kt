@@ -58,10 +58,10 @@ object Shithead : CardGame<ShitheadState> {
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Get rid of all your cards. The last player still holding any is the Shithead.",
         if (rules[chooseFaceUp]) {
-            "You have three cards face down that nobody has seen, and six in your hand. " +
+            "You start with three cards face down that nobody has seen, and six in your hand. " +
                 "Pick three of the six to lay face up. You'll play those near the end, so choose good ones."
         } else {
-            "You have three cards face down that nobody has seen, three face up, and three in your hand."
+            "You start with three cards face down that nobody has seen, three face up, and three in your hand."
         },
         "On your turn, play a card that matches or beats the top of the pile. Aces are high. " +
             "You can play several cards of the same rank together. Until the deck runs out, you draw back up to three. " +
@@ -252,10 +252,10 @@ object Shithead : CardGame<ShitheadState> {
             },
             notice = when {
                 outcome(after) != null -> Notice("is the Shithead", next)
-                burns -> Notice("$did and burns the pile", seat)
+                burns -> Notice("burns the pile with $cards", seat)
                 // About the seat passed over, which nothing else on the table shows
                 skips -> Notice("is skipped by $cards", next)
-                rank == Rank.SEVEN && rules[sevenOrLower] -> Notice("$did, so the next play is 7 or lower", seat)
+                rank == Rank.SEVEN && rules[sevenOrLower] -> Notice("$did: next must be 7 or lower", seat)
                 else -> Notice(did, seat)
             },
         )
