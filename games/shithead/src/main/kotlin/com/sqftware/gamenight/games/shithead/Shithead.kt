@@ -203,7 +203,8 @@ object Shithead : CardGame<ShitheadState> {
         val after = if (cleared.source(seat) == null) cleared.copy(out = out + seat) else cleared
 
         val next = after.following(seat)
-        val skips = rank == Rank.EIGHT && rules[eightSkips]
+        // With two seats left a skip would only be another turn, and a seat that cannot follow its own 8 could take it back forever
+        val skips = rank == Rank.EIGHT && rules[eightSkips] && players - after.out.size > 2
 
         return after.copy(
             turn = when {

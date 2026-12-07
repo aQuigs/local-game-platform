@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import java.util.UUID
 import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -28,8 +29,14 @@ class Room<S, M, V>(
     host: String,
     private val seeds: () -> Long = Random::nextLong,
 ) {
+    /** A device's line, and the scope that serves it. */
+    private class Line(val connection: Connection, private val serving: CoroutineScope) {
+        /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
+        fun hangUp() = serving.launch { connection.close() }
+    }
+
     /** [key] is what a guest shows to get its seat back, and [line] is null while it has no line: always, for the host. */
-    private data class Member(val name: String, val key: String?, val line: Connection?) {
+    private data class Member(val name: String, val key: String?, val line: Line?) {
         val here get() = key == null || line != null
     }
 
@@ -83,53 +90,51 @@ class Room<S, M, V>(
      * Looks after one device's line until it goes down, or until the device is turned away. An adapter calls this for
      * each device that connects, and closes the line when it returns.
      */
-    suspend fun serve(line: Connection) = coroutineScope {
-        var key: String? = null
+    suspend fun serve(connection: Connection) = coroutineScope {
+        val line = Line(connection, serving = this)
+        var seated = false
         launch { follow(line) }
 
         try {
-            line.incoming.takeWhile { text ->
+            connection.incoming.takeWhile { text ->
                 val message = readFromGuest(text)
-                val seated = key
 
-                if (message is FromGuest.Join && seated == null) {
+                if (message is FromGuest.Join && !seated) {
                     when (val answer = admit(message, line)) {
                         is Answer.Seated -> {
-                            key = answer.key
-                            // Closed apart from this guest's new line, which a dead line that is slow to close must not hold up
-                            answer.replaced?.let { old -> launch { old.close() } }
+                            seated = true
+                            answer.replaced?.hangUp()
                         }
 
                         is Answer.TurnedAway -> {
-                            line.send(FromHost.Parted(answer.why).written())
-                            line.close()
+                            connection.send(FromHost.Parted(answer.why).written())
+                            connection.close()
                             return@takeWhile false
                         }
                     }
-                } else if (message is FromGuest.Play && seated != null) {
-                    play(seated, message)
+                } else if (message is FromGuest.Play) {
+                    play(line, message)
                 }
 
                 true
             }.collect()
         } finally {
             coroutineContext.cancelChildren()
-            key?.let { gone(it, line) }
+            gone(line)
         }
     }
 
     private sealed interface Answer {
         /** [replaced] is the line the guest was on before, when it has come back on a new one. */
-        class Seated(val key: String, val replaced: Connection?) : Answer
+        class Seated(val replaced: Line?) : Answer
 
         class TurnedAway(val why: Parting) : Answer
     }
 
     /**
-     * Seats a guest, or answers why it is turned away. It does not suspend, so that a line cut at the wrong moment cannot
-     * leave a seat taken with nobody holding the key to give it up by.
+     * Seats a guest, or answers why it is turned away. A guest that comes back on a new line takes its seat from the old one.
      */
-    private fun admit(join: FromGuest.Join, line: Connection): Answer {
+    private fun admit(join: FromGuest.Join, line: Line): Answer {
         while (true) {
             val before = seating.value
             val returning = before.members.indexOfFirst { it.key != null && it.key == join.key }
@@ -151,7 +156,7 @@ class Room<S, M, V>(
             val members = if (returning >= 0) before.members.with(returning, member) else before.members + member
 
             if (seating.compareAndSet(before, before.copy(members = members))) {
-                return Answer.Seated(key, replaced = before.members.getOrNull(returning)?.line)
+                return Answer.Seated(replaced = before.members.getOrNull(returning)?.line)
             }
         }
     }
@@ -161,25 +166,25 @@ class Room<S, M, V>(
      * game, for as long as [line] holds its seat. On a table that has ended it says so and closes the line. Once a guest
      * is seated, nothing else sends on its line.
      */
-    private suspend fun follow(line: Connection) {
+    private suspend fun follow(line: Line) {
         seating.collectLatest { now ->
             val seat = now.members.indexOfFirst { it.line === line }
             val key = now.members.getOrNull(seat)?.key
 
             if (!now.open) {
-                line.send(FromHost.Parted(Parting.ENDED).written())
-                line.close()
+                line.connection.send(FromHost.Parted(Parting.ENDED).written())
+                line.connection.close()
             } else if (key != null) {
-                line.send(FromHost.Seated(game.name, now.members.map { it.name }, Seat(seat), key, now.dealt?.number).written())
-                now.dealt?.run { links[seat].snapshots.collect { line.send(wire.showing(number, it).written()) } }
+                line.connection.send(FromHost.Seated(game.name, now.members.map { it.name }, Seat(seat), key, now.dealt?.number).written())
+                now.dealt?.run { links[seat].snapshots.collect { line.connection.send(wire.showing(number, it).written()) } }
             }
         }
     }
 
     // A move that cannot be read, is for another match or is not legal changes nothing: the snapshots say what is true
-    private fun play(key: String, played: FromGuest.Play) {
+    private fun play(line: Line, played: FromGuest.Play) {
         val now = seating.value
-        val seat = now.members.indexOfFirst { it.key == key }
+        val seat = now.members.indexOfFirst { it.line === line }
         val dealt = now.dealt?.takeIf { it.number == played.match }
         val move = wire.readMove(played.move)
 
@@ -189,8 +194,8 @@ class Room<S, M, V>(
     }
 
     /** A guest whose line drops gives up its seat, unless a game is dealt: then the seat is kept for it to come back to. */
-    private fun gone(key: String, line: Connection) = seating.update { now ->
-        val seat = now.members.indexOfFirst { it.key == key && it.line === line }
+    private fun gone(line: Line) = seating.update { now ->
+        val seat = now.members.indexOfFirst { it.line === line }
 
         when {
             seat < 0 -> now

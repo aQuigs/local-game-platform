@@ -18,6 +18,7 @@ import java.security.MessageDigest
 import java.util.Base64
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,7 +147,8 @@ class LanTest {
             val guest = CompletableDeferred<Guest<Int, Int>>()
 
             withTimeout(30_000) {
-                visitOverLan("127.0.0.1", door.localPort, askEvery = 200.milliseconds) { line -> Guest(line, wire).also(guest::complete).join("Bea") }
+                // The call must first be taken within twice this, which a busy machine does not manage in a fraction of a second
+                visitOverLan("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> Guest(line, wire).also(guest::complete).join("Bea") }
             }
 
             assertEquals(Parting.LOST, guest.await().visit.value.parted)

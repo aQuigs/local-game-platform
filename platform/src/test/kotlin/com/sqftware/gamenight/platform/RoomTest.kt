@@ -60,7 +60,7 @@ class RoomTest {
     fun aNameIsShownOnOneShortLineHoweverItArrives() = runTest {
         val grin = "\uD83D\uDE00"
 
-        assertEquals("Bea Bee", join("  Bea\n Bee\u0000 ").place().players[1])
+        assertEquals("Bea Bee", join("  Bea\n\u2028\u2029 Bee\u0000 ").place().players[1])
         assertEquals("x".repeat(23) + grin, join("x".repeat(23) + grin + grin).place().players[2])
 
         assertEquals("?", Room(Countdown, wire, host = " \n ").place.first().players.single())
@@ -212,6 +212,36 @@ class RoomTest {
         back.serving.join()
         room.gather()
         assertEquals(listOf("Ann"), room.place.first().players)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aLineThatLosesItsSeatToANewOneIsClosedEvenIfTheNewOneGoesDownAtOnce() = runTest {
+        val bea = join("Bea").also { it.place() }
+        room.deal(Rules.DEFAULT)
+
+        val (hostEnd, guestEnd) = connectedLines()
+        guestEnd.send(FromGuest.Join(PROTOCOL, wire.version, "Bea", bea.guest.visit.value.key).written())
+        guestEnd.close()
+        room.serve(hostEnd)
+        runCurrent()
+
+        assertEquals(Parting.LOST, bea.guest.visit.value.parted)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aLineThatHasLostItsSeatToANewOneCannotMoveForIt() = runTest {
+        val bea = join("Bea", through = ::StaysOpen).also { it.place() }
+        firstTurn = Seat(1)
+        room.deal(Rules.DEFAULT)
+        val old = bea.link()
+        join("Bea", bea.guest.visit.value.key).link()
+
+        old.play(1, seen = 0)
+        runCurrent()
+
+        assertEquals(0, room.hostLink().snapshots.first().version)
     }
 
     @Test
