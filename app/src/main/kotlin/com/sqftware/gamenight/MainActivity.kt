@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.lan.LanNeighborhood
+import com.sqftware.gamenight.presence.ServicePresence
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 
 /** The composition root: the one place that knows what the app is made of, and gives the model what it depends on. */
@@ -20,7 +21,9 @@ class MainActivity : ComponentActivity() {
     private val model: GameNightModel by viewModels {
         viewModelFactory {
             // The application's context, since the model outlives any one activity
-            initializer { GameNightModel(LanNeighborhood(applicationContext), SavedPlayerName(applicationContext)) }
+            initializer {
+                GameNightModel(LanNeighborhood(applicationContext), SavedPlayerName(applicationContext), ServicePresence(applicationContext))
+            }
         }
     }
 

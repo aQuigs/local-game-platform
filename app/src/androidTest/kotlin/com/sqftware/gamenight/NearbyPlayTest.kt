@@ -280,7 +280,7 @@ class NearbyPlayTest : PhonesNearby() {
             }
         }
         val ann = phone("Ann")
-        show(GameNightModel(failsAsItCloses, TestPlayerName("Eve")))
+        show(GameNightModel(failsAsItCloses, TestPlayerName("Eve"), TestPresence()))
         ann.hostsWar()
         listOf("Bea", "Cy", "Dee").forEach { phone(it).joins() }
 
@@ -297,7 +297,7 @@ class NearbyPlayTest : PhonesNearby() {
         val unsearchable = object : Neighborhood by neighborhood {
             override val tables = flow<List<OpenTable>> { throw IOException("nothing to look on") }
         }
-        show(GameNightModel(unsearchable, TestPlayerName("Bea")))
+        show(GameNightModel(unsearchable, TestPlayerName("Bea"), TestPresence()))
 
         tap("Join a table nearby")
 
@@ -320,7 +320,7 @@ class NearbyPlayTest : PhonesNearby() {
             }
         }
         val ann = phone("Ann")
-        show(GameNightModel(failsOnce, TestPlayerName("Bea")))
+        show(GameNightModel(failsOnce, TestPlayerName("Bea"), TestPresence()))
         ann.hostsWar()
 
         tap("Join a table nearby")
@@ -345,7 +345,7 @@ class NearbyPlayTest : PhonesNearby() {
                 }
             }
         }
-        show(GameNightModel(watched, TestPlayerName("Bea")))
+        show(GameNightModel(watched, TestPlayerName("Bea"), TestPresence()))
 
         tap("Join a table nearby")
         await("the search to start") { looking.get() == 1 }

@@ -14,6 +14,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **A screen reaches a game only through `SeatLink`,** one seat's snapshots and its moves, so the table is the same screen whether the match runs on this phone or on a host across the room.
 - **A game is set up once and played either way:** opened to phones nearby, where the host's lobby fills as friends join and everyone plays on their own phone, or with every seat at the one phone. The second suits War, where no card is hidden from anyone, and is not pass-and-play: a game with hands needs the phone handed over between turns.
 - **A guest's seat is held while its game lasts.** The host keeps it through a dropped line or a Leave, and the guest's phone remembers the key to it per table for as long as the app runs, so coming back by any route gives the seat back. A host can end a game and keep the table, which is the way out when a guest is gone for good.
+- **A table outlasts its app being out of sight.** Android stops an app once other apps are in front of it, which would drop every line. So while the app hosts or sits at a table, a `connectedDevice` foreground service keeps it running, behind the `Presence` port, and its notification says what the app is still doing. The service owns no table.
 - **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead defaults: 3 face-down, 3 face-up and 3 in hand; swap hand and face-up cards before play; play equal or higher, several of one rank at once; 2 resets the pile; 10 or four of a kind burns it, and burning gives another turn. Off by default: 7 means the next player plays 7 or lower, 8 skips, jokers.
 - **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
 - **Players are friends on Android 14 or newer.** Older versions cannot stop a lookup of a table that never answers, and it then blocks every later one. A browser client for a laptop comes later. No accounts: a player is a display name kept on the device.
@@ -36,6 +37,7 @@ scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, pr
 scripts/emulator-lock.sh scripts/hosted-night.sh          # the app hosts a real night for two players run from the Mac; build first:
                                                           #   ./gradlew assembleDebug assembleDebugAndroidTest :tools:guest:installDist
 scripts/emulator-lock.sh scripts/hosted-night.sh release  # the same by touch on the minified build; first: ./gradlew assembleRelease :tools:guest:installDist
+scripts/emulator-lock.sh scripts/hosted-night.sh debug away  # only the scenarios named: night (debug), smoke (release), silent, away
 ```
 
 ## Layout
@@ -49,8 +51,10 @@ games/war/               # War's rules
 transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, with no Android in it
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays the first move it is offered
 app/                     # Android: the composition root (MainActivity), Catalog (the games), GameNightModel (where the app is: home, setup, playing,
-                         #   hosting, finding, visiting; it reaches other phones only through Neighborhood), GameNightApp (draws that screen)
+                         #   hosting, finding, visiting; it reaches other phones only through Neighborhood, and stays at a table through Presence),
+                         #   GameNightApp (draws that screen)
 app/.../lan/             # LanNeighborhood: the Neighborhood on Android, service discovery over transport/lan
+app/.../presence/        # ServicePresence and TableService: Presence on Android, a foreground service for as long as the app is at a table
 app/.../ui/              # home (name, join, pick a game), setup (house rules, then nearby or on this phone), lobby, visit (find a table, joining, parted),
                          #   table (any card game, told whether this phone is the host, a guest or holds every seat), access (the local network permission), cards, theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module)

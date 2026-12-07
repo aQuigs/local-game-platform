@@ -3,8 +3,11 @@ package com.sqftware.gamenight.platform
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -13,7 +16,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
@@ -53,28 +55,28 @@ class TestNeighborhood : Neighborhood {
             throw IOException("No table can be opened here")
         }
 
-        // A line that fails takes only itself down, never the table or the lines beside it
-        return supervisorScope {
-            val table = Opened(OpenTable("table-${opened.incrementAndGet()}", sign), serve, serving = this)
-            open.update { it + table }
+        // The lines are served beside whoever opened the table, not under it: as on a network, they outlive it by a
+        // moment even when it is cancelled. And a line that fails takes only itself down, never the lines beside it.
+        val serving = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
+        val table = Opened(OpenTable("table-${opened.incrementAndGet()}", sign), serve, serving)
+        open.update { it + table }
 
-            try {
-                whileOpen()
-            } finally {
-                open.update { it - table }
-                val lines = synchronized(table) {
-                    table.closed = true
-                    table.lines.toList()
-                }
-                val served = coroutineContext.job.children.toList()
+        try {
+            return whileOpen()
+        } finally {
+            open.update { it - table }
+            val lines = synchronized(table) {
+                table.closed = true
+                table.lines.toList()
+            }
+            val served = serving.coroutineContext.job.children.toList()
 
-                // As a table on a network does: a line still being served has a moment to be told the table has
-                // closed, and is then dropped whether or not it was
-                withContext(NonCancellable) {
-                    withTimeoutOrNull(GOODBYE_MILLIS) { served.joinAll() }
-                    lines.forEach { it.close() }
-                }
-                coroutineContext.cancelChildren()
+            // As a table on a network does: a line still being served has a moment to be told the table has
+            // closed, and is then dropped whether or not it was
+            withContext(NonCancellable) {
+                withTimeoutOrNull(GOODBYE_MILLIS) { served.joinAll() }
+                lines.forEach { it.close() }
+                serving.coroutineContext.job.cancelAndJoin()
             }
         }
     }

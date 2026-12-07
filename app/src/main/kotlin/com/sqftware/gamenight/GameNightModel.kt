@@ -68,12 +68,13 @@ sealed interface Screen {
 }
 
 /**
- * Where the app is, kept across a rotation. It reaches phones nearby only through [neighborhood]. [seeds] gives each new
- * game its shuffle.
+ * Where the app is, kept across a rotation. It reaches phones nearby only through [neighborhood], and stays at a table
+ * of theirs while it is out of sight through [presence]. [seeds] gives each new game its shuffle.
  */
 class GameNightModel(
     private val neighborhood: Neighborhood,
     private val names: PlayerName,
+    private val presence: Presence,
     private val seeds: () -> Long = Random::nextLong,
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
@@ -117,22 +118,26 @@ class GameNightModel(
     fun host(setup: Screen.Setup) {
         val room = setup.game.room(host = name)
         val hosting = Screen.Hosting(setup, room)
-        val closed = Job()
+        val left = Job()
 
         leaveTable()
-        leaveTable = {
-            room.close()
-            closed.complete()
-        }
+        leaveTable = { left.complete() }
         screen = hosting
 
         viewModelScope.launch {
             try {
-                // Left by returning, never by being cancelled: only a table still open can tell its guests it has ended
-                neighborhood.open(Sign(name, setup.game.name), room::serve) { closed.join() }
+                presence.during(Stay.Hosting(setup.game.name)) {
+                    neighborhood.open(Sign(name, setup.game.name), room::serve) {
+                        try {
+                            left.join()
+                        } finally {
+                            // Only a table still open can tell its guests it has ended. So it is closed here, however
+                            // this phone leaves it: by a touch, or by the app being put away, which cancels this.
+                            room.close()
+                        }
+                    }
+                }
             } catch (unopened: IOException) {
-                room.close()
-
                 if (screen === hosting) {
                     leaveTable = {}
                     screen = setup.copy(unopened = true)
@@ -180,17 +185,19 @@ class GameNightModel(
         leaveTable()
         leaveTable = viewModelScope.launch {
             try {
-                neighborhood.visit(table) { line ->
-                    val guest = Guest(line, CardWire)
+                presence.during(Stay.Visiting(table.sign.host)) {
+                    neighborhood.visit(table) { line ->
+                        val guest = Guest(line, CardWire)
 
-                    coroutineScope {
-                        launch { guest.join(name, key) }
-                        guest.visit
-                            .onEach { now ->
-                                now.key?.let { keys[table.id] = it }
-                                seen.value = now
-                            }
-                            .first { it.parted != null }
+                        coroutineScope {
+                            launch { guest.join(name, key) }
+                            guest.visit
+                                .onEach { now ->
+                                    now.key?.let { keys[table.id] = it }
+                                    seen.value = now
+                                }
+                                .first { it.parted != null }
+                        }
                     }
                 }
             } catch (unreachable: IOException) {

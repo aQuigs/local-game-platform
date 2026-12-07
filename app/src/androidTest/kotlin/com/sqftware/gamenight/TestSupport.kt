@@ -25,6 +25,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.ui.access.LocalNetworkAccess
 import com.sqftware.gamenight.ui.table.pileTag
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A deal of two-player War that goes to war and still ends in 44 cards turned. */
@@ -45,6 +46,22 @@ class TestPlayerName(private val phone: String) : PlayerName {
 class TestAccess(var allowed: Boolean = true) : LocalNetworkAccess {
     @Composable
     override fun asking(onRefused: () -> Unit): (then: () -> Unit) -> Unit = { then -> if (allowed) then() else onRefused() }
+}
+
+/** Keeps nothing, and tells a test what the app asked to be kept at. */
+class TestPresence : Presence {
+    /** What the app is being kept at now, the latest last. */
+    val stays = CopyOnWriteArrayList<Stay>()
+
+    override suspend fun <T> during(stay: Stay, atTheTable: suspend () -> T): T {
+        stays += stay
+
+        try {
+            return atTheTable()
+        } finally {
+            stays -= stay
+        }
+    }
 }
 
 /** Gives the app what a player is asked for from Android 17, which is the first to know of it. */

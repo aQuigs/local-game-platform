@@ -5,10 +5,12 @@
 #
 #   scripts/hosted-night.sh            the debug build. HostedNightTest plays the host through two games, back to the
 #                                      lobby and closing the table, and the guests must agree on both results. Then
-#                                      the app is played by touch, and a guest that goes silent mid-game must be cut off.
+#                                      the app is played by touch: a guest that goes silent mid-game must be cut off,
+#                                      and a host who leaves the app for others mid-game must keep every guest.
 #   scripts/hosted-night.sh release    the minified build, which is what ships and which no test can drive, played by
 #                                      touch: a game is dealt and played a while, and closing the table sends both
-#                                      guests home. Then the silent guest again.
+#                                      guests home. Then the silent guest and the host who looks away again.
+#   scripts/hosted-night.sh debug away only the scenarios named after the build
 #
 # Run it holding the emulator: ANDROID_SERIAL=emulator-5554 scripts/emulator-lock.sh scripts/hosted-night.sh [release]
 # It builds nothing, so that nothing slow happens while the emulator is held. Build first:
@@ -35,6 +37,11 @@ INSTALL_WAIT=120
 
 # A line with no answer for 6 s is cut, and one is asked after every 3 s, so 12 s of silence is always noticed
 SILENCE=12
+
+# Android stops an app running some 10 s after it is neither on screen nor the app before that one, and its guests give
+# a host up after 6 to 9 s of silence. With nothing to keep the app at its table, they were gone 21 s after their host
+# left it.
+AWAY=35
 
 typeset -A GUESTS
 PORT=
@@ -346,6 +353,54 @@ silent() {
   close_table && left Bea ENDED
 }
 
+# A host who leaves the app mid-game, as to answer a text and look something up, keeps its table: its guests are still
+# there when it comes back, the game goes on, and nothing is left running once the table is closed
+away() {
+  local name action left_at
+
+  host_by_touch && tap Deal && turn_cards 3 || return 1
+
+  # Two other apps, since Android spares the app before the one on screen for its first minute
+  adb shell input keyevent KEYCODE_HOME
+  left_at=$SECONDS
+  for action in android.settings.SETTINGS android.intent.action.DIAL; do
+    if [[ $(adb shell am start -W -a $action 2>&1) != *'Status: ok'* ]]; then
+      say "nothing opened for $action, to put the app out of mind"
+      return 1
+    fi
+  done
+
+  while (( SECONDS < left_at + AWAY )); do
+    for name in Bea Cy; do
+      if ! kill -0 $GUESTS[$name] 2>/dev/null; then
+        say "$name lost the table $(( SECONDS - left_at )) s after its host left the app: $(tail -1 $LOGS/away-$name.log)"
+        return 1
+      fi
+    done
+    sleep 1
+  done
+
+  # As its player comes back to it: the app as it was left
+  adb shell am start -W -n $APP/.MainActivity > /dev/null
+  turn_cards 3 && close_table && left Bea ENDED && left Cy ENDED || return 1
+
+  if ! await_unkept; then
+    say "the app was still kept running $LEAVE_WAIT s after its table closed"
+    return 1
+  fi
+}
+
+# Waits for Android to be running no service of the app: one left behind would say the app is at a table it has closed
+await_unkept() {
+  local deadline=$(( SECONDS + LEAVE_WAIT )) services
+
+  # No answer is not the answer that nothing runs
+  while services=$(adb shell dumpsys activity services $APP 2>/dev/null); [[ -z $services || $services == *ServiceRecord* ]]; do
+    (( SECONDS < deadline )) && there || return 1
+    sleep 1
+  done
+}
+
 run() {
   local started=$SECONDS outcome=PASS
 
@@ -367,21 +422,28 @@ run() {
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night silent)
+    SCENARIOS=(night silent away)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;
   release)
     APKS=(app/build/outputs/apk/release/app-release.apk)
-    SCENARIOS=(smoke silent)
+    SCENARIOS=(smoke silent away)
     need $APKS[1] assembleRelease
     ;;
   *)
-    print "Usage: $0 [release]"
+    print "Usage: $0 [debug|release] [scenario...]"
     exit 2
     ;;
 esac
 need $GUEST :tools:guest:installDist
+
+if (( $# > 1 )); then
+  for scenario in ${@:2}; do
+    (( $SCENARIOS[(Ie)$scenario] )) || { print "The $BUILD build has no scenario \"$scenario\": it has $SCENARIOS"; exit 2 }
+  done
+  SCENARIOS=(${@:2})
+fi
 
 if ! there; then
   print "No device to host on. Run this through scripts/emulator-lock.sh, with ANDROID_SERIAL set."

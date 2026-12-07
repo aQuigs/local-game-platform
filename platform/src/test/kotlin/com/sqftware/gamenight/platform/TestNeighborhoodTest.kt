@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -98,6 +99,31 @@ class TestNeighborhoodTest {
         runCurrent()
 
         closed.complete()
+
+        assertEquals(listOf("goodbye"), heard.await())
+    }
+
+    @Test
+    fun aTableWhoseHostIsCancelledStillHasItsMomentToSayGoodbye() = runTest {
+        val leaving = Job()
+        val goodbyeOnceLeft: suspend (Connection) -> Unit = { line ->
+            leaving.join()
+            line.send("goodbye")
+        }
+        val hosting = backgroundScope.launch {
+            neighborhood.open(sign, goodbyeOnceLeft) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    leaving.complete()
+                }
+            }
+        }
+        runCurrent()
+        val heard = async { neighborhood.visit(found()) { line -> line.incoming.toList() } }
+        runCurrent()
+
+        hosting.cancel()
 
         assertEquals(listOf("goodbye"), heard.await())
     }

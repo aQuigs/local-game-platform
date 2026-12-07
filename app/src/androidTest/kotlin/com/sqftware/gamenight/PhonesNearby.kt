@@ -27,7 +27,8 @@ abstract class PhonesNearby {
     protected val neighborhood = TestNeighborhood()
     private val phones = mutableListOf<GameNightModel>()
 
-    protected fun phone(name: String) = GameNightModel(neighborhood, TestPlayerName(name), seeds = { SHORT_GAME }).also { phones += it }
+    protected fun phone(name: String, presence: Presence = TestPresence()) =
+        GameNightModel(neighborhood, TestPlayerName(name), presence, seeds = { SHORT_GAME }).also { phones += it }
 
     @After
     fun turnEveryPhoneOff() = phones.forEach { it.viewModelScope.cancel() }
