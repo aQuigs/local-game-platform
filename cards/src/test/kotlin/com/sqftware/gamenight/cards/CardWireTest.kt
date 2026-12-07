@@ -51,6 +51,23 @@ class CardWireTest {
     }
 
     @Test
+    fun whereAPileLiesIsWrittenLikeThisAndOnlyWhereItIsNotAtItsSeat() {
+        val places = mapOf(
+            PilePlace.AtSeat to "",
+            PilePlace.InMiddle to ""","place":{"type":"middle"}""",
+            PilePlace.Over(PileId("down", Seat(1))) to ""","place":{"type":"over","pile":{"name":"down","seat":1}}""",
+        )
+
+        for ((place, written) in places) {
+            val pile = PileView(PileId("up", Seat(1)), "Up", PileLayout.ROW, emptyList(), place)
+            val whole = """{"id":{"name":"up","seat":1},"label":"Up","layout":"ROW","cards":[]$written}"""
+
+            assertEquals(whole, Json.encodeToString(PileView.serializer(), pile))
+            assertEquals(pile, Json.decodeFromString(PileView.serializer(), whole))
+        }
+    }
+
+    @Test
     fun aViewCrossesWithItsHiddenCardsStillHidden() {
         val view = TableView(
             listOf(

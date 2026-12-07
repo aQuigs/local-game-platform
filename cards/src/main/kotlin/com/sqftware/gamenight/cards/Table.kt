@@ -2,6 +2,7 @@ package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.platform.Seat
 import kotlin.random.Random
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -29,12 +30,36 @@ enum class PileLayout {
     ASIDE,
 }
 
+/** Where a seat's pile lies. One nobody owns lies in the middle of the table whatever this says. */
+@Serializable
+sealed interface PilePlace {
+    @Serializable
+    @SerialName("seat")
+    data object AtSeat : PilePlace
+
+    /** In the middle of the table, in front of its seat. */
+    @Serializable
+    @SerialName("middle")
+    data object InMiddle : PilePlace
+
+    /** On [pile], which is the same seat's, card for card: its first card on that pile's first, and so on. */
+    @Serializable
+    @SerialName("over")
+    data class Over(val pile: PileId) : PilePlace
+}
+
 /** [cards] run from the bottom to the top. */
-data class Pile(val cards: List<Card>, val faces: Faces, val label: String, val layout: PileLayout = PileLayout.STACK)
+data class Pile(
+    val cards: List<Card>,
+    val faces: Faces,
+    val label: String,
+    val layout: PileLayout = PileLayout.STACK,
+    val place: PilePlace = PilePlace.AtSeat,
+)
 
 /** A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. */
 @Serializable
-data class PileView(val id: PileId, val label: String, val layout: PileLayout, val cards: List<Card?>)
+data class PileView(val id: PileId, val label: String, val layout: PileLayout, val cards: List<Card?>, val place: PilePlace = PilePlace.AtSeat)
 
 /** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. */
 @Serializable
@@ -82,7 +107,7 @@ data class Table(private val piles: Map<PileId, Pile>) {
     fun viewFor(seat: Seat): List<PileView> = piles.map { (id, pile) ->
         val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
 
-        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null })
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place)
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

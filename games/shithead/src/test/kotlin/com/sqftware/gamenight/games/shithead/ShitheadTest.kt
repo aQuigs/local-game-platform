@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.Match
@@ -737,6 +738,7 @@ class ShitheadTest {
         assertEquals(listOf(null, null), seen[Shithead.deck])
         assertEquals(listOf(null, null), afterABurn[Shithead.burned])
         assertEquals(listOf("Hand", "Face up", "Face down"), view.piles.filter { it.id.seat == a }.map { it.label })
-        assertEquals(setOf(PileLayout.SPREAD), view.piles.filter { it.id.seat != null }.map { it.layout }.toSet())
+        assertEquals(listOf(Shithead.hand(a), Shithead.hand(b)), view.piles.filter { it.layout == PileLayout.SPREAD }.map { it.id })
+        assertEquals(PilePlace.Over(Shithead.blind(a)), view.piles.single { it.id == Shithead.faceUp(a) }.place)
     }
 }

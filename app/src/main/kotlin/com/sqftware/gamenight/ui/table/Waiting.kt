@@ -7,13 +7,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 
-/**
- * What holds a table up that no move at it can mend: the [words] for it, if they are not those the table has anyway, and
- * a [wayOut] for the player here to take.
- */
+/** What no move at the table can mend, with a [wayOut]. With no [words] of its own, the table's usual ones say it. */
 class Holdup(val words: String?, val wayOut: String, val onWayOut: () -> Unit)
 
-/** Whom a table is waiting on, telling the [seats] that may be a while from those that have only to move. */
 @Composable
 fun waitingWords(seats: List<SeatUi>): String {
     val (away, slow) = seats.partition { it.away }

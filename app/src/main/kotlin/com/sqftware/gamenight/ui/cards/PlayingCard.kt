@@ -78,7 +78,7 @@ private fun CardFace(card: Card, width: Dp, ink: Color) {
     val index = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.26f).toSp()) }
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(start = width * 0.08f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(start = width * 0.06f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(card.rank.symbol, style = index)
             SuitMark(card.suit, ink, width * 0.2f)
         }

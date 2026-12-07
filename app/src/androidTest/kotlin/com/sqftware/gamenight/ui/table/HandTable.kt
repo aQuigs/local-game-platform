@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
@@ -21,7 +22,7 @@ data class Holding(val hand: Int = 3, val up: String = "", val down: Int = 3)
 
 /**
  * A table of the kind a game with hands deals, laid out by hand as [me] sees it: each seat has a hand only it sees, cards
- * laid face up and cards nobody sees, around a deck, a pile played on and cards burned. No rules stand behind it. A test
+ * laid face up over cards nobody sees, around a deck, a pile played on and cards burned. No rules stand behind it. A test
  * says what lies where and which moves are legal, which is all a table screen is ever told.
  */
 class HandTable(players: Int, val me: Seat = Seat(0)) {
@@ -50,16 +51,16 @@ class HandTable(players: Int, val me: Seat = Seat(0)) {
     ): TableView {
         val mine = listOf(
             PileView(hand(), "Hand", PileLayout.SPREAD, cards(hand)),
-            PileView(up(), "Face up", PileLayout.SPREAD, cards(up)),
-            PileView(down(), "Face down", PileLayout.SPREAD, hidden(down)),
+            PileView(up(), "Face up", PileLayout.ROW, cards(up), PilePlace.Over(down())),
+            PileView(down(), "Face down", PileLayout.ROW, hidden(down)),
         )
         val theirs = seats.filter { it != me }.flatMap { seat ->
             val holding = others(seat)
 
             listOf(
                 PileView(hand(seat), "Hand", PileLayout.SPREAD, hidden(holding.hand)),
-                PileView(up(seat), "Face up", PileLayout.SPREAD, cards(holding.up)),
-                PileView(down(seat), "Face down", PileLayout.SPREAD, hidden(holding.down)),
+                PileView(up(seat), "Face up", PileLayout.ROW, cards(holding.up), PilePlace.Over(down(seat))),
+                PileView(down(seat), "Face down", PileLayout.ROW, hidden(holding.down)),
             )
         }
         val shared = listOf(

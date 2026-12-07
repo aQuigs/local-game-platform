@@ -50,42 +50,26 @@ import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import kotlinx.coroutines.delay
 
-/** [away] is a player whose device has lost its line to the table. */
 data class Player(val seat: Seat, val name: String, val away: Boolean = false)
 
-/**
- * Whose game this is to run, which decides what the player here may do about the game itself: only the phone running it
- * can deal again, and what leaving costs depends on who leaves. [onLeave] leaves the table for good.
- */
+/** Whose game this is to run: only the phone running it can deal again, and what leaving costs depends on who leaves. */
 sealed interface Role {
     val onLeave: () -> Unit
 
-    /** Every seat is played on this phone, and the game ends with it. */
     class OnePhone(val onPlayAgain: () -> Unit, override val onLeave: () -> Unit) : Role
 
-    /**
-     * This phone hosts the table. [onLobby] puts the game away, finished or not, and keeps the table; leaving closes it
-     * for everyone.
-     */
+    /** [onLobby] puts the game away and keeps the table; leaving closes it for everyone. */
     class Host(val onPlayAgain: () -> Unit, val onLobby: () -> Unit, override val onLeave: () -> Unit) : Role
 
-    /**
-     * A guest at [host]'s table, where only the host deals. Leaving takes nobody else along, and the host keeps its
-     * seat for as long as the game it was dealt into lasts. While [returning] it has no line to the host, and so no moves.
-     */
+    /** While [returning], it has no line to its [host]. */
     class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
 }
 
-/** How long a seat's moves are shown before they can be touched. */
 private const val SETTLE_MILLIS = 400L
 
-/** How long the last play of a game is shown before its result covers the table. */
 private const val LAST_PLAY_MILLIS = 1_000L
 
-/**
- * A card game in progress, for the seats played on this device. It reaches the game only through each seat's [links]
- * entry, so it is the same screen whether the match runs here or on another phone. [guide] is how its [game] is played.
- */
+/** A card game in progress, for the seats with [links] here, whether the match runs on this phone or another. */
 @Composable
 fun TableScreen(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String = "", guide: Guide = Guide()) {
     // A new game brings new links, and what follows one game's links must not outlive them
@@ -119,15 +103,13 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
 
     BackHandler {
         when (role) {
-            // Leaving a game under way ends it for everyone, so that is asked about first. One that is over, or whose
-            // table has yet to arrive, has nothing to lose.
+            // A game that is over, or whose table has yet to arrive, has nothing to lose
             is Role.OnePhone -> if (shown != null && !over) leaving = true else role.onLeave()
 
-            // The table outlives its games: back from one that is over is back to the lobby, which asks before it
-            // closes. One under way ends for everyone either way, so that is asked about
+            // The table outlives its games, and the lobby asks before it closes
             is Role.Host -> if (over) role.onLobby() else leaving = true
 
-            // A guest leaves a seat the others may be waiting on, so it is always asked
+            // The others may be waiting on its seat
             is Role.Guest -> leaving = true
         }
     }
@@ -163,7 +145,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
     }
 }
 
-/** What keeps the player here from playing on, if it is anyone's line: their own, or on the host's phone a guest's. */
+/** The lost line that keeps the player here from playing on: their own, or on the host's phone a guest's. */
 @Composable
 private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Set<Seat>, onWayOut: () -> Unit): Holdup? = when {
     role is Role.Guest && role.returning -> Holdup(stringResource(R.string.reconnecting), stringResource(R.string.leave), onWayOut)
@@ -174,7 +156,6 @@ private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Se
     else -> null
 }
 
-/** Asks before leaving, in words that are true of whoever is leaving: what it ends, and for whom. */
 @Composable
 private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     val stay = stringResource(if (over) R.string.stay else R.string.table_stay)
@@ -189,7 +170,6 @@ private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
             onLeave = role.onLeave,
         )
 
-        // The way out of a game that cannot go on, as when a guest has gone quiet, without sending the others home
         is Role.Host -> LeaveDialog(
             title = stringResource(R.string.table_end_title),
             text = stringResource(R.string.table_end_text),
@@ -206,7 +186,7 @@ private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
 
         is Role.Guest -> LeaveDialog(
             title = stringResource(R.string.leave_title, role.host),
-            // A host keeps a seat through the game it was dealt into and no longer, so only then is there one to come back to
+            // A host keeps a seat only through the game it was dealt into
             text = stringResource(R.string.table_guest_leave_text).takeUnless { over },
             stay = stay,
             leave = stringResource(R.string.leave),
@@ -231,11 +211,7 @@ private fun TickAsTurnStarts(hasMove: Boolean) {
     }
 }
 
-/**
- * The moves a seat may touch now: those it is offered, once they have been on screen for a moment. A tap already on its
- * way when the table changes, such as the second of a double tap, then lands on nothing instead of acting on a table its
- * player has not taken in. Moves a seat was already offered stay touchable while other seats play.
- */
+/** Moves can be touched once they have been on screen a moment, so that a tap already on its way lands on nothing. */
 @Composable
 private fun settledMoves(snapshot: Snapshot<CardMove, TableView>?): List<CardMove> {
     val offer = snapshot?.offeredSince
@@ -249,12 +225,7 @@ private fun settledMoves(snapshot: Snapshot<CardMove, TableView>?): List<CardMov
     return if (snapshot != null && settled == offer) snapshot.moves else emptyList()
 }
 
-/**
- * How the game ended, over the table as it left it, and under that whatever [next] offers. First comes what the game
- * [said] of its end, since only the game knows what its result means: who took the last trick, or who was left holding
- * cards. Then who placed where, with the seats played [here] picked out when others played too. It scrolls, since a
- * full table's places do not fit a phone held sideways.
- */
+/** How the game ended. What it [said] comes first, since only the game knows what its result means. */
 @Composable
 private fun GameOver(outcome: Outcome, players: List<Player>, here: Set<Seat>, said: Notice?, next: @Composable () -> Unit) {
     val ordinals = stringArrayResource(R.array.places)
@@ -293,7 +264,6 @@ private fun GameOver(outcome: Outcome, players: List<Player>, here: Set<Seat>, s
     }
 }
 
-/** What a finished game leaves its player to do. Only the phone that runs the game can deal another. */
 @Composable
 private fun WhatNext(role: Role, onLeave: () -> Unit) {
     when (role) {

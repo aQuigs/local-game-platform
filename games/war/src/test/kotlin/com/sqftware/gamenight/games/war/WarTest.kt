@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
@@ -223,6 +224,13 @@ class WarTest {
             }
             assertEquals(3, seen.getValue(War.faceDown(a)).size)
         }
+    }
+
+    @Test
+    fun theCardsOfABattleLieInTheMiddleOfTheTable() {
+        val piles = War.view(War.start(players = 2, Rules.DEFAULT, seed = 1), a).piles
+
+        assertEquals(listOf(a, b).flatMap { listOf(War.faceDown(it), War.faceUp(it)) }, piles.filter { it.place == PilePlace.InMiddle }.map { it.id })
     }
 
     @Test
