@@ -20,10 +20,9 @@ private val ASK_EVERY = 2.seconds
 private val ANSWERED_WITHIN = 5.seconds
 
 /**
- * How a guest stands with a host's table: [place] once it is seated, [key] to get that seat back should its line drop,
- * and [parted] once it is no longer at the table. [sign] is the table's as its host gives it on seating a guest, which
- * is the first that a guest who reached the table without finding it learns of whose it is and what is played there.
- * A guest that is [returning] has lost its line and is asking for its seat back: [place] is then as it last was.
+ * How a guest stands with a host's table: [place] and the table's [sign] once it is seated, [key] to get that seat back
+ * should its line drop, and [parted] once it is no longer at the table. A guest that is [returning] has lost its line and
+ * is asking for its seat back: [place] is then as it last was.
  */
 data class Visit<M, V>(
     val place: Place<M, V>? = null,
@@ -34,9 +33,8 @@ data class Visit<M, V>(
 )
 
 /**
- * A player on a device that is not the host's. It knows only what the host sends: where it stands, and what its own seat
- * may see. Its game is played through the same [SeatLink] as a game hosted here. It trusts the host with the game, not
- * with its own screen: what it reads out is cut to fit, and a table that names a seat nobody has is one it cannot read.
+ * A player on a device that is not the host's. It trusts the host with the game, not with its own screen: what it reads
+ * out is cut to fit, and a table that names a seat nobody has is one it cannot read.
  */
 class Guest<M, V>(private val wire: Wire<M, V>) {
     private inner class Link(val match: Int, override val seat: Seat, first: Snapshot<M, V>) : SeatLink<M, V> {
@@ -60,14 +58,14 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
      * Asks over [line] for a seat as [name], or with [key] for the seat it had, then follows the table until the host says
      * goodbye or the line goes down. It returns when that happens. Call this or [stay], once.
      */
-    suspend fun join(line: Connection, name: String, key: String? = null) = untilParted { follow(line, name, key) }
+    suspend fun join(line: Connection, name: String, key: String? = null) = untilParted(key) { follow(line, name, key) }
 
     /**
      * As [join], except that once seated, a guest whose line goes down asks for its seat back, for as long as [patience].
      * Each time it asks over a new line, which [reach] runs it with, or fails with an [IOException] if there is none to
      * be had.
      */
-    suspend fun stay(name: String, key: String?, patience: Duration, reach: suspend (suspend (Connection) -> Unit) -> Unit) = untilParted {
+    suspend fun stay(name: String, key: String?, patience: Duration, reach: suspend (suspend (Connection) -> Unit) -> Unit) = untilParted(key) {
         suspend fun visit(key: String?) = try {
             reach { line -> follow(line, name, key) }
         } catch (unreachable: IOException) {
@@ -100,12 +98,14 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
         waiting.cancel()
     }
 
-    private suspend fun untilParted(visit: suspend () -> Unit) {
+    private suspend fun untilParted(key: String?, visit: suspend () -> Unit) {
         try {
             visit()
         } finally {
             // However the line went down, even by failing, the screen following this visit has to hear that it is over
-            if (standing.value.parted == null) parted(Parting.LOST)
+            if (standing.value.parted == null) {
+                parted(if ((key ?: standing.value.key) == null) Parting.UNREACHABLE else Parting.LOST)
+            }
         }
     }
 
@@ -120,7 +120,7 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
         sending.cancel()
     }
 
-    /** Takes in one message from the host, and answers whether there is any more to listen for. */
+    /** Answers whether there is any more to listen for. */
     private fun heard(message: FromHost): Boolean {
         when (message) {
             is FromHost.Seated -> {
@@ -161,7 +161,7 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
         return true
     }
 
-    /** Leaves the table for [why], and answers that there is nothing more to listen for. */
+    /** Answers that there is nothing more to listen for. */
     private fun parted(why: Parting): Boolean {
         standing.update { it.copy(parted = why, returning = false) }
 
@@ -169,5 +169,4 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
     }
 }
 
-/** Every seat a snapshot names. */
 private val Snapshot<*, *>.seats get() = toAct + outcome?.places.orEmpty().flatten()

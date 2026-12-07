@@ -1,6 +1,7 @@
 package com.sqftware.gamenight
 
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -15,7 +16,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.device.DeviceLocalNetworkAccess
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
-import com.sqftware.gamenight.presence.ServicePresence
+import com.sqftware.gamenight.device.Preferences
+import com.sqftware.gamenight.device.ServicePresence
+import com.sqftware.gamenight.platform.HouseRules
+import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 
@@ -27,9 +31,9 @@ class MainActivity : ComponentActivity() {
             initializer {
                 GameNightModel(
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext)),
-                    SavedPlayerName(applicationContext),
-                    SavedHouseRules(applicationContext),
-                    ServicePresence(applicationContext),
+                    SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
+                    HouseRules(Preferences(applicationContext, "rules")),
+                    ServicePresence(applicationContext, applicationContext::tableNotice),
                 )
             }
         }

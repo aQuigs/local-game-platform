@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.table.pileTag
@@ -21,14 +22,14 @@ class MainActivityTest {
     /** Before the app is launched, so that it does not stop to ask. */
     @get:Rule(order = 0)
     val named = object : ExternalResource() {
-        private val saved = SavedPlayerName(ApplicationProvider.getApplicationContext())
+        private val saved = Preferences(ApplicationProvider.getApplicationContext(), "player")
 
         override fun before() {
-            saved.name = "Ann"
+            saved["name"] = "Ann"
         }
 
         override fun after() {
-            saved.name = ""
+            saved["name"] = null
         }
     }
 

@@ -9,4 +9,6 @@ android {
 
 dependencies {
     api(project(":transport:lan"))
+
+    implementation(libs.androidx.core.ktx)
 }

@@ -31,8 +31,11 @@ enum class Parting {
     /** The host closed the table. */
     ENDED,
 
-    /** The line went down with nothing said. Never sent: a guest works it out for itself. */
+    /** The line went down with nothing said, and the host may be keeping the guest's seat. Never sent: a guest works it out for itself. */
     LOST,
+
+    /** The same for a guest that has had no seat there. */
+    UNREACHABLE,
 }
 
 /**

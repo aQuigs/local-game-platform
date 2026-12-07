@@ -11,38 +11,31 @@ import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
-import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.HostedMatch
+import com.sqftware.gamenight.platform.HostedTable
+import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
-import com.sqftware.gamenight.platform.Room
+import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.Sign
-import com.sqftware.gamenight.platform.Visit
+import com.sqftware.gamenight.platform.VisitedTable
+import com.sqftware.gamenight.platform.Visits
+import com.sqftware.gamenight.platform.search
 import com.sqftware.gamenight.platform.seats
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
 /** Every game the app offers. A new game is added here and nowhere else in the app. */
 val Catalog: List<CardGame<*>> = listOf(Shithead, War)
-
-/** How long a search that failed waits before it looks again. */
-private const val LOOK_AGAIN_MILLIS = 3_000L
 
 /**
  * Whether every seat sees the same of the table [this] deals. A game that deals a seat cards of its own, such as a hand,
@@ -66,34 +59,28 @@ sealed interface Screen {
     /** A game under way on this phone, with a link for each seat played here. */
     class Playing(val setup: Setup, val links: List<SeatLink<CardMove, TableView>>) : Screen
 
-    /**
-     * A table this phone hosts, open to phones nearby. Where [room] places the host says what to show: its lobby, or
-     * the game once one is dealt. [typed] is what a guest whose phone does not find the table can type to reach it,
-     * known once the table is open.
-     */
-    class Hosting(val setup: Setup, val room: Room<*, CardMove, TableView>, val typed: StateFlow<List<String>>) : Screen
+    class Hosting(val setup: Setup, val table: HostedTable<*, CardMove, TableView>) : Screen
 
-    /** Looking for a table to join. [tables] are looked for only while they are being collected. */
     class Finding(val tables: Flow<List<OpenTable>>) : Screen {
         /** What was last typed to say where a table is, so that a slip in it can be put right rather than typed again. */
         var typed: String by mutableStateOf("")
     }
 
-    /**
-     * A visit to [table], hosted on another phone, from asking for a seat until [visit] says this phone has parted from
-     * it. [from] is the search it came of.
-     */
-    class Visiting(val table: OpenTable, val visit: StateFlow<Visit<CardMove, TableView>>, val from: Finding) : Screen
+    /** [from] is the search the visit came of. */
+    class Visiting(val visited: VisitedTable<CardMove, TableView>, val from: Finding) : Screen
 }
 
-/**
- * Where the app is, kept across a rotation. It reaches phones nearby only through [neighborhood], and stays at a table
- * of theirs while it is out of sight through [presence]. [names] and [houseRules] outlast it. [seeds] gives each new
- * game its shuffle. [patience] is how long it goes on asking for its seat at a table whose line dropped.
- */
+/** What a player sets out to do from home. */
+sealed interface Errand {
+    data class SetUp(val game: CardGame<*>) : Errand
+
+    data object Join : Errand
+}
+
+/** Which screen shows, kept across a rotation. [patience] is how long it goes on asking for a seat whose line dropped. */
 class GameNightModel(
     private val neighborhood: Neighborhood,
-    private val names: PlayerName,
+    private val names: SavedPlayerName,
     private val houseRules: HouseRules,
     private val presence: Presence,
     private val seeds: () -> Long = Random::nextLong,
@@ -102,178 +89,102 @@ class GameNightModel(
     var screen: Screen by mutableStateOf(Screen.Home)
         private set
 
-    /** What this phone's player is called at any table. */
-    var name: String by mutableStateOf(names.name)
+    var player: PlayerName by mutableStateOf(names.current)
         private set
 
-    /** Whether that is a name they chose. */
-    var isNameChosen: Boolean by mutableStateOf(names.isChosen)
+    /** What the player was about to do when they were asked for a name, until they answer. */
+    var interrupted: Errand? by mutableStateOf(null)
         private set
 
-    /** Whether they are still to be asked for one: once each time the app runs, until they give it. */
-    var asksName: Boolean by mutableStateOf(!names.isChosen)
-        private set
-
-    /** Whether this phone can reach phones nearby at all, asked only while it is being collected. */
     val reachable: Flow<Boolean> = neighborhood.reachable
+
+    // Once each time the app runs, until they choose one
+    private var asksName = !player.isChosen
+
+    private val visits = Visits(CardWire)
 
     // Ends the table this phone hosts or is visiting, if it has one
     private var leaveTable: () -> Unit = {}
 
-    // The key to this phone's seat at each table it has sat at, by the table's id, so that it asks for that seat back
-    // however it comes back: by rejoining, or by leaving and finding the table again. Kept only while the app runs. A
-    // key that no longer opens a seat is harmless, since a host seats its bearer as a newcomer. Safe to write from
-    // wherever a visit is told of its seat.
-    private val keys = ConcurrentHashMap<String, String>()
+    private fun show(next: Screen) {
+        leaveTable()
+        leaveTable = {}
+        screen = next
+    }
 
-    fun rename(chosen: String) {
-        names.name = chosen
-        name = names.name
-        isNameChosen = names.isChosen
+    /** Answers with [errand] to go ahead with, or with nothing when the player is to be asked for a name first. */
+    fun begin(errand: Errand): Errand? {
+        interrupted = errand.takeIf { asksName }
+
+        return errand.takeUnless { asksName }
+    }
+
+    /** Answers with what was [interrupted] to ask for this name, to go ahead with now. */
+    fun rename(chosen: String): Errand? {
+        names.choose(chosen)
+        player = names.current
         asksName = false
+
+        return interrupted.also { interrupted = null }
     }
 
     /** Back to the list of games, closing a table hosted here or leaving one being visited. */
-    fun home() {
-        leaveTable()
-        leaveTable = {}
-        screen = Screen.Home
-    }
+    fun home() = show(Screen.Home)
 
-    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game]) {
-        screen = Screen.Setup(game, players, rules)
-    }
+    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game]) = show(Screen.Setup(game, players, rules))
 
     /** Deals a game with every seat played on this phone. */
     fun deal(setup: Screen.Setup) {
         check(setup.sharesOnePhone) { "${setup.game.name} deals a seat cards of its own, which one screen cannot keep from the others" }
 
         houseRules[setup.game] = setup.rules
-        screen = Screen.Playing(setup, setup.game.hostedHere(setup.players, setup.rules, seeds()))
+        show(Screen.Playing(setup, setup.game.hostedHere(setup.players, setup.rules, seeds())))
     }
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
-        val room = setup.game.room(name, setup.rules)
-        val typed = MutableStateFlow(emptyList<String>())
-        val hosting = Screen.Hosting(setup, room, typed)
-        val left = Job()
+        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds)
+        val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules
-        leaveTable()
-        leaveTable = { left.complete() }
-        screen = hosting
+        show(hosting)
+        leaveTable = table::leave
 
         viewModelScope.launch {
             try {
-                presence.during(Stay.Hosting(setup.game.name)) {
-                    neighborhood.open(Sign(name, setup.game.name), room::serve) { reachedBy ->
-                        typed.value = reachedBy
-
-                        try {
-                            left.join()
-                        } finally {
-                            // Only a table still open can tell its guests it has ended. So it is closed here, however
-                            // this phone leaves it: by a touch, or by the app being put away, which cancels this.
-                            room.close()
-                        }
-                    }
-                }
+                table.stay(neighborhood, presence)
             } catch (unopened: IOException) {
-                if (screen === hosting) {
-                    leaveTable = {}
-                    screen = setup.copy(unopened = true)
-                }
+                if (screen === hosting) show(setup.copy(unopened = true))
             }
         }
     }
 
-    /**
-     * Deals to everyone at the table. When the game does not take that many, as when a guest has gone since the last
-     * game, the cards are put away instead and the lobby says how many it needs.
-     */
-    fun deal(hosting: Screen.Hosting) {
-        if (!hosting.room.deal()) {
-            hosting.room.gather()
-        }
-    }
+    fun find() = show(Screen.Finding(neighborhood.search()))
 
-    /** Puts the game away, finished or not, and shows the lobby, where guests can come and go again. */
-    fun gather(hosting: Screen.Hosting) = hosting.room.gather()
-
-    fun find() {
-        screen = search()
-    }
-
-    /** Back to the search that [turnedAway] came of, for another table or the same one again. */
-    fun findAnother(turnedAway: Screen.Visiting) {
-        leaveTable()
-        leaveTable = {}
-        screen = turnedAway.from
-    }
-
-    private fun search(): Screen.Finding {
-        // A search that fails has found nothing, and is started again after a pause: the screen says it is looking for
-        // as long as it shows, so something has to be
-        val tables = neighborhood.tables.retryWhen { failed, _ ->
-            if (failed is IOException) {
-                emit(emptyList())
-                delay(LOOK_AGAIN_MILLIS)
-            }
-
-            failed is IOException
-        }
-
-        return Screen.Finding(tables)
-    }
-
-    /**
-     * The table that [typed] says where to find, as its host's screen shows it, or null when that could not be where a
-     * table is. Whether one is there is learned by a [visit].
-     */
     fun tableAt(typed: String): OpenTable? = neighborhood.tableAt(typed)
 
-    /** Whether this phone has held a seat at [table], which is then worth asking to have back. */
-    fun hasSatAt(table: OpenTable) = keys.containsKey(table.id)
-
-    /**
-     * Asks for a seat at [table]: the one this phone held there before, where its host still keeps it. Should its line
-     * then drop, it asks again by itself before it gives the table up.
-     */
     fun visit(table: OpenTable) {
         val from = when (val now = screen) {
             is Screen.Finding -> now
             is Screen.Visiting -> now.from
-            else -> search()
+            else -> Screen.Finding(neighborhood.search())
         }
-        val key = keys[table.id]
-        val seen = MutableStateFlow(Visit<CardMove, TableView>())
+        val visited = visits.to(table)
 
-        leaveTable()
-        leaveTable = viewModelScope.launch {
-            presence.during(Stay.Visiting(table)) {
-                val guest = Guest(CardWire)
-
-                coroutineScope {
-                    launch { guest.stay(name, key, patience) { neighborhood.visit(table, it) } }
-                    guest.visit
-                        .onEach { now ->
-                            now.key?.let { keys[table.id] = it }
-                            seen.value = now
-                        }
-                        .first { it.parted != null }
-                }
-            }
-        }::cancel
-        screen = Screen.Visiting(table, seen, from)
+        show(Screen.Visiting(visited, from))
+        leaveTable = viewModelScope.launch { visited.stay(player.name, patience, neighborhood, presence) }::cancel
     }
 
-    // Each its own function so the game's state type has a name while the match or room is made; nothing after needs to know it
+    /** Leaves a table being visited: for another, when it would not have this phone, and otherwise for home. */
+    fun leave(visiting: Screen.Visiting) = when (visiting.visited.visit.value.parted) {
+        Parting.FULL, Parting.UNDER_WAY, Parting.OTHER_VERSION, Parting.UNREACHABLE -> show(visiting.from)
+        Parting.ENDED, Parting.LOST, null -> home()
+    }
+
+    // Its own function so the game's state type has a name while the match is made; nothing after needs to know it
     private fun <S> CardGame<S>.hostedHere(players: Int, rules: Rules, seed: Long): List<SeatLink<CardMove, TableView>> {
         val hosted = HostedMatch(Match.start(this, players, rules, seed))
 
         return hosted.seats.map(hosted::link)
     }
-
-    private fun <S> CardGame<S>.room(host: String, rules: Rules): Room<S, CardMove, TableView> = Room(this, CardWire, host, rules, seeds)
 }

@@ -25,12 +25,10 @@ class PartedScreenTest {
     private var rejoined = 0
     private var left = 0
 
-    private fun show(why: Parting, seated: Boolean = false, host: String = "Ann") {
-        val rejoin: () -> Unit = { rejoined++ }
-
+    private fun show(why: Parting, host: String = "Ann") {
         compose.setContent {
             GameNightTheme {
-                PartedScreen(OpenTable("a", Sign(host, "War")), why, onRejoin = rejoin.takeIf { seated }, onLeave = { left++ })
+                PartedScreen(OpenTable("a", Sign(host, "War")), why, onRejoin = { rejoined++ }, onLeave = { left++ })
             }
         }
     }
@@ -74,7 +72,7 @@ class PartedScreenTest {
 
     @Test
     fun aTableNeverSatAtCouldNotBeReachedAndOffersNoWayBackIn() {
-        show(Parting.LOST)
+        show(Parting.UNREACHABLE)
 
         compose.onNodeWithText("Could not reach Ann's table.").assertExists()
         compose.onNodeWithText("Rejoin").assertDoesNotExist()
@@ -86,7 +84,7 @@ class PartedScreenTest {
 
     @Test
     fun aSeatWhoseLineDroppedCanBeRejoinedOrLeft() {
-        show(Parting.LOST, seated = true)
+        show(Parting.LOST)
 
         compose.onNodeWithText("Lost the connection to Ann's table.").assertExists()
 
@@ -100,10 +98,9 @@ class PartedScreenTest {
     @Test
     fun aTableKnownOnlyByWhereItIsGoesByThatAndItsHostByNoName() {
         var why by mutableStateOf(Parting.FULL)
-        var seated by mutableStateOf(false)
         compose.setContent {
             GameNightTheme {
-                PartedScreen(OpenTable("10.0.2.2", sign = null), why, onRejoin = {}.takeIf { seated }, onLeave = {})
+                PartedScreen(OpenTable("10.0.2.2", sign = null), why, onRejoin = {}, onLeave = {})
             }
         }
 
@@ -112,16 +109,16 @@ class PartedScreenTest {
             Parting.UNDER_WAY to listOf("A game is under way at the table at 10.0.2.2.", "You can join once the host is back in the lobby."),
             Parting.OTHER_VERSION to listOf("This phone and the host's have different versions of Game Night."),
             Parting.ENDED to listOf("The host closed the table."),
-            Parting.LOST to listOf("Could not reach the table at 10.0.2.2.", "Check that this phone is on the same Wi-Fi as the host's, or on its hotspot."),
+            Parting.UNREACHABLE to listOf("Could not reach the table at 10.0.2.2.", "Check that this phone is on the same Wi-Fi as the host's, or on its hotspot."),
+            Parting.LOST to listOf(
+                "Lost the connection to the table at 10.0.2.2.",
+                "Check that this phone is still on the same Wi-Fi as the host's, or on its hotspot, then rejoin.",
+            ),
         )
         for ((parting, lines) in said) {
             why = parting
             lines.forEach { compose.onNodeWithText(it).assertExists() }
         }
-
-        seated = true
-        compose.onNodeWithText("Lost the connection to the table at 10.0.2.2.").assertExists()
-        compose.onNodeWithText("Check that this phone is still on the same Wi-Fi as the host's, or on its hotspot, then rejoin.").assertExists()
     }
 
     @Test

@@ -127,6 +127,12 @@ class TestNeighborhood : Neighborhood {
         }
     }
 
+    /** Cuts every line and keeps any more from being had, so that whoever was on one is left to do without. */
+    suspend fun goOutOfRange() {
+        cannotReach = true
+        cutLines()
+    }
+
     /** Cuts every line to every open table with nothing said, as when a device walks out of range. The tables stay open. */
     suspend fun cutLines() {
         open.value.flatMap { table -> synchronized(table) { table.lines.toList() } }.forEach { it.close() }

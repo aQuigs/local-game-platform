@@ -13,8 +13,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.HouseRules
+import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.TestNeighborhood
+import com.sqftware.gamenight.platform.TestPresence
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -29,8 +33,8 @@ class GameNightAppTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun open(name: PlayerName = TestPlayerName("Ann")) {
-        val model = GameNightModel(TestNeighborhood(), name, TestHouseRules(), TestPresence(), seeds = { SHORT_GAME })
+    private fun open(name: SavedPlayerName = playerName("Ann")) {
+        val model = GameNightModel(TestNeighborhood(), name, HouseRules(TestStore()), TestPresence(), seeds = { SHORT_GAME })
 
         compose.setContent { GameNightTheme { GameNightApp(model, TestAccess()) } }
     }
@@ -58,7 +62,7 @@ class GameNightAppTest {
 
     @Test
     fun aPlayerWithNoNameIsAskedForOneOnTheWayToWhatTheyTapped() {
-        open(TestPlayerName("Pixel 8", isChosen = false))
+        open(playerName("Pixel 8", isChosen = false))
 
         compose.onNodeWithText("War").performClick()
         compose.onNodeWithText("What should friends call you?").assertExists()
@@ -75,7 +79,7 @@ class GameNightAppTest {
 
     @Test
     fun aPlayerWhoGivesNoNameGoesOnByThePhonesAndIsNotAskedAgain() {
-        open(TestPlayerName("Pixel 8", isChosen = false))
+        open(playerName("Pixel 8", isChosen = false))
 
         compose.onNodeWithText("Join a table nearby").performClick()
         compose.onNodeWithText("Skip").performClick()

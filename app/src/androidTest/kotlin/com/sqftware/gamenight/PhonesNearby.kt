@@ -9,11 +9,15 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.HouseRules
+import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestNeighborhood
+import com.sqftware.gamenight.platform.TestPresence
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import kotlin.time.Duration
@@ -38,14 +42,17 @@ abstract class PhonesNearby {
      * A phone whose player is called [name], or that is called that itself until they choose. A table it hosts deals every
      * game from [seed], and it goes on asking for its seat at one it has lost its line to for as long as [patience].
      */
-    protected fun phone(name: String, presence: Presence = TestPresence(), seed: Long = SHORT_GAME, isNameChosen: Boolean = true, patience: Duration = 30.seconds) =
-        GameNightModel(neighborhood, TestPlayerName(name, isNameChosen), TestHouseRules(), presence, seeds = { seed }, patience).also { phones += it }
+    protected fun phone(
+        name: String,
+        seed: Long = SHORT_GAME,
+        isNameChosen: Boolean = true,
+        patience: Duration = 30.seconds,
+        neighborhood: Neighborhood = this.neighborhood,
+    ) = GameNightModel(neighborhood, playerName(name, isNameChosen), HouseRules(TestStore()), TestPresence(), seeds = { seed }, patience).also { phones += it }
 
-    /** Cuts every line and keeps any more from being had, so that whoever was on one is left to do without. */
-    protected fun goOutOfRange() {
-        neighborhood.cannotReach = true
-        runBlocking { neighborhood.cutLines() }
-    }
+    protected val GameNightModel.name get() = player.name
+
+    protected fun goOutOfRange() = runBlocking { neighborhood.goOutOfRange() }
 
     @After
     fun turnEveryPhoneOff() = phones.forEach { it.viewModelScope.cancel() }
@@ -108,17 +115,17 @@ abstract class PhonesNearby {
         host(screen as Screen.Setup)
     }
 
-    protected fun GameNightModel.deals() = does { deal(screen as Screen.Hosting) }
+    protected fun GameNightModel.deals() = does { (screen as Screen.Hosting).table.deal() }
 
     /** What the lobby of the table this phone hosts says a guest can type, which it has to say once the table is open. */
     protected fun GameNightModel.typed(): String {
-        val hosting = screen as Screen.Hosting
+        val table = (screen as Screen.Hosting).table
 
-        await("$name's table to say how it is reached") { hosting.typed.value.isNotEmpty() }
-        return hosting.typed.value.single()
+        await("$name's table to say how it is reached") { table.typed.value.isNotEmpty() }
+        return table.typed.value.single()
     }
 
-    protected fun GameNightModel.visit(): Visit<CardMove, TableView> = (screen as Screen.Visiting).visit.value
+    protected fun GameNightModel.visit(): Visit<CardMove, TableView> = (screen as Screen.Visiting).visited.visit.value
 
     protected fun GameNightModel.joins() {
         val table = theTable()
@@ -128,8 +135,8 @@ abstract class PhonesNearby {
     }
 
     protected fun GameNightModel.link(): SeatLink<CardMove, TableView>? = when (val on = screen) {
-        is Screen.Hosting -> runBlocking { on.room.place.first().link }
-        is Screen.Visiting -> on.visit.value.place?.link
+        is Screen.Hosting -> runBlocking { on.table.place.first().link }
+        is Screen.Visiting -> visit().place?.link
         else -> null
     }
 
