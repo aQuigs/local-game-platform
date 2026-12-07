@@ -6,13 +6,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
@@ -21,8 +23,10 @@ import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.look.LookScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
+import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
+import com.sqftware.gamenight.ui.table.PassedAround
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
@@ -73,22 +77,15 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
         is Screen.Setup -> SetupScreen(
             screen,
-            onChange = { model.setUp(it.game, it.players, it.rules) },
+            onChange = { model.setUp(it.game, it.players, it.rules, it.names) },
             onInvite = { nearby { noticed { model.host(screen) } } },
             onDeal = { model.deal(screen) },
             onBack = model::home,
         )
 
-        is Screen.Playing -> {
-            val players = screen.links.map { Player(it.seat, stringResource(R.string.player_name, it.seat.index + 1)) }
-
-            val role = Role.OnePhone(onPlayAgain = { model.deal(screen.setup) }, onLeave = model::home)
-            val game = screen.setup.game
-
-            TableScreen(players, screen.links, role, game.name, game.guide(screen.setup.rules), model.handOrders)
-        }
-
         // What each of these last collected belongs to its own table, and must not show for a moment at the next one
+        is Screen.Playing -> key(screen) { OnThisPhone(screen, model) }
+
         is Screen.Hosting -> key(screen) { Hosted(screen, model) }
 
         is Screen.Finding -> key(screen) {
@@ -110,6 +107,21 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
         }
 
         is Screen.Visiting -> key(screen) { Visited(screen, model) }
+    }
+}
+
+@Composable
+private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
+    val setup = screen.setup
+    val game = setup.game
+    val players = screen.links.map { Player(it.seat, setup.nameOf(it.seat)) }
+    val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
+    val table = @Composable { links: List<SeatLink<CardMove, TableView>> -> TableScreen(players, links, role, game.name, game.guide(setup.rules), model.handOrders) }
+
+    if (game.hasHands) {
+        PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { table(listOf(it)) }
+    } else {
+        table(screen.links)
     }
 }
 

@@ -3,14 +3,22 @@ package com.sqftware.gamenight.games.catalog
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
+import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.ratscrew.RatScrew
+import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.slapjack.Slapjack
 import com.sqftware.gamenight.games.snap.Snap
+import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Rules
 import kotlin.random.Random
@@ -40,8 +48,11 @@ class CatalogTest {
     }
 
     @Test
-    fun oneScreenServesEverySeatOnlyWhereNoneHasSecretsAndTheyTakeTurns() {
-        assertEquals(listOf(Blackjack, Golf, War), Catalog.filter { !it.hasHands && it.takesTurns })
+    fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecrets() {
+        val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.hasHands }
+
+        assertEquals(listOf(Blackjack, Golf, War), open)
+        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, OldMaid, Shithead, Spades), passed)
     }
 
     @Test

@@ -1,18 +1,24 @@
 package com.sqftware.gamenight.ui.setup
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,10 +27,13 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GameTitle
+import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.SwitchRow
 
@@ -43,15 +52,14 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
             }
             Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
 
-            if (setup.sharesOnePhone) {
-                Caption(stringResource(R.string.setup_here_text), Modifier.padding(top = 8.dp))
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
-                        Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }
-                    }
-                    OutlinedButton(onClick = onDeal) { Text(stringResource(R.string.deal)) }
+            if (game.takesTurns) {
+                Caption(stringResource(if (game.hasHands) R.string.setup_pass_text else R.string.setup_here_text), Modifier.padding(top = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
+                    Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }
                 }
+                Names(setup, onChange)
+                OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth()) { Text(stringResource(R.string.deal)) }
             }
 
             TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
@@ -67,6 +75,41 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
                 }
             }
         }
+    }
+}
+
+/** What the player in [seat] goes by on a phone they share. */
+@Composable
+fun Screen.Setup.nameOf(seat: Seat): String = names[seat] ?: seatName(seat)
+
+@Composable
+private fun seatName(seat: Seat) = stringResource(R.string.player_name, seat.index + 1)
+
+/** Who shares this phone, each touched to change what they are called. */
+@Composable
+private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
+    var naming by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (seat in seats(setup.players)) {
+            AssistChip(onClick = { naming = seat.index }, label = { Text(setup.nameOf(seat)) })
+        }
+    }
+
+    naming?.let(::Seat)?.let { seat ->
+        NameDialog(
+            stringResource(R.string.name_seat, seatName(seat)),
+            setup.names[seat].orEmpty(),
+            stringResource(R.string.name_seat_help, seatName(seat)),
+            stringResource(R.string.cancel),
+            onSave = { typed ->
+                val name = typed.trim()
+
+                naming = null
+                onChange(setup.copy(names = if (name.isEmpty()) setup.names - seat else setup.names + (seat to name)))
+            },
+            onDismiss = { naming = null },
+        )
     }
 }
 

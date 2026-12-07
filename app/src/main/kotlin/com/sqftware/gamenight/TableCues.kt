@@ -42,7 +42,7 @@ class TableCues(private val settings: () -> CueSettings) {
 
     /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues]. */
     suspend fun follow(games: Flow<List<SeatLink<CardMove, TableView>>>, cues: Cues) = games.distinctUntilChanged().collectLatest { links ->
-        // Several seats are here only for a game that shows every seat the same
+        // Any of several seats will do: what the others do shows in its view too
         links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1) }
     }
 

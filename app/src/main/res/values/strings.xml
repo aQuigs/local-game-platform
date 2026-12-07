@@ -31,6 +31,8 @@
     <string name="name_help">The other players see this. Leave it empty to go by this phone\'s name.</string>
     <string name="name_save">Save</string>
     <string name="name_skip">Skip</string>
+    <string name="name_seat">%1$s\'s name</string>
+    <string name="name_seat_help">Leave it empty to go by %1$s.</string>
 
     <string name="look_title">Look</string>
     <string name="look_felt">Felt</string>
@@ -57,6 +59,7 @@
     <string name="setup_invite">Open a table</string>
     <string name="setup_unopened">Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.</string>
     <string name="setup_here_text">Everyone shares this phone.</string>
+    <string name="setup_pass_text">Everyone shares this phone, passing it around.</string>
     <string name="setup_players">Players</string>
 
     <string name="how_to_play">How to play</string>
@@ -136,6 +139,8 @@
     <string name="parted_ok">OK</string>
 
     <string name="player_name">Player %1$d</string>
+    <string name="pass_to">Pass the phone to %1$s</string>
+    <string name="pass_taken">I\'m %1$s</string>
 
     <string name="table_waiting_on">Waiting on %1$s</string>
     <plurals name="table_offline">

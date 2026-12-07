@@ -67,7 +67,7 @@ sealed interface Role {
     class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
 }
 
-private const val SETTLE_MILLIS = 400L
+internal const val SETTLE_MILLIS = 400L
 
 private const val LAST_PLAY_MILLIS = 1_000L
 
@@ -141,7 +141,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
             )
 
             shown.outcome?.takeIf { resultDue }?.let { outcome ->
-                GameOver(outcome, players, here = snapshots.keys, said = shown.view.notice) { WhatNext(role, onLeave = { leaving = true }) }
+                // No one seat is the player of a phone that is shared, even while it shows one seat's view
+                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, said = shown.view.notice) { WhatNext(role, onLeave = { leaving = true }) }
             }
         }
     }
@@ -166,7 +167,7 @@ private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Se
 }
 
 @Composable
-private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
+internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     val stay = stringResource(if (over) R.string.stay else R.string.table_stay)
 
     when (role) {
@@ -231,9 +232,8 @@ private fun settled(snapshot: Snapshot<CardMove, TableView>?): Settled {
 
 /** How the game ended. What it [said] comes first, since only the game knows what its result means. */
 @Composable
-private fun GameOver(outcome: Outcome, players: List<Player>, here: Set<Seat>, said: Notice?, next: @Composable () -> Unit) {
+private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, said: Notice?, next: @Composable () -> Unit) {
     val ordinals = stringArrayResource(R.array.places)
-    val othersPlayed = players.any { it.seat !in here }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -252,12 +252,11 @@ private fun GameOver(outcome: Outcome, players: List<Player>, here: Set<Seat>, s
                     val names = players.filter { it.seat in seats }.joinToString { it.name }
                     // A place past the last one there is a word for is given as its number
                     val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }
-                    val mine = othersPlayed && seats.any { it in here }
 
                     Text(
                         stringResource(R.string.over_place, ordinal, names),
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (seats.any { it in mine }) FontWeight.Bold else FontWeight.Normal,
                         textAlign = TextAlign.Center,
                     )
                 }
