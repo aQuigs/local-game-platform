@@ -91,7 +91,7 @@ class TestNeighborhood : Neighborhood {
     // As on a network: what is typed need only read as a place a table could be, and nothing is known of the table there
     override fun tableAt(typed: String): OpenTable? =
         typed.trim().takeIf { it.startsWith(TYPED) && it.length > TYPED.length && it.drop(TYPED.length).all { digit -> digit in '0'..'9' } }
-            ?.let { OpenTable(it, Sign(it, "")) }
+            ?.let { OpenTable(it, sign = null) }
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         // Nor is a table reached at once
@@ -117,7 +117,7 @@ class TestNeighborhood : Neighborhood {
         }
 
         if (!served) {
-            throw IOException("${table.sign.host}'s table cannot be reached")
+            throw IOException("$table cannot be reached")
         }
 
         try {

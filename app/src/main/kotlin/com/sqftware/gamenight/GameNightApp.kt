@@ -10,13 +10,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sqftware.gamenight.device.LocalNetworkAccess
+import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
-import com.sqftware.gamenight.ui.access.DeviceLocalNetworkAccess
-import com.sqftware.gamenight.ui.access.LocalNetworkAccess
 import com.sqftware.gamenight.ui.access.LocalNetworkRefused
+import com.sqftware.gamenight.ui.access.asking
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
@@ -30,7 +31,7 @@ import com.sqftware.gamenight.ui.visit.PartedScreen
 
 /** The screen the model says the app is on. [access] is asked before anything that reaches phones nearby. */
 @Composable
-fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess = DeviceLocalNetworkAccess) {
+fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
     var refused by rememberSaveable { mutableStateOf(false) }
     val nearby = access.asking(onRefused = { refused = true })
 
@@ -125,33 +126,34 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
     val visit by screen.visit.collectAsState()
     // A table goes by what its host says of it from the moment it seats this phone, which is the first that one reached
     // by typing where it is has to go by
-    val sign = visit.sign ?: screen.table.sign
+    val table = screen.table.copy(sign = visit.sign ?: screen.table.sign)
     val place = visit.place
     val link = place?.link
     val parted = visit.parted
 
     when {
         parted != null -> {
-            // A seat is only worth asking back for where one was held, on this visit or one before it. The table is
-            // asked for by the sign it has come to go by, so that a host's name once learned is not forgotten
-            val rejoin = { model.visit(screen.table.copy(sign = sign)) }.takeIf { parted == Parting.LOST && model.hasSatAt(screen.table) }
+            // A seat is only worth asking back for where one was held, on this visit or one before it
+            val rejoin = { model.visit(table) }.takeIf { parted == Parting.LOST && model.hasSatAt(table) }
 
             // A guest who was never seated is still looking for a table, where one whose table is over or left is not
             val turnedAway = parted != Parting.ENDED && rejoin == null
 
-            PartedScreen(sign, parted, onRejoin = rejoin, onLeave = { if (turnedAway) model.findAnother(screen) else model.home() })
+            PartedScreen(table, parted, onRejoin = rejoin, onLeave = { if (turnedAway) model.findAnother(screen) else model.home() })
         }
 
-        place == null -> JoiningScreen(sign, onLeave = model::home)
+        place == null -> JoiningScreen(table, onLeave = model::home)
 
-        link == null -> GuestLobby(sign.game, place.guide, place.players, place.seat, visit.returning, onLeave = model::home)
+        link == null -> GuestLobby(table.game, place.guide, place.players, place.seat, visit.returning, onLeave = model::home)
 
         else -> {
             val role = Role.Guest(place.players.first(), visit.returning, onLeave = model::home)
 
-            TableScreen(place.seated(), listOf(link), role, sign.game, place.guide)
+            TableScreen(place.seated(), listOf(link), role, table.game, place.guide)
         }
     }
 }
+
+private val OpenTable.game get() = sign?.game.orEmpty()
 
 private fun Place<*, *>.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }

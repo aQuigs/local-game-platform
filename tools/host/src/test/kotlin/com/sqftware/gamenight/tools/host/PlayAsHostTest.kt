@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.tools.guest.playAsGuest
+import com.sqftware.gamenight.transport.lan.freePort
 import com.sqftware.gamenight.transport.lan.hostOverLan
 import com.sqftware.gamenight.transport.lan.visitOverLan
 import kotlin.time.Duration
@@ -39,7 +40,7 @@ class PlayAsHostTest {
         val guests = listOf("Bea", "Cy").associateWith { Said() }
 
         val partings = withTimeout(60_000) {
-            hostOverLan(room::serve, port = 0) { port ->
+            hostOverLan(room::serve, port = freePort()) { port ->
                 coroutineScope {
                     fun visit(name: String) = async { visitOverLan("127.0.0.1", port) { line -> playAsGuest(line, name, Duration.ZERO, guests.getValue(name)::say) } }
 
@@ -83,7 +84,7 @@ class PlayAsHostTest {
         }
 
         withTimeout(60_000) {
-            hostOverLan(counted, port = 0) { port ->
+            hostOverLan(counted, port = freePort()) { port ->
                 coroutineScope {
                     fun visit(name: String) = async { visitOverLan("127.0.0.1", port) { line -> playAsGuest(line, name, Duration.ZERO) {} } }
 

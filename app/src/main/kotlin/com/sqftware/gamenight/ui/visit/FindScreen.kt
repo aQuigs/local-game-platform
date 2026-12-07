@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,6 +37,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Pick
+import com.sqftware.gamenight.wordsFor
 import kotlinx.coroutines.delay
 
 fun tableTag(table: OpenTable) = "table:${table.id}"
@@ -81,7 +83,7 @@ fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, table
         }
 
         for (table in tables) {
-            Pick(stringResource(R.string.table_of, table.sign.host), table.sign.game, onPick = { onJoin(table) }, Modifier.testTag(tableTag(table)))
+            Pick(LocalResources.current.wordsFor(table).startingTable, table.sign?.game.orEmpty(), onPick = { onJoin(table) }, Modifier.testTag(tableTag(table)))
         }
 
         Text(stringResource(R.string.find_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

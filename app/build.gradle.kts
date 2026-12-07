@@ -1,28 +1,16 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("gamenight.android-module")
 }
 
 android {
     namespace = "com.sqftware.gamenight"
-    // Compose 1.13 compiles only against 37.1 or later; a minor SDK level adds APIs without changing runtime behavior
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
-    }
 
     defaultConfig {
         applicationId = "com.sqftware.gamenight"
-        // Android 14: the first that can stop a lookup of a table that never answers, which otherwise blocks every later one
-        minSdk = 34
         targetSdk = 37
         versionName = "0.1.0"
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -35,7 +23,7 @@ apply(from = "../scripts/android-app.gradle")
 dependencies {
     implementation(project(":games:war"))
     implementation(project(":games:shithead"))
-    implementation(project(":transport:lan"))
+    implementation(project(":device"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

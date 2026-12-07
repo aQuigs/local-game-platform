@@ -105,6 +105,7 @@ class ScreenshotWalk : PhonesNearby() {
 
         access.allowed = false
         tap("Open a table")
+        awaitText("Allow nearby devices")
         shoot("permission-refused")
         tap("Not now")
         access.allowed = true

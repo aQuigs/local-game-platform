@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+import kotlinx.serialization.builtins.serializer
+
 /**
  * The smallest game that has turns, a house rule and an end, for testing the platform without a real game's rules:
  * seats take turns removing 1 or 2 from a count, and whoever takes the last one wins.
@@ -8,6 +10,8 @@ object Countdown : Game<Countdown.State, Int, Int> {
     data class State(val left: Int, val turn: Seat, val players: Int, val winner: Seat? = null)
 
     val startOption = RuleOption("countdown.start", "Count to start from", choices = listOf(5, 10, 21), default = 10)
+
+    val wire = Wire(version = 1, Int.serializer(), Int.serializer())
 
     override val name = "Countdown"
     override val players = 2..3

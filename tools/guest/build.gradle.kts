@@ -11,6 +11,7 @@ dependencies {
     testImplementation(project(":games:shithead"))
     testImplementation(project(":games:war"))
     testImplementation(testFixtures(project(":platform")))
+    testImplementation(testFixtures(project(":transport:lan")))
 }
 
 application {

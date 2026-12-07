@@ -51,24 +51,25 @@ platform/                # any game: Game (the rules contract), Match (the one p
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/war/               # War's rules
 games/shithead/          # Shithead's rules
-transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, and LanAddress (what a guest types); a table opens on port 29452 unless it is taken. No Android in it
+transport/lan/           # a Connection over a WebSocket on the local network: hostOverLan and visitOverLan, and LanAddress (what a guest types); a table opens on port 29452 unless it is taken.
+                         #   LanNeighborhood is the Neighborhood over it, with the device behind two ports: TableDirectory (tables announced on the network) and LocalNetwork. No Android in it
+device/                  # what only an Android device can do: NsdDirectory and DeviceNetwork (the LAN's two ports), LocalNetworkAccess (the permission)
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays it to the end, mostly by its lowest cards, with its choices seeded by its name
 tools/host/              # a host run from the Mac: deals two games of War, then closes its table
 tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong
 app/                     # Android: the composition root (MainActivity), Catalog (the games), GameNightModel (where the app is: home, setup, playing,
                          #   hosting, finding, visiting; it reaches other phones only through Neighborhood, and stays at a table through Presence),
                          #   GameNightApp (draws that screen), TableWords (what a table and its host go by in a sentence)
-app/.../lan/             # LanNeighborhood: the Neighborhood on Android, service discovery over transport/lan
 app/.../presence/        # ServicePresence and TableService: Presence on Android, a foreground service for as long as the app is at a table
 app/.../ui/              # home (name, join, host a game), setup (house rules, then nearby or on this phone), lobby, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
-                         #   table (any card game, told whether this phone is the host, a guest or holds every seat; Picking works out what can be touched), access (the local network permission), cards, theme
-build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module)
+                         #   table (any card game, told whether this phone is the host, a guest or holds every seat; Picking works out what can be touched), access (asks for the local network permission), cards, theme
+build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module), and every Android one (gamenight.android-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
 ```
 
-Dependencies point one way: `games/* → cards → platform` and `transport/* → platform`, and none of them knows Android. `tools/*` are for development only: the app never depends on them. A game and a transport never know each other. They answer to `testDebugUnitTest` too, so the shared CI and pre-commit commands run their JVM tests.
+Dependencies point one way: `games/* → cards → platform` and `transport/* → platform`, and none of them knows Android; `device` implements their ports on it, and `app` wires the two together. `tools/*` are for development only: the app never depends on them. A game and a transport never know each other. They answer to `testDebugUnitTest` too, so the shared CI and pre-commit commands run their JVM tests.
 
-A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `Offer` (in `ui/table/Picking.kt`, plain Kotlin tested on the JVM) then fails to compile until it says how that move is offered. The app learns of a new game by one line in `Catalog`.
+A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `Offer` (in `ui/table/Picking.kt`, plain Kotlin tested on the JVM) then fails to compile until it says how that move is offered. The app learns of a new game by one line in `Catalog`. A new transport is a `Neighborhood` whose tests extend `NeighborhoodContract`.
 
 ## How we work
 

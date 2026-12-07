@@ -31,7 +31,6 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.ui.access.LocalNetworkAccess
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -60,7 +59,7 @@ class NearbyPlayTest : PhonesNearby() {
 
     private fun GameNightModel.place() = runBlocking { (screen as Screen.Hosting).room.place.first() }
 
-    private fun show(phone: GameNightModel, access: LocalNetworkAccess = TestAccess()) {
+    private fun show(phone: GameNightModel, access: TestAccess = TestAccess()) {
         compose.setContent { GameNightTheme { GameNightApp(phone, access) } }
     }
 
@@ -72,7 +71,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         hostByTouch()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
-        assertEquals("War", theTable().sign.game)
+        assertEquals("War", theTable().sign?.game)
 
         bea.joins()
         awaitText("Bea")
@@ -106,7 +105,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         neighborhood.reachable.value = false
         await("word that nobody can join") { compose.shows(hasText("nobody can join", substring = true)) }
-        assertEquals("the table stays open", "War", theTable().sign.game)
+        assertEquals("the table stays open", "War", theTable().sign?.game)
 
         neighborhood.reachable.value = true
         await("how to join again") { compose.shows(hasText("Join a table nearby", substring = true)) }
@@ -303,7 +302,7 @@ class NearbyPlayTest : PhonesNearby() {
         hostByTouch()
 
         compose.onNodeWithTag(playerTag(Seat(0))).assertTextContains("Ann")
-        assertEquals("Ann", theTable().sign.host)
+        assertEquals("Ann", theTable().sign?.host)
     }
 
     @Test
@@ -720,7 +719,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("War")
         tap("Open a table")
 
-        compose.onNodeWithText("Allow nearby devices").assertExists()
+        awaitText("Allow nearby devices")
         compose.onNodeWithText("Open settings").assertExists()
         tap("Not now")
         compose.onNodeWithText("Allow nearby devices").assertDoesNotExist()
@@ -735,7 +734,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         tap("Join a table nearby")
 
-        compose.onNodeWithText("Allow nearby devices").assertExists()
+        awaitText("Allow nearby devices")
         compose.onNodeWithText("Looking for tables nearby…").assertDoesNotExist()
         assertNull(bea.screen as? Screen.Finding)
     }

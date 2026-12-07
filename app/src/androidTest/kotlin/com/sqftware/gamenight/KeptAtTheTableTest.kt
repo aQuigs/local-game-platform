@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.platform.Sign
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -84,7 +83,7 @@ class KeptAtTheTableTest : PhonesNearby() {
         phone("Ann").hostsWar()
 
         bea.joins()
-        awaitKeptAt(Stay.Visiting(Sign("Ann", "War")))
+        awaitKeptAt(Stay.Visiting(theTable()))
 
         bea.does { home() }
         awaitKeptAt()
@@ -113,7 +112,7 @@ class KeptAtTheTableTest : PhonesNearby() {
 
         goOutOfRange()
         await("Bea to be reconnecting") { bea.visit().returning }
-        awaitKeptAt(Stay.Visiting(Sign("Ann", "War")))
+        awaitKeptAt(Stay.Visiting(theTable()))
 
         bea.awaitParted(Parting.LOST)
         awaitKeptAt()
@@ -124,7 +123,7 @@ class KeptAtTheTableTest : PhonesNearby() {
         val bea = phoneWithAnApp("Bea")
         phone("Ann").hostsWar()
         bea.joins()
-        awaitKeptAt(Stay.Visiting(Sign("Ann", "War")))
+        awaitKeptAt(Stay.Visiting(theTable()))
 
         putTheAppAway()
 
