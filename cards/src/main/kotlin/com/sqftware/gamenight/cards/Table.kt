@@ -15,13 +15,28 @@ enum class Faces {
     DOWN,
 }
 
-/** The cards in one place, from the bottom to the top. */
-data class Pile(val cards: List<Card>, val faces: Faces)
+/** How a pile's cards lie. */
+enum class PileLayout {
+    /** Squared up, so only the top card and how many lie under it matter. */
+    STACK,
+
+    /** Side by side, with every card showing. */
+    ROW,
+
+    /** Out of the way: cards that have left play, where all that matters is how many. Only for a pile no seat owns, so far. */
+    ASIDE,
+}
+
+/** The cards in one place, from the bottom to the top. [label] is what players call the pile. */
+data class Pile(val cards: List<Card>, val faces: Faces, val label: String, val layout: PileLayout = PileLayout.STACK)
 
 /** A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. */
-data class PileView(val id: PileId, val cards: List<Card?>)
+data class PileView(val id: PileId, val label: String, val layout: PileLayout, val cards: List<Card?>)
 
-data class TableView(val piles: List<PileView>)
+/** A line of table talk about what just happened, such as who took the cards; [seat] is whom it is about, if anyone. */
+data class Notice(val text: String, val seat: Seat? = null)
+
+data class TableView(val piles: List<PileView>, val notice: Notice? = null)
 
 /**
  * Every card in a game and where it lies. A game deals the piles once; after that cards only move between them, so none
@@ -59,13 +74,11 @@ data class Table(private val piles: Map<PileId, Pile>) {
 
     fun shuffle(id: PileId, random: Random): Table = Table(piles + (id to pile(id).copy(cards = this[id].shuffled(random))))
 
-    fun viewFor(seat: Seat) = TableView(
-        piles.map { (id, pile) ->
-            val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
+    fun viewFor(seat: Seat): List<PileView> = piles.map { (id, pile) ->
+        val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
 
-            PileView(id, if (shown) pile.cards else pile.cards.map { null })
-        },
-    )
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null })
+    }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")
 }

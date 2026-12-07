@@ -1,0 +1,108 @@
+package com.sqftware.gamenight.ui.setup
+
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.theme.GameNightTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Only what a setup screen reads matters here: a name, a range of players and rules to choose. It is never played. */
+private object Snap : Game<Unit, Unit, Unit> {
+    val pace = RuleOption("snap.pace", "Pace", choices = listOf("Slow", "Fast"), default = "Slow")
+    val lives = RuleOption("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
+
+    override val name = "Snap"
+    override val players = 2..5
+    override val options = listOf(pace, lives)
+
+    override fun start(players: Int, rules: Rules, seed: Long) = Unit
+
+    override fun legalMoves(state: Unit, seat: Seat) = emptyList<Unit>()
+
+    override fun play(state: Unit, seat: Seat, move: Unit) = Unit
+
+    override fun view(state: Unit, seat: Seat) = Unit
+
+    override fun outcome(state: Unit): Outcome? = null
+}
+
+@RunWith(AndroidJUnit4::class)
+class SetupScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val playerCounts = mutableListOf<Int>()
+    private val ruleSets = mutableListOf<Rules>()
+    private var dealt = 0
+
+    private fun show(players: Int = 2, rules: Rules = Rules.DEFAULT) {
+        compose.setContent {
+            GameNightTheme {
+                SetupScreen(Snap, players, rules, onPlayers = { playerCounts += it }, onRules = { ruleSets += it }, onDeal = { dealt++ }, onBack = {})
+            }
+        }
+    }
+
+    @Test
+    fun offersEveryTableSizeAndEveryRuleTheGameDeclares() {
+        show()
+
+        for (players in 2..5) {
+            compose.onNodeWithTag("players:$players").assertExists()
+        }
+        compose.onNodeWithText("Pace").assertExists()
+        compose.onNodeWithText("Lives").assertExists()
+        compose.onNodeWithTag("snap.pace:Fast").assertExists()
+        compose.onNodeWithTag("snap.lives:5").assertExists()
+    }
+
+    @Test
+    fun showsWhatIsChosenStartingFromEachRulesDefault() {
+        show(players = 4, rules = Rules.DEFAULT.with(Snap.pace, "Fast"))
+
+        compose.onNodeWithTag("players:4").assertIsSelected()
+        compose.onNodeWithTag("players:2").assertIsNotSelected()
+        compose.onNodeWithTag("snap.pace:Fast").assertIsSelected()
+        compose.onNodeWithTag("snap.lives:3").assertIsSelected()
+    }
+
+    @Test
+    fun choosingATableSizeReportsIt() {
+        show()
+
+        compose.onNodeWithTag("players:5").performClick()
+
+        assertEquals(listOf(5), playerCounts)
+    }
+
+    @Test
+    fun choosingARuleKeepsTheOtherRulesAsTheyWere() {
+        val fast = Rules.DEFAULT.with(Snap.pace, "Fast")
+        show(rules = fast)
+
+        compose.onNodeWithTag("snap.lives:1").performClick()
+
+        assertEquals(listOf(fast.with(Snap.lives, 1)), ruleSets)
+    }
+
+    @Test
+    fun dealStartsTheGame() {
+        show()
+
+        compose.onNodeWithText("Deal").performClick()
+
+        assertEquals(1, dealt)
+    }
+}

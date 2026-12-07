@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same two cards for a themed icon, which keeps only the shapes: the back card is an outline and the diamond a hole -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-14"
+        android:translateX="-7">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:pathData="M41,32h26a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-26a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4z" />
+    </group>
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="10"
+        android:translateX="7">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M41,32h26a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-26a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4zM54,42l9,12l-9,12l-9,-12z" />
+    </group>
+</vector>

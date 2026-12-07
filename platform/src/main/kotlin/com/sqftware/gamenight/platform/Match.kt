@@ -6,6 +6,11 @@ data class Snapshot<M, V>(
     val version: Int,
     val view: V,
     val moves: List<M>,
+    /**
+     * The version at which this seat was first offered [moves]. A move answers any snapshot from then on, and a screen
+     * can tell an offer that is new from one it has already shown.
+     */
+    val offeredSince: Int,
     /** Every seat the game is waiting on. */
     val toAct: Set<Seat>,
     val outcome: Outcome?,
@@ -51,7 +56,8 @@ class Match<S, M, V> private constructor(
 
     val toAct: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
 
-    fun snapshot(seat: Seat) = Snapshot(version, game.view(state, seat), moves[seat].orEmpty(), toAct, outcome)
+    fun snapshot(seat: Seat) =
+        Snapshot(version, game.view(state, seat), moves[seat].orEmpty(), offeredSince[seat] ?: version, toAct, outcome)
 
     /**
      * [seat] makes [move], having last seen the snapshot numbered [seen].

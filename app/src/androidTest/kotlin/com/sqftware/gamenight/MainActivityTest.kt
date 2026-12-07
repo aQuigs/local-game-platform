@@ -1,0 +1,35 @@
+package com.sqftware.gamenight
+
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.table.pileTag
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The app as it is launched, for what only the real activity can show. */
+@RunWith(AndroidJUnit4::class)
+class MainActivityTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun aGameUnderWayIsStillThereAfterTheScreenIsRebuiltAsOnRotation() {
+        compose.onNodeWithText("War").performClick()
+        compose.onNodeWithText("Deal").performClick()
+        // A deck just dealt can be touched only once it has been on screen a moment
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag(pileTag(War.deck(Seat(0)))).performClick()
+        compose.onNodeWithContentDescription("Player 1: Deck, 25 cards").assertExists()
+
+        compose.activityRule.scenario.recreate()
+
+        compose.onNodeWithContentDescription("Player 1: Deck, 25 cards").assertExists()
+    }
+}

@@ -19,5 +19,8 @@ sealed interface CardMove {
 interface CardGame<S> : Game<S, CardMove, TableView> {
     fun table(state: S): Table
 
-    override fun view(state: S, seat: Seat): TableView = table(state).viewFor(seat)
+    /** What the table should be told about the state it is in, if anything. */
+    fun notice(state: S): Notice? = null
+
+    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat), notice(state))
 }

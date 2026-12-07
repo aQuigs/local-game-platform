@@ -14,7 +14,7 @@ class MatchTest {
 
     @Test
     fun aSnapshotGivesASeatItsViewItsMovesAndWhoTheGameWaitsOn() {
-        assertEquals(Snapshot(version = 0, view = 10, moves = listOf(1, 2), toAct = setOf(Seat(0)), outcome = null), start.snapshot(Seat(0)))
+        assertEquals(Snapshot(version = 0, view = 10, moves = listOf(1, 2), offeredSince = 0, toAct = setOf(Seat(0)), outcome = null), start.snapshot(Seat(0)))
         assertEquals(emptyList<Int>(), start.snapshot(Seat(1)).moves)
     }
 
@@ -22,7 +22,7 @@ class MatchTest {
     fun anAcceptedMoveGivesTheNextMatchAndLeavesThisOneAsItWas() {
         val next = start.afterPlaying(seat = 0, move = 2)
 
-        assertEquals(Snapshot(version = 1, view = 8, moves = listOf(1, 2), toAct = setOf(Seat(1)), outcome = null), next.snapshot(Seat(1)))
+        assertEquals(Snapshot(version = 1, view = 8, moves = listOf(1, 2), offeredSince = 1, toAct = setOf(Seat(1)), outcome = null), next.snapshot(Seat(1)))
         assertEquals(10, start.state.left)
     }
 
@@ -77,23 +77,6 @@ class MatchTest {
         override fun view(state: Int, seat: Seat) = state
 
         override fun outcome(state: Int): Outcome? = null
-    }
-
-    /** Every seat acts at once: each says it is ready, in any order, and the game ends when all have. */
-    private object AllReady : Game<Set<Seat>, Unit, Int> {
-        override val name = "All ready"
-        override val players = 2..3
-        override val options = emptyList<RuleOption<*>>()
-
-        override fun start(players: Int, rules: Rules, seed: Long) = emptySet<Seat>()
-
-        override fun legalMoves(state: Set<Seat>, seat: Seat) = if (seat in state) emptyList() else listOf(Unit)
-
-        override fun play(state: Set<Seat>, seat: Seat, move: Unit) = state + seat
-
-        override fun view(state: Set<Seat>, seat: Seat) = state.size
-
-        override fun outcome(state: Set<Seat>): Outcome? = null
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.war
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.Match
@@ -92,6 +93,18 @@ class WarTest {
         assertEquals(cards("7H KD 5D 4D 3D 7S QC 5S 4S 3S").toSet(), next.held(a))
         next.assertPile("2C", War.faceUp(a))
         next.assertPile("", War.faceDown(b))
+    }
+
+    @Test
+    fun theTableIsToldOfAWarAndOfHowEachBattleEnds() {
+        val tied = War.deal(listOf(cards("2C KD 3D 4D 5D 7H"), cards("2S QC 3S 4S 5S 7S"))).flip(a, b)
+
+        assertNull(War.notice(War.deal(listOf(cards("2C 9H"), cards("3C 5S")))))
+        assertNull(War.notice(tied.flip(b).flip(a).flip(b)))
+        assertEquals(Notice("War!"), War.notice(tied))
+        assertEquals(Notice("War!"), War.notice(tied.flip(b)))
+        assertEquals(Notice("takes the cards", a), War.notice(tied.flip(b, a)))
+        assertEquals(Notice("Nobody wins these cards"), War.notice(War.deal(listOf(cards("7H"), cards("7S"))).flip(a, b)))
     }
 
     @Test

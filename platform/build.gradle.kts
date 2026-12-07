@@ -5,5 +5,8 @@ plugins {
 }
 
 dependencies {
+    // A seat follows its game as a flow of snapshots
+    api(libs.kotlinx.coroutines.core)
+
     testFixturesApi(libs.junit)
 }

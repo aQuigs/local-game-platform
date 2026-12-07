@@ -44,7 +44,7 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
 
                 for (seat in match.seats) {
                     val expected = table.viewFor(seat)
-                    assertEquals("${playthrough.description}, version ${match.version}, $seat", expected, match.snapshot(seat).view)
+                    assertEquals("${playthrough.description}, version ${match.version}, $seat", expected, match.snapshot(seat).view.piles)
                 }
             }
         }

@@ -6,10 +6,12 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 
 - **Rules are enforced.** The app deals, tracks turns, allows only legal moves and names the winner. The pile and move model stays general enough that a rule-free open table can later be just another game.
 - **One phone hosts and is the authority.** It runs the rules and holds the whole state. Every other device is a thin client: it sends moves and gets back only the view its player may see. Hidden cards never leave the host, a reconnect is a resent view, and a client needs no game logic.
-- **A move answers a snapshot.** It is refused as stale once its seat has moved, or what its seat may do has changed, since then. So a second tap never plays into a situation its player has not seen, while seats acting at once (every flip in War) do not make each other stale.
+- **A move answers a snapshot.** It is refused as stale once its seat has moved, or what its seat may do has changed, since then. So a second tap never plays into a situation its player has not seen, while seats acting at once (every flip in War) do not make each other stale. The table screen adds the other half: moves newly offered to a seat cannot be touched until they have been on screen a moment, so a tap already on its way lands on nothing.
 - **Local Wi-Fi is the first transport.** The host serves the game on the local network: a shared Wi-Fi or one phone's hotspot, neither needing internet. It is the only transport a browser can join, and extra players can be driven from the Mac against the emulator. The transport is a port, so Nearby Connections (no network at all, but Android only and real phones only) can become a second adapter.
 - **A game is a pure rules module:** state, legal moves, applying a move and a per-player view, with a seeded shuffle and no Android. Every game passes one shared contract test: the same seed gives the same game, the table always holds exactly the pack, a view shows no face its pile hides, a move never changes the state it was played on, and random play always finishes. Which piles a game deals face down is the game's own rule, tested with the game.
-- **One generic table UI.** A game describes its piles and who may see them, and one renderer draws any card game, so a new game is rules only. A screen of a game's own is the escape hatch, not the norm.
+- **One generic table UI.** A game describes its piles (what they are called, how they lie, who may see them), and one renderer draws any card game, so a new game is rules only. A screen of a game's own is the escape hatch, not the norm. A game's words (pile names, rule labels, notices) are plain English in the rules module; translating them would mean sending keys instead.
+- **A screen reaches a game only through `SeatLink`,** one seat's snapshots and its moves, so the table is the same screen whether the match runs on this phone or on a host across the room.
+- **Until phones can join, every seat sits at the one phone.** That suits War, where no card is hidden from anyone. It stands in for joining and is not pass-and-play: a game with hands needs the phone handed over between turns.
 - **House rules are data.** A game declares its rule options, and a rule setup page edits them before play. Shithead defaults: 3 face-down, 3 face-up and 3 in hand; swap hand and face-up cards before play; play equal or higher, several of one rank at once; 2 resets the pile; 10 or four of a kind burns it, and burning gives another turn. Off by default: 7 means the next player plays 7 or lower, 8 skips, jokers.
 - **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
 - **Players are friends on Android.** A browser client for a laptop comes later. No accounts: a player is a display name kept on the device.
@@ -32,17 +34,18 @@ scripts/pr-media.sh <file> <caption>... # upload shots as GitHub attachments, pr
 ## Layout
 
 ```text
-platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), house-rule options
+platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), SeatLink, house-rule options
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/war/               # War's rules
-app/                     # Android: a placeholder screen so far; becomes the composition root that wires adapters into the UI
+app/                     # Android: the composition root (Catalog lists the games, GameNightModel holds the screen) and the Compose UI
+app/.../ui/              # home (pick a game), setup (players and house rules, drawn from the game's options), table (any card game), cards, theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
 ```
 
 Dependencies point one way: `games/* → cards → platform`, and none of them knows Android. They answer to `testDebugUnitTest` too, so the shared CI and pre-commit commands run their JVM tests.
 
-A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`.
+A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `CardTable` then fails to compile until it says which pile that move is made by touching. The app learns of a new game by one line in `Catalog`.
 
 ## How we work
 

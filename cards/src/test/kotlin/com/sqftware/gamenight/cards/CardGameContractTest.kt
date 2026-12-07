@@ -28,8 +28,8 @@ object Turnover : CardGame<Turnover.State> {
 
     override fun start(players: Int, rules: Rules, seed: Long): State {
         val cards = standardDeck().shuffled(Random(seed))
-        val hands = seats(players).associate { hand(it) to Pile(cards.subList(it.index * 2, it.index * 2 + 2), Faces.OWNER) }
-        val shared = mapOf(pile to Pile(emptyList(), Faces.UP), stock to Pile(cards.drop(players * 2), Faces.DOWN))
+        val hands = seats(players).associate { hand(it) to Pile(cards.subList(it.index * 2, it.index * 2 + 2), Faces.OWNER, "Hand") }
+        val shared = mapOf(pile to Pile(emptyList(), Faces.UP, "Pile"), stock to Pile(cards.drop(players * 2), Faces.DOWN, "Stock"))
 
         return State(Table(hands + shared), Seat(0), players)
     }
@@ -63,7 +63,7 @@ class CardGameContractTest {
         val lossy = object : Broken() {
             override fun play(state: Turnover.State, seat: Seat, move: CardMove): Turnover.State {
                 val played = Turnover.play(state, seat, move).table
-                val withoutThePile = played.ids.associateWith { Pile(if (it == Turnover.pile) emptyList() else played[it], Faces.UP) }
+                val withoutThePile = played.ids.associateWith { Pile(if (it == Turnover.pile) emptyList() else played[it], Faces.UP, "Pile") }
 
                 return state.copy(table = Table(withoutThePile), turn = Seat((seat.index + 1) % state.players))
             }
@@ -78,7 +78,7 @@ class CardGameContractTest {
             override fun start(players: Int, rules: Rules, seed: Long): Turnover.State {
                 val dealt = Turnover.start(players, rules, seed)
                 val twin = dealt.table[Turnover.hand(Seat(0))].take(1)
-                val piles = dealt.table.ids.associateWith { Pile(if (it == Turnover.pile) twin else dealt.table[it], Faces.UP) }
+                val piles = dealt.table.ids.associateWith { Pile(if (it == Turnover.pile) twin else dealt.table[it], Faces.UP, "Pile") }
 
                 return dealt.copy(table = Table(piles))
             }
@@ -99,7 +99,8 @@ class CardGameContractTest {
     @Test
     fun aGameThatShowsASeatAnotherSeatsHandFails() {
         val leaky = object : Broken() {
-            override fun view(state: Turnover.State, seat: Seat) = TableView(state.table.ids.map { PileView(it, state.table[it]) })
+            override fun view(state: Turnover.State, seat: Seat) =
+                TableView(state.table.viewFor(seat).map { it.copy(cards = state.table[it.id]) })
         }
 
         assertThrows(AssertionError::class.java) { contractFor(leaky).aViewShowsEveryPileAndOnlyTheFacesItsPileAllows() }
