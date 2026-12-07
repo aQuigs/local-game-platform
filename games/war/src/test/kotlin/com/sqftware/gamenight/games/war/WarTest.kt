@@ -126,19 +126,34 @@ class WarTest {
     }
 
     @Test
-    fun aWarNobodyCanFinishTakesItsCardsOutOfTheGameAndItsSeatsShareAPlace() {
+    fun aWarNobodyCanFinishIsAbandonedWithItsCardsLeftToSeeAndItsSeatsShareAPlace() {
         val over = War.deal(listOf(cards("7H"), cards("7S"))).flip(a, b)
 
-        over.assertPile("7H 7S", War.removed)
+        assertEquals(Ended.Abandoned, over.ended)
+        over.assertPile("7H", War.faceUp(a))
+        over.assertPile("7S", War.faceUp(b))
         assertEquals(Outcome(listOf(setOf(a, b))), War.outcome(over))
     }
 
     @Test
-    fun aSeatOutsideAWarNobodyCouldFinishPlaysOn() {
+    fun aSeatOutsideAnAbandonedWarOutlastsTheSeatsInIt() {
         val over = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"))).flip(a, b, c)
 
-        over.assertPile("7H 7S 3C", War.removed)
+        assertEquals(Ended.Abandoned, over.ended)
         assertEquals(Outcome(listOf(setOf(c), setOf(a, b))), War.outcome(over))
+    }
+
+    @Test
+    fun theCardsOfAnAbandonedWarLeaveTheGameWhenTheNextCardIsTurned() {
+        val abandoned = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"), cards("2D 4D"))).flip(a, b, c, d)
+        assertEquals(Ended.Abandoned, abandoned.ended)
+        assertEquals(emptyList<CardMove>(), War.legalMoves(abandoned, a))
+
+        val next = abandoned.flip(c)
+
+        assertEquals(cards("7H 7S 3C 4D").toSet(), next.table[War.removed].toSet())
+        next.assertPile("2C", War.faceUp(c))
+        assertNull(next.ended)
     }
 
     @Test
@@ -190,7 +205,11 @@ class WarTest {
         }
 
         assertEquals(4, allTurned.version)
-        assertEquals(Played.Refused(Refusal.STALE), allTurned.play(a, flip(a), seen = 0))
+        // The battle is decided and every deck is offered again, so a second tap from any seat would clear a result
+        // its player has not seen: the first seat's, or the last's, whose own tap decided it
+        for (seat in listOf(a, d)) {
+            assertEquals(Played.Refused(Refusal.STALE), allTurned.play(seat, flip(seat), seen = 0))
+        }
     }
 
     @Test

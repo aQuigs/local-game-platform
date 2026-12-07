@@ -52,6 +52,33 @@ class MatchTest {
         assertEquals(Played.Refused(Refusal.STALE), twoReady.match.play(Seat(1), Unit, seen = 0))
     }
 
+    @Test
+    fun aSeatsOwnMoveMakesItsEarlierSnapshotStaleEvenWhenItIsOfferedTheSameMovesAgain() {
+        val counted = (Match.start(Tally, players = 2, Rules.DEFAULT, seed = 0).play(Seat(0), Unit, seen = 0) as Played.Accepted).match
+
+        assertEquals(Played.Refused(Refusal.STALE), counted.play(Seat(0), Unit, seen = 0))
+        assertEquals(2, (counted.play(Seat(0), Unit, seen = 1) as Played.Accepted).match.state)
+        // The other seat has not moved and is offered what it was, so its first snapshot still stands
+        assertEquals(2, (counted.play(Seat(1), Unit, seen = 0) as Played.Accepted).match.state)
+    }
+
+    /** Any seat may add one at any time, so a seat is offered the same move before and after making it. */
+    private object Tally : Game<Int, Unit, Int> {
+        override val name = "Tally"
+        override val players = 2..2
+        override val options = emptyList<RuleOption<*>>()
+
+        override fun start(players: Int, rules: Rules, seed: Long) = 0
+
+        override fun legalMoves(state: Int, seat: Seat) = listOf(Unit)
+
+        override fun play(state: Int, seat: Seat, move: Unit) = state + 1
+
+        override fun view(state: Int, seat: Seat) = state
+
+        override fun outcome(state: Int): Outcome? = null
+    }
+
     /** Every seat acts at once: each says it is ready, in any order, and the game ends when all have. */
     private object AllReady : Game<Set<Seat>, Unit, Int> {
         override val name = "All ready"

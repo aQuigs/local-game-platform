@@ -12,7 +12,7 @@ data class Snapshot<M, V>(
 )
 
 enum class Refusal {
-    /** What the seat may do has changed since the snapshot its move answers. */
+    /** The seat has moved, or what it may do has changed, since the snapshot its move answers. */
     STALE,
     NOT_LEGAL,
 }
@@ -33,12 +33,18 @@ class Match<S, M, V> private constructor(
     val state: S,
     val version: Int,
     previous: Match<S, M, V>?,
+    mover: Seat?,
 ) {
     private val moves: Map<Seat, List<M>> = seats.associateWith { game.legalMoves(state, it) }
 
-    /** For each seat, the version at which it was first offered the moves it has now. */
+    /**
+     * For each seat, the version at which it was first offered the moves it has now. The seat that just moved is offered
+     * its moves afresh even when they read the same as before, since its own move has changed what they would do.
+     */
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
-        if (previous != null && previous.moves[seat] == moves[seat]) previous.offeredSince.getValue(seat) else version
+        val unchanged = previous != null && seat != mover && previous.moves[seat] == moves[seat]
+
+        if (unchanged) previous.offeredSince.getValue(seat) else version
     }
 
     val outcome: Outcome? get() = game.outcome(state)
@@ -50,10 +56,10 @@ class Match<S, M, V> private constructor(
     /**
      * [seat] makes [move], having last seen the snapshot numbered [seen].
      *
-     * The move is stale, and refused even if it would be legal, when what the seat may do has changed since that
-     * snapshot: it was chosen from other options, or from the same options at a moment that has passed, as when a second
-     * tap lands after the first was played. Seats acting at once do not make each other stale, since one seat's move
-     * leaves what the others were offered as it was.
+     * The move is stale, and refused even if it would be legal, when the seat has moved or what it may do has changed
+     * since that snapshot: it was chosen from other options, or from the same options at a moment that has passed, as
+     * when a second tap lands after the first was played. Seats acting at once do not make each other stale, since one
+     * seat's move leaves what the others were offered as it was.
      */
     fun play(seat: Seat, move: M, seen: Int): Played<Match<S, M, V>> {
         val offered = moves[seat].orEmpty()
@@ -62,7 +68,7 @@ class Match<S, M, V> private constructor(
         return when {
             seen !in since..version -> Played.Refused(Refusal.STALE)
             move !in offered -> Played.Refused(Refusal.NOT_LEGAL)
-            else -> Played.Accepted(Match(game, seats, game.play(state, seat, move), version + 1, previous = this))
+            else -> Played.Accepted(Match(game, seats, game.play(state, seat, move), version + 1, previous = this, mover = seat))
         }
     }
 
@@ -70,7 +76,7 @@ class Match<S, M, V> private constructor(
         fun <S, M, V> start(game: Game<S, M, V>, players: Int, rules: Rules, seed: Long): Match<S, M, V> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
-            return Match(game, seats(players), game.start(players, rules, seed), version = 0, previous = null)
+            return Match(game, seats(players), game.start(players, rules, seed), version = 0, previous = null, mover = null)
         }
     }
 }
