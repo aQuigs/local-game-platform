@@ -4,12 +4,13 @@ package com.sqftware.gamenight.platform
 private const val LONGEST_SHOWN = 24
 
 /**
- * Text typed by a player or sent by another device, made fit for a screen: on one line, at most [LONGEST_SHOWN]
- * characters and never cut through an emoji, and "?" when nothing is left.
+ * As much of this text as a screen shows of a name: at most [LONGEST_SHOWN] characters, and never cut through an emoji.
+ * Whatever takes a name as it is typed cuts it by this too, so that nobody types more than the others will see.
  */
-fun String.shown(): String {
-    val oneLine = filterNot(Char::isISOControl).trim()
-    val kept = oneLine.offsetByCodePoints(0, minOf(LONGEST_SHOWN, oneLine.codePointCount(0, oneLine.length)))
+fun String.cutToShow(): String = substring(0, offsetByCodePoints(0, minOf(LONGEST_SHOWN, codePointCount(0, length))))
 
-    return oneLine.substring(0, kept).trim().ifEmpty { "?" }
-}
+/**
+ * Text typed by a player or sent by another device, made fit for a screen: on one line, no longer than [cutToShow]
+ * leaves it, and "?" when nothing is left.
+ */
+fun String.shown(): String = filterNot(Char::isISOControl).trim().cutToShow().trim().ifEmpty { "?" }

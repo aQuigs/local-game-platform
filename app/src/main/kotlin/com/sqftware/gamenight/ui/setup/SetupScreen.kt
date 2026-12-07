@@ -1,23 +1,21 @@
 package com.sqftware.gamenight.ui.setup
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -26,28 +24,28 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.ui.Page
 
 /**
- * Sets a table up before the deal: how many play, and the house rules. It draws whatever options the game declares, so a
- * game gets its rule setup without a screen of its own.
+ * Sets a game up before anyone is dealt in: the house rules, and where its players sit. It draws whatever options the
+ * game declares, so a game gets its rule setup without a screen of its own. [players] counts only a game shared on this
+ * phone, since a table opened to phones nearby is played by whoever joins it. [unopened] says such a table could not be
+ * opened.
  */
 @Composable
 fun SetupScreen(
     game: Game<*, *, *>,
     players: Int,
     rules: Rules,
+    unopened: Boolean,
     onPlayers: (Int) -> Unit,
     onRules: (Rules) -> Unit,
+    onInvite: () -> Unit,
     onDeal: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
+    Page(spacing = 20.dp) {
         Text(game.name, style = MaterialTheme.typography.displaySmall)
-
-        Choice(stringResource(R.string.setup_players), "players", game.players.toList(), players, onPlayers)
 
         if (game.options.isNotEmpty()) {
             Text(stringResource(R.string.setup_house_rules), style = MaterialTheme.typography.titleLarge)
@@ -56,9 +54,34 @@ fun SetupScreen(
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.setup_back)) }
-            Button(onClick = onDeal) { Text(stringResource(R.string.setup_deal)) }
+        WayToPlay(stringResource(R.string.setup_nearby), stringResource(R.string.setup_nearby_text)) {
+            if (unopened) {
+                Text(stringResource(R.string.setup_unopened), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            }
+            Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
+        }
+
+        WayToPlay(stringResource(R.string.setup_here), stringResource(R.string.setup_here_text)) {
+            Choice(stringResource(R.string.setup_players), "players", game.players.toList(), players, onPlayers)
+            // Drawn in the stronger outline: on a card the usual one all but disappears, and the button reads as switched off
+            OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                Text(stringResource(R.string.setup_deal))
+            }
+        }
+
+        TextButton(onClick = onBack) { Text(stringResource(R.string.setup_back)) }
+    }
+}
+
+/** One of the ways to start the game, set apart so that what is chosen inside it plainly belongs to it alone. */
+@Composable
+private fun WayToPlay(title: String, text: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            content()
         }
     }
 }

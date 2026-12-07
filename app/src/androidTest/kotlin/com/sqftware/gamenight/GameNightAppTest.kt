@@ -3,11 +3,8 @@ package com.sqftware.gamenight
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +12,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -29,11 +27,8 @@ class GameNightAppTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** A deal of two-player War that goes to war and still ends in 44 cards turned. */
-    private val shortGame = 700L
-
-    private fun open(seed: Long = shortGame) {
-        val model = GameNightModel(seeds = { seed })
+    private fun open() {
+        val model = GameNightModel(TestNeighborhood(), TestPlayerName("Ann"), seeds = { SHORT_GAME })
 
         compose.setContent { GameNightTheme { GameNightApp(model) } }
     }
@@ -48,25 +43,17 @@ class GameNightAppTest {
     /** Lets the moment pass that the table holds a new offer for before it can be touched. */
     private fun settle() = compose.mainClock.advanceTimeBy(1_000)
 
-    private fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-
     private fun deck(seat: Int) = compose.onNodeWithTag(pileTag(War.deck(Seat(seat))))
 
     /** Touches every deck the table offers, and says whether there was one. */
-    private fun turnCards(): Boolean {
-        settle()
-        val offered = seats(2).map { hasTestTag(pileTag(War.deck(it))) and hasClickAction() }.filter { compose.onAllNodes(it).fetchSemanticsNodes().isNotEmpty() }
-        offered.forEach { compose.onNode(it).performClick() }
-
-        return offered.isNotEmpty()
-    }
+    private fun turnCards(): Boolean = seats(2).map { compose.turnACard(it) }.any { it }
 
     private fun playToTheEnd() {
         var rounds = 0
-        while (!shows("Game over")) {
+        while (!compose.shows("Game over")) {
             assertTrue("nothing to touch, yet the game is not over", turnCards())
             assertTrue("still playing after ${++rounds} rounds of a game known to be short", rounds < 100)
-            sawAWar = sawAWar || shows("War!")
+            sawAWar = sawAWar || compose.shows("War!")
         }
     }
 
