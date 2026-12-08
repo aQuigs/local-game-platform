@@ -349,16 +349,16 @@ class ShitheadTest {
     }
 
     @Test
-    fun aSeatPlaysFromItsHandThenFromItsFaceUpCardsThenOneBlindCardAtATime() {
+    fun aSeatPlaysFromItsHandThenOneFaceUpCardAtATimeThenOneBlindCardAtATime() {
         val holding = game(seat(hand = "5C", faceUp = "6D 9S 6H", blind = "KC QC JC"), seat("3C"))
 
         assertEquals(plays("5C"), holding.offered(a))
 
         val onFaceUp = holding.playing(a, "5C").copy(turn = a)
 
-        assertEquals(plays("6D", "6H", "6D 6H", "9S"), onFaceUp.offered(a))
+        assertEquals(plays("6D", "6H", "9S"), onFaceUp.offered(a))
 
-        val onBlind = onFaceUp.playing(a, "6D 6H").copy(turn = a).playing(a, "9S").copy(turn = a)
+        val onBlind = onFaceUp.playing(a, "6D").copy(turn = a).playing(a, "6H").copy(turn = a).playing(a, "9S").copy(turn = a)
 
         onBlind.assertPile("5C 6D 6H 9S", Shithead.pile)
         assertEquals(List(3) { CardMove.Play(Shithead.blind(a), listOf(it), Shithead.pile) } + take(a), Shithead.legalMoves(onBlind, a))
