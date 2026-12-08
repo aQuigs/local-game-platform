@@ -70,6 +70,7 @@
     <string name="setup_nearby_text">Everyone plays on their own phone.</string>
     <string name="setup_invite">Open a table</string>
     <string name="setup_unopened">Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.</string>
+    <string name="setup_share">Share this phone</string>
     <string name="setup_here_text">Everyone shares this phone.</string>
     <string name="setup_pass_text">Everyone shares this phone, passing it around.</string>
     <string name="setup_players">Players</string>

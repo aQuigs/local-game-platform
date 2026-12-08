@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
+import com.sqftware.gamenight.back
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
@@ -58,10 +59,12 @@ class SetupScreenTest {
     val compose = createComposeRule()
 
     private val plain = Screen.Setup(Snap, players = 2, Rules.DEFAULT)
+    private val sharing = plain.copy(sharing = true)
     private val changes = mutableListOf<Screen.Setup>()
     private val told = mutableListOf<String>()
     private var invited = 0
     private var dealt = 0
+    private var left = 0
 
     private fun show(setup: Screen.Setup = plain, phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() }) = compose.show {
         DeviceConfigurationOverride(phone) {
@@ -74,13 +77,12 @@ class SetupScreenTest {
         show(Screen.Setup(Speed, players = 2, Rules.DEFAULT))
 
         compose.onNodeWithText("Open a table").assertExists()
-        compose.onNodeWithText("Everyone shares this phone", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Deal").assertDoesNotExist()
+        compose.onNodeWithText("Share this phone").assertDoesNotExist()
     }
 
     @Test
     fun aPlayerSharingThePhoneIsGivenANameOrGoesBackToTheirNumber() {
-        val bea = plain.copy(names = mapOf(Seat(1) to "Bea"))
+        val bea = sharing.copy(names = mapOf(Seat(1) to "Bea"))
         show(bea)
 
         compose.onNodeWithText("Player 1").performScrollTo().performClick()
@@ -91,7 +93,7 @@ class SetupScreenTest {
         compose.nameField().performTextClearance()
         compose.onNodeWithText("Save").performClick()
 
-        assertEquals(listOf(plain.copy(names = bea.names + (Seat(0) to "Ann")), plain), changes)
+        assertEquals(listOf(sharing.copy(names = bea.names + (Seat(0) to "Ann")), sharing), changes)
     }
 
     @Test
@@ -113,7 +115,7 @@ class SetupScreenTest {
 
     @Test
     fun offersEveryTableSizeAndEveryRuleTheGameDeclares() {
-        show()
+        show(sharing)
 
         for (players in 2..5) {
             compose.onNodeWithTag("players:$players").assertExists()
@@ -126,7 +128,7 @@ class SetupScreenTest {
 
     @Test
     fun showsWhatIsChosenStartingFromEachRulesDefault() {
-        show(plain.copy(players = 4, rules = Rules.DEFAULT.with(Snap.pace, 2)))
+        show(sharing.copy(players = 4, rules = Rules.DEFAULT.with(Snap.pace, 2)))
 
         compose.onNodeWithTag("players:4").assertIsSelected()
         compose.onNodeWithTag("players:2").assertIsNotSelected()
@@ -145,22 +147,22 @@ class SetupScreenTest {
 
     @Test
     fun theGameCanBeStartedWithoutScrollingPastItsRules() {
-        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 560.dp)))
+        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 480.dp)))
 
         compose.onNodeWithTag("snap.jokers").assertIsNotDisplayed()
         compose.onNodeWithText("Open a table").assertIsDisplayed()
-        compose.onNodeWithText("Deal").assertIsDisplayed()
+        compose.onNodeWithText("Share this phone").assertIsDisplayed()
 
         compose.onNodeWithTag("snap.jokers").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun choosingATableSizeReportsIt() {
-        show()
+        show(sharing)
 
         compose.onNodeWithTag("players:5").performClick()
 
-        assertEquals(listOf(plain.copy(players = 5)), changes)
+        assertEquals(listOf(sharing.copy(players = 5)), changes)
     }
 
     @Test
@@ -175,7 +177,7 @@ class SetupScreenTest {
 
     @Test
     fun aChoiceNotEnoughForThePlayersGivesWayToOneThatIsAndTouchingItSaysWhatToChange() {
-        show(plain.copy(players = 5))
+        show(sharing.copy(players = 5))
 
         compose.onNodeWithTag("snap.pace:2").assertIsSelected()
         compose.onNodeWithTag("snap.pace:1").assertIsNotSelected().performClick()
@@ -185,8 +187,15 @@ class SetupScreenTest {
     }
 
     @Test
+    fun playersChosenToShareThisPhoneDoNotLimitATableForOthers() {
+        show(plain.copy(players = 5))
+
+        compose.onNodeWithTag("snap.pace:1").assertIsSelected()
+    }
+
+    @Test
     fun aChoiceThatGaveWayIsKeptForFewerPlayers() {
-        val five = plain.copy(players = 5)
+        val five = sharing.copy(players = 5)
         show(five)
 
         compose.onNodeWithTag("snap.lives:1").performClick()
@@ -197,12 +206,29 @@ class SetupScreenTest {
 
     @Test
     fun dealStartsTheGameOnThisPhone() {
-        show()
+        show(sharing)
 
         compose.onNodeWithText("Deal").performClick()
 
         assertEquals(1, dealt)
         assertEquals(0, invited)
+    }
+
+    @Test
+    fun goingBackFromSharingThisPhoneIsNotYetLeaving() {
+        var setup by mutableStateOf(plain)
+        compose.show { SetupScreen(setup, onChange = { setup = it }, onInvite = {}, onDeal = {}, onBack = { left++ }, onTell = {}) }
+
+        compose.onNodeWithText("Share this phone").performClick()
+        compose.onNodeWithText("Deal").assertExists()
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Share this phone").performClick()
+        compose.back()
+        compose.onNodeWithText("Deal").assertDoesNotExist()
+        assertEquals(0, left)
+
+        compose.back()
+        assertEquals(1, left)
     }
 
     @Test

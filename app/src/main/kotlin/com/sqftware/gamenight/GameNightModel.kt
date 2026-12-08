@@ -59,10 +59,20 @@ sealed interface Screen {
 
     data object Sound : Screen
 
-    /** [names] are of those sharing this phone who gave one. [unopened] says the table this set up could not be opened to phones nearby. */
-    data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val names: Map<Seat, String> = emptyMap(), val unopened: Boolean = false) : Screen {
-        /** What [players] sharing this phone play by, where the [rules] chosen are not enough for them. */
-        val played: Rules get() = rules.fitted(game.options, players)
+    /**
+     * [sharing] says everyone is to play on this phone, and [names] are of those who gave one. [unopened] says the table
+     * this set up could not be opened to phones nearby.
+     */
+    data class Setup(
+        val game: CardGame<*>,
+        val players: Int,
+        val rules: Rules,
+        val names: Map<Seat, String> = emptyMap(),
+        val sharing: Boolean = false,
+        val unopened: Boolean = false,
+    ) : Screen {
+        /** What is played by, where the [rules] chosen are not enough for the [players] sharing this phone. */
+        val played: Rules get() = if (sharing) rules.fitted(game.options, players) else rules
     }
 
     /** A game under way on this phone, with a link for each seat played here. */
@@ -255,9 +265,9 @@ class GameNightModel(
         wording = chosen
     }
 
-    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames) {
+    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
         seatNames = names
-        show(Screen.Setup(game, players, rules, names))
+        show(Screen.Setup(game, players, rules, names, sharing))
     }
 
     /** Deals a game with every seat played on this phone. */

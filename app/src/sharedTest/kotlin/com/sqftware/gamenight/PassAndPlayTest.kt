@@ -39,6 +39,7 @@ class PassAndPlayTest : PhonesNearby() {
     private fun deal(phone: GameNightModel = this.phone) {
         show(phone)
         tap("Shithead")
+        tap("Share this phone")
         tap("Player 1")
         compose.nameField().performTextInput("Ann")
         tap("Save")

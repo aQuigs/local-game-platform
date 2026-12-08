@@ -103,7 +103,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
         is Screen.Setup -> SetupScreen(
             screen,
-            onChange = { model.setUp(it.game, it.players, it.rules, it.names) },
+            onChange = { model.setUp(it.game, it.players, it.rules, it.names, it.sharing) },
             onInvite = { nearby { noticed { model.host(screen) } } },
             onDeal = { model.deal(screen) },
             onBack = model::home,

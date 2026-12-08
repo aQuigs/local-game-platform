@@ -162,6 +162,12 @@ fun ComposeTestRule.tap(text: String) = onNodeWithText(text).run {
     performClick()
 }
 
+/** Deals the game being set up to players sharing this phone. */
+fun ComposeTestRule.dealHere() {
+    tap("Share this phone")
+    tap("Deal")
+}
+
 /** A button of a dialog, told apart from one with the same words on the screen under it. */
 fun ComposeTestRule.inDialog(text: String) = onNode(hasText(text) and hasAnyAncestor(isDialog()))
 
