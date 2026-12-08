@@ -452,7 +452,7 @@ class TableShots {
     private fun showSetup(game: CardGame<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
         compose.activity.setContent {
             GameNightTheme {
-                SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {})
+                SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {})
             }
         }
     }
