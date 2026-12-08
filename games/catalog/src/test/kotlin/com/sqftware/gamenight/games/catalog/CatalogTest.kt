@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catalog
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
@@ -58,7 +59,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(RatScrew, Slapjack, Snap, Speed, Spoons, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Bs, RatScrew, Slapjack, Snap, Speed, Spoons, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     private fun <S> CardGame<S>.ends(players: Int, seed: Long): Boolean {

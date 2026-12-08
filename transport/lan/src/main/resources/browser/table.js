@@ -117,7 +117,8 @@ export function table({ place, showing, returning }, offer, order, act) {
         const button = (words, move, looks = 'main') => h('button', { class: looks, onclick: () => act.play(move) }, words);
         const named = (id) => pileAt(id)?.label.toLowerCase() ?? '';
 
-        function playing({ from, to }) {
+        function playing({ from, to, word }) {
+            if (word) return word;
             if (placeOf(pileAt(to)) === 'middle') return 'Play';
             if (to.seat === near.seat && from.seat === near.seat) return `Lay ${named(to)}`;
 
@@ -130,9 +131,9 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         return [
             offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
+            offer.says.map((say) => button(say.word, say, lesser)),
             play?.type === 'play' && !others.length && button(playing(play), play),
             offer.onlyTurn && button(pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card', offer.onlyTurn),
-            offer.says.map((say) => button(say.word, say, lesser)),
         ].flat();
     }
 

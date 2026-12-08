@@ -70,6 +70,8 @@ internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, Table
 
     override fun legalMoves(state: Step<S>, seat: Seat) = game.legalMoves(state.state, seat)
 
+    override fun covers(offered: CardMove, move: CardMove) = game.covers(offered, move)
+
     override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able)
 
     override fun play(state: Step<S>, seat: Seat, move: CardMove) =

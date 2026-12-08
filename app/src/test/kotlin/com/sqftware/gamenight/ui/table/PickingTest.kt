@@ -119,6 +119,17 @@ class PickingTest {
     }
 
     @Test
+    fun aPlayOfAnyFewCardsIsReadyWithEachNumberOfThemUpToTheMost() {
+        val anyTwo = CardMove.Play(hand, listOf(0, 1, 2, 3), heap, most = 2)
+
+        assertEquals(mapOf(heap to anyTwo.copy(positions = listOf(3))), touching(listOf(anyTwo), 3).ready)
+
+        val full = touching(listOf(anyTwo), 3, 0)
+        assertEquals(mapOf(heap to anyTwo.copy(positions = listOf(0, 3))), full.touches)
+        assertEquals(setOf(0, 3), full.touch(hand, 1)?.positions)
+    }
+
+    @Test
     fun aPickThatMayGoToMoreThanOnePileGoesToTheOneTouched() {
         val bea = PileId("hand", Seat(1))
         val eachWay = listOf(heap, other, bea).associateWith { play(1, to = it) }
