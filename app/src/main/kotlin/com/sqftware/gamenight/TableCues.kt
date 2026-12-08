@@ -20,12 +20,14 @@ import kotlinx.coroutines.launch
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
-fun cue(before: Snapshot<*, TableView>?, now: Snapshot<*, TableView>, seat: Seat?): Cue? = when {
-    now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
-    seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
-    before != null && now.view.piles != before.view.piles -> Cue.CARD_MOVED
-    else -> null
-}
+fun cues(before: Snapshot<*, TableView>?, now: Snapshot<*, TableView>, seat: Seat?): List<Cue> = listOfNotNull(
+    Cue.CARD_MOVED.takeIf { before != null && now.view.piles != before.view.piles },
+    when {
+        now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
+        seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
+        else -> null
+    },
+)
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.
@@ -52,7 +54,7 @@ class TableCues(private val settings: () -> CueSettings) {
                 val before = last?.takeIf { it.first === link }?.second
                 last = link to now
 
-                cue(before, now, link.seat.takeUnless { shared })?.let { cues.give(it) }
+                cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
             }
         }
 

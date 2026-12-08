@@ -23,7 +23,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 private val me = Seat(0)
@@ -44,30 +43,31 @@ private fun shown(cards: String = "", mine: Boolean = false, bothMayAct: Boolean
 )
 
 class CueTest {
-    private fun cue(before: Snapshot<CardMove, TableView>?, now: Snapshot<CardMove, TableView>) = cue(before, now, me)
+    private fun assertCues(before: Snapshot<CardMove, TableView>?, now: Snapshot<CardMove, TableView>, vararg expected: Cue) =
+        assertEquals(expected.toList(), cues(before, now, me))
 
     @Test
     fun aSeatGivenAMoveAfterHavingNoneIsToldItIsItsTurn() {
-        assertEquals(Cue.YOUR_TURN, cue(shown(), shown("7H", mine = true)))
-        assertEquals(Cue.YOUR_TURN, cue(before = null, shown(mine = true)))
+        assertCues(shown(), shown("7H", mine = true), Cue.CARD_MOVED, Cue.YOUR_TURN)
+        assertCues(before = null, shown(mine = true), Cue.YOUR_TURN)
     }
 
     @Test
     fun aSeatThatCanMoveOutOfTurnIsToldOnlyOfItsTurn() {
         val slap = shown(mine = true).copy(toAct = setOf(other))
 
-        assertNull(cue(before = null, slap))
-        assertEquals(Cue.YOUR_TURN, cue(slap, shown("7H", mine = true)))
-        assertEquals(Cue.CARD_MOVED, cue(shown(mine = true), shown("7H", mine = true).copy(toAct = setOf(other))))
+        assertCues(before = null, slap)
+        assertCues(slap, shown("7H", mine = true), Cue.CARD_MOVED, Cue.YOUR_TURN)
+        assertCues(shown(mine = true), shown("7H", mine = true).copy(toAct = setOf(other)), Cue.CARD_MOVED)
     }
 
     @Test
     fun whereEverySeatMayActAtOnceItIsNobodysTurnUntilOneIsWaitedOn() {
         val everyone = shown(mine = true, bothMayAct = true)
 
-        assertNull(cue(before = null, everyone))
-        assertEquals(Cue.CARD_MOVED, cue(shown(), shown("7H", mine = true, bothMayAct = true)))
-        assertEquals(Cue.YOUR_TURN, cue(everyone, shown("7H", mine = true)))
+        assertCues(before = null, everyone)
+        assertCues(shown(), shown("7H", mine = true, bothMayAct = true), Cue.CARD_MOVED)
+        assertCues(everyone, shown("7H", mine = true), Cue.CARD_MOVED, Cue.YOUR_TURN)
     }
 
     @Test
@@ -75,36 +75,36 @@ class CueTest {
         fun hand(seat: Seat, cards: String) = PileView(PileId("hand", seat), "Hand", PileLayout.SPREAD, cards(cards))
         fun withOneOut(now: Snapshot<CardMove, TableView>) = now.copy(view = TableView(listOf(hand(me, "7H"), hand(other, "8H"), hand(Seat(2), ""))))
 
-        assertNull(cue(before = null, withOneOut(shown(mine = true, bothMayAct = true))))
-        assertEquals(Cue.YOUR_TURN, cue(before = null, withOneOut(shown(mine = true))))
+        assertCues(before = null, withOneOut(shown(mine = true, bothMayAct = true)))
+        assertCues(before = null, withOneOut(shown(mine = true)), Cue.YOUR_TURN)
     }
 
     @Test
     fun theOneSeatWithACardLeftToPlayIsStillToldItIsItsTurn() {
         val lastCard = shown(mine = true).copy(view = TableView(listOf(PileView(PileId("hand", me), "Hand", PileLayout.SPREAD, cards("7H")))))
 
-        assertEquals(Cue.YOUR_TURN, cue(before = null, lastCard))
+        assertCues(before = null, lastCard, Cue.YOUR_TURN)
     }
 
     @Test
     fun aCardMovedByAnyoneIsHeardEvenDuringATurn() {
-        assertEquals(Cue.CARD_MOVED, cue(shown(), shown("7H")))
-        assertEquals(Cue.CARD_MOVED, cue(shown(mine = true), shown("7H")))
-        assertEquals(Cue.CARD_MOVED, cue(shown(mine = true), shown("7H", mine = true)))
+        assertCues(shown(), shown("7H"), Cue.CARD_MOVED)
+        assertCues(shown(mine = true), shown("7H"), Cue.CARD_MOVED)
+        assertCues(shown(mine = true), shown("7H", mine = true), Cue.CARD_MOVED)
     }
 
     @Test
     fun theEndOfAGameIsHeardOnce() {
-        assertEquals(Cue.GAME_OVER, cue(shown(), shown("7H", over = true)))
-        assertNull(cue(shown("7H", over = true), shown("7H", over = true, said = "wins")))
-        assertNull(cue(before = null, shown(over = true)))
+        assertCues(shown(), shown("7H", over = true), Cue.CARD_MOVED, Cue.GAME_OVER)
+        assertCues(shown("7H", over = true), shown("7H", over = true, said = "wins"))
+        assertCues(before = null, shown(over = true))
     }
 
     @Test
     fun nothingIsHeardOfWhatMovesNoCard() {
-        assertNull(cue(before = null, shown("7H")))
-        assertNull(cue(shown("7H"), shown("7H", said = "passes")))
-        assertNull(cue(shown(mine = true), shown()))
+        assertCues(before = null, shown("7H"))
+        assertCues(shown("7H"), shown("7H", said = "passes"))
+        assertCues(shown(mine = true), shown())
     }
 }
 
@@ -149,7 +149,7 @@ class TableCuesTest {
     fun everyCueIsHeardAndAllButCardsMovingAreFelt() = runTest {
         playAGame()
 
-        assertEquals(listOf(Cue.CARD_MOVED, Cue.YOUR_TURN, Cue.GAME_OVER), cues.heard)
+        assertEquals(listOf(Cue.CARD_MOVED, Cue.CARD_MOVED, Cue.YOUR_TURN, Cue.CARD_MOVED, Cue.GAME_OVER), cues.heard)
         assertEquals(listOf(Cue.YOUR_TURN, Cue.GAME_OVER), cues.felt)
     }
 
@@ -166,7 +166,7 @@ class TableCuesTest {
         settings = CueSettings(vibration = false)
         playAGame()
 
-        assertEquals(listOf(3, 0), listOf(cues.heard.size, cues.felt.size))
+        assertEquals(listOf(5, 0), listOf(cues.heard.size, cues.felt.size))
     }
 
     @Test
@@ -218,7 +218,7 @@ class TableCuesTest {
         games.value = listOf(link)
         runCurrent()
 
-        assertEquals(listOf(Cue.GAME_OVER), cues.heard)
+        assertEquals(listOf(Cue.CARD_MOVED, Cue.GAME_OVER), cues.heard)
     }
 
     @Test
