@@ -141,6 +141,7 @@ button.card:not(.back, .empty):hover { background: #fff; }
 .corner i { font-style: normal; font-size: .85em; }
 .corner.turned { inset: auto 7% 5% auto; rotate: 180deg; }
 .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2em; }
+.pip.joker { font-size: .8em; }
 
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 

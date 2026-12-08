@@ -23,7 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EuchreContractTest : CardGameContract<EuchreState>(Euchre) {
-    override val pack = Euchre.pack
+    override fun pack(rules: Rules) = Euchre.pack
 }
 
 /** The last seat deals, so the first speaks first and leads. */

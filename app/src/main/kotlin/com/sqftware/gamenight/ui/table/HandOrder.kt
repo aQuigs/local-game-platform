@@ -10,7 +10,7 @@ private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)
 /** What a hand is sorted by. */
 enum class HandOrder(val comparator: Comparator<Card?>) {
     RANK(compareBy({ it?.rank }, { it?.suit })),
-    SUIT(compareBy({ SUITS.indexOf(it?.suit) }, { it?.rank })),
+    SUIT(compareBy({ it?.isJoker }, { SUITS.indexOf(it?.suit) }, { it?.rank })),
     ;
 
     val other: HandOrder get() = if (this == RANK) SUIT else RANK

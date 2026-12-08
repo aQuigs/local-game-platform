@@ -137,8 +137,8 @@ object Euchre : CardGame<EuchreState> {
             suit = { if (it == left) it.suit.sameColor else it.suit },
             height = {
                 when (it) {
-                    right -> Rank.entries.size + 1
-                    left -> Rank.entries.size
+                    right -> Rank.inSuit.size + 1
+                    left -> Rank.inSuit.size
                     else -> it.rank.ordinal
                 }
             },

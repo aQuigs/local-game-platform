@@ -10,6 +10,7 @@ import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
@@ -26,6 +27,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
+    override fun pack(rules: Rules) = pack(jokers = rules[Shithead.jokers])
+
     /** Left to chance alone, a seat plays a king as readily as a 3, and about 1% of games run past the contract's bound. */
     override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
@@ -182,6 +185,7 @@ class ShitheadTest {
             Shithead.fourOfAKindBurns to "Four of a kind",
             Shithead.sevenOrLower to "After a 7",
             Shithead.eightSkips to "An 8 skips",
+            Shithead.jokers to "A joker can go on anything",
         )
         assertEquals(Shithead.options, phrases.keys.toList())
 
@@ -634,6 +638,67 @@ class ShitheadTest {
         assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(burned, a))
         assertEquals(b, goingOut.turn)
         assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(goingOut, a))
+    }
+
+    @Test
+    fun aJokerGoesOnAnythingAndTheNextPlayGoesOnTheCardBeneathIt() {
+        val joker = game(seat("*H 5D"), seat("QC KC"), pile = "KH").playing(a, "*H")
+
+        joker.assertPile("KH *H", Shithead.pile)
+        assertEquals(plays("KC"), joker.offered(b))
+        assertEquals(Notice("plays a joker on a king", a), Shithead.notice(joker, a))
+        assertEquals(plays("KC"), game(seat("QC KC"), seat("3C"), pile = "KH *H *S").offered(a))
+    }
+
+    @Test
+    fun aPileOfOnlyJokersTakesAnything() {
+        val jokers = game(seat("*H *S 5D"), seat("3C KC")).playing(a, "*H *S")
+
+        assertEquals(plays("3C", "KC"), jokers.offered(b))
+        assertEquals(Notice("plays two jokers", a), Shithead.notice(jokers, a))
+    }
+
+    @Test
+    fun jokersArePlayedTogetherButWithNoOtherRank() {
+        assertEquals(plays("*H", "*S", "*H *S", "AC"), game(seat("*H AC *S"), seat("3C"), pile = "KH").offered(a))
+    }
+
+    @Test
+    fun aSevenUnderAJokerStillAsksForSevenOrLowerAndTakesAnotherJoker() {
+        val joker = game(seat("*H 5D"), seat("5C 9C *S"), pile = "7H", rules = plain.with(Shithead.sevenOrLower, true)).playing(a, "*H")
+
+        assertEquals(plays("5C", "*S"), joker.offered(b))
+        assertEquals(Notice("plays a joker: next must be 7 or lower", a), Shithead.notice(joker, a))
+    }
+
+    @Test
+    fun aJokerNeitherCountsTowardFourOfAKindNorBreaksOne() {
+        val around = game(seat("9C KD"), seat("3C"), pile = "9H 9S *H 9D").playing(a, "9C")
+        val counted = game(seat("*S KD"), seat("3C"), pile = "9H 9S 9D").playing(a, "*S")
+
+        around.assertPile("9H 9S *H 9D 9C", Shithead.burned)
+        assertEquals(a, around.turn)
+        counted.assertPile("9H 9S 9D *S", Shithead.pile)
+        assertEquals(b, counted.turn)
+    }
+
+    @Test
+    fun aJokerOnAnEightSkipsNobody() {
+        assertEquals(b, game(seat("*H KD"), seat("3C"), seat("4C"), pile = "8H", rules = plain.with(Shithead.eightSkips, true)).playing(a, "*H").turn)
+    }
+
+    @Test
+    fun aBlindJokerIsAlwaysPlayed() {
+        val turned = game(seat(blind = "*S 4D"), seat("3C"), pile = "AH").turningBlind(a, 0)
+
+        turned.assertPile("AH *S", Shithead.pile)
+        assertEquals(Notice("turns over black joker on an ace", a), Shithead.notice(turned, a))
+    }
+
+    @Test
+    fun aJokerIsNoLowCardToStartWith() {
+        assertEquals(b, Shithead.deal(listOf(seat("*H *S AC"), seat("KD KH KS")), rules = plain).turn)
+        assertEquals(b, Shithead.deal(listOf(seat("*H 2C *S"), seat("AD AH AS")), rules = plain).turn)
     }
 
     @Test

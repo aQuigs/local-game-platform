@@ -8,14 +8,16 @@ import org.junit.Test
 
 /** What every card game must hold to on top of [GameContract], checked at every step of every random game. */
 abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract<S, CardMove, TableView>(game) {
-    /** The cards the game is played with. A game that uses two packs, or strips one down, says so here. */
-    protected open val pack: List<Card> = standardDeck()
+    /** The cards the game is played with. A game that uses two decks, or strips one down, says so here. */
+    protected open fun pack(rules: Rules): List<Card> = standardDeck()
 
     @Test
     fun theTableAlwaysHoldsExactlyThePack() {
-        val whole = pack.sortedBy { it.toString() }
+        for (playthrough in playthroughs()) {
+            val whole = pack(playthrough.rules).sortedBy { it.toString() }
 
-        everyMatch { match, told -> assertEquals(told, whole, game.table(match.state).cards.sortedBy { it.toString() }) }
+            playthrough.matches.forEach { assertEquals(playthrough.description, whole, game.table(it.state).cards.sortedBy { card -> card.toString() }) }
+        }
     }
 
     @Test
