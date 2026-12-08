@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -69,9 +70,10 @@ fun <M, V> CoroutineScope.join(
     name: String,
     key: String? = null,
     through: (Connection) -> Connection = { it },
+    clock: TimeSource = TimeSource.Monotonic,
 ): TestGuest<M, V> {
     val (hostEnd, guestEnd) = connectedLines()
-    val guest = Guest(wire)
+    val guest = Guest(wire, clock)
 
     val serving = launch {
         try {

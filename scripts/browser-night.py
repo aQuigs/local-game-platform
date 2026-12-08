@@ -284,6 +284,25 @@ def scripted(browser):
             page.locator(BUTTON).click()
 
             assert [message.get("move") for message in sent[1:]] == [says[-1], plays[2], lifts[1], slap, {**few, "positions": [2, 4]}, *turns, turns[0], says[0]], sent
+
+            # A move that players race to make is held only until it could have been seen
+            grab = {"type": "say", "word": "Grab"}
+            line.send(json.dumps(showing(6.5, [grab]) | {"promptedSince": [6.5]}))
+            page.wait_for_timeout(300)
+            page.evaluate(f"document.querySelector('{BUTTON}').click()")
+            page.wait_for_timeout(50)
+            assert sent[-1]["move"] == grab, sent[-1]
+
+            # A slap is timed from the version that prompted it, and a call is answered once the page is past its moment
+            for version in (7, 8):
+                line.send(json.dumps(showing(version, [slap], to_act=0) | {"promptedSince": [7]}))
+                settle(page)
+            line.send(json.dumps({"type": "call", "match": 1, "call": 5, "upTo": {"since": 8, "after": 1_000}}))
+            page.get_by_role("button", name="Slap").click()
+            page.wait_for_timeout(700)
+            slapped = [message for message in sent if message.get("move") == slap][-1]
+            assert slapped["after"] >= 1_000, slapped
+            assert {"type": "heard", "call": 5} in sent, sent
             assert page.evaluate("document.querySelector('#page b')") is None, "a name was read as markup"
 
             line.send(json.dumps({"type": "parted", "why": "FULL"}))

@@ -78,7 +78,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
                 }
 
                 "showing" -> untrue(message, seat ?: return "shown a game before a seat: $text", deals)?.let { return "$it: $text" }
-                "parted" -> Unit
+                "parted", "call" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }
@@ -96,6 +96,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
             "view" to Json.encodeToJsonElement(CardWire.view, real.view),
             "moves" to Json.parseToJsonElement(real.moves.joinToString(",", "[", "]") { Json.encodeToString(CardWire.move, it) }),
             "offeredSince" to Json.parseToJsonElement("${real.offeredSince}"),
+            "promptedSince" to (real.promptedSince.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
             "toAct" to Json.parseToJsonElement(real.toAct.map { it.index }.toString()),
             "places" to (real.outcome?.let { Json.parseToJsonElement(it.places.map { tied -> tied.map(Seat::index) }.toString()) } ?: JsonNull),
         )

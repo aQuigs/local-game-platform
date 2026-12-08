@@ -107,6 +107,9 @@ object Speed : CardGame<SpeedState> {
         else -> state.offered(seat)
     }
 
+    /** A card is played on the one that lies where it goes, whatever goes on beside it. */
+    override fun prompt(state: SpeedState, move: CardMove): Any? = if (move is CardMove.Play) state.table[move.to].last() else null
+
     override fun play(state: SpeedState, seat: Seat, move: CardMove): SpeedState = when (move) {
         is CardMove.Play -> if (state.fits(move)) state.copy(table = state.table.move(move.from, move.positions, move.to)) else state
         is CardMove.Flip -> state.copy(table = state.table.moveTop(move.from, 1, move.to))

@@ -6,6 +6,9 @@ import { Offer } from './offer.js';
 // way lands on nothing
 const SETTLE = 400;
 
+// For a move that seats race to make: less than anyone takes to see it and click
+const GLIMPSE = 150;
+
 const line = new Line(changed);
 let picked = null;
 let reading = false;
@@ -72,13 +75,17 @@ const act = {
 
 function changed() {
     const { showing, returning } = line.state;
-    const { match, offeredSince, moves } = showing && !returning ? showing : { moves: [] };
+    const { match, offeredSince, moves, promptedSince = [] } = showing && !returning ? showing : { moves: [] };
 
     if (match !== offered.match || offeredSince !== offered.offeredSince) {
         const before = match === offered.match ? live : new Map();
-        const soon = performance.now() + SETTLE;
+        const now = performance.now();
 
-        live = new Map(moves.map(write).map((move) => [move, move === made ? soon : (before.get(move) ?? soon)]));
+        live = new Map(moves.map((move, index) => {
+            const written = write(move);
+
+            return [written, written === made ? now + SETTLE : (before.get(written) ?? now + (promptedSince[index] == null ? SETTLE : GLIMPSE))];
+        }));
         offered = { match, offeredSince };
         made = null;
     }

@@ -10,7 +10,14 @@ data class Snapshot<M, V>(
     /** Every seat the game is waiting on, which a seat offered [moves] need not be. */
     val toAct: Set<Seat>,
     val outcome: Outcome?,
-)
+    /** In a race, the version that prompted each of [moves], which is null for one that nobody races to make. */
+    val promptedSince: List<Int?> = emptyList(),
+) {
+    val raced: Set<M> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
+
+    /** The version from which the time taken over [move] is counted, or null when this is no race. */
+    fun timedFrom(move: M): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOf(move)) ?: offeredSince
+}
 
 /** One game being played, as a value. This is the only place a move is checked and applied, whoever sends it. */
 class Match<S, M, V> private constructor(
@@ -34,6 +41,17 @@ class Match<S, M, V> private constructor(
         if (unchanged) previous.offeredSince.getValue(seat) else version
     }
 
+    private class Prompt(val by: Any, val since: Int)
+
+    private val prompts: Map<Seat, Map<M, Prompt?>> = moves.mapValues { (seat, offered) ->
+        offered.associateWith { move ->
+            game.prompt(state, move)?.let { by -> previous?.prompts?.get(seat)?.get(move)?.takeIf { it.by == by } ?: Prompt(by, version) }
+        }
+    }
+
+    /** Whether any seat may now make a move that seats race to make, so that the order of all their moves matters. */
+    val isRace: Boolean get() = prompts.values.any { offered -> offered.values.any { it != null } }
+
     /** The match after what happens next by itself, if anything does. */
     val onward: Match<S, M, V>? get() = next?.let { Match(game, seats, it, version + 1, previous = this, mover = null) }
 
@@ -42,19 +60,28 @@ class Match<S, M, V> private constructor(
 
     val toAct: Set<Seat> get() = game.waitingOn(state, able)
 
-    fun snapshot(seat: Seat) = Snapshot(version, game.view(state, seat), moves.getValue(seat), offeredSince.getValue(seat), toAct, outcome)
+    fun snapshot(seat: Seat): Snapshot<M, V> {
+        val offered = moves.getValue(seat)
+        val promptedSince = if (isRace) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
+
+        return Snapshot(version, game.view(state, seat), offered, offeredSince.getValue(seat), toAct, outcome, promptedSince)
+    }
 
     /**
      * The match after [seat] makes [move], or null when that is not legal or is stale. A move is stale once its seat has
      * moved, or been offered other moves, since the snapshot numbered [seen], as when a second tap lands after the first
-     * was played. Seats acting at once do not make each other stale.
+     * was played. Seats acting at once do not make each other stale, except that in a race a move is stale once what prompted
+     * it has gone, as when the card it slaps has been covered by one its seat had yet to see.
      */
-    fun play(seat: Seat, move: M, seen: Int): Match<S, M, V>? {
-        val fresh = seen in offeredSince.getValue(seat)..version
-        val legal = moves.getValue(seat).any { game.covers(it, move) }
+    fun play(seat: Seat, move: M, seen: Int): Match<S, M, V>? =
+        if (accepts(seat, move, seen)) Match(game, seats, game.play(state, seat, move), version + 1, previous = this, mover = seat) else null
 
-        return if (fresh && legal) Match(game, seats, game.play(state, seat, move), version + 1, previous = this, mover = seat) else null
-    }
+    /** Whether [play] would. A move it would not accept now, it will never accept. */
+    fun accepts(seat: Seat, move: M, seen: Int): Boolean =
+        moves.getValue(seat).any { game.covers(it, move) } && seen in maxOf(offeredSince.getValue(seat), timedFrom(seat, move))..version
+
+    /** As [Snapshot.timedFrom]. */
+    fun timedFrom(seat: Seat, move: M): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)
 
     companion object {
         fun <S, M, V> start(game: Game<S, M, V>, players: Int, rules: Rules, seed: Long): Match<S, M, V> {

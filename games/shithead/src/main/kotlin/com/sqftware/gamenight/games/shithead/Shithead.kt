@@ -151,6 +151,9 @@ object Shithead : CardGame<ShitheadState> {
         else -> emptyList()
     }
 
+    /** To start the game. */
+    override fun prompt(state: ShitheadState, move: CardMove): Any? = state.ready.takeIf { state.isRacing }
+
     override fun play(state: ShitheadState, seat: Seat, move: CardMove): ShitheadState = when (move) {
         is CardMove.Swap -> state.copy(table = state.table.swap(move))
         is CardMove.Say -> state.copy(ready = state.ready + seat).let { if (it.ready.size == it.players) it.started() else it }

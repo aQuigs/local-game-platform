@@ -23,6 +23,8 @@ export class Line {
     #name;
     #socket;
     #nextCall;
+    // When each version of the game being played was shown on this socket, oldest first
+    #shown = [];
 
     constructor(onChange) {
         this.#onChange = onChange;
@@ -36,8 +38,10 @@ export class Line {
     }
 
     play(move) {
-        const { match, version } = this.state.showing;
-        this.#send({ type: 'play', match, seen: version, move });
+        const { match, version, moves, offeredSince, promptedSince } = this.state.showing;
+        const shown = promptedSince && this.#shownAt(promptedSince[moves.indexOf(move)] ?? offeredSince);
+
+        this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
     }
 
     leave() {
@@ -49,6 +53,7 @@ export class Line {
         const socket = new WebSocket(`ws://${location.host}/table`);
         const unanswered = setTimeout(() => this.#down(socket), ANSWERED_WITHIN);
         this.#socket = socket;
+        this.#shown = [];
 
         // The key outlives this window, so that one closed by mistake does not cost its player the seat
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key') });
@@ -68,10 +73,36 @@ export class Line {
             localStorage.setItem('key', message.key);
             this.#become({ place: message, showing: sameGame ? showing : undefined });
         } else if (message.type === 'showing') {
+            if (showing?.match !== message.match) this.#shown = [];
+            this.#shown.push({ version: message.version, at: performance.now() });
             this.#become({ place, showing: message });
+        } else if (message.type === 'call') {
+            this.#answer(message);
         } else if (message.type === 'parted') {
             this.#part(message.why);
         }
+    }
+
+    /** Says when this end is past a moment of a race, so that every move made here up to then has been sent. */
+    #answer({ match, call, upTo }) {
+        const shown = match === this.state.showing?.match ? this.#shownAt(upTo.since) : undefined;
+        const wait = shown === undefined ? 0 : shown + upTo.after - performance.now();
+        const answer = () => this.#send({ type: 'heard', call });
+
+        // A window out of sight is kept waiting far longer than it asks to be
+        if (wait > 0) setTimeout(answer, wait);
+        else answer();
+    }
+
+    /**
+     * A version never shown here, since another soon followed it, was as good as shown with the next. Undefined for one that
+     * came up while this browser was away, which nobody can say how late it was shown.
+     */
+    #shownAt(since) {
+        const first = this.#shown[0]?.version;
+        if (first === undefined || (first > 0 && since <= first)) return undefined;
+
+        return this.#shown.find(({ version }) => version >= since)?.at ?? performance.now();
     }
 
     #down(socket, code) {
