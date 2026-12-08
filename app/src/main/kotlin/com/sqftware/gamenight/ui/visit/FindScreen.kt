@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.ui.Caption
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Pick
 import com.sqftware.gamenight.ui.ReadingDialog
@@ -73,7 +74,7 @@ fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, isLin
         }
 
         for (table in tables) {
-            Pick(LocalResources.current.wordsFor(table).startingTable, table.sign?.game.orEmpty(), onPick = { onJoin(table) }, Modifier.testTag(tableTag(table)))
+            Pick(LocalResources.current.wordsFor(table).startingTable, LocalWording.current.of(table.sign?.game.orEmpty()), onPick = { onJoin(table) }, Modifier.testTag(tableTag(table)))
         }
 
         Caption(stringResource(R.string.find_help))

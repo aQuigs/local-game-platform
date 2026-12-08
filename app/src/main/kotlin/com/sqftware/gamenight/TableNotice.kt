@@ -7,13 +7,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.sqftware.gamenight.platform.Stay
+import com.sqftware.gamenight.ui.Wording
 
 private const val CHANNEL = "table"
 
-/** What the device shows while the app is kept at a table and out of sight. A touch on it brings the app back as it was left. */
-fun Context.tableNotice(stay: Stay): Notification {
+/** What the device shows while the app is kept at a table and out of sight, in this player's [wording]. A touch on it brings the app back as it was left. */
+fun Context.tableNotice(stay: Stay, wording: Wording): Notification {
     val said = when (stay) {
-        is Stay.Hosting -> getString(R.string.presence_hosting, stay.game)
+        is Stay.Hosting -> getString(R.string.presence_hosting, wording.of(stay.game))
         is Stay.Visiting -> getString(R.string.presence_visiting, resources.wordsFor(stay.table).table)
     }
     val back = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
