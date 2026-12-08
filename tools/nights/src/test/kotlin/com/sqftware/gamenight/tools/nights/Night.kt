@@ -291,7 +291,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val taken = live.map { it.visit.place!!.seat.index } + 0
         when {
             place.players.size > game.players.last -> return "${place.players} are too many"
-            place.guide != game.guide(rules) -> return "the host is told to play by ${place.guide}, not $rules"
+            place.guide != game.guide(rules.fitted(game.options, place.players.size)) -> return "the host is told to play by ${place.guide}, not $rules"
             place.away != place.players.indices.minus(taken).map(::Seat).toSet() -> return "seats $taken are held, and ${place.away} away"
             taken.distinct() != taken -> return "seats $taken are held twice"
             deal == null && taken.size != place.players.size -> return "${place.players} are at the table, but only $live are here"

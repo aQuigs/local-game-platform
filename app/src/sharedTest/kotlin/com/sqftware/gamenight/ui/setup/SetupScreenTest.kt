@@ -41,7 +41,7 @@ import org.junit.runner.RunWith
 
 /** Only what a setup screen reads matters here: a name, a range of players and rules to choose. It is never played. */
 private object Snap : CardGame<WarState> by War {
-    val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1)
+    val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
     val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
 
@@ -59,12 +59,13 @@ class SetupScreenTest {
 
     private val plain = Screen.Setup(Snap, players = 2, Rules.DEFAULT)
     private val changes = mutableListOf<Screen.Setup>()
+    private val told = mutableListOf<String>()
     private var invited = 0
     private var dealt = 0
 
     private fun show(setup: Screen.Setup = plain, phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() }) = compose.show {
         DeviceConfigurationOverride(phone) {
-            SetupScreen(setup, onChange = { changes += it }, onInvite = { invited++ }, onDeal = { dealt++ }, onBack = {})
+            SetupScreen(setup, onChange = { changes += it }, onInvite = { invited++ }, onDeal = { dealt++ }, onBack = {}, onTell = { told += it })
         }
     }
 
@@ -96,7 +97,7 @@ class SetupScreenTest {
     @Test
     fun howToPlayFollowsTheRulesAsTheyAreChosen() {
         var setup by mutableStateOf(plain)
-        compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}) }
+        compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
 
         compose.onNodeWithText("How to play").performClick()
         compose.onNodeWithText("Be quick.").assertExists()
@@ -170,6 +171,28 @@ class SetupScreenTest {
         compose.onNodeWithTag("snap.lives:1").performClick()
 
         assertEquals(listOf(plain.copy(rules = fast.with(Snap.lives, 1))), changes)
+    }
+
+    @Test
+    fun aChoiceNotEnoughForThePlayersGivesWayToOneThatIsAndTouchingItSaysWhatToChange() {
+        show(plain.copy(players = 5))
+
+        compose.onNodeWithTag("snap.pace:2").assertIsSelected()
+        compose.onNodeWithTag("snap.pace:1").assertIsNotSelected().performClick()
+
+        assertEquals(listOf("To set Pace to 1, choose 4 or fewer players."), told)
+        assertEquals(emptyList<Screen.Setup>(), changes)
+    }
+
+    @Test
+    fun aChoiceThatGaveWayIsKeptForFewerPlayers() {
+        val five = plain.copy(players = 5)
+        show(five)
+
+        compose.onNodeWithTag("snap.lives:1").performClick()
+
+        assertEquals(listOf(five.copy(rules = Rules.DEFAULT.with(Snap.lives, 1))), changes)
+        assertEquals(1, changes.single().copy(players = 4).played[Snap.pace])
     }
 
     @Test

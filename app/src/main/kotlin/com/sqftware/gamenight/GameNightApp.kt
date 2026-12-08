@@ -1,11 +1,13 @@
 package com.sqftware.gamenight
 
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +48,7 @@ import com.sqftware.gamenight.ui.visit.PartedScreen
 fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues) {
     val nearby = network.required()
     val noticed = notices.optional()
+    val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     LaunchedEffect(model.screen) {
@@ -104,6 +107,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
             onInvite = { nearby { noticed { model.host(screen) } } },
             onDeal = { model.deal(screen) },
             onBack = model::home,
+            onTell = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
         )
 
         // What each of these last collected belongs to its own table, and must not show for a moment at the next one
@@ -144,7 +148,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val players = screen.links.map { Player(it.seat, setup.nameOf(it.seat)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
     val table = @Composable { links: List<SeatLink<CardMove, TableView>>, onlookers: List<SeatLink<CardMove, TableView>> ->
-        TableScreen(players, links, role, game.name, game.guide(setup.rules), model.handOrders, onlookers)
+        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers)
     }
 
     if (game.hasHands) {

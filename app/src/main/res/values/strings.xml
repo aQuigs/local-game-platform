@@ -73,6 +73,10 @@
     <string name="setup_here_text">Everyone shares this phone.</string>
     <string name="setup_pass_text">Everyone shares this phone, passing it around.</string>
     <string name="setup_players">Players</string>
+    <plurals name="setup_too_many">
+        <item quantity="one">To set %2$s to %3$s, choose %1$d player.</item>
+        <item quantity="other">To set %2$s to %3$s, choose %1$d or fewer players.</item>
+    </plurals>
 
     <string name="how_to_play">How to play</string>
     <string name="how_to_play_rules">House rules at this table</string>

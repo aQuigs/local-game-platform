@@ -35,9 +35,20 @@ fun SwitchRow(label: String, on: Boolean, tag: String, onSwitch: (Boolean) -> Un
     }
 }
 
-/** A few short [choices] side by side, of which one is [chosen]. */
+/** A few short [choices] side by side, of which one is [chosen]. One that [isGray] can still be touched, to be told why. */
 @Composable
-fun <T> Choices(tag: String, choices: List<T>, chosen: T, modifier: Modifier = Modifier, title: @Composable (T) -> String = { it.toString() }, onChoose: (T) -> Unit) {
+fun <T> Choices(
+    tag: String,
+    choices: List<T>,
+    chosen: T,
+    modifier: Modifier = Modifier,
+    title: @Composable (T) -> String = { it.toString() },
+    isGray: (T) -> Boolean = { false },
+    onChoose: (T) -> Unit,
+) {
+    val plain = SegmentedButtonDefaults.colors()
+    val gray = plain.copy(inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+
     SingleChoiceSegmentedButtonRow(modifier) {
         choices.forEachIndexed { position, choice ->
             SegmentedButton(
@@ -45,6 +56,7 @@ fun <T> Choices(tag: String, choices: List<T>, chosen: T, modifier: Modifier = M
                 onClick = { onChoose(choice) },
                 shape = SegmentedButtonDefaults.itemShape(position, choices.size),
                 modifier = Modifier.testTag("$tag:$choice"),
+                colors = if (isGray(choice)) gray else plain,
             ) {
                 Text(title(choice))
             }

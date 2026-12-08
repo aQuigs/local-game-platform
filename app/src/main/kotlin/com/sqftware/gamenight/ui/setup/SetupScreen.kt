@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -37,9 +38,9 @@ import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.SwitchRow
 
-/** The house rules, whatever the game declares, and where its players sit. */
+/** The house rules, whatever the game declares, and where its players sit. [onTell] tells the player something in passing. */
 @Composable
-fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: () -> Unit, onBack: () -> Unit) {
+fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
     val game = setup.game
 
     BackHandler(onBack = onBack)
@@ -65,13 +66,13 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
             TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         },
     ) {
-        GameTitle(game.name, game.guide(setup.rules))
+        GameTitle(game.name, game.guide(setup.played))
 
         if (game.options.isNotEmpty()) {
             Text(stringResource(R.string.setup_house_rules), style = MaterialTheme.typography.titleLarge)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (option in game.options) {
-                    RuleChoice(option, setup.rules) { onChange(setup.copy(rules = it)) }
+                    RuleChoice(option, setup, onTell) { onChange(setup.copy(rules = it)) }
                 }
             }
         }
@@ -114,11 +115,19 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
 }
 
 @Composable
-private fun RuleChoice(option: RuleOption<*>, rules: Rules, onRules: (Rules) -> Unit) = when (option) {
-    is RuleOption.Switch -> SwitchRow(option.label, rules[option], option.key) { onRules(rules.with(option, it)) }
+private fun RuleChoice(option: RuleOption<*>, setup: Screen.Setup, onTell: (String) -> Unit, onRules: (Rules) -> Unit) = when (option) {
+    is RuleOption.Switch -> SwitchRow(option.label, setup.rules[option], option.key) { onRules(setup.rules.with(option, it)) }
 
     is RuleOption.Pick -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val resources = LocalResources.current
+        val limit = { choice: Int -> option.limit(choice, setup.players) }
+
         Text(option.label, style = MaterialTheme.typography.titleMedium)
-        Choices(option.key, option.choices, rules[option], title = { option.said(it) }) { onRules(rules.with(option, it)) }
+        Choices(option.key, option.choices, setup.played[option], title = { option.said(it) }, isGray = { limit(it) != null }) { choice ->
+            when (val most = limit(choice)) {
+                null -> onRules(setup.rules.with(option, choice))
+                else -> onTell(resources.getQuantityString(R.plurals.setup_too_many, most, most, option.label, option.said(choice)))
+            }
+        }
     }
 }

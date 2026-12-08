@@ -60,7 +60,10 @@ sealed interface Screen {
     data object Sound : Screen
 
     /** [names] are of those sharing this phone who gave one. [unopened] says the table this set up could not be opened to phones nearby. */
-    data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val names: Map<Seat, String> = emptyMap(), val unopened: Boolean = false) : Screen
+    data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val names: Map<Seat, String> = emptyMap(), val unopened: Boolean = false) : Screen {
+        /** What [players] sharing this phone play by, where the [rules] chosen are not enough for them. */
+        val played: Rules get() = rules.fitted(game.options, players)
+    }
 
     /** A game under way on this phone, with a link for each seat played here. */
     class Playing(val setup: Setup, val links: List<SeatLink<CardMove, TableView>>) : Screen {
