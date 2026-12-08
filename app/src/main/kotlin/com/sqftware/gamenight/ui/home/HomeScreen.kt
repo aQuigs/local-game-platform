@@ -37,6 +37,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NameDialog
+import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.Pick
@@ -51,6 +52,7 @@ fun <G : Game<*, *, *>> HomeScreen(
     favorites: Set<String>,
     player: PlayerName,
     asksName: Boolean,
+    offersUpdate: Boolean,
     onRename: (String) -> Unit,
     onPick: (G) -> Unit,
     onFavorite: (G, Boolean) -> Unit,
@@ -60,6 +62,8 @@ fun <G : Game<*, *, *>> HomeScreen(
     onStats: () -> Unit,
     onLook: () -> Unit,
     onSound: () -> Unit,
+    onUpdate: () -> Unit,
+    onPutOffUpdate: () -> Unit,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var pasting by rememberSaveable { mutableStateOf(false) }
@@ -141,6 +145,11 @@ fun <G : Game<*, *, *>> HomeScreen(
 
     if (asksName) {
         NameDialog(stringResource(R.string.name_ask), "", stringResource(R.string.name_help), stringResource(R.string.name_skip), onSave = onRename, onDismiss = { onRename("") })
+    }
+
+    // Found a moment after the app opens, when the player may be typing already
+    if (offersUpdate && !renaming && !pasting && !asksName) {
+        OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
     }
 }
 

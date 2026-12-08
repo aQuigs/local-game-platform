@@ -17,6 +17,7 @@ import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
+import com.sqftware.gamenight.device.PlayUpdates
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.device.ServicePresence
 import com.sqftware.gamenight.device.localNetworkAccess
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
                     wordings,
                     SavedCueSettings(Preferences(applicationContext, "cues")),
                     ServicePresence(applicationContext) { applicationContext.tableNotice(it, wordings.current) },
+                    PlayUpdates(applicationContext),
                     HandOrders(Preferences(applicationContext, "hands")),
                 )
             }

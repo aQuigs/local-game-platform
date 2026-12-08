@@ -11,4 +11,5 @@ dependencies {
     api(project(":transport:lan"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.play.app.update)
 }

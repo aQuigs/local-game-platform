@@ -30,6 +30,7 @@ import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tally
+import com.sqftware.gamenight.platform.Updates
 import com.sqftware.gamenight.platform.VisitedTable
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hosted
@@ -115,6 +116,7 @@ class GameNightModel(
     private val wordings: SavedWording,
     private val savedCues: SavedCueSettings,
     private val presence: Presence,
+    private val updates: Updates,
     val handOrders: HandOrders,
     private val seeds: () -> Long = Random::nextLong,
     private val patience: Duration = 30.seconds,
@@ -149,10 +151,17 @@ class GameNightModel(
     var linked: Errand? by mutableStateOf(null)
         private set
 
+    /** Whether to tell the player of a newer version of the app. */
+    var offersUpdate: Boolean by mutableStateOf(false)
+        private set
+
     val reachable: Flow<Boolean> = neighborhood.reachable
 
     // Once each time the app runs, until they choose one
     private var asksName = !player.isChosen
+
+    // The player is told of an update once each time the app runs
+    private var looksForUpdate = true
 
     // The same friends play one game after another
     private var seatNames = emptyMap<Seat, String>()
@@ -176,6 +185,19 @@ class GameNightModel(
         interrupted = errand.takeIf { asksName }
 
         return errand.takeUnless { asksName }
+    }
+
+    suspend fun lookForUpdate() {
+        if (looksForUpdate && updates.isAvailable()) {
+            looksForUpdate = false
+            offersUpdate = true
+        }
+    }
+
+    fun update() = updates.open()
+
+    fun putOffUpdate() {
+        offersUpdate = false
     }
 
     /** Sets out where [link] leads, unless the player is at a table, which no link takes them from. */

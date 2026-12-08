@@ -6,9 +6,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.device.Access
+import com.sqftware.gamenight.ui.OfferDialog
 
 /** Answers how to do what needs local network access: asking the player first, where the device wants them asked. */
 @Composable
@@ -76,19 +74,12 @@ private fun Access.asking(onRefused: (then: () -> Unit) -> Unit): (then: () -> U
 private fun Refused(onDismiss: () -> Unit) {
     val context = LocalContext.current
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.access_title)) },
-        text = { Text(stringResource(R.string.access_text)) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onDismiss()
-                    context.openAppSettings()
-                },
-            ) { Text(stringResource(R.string.access_settings)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.access_dismiss)) } },
+    OfferDialog(
+        stringResource(R.string.access_title),
+        stringResource(R.string.access_text),
+        stringResource(R.string.access_settings),
+        onAccept = context::openAppSettings,
+        onDismiss,
     )
 }
 

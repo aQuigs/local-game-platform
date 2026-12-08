@@ -23,6 +23,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
 - **Players are friends on Android 14 or newer.** Older versions cannot stop a lookup of a table that never answers, and it then blocks every later one. No accounts: a player is a display name kept on the device, asked for on the way to the first game or table.
 - **A night has a scoreboard, and a device its player's stats.** The host's `Room` counts each game that ends at its table (`Standing`) and sends everyone the finished board, which the lobby shows. The next table that phone hosts goes on from it, whatever its game, until the app is closed, the last game ended over six hours ago, or the host clears it. Each phone also keeps how its own player did at each game (`PlayerStats`), once per game however often it comes back to its end. Games with every seat at one phone are nobody's in particular, and are not counted.
+- **An update is offered at home, never at a table.** Each time the app is opened it asks the Play Store whether there is a newer version, and the player is told once each time the app runs.
 - **Not yet:** bots, betting, and a second family of games: the app's screens are typed to card games, and a guest would have to learn a table's family from its host.
 - **Naming:** the game is Shithead in the app and "Palace" in store listing text, where Play allows no profanity. A phone in censored mode shows Poophead, and Liar for BS: a screen passes a game's name, guide, notices and words to say through `Wording`.
 
@@ -55,7 +56,7 @@ PYTHON=<python with playwright> scripts/emulator-lock.sh scripts/hosted-night.sh
 platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), SeatLink, house-rule options,
                          #   and playing across devices: Room (host), Guest, the messages between them, Connection (the port a transport implements),
                          #   HostedTable and VisitedTable (a stay at a table, from either end), HouseRules, PlayerName, PlayerStats, SavedFavorites and CueSettings (what a device remembers), Scores (who has won what),
-                         #   and the ports: Presence (staying at a table out of sight), KeyValueStore, Cues (what a player hears and feels of a game),
+                         #   and the ports: Presence (staying at a table out of sight), KeyValueStore, Cues (what a player hears and feels of a game), Updates (newer versions of the app),
                          #   Neighborhood (the devices nearby: open a table, list the open ones, name the one at a typed address, visit one, and whether any device can be reached at all),
                          #   and Internet (open a table to friends elsewhere). Both are a Route (to visit a table by)
 cards/                   # any card game: cards (and the pictures on them, which the app and the browser's page both draw), Table (piles and who sees their faces), CardMove (what a table screen can offer)
@@ -67,7 +68,7 @@ transport/lan/           # the local network: LanAddress is what a guest types; 
                          #   Its resources hold the browser's page: line.js (the line to the host), offer.js (what a seat can do), draw.js and table.js (the screens), fly.js (cards on their way between piles), main.js (ties them together)
 transport/internet/      # friends elsewhere: DirectInternet is the Internet, with UpnpRouter (opens the home router), Invite (the code) and Seal (the encryption); port 29453
 device/                  # what only an Android device can do: NsdDirectory and DeviceNetwork (the LAN's two ports), Access (the permissions the player is asked for),
-                         #   ServicePresence (Presence, by a foreground service), Preferences (KeyValueStore), DeviceCues (Cues, by recorded sounds and haptic feedback; the cards are from Kenney's Casino Audio, which is CC0)
+                         #   ServicePresence (Presence, by a foreground service), Preferences (KeyValueStore), PlayUpdates (Updates, by the Play Store), DeviceCues (Cues, by recorded sounds and haptic feedback; the cards are from Kenney's Casino Audio, which is CC0)
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays it to the end, mostly by its lowest cards, with its choices seeded by its name
 tools/host/              # a host run from the Mac: deals two games, then closes its table
 tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong

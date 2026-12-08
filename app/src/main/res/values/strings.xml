@@ -5,6 +5,7 @@
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>
     <string name="deal">Deal</string>
+    <string name="not_now">Not now</string>
 
     <string name="home_playing_as">Playing as %1$s</string>
     <string name="home_rename">Change</string>
@@ -20,6 +21,10 @@
         <item quantity="one">%1$d player</item>
         <item quantity="other">%1$d players</item>
     </plurals>
+
+    <string name="update_title">Update available</string>
+    <string name="update_text">There is a newer version of Game Night. Friends may need the same version to play together.</string>
+    <string name="update">Update</string>
 
     <string name="stats_title">Your stats</string>
     <string name="stats_empty">Play at a table with friends, and how you did shows up here.</string>
@@ -78,7 +83,6 @@
     <string name="access_title">Allow nearby devices</string>
     <string name="access_text">Game Night uses your Wi-Fi or hotspot to find the other phones at a table, and needs your OK to do that. You can allow it in the app\'s settings, under Permissions.</string>
     <string name="access_settings">Open settings</string>
-    <string name="access_dismiss">Not now</string>
 
     <string name="presence_channel">At a table</string>
     <string name="presence_hosting">Hosting %1$s</string>
