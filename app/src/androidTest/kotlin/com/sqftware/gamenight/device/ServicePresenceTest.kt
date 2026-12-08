@@ -11,6 +11,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Stay
 import com.sqftware.gamenight.tableNotice
+import com.sqftware.gamenight.ui.Wording
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -29,7 +30,7 @@ class ServicePresenceTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context get() = compose.activity.applicationContext
-    private val presence get() = ServicePresence(context, context::tableNotice)
+    private val presence get() = ServicePresence(context) { context.tableNotice(it, Wording()) }
 
     /** The service runs either way, but only a player who allowed notifications is shown a notice a test can read. */
     @Before

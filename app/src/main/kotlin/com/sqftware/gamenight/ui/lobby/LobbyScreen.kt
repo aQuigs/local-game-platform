@@ -42,6 +42,7 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.Tallies
@@ -68,6 +69,7 @@ fun HostLobby(
     onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val game = LocalWording.current.of(place.game)
     val seated = place.players.size
     val full = seated >= takes.last
     val dealable = seated in takes
@@ -92,13 +94,13 @@ fun HostLobby(
                 JoiningCode(pages.first())
             }
 
-            FriendsElsewhere(place.game, invitation, onInvite)
+            FriendsElsewhere(game, invitation, onInvite)
         }
 
         val waitingFor = when {
             full -> stringResource(R.string.lobby_full)
-            dealable -> pluralStringResource(R.plurals.lobby_takes, takes.last, place.game, takes.first, takes.last)
-            else -> pluralStringResource(R.plurals.lobby_needs, takes.first, place.game, takes.first)
+            dealable -> pluralStringResource(R.plurals.lobby_takes, takes.last, game, takes.first, takes.last)
+            else -> pluralStringResource(R.plurals.lobby_needs, takes.first, game, takes.first)
         }
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 

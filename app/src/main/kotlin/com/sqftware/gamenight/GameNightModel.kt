@@ -32,6 +32,8 @@ import com.sqftware.gamenight.platform.VisitedTable
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.platform.search
+import com.sqftware.gamenight.ui.SavedWording
+import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.Look
 import com.sqftware.gamenight.ui.theme.SavedLook
@@ -100,6 +102,7 @@ class GameNightModel(
     private val houseRules: HouseRules,
     private val stats: PlayerStats,
     private val looks: SavedLook,
+    private val wordings: SavedWording,
     private val savedCues: SavedCueSettings,
     private val presence: Presence,
     val handOrders: HandOrders,
@@ -113,6 +116,9 @@ class GameNightModel(
         private set
 
     var look: Look by mutableStateOf(looks.current)
+        private set
+
+    var wording: Wording by mutableStateOf(wordings.current)
         private set
 
     var cues: CueSettings by mutableStateOf(savedCues.current)
@@ -179,6 +185,11 @@ class GameNightModel(
     fun wear(chosen: Look) {
         looks.current = chosen
         look = chosen
+    }
+
+    fun reword(chosen: Wording) {
+        wordings.current = chosen
+        wording = chosen
     }
 
     fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames) {

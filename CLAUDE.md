@@ -22,7 +22,7 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **Players are friends on Android 14 or newer.** Older versions cannot stop a lookup of a table that never answers, and it then blocks every later one. No accounts: a player is a display name kept on the device, asked for on the way to the first game or table.
 - **A night has a scoreboard, and a device its player's stats.** The host's `Room` counts each game that ends at its table (`Standing`) and sends everyone the finished board, which the lobby shows. The next table that phone hosts goes on from it, whatever its game, until the app is closed, the last game ended over six hours ago, or the host clears it. Each phone also keeps how its own player did at each game (`PlayerStats`), once per game however often it comes back to its end. Games with every seat at one phone are nobody's in particular, and are not counted.
 - **Not yet:** bots, betting, and a second family of games: the app's screens are typed to card games, and a guest would have to learn a table's family from its host.
-- **Naming:** the game is Shithead in the app and "Palace" in store listing text, where Play allows no profanity.
+- **Naming:** the game is Shithead in the app and "Palace" in store listing text, where Play allows no profanity. A phone in censored mode shows Poophead, and Liar for BS: a screen passes a game's name, guide, notices and words to say through `Wording`.
 
 ## Commands
 

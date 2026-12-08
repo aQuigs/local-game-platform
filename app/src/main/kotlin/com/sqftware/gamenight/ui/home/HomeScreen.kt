@@ -31,6 +31,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
@@ -84,7 +85,7 @@ fun <G : Game<*, *, *>> HomeScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (game in games) {
-                Pick(game.name, playersOf(game.players), onPick = { onPick(game) })
+                Pick(LocalWording.current.of(game.name), playersOf(game.players), onPick = { onPick(game) })
             }
         }
     }

@@ -38,6 +38,8 @@
     <string name="look_title">Look</string>
     <string name="look_felt">Felt</string>
     <string name="look_back">Card back</string>
+    <string name="look_censored">Censored mode</string>
+    <string name="look_censored_text">Cleans up rude game names, like Poophead for Sh*thead, on this phone only.</string>
     <string name="felt_green">Green</string>
     <string name="felt_blue">Blue</string>
     <string name="felt_burgundy">Burgundy</string>

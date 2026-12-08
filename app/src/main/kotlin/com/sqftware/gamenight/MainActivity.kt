@@ -25,6 +25,7 @@ import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
+import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.SavedLook
@@ -35,6 +36,8 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             // The application's context, since the model outlives any one activity
             initializer {
+                val wordings = SavedWording(Preferences(applicationContext, "wording"))
+
                 GameNightModel(
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = CardWire),
                     DirectInternet(UpnpRouter()),
@@ -42,8 +45,9 @@ class MainActivity : ComponentActivity() {
                     HouseRules(Preferences(applicationContext, "rules")),
                     PlayerStats(Preferences(applicationContext, "stats")),
                     SavedLook(Preferences(applicationContext, "look")),
+                    wordings,
                     SavedCueSettings(Preferences(applicationContext, "cues")),
-                    ServicePresence(applicationContext, applicationContext::tableNotice),
+                    ServicePresence(applicationContext) { applicationContext.tableNotice(it, wordings.current) },
                     HandOrders(Preferences(applicationContext, "hands")),
                 )
             }
@@ -58,7 +62,7 @@ class MainActivity : ComponentActivity() {
         val cues = DeviceCues(window.decorView)
 
         setContent {
-            GameNightTheme(model.look) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues) }
+            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues) }
         }
     }
 }

@@ -40,6 +40,7 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.HowToPlayMark
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.SuitMark
@@ -215,4 +216,5 @@ private fun Aside(pile: PileView) {
 }
 
 /** A notice as it is said: of the player called [name], when it is about one. */
-fun Notice.about(name: String?): String = listOfNotNull(name, text).joinToString(" ")
+@Composable
+fun Notice.about(name: String?): String = listOfNotNull(name, LocalWording.current.of(text)).joinToString(" ")
