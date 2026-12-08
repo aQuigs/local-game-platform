@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,7 +8,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Wording
 
@@ -32,14 +30,6 @@ data class TableColors(
 private val Cream = Color(0xFFFBF7EC)
 private val Ink = Color(0xFF1E1B16)
 private val Gold = Color(0xFFE6B95C)
-
-private val Type = Typography().run {
-    copy(
-        displaySmall = displaySmall.copy(fontFamily = FontFamily.Serif),
-        headlineSmall = headlineSmall.copy(fontFamily = FontFamily.Serif),
-        titleLarge = titleLarge.copy(fontFamily = FontFamily.Serif),
-    )
-}
 
 // The same in light and dark: a card table is the same cloth at any hour
 internal fun Felt.scheme() = darkColorScheme(
@@ -82,6 +72,6 @@ fun GameNightTheme(look: Look = Look(), wording: Wording = LocalWording.current,
     val scheme = remember(look.felt) { look.felt.scheme() }
 
     CompositionLocalProvider(LocalTableColors provides colors, LocalWording provides wording) {
-        MaterialTheme(scheme, typography = Type) { Cloth(content) }
+        MaterialTheme(scheme) { Cloth(content) }
     }
 }

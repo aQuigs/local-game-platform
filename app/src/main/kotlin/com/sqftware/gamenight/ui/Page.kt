@@ -21,9 +21,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.ui.theme.insideRail
+import kotlin.math.abs
 
 /** A screen of things to read and choose between, which scrolls when they do not all fit. Its [footer] stays in view under them. */
 @Composable
@@ -31,7 +40,7 @@ fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composa
     BoxWithConstraints(Modifier.fillMaxSize().insideRail()) {
         Column(Modifier.readable()) {
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
+                Modifier.weight(1f).fillMaxWidth().fadingScroll().padding(horizontal = 16.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 content = content,
             )
@@ -51,6 +60,26 @@ fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composa
 
 /** No wider than is easy to read, in the middle of what is. */
 fun Modifier.readable(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth()
+
+private val Fade = 32.dp
+
+/** Scrolls what does not fit, which fades into the cloth at an edge there is more of it past. */
+@Composable
+fun Modifier.fadingScroll(): Modifier {
+    val scroll = rememberScrollState()
+
+    return graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+
+            fun fade(from: Float, to: Float) =
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), from, to), Offset(0f, minOf(from, to)), Size(size.width, abs(to - from)), blendMode = BlendMode.DstIn)
+
+            if (scroll.canScrollBackward) fade(from = 0f, to = Fade.toPx())
+            if (scroll.canScrollForward) fade(from = size.height, to = size.height - Fade.toPx())
+        }
+        .verticalScroll(scroll)
+}
 
 /** What a page is called, at the head of it, with room [beside] it for a way to something more. */
 @Composable
