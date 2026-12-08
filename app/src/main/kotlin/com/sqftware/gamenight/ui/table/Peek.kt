@@ -1,0 +1,71 @@
+package com.sqftware.gamenight.ui.table
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.R
+import com.sqftware.gamenight.cards.TableView
+import kotlinx.coroutines.delay
+
+internal val PeekSize = 48.dp
+
+/** What everyone may see: the faces that [others] are shown too. */
+fun TableView.seenAlsoBy(others: List<TableView>): TableView =
+    copy(piles = piles.map { pile -> pile.copy(cards = pile.cards.mapIndexed { position, card -> card.takeIf { others.all { it[CardPlace(pile.id, position)] != null } } }) })
+
+/** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */
+class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val onTap: () -> Unit, val onHold: () -> Unit)
+
+@Composable
+fun rememberPeek(): Peek {
+    val presses = remember { MutableInteractionSource() }
+    val pressed by presses.collectIsPressedAsState()
+    var kept by remember { mutableStateOf(false) }
+
+    return Peek(isOpen = kept || pressed, presses, onTap = { kept = !kept }, onHold = { kept = false })
+}
+
+@Composable
+fun PeekButton(peek: Peek, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    // A tap meant to hide the last player's hand must not show the next one's
+    val settled by produceState(initialValue = false) {
+        delay(SETTLE_MILLIS)
+        value = true
+    }
+
+    Box(
+        modifier
+            .size(PeekSize)
+            .clip(CircleShape)
+            .background(if (peek.isOpen) colors.secondaryContainer else colors.primary)
+            .combinedClickable(peek.presses, ripple(), enabled = settled, role = Role.Button, onLongClick = peek.onHold, onClick = peek.onTap),
+        Alignment.Center,
+    ) {
+        Icon(
+            painterResource(if (peek.isOpen) R.drawable.ic_hide else R.drawable.ic_show),
+            stringResource(if (peek.isOpen) R.string.table_hide else R.string.table_show),
+            tint = if (peek.isOpen) colors.onSecondaryContainer else colors.onPrimary,
+        )
+    }
+}
