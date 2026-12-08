@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.TestNeighborhood
 import java.util.concurrent.ThreadLocalRandom
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Delay
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,9 @@ internal interface World {
 
     /** What everything on every phone runs in. */
     val context: CoroutineContext
+
+    /** What every phone times a race by. */
+    val clock: TimeSource.WithComparableMarks
 
     /** Lets the phones get on with at most [most] things, which may not be all they have to do. */
     fun pass(most: Int)
@@ -52,6 +56,7 @@ internal class Shuffled(private val random: Random) : World {
 
     override val neighborhood = TestNeighborhood()
     override val context = Dispatcher(StandardTestDispatcher(scheduler)) + scheduler
+    override val clock = scheduler.timeSource
 
     override fun pass(most: Int) {
         var left = most
@@ -95,6 +100,7 @@ internal class Shuffled(private val random: Random) : World {
 /** Real threads, over lines with no network under them or over this machine's own network. */
 internal class Threads(override val neighborhood: Neighborhood) : World {
     override val context: CoroutineContext = Dispatchers.Default
+    override val clock = TimeSource.Monotonic
 
     override fun pass(most: Int) {
         if (most % 3 == 0) Thread.sleep(0, most * 10_000 % 1_000_000) else Thread.yield()

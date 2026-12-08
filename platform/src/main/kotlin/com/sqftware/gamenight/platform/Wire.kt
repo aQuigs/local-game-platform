@@ -33,7 +33,7 @@ enum class Parting {
 }
 
 /** As [Wire.version], for the messages below. */
-const val PROTOCOL = 1
+const val PROTOCOL = 2
 
 @Serializable
 internal sealed interface FromGuest {
@@ -42,9 +42,15 @@ internal sealed interface FromGuest {
     @SerialName("join")
     data class Join(val protocol: Int, val wire: Int, val name: String, val key: String? = null) : FromGuest
 
+    /** In a race, the move was made [after] so many milliseconds. */
     @Serializable
     @SerialName("play")
-    data class Play(val match: Int, val seen: Int, val move: JsonElement) : FromGuest
+    data class Play(val match: Int, val seen: Int, val move: JsonElement, val after: Long? = null) : FromGuest
+
+    /** Answers a [FromHost.Call], once every move made up to its moment has been sent. */
+    @Serializable
+    @SerialName("heard")
+    data class Heard(val call: Int) : FromGuest
 }
 
 @Serializable
@@ -74,7 +80,13 @@ internal sealed interface FromHost {
         val places: List<Set<Seat>>?,
         val view: JsonElement,
         val moves: List<JsonElement>,
+        val promptedSince: List<Int?> = emptyList(),
     ) : FromHost
+
+    /** Asks a guest to say [FromGuest.Heard] once it is past a moment of a race. */
+    @Serializable
+    @SerialName("call")
+    data class Call(val match: Int, val call: Int, val upTo: Moment) : FromHost
 
     @Serializable
     @SerialName("parted")
@@ -105,6 +117,7 @@ internal fun <M, V> Wire<M, V>.showing(match: Int, snapshot: Snapshot<M, V>) = F
     snapshot.outcome?.places,
     format.encodeToJsonElement(view, snapshot.view),
     snapshot.moves.map { written(it) },
+    snapshot.promptedSince,
 )
 
 internal fun <M, V> Wire<M, V>.readSnapshot(showing: FromHost.Showing): Snapshot<M, V>? = runCatching {
@@ -115,5 +128,6 @@ internal fun <M, V> Wire<M, V>.readSnapshot(showing: FromHost.Showing): Snapshot
         showing.offeredSince,
         showing.toAct,
         showing.places?.let(::Outcome),
+        showing.promptedSince,
     )
 }.getOrNull()

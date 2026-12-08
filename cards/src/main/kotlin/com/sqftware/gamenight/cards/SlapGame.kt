@@ -68,6 +68,9 @@ abstract class SlapGame<S> : CardGame<S> {
         else -> listOfNotNull(CardMove.Flip(deck(seat), pile).takeIf { seat == slaps(state).turn }, CardMove.Take(pile, deck(seat), "Slap"))
     }
 
+    /** A slap is at the card on top, which a card lost to a wrong slap goes under. */
+    override fun prompt(state: S, move: CardMove): Any? = if (move is CardMove.Take) slaps(state).pile.lastOrNull() else null
+
     /** Whose move it is, apart from slaps: nobody's in particular while the pile is only there to be slapped. */
     protected open fun inTurn(state: S): Seat? = slaps(state).turn
 

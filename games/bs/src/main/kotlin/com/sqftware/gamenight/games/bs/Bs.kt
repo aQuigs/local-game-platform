@@ -97,6 +97,9 @@ object Bs : CardGame<BsState> {
 
     override fun waitingOn(state: BsState, able: Set<Seat>) = able.filterTo(mutableSetOf()) { it == state.turn }
 
+    /** To call BS before anyone else does, and before the next play. */
+    override fun prompt(state: BsState, move: CardMove): Any? = state.claim.takeIf { move is CardMove.Say }
+
     override fun play(state: BsState, seat: Seat, move: CardMove): BsState = when (move) {
         is CardMove.Play -> state.played(seat, move)
         is CardMove.Say -> state.turnedOver(caller = seat)

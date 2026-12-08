@@ -70,6 +70,9 @@ sealed interface Role {
 
 internal const val SETTLE_MILLIS = 400L
 
+// Less than anyone takes to see a move and touch it
+internal const val GLIMPSE_MILLIS = 150L
+
 private const val LAST_PLAY_MILLIS = 1_000L
 
 /** A card game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be sorted if [orders] keep how. */
@@ -216,19 +219,22 @@ private fun settled(snapshot: Snapshot<CardMove, TableView>?): Settled {
     val scope = rememberCoroutineScope()
     var offered by remember(snapshot == null) { mutableStateOf(Offered()) }
     var seen by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
-    val now = if (snapshot == null) offered else offered.then(snapshot.offeredSince, snapshot.moves)
+    var glimpsed by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
+    val now = if (snapshot == null) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.raced)
 
     SideEffect { offered = now }
 
     LaunchedEffect(snapshot == null, now.offer) {
         // Not cut short by the next offer, or moves in a game of quick ones would never settle
         scope.launch {
-            delay(SETTLE_MILLIS)
+            delay(GLIMPSE_MILLIS)
+            glimpsed = now.offer
+            delay(SETTLE_MILLIS - GLIMPSE_MILLIS)
             seen = now.offer
         }
     }
 
-    return Settled(now.moves, now.live(seen), onMove = { offered = offered.making(it) })
+    return Settled(now.moves, now.live(seen) { glimpsed }, onMove = { offered = offered.making(it) })
 }
 
 /** How the game ended. What it [said] comes first, since only the game knows what its result means. */
