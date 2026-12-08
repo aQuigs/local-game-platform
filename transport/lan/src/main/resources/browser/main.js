@@ -17,6 +17,9 @@ let made = null;
 // From when each move offered can be clicked, by how it is written
 let live = new Map();
 
+/** A choice of cards is one move, whichever are chosen. */
+const write = (move) => JSON.stringify(move.most ? { ...move, positions: [] } : move);
+
 const act = {
     join(name) {
         localStorage.setItem('name', name);
@@ -37,7 +40,7 @@ const act = {
     },
 
     play(move) {
-        const written = JSON.stringify(move);
+        const written = write(move);
         // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one
         if (!(live.get(written) <= performance.now())) return;
 
@@ -75,7 +78,7 @@ function changed() {
         const now = performance.now();
 
         live = new Map(moves.map((move, index) => {
-            const written = JSON.stringify(move);
+            const written = write(move);
 
             return [written, written === made ? now + SETTLE : (before.get(written) ?? now + (promptedSince[index] == null ? SETTLE : GLIMPSE))];
         }));
@@ -99,6 +102,7 @@ function show() {
     const now = offer();
 
     picked = now?.pick ?? null;
+    Object.assign(document.documentElement.dataset, place?.look);
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), line.state, now, { reading, order: order() }, act);
 }

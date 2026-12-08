@@ -21,8 +21,10 @@ data class Offered(
     fun then(next: Int, moves: List<CardMove>, raced: Set<CardMove> = emptySet()): Offered {
         if (next == offer) return this
 
-        val quick = raced.filterTo(mutableSetOf()) { it != made && (it !in newIn || it in quick) }
-        return Offered(next, moves.associateWith { move -> newIn[move].takeIf { move != made } ?: next }, quick)
+        fun CardMove.isMadeAgain() = made != null && covers(made)
+        val quick = raced.filterTo(mutableSetOf()) { !it.isMadeAgain() && (it !in newIn || it in quick) }
+
+        return Offered(next, moves.associateWith { move -> newIn[move].takeUnless { move.isMadeAgain() } ?: next }, quick)
     }
 
     /** The moves that can be touched, once the offers up to [seen] have been on screen a moment, and those up to [glimpsed] long enough for a quick one. */

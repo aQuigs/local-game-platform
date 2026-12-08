@@ -72,7 +72,8 @@ class Match<S, M, V> private constructor(
         if (accepts(seat, move, seen)) Match(game, seats, game.play(state, seat, move), version + 1, previous = this, mover = seat) else null
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */
-    fun accepts(seat: Seat, move: M, seen: Int): Boolean = move in moves.getValue(seat) && seen in maxOf(offeredSince.getValue(seat), timedFrom(seat, move))..version
+    fun accepts(seat: Seat, move: M, seen: Int): Boolean =
+        moves.getValue(seat).any { game.covers(it, move) } && seen in maxOf(offeredSince.getValue(seat), timedFrom(seat, move))..version
 
     /** As [Snapshot.timedFrom]. */
     fun timedFrom(seat: Seat, move: M): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)

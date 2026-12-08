@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
@@ -26,6 +27,7 @@ import com.sqftware.gamenight.games.whist.Whist
  */
 val Catalog: List<CardGame<*>> = listOf(
     Blackjack,
+    Bs,
     Euchre,
     GoFish,
     Golf,

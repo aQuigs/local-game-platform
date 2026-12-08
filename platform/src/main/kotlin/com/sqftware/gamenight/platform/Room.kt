@@ -27,7 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have
  * dropped, and [standings] how everyone has done there tonight. [match] tells the game dealt from any other, and is the
- * same each time the device comes back to it.
+ * same each time the device comes back to it. [look] is how the host likes the table to look, in words only screens know.
  */
 data class Place<M, V>(
     val game: String,
@@ -38,6 +38,7 @@ data class Place<M, V>(
     val guide: Guide,
     val standings: List<Standing> = emptyList(),
     val match: String? = null,
+    val look: Map<String, String> = emptyMap(),
 ) {
     val host get() = players.first()
 }
@@ -56,6 +57,7 @@ class Room<S, M, V>(
     private val rules: Rules = Rules.DEFAULT,
     private val seeds: () -> Long = Random::nextLong,
     night: Night = Night(),
+    private val look: Map<String, String> = emptyMap(),
     // Not a clock that stops while the device sleeps
     private val now: () -> Instant = Instant::now,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
@@ -123,7 +125,7 @@ class Room<S, M, V>(
 
     /** Where the host's own player stands. */
     val place: Flow<Place<M, V>> = seating.map { now ->
-        Place(game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, guide, now.night.standings, now.dealt?.let { matchName(id, it.number) })
+        Place(game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, look)
     }.distinctUntilChanged()
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
@@ -234,7 +236,7 @@ class Room<S, M, V>(
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
-                line.connection.send(FromHost.Seated(game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, guide, now.night.standings).written())
+                line.connection.send(FromHost.Seated(game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, guide, now.night.standings, look).written())
                 now.dealt?.run { match.links[seat].snapshots.collect { line.connection.send(wire.showing(number, it).written()) } }
             }
         }

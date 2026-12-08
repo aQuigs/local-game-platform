@@ -2,6 +2,7 @@ package com.sqftware.gamenight
 
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -56,6 +57,9 @@ class MainActivity : ComponentActivity() {
         // The table is dark cloth in light and dark mode alike, so the system bars always need light icons
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+
+        // Between sounds too, when some phones' volume keys would set the ringer
+        volumeControlStream = AudioManager.STREAM_MUSIC
 
         val cues = DeviceCues(window.decorView)
 

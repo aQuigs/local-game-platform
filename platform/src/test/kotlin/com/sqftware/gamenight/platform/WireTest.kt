@@ -42,6 +42,14 @@ class WireTest {
     }
 
     @Test
+    fun aGuestIsToldHowTheTableLooksLikeThis() {
+        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, look = mapOf("felt" to "BLUE"))
+
+        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"look":{"felt":"BLUE"}}""", seated.written())
+        assertEquals(seated, readFromHost(seated.written()))
+    }
+
+    @Test
     fun aSnapshotCrossesWithEverythingItHolds() {
         val playing = Snapshot(version = 4, view = 10, moves = listOf(1, 2), offeredSince = 3, toAct = setOf(Seat(0)), outcome = null)
         val over = playing.copy(moves = emptyList(), toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0), Seat(2)))))

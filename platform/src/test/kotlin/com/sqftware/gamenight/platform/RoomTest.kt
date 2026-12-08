@@ -302,6 +302,15 @@ class RoomTest {
     }
 
     @Test
+    fun everyoneIsToldHowTheHostLikesTheTableToLook() = runTest {
+        val look = mapOf("felt" to "BLUE")
+        val room = Room(Countdown, Countdown.wire, host = "Ann", look = look)
+
+        assertEquals(look, backgroundScope.join(room, Countdown.wire, "Bea").place().look)
+        assertEquals(look, room.place.first().look)
+    }
+
+    @Test
     fun aTableIsPlayedByTheRulesItWasMadeWithAndEveryoneIsToldThemFromTheStart() = runTest {
         for (rules in listOf(Rules.DEFAULT, Rules.DEFAULT.with(Countdown.startOption, 5))) {
             val room = Room(Countdown, Countdown.wire, host = "Ann", rules)
