@@ -95,6 +95,17 @@ class MatchTest {
     }
 
     @Test
+    fun inARaceAMoveIsTimedFromWhatPromptedItWhateverElseHasHappenedSince() {
+        val race = object : Game<Int, Unit, Int> by Tally {
+            override fun prompt(state: Int, move: Unit) = state / 2
+        }
+        val matches = generateSequence(Match.start(race, players = 2, Rules.DEFAULT, seed = 0)) { it.play(Seat(0), Unit, it.version) }
+
+        assertEquals(listOf(0, 0, 2, 2, 4), matches.take(5).map { it.snapshot(Seat(1)).promptedSince.single() }.toList())
+        assertEquals("only in a race", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
+    }
+
+    @Test
     fun theOutcomeAppearsWhenTheGameEndsAndNobodyMayMoveAfter() {
         val rules = Rules.DEFAULT.with(Countdown.startOption, 5)
         val oneLeft = Match.start(Countdown, players = 2, rules, seed = 0).afterPlaying(0, 2).afterPlaying(1, 2)

@@ -2,8 +2,13 @@ package com.sqftware.gamenight.platform
 
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +20,9 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have
@@ -53,8 +60,26 @@ class Room<S, M, V>(
     private val look: Map<String, String> = emptyMap(),
     // Not a clock that stops while the device sleeps
     private val now: () -> Instant = Instant::now,
+    private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
+        private val calls = AtomicInteger()
+        private val unanswered = ConcurrentHashMap<Int, CompletableJob>()
+
+        /** Hears the guest out on what it did in a race, as a job that is over when it has answered or is waited for no longer. */
+        fun hearOut(match: Int, upTo: Moment): Job = serving.launch {
+            val call = calls.incrementAndGet()
+            val answer = Job().also { unanswered[call] = it }
+
+            withTimeoutOrNull(LONGEST_WAIT) {
+                connection.send(FromHost.Call(match, call, upTo).written())
+                answer.join()
+            }
+            unanswered -= call
+        }
+
+        fun heard(call: Int) = unanswered[call]?.complete()
+
         /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
         fun hangUp() = serving.launch { connection.close() }
     }
@@ -64,7 +89,7 @@ class Room<S, M, V>(
         val here get() = key == null || line != null
     }
 
-    private class Dealt<M, V>(val number: Int, val links: List<SeatLink<M, V>>)
+    private class Dealt<M, V>(val number: Int, val match: HostedMatch<*, M, V>)
 
     /**
      * Nobody joins or moves seat while a game is [dealt]. [deals] numbers each game dealt at this table, so that a move made
@@ -100,7 +125,7 @@ class Room<S, M, V>(
 
     /** Where the host's own player stands. */
     val place: Flow<Place<M, V>> = seating.map { now ->
-        Place(game.name, now.names, Seat(0), now.dealt?.links?.first(), now.away, guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, look)
+        Place(game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, look)
     }.distinctUntilChanged()
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
@@ -112,9 +137,14 @@ class Room<S, M, V>(
         val staying = now.withoutTheGone()
         val number = now.deals + 1
         val match = Match.start(game, staying.members.size, rules, seeds())
+        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, onOver = { over(number, it) })
 
-        return staying.copy(dealt = Dealt(number, match.hosted { over(number, it) }), deals = number)
+        return staying.copy(dealt = Dealt(number, hosted), deals = number)
     }
+
+    /** The host's own player needs no asking, with no line for a move to be on its way along. */
+    private suspend fun hearOut(match: Int, rivals: Set<Seat>, upTo: Moment) =
+        seating.value.members.filterIndexed { seat, _ -> Seat(seat) in rivals }.mapNotNull { it.line?.hearOut(match, upTo) }.joinAll()
 
     /** Counts a game that has ended, unless it was put away first. */
     private fun over(number: Int, outcome: Outcome) =
@@ -149,8 +179,10 @@ class Room<S, M, V>(
 
                     return@takeWhile seated
                 }
-                if (message is FromGuest.Play) {
-                    play(line, message)
+                when (message) {
+                    is FromGuest.Play -> play(line, message)
+                    is FromGuest.Heard -> line.heard(message.call)
+                    else -> Unit
                 }
 
                 true
@@ -195,7 +227,7 @@ class Room<S, M, V>(
         return now.copy(members = now.members + Member(name, key, line))
     }
 
-    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else sends on its line. */
+    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call is sent on its line. */
     private suspend fun follow(line: Line) {
         seating.collectLatest { now ->
             val seat = now.seatOf(line)
@@ -205,7 +237,7 @@ class Room<S, M, V>(
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
                 line.connection.send(FromHost.Seated(game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, guide, now.night.standings, look).written())
-                now.dealt?.run { links[seat].snapshots.collect { line.connection.send(wire.showing(number, it).written()) } }
+                now.dealt?.run { match.links[seat].snapshots.collect { line.connection.send(wire.showing(number, it).written()) } }
             }
         }
     }
@@ -213,9 +245,13 @@ class Room<S, M, V>(
     // A move that cannot be read, is for another match or is not legal changes nothing: the snapshots say what is true
     private fun play(line: Line, played: FromGuest.Play) {
         val now = seating.value
-        val link = now.dealt?.takeIf { it.number == played.match }?.links?.getOrNull(now.seatOf(line))
+        val match = now.dealt?.takeIf { it.number == played.match }?.match
+        val seat = now.seatOf(line)
+        val move = wire.readMove(played.move)
 
-        wire.readMove(played.move)?.let { link?.play(it, played.seen) }
+        if (match != null && seat >= 0 && move != null) {
+            match.play(Seat(seat), move, played.seen, played.after)
+        }
     }
 
     /** A guest whose line drops gives up its seat, unless a game is dealt: then the seat is kept for it to come back to. */

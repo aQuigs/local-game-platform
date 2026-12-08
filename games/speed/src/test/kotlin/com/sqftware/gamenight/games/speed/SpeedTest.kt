@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.platform.Outcome
@@ -72,6 +73,15 @@ class SpeedTest {
 
         played.assertPile("5C 6C 7C 9C", Speed.hand(a))
         played.assertPile("7H 8C", Speed.left)
+    }
+
+    @Test
+    fun aPlayIsTimedFromTheCardItGoesOnWhateverIsPlayedOnTheOther() {
+        val before = game("8C 2C", "KC QC")
+        val after = before.making(a, play(a, 0, Speed.left))
+
+        assertEquals(Speed.prompt(before, play(b, 0, Speed.right)), Speed.prompt(after, play(b, 0, Speed.right)))
+        assertEquals(card("8C"), Speed.prompt(after, play(b, 0, Speed.left)))
     }
 
     @Test

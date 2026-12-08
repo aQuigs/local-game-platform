@@ -131,12 +131,10 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
     }
 
     @Test
-    fun aSlapStillCountsWhenAnotherSeatMovedFirst() {
-        val start = Match.start(Slapjack, players = 3, Rules.DEFAULT, seed = 1)
+    fun aSlapStillCountsWhenAnotherSeatSlappedWrongFirstButNotOnceItsCardIsCovered() {
+        val turned = Match.start(Slapjack, players = 3, Rules.DEFAULT, seed = 1).play(a, flip(a), seen = 0)!!
 
-        val turned = start.play(a, flip(a), seen = 0)!!
-
-        // The third seat's slap was on its way as the first seat turned a card
-        assertNotNull(turned.play(c, slap(c), seen = 0))
+        assertNotNull(turned.play(b, slap(b), seen = 1)!!.play(a, slap(a), seen = 1))
+        assertNull(turned.play(b, flip(b), seen = 1)!!.play(a, slap(a), seen = 1))
     }
 }
