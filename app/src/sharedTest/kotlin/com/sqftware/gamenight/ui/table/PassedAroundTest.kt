@@ -1,18 +1,15 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.material3.Text
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
-import com.sqftware.gamenight.ui.theme.GameNightTheme
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,35 +22,22 @@ class PassedAroundTest {
 
     private val ann = Seat(0)
     private val bea = Seat(1)
-    private val players = listOf(Player(ann, "Ann"), Player(bea, "Bea"))
-    private val links = players.map { WrittenLink(it.seat, TableView(emptyList()), toAct = setOf(ann)) }
-    private val looked = mutableListOf<Seat>()
+    private val links = listOf(ann, bea).map { WrittenLink(it, TableView(emptyList()), toAct = setOf(bea)) }
+    private var looker: Seat? by mutableStateOf(null)
 
     @Test
-    fun theCurtainFallsAMomentAfterAMoveAndStaysDownWhenThePhoneIsTurned() {
-        val phone = StateRestorationTester(compose)
-        phone.setContent {
-            GameNightTheme {
-                PassedAround(players, links, Role.OnePhone(onPlayAgain = {}, onLeave = {}), last = ann, onLook = { looked += it }) { Text("Seat ${it.seat.index} looks") }
-            }
+    fun theTableTurnsToTheFirstPlayerAtOnceAndToTheNextAMomentAfterAMove() {
+        compose.show {
+            PassedAround(links, looker, onLook = { looker = it }) { link, onlookers -> Text("Seat ${link.seat.index} plays before ${onlookers.map { it.seat.index }}") }
         }
-        compose.mainClock.advanceTimeBy(5_000)
-        assertTrue(compose.shows("Seat 0 looks"))
+        assertTrue(compose.shows("Seat 1 plays before [0]"))
 
         compose.mainClock.autoAdvance = false
-        links.forEach { it.snapshots.value = it.snapshots.value.copy(version = 1, toAct = setOf(bea)) }
+        links.forEach { it.snapshots.value = it.snapshots.value.copy(version = 1, toAct = setOf(ann)) }
         compose.mainClock.advanceTimeBy(1_400)
-        assertTrue(compose.shows("Seat 0 looks"))
+        assertTrue(compose.shows("Seat 1 plays before [0]"))
 
         compose.mainClock.advanceTimeBy(200)
-        assertFalse(compose.shows("Seat 0 looks"))
-        compose.onNodeWithText("I'm Bea").assertIsNotEnabled()
-        compose.mainClock.autoAdvance = true
-
-        phone.emulateSavedInstanceStateRestore()
-        assertFalse(compose.shows("Seat 0 looks"))
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithText("I'm Bea").performClick()
-        assertEquals(listOf(bea), looked)
+        assertTrue(compose.shows("Seat 0 plays before [1]"))
     }
 }

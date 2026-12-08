@@ -143,12 +143,14 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val game = setup.game
     val players = screen.links.map { Player(it.seat, setup.nameOf(it.seat)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
-    val table = @Composable { links: List<SeatLink<CardMove, TableView>> -> TableScreen(players, links, role, game.name, game.guide(setup.rules), model.handOrders) }
+    val table = @Composable { links: List<SeatLink<CardMove, TableView>>, onlookers: List<SeatLink<CardMove, TableView>> ->
+        TableScreen(players, links, role, game.name, game.guide(setup.rules), model.handOrders, onlookers)
+    }
 
     if (game.hasHands) {
-        PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { table(listOf(it)) }
+        PassedAround(screen.links, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), onlookers) }
     } else {
-        table(screen.links)
+        table(screen.links, emptyList())
     }
 }
 
