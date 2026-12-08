@@ -77,4 +77,32 @@ class HostedMatchTest {
         second.play(1, seen = 3)
         assertEquals(1, told.size)
     }
+
+    @Test
+    fun whatHappensByItselfDoesSoInAMomentAndNobodyMovesUntilThen() = runBlocking {
+        // Every even count but the last goes down by one more on its own
+        val falling = object : Game<Countdown.State, Int, Int> by Countdown {
+            override fun onward(state: Countdown.State) = if (state.left % 2 == 0) state.copy(left = state.left - 1) else null
+        }
+        val due = ArrayDeque<() -> Unit>()
+        val told = mutableListOf<Outcome>()
+        val (first, second) = Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted({ due += it }) { told += it }
+
+        first.play(1, seen = 0)
+        val shown = second.snapshots.first()
+        second.play(1, seen = 1)
+
+        assertEquals(4, shown.view)
+        assertEquals(emptySet<Seat>(), shown.toAct)
+        assertEquals(shown.version, second.snapshots.first().version)
+
+        due.removeFirst()()
+        assertEquals(3, second.snapshots.first().view)
+        assertEquals(listOf(1, 2), second.snapshots.first().moves)
+
+        second.play(2, seen = 2)
+        first.play(1, seen = 3)
+        assertEquals(1, told.size)
+        assertEquals(0, due.size)
+    }
 }

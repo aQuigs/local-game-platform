@@ -21,7 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlackjackContractTest : CardGameContract<BlackjackState>(Blackjack) {
-    override fun pack(rules: Rules) = pack(rules[Blackjack.decksOption])
+    override fun pack(players: Int, rules: Rules) = pack(rules[Blackjack.decksOption])
 
     @Test
     fun chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards() = everyMatch { match, told ->
@@ -45,7 +45,7 @@ class BlackjackTest {
     private fun BlackjackState.saying(seat: Seat, vararg words: CardMove) = words.fold(this) { state, word ->
         assertTrue("$seat may not $word", word in offered(seat))
 
-        Blackjack.play(state, seat, word)
+        generateSequence(Blackjack.play(state, seat, word), Blackjack::onward).last()
     }
 
     private fun BlackjackState.offered(seat: Seat) = Blackjack.legalMoves(this, seat)
@@ -91,6 +91,18 @@ class BlackjackTest {
         assertEquals(cards("8H"), shown.hole())
         assertTrue(Fact("Dealer", "18") in Blackjack.facts(shown, a))
         assertEquals(Notice("The dealer has 18"), Blackjack.notice(shown, a))
+    }
+
+    @Test
+    fun theDealerTurnsOverTheHiddenCardThenDrawsOneAtATime() {
+        val stood = Blackjack.play(hand("10C 9C 10D 9D 2S 3H 4C 5C 6D").saying(a, stand), b, stand)
+        val steps = generateSequence(stood, Blackjack::onward).toList()
+
+        fun BlackjackState.dealt() = Blackjack.view(this, a).piles.filter { it.label == "Dealer" }.sumOf { pile -> pile.cards.count { it != null } }
+
+        assertEquals(listOf(1, 2, 3, 4, 5), steps.map { it.dealt() })
+        assertEquals(listOf(null, null, null, null), steps.dropLast(1).map { it.won })
+        assertEquals(Notice("The dealer has 20"), Blackjack.notice(steps.last(), a))
     }
 
     @Test

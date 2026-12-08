@@ -41,6 +41,11 @@ sealed interface CardMove {
         }
     }
 
+    /** Puts the card at [position] in [from] where the one at [other] in [with] lies, and that one where it lay. */
+    @Serializable
+    @SerialName("swap")
+    data class Swap(val from: PileId, val position: Int, val with: PileId, val other: Int) : CardMove
+
     /** Moves all of [from]. [word] is what a table's button for it reads where the game calls it something else, as a slap. */
     @Serializable
     @SerialName("take")
@@ -56,7 +61,7 @@ sealed interface CardMove {
 }
 
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 6, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 7, CardMove.serializer(), TableView.serializer())
 
 interface CardGame<S> : Game<S, CardMove, TableView> {
     /** Whether a seat ever holds cards the others may not see, which one screen could not show to everyone. */

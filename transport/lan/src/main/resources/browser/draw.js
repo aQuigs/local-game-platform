@@ -1,5 +1,6 @@
 import { appLink } from './app.js';
 import { h, update } from './dom.js';
+import { flying } from './fly.js';
 import { table } from './table.js';
 
 // The longest name a table shows
@@ -9,7 +10,7 @@ const LONGEST_NAME = 24;
 export function draw(page, state, offer, { reading, order }, act) {
     const fresh = h('main', { id: page.id }, screen(state, offer, order, act), reading && state.place && guideOver(state.place, act));
 
-    update(page, fresh);
+    flying(page, () => update(page, fresh));
 }
 
 function screen(state, offer, order, act) {

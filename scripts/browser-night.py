@@ -76,13 +76,14 @@ def shot(page, name):
 
 
 def move(page, *ways):
-    """Clicks the first thing the page offers, trying the `ways` in order, and tells whether there was one."""
+    """Clicks something the page offers, trying the `ways` in order, and tells whether there was one."""
     for way in ways:
         offered = page.locator(way)
         # The table may change under the pointer, as it may under a player's
         with contextlib.suppress(Error):
             if offered.count():
-                offered.first.click(timeout=1_000)
+                # The one that no other lies on
+                offered.last.click(timeout=1_000)
                 return True
     return False
 
@@ -91,13 +92,13 @@ BUTTON, CARD, PILE = ".buttons button", "button.card.can:not(.whole)", "button.c
 
 
 def play(pages, done, seconds):
-    """Has each page make what moves it can until all is done, and answers how many each made. The first likes to touch piles, and the second buttons."""
+    """Has each page make what moves it can until all is done, and answers how many each made. The first likes to pick cards, and the second to press buttons."""
     deadline = time.monotonic() + seconds
     made = [0] * len(pages)
 
     while not done():
         assert time.monotonic() < deadline, "the game is taking too long"
-        moved = [move(page, *ways) for page, ways in zip(pages, [(PILE, BUTTON, CARD), (BUTTON, CARD, PILE)])]
+        moved = [move(page, *ways) for page, ways in zip(pages, [(PILE, CARD, BUTTON), (PILE, BUTTON, CARD)])]
         made = [count + more for count, more in zip(made, moved)]
         if not any(moved):
             pages[0].wait_for_timeout(50)
@@ -150,12 +151,18 @@ def shithead(browser):
         join(bea, address, "Bea")
         join(cy, address, "Cy")
 
-        expect(bea.locator(".hand .card")).to_have_count(6)
-        bea.wait_for_timeout(600)
-        bea.locator(CARD).nth(0).click()
-        bea.locator(CARD).nth(1).click()
-        shot(bea, "shithead-choosing")
-        play([bea, cy], lambda: all(page.get_by_text("Pick 3 cards").count() == 0 for page in (bea, cy)), 30)
+        expect(bea.locator(".hand .card")).to_have_count(3)
+        settle(bea)
+        held, laid = bea.locator(".hand .card").first, bea.locator(".near .slot .card + .card").first
+        swapped = [held.get_attribute("aria-label"), laid.get_attribute("aria-label")]
+        held.click()
+        shot(bea, "shithead-swapping")
+        laid.click()
+        expect(laid).to_have_attribute("aria-label", swapped[0])
+        expect(bea.get_by_role("button", name=swapped[1])).to_be_visible()
+        for page in (bea, cy):
+            settle(page)
+            page.get_by_role("button", name="Ready").click()
 
         rounds = iter(range(60))
         play([bea, cy], lambda: next(rounds, None) is None, 90)

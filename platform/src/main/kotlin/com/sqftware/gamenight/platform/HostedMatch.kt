@@ -21,7 +21,8 @@ internal val LONGEST_WAIT = 300.milliseconds
 internal data class Moment(val since: Int, val after: Long)
 
 /** Runs this match on this device, and answers with a link to each of its seats. [onOver] is told once how it ends. */
-fun <S, M, V> Match<S, M, V>.hosted(onOver: (Outcome) -> Unit = {}): List<SeatLink<M, V>> = HostedMatch(this, onOver = onOver).links
+fun <S, M, V> Match<S, M, V>.hosted(pace: Pace = Pace.UNHURRIED, onOver: (Outcome) -> Unit = {}): List<SeatLink<M, V>> =
+    HostedMatch(this, pace = pace, onOver = onOver).links
 
 /**
  * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get
@@ -32,6 +33,7 @@ internal class HostedMatch<S, M, V>(
     match: Match<S, M, V>,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val hearOut: suspend (rivals: Set<Seat>, upTo: Moment) -> Unit = { _, _ -> },
+    private val pace: Pace = Pace.UNHURRIED,
     private val onOver: (Outcome) -> Unit = {},
 ) {
     private class Held<M>(val seat: Seat, val move: M, val seen: Int, val made: ComparableTimeMark)
@@ -50,6 +52,10 @@ internal class HostedMatch<S, M, V>(
 
             override fun play(move: M, seen: Int) = play(seat, move, seen, after = null)
         }
+    }
+
+    init {
+        goOnward()
     }
 
     /** As [SeatLink.play], for a move that another device says took [after] milliseconds. One it says nothing of is made as it gets here. */
@@ -88,13 +94,21 @@ internal class HostedMatch<S, M, V>(
     }
 
     private fun make(seat: Seat, move: M, seen: Int) {
-        val next = current.value.play(seat, move, seen) ?: return
+        current.value.play(seat, move, seen)?.let(::reach)
+    }
 
+    private fun reach(next: Match<S, M, V>) {
         shown += clock.markNow()
         current.value = next
         // The move just made, and any that it made stale, which are not to keep their seats from moving
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
         // Only the last move of all leads to an outcome, since nothing is legal after it
         next.outcome?.let(onOver)
+        goOnward()
+    }
+
+    /** Nobody can move until what happens by itself has, so nothing else can come first. */
+    private fun goOnward() {
+        current.value.onward?.let { next -> pace.inAMoment { synchronized(lock) { reach(next) } } }
     }
 }

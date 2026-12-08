@@ -118,7 +118,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val OWN = setOf("hand", "passed")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "pile", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "left", "right", "played", "turnedUp", "middle", "laid", "meld") + setOf("hole", "lower", "upper")
+        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "left", "right", "played", "turnedUp", "middle", "laid", "meld") + setOf("hole", "lower", "upper")
     }
 }
 

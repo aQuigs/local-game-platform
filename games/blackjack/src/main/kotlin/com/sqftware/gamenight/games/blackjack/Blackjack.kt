@@ -110,6 +110,7 @@ object Blackjack : CardGame<BlackjackState> {
 
     override fun notice(state: BlackjackState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
         state.won != null -> Notice("The dealer has ${state.table.dealer.worth()}")
+        state.isDealersTurn -> Notice("The dealer plays")
         state.toPlay.isEmpty() -> Notice("Place your bets")
         else -> null
     }
@@ -117,7 +118,7 @@ object Blackjack : CardGame<BlackjackState> {
     override fun facts(state: BlackjackState, seat: Seat): List<Fact> = buildList {
         add(Fact("Hand", "${state.hand} of ${state.hands}"))
         // Until the showdown, the dealer is worth no more than it shows
-        val dealer = if (state.won == null) state.table[upcards] else state.table.dealer
+        val dealer = if (state.table.faces(hole) == Faces.DOWN) state.table[upcards] else state.table.dealer
         if (dealer.isNotEmpty()) {
             add(Fact("Dealer", dealer.worth()))
         }
@@ -155,6 +156,13 @@ object Blackjack : CardGame<BlackjackState> {
         else -> state.staking(seat, state.affordable(seat).first { bet(it) == move }).run { if (toBet.isEmpty()) dealt() else this }
     }
 
+    /** The dealer turns over the hidden card, then draws a card at a time. */
+    override fun onward(state: BlackjackState): BlackjackState? = state.takeIf { it.isDealersTurn }?.run {
+        val shown = copy(table = if (table.faces(hole) == Faces.DOWN) table.turned(hole, Faces.UP) else table.moveTop(deck, 1, upcards))
+
+        if (shown.dealerDraws) shown else shown.settled()
+    }
+
     override fun outcome(state: BlackjackState): Outcome? {
         val over = state.won != null && (state.hand == state.hands || state.chips.values.all { it == 0 })
 
@@ -189,26 +197,20 @@ object Blackjack : CardGame<BlackjackState> {
         val dealt = table.dealt(deck, betting.map(::hand), each = 2).dealt(deck, listOf(upcards, hole), each = 1)
         val toPlay = if (dealt.dealer.isBlackjack) emptyList() else betting.filterNot { dealt[hand(it)].isBlackjack }
 
-        return copy(table = dealt, toPlay = toPlay).settledOncePlayed()
+        return copy(table = dealt, toPlay = toPlay)
     }
 
-    private fun BlackjackState.finished(seat: Seat) = copy(toPlay = toPlay - seat).settledOncePlayed()
+    private fun BlackjackState.finished(seat: Seat) = copy(toPlay = toPlay - seat)
 
-    private fun BlackjackState.settledOncePlayed(): BlackjackState {
-        if (toPlay.isNotEmpty()) {
-            return this
-        }
+    private val BlackjackState.isDealersTurn get() = won == null && toPlay.isEmpty() && table[hole].isNotEmpty()
 
-        var shown = table.turned(hole, Faces.UP)
-        // Against nothing but busts and blackjacks, no card the dealer draws would change who wins
-        if (bets.keys.any { table[hand(it)].run { total <= BEST && !isBlackjack } }) {
-            while (shown.dealer.total < DEALER_STANDS) {
-                shown = shown.moveTop(deck, 1, upcards)
-            }
-        }
-        val won = bets.mapValues { (seat, bet) -> winnings(bet, shown[hand(seat)], shown.dealer) }
+    /** Against nothing but busts and blackjacks, no card the dealer draws would change who wins. */
+    private val BlackjackState.dealerDraws get() = table.dealer.total < DEALER_STANDS && bets.keys.any { table[hand(it)].run { total <= BEST && !isBlackjack } }
 
-        return copy(table = shown, won = won, chips = chips.mapValues { (seat, left) -> left + (bets[seat] ?: 0) + (won[seat] ?: 0) })
+    private fun BlackjackState.settled(): BlackjackState {
+        val won = bets.mapValues { (seat, bet) -> winnings(bet, table[hand(seat)], table.dealer) }
+
+        return copy(won = won, chips = chips.mapValues { (seat, left) -> left + (bets[seat] ?: 0) + (won[seat] ?: 0) })
     }
 
     private fun winnings(bet: Int, hand: List<Card>, dealer: List<Card>): Int = when {

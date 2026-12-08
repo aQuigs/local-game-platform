@@ -114,7 +114,7 @@ object Speed : CardGame<SpeedState> {
         is CardMove.Play -> if (state.fits(move)) state.copy(table = state.table.move(move.from, move.positions, move.to)) else state
         is CardMove.Flip -> state.copy(table = state.table.moveTop(move.from, 1, move.to))
         is CardMove.Say -> if (state.asked.isEmpty()) state.copy(asked = setOf(seat)) else state.withNewMiddleCards()
-        is CardMove.Take -> throw IllegalArgumentException("Speed has no $move")
+        is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Speed has no $move")
     }
 
     private val SpeedState.winner: Seat? get() = everyone.firstOrNull { table[hand(it)].isEmpty() && table[stock(it)].isEmpty() }

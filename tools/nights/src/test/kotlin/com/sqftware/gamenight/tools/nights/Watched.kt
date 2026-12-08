@@ -33,12 +33,12 @@ internal class Deal<S>(private val game: CardGame<S>, players: Int) {
     /** Who made the move to [version], and the move. */
     fun moveTo(version: Int): Pair<Seat, CardMove>? = steps[version]?.let { step -> step.seat?.let { it to step.move!! } }
 
-    fun offered(version: Int, seat: Seat): List<CardMove> = steps.getValue(version).state.let { game.legalMoves(it, seat) }
+    fun offered(version: Int, seat: Seat): List<CardMove> = steps.getValue(version).state.let { if (game.onward(it) == null) game.legalMoves(it, seat) else emptyList() }
 
     fun snapshot(version: Int, seat: Seat): Snapshot<CardMove, TableView>? = steps[version]?.let { step ->
-        val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { game.legalMoves(step.state, it).isNotEmpty() })
+        val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { offered(version, it).isNotEmpty() })
 
-        Snapshot(version, game.view(step.state, seat), game.legalMoves(step.state, seat), offeredSince(version, seat), toAct, game.outcome(step.state), promptedSince(version, seat))
+        Snapshot(version, game.view(step.state, seat), offered(version, seat), offeredSince(version, seat), toAct, game.outcome(step.state), promptedSince(version, seat))
     }
 
     private fun promptedSince(version: Int, seat: Seat): List<Int?> {
@@ -87,6 +87,9 @@ internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, Table
 
     override fun play(state: Step<S>, seat: Seat, move: CardMove) =
         Step(state.deal, state.version + 1, game.play(state.state, seat, move), seat, move, before = state)
+
+    override fun onward(state: Step<S>) =
+        game.onward(state.state)?.let { Step(state.deal, state.version + 1, it, seat = null, move = null, before = state) }
 
     override fun view(state: Step<S>, seat: Seat): TableView {
         state.deal.reached(state)

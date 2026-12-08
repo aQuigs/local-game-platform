@@ -12,6 +12,11 @@ const CLOSE = .45;
 // A hand whose cards are not seen is drawn as at most this many backs
 const FAN = 3;
 
+// How far off its pile's middle each card of a heap lies, in card widths, as in the app's TablePlan, and the room they take
+const LEANS = [.1, -.3, .3, -.1];
+const HEAP = 1.9;
+const lean = (pile, position) => (pile.layout === 'HEAP' && position !== undefined ? `--lean: ${LEANS[position % LEANS.length]}` : undefined);
+
 // Which way one pile lies from another: so far to the right and so far down
 const DIRECTIONS = { UP: [0, -1], UP_RIGHT: [1, -1], RIGHT: [1, 0], DOWN_RIGHT: [1, 1], DOWN: [0, 1], DOWN_LEFT: [-1, 1], LEFT: [-1, 0], UP_LEFT: [-1, -1] };
 
@@ -32,14 +37,18 @@ const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
 const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
 
-function drawCard(card, looks = '', onclick = undefined) {
+function drawCard(pile, position, looks = '', onclick = undefined) {
+    const card = pile.cards[position];
     const joker = isJoker(card);
     const symbol = card && !joker && SUITS[card.suit];
     const corner = (turned) => h('span', { class: `corner ${turned}` }, RANKS[card.rank], symbol && h('i', {}, symbol));
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
     const name = !card ? 'face-down card' : joker ? `${color || 'black'} joker` : `${card.rank} of ${card.suit}`.toLowerCase();
 
-    return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': name },
+    // By which its flight from pile to pile is followed
+    const followed = { 'data-pile': keyOf(pile.id), 'data-count': pile.cards.length, 'data-face': card ? name : undefined };
+
+    return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': name, ...followed },
         card && [corner(''), h('span', { class: `pip ${joker ? 'joker' : ''}` }, symbol || 'JOKER'), corner('turned')],
     );
 }
@@ -112,15 +121,15 @@ export function table({ place, showing, returning }, offer, order, act) {
         const fanned = isHand(pile) && pile !== hand && pile.cards.every((card) => !card);
         const by = (position) => ORDERS[order](pile.cards[position]);
         const all = [...pile.cards.keys()];
-        const shown = stacked ? all.slice(-1) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
-        const slots = Array.from({ length: Math.max(shown.length, over?.cards.length ?? 0, 1) }, (_, index) => h('div', { class: 'slot' },
-            index < shown.length ? drawCard(pile.cards[shown[index]], ...touch(clicked, shown[index])) : emptyPlace(...touch(clicked)),
-            index < (over?.cards.length ?? 0) && drawCard(over.cards[index], ...touch(over, index)),
+        const shown = stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
+        const slots = Array.from({ length: Math.max(shown.length, over?.cards.length ?? 0, 1) }, (_, index) => h('div', { class: 'slot', style: lean(pile, shown[index]) },
+            index < shown.length ? drawCard(pile, shown[index], ...touch(clicked, shown[index])) : emptyPlace(...touch(clicked)),
+            index < (over?.cards.length ?? 0) && drawCard(over, index, ...touch(over, index)),
         ));
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${fanned ? 'fanned' : ''}` },
             h('div', { class: `cards ${pile.cards.length > 1 ? 'deep' : ''}` }, slots),
-            (stacked || fanned) && pile.label && h('small', {}, `${pile.label} ${pile.cards.length || ''}`),
+            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, `${pile.label} ${pile.cards.length || ''}`),
         );
     }
 
@@ -205,7 +214,8 @@ export function table({ place, showing, returning }, offer, order, act) {
     }
 
     const shared = pilesOf(undefined, ['seat', 'middle']);
-    const length = shared.reduce((sum, { layout, cards }) => sum + 1 + (layout === 'STACK' ? 0 : CLOSE * Math.max(cards.length - 1, 0)), 0);
+    const across = ({ layout, cards }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(cards.length - 1, 0));
+    const length = shared.reduce((sum, pile) => sum + across(pile), 0);
     const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.cards.length).map((pile) => `${pile.label}: ${pile.cards.length}`);
 
     return h('div', { class: 'table' },

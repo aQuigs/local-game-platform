@@ -1,0 +1,48 @@
+const FLIGHT = 200;
+
+/** The cards drawn of each pile, and how many it holds, by its key. */
+function look(page) {
+    const piles = new Map();
+
+    for (const node of page.querySelectorAll('[data-pile]')) {
+        const { pile, count, face } = node.dataset;
+
+        if (!piles.has(pile)) piles.set(pile, { count: Number(count), cards: [] });
+        piles.get(pile).cards.push({ node, face, box: node.getBoundingClientRect() });
+    }
+
+    return piles;
+}
+
+function fly({ node, box }, from) {
+    const transform = `translate(${from.x - box.x}px, ${from.y - box.y}px) scale(${from.width / box.width})`;
+
+    node.animate([{ transform, transformOrigin: '0 0', zIndex: 1 }, { transform: 'none', transformOrigin: '0 0', zIndex: 1 }], { duration: FLIGHT, easing: 'ease-out' });
+}
+
+/**
+ * Draws the page again by `change`, then shows each card that has come to another pile on its way there. One seen both
+ * times is known by its face, and any other comes from a pile that has lost some.
+ */
+export function flying(page, change) {
+    const before = look(page);
+    change();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const now = look(page);
+    const seen = new Map([...before.values()].flatMap(({ cards }) => cards.filter(({ face }) => face).map(({ face, box }) => [face, box])));
+    const [loser, lost] = [...before].find(([key, { count }]) => count > (now.get(key)?.count ?? 0)) ?? [];
+
+    for (const [key, { count, cards }] of now) {
+        const was = before.get(key) ?? { count: 0, cards: [] };
+        const gained = Math.max(count - was.count, 0);
+        const fresh = cards.filter(({ face }) => face && !was.cards.some((card) => card.face === face));
+
+        for (const card of fresh.length || !gained ? fresh : cards.slice(-gained)) {
+            // A pile may lose a card as it gains one, but where every face was seen, a new one has come from elsewhere
+            const came = key !== loser && (gained || was.cards.every(({ face }) => face));
+            const from = seen.get(card.face) ?? (came ? lost?.cards.at(-1).box : undefined);
+            if (from) fly(card, from);
+        }
+    }
+}

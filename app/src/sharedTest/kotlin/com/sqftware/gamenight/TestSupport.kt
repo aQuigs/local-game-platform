@@ -228,6 +228,12 @@ fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
             press { touchPile(move.to) }
         }
 
+        is CardMove.Swap -> {
+            touchCard(move.from, move.position)
+            picked()
+            touchCard(move.with, move.other)
+        }
+
         is CardMove.Say -> onNode(button).performClick()
     }
 }

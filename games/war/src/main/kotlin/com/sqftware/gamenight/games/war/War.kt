@@ -107,7 +107,7 @@ object War : CardGame<WarState> {
         val piles = buildMap {
             for (seat in everyone) {
                 put(deck(seat), Pile(decks[seat.index], Faces.DOWN, "Deck"))
-                put(winnings(seat), Pile(emptyList(), Faces.DOWN, "Won"))
+                put(winnings(seat), Pile(emptyList(), Faces.UP, "Won", PileLayout.HEAP))
                 put(faceDown(seat), Pile(emptyList(), Faces.DOWN, "Stake", place = PilePlace.InMiddle))
                 put(faceUp(seat), Pile(emptyList(), Faces.UP, "Played", PileLayout.ROW, PilePlace.InMiddle))
             }

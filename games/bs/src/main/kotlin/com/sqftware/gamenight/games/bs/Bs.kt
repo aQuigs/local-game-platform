@@ -103,7 +103,7 @@ object Bs : CardGame<BsState> {
     override fun play(state: BsState, seat: Seat, move: CardMove): BsState = when (move) {
         is CardMove.Play -> state.played(seat, move)
         is CardMove.Say -> state.turnedOver(caller = seat)
-        is CardMove.Flip, is CardMove.Take -> throw IllegalArgumentException("BS has no $move")
+        is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("BS has no $move")
     }
 
     /** A seat that lied about its last cards has taken the pile, so one with no cards has won. */

@@ -48,9 +48,11 @@ fun <S> CardGame<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost:
         for (seat in match.seats) {
             val move = players[seat.index].answer(match.snapshot(seat)) ?: continue
 
-            match = checkNotNull(match.play(seat, move, match.version))
+            val played = checkNotNull(match.play(seat, move, match.version))
+            val steps = generateSequence(played) { it.onward }.toList()
+            match = steps.last()
             moves += seat to move
-            match.snapshot(seat).view.notice?.let { said += it.text }
+            said += steps.mapNotNull { it.snapshot(seat).view.notice?.text }
         }
 
         if (moves.size > atMost) {
@@ -64,7 +66,7 @@ fun <S> CardGame<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost:
 
 /**
  * A shuffle of Shithead for two from which [seat], with [sensiblePlayers] in both seats, gets to do everything a player
- * does: choose its face-up cards, take the pile and play a card it cannot see, with the pile burned along the way, in a
+ * does in play: take the pile and play a card it cannot see, with the pile burned along the way, in a
  * game short enough to play by touch. It is found by playing games out, not kept as a number, since a newer Kotlin may
  * shuffle differently.
  */
