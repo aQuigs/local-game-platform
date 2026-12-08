@@ -32,21 +32,16 @@ sealed interface RuleOption<T : Any> {
     }
 }
 
-/**
- * The house rules a table chose for one game. An option nobody set keeps its default. [races] is whether seats can race to
- * move first, which those at one phone cannot.
- */
-data class Rules private constructor(private val chosen: Map<String, Any>, val races: Boolean = true) {
+/** The house rules a table chose for one game. An option nobody set keeps its default. */
+data class Rules private constructor(private val chosen: Map<String, Any>) {
     /** One of the option's own choices, even from rules set for another game. */
     operator fun <T : Any> get(option: RuleOption<T>): T = option.choices.firstOrNull { it == chosen[option.key] } ?: option.default
 
     fun <T : Any> with(option: RuleOption<T>, choice: T): Rules {
         require(choice in option.choices) { "${option.key} cannot be $choice, only one of ${option.choices}" }
 
-        return Rules(chosen + (option.key to choice), races)
+        return Rules(chosen + (option.key to choice))
     }
-
-    fun withoutRaces() = Rules(chosen, races = false)
 
     /** What [players] play by: of [options], a choice that is not enough for them gives way to the first that is. */
     fun fitted(options: List<RuleOption<*>>, players: Int): Rules = options.filterIsInstance<RuleOption.Pick>().fold(this) { rules, option ->
