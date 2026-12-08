@@ -2,7 +2,6 @@ package com.sqftware.gamenight.ui.look
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +42,7 @@ import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import com.sqftware.gamenight.ui.theme.Look
+import com.sqftware.gamenight.ui.theme.felt
 
 private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
 
@@ -61,7 +61,7 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
         }
 
         Choices(R.string.look_felt, Felt.entries, look.felt, Felt::title, onChoose = { onChange(look.copy(felt = it)) }) { felt ->
-            Box(Modifier.size(48.dp).clip(CircleShape).background(felt.cloth).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+            Box(Modifier.size(48.dp).felt(felt.cloth, felt.raised, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
         }
 
         Choices(R.string.look_back, CardBack.entries, look.back, CardBack::title, onChoose = { onChange(look.copy(back = it)) }) { back ->

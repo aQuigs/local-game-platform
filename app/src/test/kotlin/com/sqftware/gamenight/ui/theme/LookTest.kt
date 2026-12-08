@@ -54,11 +54,13 @@ class LookTest {
     fun everyWordOnEveryFeltStandsOut() {
         for (felt in Felt.entries) {
             val scheme = felt.scheme()
+            val lit = lit(scheme.surface, scheme.surfaceVariant)
             // The name of a seat that is away is drawn this faint
-            val away = scheme.onSurface.copy(alpha = 0.6f).compositeOver(scheme.surface)
+            val away = scheme.onSurface.copy(alpha = 0.7f).compositeOver(lit)
 
+            // Where the cloth is lightest, so where words on it are hardest to read
             for (words in listOf(scheme.onSurface, scheme.onSurfaceVariant, scheme.primary, scheme.error, away)) {
-                assertReadable(felt, words, scheme.surface)
+                assertReadable(felt, words, lit)
             }
             for (under in listOf(scheme.surfaceVariant, scheme.surfaceContainerHigh, scheme.surfaceContainerHighest)) {
                 assertReadable(felt, scheme.onSurface, under)

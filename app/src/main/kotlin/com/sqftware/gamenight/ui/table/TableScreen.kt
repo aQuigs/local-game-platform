@@ -50,6 +50,7 @@ import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -133,7 +134,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
                     settled.getValue(seat).onMove(move)
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
                 },
-                Modifier.safeDrawingPadding(),
+                Modifier.insideRail(),
                 onHowToPlay = { reading = true }.takeUnless { guide.isEmpty },
                 order,
                 onOrder = orders?.let { kept ->

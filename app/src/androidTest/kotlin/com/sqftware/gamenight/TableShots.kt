@@ -2,13 +2,10 @@ package com.sqftware.gamenight
 
 import android.app.UiAutomation
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -99,11 +96,9 @@ class TableShots {
         compose.runOnUiThread {
             compose.activity.setContent {
                 GameNightTheme {
-                    Surface(Modifier.fillMaxSize()) {
-                        DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) } ?: DeviceConfigurationOverride { it() }) {
-                            // Each table shown is a new one, with nothing kept from the one before it
-                            key(links) { TableScreen(players, links, role, game.name, game.guide(Rules.DEFAULT), HandOrders(TestStore())) }
-                        }
+                    DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) } ?: DeviceConfigurationOverride { it() }) {
+                        // Each table shown is a new one, with nothing kept from the one before it
+                        key(links) { TableScreen(players, links, role, game.name, game.guide(Rules.DEFAULT), HandOrders(TestStore())) }
                     }
                 }
             }
@@ -457,9 +452,7 @@ class TableShots {
     private fun showSetup(game: CardGame<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
         compose.activity.setContent {
             GameNightTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {})
-                }
+                SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {})
             }
         }
     }
