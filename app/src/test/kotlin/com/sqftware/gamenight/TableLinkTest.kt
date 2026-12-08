@@ -12,6 +12,7 @@ import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.thisMachine
+import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.SavedLook
 import org.junit.Assert.assertEquals
@@ -30,6 +31,7 @@ class TableLinkTest {
         HouseRules(TestStore()),
         PlayerStats(TestStore()),
         SavedLook(TestStore()),
+        SavedWording(TestStore()),
         SavedCueSettings(TestStore()),
         TestPresence(),
         HandOrders(TestStore()),

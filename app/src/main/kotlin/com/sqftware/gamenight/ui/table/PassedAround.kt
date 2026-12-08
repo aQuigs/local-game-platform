@@ -21,6 +21,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.ui.KeepScreenOn
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Message
 import kotlinx.coroutines.delay
 
@@ -68,7 +69,7 @@ fun PassedAround(
         // As the last looker is told it, since the next may be told instead what to do with a hand they have yet to see
         val said = now.view.notice?.takeIf { last != null }
 
-        Curtain(said?.about(players.firstOrNull { it.seat == said.seat }?.name), players.first { it.seat == next }.name, role, onLook = { onLook(next) })
+        Curtain(said?.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), players.first { it.seat == next }.name, role, onLook = { onLook(next) })
     }
 }
 

@@ -1,18 +1,33 @@
 package com.sqftware.gamenight
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.Wording
+import com.sqftware.gamenight.ui.table.Player
+import com.sqftware.gamenight.ui.table.Role
+import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.Felt
+import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
@@ -89,4 +104,57 @@ class LookTest : PhonesNearby() {
         tap("OK")
         assertOn(Felt.BURGUNDY)
     }
+
+    @Test
+    fun aCensoredPhoneSaysPoopheadWhateverItsHostSays() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(bea)
+
+        tap("Look")
+        compose.onNodeWithTag("censored").performScrollTo().assertIsOff().performClick().assertIsOn()
+        shoot("look-censored")
+        compose.back()
+        compose.onNodeWithText("Liar").performScrollTo()
+        compose.onNodeWithText("BS").assertDoesNotExist()
+        compose.onNodeWithText("Poophead").performScrollTo()
+        assertNoSwearing()
+        shoot("home-censored")
+
+        tap("Poophead")
+        tap("How to play")
+        compose.onNodeWithText("is the Poophead", substring = true).assertExists()
+        assertNoSwearing()
+        tap("Close")
+        compose.back()
+
+        ann.hosts(Shithead)
+        assertEquals("Shithead", theTable().sign?.game)
+        tap("Join a table nearby")
+        awaitText("Poophead")
+        assertNoSwearing()
+        tap("Ann's table")
+        awaitText("Waiting for Ann to deal")
+        assertNoSwearing()
+    }
+
+    @Test
+    fun aCensoredPhoneNamesAPoopheadAtTheEnd() {
+        val seats = listOf(Seat(0), Seat(1))
+        val players = listOf(Player(seats[0], "Ann"), Player(seats[1], "Bea"))
+        val over = stillTable(seats[0], seats, Outcome(seats.map { setOf(it) }), Notice("is the Shithead", seats[1]))
+
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                GameNightTheme(wording = Wording(censored = true)) { TableScreen(players, listOf(over), Role.OnePhone(onPlayAgain = {}, onLeave = {})) }
+            }
+        }
+
+        awaitText("Game over")
+        assertTrue(compose.shows("Bea is the Poophead"))
+        assertNoSwearing()
+        shoot("over-censored")
+    }
+
+    private fun assertNoSwearing() = compose.onAllNodes(hasText("shithead", substring = true, ignoreCase = true)).assertCountEquals(0)
 }

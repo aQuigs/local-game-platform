@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.Wording
 
 /** What a card and the cloth under it are painted with; the Material scheme has no roles for these. */
 @Immutable
@@ -75,11 +77,11 @@ private fun Look.colors() = TableColors(
 val LocalTableColors = staticCompositionLocalOf { Look().colors() }
 
 @Composable
-fun GameNightTheme(look: Look = Look(), content: @Composable () -> Unit) {
+fun GameNightTheme(look: Look = Look(), wording: Wording = LocalWording.current, content: @Composable () -> Unit) {
     val colors = remember(look) { look.colors() }
     val scheme = remember(look.felt) { look.felt.scheme() }
 
-    CompositionLocalProvider(LocalTableColors provides colors) {
+    CompositionLocalProvider(LocalTableColors provides colors, LocalWording provides wording) {
         MaterialTheme(scheme, typography = Type) { Cloth(content) }
     }
 }

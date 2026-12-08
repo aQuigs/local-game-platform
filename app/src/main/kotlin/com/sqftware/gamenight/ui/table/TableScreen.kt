@@ -49,6 +49,7 @@ import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -246,7 +247,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
                 Text(stringResource(R.string.over_title), style = MaterialTheme.typography.headlineSmall)
 
                 if (said != null) {
-                    Text(said.about(players.firstOrNull { it.seat == said.seat }?.name), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    Text(said.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 }
 
                 outcome.places.forEachIndexed { place, seats ->

@@ -40,7 +40,9 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.HowToPlayMark
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
+import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.SuitMark
 import kotlin.math.min
@@ -204,7 +206,7 @@ fun AmongTheCards(content: @Composable () -> Unit) {
 @Composable
 private fun Words(notice: Notice?, seats: List<SeatUi>) {
     Text(
-        notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name).orEmpty(),
+        notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty(),
         Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
@@ -220,5 +222,5 @@ private fun Aside(pile: PileView) {
 
 private val suits = Regex("[${Suit.entries.joinToString("") { "${it.symbol}" }}]")
 
-/** A notice as it is said: of the player called [name], when it is about one. Its suits are plain type: a phone's own emoji for the black ones hardly shows on the felt. */
-fun Notice.about(name: String?): String = listOfNotNull(name, text.replace(suits, "$0\uFE0E")).joinToString(" ")
+/** A notice as it is said in [wording]: of the player called [name], when it is about one. Its suits are plain type: a phone's own emoji for the black ones hardly shows on the felt. */
+fun Notice.about(name: String?, wording: Wording): String = listOfNotNull(name, wording.of(text).replace(suits, "$0\uFE0E")).joinToString(" ")

@@ -42,7 +42,7 @@ import com.sqftware.gamenight.ui.theme.insideRail
 fun GameTitle(game: String, guide: Guide) {
     var reading by rememberSaveable { mutableStateOf(false) }
 
-    PageTitle(game) {
+    PageTitle(LocalWording.current.of(game)) {
         if (!guide.isEmpty) {
             TextButton(onClick = { reading = true }) { Text(stringResource(R.string.how_to_play)) }
         }
@@ -71,14 +71,16 @@ fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, 
 /** How [game] is played at this table, over the whole screen. */
 @Composable
 fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
+    val wording = LocalWording.current
+
     Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Cloth {
             Column(Modifier.insideRail().readable().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(game, style = MaterialTheme.typography.displaySmall)
+                    Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
 
                     for (paragraph in guide.howToPlay) {
-                        Text(paragraph, style = MaterialTheme.typography.bodyLarge)
+                        Text(wording.of(paragraph), style = MaterialTheme.typography.bodyLarge)
                     }
 
                     if (guide.rules.isNotEmpty()) {

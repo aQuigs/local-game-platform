@@ -47,6 +47,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** A seat's name, marked while the table waits on it. */
@@ -148,7 +149,7 @@ private fun Words(offer: Offer, onMove: (CardMove) -> Unit) = AmongTheCards {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap, Alignment.CenterHorizontally), Arrangement.spacedBy(Gap)) {
             for (say in offer.says) {
-                FilledTonalButton(onClick = { onMove(say) }, Modifier.widthIn(min = 42.dp).testTag(buttonTag(say)), offer.isLive(say), contentPadding = PaddingValues(horizontal = 10.dp)) { Text(say.word) }
+                FilledTonalButton(onClick = { onMove(say) }, Modifier.widthIn(min = 42.dp).testTag(buttonTag(say)), offer.isLive(say), contentPadding = PaddingValues(horizontal = 10.dp)) { Text(LocalWording.current.of(say.word)) }
             }
         }
     }
@@ -195,7 +196,7 @@ private fun Buttons(seat: SeatUi, ui: TableUi, offer: Offer, says: List<CardMove
     FlowRow(modifier, Arrangement.spacedBy(Gap, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
         // Beside cards to pick, taking a pile or saying a word is the lesser choice. With none, it is all there is to do, and says so
         offer.pressed.forEach { Move(it, ui.view.taking(it), lesser = offer.picks) }
-        says.forEach { Move(it, it.word, lesser = offer.picks) }
+        says.forEach { Move(it, LocalWording.current.of(it.word), lesser = offer.picks) }
         // After the words, so that it stays put when one is gone because another seat said it first. A pick with several places to go is played by touching one of them
         (offer.ready.values.singleOrNull() as? CardMove.Play)?.let { Move(it, ui.playing(it, seat.seat)) }
         offer.onlyTurn?.let { Move(it, ui.view.turning(it)) }
