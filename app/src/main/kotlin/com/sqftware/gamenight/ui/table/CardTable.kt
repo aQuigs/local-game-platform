@@ -45,7 +45,7 @@ import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.SuitMark
 import kotlin.math.min
 
-/** A card in hand is this much wider than one on the table may be, and one at another player's seat as much narrower. */
+/** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
 internal const val NEARER = 1.4f
 
 /** The room that the way to read how to play takes of the table's corner. */
@@ -100,7 +100,11 @@ fun CardTable(
                 OrderMark(order.other, onOrder)
             }
         }
-        plan.hand?.let { Hand(it, plan.near, touches.piles[it.pile.id], if (it.shown.isEmpty()) 1.dp else min(TableCard * NEARER, tallest / CARD_ASPECT), width) }
+        plan.hand?.let {
+            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / CARD_ASPECT))
+
+            Hand(it, plan.near, touches.piles[it.pile.id], card, width)
+        }
     }
 
     BoxWithConstraints(modifier.fillMaxSize(), Alignment.Center) {
@@ -214,5 +218,7 @@ private fun Aside(pile: PileView) {
     SmallPrint(if (pile.cards.isEmpty()) "" else stringResource(R.string.table_aside, pile.label, pile.cards.size), Modifier.fillMaxWidth().testTag(pileTag(pile.id)))
 }
 
-/** A notice as it is said: of the player called [name], when it is about one. */
-fun Notice.about(name: String?): String = listOfNotNull(name, text).joinToString(" ")
+private val suits = Regex("[${Suit.entries.joinToString("") { "${it.symbol}" }}]")
+
+/** A notice as it is said: of the player called [name], when it is about one. Its suits are plain type: a phone's own emoji for the black ones hardly shows on the felt. */
+fun Notice.about(name: String?): String = listOfNotNull(name, text.replace(suits, "$0\uFE0E")).joinToString(" ")

@@ -34,10 +34,13 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
      * game's own rule, and its own tests say what each seat should see.
      */
     @Test
-    fun aViewShowsEveryPileAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
-        val table = game.table(match.state)
+    fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
+        for (seat in match.seats) {
+            val shown = match.snapshot(seat).view.piles
+            val due = game.table(match.state).viewFor(seat).filter { pile -> pile.cards.isNotEmpty() || shown.any { it.id == pile.id } }
 
-        match.seats.forEach { assertEquals("$told, $it", table.viewFor(it), match.snapshot(it).view.piles) }
+            assertEquals("$told, $seat", due, shown)
+        }
     }
 
     @Test
@@ -72,19 +75,21 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
 
     @Test
     fun everyMoveOfferedNamesPilesAndCardsOnTheTable() = everyMatch { match, told ->
-        val table = game.table(match.state)
+        for (seen in match.seats.map(match::snapshot)) {
+            val shown = seen.view.piles.associate { it.id to it.cards }
 
-        for (move in match.seats.flatMap { match.snapshot(it).moves }) {
-            val piles = when (move) {
-                is CardMove.Flip -> listOf(move.from, move.to)
-                is CardMove.Play -> listOf(move.from, move.to)
-                is CardMove.Take -> listOf(move.from, move.to)
-                is CardMove.Say -> emptyList()
-            }
+            for (move in seen.moves) {
+                val piles = when (move) {
+                    is CardMove.Flip -> listOf(move.from, move.to)
+                    is CardMove.Play -> listOf(move.from, move.to)
+                    is CardMove.Take -> listOf(move.from, move.to)
+                    is CardMove.Say -> emptyList()
+                }
 
-            assertTrue("$told: $move", table.ids.containsAll(piles))
-            if (move is CardMove.Play) {
-                assertTrue("$told: $move", move.positions.all { it in table[move.from].indices })
+                assertTrue("$told: $move", shown.keys.containsAll(piles))
+                if (move is CardMove.Play) {
+                    assertTrue("$told: $move", move.positions.all { it in shown.getValue(move.from).indices })
+                }
             }
         }
     }

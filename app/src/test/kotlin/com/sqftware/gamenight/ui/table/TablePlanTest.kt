@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Fact
+import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
@@ -121,6 +122,10 @@ class TablePlanTest {
         assertEquals("Trump_spades", said(seat = null))
         assertEquals(listOf("Score_45_· Bid_3", "Dealer", "Score_45", ""), seats(4).map(::said))
     }
+
+    @Test
+    fun aSuitInWhatTheGameSaysIsAskedForAsPlainTypeAndNotAsAnEmoji() =
+        assertEquals("Bea lays 7♠\uFE0E, 8♠\uFE0E, red joker", Notice("lays 7♠, 8♠, red joker", bea).about("Bea"))
 
     @Test
     fun aPileIsNamedIfItIsSquaredUpAndItsGameHasANameForIt() {
@@ -259,7 +264,28 @@ class TablePlanTest {
         assertTrue("$late", late.lines > 1 && late.card >= 30.dp)
     }
 
-    /** Golf, on the same phone. */
+    /** As many melds as Rummy can have, in what each screen leaves for the cards on the table of five. */
+    @Test
+    fun tenRunsInTheMiddleCanBeReadAtATableOfFive() {
+        val rooms = mapOf("a phone of 360 by 640" to (336 to 240), "in large text" to (336 to 205), "on its side" to (345 to 186), "a tablet" to (616 to 400))
+        val ways = mapOf("as they come" to listOf(8, 4, 3, 3, 4, 3, 3, 6, 3, 3), "the long ones together" to listOf(3, 3, 3, 3, 3, 3, 10, 7, 4, 3))
+
+        for ((screen, room) in rooms) {
+            for ((way, lengths) in ways) {
+                val runs = lengths.mapIndexed { at, length -> PileView(PileId("run$at"), "", PileLayout.ROW, List(length) { seven }) }
+                val hands = seats(5).map { if (it == ann) hand(it, seven) else hand(it, null, null, null) }
+                val plan = plan(stack("deck"), stack("discard"), *runs.toTypedArray(), *hands.toTypedArray(), players = 5)
+                val (width, height) = room.first.dp to room.second.dp
+                val middle = plan.middleCard(width, height, 16.dp)
+                val fit = plan.shared.fit(width, plan.shared.height(width, 16.dp, middle), 16.dp, middle)
+
+                assertTrue("$screen, $way: $fit", fit.lines > 1 && fit.card >= 28.dp)
+                assertTrue("$screen, $way: all of it fits", plan.strips.sumOf { it.height(width, 16.dp, middle).value.toDouble() } <= height.value)
+            }
+        }
+    }
+
+    /** Golf, on the same phone as Kings in the Corner. */
     @Test
     fun columnsOfTwoPilesFitAtFiveSeats() {
         val columns = seats(5).flatMap { seat ->

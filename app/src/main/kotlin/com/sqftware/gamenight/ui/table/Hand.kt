@@ -18,11 +18,13 @@ import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
+/** At each side of a hand, for the ring of a picked card, which a hand that scrolls would cut off. */
+internal val HandMargin = Ring * 2
+
 /** The cards a seat holds. At the start of its turn, one that can be played is brought to where they are spread. */
 @Composable
 fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
-    // For the ring of a picked card, which a hand that scrolls would cut off
-    val margin = if (spot.fanned) 0.dp else Ring * 2
+    val margin = if (spot.fanned) 0.dp else HandMargin
     val density = LocalDensity.current
     val spread = with(density) { HandSpread(spot.shown.size, card.toPx(), (width - margin * 2).toPx()) }
     val scroll = rememberScrollState()

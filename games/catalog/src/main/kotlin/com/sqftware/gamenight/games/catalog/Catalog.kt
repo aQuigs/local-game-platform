@@ -10,6 +10,7 @@ import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.ratscrew.RatScrew
+import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.slapjack.Slapjack
 import com.sqftware.gamenight.games.snap.Snap
@@ -32,6 +33,7 @@ val Catalog: List<CardGame<*>> = listOf(
     Kings,
     OldMaid,
     RatScrew,
+    Rummy,
     Shithead,
     Slapjack,
     Snap,

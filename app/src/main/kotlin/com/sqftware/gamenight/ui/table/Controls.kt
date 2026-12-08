@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -167,12 +169,17 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         offer.ready.size > 1 -> stringResource(R.string.table_tap)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
         offer.picks -> if (offer.ready.isEmpty()) stringResource(if (touchesPiles) R.string.table_pick_or_tap_pile else R.string.table_pick) else ""
-        seat.toAct && !offer.isEmpty -> stringResource(if (touchesPiles) R.string.table_tap_pile else R.string.table_your_turn)
+        seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
+        seat.toAct && !offer.isEmpty -> stringResource(if (touchesPiles || offer.turns.isNotEmpty()) R.string.table_tap_pile else R.string.table_your_turn)
         // A seat to act is waited on itself, even in the moment before what it is offered can be touched
         seat.toAct || waitingOn.isEmpty() -> ""
         else -> waitingWords(waitingOn)
     }
 }
+
+@Composable
+private fun oneOf(names: List<String>): String =
+    ListFormatter.getInstance(LocalConfiguration.current.locales[0], ListFormatter.Type.OR, ListFormatter.Width.WIDE).format(names)
 
 /** What a seat can do now. Buttons that do not fit side by side take another line: one out of reach is a move lost. */
 @Composable

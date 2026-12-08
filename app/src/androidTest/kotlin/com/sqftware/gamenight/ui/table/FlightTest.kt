@@ -72,6 +72,23 @@ class FlightTest {
     }
 
     @Test
+    fun aCardDrawnToALongHandLandsAsLargeAsTheHandNowIs() {
+        fun width(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+        val drawn = CardPlace(table.hand(), 10)
+        view = table.view(HandTable.many(10))
+        show()
+        val before = width(cardTag(drawn.pile, 0))
+
+        compose.runOnUiThread { view = table.view(HandTable.many(11), deck = 19) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(190)
+        val hand = width(cardTag(drawn.pile, 0))
+
+        assertTrue("the hand went from $before to $hand", hand < before)
+        assertEquals(hand, width(flightTag(drawn)), hand / 20)
+    }
+
+    @Test
     fun aCardFliesBetweenTheSamePlacesWhereTextRunsFromTheRight() {
         show(direction = LayoutDirection.Rtl)
         fun x(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
