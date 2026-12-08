@@ -1,6 +1,7 @@
 package com.sqftware.gamenight
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -9,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
@@ -19,6 +21,7 @@ import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.look.LookScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
+import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
@@ -27,11 +30,18 @@ import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
 import com.sqftware.gamenight.ui.visit.PartedScreen
 
-/** The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices] before sitting at a table. */
+/**
+ * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
+ * before sitting at a table, where [cues] tell of what happens.
+ */
 @Composable
-fun GameNightApp(model: GameNightModel, network: Access, notices: Access) {
+fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues) {
     val nearby = network.required()
     val noticed = notices.optional()
+
+    LaunchedEffect(model.screen) {
+        model.tableCues.follow(model.screen.games, cues)
+    }
 
     when (val screen = model.screen) {
         Screen.Home -> {
@@ -51,12 +61,15 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access) {
                 onJoin = { model.begin(Errand.Join)?.let(go) },
                 onStats = model::stats,
                 onLook = model::changeLook,
+                onSound = model::changeSound,
             )
         }
 
         is Screen.Stats -> StatsScreen(screen.tallies, onBack = model::home)
 
         Screen.Look -> LookScreen(model.look, onChange = model::wear, onBack = model::home)
+
+        Screen.Sound -> SoundScreen(model.cues, onChange = model::change, onBack = model::home)
 
         is Screen.Setup -> SetupScreen(
             screen,

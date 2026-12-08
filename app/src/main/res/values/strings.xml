@@ -45,6 +45,13 @@
     <string name="back_stripes">Stripes</string>
     <string name="back_dots">Dots</string>
 
+    <string name="sound_title">Sound</string>
+    <string name="sound_sounds">Sounds</string>
+    <string name="sound_vibration">Vibration</string>
+    <string name="sound_reminder">Remind me it\'s my turn after</string>
+    <string name="sound_reminder_off">Off</string>
+    <string name="sound_reminder_seconds">%1$d sec</string>
+
     <string name="setup_house_rules">House rules</string>
     <string name="setup_nearby_text">Everyone plays on their own phone.</string>
     <string name="setup_invite">Open a table</string>

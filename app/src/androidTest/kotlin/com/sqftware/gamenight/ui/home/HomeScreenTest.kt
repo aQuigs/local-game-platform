@@ -28,6 +28,7 @@ class HomeScreenTest {
     private var joins = 0
     private var stats = 0
     private var looks = 0
+    private var sounds = 0
 
     private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) = compose.show {
         HomeScreen(
@@ -39,6 +40,7 @@ class HomeScreenTest {
             onJoin = { joins++ },
             onStats = { stats++ },
             onLook = { looks++ },
+            onSound = { sounds++ },
         )
     }
 
@@ -59,11 +61,13 @@ class HomeScreenTest {
         compose.onNodeWithText("Join a table nearby").performClick()
         compose.onNodeWithText("Your stats").performClick()
         compose.onNodeWithText("Look").performClick()
+        compose.onNodeWithText("Sound").performClick()
 
         assertEquals(listOf<Game<*, *, *>>(War), picked)
         assertEquals(1, joins)
         assertEquals(1, stats)
         assertEquals(1, looks)
+        assertEquals(1, sounds)
     }
 
     @Test

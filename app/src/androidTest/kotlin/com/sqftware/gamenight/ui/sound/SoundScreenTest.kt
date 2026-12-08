@@ -1,0 +1,42 @@
+package com.sqftware.gamenight.ui.sound
+
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.shoot
+import com.sqftware.gamenight.show
+import com.sqftware.gamenight.tap
+import kotlin.time.Duration.Companion.seconds
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SoundScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val settings = CueSettings(sound = true, vibration = false, reminder = 45.seconds)
+
+    @Test
+    fun thePageShowsWhatIsChosenAndEachChoiceChangesOnlyItself() {
+        val changes = mutableListOf<CueSettings>()
+        compose.show { SoundScreen(settings, onChange = { changes += it }, onBack = {}) }
+        compose.shoot("sound")
+
+        compose.onNodeWithTag("sound").assertIsOn().performClick()
+        compose.onNodeWithTag("vibration").assertIsOff().performClick()
+        compose.onNodeWithText("45 sec").assertIsSelected()
+        compose.tap("20 sec")
+        compose.tap("Off")
+
+        assertEquals(listOf(settings.copy(sound = false), settings.copy(vibration = true), settings.copy(reminder = 20.seconds), settings.copy(reminder = null)), changes)
+    }
+}

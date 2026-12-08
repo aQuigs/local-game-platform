@@ -6,24 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Screen
@@ -31,8 +23,10 @@ import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.ui.Caption
+import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.SwitchRow
 
 /** The house rules, whatever the game declares, and where its players sit. */
 @Composable
@@ -78,38 +72,10 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
 
 @Composable
 private fun RuleChoice(option: RuleOption<*>, rules: Rules, onRules: (Rules) -> Unit) = when (option) {
-    // Read out and touched as one thing, however far apart its words and its switch are
-    is RuleOption.Switch -> Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .testTag(option.key)
-            .toggleable(rules[option], role = Role.Switch) { onRules(rules.with(option, it)) },
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(option.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Switch(rules[option], onCheckedChange = null)
-    }
+    is RuleOption.Switch -> SwitchRow(option.label, rules[option], option.key) { onRules(rules.with(option, it)) }
 
     is RuleOption.Pick -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(option.label, style = MaterialTheme.typography.titleMedium)
         Choices(option.key, option.choices, rules[option]) { onRules(rules.with(option, it)) }
-    }
-}
-
-@Composable
-private fun Choices(tag: String, choices: List<Int>, chosen: Int, onChoose: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow {
-        choices.forEachIndexed { position, choice ->
-            SegmentedButton(
-                selected = choice == chosen,
-                onClick = { onChoose(choice) },
-                shape = SegmentedButtonDefaults.itemShape(position, choices.size),
-                modifier = Modifier.testTag("$tag:$choice"),
-            ) {
-                Text(choice.toString())
-            }
-        }
     }
 }

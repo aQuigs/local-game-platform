@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.cards.CardWire
+import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.device.Preferences
@@ -19,6 +20,7 @@ import com.sqftware.gamenight.device.localNetworkAccess
 import com.sqftware.gamenight.device.noticeAccess
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
+import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.table.HandOrders
@@ -37,6 +39,7 @@ class MainActivity : ComponentActivity() {
                     HouseRules(Preferences(applicationContext, "rules")),
                     PlayerStats(Preferences(applicationContext, "stats")),
                     SavedLook(Preferences(applicationContext, "look")),
+                    SavedCueSettings(Preferences(applicationContext, "cues")),
                     ServicePresence(applicationContext, applicationContext::tableNotice),
                     HandOrders(Preferences(applicationContext, "hands")),
                 )
@@ -49,8 +52,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
 
+        val cues = DeviceCues(window.decorView)
+
         setContent {
-            GameNightTheme(model.look) { GameNightApp(model, localNetworkAccess(), noticeAccess()) }
+            GameNightTheme(model.look) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues) }
         }
     }
 }

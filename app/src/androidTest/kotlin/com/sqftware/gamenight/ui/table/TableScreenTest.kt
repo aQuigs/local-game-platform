@@ -1,9 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
@@ -11,7 +7,6 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,7 +17,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.platform.Outcome
@@ -78,47 +72,6 @@ class TableScreenTest {
 
         awaitTheResult()
         compose.onNodeWithText("Game over").assertExists()
-    }
-
-    @Test
-    fun thePhoneTicksAsItsSeatIsGivenAMoveAfterHavingNone() {
-        val table = HandTable(players = 2)
-        val link = WrittenLink(ann, table.view(hand = "3C 7H"))
-        var ticks = 0
-        val haptics = object : HapticFeedback {
-            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-                ticks++
-            }
-        }
-        fun now(version: Int, moves: List<CardMove>) {
-            link.snapshots.value = link.snapshots.value.copy(version = version, moves = moves, offeredSince = version)
-            compose.waitForIdle()
-        }
-
-        val phone = StateRestorationTester(compose)
-        phone.setContent {
-            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                GameNightTheme { TableScreen(players, listOf(link), host) }
-            }
-        }
-        compose.waitForIdle()
-        assertEquals(0, ticks)
-
-        now(1, listOf(table.play(1)))
-        assertEquals(1, ticks)
-
-        // As when the phone is turned on its side
-        phone.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
-        assertEquals(1, ticks)
-
-        // Another turn straight after, as when the pile is burned, is one its player is already looking at
-        now(2, listOf(table.play(0)))
-        assertEquals(1, ticks)
-
-        now(3, emptyList())
-        now(4, listOf(table.take))
-        assertEquals(2, ticks)
     }
 
     @Test

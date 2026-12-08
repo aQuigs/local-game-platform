@@ -1,0 +1,40 @@
+package com.sqftware.gamenight.platform
+
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+private const val SOUND = "sound"
+private const val VIBRATION = "vibration"
+private const val REMINDER = "reminder"
+
+/** Something at the table that a player should know of without looking. */
+enum class Cue { CARD_MOVED, YOUR_TURN, GAME_OVER }
+
+/** Lets this device's player hear a cue, or feel it. */
+interface Cues {
+    fun sound(cue: Cue)
+
+    fun vibrate(cue: Cue)
+}
+
+/** Which cues a player wants. One kept waiting on is reminded each time another [reminder] goes by, unless that is null. */
+data class CueSettings(val sound: Boolean = true, val vibration: Boolean = true, val reminder: Duration? = null) {
+    companion object {
+        val reminders: List<Duration?> = listOf(null, 20.seconds, 45.seconds)
+    }
+}
+
+/** The settings kept in [store], or the defaults for any it does not have. */
+class SavedCueSettings(private val store: KeyValueStore) {
+    var current: CueSettings
+        get() = CueSettings(
+            sound = store[SOUND]?.toBooleanStrictOrNull() ?: true,
+            vibration = store[VIBRATION]?.toBooleanStrictOrNull() ?: true,
+            reminder = store[REMINDER]?.toIntOrNull()?.seconds.takeIf { it in CueSettings.reminders },
+        )
+        set(chosen) {
+            store[SOUND] = chosen.sound.toString()
+            store[VIBRATION] = chosen.vibration.toString()
+            store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString()
+        }
+}
