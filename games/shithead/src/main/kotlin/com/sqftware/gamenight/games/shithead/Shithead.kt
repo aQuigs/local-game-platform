@@ -119,7 +119,7 @@ object Shithead : CardGame<ShitheadState> {
         return deal(dealt, deck = cards.drop(players * 3 * ROW), rules = rules)
     }
 
-    internal fun packFor(players: Int, rules: Rules): List<Card> = rules.fitted(options, players).let { pack(it[decks], it[jokers]) }
+    internal fun packFor(players: Int, rules: Rules): List<Card> = pack(rules.fitted(options, players)[decks], rules[jokers])
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(seats: List<Dealt>, deck: List<Card> = emptyList(), pile: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT): ShitheadState {

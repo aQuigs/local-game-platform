@@ -185,12 +185,14 @@ class SetupScreenTest {
     }
 
     @Test
-    fun aChoiceThatGaveWayComesBackForFewerPlayers() {
-        show(plain.copy(players = 5))
+    fun aChoiceThatGaveWayIsKeptForFewerPlayers() {
+        val five = plain.copy(players = 5)
+        show(five)
 
-        compose.onNodeWithTag("players:4").performClick()
+        compose.onNodeWithTag("snap.lives:1").performClick()
 
-        assertEquals(1, changes.single().played[Snap.pace])
+        assertEquals(listOf(five.copy(rules = Rules.DEFAULT.with(Snap.lives, 1))), changes)
+        assertEquals(1, changes.single().copy(players = 4).played[Snap.pace])
     }
 
     @Test

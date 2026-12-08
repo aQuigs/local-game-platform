@@ -311,6 +311,21 @@ class RoomTest {
     }
 
     @Test
+    fun everyoneIsToldTheRuleThatTakesOverOnceTheyAreTooManyForTheOneChosen() = runTest {
+        val game = object : Game<Countdown.State, Int, Int> by Countdown {
+            override val options = listOf(RuleOption.Pick("decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 2)))
+        }
+        fun decks(place: Place<*, *>) = place.guide.rules.single()
+        val room = Room(game, Countdown.wire, host = "Ann")
+        val bea = backgroundScope.join(room, Countdown.wire, "Bea")
+        assertEquals(HouseRule.Pick("Decks", "1"), decks(bea.place()))
+
+        val cal = backgroundScope.join(room, Countdown.wire, "Cal")
+
+        assertEquals(List(2) { HouseRule.Pick("Decks", "2") }, listOf(cal.place(), room.place.first()).map(::decks))
+    }
+
+    @Test
     fun aTableIsPlayedByTheRulesItWasMadeWithAndEveryoneIsToldThemFromTheStart() = runTest {
         for (rules in listOf(Rules.DEFAULT, Rules.DEFAULT.with(Countdown.startOption, 5))) {
             val room = Room(Countdown, Countdown.wire, host = "Ann", rules)
