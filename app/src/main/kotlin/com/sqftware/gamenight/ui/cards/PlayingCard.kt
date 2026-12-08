@@ -20,16 +20,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import kotlin.math.roundToInt
 
 /** A card is this many times as tall as it is wide. */
 const val CARD_ASPECT = 1.4f
@@ -54,13 +56,13 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
         modifier
             .size(width, width * CARD_ASPECT)
             .clip(shape)
-            .background(if (card == null) colors.cardBack else colors.cardFace)
+            .background(if (card == null) colors.cardBack.color else colors.cardFace)
             .border(width * 0.015f, colors.cardEdge, shape)
             // The rank written in the corner would otherwise be read out a second time, after the card's name
             .clearAndSetSemantics { if (said != null) contentDescription = said },
     ) {
         if (card == null) {
-            CardBack(colors.cardBackPattern)
+            BackPattern(colors.cardBack, width)
         } else {
             CardFace(card, width, if (card.suit == Suit.DIAMONDS || card.suit == Suit.HEARTS) colors.cardRed else colors.cardInk)
         }
@@ -154,16 +156,48 @@ private fun Suit.shape(side: Float): Path = Path().apply {
 }
 
 @Composable
-private fun CardBack(pattern: Color) {
-    Canvas(Modifier.fillMaxSize().padding(4.dp)) {
-        val step = size.width / 4
-        var offset = -size.height
+private fun BackPattern(back: CardBack, width: Dp) {
+    // In proportion to the card, since a crowded table in a small window draws one narrower than any fixed margin
+    Canvas(Modifier.fillMaxSize().padding(width * 0.06f)) {
+        when (back) {
+            CardBack.LATTICE -> {
+                diagonals(back.ink)
+                diagonals(back.ink, rising = true)
+            }
 
-        // A lattice of diagonals both ways, clipped to the card
-        while (offset < size.width) {
-            drawLine(pattern, Offset(offset, 0f), Offset(offset + size.height, size.height), strokeWidth = step / 6)
-            drawLine(pattern, Offset(offset + size.height, 0f), Offset(offset, size.height), strokeWidth = step / 6)
-            offset += step
+            CardBack.STRIPES -> diagonals(back.ink, rising = true)
+
+            CardBack.DIAMONDS -> spots { middle, step ->
+                val mark = Suit.DIAMONDS.shape(step * 0.8f).apply { translate(middle - Offset(step, step) * 0.4f) }
+
+                drawPath(mark, back.ink)
+            }
+
+            CardBack.DOTS -> spots { middle, step -> drawCircle(back.ink, step * 0.25f, middle) }
+        }
+    }
+}
+
+/** Lines across the card and past its edges, which cut them off. */
+private fun DrawScope.diagonals(ink: Color, rising: Boolean = false) {
+    val step = size.width / 4
+    val (start, end) = if (rising) size.height to 0f else 0f to size.height
+    var offset = -size.height
+
+    while (offset < size.width) {
+        drawLine(ink, Offset(offset, start), Offset(offset + size.height, end), strokeWidth = step / 6)
+        offset += step
+    }
+}
+
+/** Calls [draw] with the middle of each of the squares, about a step across, that the card divides into. */
+private fun DrawScope.spots(draw: (middle: Offset, step: Float) -> Unit) {
+    val step = size.width / 4
+    val rows = (size.height / step).roundToInt()
+
+    for (row in 0 until rows) {
+        for (column in 0 until 4) {
+            draw(Offset((column + 0.5f) * step, (row + 0.5f) * size.height / rows), step)
         }
     }
 }

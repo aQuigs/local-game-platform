@@ -1,0 +1,94 @@
+package com.sqftware.gamenight.ui.look
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.R
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.cards.PlayingCard
+import com.sqftware.gamenight.ui.theme.CardBack
+import com.sqftware.gamenight.ui.theme.Felt
+import com.sqftware.gamenight.ui.theme.LocalTableColors
+import com.sqftware.gamenight.ui.theme.Look
+
+private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
+
+/** The felt and the card back to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
+@Composable
+fun LookScreen(look: Look, onChange: (Look) -> Unit, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+
+    Page(footer = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } }) {
+        PageTitle(stringResource(R.string.look_title))
+
+        Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (card in Sample) {
+                PlayingCard(card, width = 80.dp)
+            }
+        }
+
+        Choices(R.string.look_felt, Felt.entries, look.felt, Felt::title, onChoose = { onChange(look.copy(felt = it)) }) { felt ->
+            Box(Modifier.size(48.dp).clip(CircleShape).background(felt.cloth).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+        }
+
+        Choices(R.string.look_back, CardBack.entries, look.back, CardBack::title, onChoose = { onChange(look.copy(back = it)) }) { back ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(cardBack = back)) {
+                PlayingCard(card = null, width = 48.dp, said = null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> Choices(@StringRes heading: Int, choices: List<T>, chosen: T, title: (T) -> Int, onChoose: (T) -> Unit, swatch: @Composable (T) -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+
+    Text(stringResource(heading), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (choice in choices) {
+            Column(
+                Modifier
+                    .clip(shape)
+                    .border(2.dp, if (choice == chosen) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
+                    .selectable(choice == chosen, role = Role.RadioButton) { onChoose(choice) }
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                swatch(choice)
+                Text(stringResource(title(choice)), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}

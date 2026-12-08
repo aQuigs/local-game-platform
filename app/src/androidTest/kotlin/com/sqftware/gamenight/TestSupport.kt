@@ -110,7 +110,7 @@ fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide(), standin
     Place<CardMove, TableView>("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide, standings)
 
 /** Shows [screen] as the app does. */
-fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme(screen) }
+fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme(content = screen) }
 
 fun ComposeTestRule.shows(what: SemanticsMatcher) = onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
 

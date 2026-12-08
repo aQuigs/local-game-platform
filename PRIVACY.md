@@ -6,7 +6,8 @@ Game Night collects no personal data.
 - Local network access lets the app find, host and join tables on your Wi-Fi or hotspot. It is used for nothing else.
 - While you are at a table, a notification shows that the game is still running. Allowing notifications is optional.
 - The display name you choose, and how many games you have won at the table, are shown to the players there. Your name,
-  your house rules and your own game stats are stored on your phone, in the app's private storage.
+  your house rules, your own game stats and the look you choose for the table are stored on your phone, in the app's
+  private storage.
 - A web browser used to join a table keeps the player's name and seat in that browser, and sends them only to the phone
   hosting the table, over your local network.
 - There are no ads, no analytics, no accounts and no third-party services.

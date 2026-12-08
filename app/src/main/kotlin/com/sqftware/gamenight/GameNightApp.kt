@@ -17,6 +17,7 @@ import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
+import com.sqftware.gamenight.ui.look.LookScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
 import com.sqftware.gamenight.ui.table.Player
@@ -49,10 +50,13 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access) {
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onJoin = { model.begin(Errand.Join)?.let(go) },
                 onStats = model::stats,
+                onLook = model::changeLook,
             )
         }
 
         is Screen.Stats -> StatsScreen(screen.tallies, onBack = model::home)
+
+        Screen.Look -> LookScreen(model.look, onChange = model::wear, onBack = model::home)
 
         is Screen.Setup -> SetupScreen(
             screen,

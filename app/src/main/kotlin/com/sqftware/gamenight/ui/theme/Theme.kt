@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,8 +19,7 @@ data class TableColors(
     val cardFace: Color,
     val cardInk: Color,
     val cardRed: Color,
-    val cardBack: Color,
-    val cardBackPattern: Color,
+    val cardBack: CardBack,
     val cardEdge: Color,
     /** An empty place where a pile sits. */
     val slot: Color,
@@ -29,53 +29,52 @@ data class TableColors(
     val dimmed: Color,
 )
 
-private val Felt = Color(0xFF14432E)
-private val FeltRaised = Color(0xFF1C5A3F)
 private val Cream = Color(0xFFFBF7EC)
 private val Ink = Color(0xFF1E1B16)
 private val Gold = Color(0xFFE6B95C)
-private val Outline = Color(0xFF6FA287)
 
-// One look in light and dark: a card table is the same cloth at any hour
-private val Scheme = darkColorScheme(
+// The same in light and dark: a card table is the same cloth at any hour
+internal fun Felt.scheme() = darkColorScheme(
     primary = Gold,
     onPrimary = Ink,
     secondary = Cream,
     onSecondary = Ink,
-    secondaryContainer = Color(0xFF2F7354),
+    secondaryContainer = chosen,
     onSecondaryContainer = Cream,
-    background = Felt,
+    background = cloth,
     onBackground = Cream,
-    surface = Felt,
+    surface = cloth,
     onSurface = Cream,
-    surfaceVariant = FeltRaised,
-    onSurfaceVariant = Color(0xFFCFE3D6),
-    surfaceContainer = FeltRaised,
-    surfaceContainerHigh = FeltRaised,
-    surfaceContainerHighest = Color(0xFF256B4C),
-    outline = Outline,
+    surfaceVariant = raised,
+    onSurfaceVariant = soft,
+    surfaceContainer = raised,
+    surfaceContainerHigh = raised,
+    surfaceContainerHighest = highest,
+    outline = outline,
     // Around an outlined button, where anything fainter is lost against the cloth
-    outlineVariant = Outline,
+    outlineVariant = outline,
 )
 
-private val Colors = TableColors(
+private fun Look.colors() = TableColors(
     cardFace = Cream,
     cardInk = Ink,
     cardRed = Color(0xFFC0362C),
-    cardBack = Color(0xFF2B3A67),
-    cardBackPattern = Color(0xFF4A5C94),
+    cardBack = back,
     cardEdge = Color(0xFFB9B2A0),
     slot = Color(0x33FFFFFF),
     playable = Gold,
-    dimmed = Felt.copy(alpha = 0.55f),
+    dimmed = felt.cloth.copy(alpha = 0.55f),
 )
 
-val LocalTableColors = staticCompositionLocalOf { Colors }
+val LocalTableColors = staticCompositionLocalOf { Look().colors() }
 
 @Composable
-fun GameNightTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalTableColors provides Colors) {
-        MaterialTheme(colorScheme = Scheme) {
+fun GameNightTheme(look: Look = Look(), content: @Composable () -> Unit) {
+    val colors = remember(look) { look.colors() }
+    val scheme = remember(look.felt) { look.felt.scheme() }
+
+    CompositionLocalProvider(LocalTableColors provides colors) {
+        MaterialTheme(scheme) {
             // A surface stretches what is directly on it, which would undo a test's smaller screen
             Surface(Modifier.fillMaxSize()) { Box { content() } }
         }

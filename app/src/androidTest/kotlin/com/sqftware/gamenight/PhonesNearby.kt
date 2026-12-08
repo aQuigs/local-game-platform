@@ -23,6 +23,7 @@ import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.theme.SavedLook
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +61,17 @@ abstract class PhonesNearby {
         isNameChosen: Boolean = true,
         patience: Duration = 30.seconds,
         neighborhood: Neighborhood = this.neighborhood,
-    ) = GameNightModel(neighborhood, playerName(name, isNameChosen), HouseRules(TestStore()), PlayerStats(TestStore()), TestPresence(), HandOrders(TestStore()), seeds = { seed }, patience).also { phones += it }
+    ) = GameNightModel(
+        neighborhood,
+        playerName(name, isNameChosen),
+        HouseRules(TestStore()),
+        PlayerStats(TestStore()),
+        SavedLook(TestStore()),
+        TestPresence(),
+        HandOrders(TestStore()),
+        seeds = { seed },
+        patience,
+    ).also { phones += it }
 
     protected val GameNightModel.name get() = player.name
 
@@ -78,7 +89,7 @@ abstract class PhonesNearby {
     }
 
     /** Draws [phone], which is the one played by touch from then on. */
-    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme { GameNightApp(phone, network, notices) } } }
+    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme(phone.look) { GameNightApp(phone, network, notices) } } }
 
     protected fun shoot(name: String, moment: Long = 500) = compose.shoot(name, moment)
 
