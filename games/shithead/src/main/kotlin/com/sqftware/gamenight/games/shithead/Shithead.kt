@@ -54,7 +54,7 @@ object Shithead : CardGame<ShitheadState> {
     val underOnAnything = RuleOption.Switch("shithead.underOnAnything", "The play-under card goes on anything", default = false)
     val eightSkips = RuleOption.Switch("shithead.eightSkips", "An 8 skips the next player", default = false)
     val jokers = RuleOption.Switch("shithead.jokers", "Jokers", default = false)
-    val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2), default = 1)
+    val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1)
 
     override val name = "Shithead"
     override val players = 2..8
@@ -80,7 +80,10 @@ object Shithead : CardGame<ShitheadState> {
         specialCards(rules),
         "When your hand is empty and the deck is gone, play your face-up cards, one at a time. After those, play your " +
             "face-down cards one at a time, without looking. If one can't go on the pile, you take it and the pile.",
-        if (rules[decks] == 1) "With more than $MOST_AT_ONE_DECK players, two decks are used." else "Two decks are used.",
+        when (val decks = rules[decks]) {
+            1 -> "With more than $MOST_AT_ONE_DECK players, two decks are used."
+            else -> "${listOf("Two", "Three", "Four")[decks - 2]} decks are used."
+        },
     )
 
     /** What the special cards do, or null at a table that has none. */
@@ -119,7 +122,7 @@ object Shithead : CardGame<ShitheadState> {
         return deal(dealt, deck = cards.drop(players * 3 * ROW), rules = rules)
     }
 
-    internal fun packFor(players: Int, rules: Rules): List<Card> = pack(if (players > MOST_AT_ONE_DECK) 2 else rules[decks], rules[jokers])
+    internal fun packFor(players: Int, rules: Rules): List<Card> = pack(rules[decks].coerceAtLeast(if (players > MOST_AT_ONE_DECK) 2 else 1), rules[jokers])
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(seats: List<Dealt>, deck: List<Card> = emptyList(), pile: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT): ShitheadState {
@@ -224,16 +227,12 @@ object Shithead : CardGame<ShitheadState> {
         return plays + listOfNotNull(CardMove.Take(pile, hand(seat)).takeIf { table[pile].isNotEmpty() })
     }
 
-    /** One or more cards of one rank. */
+    /** One or more cards of one rank. Four decks have 16 of each, too many to list every choice of them. */
     private fun ShitheadState.playsFromHand(seat: Seat, allowed: (Rank) -> Boolean): List<CardMove> {
         val held = table[hand(seat)]
 
-        return held.indices.groupBy { held[it].rank }.filterKeys(allowed).values.flatMap(::picks).map { CardMove.Play(hand(seat), it, pile) }
+        return held.indices.groupBy { held[it].rank }.filterKeys(allowed).values.map { CardMove.Play(hand(seat), it, pile, most = it.size) }
     }
-
-    /** Every way to pick one or more of [positions], each pick in the order they were given. */
-    private fun picks(positions: List<Int>): List<List<Int>> =
-        positions.fold(listOf(emptyList<Int>())) { picks, position -> picks + picks.map { it + position } }.drop(1)
 
     /** The lowest rank in any hand, which starts the game. A rank with a power is no low card. */
     private val ShitheadState.lowest: Rank? get() = (seats(players).flatMap { table[hand(it)] }.map { it.rank } - powers).minOrNull()
