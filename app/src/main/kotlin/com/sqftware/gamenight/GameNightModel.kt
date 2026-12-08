@@ -23,6 +23,7 @@ import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.VisitedTable
@@ -51,14 +52,14 @@ sealed interface Screen {
 
     data object Sound : Screen
 
-    /** [unopened] says the table this set up could not be opened to phones nearby. */
-    data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val unopened: Boolean = false) : Screen {
-        /** Whether the game can be played with every seat at this phone, whose one screen shows everyone the same. */
-        val sharesOnePhone: Boolean get() = !game.hasHands && game.takesTurns
-    }
+    /** [names] are of those sharing this phone who gave one. [unopened] says the table this set up could not be opened to phones nearby. */
+    data class Setup(val game: CardGame<*>, val players: Int, val rules: Rules, val names: Map<Seat, String> = emptyMap(), val unopened: Boolean = false) : Screen
 
     /** A game under way on this phone, with a link for each seat played here. */
-    class Playing(val setup: Setup, val links: List<SeatLink<CardMove, TableView>>) : Screen
+    class Playing(val setup: Setup, val links: List<SeatLink<CardMove, TableView>>) : Screen {
+        /** Who was last shown their hand, where the phone is passed around. */
+        var looker: Seat? by mutableStateOf(null)
+    }
 
     class Hosting(val setup: Setup, val table: HostedTable<*, CardMove, TableView>) : Screen
 
@@ -122,6 +123,9 @@ class GameNightModel(
     // Once each time the app runs, until they choose one
     private var asksName = !player.isChosen
 
+    // The same friends play one game after another
+    private var seatNames = emptyMap<Seat, String>()
+
     private val visits = Visits(CardWire)
 
     // How the last table this phone hosted left the night, which goes on at the next, whatever its game
@@ -171,11 +175,14 @@ class GameNightModel(
         look = chosen
     }
 
-    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game]) = show(Screen.Setup(game, players, rules))
+    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames) {
+        seatNames = names
+        show(Screen.Setup(game, players, rules, names))
+    }
 
     /** Deals a game with every seat played on this phone. */
     fun deal(setup: Screen.Setup) {
-        check(setup.sharesOnePhone) { "${setup.game.name} takes a screen for each seat" }
+        check(setup.game.takesTurns) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
         show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules, seeds()).hosted()))

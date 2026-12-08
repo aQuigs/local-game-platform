@@ -19,16 +19,20 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -66,11 +70,27 @@ class SetupScreenTest {
 
     @Test
     fun aGameThatCannotShareOnePhoneIsOfferedOnlyToPhonesNearby() {
-        show(Screen.Setup(Shithead, players = 2, Rules.DEFAULT))
+        show(Screen.Setup(Speed, players = 2, Rules.DEFAULT))
 
         compose.onNodeWithText("Open a table").assertExists()
-        compose.onNodeWithText("Everyone shares this phone.").assertDoesNotExist()
+        compose.onNodeWithText("Everyone shares this phone", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPlayerSharingThePhoneIsGivenANameOrGoesBackToTheirNumber() {
+        val bea = plain.copy(names = mapOf(Seat(1) to "Bea"))
+        show(bea)
+
+        compose.onNodeWithText("Player 1").performScrollTo().performClick()
+        compose.nameField().performTextInput(" Ann ")
+        compose.onNodeWithText("Save").performClick()
+
+        compose.onNodeWithText("Bea").performScrollTo().performClick()
+        compose.nameField().performTextClearance()
+        compose.onNodeWithText("Save").performClick()
+
+        assertEquals(listOf(plain.copy(names = bea.names + (Seat(0) to "Ann")), plain), changes)
     }
 
     @Test

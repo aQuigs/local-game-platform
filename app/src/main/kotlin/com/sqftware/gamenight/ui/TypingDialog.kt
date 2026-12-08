@@ -18,8 +18,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.cutToShow
 
 /** Asks for one line of text, starting from what it was [before]. [onType] is told what is typed and answers what to keep of it. */
 @Composable
@@ -65,3 +70,19 @@ fun TypingDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } },
     )
 }
+
+/** Asks what a player is to be called. */
+@Composable
+fun NameDialog(title: String, before: String, help: String, dismiss: String, onSave: (String) -> Unit, onDismiss: () -> Unit) = TypingDialog(
+    title,
+    before,
+    help,
+    stringResource(R.string.name_save),
+    dismiss,
+    KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+    tag = "name",
+    onSave,
+    onDismiss,
+    // A host shows no more of a name than this, so there is no use in typing more
+    onType = { it.cutToShow() },
+)

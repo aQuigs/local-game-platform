@@ -56,6 +56,17 @@ fun PageTitle(title: String, beside: @Composable () -> Unit = {}) {
     }
 }
 
+/** A few words alone on the screen, and what to do about them. */
+@Composable
+fun Message(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        content = content,
+    )
+}
+
 /** One of the things a page lists to pick from: what it is called, and beside that, where both fit, a few words about it. */
 @Composable
 fun Pick(title: String, detail: String, onPick: () -> Unit, modifier: Modifier = Modifier) {
