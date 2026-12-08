@@ -1,5 +1,6 @@
 package com.sqftware.gamenight
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +25,7 @@ import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
+import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -36,7 +38,7 @@ class MainActivity : ComponentActivity() {
             // The application's context, since the model outlives any one activity
             initializer {
                 GameNightModel(
-                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = CardWire),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     HouseRules(Preferences(applicationContext, "rules")),
@@ -60,5 +62,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             GameNightTheme(model.look) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues) }
         }
+
+        // A link already followed is still the activity's when it is rebuilt, or opened again from the recent apps
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            follow(intent)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        follow(intent)
+    }
+
+    private fun follow(intent: Intent) {
+        intent.dataString?.let(model::follow)
     }
 }

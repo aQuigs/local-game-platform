@@ -66,6 +66,15 @@ class TablesFoundTest {
     }
 
     @Test
+    fun aTableIsAtTheSamePlaceFoundOrTyped() = looking {
+        sight("Ann")
+        sight("Bea") { listing("Bea").run { Listing(sign, addresses, port = 4000) } }
+        runCurrent()
+
+        assertEquals(listOf("192.168.1.23", "192.168.1.23:4000").map { neighborhood.tableAt(it)?.at }, listed.map { it.at })
+    }
+
+    @Test
     fun aSignFromAnotherDeviceIsMadeFitForAScreen() = looking {
         sight("Ann") { listing("\nAnn " + "x".repeat(200)) }
         runCurrent()

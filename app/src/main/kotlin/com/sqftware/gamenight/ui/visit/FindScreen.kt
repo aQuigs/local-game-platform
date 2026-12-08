@@ -42,11 +42,11 @@ const val ADDRESS_TAG = "address"
 /** How long nothing is found before the screen says what may be keeping a table from showing up. */
 private const val NOTHING_YET_MILLIS = 10_000L
 
-/** The tables open nearby, to join one, or else to type where one is, starting from what was last [typed]. */
+/** The tables open nearby, to join one, or else to type where one is, starting from what was last [typed], or [isLinked] to. */
 @Composable
-fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onBack: () -> Unit) {
+fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, isLinked: Boolean, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onBack: () -> Unit) {
     var nothingYet by remember { mutableStateOf(false) }
-    var entering by rememberSaveable { mutableStateOf(false) }
+    var entering by rememberSaveable { mutableStateOf(isLinked) }
 
     BackHandler(onBack = onBack)
 

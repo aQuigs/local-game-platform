@@ -9,6 +9,8 @@ import java.net.InetAddress
  */
 const val DEFAULT_PORT = 29452
 
+internal const val JOIN = "/join"
+
 // The digits a keyboard types for an address, spelled out: on Android "\d" also takes the digits of every other script
 private val TYPED = Regex("""([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(?:[.:]([0-9]{1,5}))?""")
 
@@ -22,6 +24,9 @@ data class LanAddress(val host: String, val port: Int = DEFAULT_PORT) {
 
     /** As a browser is given it. */
     val page: String get() = "http://$host:$port"
+
+    /** As a phone's camera is shown it: the way into the app, or to the [page] without it. */
+    val code: String get() = page + JOIN
 
     companion object {
         /** Where [typed] says a table is, or null when that is nowhere on a local network. No name is looked up. */

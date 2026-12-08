@@ -39,7 +39,7 @@ class InvitedPlayTest : PhonesNearby() {
         awaitText("Share invite")
         shoot("invite-open")
         bea.joins()
-        cy.does { visit(checkNotNull(invitedTo(ann.inviteShown()))) }
+        cy.does { visit(checkNotNull(tableAt(ann.inviteShown()))) }
         awaitText("Cy")
 
         tap("Deal")

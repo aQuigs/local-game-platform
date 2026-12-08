@@ -36,8 +36,8 @@ class FindScreenTest {
     private var back = 0
 
     /** Only one thing typed is where a table could be. */
-    private fun show(vararg tables: OpenTable, reachable: Boolean = true) =
-        compose.show { FindScreen(tables.toList(), reachable, typed = "", tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ }) }
+    private fun show(vararg tables: OpenTable, reachable: Boolean = true, linked: String = "") =
+        compose.show { FindScreen(tables.toList(), reachable, linked, isLinked = linked.isNotEmpty(), tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ }) }
 
     private fun enter(address: String) {
         compose.onNodeWithText("Enter an address").performClick()
@@ -72,7 +72,7 @@ class FindScreenTest {
     @Test
     fun afterLookingAWhileWithNothingFoundItSaysWhatToTryUntilATableShowsUp() {
         var found by mutableStateOf(emptyList<OpenTable>())
-        compose.show { FindScreen(found, reachable = true, typed = "", tableAt = { null }, onJoin = {}, onBack = {}) }
+        compose.show { FindScreen(found, reachable = true, typed = "", isLinked = false, tableAt = { null }, onJoin = {}, onBack = {}) }
 
         compose.mainClock.advanceTimeBy(9_000)
         compose.onNodeWithText("hotspot instead", substring = true).assertDoesNotExist()
@@ -162,5 +162,16 @@ class FindScreenTest {
         compose.onNodeWithText("Back").performClick()
 
         assertEquals(1, back)
+    }
+
+    @Test
+    fun whereALinkLeadsIsThereToBeJoinedOnlyWhenThePlayerSaysSo() {
+        show(linked = "10.0.0.7")
+
+        compose.onNodeWithTag(ADDRESS_TAG).assertTextContains("10.0.0.7")
+        assertEquals(emptyList<OpenTable>(), joined)
+
+        compose.onNodeWithText("Join").performClick()
+        assertEquals(listOf(typed), joined)
     }
 }

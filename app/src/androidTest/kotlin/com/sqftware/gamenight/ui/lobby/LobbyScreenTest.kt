@@ -56,6 +56,7 @@ class LobbyScreenTest {
         vararg players: String,
         typed: List<String> = emptyList(),
         pages: List<String> = emptyList(),
+        code: String? = null,
         reachable: Boolean = true,
         invitation: Invitation? = null,
         standings: List<Standing> = emptyList(),
@@ -66,6 +67,7 @@ class LobbyScreenTest {
             reachable,
             typed,
             pages,
+            code,
             invitation,
             onInvite = { invited += it?.text },
             onDeal = { dealt++ },
@@ -97,12 +99,12 @@ class LobbyScreenTest {
     }
 
     @Test
-    fun aHostIsToldWhatAFriendWithoutTheAppOpensAndCanShowItAsACode() {
-        host("Ann", pages = listOf("http://192.168.1.23:29452", "http://10.0.0.5:29452"))
+    fun aHostIsToldWhatAFriendWithoutTheAppOpensAndCanShowACodeToScan() {
+        host("Ann", pages = listOf("http://192.168.1.23:29452", "http://10.0.0.5:29452"), code = "http://192.168.1.23:29452/join")
 
         compose.onNodeWithText("No app? Open http://192.168.1.23:29452 or http://10.0.0.5:29452 in a browser").assertExists()
         compose.onNodeWithText("Show code").performClick()
-        compose.onNodeWithContentDescription("QR code for http://192.168.1.23:29452").assertIsDisplayed().assertWidthIsAtLeast(200.dp).assertHeightIsAtLeast(200.dp)
+        compose.onNodeWithContentDescription("QR code for http://192.168.1.23:29452/join").assertIsDisplayed().assertWidthIsAtLeast(200.dp).assertHeightIsAtLeast(200.dp)
         compose.shoot("host-lobby-code")
 
         compose.onNodeWithText("Close").performClick()

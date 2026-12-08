@@ -65,9 +65,13 @@ sealed interface Screen {
 
     class Hosting(val setup: Setup, val table: HostedTable<*, CardMove, TableView>) : Screen
 
-    class Finding(val tables: Flow<List<OpenTable>>) : Screen {
+    /** [linked] is where a link says a table is, for the player to say whether to join it. */
+    class Finding(val tables: Flow<List<OpenTable>>, linked: String) : Screen {
+        /** Until the player has been to a table, which they may come back here from. */
+        var isLinked = linked.isNotEmpty()
+
         /** What was last typed to say where a table is, so that a slip in it can be put right rather than typed again. */
-        var typed: String by mutableStateOf("")
+        var typed: String by mutableStateOf(linked)
     }
 
     /** [from] is the screen the visit came of. */
@@ -82,13 +86,16 @@ val Screen.games: Flow<List<SeatLink<CardMove, TableView>>> get() = when (this) 
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }
 
+private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.parted == null)
+
 /** What a player sets out to do from home. */
 sealed interface Errand {
     data class SetUp(val game: CardGame<*>) : Errand
 
-    data object Join : Errand
+    /** Looks for a table, perhaps where a link has [linked] to. */
+    data class Join(val linked: String = "") : Errand
 
-    /** Takes up an invite to [table]. */
+    /** Takes up an invite or a link to [table]. */
     data class Accept(val table: OpenTable) : Errand
 }
 
@@ -124,6 +131,10 @@ class GameNightModel(
     var interrupted: Errand? by mutableStateOf(null)
         private set
 
+    /** What a link has the player set out to do, until home takes it up. */
+    var linked: Errand? by mutableStateOf(null)
+        private set
+
     val reachable: Flow<Boolean> = neighborhood.reachable
 
     // Once each time the app runs, until they choose one
@@ -151,6 +162,20 @@ class GameNightModel(
         interrupted = errand.takeIf { asksName }
 
         return errand.takeUnless { asksName }
+    }
+
+    /** Sets out where [link] leads, unless the player is at a table, which no link takes them from. */
+    fun follow(link: String) {
+        if (screen.isTable) return
+
+        home()
+        linked = errandOf(link, ::tableAt)
+    }
+
+    /** As [begin], for what is [linked]. */
+    fun beginLinked(): Errand? = linked?.let {
+        linked = null
+        begin(it)
     }
 
     /** Answers with what was [interrupted] to ask for this name, to go ahead with now. */
@@ -220,14 +245,14 @@ class GameNightModel(
         viewModelScope.launch { hosting.table.invite(internet, address) }
     }
 
-    /** The table that [text] is or holds an invite to. */
-    fun invitedTo(text: String): OpenTable? = internet.tableAt(text)
+    fun find(linked: String) = show(Screen.Finding(neighborhood.search(), linked))
 
-    fun find() = show(Screen.Finding(neighborhood.search()))
-
-    fun tableAt(typed: String): OpenTable? = neighborhood.tableAt(typed)
+    /** The table a player means by [text], typed, pasted or linked to: its address, or an invite that is somewhere in it. */
+    fun tableAt(text: String): OpenTable? = internet.tableAt(text) ?: neighborhood.tableAt(text)
 
     fun pageAt(typed: String): String? = neighborhood.pageAt(typed)
+
+    fun codeAt(typed: String): String? = neighborhood.codeAt(typed)
 
     fun visit(table: OpenTable) {
         val from = screen.let { if (it is Screen.Visiting) it.from else it }
