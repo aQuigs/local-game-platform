@@ -78,8 +78,8 @@ data class Spot(val pile: PileView, val over: PileView? = null, val around: List
 data class Spoke(val pile: PileView, val direction: Direction) {
     private val away = Offset(direction.x.toFloat(), direction.y.toFloat()).let { it / it.getDistance() }
 
-    /** In degrees clockwise. The cards' tops point away from the other pile only where that is up the screen, so none is upside down. */
-    val turn: Float = away.clockwise - if (direction.y < 0) 0 else 180
+    /** In degrees clockwise: the cards' tops are toward the other pile, so that the column grows away from it. */
+    val turn: Float = away.clockwise - 180
 
     val length: Float = CARD_ASPECT + PEEK * (pile.cards.size - 1).coerceAtLeast(0)
 

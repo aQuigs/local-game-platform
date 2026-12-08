@@ -280,11 +280,11 @@ class TablePlanTest {
     private fun spokes(vararg lengths: Int) = around(*lengths).map { Spoke(it, (it.place as PilePlace.Around).direction) }
 
     @Test
-    fun cardsAroundAPilePointAlongTheWayToItAndNoneIsUpsideDown() {
+    fun cardsAroundAPileHaveTheirTopsTowardIt() {
         val turns = spokes(1, 1, 1, 1, 1, 1, 1, 1).map { ((it.turn + 180).mod(360f) - 180).roundToInt() }
 
         // From straight up, clockwise
-        assertEquals(listOf(0, 45, -90, -45, 0, 45, 90, -45), turns)
+        assertEquals(listOf(-180, -135, -90, -45, 0, 45, 90, 135), turns)
     }
 
     @Test

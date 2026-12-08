@@ -53,7 +53,7 @@ function spoke({ cards, place }) {
     return {
         x: x * middle,
         y: y * middle,
-        turn: Math.atan2(x, -y) * 180 / Math.PI - (down < 0 ? 0 : 180),
+        turn: Math.atan2(x, -y) * 180 / Math.PI - 180,
         width: Math.abs(y) + Math.abs(x) * length,
         height: Math.abs(x) + Math.abs(y) * length,
     };

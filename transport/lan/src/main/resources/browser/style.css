@@ -171,6 +171,7 @@ button.card.can:hover { transform: translateY(-4px); }
 @media (max-width: 600px) {
     .table { padding: 8px 8px 0; }
     .corner.turned { display: none; }
+    .wheel .corner.turned { display: grid; }
     .far { gap: 8px; }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 
