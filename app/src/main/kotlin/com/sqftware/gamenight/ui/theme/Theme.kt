@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.theme
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -74,9 +75,13 @@ fun GameNightTheme(look: Look = Look(), content: @Composable () -> Unit) {
     val scheme = remember(look.felt) { look.felt.scheme() }
 
     CompositionLocalProvider(LocalTableColors provides colors) {
-        MaterialTheme(scheme) {
-            // A surface stretches what is directly on it, which would undo a test's smaller screen
-            Surface(Modifier.fillMaxSize()) { Box { content() } }
-        }
+        MaterialTheme(scheme) { Cloth(content) }
     }
+}
+
+/** A whole screen of the table's felt, with [content] on it. */
+@Composable
+fun Cloth(content: @Composable () -> Unit) {
+    // A surface stretches what is directly on it, which would undo a test's smaller screen
+    Surface(Modifier.fillMaxSize()) { Box(Modifier.background(Nap)) { content() } }
 }

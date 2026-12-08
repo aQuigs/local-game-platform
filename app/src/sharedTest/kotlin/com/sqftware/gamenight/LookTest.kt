@@ -1,5 +1,6 @@
 package com.sqftware.gamenight
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +12,7 @@ import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.Look
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -18,8 +20,15 @@ import org.junit.runner.RunWith
 class LookTest : PhonesNearby() {
     private fun choose(title: String) = compose.onNodeWithText(title).performScrollTo().performClick()
 
-    /** At the edge of the screen, where nothing is laid on it. */
-    private fun cloth() = compose.pixels().run { get(0, height / 2) }
+    private fun assertOn(felt: Felt) {
+        // Down the edge of the screen, where nothing is laid on the cloth
+        val cloth = compose.pixels().run { List(height) { get(0, it) } }
+
+        assertTrue("the cloth has no nap", cloth.distinct().size > 10)
+        for (channel in listOf(Color::red, Color::green, Color::blue)) {
+            assertEquals(channel(felt.cloth).toDouble(), cloth.map(channel).average(), 0.05)
+        }
+    }
 
     @Test
     fun aLookIsChosenFromHomeAndWornAtOnce() {
@@ -38,14 +47,14 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithText("Burgundy").assertIsSelected()
         compose.onNodeWithText("Stripes").assertIsSelected()
         assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES), ann.look)
-        assertEquals(Felt.BURGUNDY.cloth, cloth())
+        assertOn(Felt.BURGUNDY)
         shoot("look-burgundy-stripes")
 
         compose.back()
         tap("War")
         tap("Deal")
         compose.turnACard(Seat(0))
-        assertEquals(Felt.BURGUNDY.cloth, cloth())
+        assertOn(Felt.BURGUNDY)
         shoot("table-burgundy-stripes")
     }
 
@@ -60,17 +69,17 @@ class LookTest : PhonesNearby() {
 
         joinByTouch("Ann")
         awaitText("Waiting for Ann to deal")
-        assertEquals(Felt.BLUE.cloth, cloth())
+        assertOn(Felt.BLUE)
         shoot("look-hosts-lobby")
 
         ann.deals()
         await("the table") { bea.link() != null && !compose.shows("Waiting for Ann to deal") }
-        assertEquals(Felt.BLUE.cloth, cloth())
+        assertOn(Felt.BLUE)
         shoot("look-hosts-table")
 
         ann.does { home() }
         awaitText("Ann closed the table.")
         tap("OK")
-        assertEquals(Felt.BURGUNDY.cloth, cloth())
+        assertOn(Felt.BURGUNDY)
     }
 }
