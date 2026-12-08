@@ -10,6 +10,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -20,11 +21,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GolfContractTest : CardGameContract<GolfState>(Golf) {
+    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Golf.jokers])
+
     @Test
     fun everySpotHoldsOneCardAndThereIsAlwaysOneToDraw() = everyMatch { match, told ->
         val table = match.state.table
 
-        assertTrue(told, match.seats.flatMap(Golf::spots).all { table[it].size == 1 })
+        assertTrue(told, match.seats.flatMap { Golf.spots(it, match.state.rules) }.all { table[it].size == 1 })
         if (match.state.turn != null && match.seats.all { table[Golf.drawn(it)].isEmpty() }) {
             assertTrue(told, table[Golf.deck].isNotEmpty() && table[Golf.discard].isNotEmpty())
         }
@@ -40,41 +43,43 @@ class GolfTest {
     private val ofB = "3D 4D 5D 6D 7D 8D"
 
     /** A hole just dealt. */
-    private fun dealt(a: String = ofA, b: String = ofB, discard: String = "9S", deck: String = "AS 2S 3S 4S 5S 6S 7S 8S", players: Int = 2) =
-        with(Golf) { laidOut(players, cards("$a $b $discard $deck").reversed()).dealt() }
+    private fun dealt(a: String = ofA, b: String = ofB, discard: String = "9S", deck: String = "AS 2S 3S 4S 5S 6S 7S 8S", players: Int = 2, rules: Rules = Rules.DEFAULT) =
+        with(Golf) { laidOut(players, cards("$a $b $discard $deck").reversed(), rules).dealt() }
+
+    private fun spots(seat: Seat) = Golf.spots(seat, Rules.DEFAULT)
 
     /** A hole under way, where both seats have turned over their first column. */
-    private fun game(a: String = ofA, b: String = ofB, deck: String = "AS 2S 3S 4S 5S 6S 7S 8S") =
-        listOf(this.a, this.b).fold(dealt(a, b, deck = deck)) { state, seat -> state.turning(seat, 0).turning(seat, 1) }
+    private fun game(a: String = ofA, b: String = ofB, deck: String = "AS 2S 3S 4S 5S 6S 7S 8S", rules: Rules = Rules.DEFAULT) =
+        listOf(this.a, this.b).fold(dealt(a, b, deck = deck, rules = rules)) { state, seat -> state.turning(seat, 0).turning(seat, 1) }
 
     private fun GolfState.offered(seat: Seat) = Golf.legalMoves(this, seat)
 
     private fun GolfState.making(seat: Seat, move: CardMove) = Golf.making(this, seat, move)
 
-    private fun GolfState.turning(seat: Seat, spot: Int) = Golf.spots(seat)[spot].let { making(seat, CardMove.Flip(it, it)) }
+    private fun GolfState.turning(seat: Seat, spot: Int) = spots(seat)[spot].let { making(seat, CardMove.Flip(it, it)) }
 
     private fun GolfState.drawing(seat: Seat, from: PileId) = making(seat, CardMove.Flip(from, Golf.drawn(seat)))
 
     private fun GolfState.placing(seat: Seat, to: PileId) = making(seat, CardMove.Play(Golf.drawn(seat), listOf(0), to))
 
     /** A turn that swaps the top of the deck for the card at [spot]. */
-    private fun GolfState.swapping(seat: Seat, spot: Int) = drawing(seat, Golf.deck).placing(seat, Golf.spots(seat)[spot])
+    private fun GolfState.swapping(seat: Seat, spot: Int) = drawing(seat, Golf.deck).placing(seat, spots(seat)[spot])
 
     /** A turn that changes nothing but the discard pile. */
     private fun GolfState.discarding(seat: Seat) = drawing(seat, Golf.deck).placing(seat, Golf.discard)
 
     /** A hole that is over: seat a swapped for its last four cards, and seat b let its turns go by. */
-    private fun played(a: String, b: String, deck: String) =
-        (2..5).fold(game(a, b, deck)) { state, spot -> state.swapping(this.a, spot).discarding(this.b) }
+    private fun played(a: String, b: String, deck: String, rules: Rules = Rules.DEFAULT) =
+        (2..5).fold(game(a, b, deck, rules)) { state, spot -> state.swapping(this.a, spot).discarding(this.b) }
 
     /** Seat a's six cards as [seat] sees them. */
-    private fun GolfState.seen(seat: Seat): List<Card?> = Golf.view(this, seat).piles.filter { it.id in Golf.spots(a) }.map { it.cards.single() }
+    private fun GolfState.seen(seat: Seat): List<Card?> = Golf.view(this, seat).piles.filter { it.id in spots(a) }.map { it.cards.single() }
 
     @Test
     fun eachSeatTurnsOverAnyTwoOfItsCardsAtOnceAndThenPlayBegins() {
         val dealt = dealt()
 
-        assertEquals(Golf.spots(a).map { CardMove.Flip(it, it) }, dealt.offered(a))
+        assertEquals(spots(a).map { CardMove.Flip(it, it) }, dealt.offered(a))
         assertEquals(Notice("Everyone turns over two cards"), Golf.notice(dealt, b))
         assertEquals(List(6) { null }, dealt.seen(a))
 
@@ -105,8 +110,8 @@ class GolfTest {
     fun aDrawnCardIsSwappedForAnyOfTheSixWhichIsDiscarded() {
         val swapped = game().swapping(a, 4)
 
-        assertEquals(cards("AS"), swapped.table[Golf.spots(a)[4]])
-        assertEquals(Faces.UP, swapped.table.faces(Golf.spots(a)[4]))
+        assertEquals(cards("AS"), swapped.table[spots(a)[4]])
+        assertEquals(Faces.UP, swapped.table.faces(spots(a)[4]))
         assertEquals(cards("9S 7C"), swapped.table[Golf.discard])
         assertEquals(b, swapped.turn)
     }
@@ -118,7 +123,7 @@ class GolfTest {
 
         assertEquals(cards("9S AS"), fromDeck.table[Golf.discard])
         assertEquals(b, fromDeck.turn)
-        assertEquals(Golf.spots(a).map { CardMove.Play(Golf.drawn(a), listOf(0), it) }, fromDiscard.offered(a))
+        assertEquals(spots(a).map { CardMove.Play(Golf.drawn(a), listOf(0), it) }, fromDiscard.offered(a))
     }
 
     @Test
@@ -139,7 +144,7 @@ class GolfTest {
         val over = out.discarding(b)
 
         assertTrue(over.isHoleOver)
-        assertTrue(Golf.spots(b).all { over.table.faces(it) == Faces.UP })
+        assertTrue(spots(b).all { over.table.faces(it) == Faces.UP })
         assertEquals(listOf(Golf.nextHole), over.offered(a))
         assertEquals(listOf(Golf.nextHole), over.offered(b))
     }
@@ -186,11 +191,28 @@ class GolfTest {
     @Test
     fun theLowestScoreWinsAfterTheLastHole() {
         val over = played(ofA, ofB, deck = "KS 2S KH 4S KD 6S KC 8S 9H")
-        val last = over.copy(hole = 3, holes = Golf.start(players = 2, Rules.DEFAULT.with(Golf.holesOption, 3), seed = 1).holes)
+        val last = over.copy(hole = 3, rules = Rules.DEFAULT.with(Golf.holesOption, 3))
 
         assertNull(Golf.outcome(over))
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Golf.outcome(last))
         assertEquals(Notice("wins the game", a), Golf.notice(last, b))
         assertEquals(emptyList<CardMove>(), last.offered(a))
+    }
+
+    @Test
+    fun fourCardsLieInTwoColumns() {
+        val rules = Rules.DEFAULT.with(Golf.cardsOption, 4)
+        val dealt = Golf.start(players = 2, rules, seed = 1)
+
+        assertEquals(4, dealt.offered(a).size)
+        assertEquals(Golf.spots(a, rules).map { CardMove.Flip(it, it) }, dealt.offered(a))
+    }
+
+    @Test
+    fun twosMayCountTwoAndJokersTakeAwayFiveEvenAsAPair() {
+        fun scores(rules: Rules) = played(a = "AC 2C 5C 6C 7C 8C", b = "*H *S 9D 4D 2D 3H", deck = "10S 4S JS 5S QS 6S KS 7S 8S", rules).scores
+
+        assertEquals(mapOf(a to 29, b to -10 + 9 + 4 - 2 + 3), scores(Rules.DEFAULT))
+        assertEquals(mapOf(a to 33, b to -10 + 9 + 4 + 2 + 3), scores(Rules.DEFAULT.with(Golf.twos, false)))
     }
 }

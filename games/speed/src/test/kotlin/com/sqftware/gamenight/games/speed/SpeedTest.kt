@@ -8,6 +8,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -16,18 +17,20 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class SpeedContractTest : CardGameContract<SpeedState>(Speed)
+class SpeedContractTest : CardGameContract<SpeedState>(Speed) {
+    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Speed.jokers])
+}
 
 /** A seat's cards are written as its hand and then its deck, as in "2C 3C | 4C", and a middle pile with its reserve alike. */
 class SpeedTest {
     private val a = Seat(0)
     private val b = Seat(1)
 
-    private fun game(first: String, second: String, left: String = "7H | 2D", right: String = "7S | 2S"): SpeedState {
+    private fun game(first: String, second: String, left: String = "7H | 2D", right: String = "7S | 2S", rules: Rules = Rules.DEFAULT): SpeedState {
         val (hands, stocks) = listOf(first, second).map(::twoPiles).unzip()
         val (middle, reserves) = listOf(left, right).map(::twoPiles).unzip()
 
-        return Speed.deal(hands, stocks, middle, reserves)
+        return Speed.deal(hands, stocks, middle, reserves, rules)
     }
 
     private fun twoPiles(text: String): Pair<List<Card>, List<Card>> = cards(text.substringBefore("|").trim()) to cards(text.substringAfter("|", "").trim())
@@ -155,5 +158,24 @@ class SpeedTest {
         assertEquals(Outcome(listOf(setOf(b), setOf(a))), Speed.outcome(over))
         assertEquals(Notice("wins the game", b), Speed.notice(over, a))
         assertEquals(emptyList<CardMove>(), over.offered(a))
+    }
+
+    @Test
+    fun theSameRankPlaysWhereTheTableSaysSo() {
+        val state = game("7C 9C", "KC", rules = Rules.DEFAULT.with(Speed.sameRank, true))
+
+        assertEquals(listOf(play(a, 0, Speed.left), play(a, 0, Speed.right)), state.useful(a))
+    }
+
+    @Test
+    fun anAceMayBeKeptFromKings() {
+        assertEquals(listOf(play(a, 2, Speed.left)), game("KC AC 2C", "7C", left = "AH | 2D", rules = Rules.DEFAULT.with(Speed.acesOnKings, false)).useful(a))
+    }
+
+    @Test
+    fun aJokerGoesOnAnythingAndAnythingOnIt() {
+        val state = game("*H 2C", "KC", left = "7H | 2D", right = "*S | 2S")
+
+        assertEquals(listOf(play(a, 0, Speed.left), play(a, 0, Speed.right), play(a, 1, Speed.right)), state.useful(a))
     }
 }

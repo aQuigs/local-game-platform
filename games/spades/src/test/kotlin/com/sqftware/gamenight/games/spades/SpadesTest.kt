@@ -25,6 +25,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SpadesContractTest : CardGameContract<SpadesState>(Spades) {
+    override fun pack(players: Int, rules: Rules) = Spades.packFor(rules)
+
     /** Bids left to chance come to twice the tricks there are, so that both sides would lose points forever. */
     override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random): CardMove {
         val modest = snapshot.moves.filter { it == CardMove.Say("2") || it == CardMove.Say("3") }
@@ -42,7 +44,8 @@ class SpadesTest {
     /** Two tricks: the first seat's, then the second's. */
     private val twoTricks = listOf("AC 3H", "2C KH", "3C 5H", "4C 6H")
 
-    private fun dealt(hands: List<String> = twoTricks) = hands.map(::cards).let { Spades.deal(it, standardDeck() - it.flatten().toSet()) }
+    private fun dealt(hands: List<String> = twoTricks, rules: Rules = Rules.DEFAULT) =
+        hands.map(::cards).let { Spades.deal(it, standardDeck() - it.flatten().toSet(), rules) }
 
     private fun SpadesState.bidding(vararg words: String) = words.foldIndexed(this) { index, state, word -> Spades.making(state, Seat(index), CardMove.Say(word)) }
 
@@ -151,7 +154,7 @@ class SpadesTest {
 
     @Test
     fun theSideThatReachesTheTargetWithMorePointsWinsAndSidesLevelPlayOn() {
-        fun over(ours: Int, theirs: Int, target: Int = 500) = dealt().copy(target = target).scoring(ours, theirs).bidding("1", "1", "Nil", "Nil").playingBoth()
+        fun over(ours: Int, theirs: Int, target: Int = 500) = dealt(rules = Rules.DEFAULT.with(Spades.targetOption, target)).scoring(ours, theirs).bidding("1", "1", "Nil", "Nil").playingBoth()
 
         assertNull(Spades.outcome(over(380, 380)))
         assertNull(Spades.outcome(over(400, 400)))
@@ -159,6 +162,39 @@ class SpadesTest {
         assertEquals(Notice("and partner win the game", b), Spades.notice(over(400, 420), a))
         assertEquals(Outcome(listOf(setOf(a, c), setOf(b, d))), Spades.outcome(over(200, 0, target = 300)))
         assertEquals(emptyList<CardMove>(), Spades.legalMoves(over(400, 420), a))
-        assertEquals(listOf(300, 500), listOf(Rules.DEFAULT.with(Spades.targetOption, 300), Rules.DEFAULT).map { Spades.start(4, it, seed = 1).target })
+    }
+
+    @Test
+    fun aTableWithoutNilBidsAtLeastOne() {
+        val start = Spades.start(players = 4, Rules.DEFAULT.with(Spades.nilOption, false), seed = 1)
+
+        assertEquals((1..13).map { "$it" }, Spades.sayable(start, b))
+        assertEquals(1, Spades.making(start, b, CardMove.Say("1")).bids[b])
+    }
+
+    @Test
+    fun bagsMayCostNothing() {
+        val over = dealt(rules = Rules.DEFAULT.with(Spades.bagsOption, false)).bags(ours = 9).scoring(200, 0).bidding("Nil", "1", "Nil", "Nil").playingBoth()
+
+        assertEquals(200 + 1, over.scores.getValue(setOf(a, c)))
+        assertEquals(emptyList<Fact>(), Spades.facts(over, a).filter { it.label == "Bags" })
+    }
+
+    @Test
+    fun spadesMayLeadAtAnyTime() {
+        val dealt = dealt(listOf("AC 3S KD", "2C", "2S 5H", "4C"), Rules.DEFAULT.with(Spades.breakFirst, false)).bidding("1", "1", "1", "1")
+
+        assertEquals(cards("AC 3S KD").toSet(), Spades.playable(dealt, a))
+    }
+
+    @Test
+    fun jokersAreTheHighestSpadesWithTheRedOneOnTop() {
+        fun dealt(vararg hands: String) = dealt(hands.toList()).bidding("1", "1", "1", "1")
+
+        assertEquals(d, dealt("2S", "AS", "*S", "*H").playing("2S AS *S *H").tricks.winner)
+        assertEquals("a joker follows spades", cards("*H").toSet(), Spades.playable(dealt("2S", "*H 5H", "3S", "4S").playing("2S"), b))
+        assertEquals("and is no heart", cards("5H").toSet(), Spades.playable(dealt("2H", "*H 5H", "3H", "4H").playing("2H"), b))
+        assertEquals("nor leads before a spade is played", cards("5H").toSet(), Spades.playable(dealt("*H 5H", "2C", "3C", "4C"), a))
+        assertEquals("but breaks them", cards("3S 5H").toSet(), Spades.playable(dealt("*H 3S 5H", "2C", "3C", "4C KC").let { Spades.playing(it.copy(tricks = it.tricks.copy(leader = d)), "4C *H 2C 3C") }, a))
     }
 }

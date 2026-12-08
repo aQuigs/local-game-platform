@@ -106,4 +106,22 @@ class WhistTest {
         val inTurn = this.over.copy(tricks = dealt("AD", "2D", "").tricks.copy(playing = listOf(a, b))).playing("AD 2D")
         assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Whist.outcome(inTurn))
     }
+
+    @Test
+    fun trumpMayBeTurnedUpForEveryHand() {
+        val turnedUp = over.copy(rules = Rules.DEFAULT.with(Whist.winnerNames, false))
+        assertEquals(Notice("leads next", a), Whist.notice(turnedUp, b))
+
+        val next = Whist.making(turnedUp, b, nextHand)
+
+        assertEquals(next.tricks.table[Tricks.turnedUp].single().suit, next.trump)
+        assertEquals(2, Whist.playable(next, a).size)
+    }
+
+    @Test
+    fun theTableSaysHowLongTheFirstHandIs() {
+        val start = Whist.start(players = 5, Rules.DEFAULT.with(Whist.cardsOption, 10), seed = 1)
+
+        assertEquals(List(5) { 10 }, seats(5).map { start.tricks.table[Tricks.hand(it)].size })
+    }
 }

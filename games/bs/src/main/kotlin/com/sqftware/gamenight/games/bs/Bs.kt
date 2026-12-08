@@ -14,8 +14,8 @@ import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.lastWord
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.placedByLowest
-import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -36,6 +36,8 @@ data class BsState(
     /** The last play, while it can be called. */
     val claim: Claim?,
     val notice: Notice?,
+    /** The most cards a seat may play at once, which is all there are of a rank. */
+    val most: Int,
 )
 
 /**
@@ -43,20 +45,24 @@ data class BsState(
  * BS until the next play, and whichever of the two was wrong takes the pile.
  */
 object Bs : CardGame<BsState> {
+    val decks = RuleOption.Pick("bs.decks", "Decks", choices = listOf(1, 2), default = 1)
+    val jokers = RuleOption.Switch("bs.jokers", "Jokers are wild", default = false)
+
     override val name = "BS"
     override val players = 3..5
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(decks, jokers)
     override val hasHands = true
     override val takesTurns = false
 
-    private const val MOST = 4
+    private const val OF_A_RANK = 4
     private val opener = Card(Rank.ACE, Suit.SPADES)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = listOfNotNull(
         "Be the first to get rid of all your cards, by lying if you have to.",
-        "All the cards are dealt out. The player with the ace of spades starts by playing aces, the next plays 2s, then 3s, " +
+        "All the cards${if (rules[decks] == 1) "" else " of two decks"} are dealt out. ${if (rules[decks] == 1) "The" else "A"} player with the ace of spades starts by playing aces, the next plays 2s, then 3s, " +
             "and so on up to kings and around again.",
-        "On your turn, play one to four cards face down. The table is told they're the rank you have to play, but they can be anything.",
+        "On your turn, play one to ${if (rules[decks] == 1) "four" else "eight"} cards face down. The table is told they're the rank you have to play, but they can be anything.",
+        "Jokers are wild: one is always real, whatever rank it's played as.".takeIf { rules[jokers] },
         "If you think someone lied, call BS before the next player plays. The cards are turned over. If any of them isn't what it should be, " +
             "the player who lied takes the whole pile. If they're all real, you take it.",
         "When you play your last cards, they're always turned over. If they're real, you win. If not, you take the pile.",
@@ -66,15 +72,16 @@ object Bs : CardGame<BsState> {
 
     val pile = PileId("pile")
 
-    override fun start(players: Int, rules: Rules, seed: Long) = deal(standardDeck().shuffled(Random(seed)).dealtOut(players))
+    override fun start(players: Int, rules: Rules, seed: Long) =
+        deal(pack(rules[decks], rules[jokers]).shuffled(Random(seed)).dealtOut(players), most = OF_A_RANK * rules[decks])
 
     /** A game from hands as given, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Card>>): BsState {
+    internal fun deal(hands: List<List<Card>>, most: Int = OF_A_RANK): BsState {
         val everyone = seats(hands.size)
         val piles = everyone.associate { hand(it) to Pile(hands[it.index], Faces.OWNER, "Hand", PileLayout.SPREAD) } +
             (pile to Pile(emptyList(), Faces.DOWN, "Pile"))
 
-        return BsState(Table(piles), hands.size, everyone.first { opener in hands[it.index] }, opener.rank, claim = null, notice = null)
+        return BsState(Table(piles), hands.size, everyone.first { opener in hands[it.index] }, opener.rank, claim = null, notice = null, most)
     }
 
     override fun table(state: BsState) = state.table
@@ -88,7 +95,7 @@ object Bs : CardGame<BsState> {
             return emptyList()
         }
 
-        val play = CardMove.Play(hand(seat), state.table[hand(seat)].indices.toList(), pile, MOST, "Play as ${state.rank.plural}")
+        val play = CardMove.Play(hand(seat), state.table[hand(seat)].indices.toList(), pile, state.most, "Play as ${state.rank.plural}")
         // It names the rank, so that a call which comes after the next play is stale and not a call on that one
         val call = state.claim?.takeIf { it.seat != seat }?.let { CardMove.Say("BS on ${it.rank.plural}") }
 
@@ -131,10 +138,10 @@ object Bs : CardGame<BsState> {
     private fun BsState.turnedOver(caller: Seat?): BsState {
         val (seat, rank, count) = checkNotNull(claim)
         val cards = table[pile].takeLast(count)
-        val shown = cards.joinToString(" ")
+        val shown = cards.joinToString()
 
         return when {
-            cards.any { it.rank != rank } -> takenBy(seat, "is caught with $shown and takes the pile")
+            cards.any { it.rank != rank && !it.isJoker } -> takenBy(seat, "is caught with $shown and takes the pile")
             caller != null -> takenBy(caller, "calls BS on $shown and takes the pile")
             else -> this
         }

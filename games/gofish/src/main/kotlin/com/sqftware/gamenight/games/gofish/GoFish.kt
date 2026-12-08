@@ -13,6 +13,7 @@ import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.placedByHighest
+import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
@@ -29,26 +30,28 @@ data class GoFishState(
     /** The rank the seat whose turn it is asked for in vain, while it has yet to fish for it. */
     val fishingFor: Rank?,
     val notice: Notice?,
+    val rules: Rules,
 )
 
 /**
- * Go Fish: collect books, all four cards of a rank. A seat asks another for a rank it holds itself, and goes again for as
+ * Go Fish: collect books, all four cards of a rank or just two. A seat asks another for a rank it holds itself, and goes again for as
  * long as it gets what it asks for. Told to go fish, it draws a card.
  */
 object GoFish : CardGame<GoFishState> {
+    val bookOption = RuleOption.Pick("gofish.book", "Cards in a book", choices = listOf(2, 4), default = 4)
+    val goAgain = RuleOption.Switch("gofish.goAgain", "Fish what you asked for and go again", default = true)
+
     override val name = "Go Fish"
     override val players = 2..5
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(bookOption, goAgain)
     override val hasHands = true
 
-    private const val BOOK = 4
-
     override fun howToPlay(rules: Rules) = listOf(
-        "Collect the most books. A book is all four cards of one rank.",
+        "Collect the most books. A book is ${if (rules[bookOption] == 4) "all four" else "two"} cards of one rank.",
         "On your turn, ask another player for a rank you hold: pick one of your cards of that rank, then choose the player. " +
             "If they have any, they give you all of them, and you go again.",
-        "If they have none, go fish: draw a card from the deck. If it's the rank you asked for, you go again. " +
-            "If not, your turn is over.",
+        "If they have none, go fish: draw a card from the deck. " +
+            if (rules[goAgain]) "If it's the rank you asked for, you go again. If not, your turn is over." else "Then your turn is over.",
         "Books are laid face up as soon as you have them. If your hand is empty when your turn comes, you draw a card first. " +
             "When every book has been laid, the player with the most wins.",
     )
@@ -63,11 +66,11 @@ object GoFish : CardGame<GoFishState> {
         val cards = standardDeck().shuffled(Random(seed))
         val each = if (players <= 3) 7 else 5
 
-        return deal(cards.chunked(each).take(players), cards.drop(players * each))
+        return deal(cards.chunked(each).take(players), cards.drop(players * each), rules)
     }
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Card>>, deck: List<Card> = emptyList()): GoFishState {
+    internal fun deal(hands: List<List<Card>>, deck: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT): GoFishState {
         val everyone = seats(hands.size)
         val piles = buildMap {
             for (seat in everyone) {
@@ -76,9 +79,9 @@ object GoFish : CardGame<GoFishState> {
             }
             put(GoFish.deck, Pile(deck, Faces.DOWN, "Deck"))
         }
-        val laid = everyone.fold(Table(piles)) { table, seat -> table.withBooksLaid(seat) }
+        val laid = everyone.fold(Table(piles)) { table, seat -> table.withBooksLaid(seat, rules[bookOption]) }
 
-        return GoFishState(laid, hands.size, everyone.first(), fishingFor = null, notice = null).turnTo(everyone.first())
+        return GoFishState(laid, hands.size, everyone.first(), fishingFor = null, notice = null, rules).turnTo(everyone.first())
     }
 
     override fun table(state: GoFishState) = state.table
@@ -110,9 +113,10 @@ object GoFish : CardGame<GoFishState> {
 
     /** A book is laid once its seat has seen the cards that make it. */
     override fun onward(state: GoFishState): GoFishState? = seats(state.players).firstNotNullOfOrNull { seat ->
-        val laid = state.table.withBooksLaid(seat)
+        val book = state.rules[bookOption]
+        val laid = state.table.withBooksLaid(seat, book)
 
-        if (laid == state.table) null else state.copy(table = laid, notice = Notice("lays a book: ${laid[books(seat)].last().rank.counted(BOOK)}", seat)).turnTo(state.turn)
+        if (laid == state.table) null else state.copy(table = laid, notice = Notice("lays a book: ${laid[books(seat)].last().rank.counted(book)}", seat)).turnTo(state.turn)
     }
 
     override fun outcome(state: GoFishState): Outcome? {
@@ -125,7 +129,7 @@ object GoFish : CardGame<GoFishState> {
         return placedByHighest(state.players) { state.bookCount(it) }
     }
 
-    private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / BOOK
+    private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / rules[bookOption]
 
     private fun GoFishState.asked(seat: Seat, other: Seat, rank: Rank): GoFishState {
         val given = table[hand(other)].indices.filter { table[hand(other)][it].rank == rank }
@@ -139,18 +143,13 @@ object GoFish : CardGame<GoFishState> {
 
     private fun GoFishState.fished(seat: Seat): GoFishState {
         val rank = table[deck].last().rank
-        val caught = rank == fishingFor
+        val caught = rank == fishingFor && rules[goAgain]
         val drawn = table.moveTop(deck, 1, hand(seat))
 
         return copy(table = drawn, fishingFor = null, notice = Notice(if (caught) "fishes ${rank.counted(1)}" else "goes fishing", seat)).turnTo(if (caught) seat else after(seat))
     }
 
-    private fun Table.withBooksLaid(seat: Seat): Table {
-        val held = this[hand(seat)]
-        val inBooks = held.indices.groupBy { held[it].rank }.values.filter { it.size == BOOK }.flatten()
-
-        return move(hand(seat), inBooks, books(seat))
-    }
+    private fun Table.withBooksLaid(seat: Seat, book: Int) = move(hand(seat), this[hand(seat)].positionsInSets(book), books(seat))
 
     private fun GoFishState.after(seat: Seat) = seats(players).inTurnAfter(seat).first()
 

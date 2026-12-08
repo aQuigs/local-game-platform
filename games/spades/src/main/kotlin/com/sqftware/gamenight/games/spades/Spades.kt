@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Scores
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
@@ -16,6 +17,7 @@ import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.partners
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -26,7 +28,7 @@ import kotlin.random.Random
 
 data class SpadesState(
     val tricks: Tricks,
-    val target: Int,
+    val rules: Rules,
     /** Feeds the next deal. */
     val seed: Long,
     val dealer: Seat,
@@ -39,10 +41,14 @@ data class SpadesState(
 /** Spades: partners bid how many tricks they will take, and score by taking that many. Spades are always trump. */
 object Spades : CardGame<SpadesState> {
     val targetOption = RuleOption.Pick("spades.target", "Points that win the game", choices = listOf(300, 500), default = 500)
+    val nilOption = RuleOption.Switch("spades.nil", "Nil bids", default = true)
+    val bagsOption = RuleOption.Switch("spades.bags", "Ten bags cost 100", default = true)
+    val breakFirst = RuleOption.Switch("spades.breakFirst", "Spades can't lead until one is played", default = true)
+    val jokersOption = RuleOption.Switch("spades.jokers", "Jokers are the highest spades", default = false)
 
     override val name = "Spades"
     override val players = 4..4
-    override val options = listOf(targetOption)
+    override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val hasHands = true
 
     private const val HAND = 13
@@ -55,31 +61,44 @@ object Spades : CardGame<SpadesState> {
     private const val BAGS_COST = 100
 
     private val everyone = seats(4)
-    private val order = CardOrder(Suit.SPADES)
     private val bidWords = listOf("Nil") + (1..HAND).map { "$it" }
 
-    override fun howToPlay(rules: Rules) = listOf(
+    /** Jokers are spades, above the ace, and the red one is the higher. */
+    private val order = CardOrder(
+        Suit.SPADES,
+        suit = { if (it.isJoker) Suit.SPADES else it.suit },
+        height = { if (it.isJoker && it.suit.isRed) it.rank.ordinal + 1 else it.rank.ordinal },
+    )
+
+    /** The jokers take the place of two low cards, so that the pack still deals out evenly. */
+    internal fun packFor(rules: Rules): List<Card> =
+        if (rules[jokersOption]) standardDeck() - listOf(Suit.CLUBS, Suit.DIAMONDS).map { Card(Rank.TWO, it) }.toSet() + twoJokers else standardDeck()
+
+    override fun howToPlay(rules: Rules) = listOfNotNull(
         "Two against two: the first and third players to join are partners, and so are the second and fourth.",
         "First, everyone bids how many tricks they think they'll take. Your side needs to take what the two of you bid, added together.",
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
             "The highest spade wins the trick, or if there is none, the highest card of the suit led. Aces are high. The winner leads the next trick.",
-        "Nobody may lead a spade until one has been played, unless they have nothing else.",
-        "Make your bid and your side scores 10 points for each trick bid, and 1 for each extra trick. Miss it and you lose 10 for each trick bid. " +
-            "Extra tricks are called bags, and every ten of them cost your side 100 points.",
-        "Bid nil if you think you won't take a single trick. It scores your side 100 if you're right and costs 100 if you're wrong, " +
-            "and your partner's bid still counts.",
+        "The jokers are the highest spades, with the red one on top. They replace the 2s of clubs and diamonds.".takeIf { rules[jokersOption] },
+        "Nobody may lead a spade until one has been played, unless they have nothing else.".takeIf { rules[breakFirst] },
+        "Make your bid and your side scores 10 points for each trick bid, and 1 for each extra trick. Miss it and you lose 10 for each trick bid." +
+            if (rules[bagsOption]) " Extra tricks are called bags, and every ten of them cost your side 100 points." else "",
+        (
+            "Bid nil if you think you won't take a single trick. It scores your side 100 if you're right and costs 100 if you're wrong, " +
+                "and your partner's bid still counts."
+            ).takeIf { rules[nilOption] },
         "The first side to ${rules[targetOption]} points wins. If both get there in the same hand, the higher score wins.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): SpadesState =
-        deal(List(players) { emptyList() }, undealt = standardDeck(), target = rules[targetOption], seed = seed).dealtBy(Seat(0))
+        deal(List(players) { emptyList() }, undealt = packFor(rules), rules, seed).dealtBy(Seat(0))
 
     /** A game with hands as given and the first seat to bid and lead, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Card>>, undealt: List<Card> = emptyList(), target: Int = targetOption.default, seed: Long = 0): SpadesState {
+    internal fun deal(hands: List<List<Card>>, undealt: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): SpadesState {
         val tricks = Tricks(Tricks.table(hands, undealt, "Out of play"), everyone, leader = Seat(0))
         val none = partners.associateWith { 0 }
 
-        return SpadesState(tricks, target, seed, dealer = Seat(3), bids = emptyMap(), scores = none, bags = none)
+        return SpadesState(tricks, rules, seed, dealer = Seat(3), bids = emptyMap(), scores = none, bags = none)
     }
 
     override fun table(state: SpadesState) = state.tricks.table
@@ -92,7 +111,9 @@ object Spades : CardGame<SpadesState> {
 
     override fun facts(state: SpadesState, seat: Seat) = buildList {
         addAll(state.scores.facts())
-        addAll(state.bags.facts("Bags"))
+        if (state.rules[bagsOption]) {
+            addAll(state.bags.facts("Bags"))
+        }
         add(Fact("Dealer", seats = setOf(state.dealer)))
         state.bids.mapTo(this) { (seat, bid) -> Fact("Bid", bidWords[bid], setOf(seat)) }
         if (state.bidder == null) {
@@ -103,8 +124,8 @@ object Spades : CardGame<SpadesState> {
     override fun legalMoves(state: SpadesState, seat: Seat): List<CardMove> = when {
         outcome(state) != null -> emptyList()
         state.tricks.over -> listOf(nextHand)
-        state.bidder != null -> if (seat == state.bidder) bidWords.map(CardMove::Say) else emptyList()
-        else -> state.tricks.plays(seat, order) { state.tricks.led == null && it.suit == Suit.SPADES && !state.tricks.isBroken(Suit.SPADES) }
+        state.bidder != null -> if (seat == state.bidder) state.bidsOffered() else emptyList()
+        else -> state.tricks.plays(seat, order) { state.isBarred(it) }
     }
 
     override fun play(state: SpadesState, seat: Seat, move: CardMove): SpadesState = when (move) {
@@ -118,10 +139,16 @@ object Spades : CardGame<SpadesState> {
         val scores = state.scores.values
 
         // Sides level past the target play on
-        return if (scores.any { it >= state.target } && scores.distinct().size > 1) state.scores.outcome() else null
+        return if (scores.any { it >= state.rules[targetOption] } && scores.distinct().size > 1) state.scores.outcome() else null
     }
 
     private val SpadesState.bidder: Seat? get() = if (bids.size == everyone.size) null else (listOf(tricks.leader) + everyone.inTurnAfter(tricks.leader)).first { it !in bids }
+
+    private fun SpadesState.bidsOffered() = bidWords.drop(if (rules[nilOption]) 0 else 1).map(CardMove::Say)
+
+    private fun isSpade(card: Card) = order.suit(card) == Suit.SPADES
+
+    private fun SpadesState.isBarred(card: Card) = rules[breakFirst] && tricks.led == null && isSpade(card) && !tricks.isBroken(::isSpade)
 
     private fun SpadesState.dealtBy(dealer: Seat): SpadesState {
         val random = Random(seed)
@@ -149,7 +176,7 @@ object Spades : CardGame<SpadesState> {
         val scored = scores.adding { side ->
             val forBid = if (over(side) >= 0) bid(side) * 10 + over(side) else bid(side) * -10
             val forNils = side.filter { bids[it] == 0 }.sumOf { if (brokeNil(it)) -NIL else NIL }
-            val forBags = collected.getValue(side) / BAGS * BAGS_COST
+            val forBags = if (rules[bagsOption]) collected.getValue(side) / BAGS * BAGS_COST else 0
 
             forBid + forNils - forBags
         }

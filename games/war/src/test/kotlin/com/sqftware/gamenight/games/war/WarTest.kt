@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
@@ -17,6 +18,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WarContractTest : CardGameContract<WarState>(War) {
+    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[War.jokers])
+
     @Test
     fun aSeatAskedToTurnACardHasADeckUnlessItJustWonWithEveryCardItHad() = everyMatch { match, told ->
         val withoutADeck = match.toAct.filter { match.state.table[War.deck(it)].isEmpty() }
@@ -278,5 +281,10 @@ class WarTest {
         assertEquals(listOf(17, 17, 17), listOf(a, b, c).map { three.table[War.deck(it)].size })
         assertEquals(1, three.table[War.removed].size)
         assertEquals(52, three.table.cards.toSet().size)
+    }
+
+    @Test
+    fun aJokerBeatsAnAce() {
+        assertEquals(b, War.deal(listOf(cards("2C AH"), cards("3C *S"))).flip(a, b).winner)
     }
 }

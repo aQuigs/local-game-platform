@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapGameTests
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
@@ -18,7 +19,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class SlapjackContractTest : CardGameContract<SlapTable>(Slapjack)
+class SlapjackContractTest : CardGameContract<SlapTable>(Slapjack) {
+    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Slapjack.jokers])
+}
 
 class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
     private fun game(vararg decks: String, pile: String = "") = SlapGame.deal(decks.map(::cards), cards(pile))
@@ -136,5 +139,13 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
 
         assertNotNull(turned.play(b, slap(b), seen = 1)!!.play(a, slap(a), seen = 1))
         assertNull(turned.play(b, flip(b), seen = 1)!!.play(a, slap(a), seen = 1))
+    }
+
+    @Test
+    fun aJokerIsSlappedToo() {
+        val slapped = game("2C *H", "4C 5C").flipping(a).slapping(b)
+
+        slapped.assertPile("")
+        assertEquals(Notice("slaps the joker", b), Slapjack.notice(slapped, a))
     }
 }

@@ -178,4 +178,25 @@ class KingsTest {
         assertEquals(listOf(null, null), seen[Kings.hand(a)])
         assertEquals(cards("2C 2D"), seen[Kings.hand(b)])
     }
+
+    @Test
+    fun aSeatMayDrawOnlyWhenItMakesNoMove() {
+        val rules = Rules.DEFAULT.with(Kings.drawIfIdle, true)
+        val start = Kings.deal(listOf("6H 2S", "2C 2D").map(::cards), cards("7S 9C JC 5D"), cards("3H 4H"), rules)
+
+        assertEquals(cards("6H 2S"), start.table[Kings.hand(a)])
+        assertEquals(cards("2S"), start.playing("6H", sides[0]).making(done).table[Kings.hand(a)])
+
+        val idle = start.making(done)
+
+        assertEquals(cards("6H 2S 4H"), idle.table[Kings.hand(a)])
+        assertEquals(Notice("draws a card", a), Kings.notice(idle, b))
+        assertEquals(b, idle.turn)
+        assertEquals(cards("2C 2D"), idle.table[Kings.hand(b)])
+
+        val dry = idle.making(done).making(done)
+
+        assertEquals(Notice("passes", a), Kings.notice(dry, b))
+        assertEquals("nobody can draw or play any more", Outcome(listOf(setOf(a, b))), Kings.outcome(dry.making(done)))
+    }
 }

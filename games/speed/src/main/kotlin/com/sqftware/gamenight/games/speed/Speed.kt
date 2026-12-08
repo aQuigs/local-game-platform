@@ -11,18 +11,20 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import kotlin.math.abs
 import kotlin.random.Random
 
 data class SpeedState(
     val table: Table,
     /** Feeds each shuffle of a new reserve and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
+    val rules: Rules,
     /** The seats that have asked for new middle cards, while neither can do anything else. */
     val asked: Set<Seat> = emptySet(),
 )
@@ -32,9 +34,13 @@ data class SpeedState(
  * five. The first seat with no cards wins.
  */
 object Speed : CardGame<SpeedState> {
+    val sameRank = RuleOption.Switch("speed.sameRank", "Play the same rank too", default = false)
+    val acesOnKings = RuleOption.Switch("speed.acesOnKings", "Aces go next to kings", default = true)
+    val jokers = RuleOption.Switch("speed.jokers", "Jokers are wild", default = false)
+
     override val name = "Speed"
     override val players = 2..2
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(sameRank, acesOnKings, jokers)
     override val hasHands = true
     override val takesTurns = false
 
@@ -42,14 +48,18 @@ object Speed : CardGame<SpeedState> {
     private const val STOCK = 15
     private const val RESERVE = 5
 
+    /** How far apart the two are with aces low. */
+    private const val KING_TO_ACE = 12
+
     private val everyone = seats(2)
 
     val ask = CardMove.Say("Flip")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = listOfNotNull(
         "Get rid of all your cards first. There are no turns: you both play as fast as you can.",
-        "Play a card from your hand onto either pile in the middle if it's one higher or one lower than the card on top. " +
-            "Aces go next to both kings and twos. A card that doesn't fit, or no longer does, stays in your hand.",
+        "Play a card from your hand onto either pile in the middle if it's one higher or one lower than the card on top${if (rules[sameRank]) ", or the same" else ""}. " +
+            "Aces go next to ${if (rules[acesOnKings]) "both kings and twos" else "twos but not kings"}. A card that doesn't fit, or no longer does, stays in your hand.",
+        "Jokers go on anything, and anything goes on a joker.".takeIf { rules[jokers] },
         "Touch your deck to draw whenever you have fewer than five cards in your hand.",
         "When neither of you can play or draw, you both press Flip to turn a new card onto each middle pile.",
     )
@@ -67,20 +77,21 @@ object Speed : CardGame<SpeedState> {
 
     override fun start(players: Int, rules: Rules, seed: Long): SpeedState {
         val random = Random(seed)
-        val cards = standardDeck().shuffled(random).iterator()
+        val cards = pack(jokers = rules[jokers]).shuffled(random).iterator()
         fun take(count: Int) = List(count) { cards.next() }
 
         return deal(
             hands = everyone.map { take(HAND) },
-            stocks = everyone.map { take(STOCK) },
+            stocks = everyone.map { take(if (rules[jokers]) STOCK + 1 else STOCK) },
             middle = listOf(take(1), take(1)),
             reserves = listOf(take(RESERVE), take(RESERVE)),
-            seed = random.nextLong(),
+            rules,
+            random.nextLong(),
         )
     }
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Card>>, stocks: List<List<Card>>, middle: List<List<Card>>, reserves: List<List<Card>>, seed: Long = 0): SpeedState {
+    internal fun deal(hands: List<List<Card>>, stocks: List<List<Card>>, middle: List<List<Card>>, reserves: List<List<Card>>, rules: Rules = Rules.DEFAULT, seed: Long = 0): SpeedState {
         val piles = buildMap {
             for (seat in everyone) {
                 put(hand(seat), Pile(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD))
@@ -92,7 +103,7 @@ object Speed : CardGame<SpeedState> {
             put(rightReserve, Pile(reserves[1], Faces.DOWN, "Reserve"))
         }
 
-        return SpeedState(Table(piles), seed)
+        return SpeedState(Table(piles), seed, rules)
     }
 
     override fun table(state: SpeedState) = state.table
@@ -135,7 +146,18 @@ object Speed : CardGame<SpeedState> {
 
     private fun SpeedState.fits(play: CardMove.Play) = areNeighbors(table[play.from][play.positions.single()].rank, table[play.to].last().rank)
 
-    private fun areNeighbors(one: Rank, other: Rank) = (one.ordinal - other.ordinal).mod(Rank.inSuit.size) in setOf(1, Rank.inSuit.size - 1)
+    private fun SpeedState.areNeighbors(one: Rank, other: Rank): Boolean {
+        if (Rank.JOKER in listOf(one, other)) {
+            return true
+        }
+
+        return when (abs(one.aceLow - other.aceLow)) {
+            0 -> rules[sameRank]
+            1 -> true
+            KING_TO_ACE -> rules[acesOnKings]
+            else -> false
+        }
+    }
 
     /** A reserve that has run out is first made again from the middle pile beside it. */
     private fun SpeedState.withNewMiddleCards(): SpeedState {

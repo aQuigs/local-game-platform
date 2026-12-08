@@ -17,6 +17,7 @@ import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.partners
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -30,7 +31,7 @@ data class Maker(val seat: Seat, val alone: Boolean? = null)
 
 data class EuchreState(
     val tricks: Tricks,
-    val stickTheDealer: Boolean,
+    val rules: Rules,
     /** Feeds the next deal. */
     val seed: Long,
     val dealer: Seat,
@@ -46,14 +47,16 @@ data class EuchreState(
 /** Euchre: partners name a trump suit, whose jacks are the highest cards, and then must take three of the five tricks. */
 object Euchre : CardGame<EuchreState> {
     val stickTheDealer = RuleOption.Switch("euchre.stickTheDealer", "Stick the dealer", default = true)
+    val aloneOption = RuleOption.Switch("euchre.alone", "Playing alone", default = true)
+    val jokerOption = RuleOption.Switch("euchre.joker", "A joker is the highest trump", default = false)
+    val targetOption = RuleOption.Pick("euchre.target", "Points that win the game", choices = listOf(5, 7, 10), default = 10)
 
     override val name = "Euchre"
     override val players = 4..4
-    override val options = listOf(stickTheDealer)
+    override val options = listOf(stickTheDealer, aloneOption, jokerOption, targetOption)
     override val hasHands = true
 
     private const val HAND = 5
-    private const val TARGET = 10
 
     private val everyone = seats(4)
     private val orderUp = CardMove.Say("Order up")
@@ -61,30 +64,33 @@ object Euchre : CardGame<EuchreState> {
     private val alone = CardMove.Say("Alone")
     private val together = CardMove.Say("With partner")
 
+    private val joker = twoJokers.single { it.suit == Suit.SPADES }
+
     /** The nines and higher of every suit. */
-    internal val pack: List<Card> = standardDeck().filter { it.rank >= Rank.NINE }
+    internal fun packFor(rules: Rules): List<Card> = standardDeck().filter { it.rank >= Rank.NINE } + listOfNotNull(joker.takeIf { rules[jokerOption] })
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Two against two: the first and third players to join are partners, and so are the second and fourth. The first side to 10 points wins.",
-        "It's played with the 9s up to the aces. Everyone gets five cards, and one more is turned up.",
+        "Two against two: the first and third players to join are partners, and so are the second and fourth. The first side to ${rules[targetOption]} points wins.",
+        "It's played with the 9s up to the aces${if (rules[jokerOption]) " and a joker" else ""}. Everyone gets five cards, and one more is turned up.",
         "First, pick the trump suit. In turn, order up the turned-up card to make its suit trump, or pass. If it's ordered up, the dealer takes it and " +
             "discards a card. If everyone passes, go around again: name one of the other suits or pass. " +
             if (rules[stickTheDealer]) "If it comes back to the dealer, they have to name one." else "If everyone passes again, the next dealer deals a new hand.",
-        "The jack of trump is the highest card. Next is the other jack of the same color, which counts as a trump. Then ace, king, queen, 10, 9.",
+        (if (rules[jokerOption]) "The joker is the highest trump. If it's the card turned up, its suit is spades. Next is the jack of trump, and then" else "The jack of trump is the highest card. Next is") +
+            " the other jack of the same color, which counts as a trump. Then ace, king, queen, 10, 9.",
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
             "The highest trump wins the trick, or if there is none, the highest card of the suit led. The winner leads the next trick.",
-        "The side that named trump needs three tricks to score 1 point, or all five to score 2. If they fall short, the other side scores 2. " +
-            "Whoever named trump can play alone, without their partner, and then all five tricks score 4.",
+        "The side that named trump needs three tricks to score 1 point, or all five to score 2. If they fall short, the other side scores 2." +
+            if (rules[aloneOption]) " Whoever named trump can play alone, without their partner, and then all five tricks score 4." else "",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): EuchreState =
-        deal(List(players) { emptyList() }, kitty = pack, turnedUp = emptyList(), rules[stickTheDealer], seed).dealtBy(Seat(0))
+        deal(List(players) { emptyList() }, kitty = packFor(rules), turnedUp = emptyList(), rules, seed).dealtBy(Seat(0))
 
     /** A hand with cards as given and the first seat to speak, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Card>>, kitty: List<Card>, turnedUp: List<Card>, stickTheDealer: Boolean = true, seed: Long = 0): EuchreState {
+    internal fun deal(hands: List<List<Card>>, kitty: List<Card>, turnedUp: List<Card>, rules: Rules = Rules.DEFAULT, seed: Long = 0): EuchreState {
         val tricks = Tricks(Tricks.table(hands, kitty, "Kitty", mapOf(Tricks.turnedUpPile(turnedUp))), everyone, leader = Seat(0))
 
-        return EuchreState(tricks, stickTheDealer, seed, dealer = Seat(3), passes = 0, trump = null, maker = null, scores = partners.associateWith { 0 }, said = null)
+        return EuchreState(tricks, rules, seed, dealer = Seat(3), passes = 0, trump = null, maker = null, scores = partners.associateWith { 0 }, said = null)
     }
 
     override fun table(state: EuchreState) = state.tricks.table
@@ -125,18 +131,19 @@ object Euchre : CardGame<EuchreState> {
         is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Euchre has no $move")
     }
 
-    override fun outcome(state: EuchreState): Outcome? = if (state.scores.values.any { it >= TARGET }) state.scores.outcome() else null
+    override fun outcome(state: EuchreState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
 
-    /** The jack of trump is highest, and the other jack of its color is a trump and next. */
+    /** The joker, if there is one, is the highest trump. The jack of trump is next, and then the other jack of its color, which is a trump too. */
     internal fun order(trump: Suit?): CardOrder {
         val right = trump?.let { Card(Rank.JACK, it) }
         val left = trump?.let { Card(Rank.JACK, it.sameColor) }
 
         return CardOrder(
             trump,
-            suit = { if (it == left) it.suit.sameColor else it.suit },
+            suit = { if (trump != null && (it == left || it == joker)) trump else it.suit },
             height = {
                 when (it) {
+                    joker -> Rank.inSuit.size + 2
                     right -> Rank.inSuit.size + 1
                     left -> Rank.inSuit.size
                     else -> it.rank.ordinal
@@ -164,7 +171,7 @@ object Euchre : CardGame<EuchreState> {
 
         val suits = (Suit.entries - tricks.table[Tricks.undealt].last().suit).map { CardMove.Say(it.word) }
 
-        return if (stickTheDealer && bidder == dealer) suits else suits + pass
+        return if (rules[stickTheDealer] && bidder == dealer) suits else suits + pass
     }
 
     private fun EuchreState.discards(): List<CardMove> = tricks.table[Tricks.hand(dealer)].indices.map { CardMove.Play(Tricks.hand(dealer), listOf(it), Tricks.undealt) }
@@ -184,7 +191,11 @@ object Euchre : CardGame<EuchreState> {
         return copy(tricks = tricks.copy(table = table), passes = passes + 1, said = Notice("passes", seat))
     }
 
-    private fun EuchreState.made(seat: Seat, trump: Suit, words: String) = copy(trump = trump, maker = Maker(seat), said = Notice(words, seat))
+    private fun EuchreState.made(seat: Seat, trump: Suit, words: String): EuchreState {
+        val made = copy(trump = trump, maker = Maker(seat), said = Notice(words, seat))
+
+        return if (rules[aloneOption]) made else made.started(isAlone = false)
+    }
 
     /** The maker has said how they play, so the dealer takes a card that was ordered up, unless it is the partner left out. */
     private fun EuchreState.started(isAlone: Boolean): EuchreState {

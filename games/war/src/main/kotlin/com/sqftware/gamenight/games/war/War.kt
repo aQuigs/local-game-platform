@@ -12,7 +12,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -49,10 +49,11 @@ data class WarState(
  */
 object War : CardGame<WarState> {
     val stakeOption = RuleOption.Pick("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
+    val jokers = RuleOption.Switch("war.jokers", "Jokers", default = false)
 
     override val name = "War"
     override val players = 2..4
-    override val options = listOf(stakeOption)
+    override val options = listOf(stakeOption, jokers)
     override val hasHands = false
 
     override fun howToPlay(rules: Rules): List<String> {
@@ -64,7 +65,7 @@ object War : CardGame<WarState> {
 
         return listOf(
             "Win all the cards. Everyone starts with an equal share of the pack, face down.",
-            "Each round, everyone turns over their top card. The highest card wins the round and all its cards. Aces are high. " +
+            "Each round, everyone turns over their top card. The highest card wins the round and all its cards. ${if (rules[jokers]) "Jokers are highest, then aces" else "Aces are high"}. " +
                 "When your deck runs out, the cards you have won become your new deck.",
             "If the highest cards tie, it's war! The tied players each lay $stake face down and turn over one more. " +
                 "The highest of those wins everything on the table.",
@@ -89,7 +90,7 @@ object War : CardGame<WarState> {
 
     override fun start(players: Int, rules: Rules, seed: Long): WarState {
         val random = Random(seed)
-        val cards = standardDeck().shuffled(random)
+        val cards = pack(jokers = rules[jokers]).shuffled(random)
         val each = cards.size / players
         val decks = cards.chunked(each).take(players)
 

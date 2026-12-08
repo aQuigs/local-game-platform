@@ -68,5 +68,8 @@ val twoJokers = listOf(Suit.HEARTS, Suit.SPADES).map { Card(Rank.JOKER, it) }
 /** So many [decks] as one, each with its two [jokers] or without. */
 fun pack(decks: Int = 1, jokers: Boolean = false): List<Card> = List(decks) { standardDeck() + if (jokers) twoJokers else emptyList() }.flatten()
 
+/** The positions of the cards that make up whole sets of [size], each of cards that are alike [by] something. */
+fun List<Card>.positionsInSets(size: Int, by: (Card) -> Any = Card::rank): List<Int> = indices.groupBy { by(this[it]) }.values.flatMap { it.take(it.size / size * size) }
+
 /** Shares out every card among [hands], one at a time and in turn, so that the first few may get one more than the rest. */
 fun List<Card>.dealtOut(hands: Int): List<List<Card>> = List(hands) { hand -> filterIndexed { position, _ -> position % hands == hand } }

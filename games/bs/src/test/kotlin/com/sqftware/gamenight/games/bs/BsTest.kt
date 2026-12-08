@@ -8,6 +8,7 @@ import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
@@ -24,6 +25,8 @@ import org.junit.Test
 class BsContractTest : CardGameContract<BsState>(Bs) {
     /** Cards played at random are almost never what they are said to be, and a hand's last ones have to be. */
     override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+
+    override fun pack(players: Int, rules: Rules) = pack(rules[Bs.decks], rules[Bs.jokers])
 
     @Test
     fun theTableWaitsOnlyOnTheSeatWhoseTurnItIs() = everyMatch { match, told ->
@@ -91,7 +94,7 @@ class BsTest {
 
         called.assertPile("4D AS 7C JC 2C 4C", Bs.hand(a))
         called.assertPile("", Bs.pile)
-        called.assertTold("is caught with 2♣ 4♣ and takes the pile", a)
+        called.assertTold("is caught with 2♣, 4♣ and takes the pile", a)
         assertEquals(b to Rank.FIVE, called.turn to called.rank)
     }
 
@@ -100,7 +103,7 @@ class BsTest {
         val called = game("AS AC 3C", "7C 8C", "9C 10C").playing(a, "AS AC").calling(c, "aces")
 
         called.assertPile("9C 10C AS AC", Bs.hand(c))
-        called.assertTold("calls BS on A♠ A♣ and takes the pile", c)
+        called.assertTold("calls BS on A♠, A♣ and takes the pile", c)
         assertEquals(b to Rank.TWO, called.turn to called.rank)
     }
 
@@ -146,7 +149,19 @@ class BsTest {
 
         assertNull(Bs.outcome(caught))
         caught.assertPile("AS 5C", Bs.hand(a))
-        caught.assertTold("is caught with A♠ 5♣ and takes the pile", a)
+        caught.assertTold("is caught with A♠, 5♣ and takes the pile", a)
         assertEquals(everyone.map { emptyList<String>() }, caught.calls())
+    }
+
+    @Test
+    fun aJokerIsAlwaysReal() {
+        val called = game("AS *H 3C", "7C 8C", "9C 10C").playing(a, "AS *H").calling(c, "aces")
+
+        called.assertTold("calls BS on A♠, red joker and takes the pile", c)
+    }
+
+    @Test
+    fun twoDecksLetASeatPlayEight() {
+        assertEquals(listOf(4, 8), listOf(1, 2).map { Bs.start(3, Rules.DEFAULT.with(Bs.decks, it), seed = 1).most })
     }
 }

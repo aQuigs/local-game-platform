@@ -172,4 +172,39 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
             assertEquals(Outcome(listOf(setOf(a), setOf(b))), RatScrew.outcome(spent))
         }
     }
+
+    @Test
+    fun eachOfTheHouseSlapsCountsOnlyAtATableThatPlaysIt() {
+        val slaps = mapOf(
+            RatScrew.marriages to listOf("2D KH QS", "2D QS KH"),
+            RatScrew.tens to listOf("2D 4H 6S", "2D 9H AS"),
+            RatScrew.runs to listOf("9D 4H 5S 6C", "9D 3H 2S AC"),
+        )
+
+        for ((option, piles) in slaps) {
+            for (pile in piles) {
+                assertTaken(pile, taken = false)
+                assertTaken(pile, taken = true, Rules.DEFAULT.with(option, true))
+            }
+        }
+    }
+
+    @Test
+    fun houseSlapsTakeEveryCardTheyNeed() {
+        val all = listOf(RatScrew.marriages, RatScrew.tens, RatScrew.runs).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
+
+        for (pile in listOf("7H", "10H", "5H 6S", "QS AS KH", "4H 6S 5C", "QH KS AC 3D")) {
+            assertTaken(pile, taken = false, all)
+        }
+    }
+
+    @Test
+    fun aWrongSlapCostsAsManyCardsAsTheTableSaysAndNoMoreThanASeatHas() {
+        fun slapped(deck: String) = RatScrewState(SlapGame.deal(listOf("2C 3C", deck).map(::cards), cards("8D"), penalty = 2), Rules.DEFAULT).slapping(b)
+
+        slapped("4C 5C 6C").assertPile("5C 6C 8D")
+        assertEquals(Notice("slaps wrong and loses 2 cards", b), RatScrew.notice(slapped("4C 5C 6C"), a))
+        assertEquals(Notice("slaps wrong and loses a card", b), RatScrew.notice(slapped("4C"), a))
+        assertEquals(3, RatScrew.start(2, Rules.DEFAULT.with(RatScrew.penalty, 3), seed = 1).slaps.penalty)
+    }
 }

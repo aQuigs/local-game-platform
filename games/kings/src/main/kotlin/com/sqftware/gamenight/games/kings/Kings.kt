@@ -33,6 +33,7 @@ data class KingsState(
     val idle: Int,
     /** What the last move was. */
     val notice: Notice?,
+    val rules: Rules,
 )
 
 /**
@@ -40,16 +41,21 @@ data class KingsState(
  * start with a card beside the deck, and four more in the corners start with a king.
  */
 object Kings : CardGame<KingsState> {
+    val handOption = RuleOption.Pick("kings.hand", "Cards each", choices = listOf(5, 7, 10), default = 7)
+    val drawIfIdle = RuleOption.Switch("kings.drawIfIdle", "Draw only if you don't play", default = false)
+
     override val name = "Kings in the Corner"
     override val players = 2..4
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(handOption, drawIfIdle)
     override val hasHands = true
 
-    private const val HAND = 7
-
     override fun howToPlay(rules: Rules) = listOf(
-        "Be the first to get rid of your cards. You start with $HAND. Four cards lie face up around the deck, each the start of a pile.",
-        "You draw a card as your turn begins. Then make as many moves as you like, and say when you're done.",
+        "Be the first to get rid of your cards. You start with ${rules[handOption]}. Four cards lie face up around the deck, each the start of a pile.",
+        if (rules[drawIfIdle]) {
+            "On your turn, make as many moves as you like, and say when you're done. If you make none, you draw a card."
+        } else {
+            "You draw a card as your turn begins. Then make as many moves as you like, and say when you're done."
+        },
         "Play a card onto a pile if it's one rank lower than the pile's last card and the other color, like a red 6 on a black 7. " +
             "Aces are low. Kings start piles of their own in the four corners.",
         "You can also move a whole pile from beside the deck onto another, if its first card could be played there. " +
@@ -71,14 +77,14 @@ object Kings : CardGame<KingsState> {
 
     override fun start(players: Int, rules: Rules, seed: Long): KingsState {
         val cards = standardDeck().shuffled(Random(seed))
-        val hands = cards.chunked(HAND).take(players)
-        val rest = cards.drop(players * HAND)
+        val each = rules[handOption]
+        val rest = cards.drop(players * each)
 
-        return deal(hands, rest.take(sides.size), rest.drop(sides.size))
+        return deal(cards.chunked(each).take(players), rest.take(sides.size), rest.drop(sides.size), rules)
     }
 
     /** A game from cards as given, with one of [around] to each side and [deck] bottom card first, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Card>>, around: List<Card>, deck: List<Card> = emptyList()): KingsState {
+    internal fun deal(hands: List<List<Card>>, around: List<Card>, deck: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT): KingsState {
         fun laid(cards: List<Card>, label: String, direction: Direction) = Pile(cards, Faces.UP, label, PileLayout.ROW, PilePlace.Around(Kings.deck, direction))
 
         val onSides = sides.mapIndexed { index, id -> id to laid(listOfNotNull(around.getOrNull(index)), "Side ${index + 1}", toSides[index]) }
@@ -86,7 +92,7 @@ object Kings : CardGame<KingsState> {
         val middle = onSides + inCorners + (Kings.deck to Pile(deck, Faces.DOWN, "Deck"))
         val held = hands.mapIndexed { index, cards -> hand(Seat(index)) to Pile(cards, Faces.OWNER, "Hand", PileLayout.SPREAD) }
 
-        return KingsState(Table((held + middle).toMap()), hands.size, Seat(0), moved = false, idle = 0, notice = null).drawing()
+        return KingsState(Table((held + middle).toMap()), hands.size, Seat(0), moved = false, idle = 0, notice = null, rules).beginning()
     }
 
     override fun table(state: KingsState) = state.table
@@ -130,12 +136,23 @@ object Kings : CardGame<KingsState> {
 
     private fun KingsState.moving(to: Table, did: String) = copy(table = to, moved = true, notice = Notice(did, turn))
 
-    private fun KingsState.ending() = copy(
-        turn = seats(players).inTurnAfter(turn).first(),
-        moved = false,
-        idle = if (moved || table[deck].isNotEmpty()) 0 else idle + 1,
-        notice = Notice(if (moved) "is done" else "passes", turn),
-    ).drawing()
+    private fun KingsState.ending(): KingsState {
+        val ended = if (rules[drawIfIdle] && !moved) drawing() else this
+        val said = when {
+            moved -> "is done"
+            ended != this -> "draws a card"
+            else -> "passes"
+        }
+
+        return ended.copy(
+            turn = seats(players).inTurnAfter(turn).first(),
+            moved = false,
+            idle = if (moved || table[deck].isNotEmpty()) 0 else idle + 1,
+            notice = Notice(said, turn),
+        ).beginning()
+    }
+
+    private fun KingsState.beginning() = if (rules[drawIfIdle]) this else drawing()
 
     private fun KingsState.drawing() = if (table[deck].isEmpty()) this else copy(table = table.moveTop(deck, 1, hand(turn)))
 }

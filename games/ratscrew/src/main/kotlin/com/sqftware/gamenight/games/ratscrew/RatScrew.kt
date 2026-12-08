@@ -24,10 +24,28 @@ data class RatScrewState(val slaps: SlapTable, val rules: Rules, val challenge: 
  */
 object RatScrew : SlapGame<RatScrewState>() {
     val sandwiches = RuleOption.Switch("ratscrew.sandwiches", "Slap sandwiches too", default = true)
+    val marriages = RuleOption.Switch("ratscrew.marriages", "Slap a king and queen", default = false)
+    val tens = RuleOption.Switch("ratscrew.tens", "Slap two that add up to 10", default = false)
+    val runs = RuleOption.Switch("ratscrew.runs", "Slap runs of three", default = false)
+    val penalty = penaltyOption("ratscrew")
+
+    /** Something to slap besides a double: [said] is when, and [isOn] tells it by the pile's ranks, from the top down. */
+    private class Slap(val option: RuleOption.Switch, val said: String, val isOn: (List<Rank>) -> Boolean)
+
+    private val houseSlaps = listOf(
+        Slap(sandwiches, "with one card between them") { it[0] == it.getOrNull(2) },
+        Slap(marriages, "when a king and a queen land in a row") { it.take(2).toSet() == setOf(Rank.KING, Rank.QUEEN) },
+        Slap(tens, "when two in a row add up to 10, with aces as 1") { it.size > 1 && it[0].aceLow + it[1].aceLow == 10 },
+        Slap(runs, "when three land in order, like 4-5-6 or 3-2-A") { ranks ->
+            val steps = ranks.take(3).zipWithNext { upper, lower -> upper.aceLow - lower.aceLow }
+
+            steps == listOf(1, 1) || steps == listOf(-1, -1)
+        },
+    )
 
     override val name = "Egyptian Rat Screw"
     override val players = 2..5
-    override val options = listOf(sandwiches)
+    override val options = houseSlaps.map { it.option } + penalty
 
     private val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)
 
@@ -38,13 +56,13 @@ object RatScrew : SlapGame<RatScrewState>() {
             "They get one card to do it after a jack, two after a queen, three after a king and four after an ace. " +
             "If they do, the player after them is challenged. If they don't, the challenger touches the pile to take it.",
         "Anyone can slap the pile when two cards of the same rank land in a row" +
-            (if (rules[sandwiches]) ", or with one card between them" else "") +
-            ". The first to slap takes the pile. Slap wrong and your top card goes to the bottom of the pile.",
+            houseSlaps.filter { rules[it.option] }.joinToString("") { ", or ${it.said}" } +
+            ". The first to slap takes the pile. Slap wrong and ${howPenaltyIsPaid(rules[penalty])}",
         "Out of cards? You can still slap your way back in, but slap wrong and you're out. The player who wins every card wins.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long) =
-        RatScrewState(deal(standardDeck().shuffled(Random(seed)).dealtOut(players)), rules)
+        RatScrewState(deal(standardDeck().shuffled(Random(seed)).dealtOut(players), penalty = rules[penalty]), rules)
 
     override fun slaps(state: RatScrewState) = state.slaps
 
@@ -82,7 +100,7 @@ object RatScrew : SlapGame<RatScrewState>() {
     private val RatScrewState.isSlappable: Boolean get() {
         val ranks = slaps.pile.map { it.rank }.reversed()
 
-        return ranks[0] == ranks.getOrNull(1) || (rules[sandwiches] && ranks[0] == ranks.getOrNull(2))
+        return ranks[0] == ranks.getOrNull(1) || houseSlaps.any { rules[it.option] && it.isOn(ranks) }
     }
 
     private fun RatScrewState.wonIf(unanswered: Boolean) =
