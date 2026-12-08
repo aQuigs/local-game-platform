@@ -44,7 +44,7 @@ sealed interface CardMove {
 }
 
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 4, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 5, CardMove.serializer(), TableView.serializer())
 
 interface CardGame<S> : Game<S, CardMove, TableView> {
     /** Whether a seat ever holds cards the others may not see, which one screen could not show to everyone. */

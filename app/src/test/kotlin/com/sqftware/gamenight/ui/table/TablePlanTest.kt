@@ -1,7 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
@@ -15,6 +18,12 @@ import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.ui.cards.CARD_ASPECT
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -246,22 +255,56 @@ class TablePlanTest {
         }
     }
 
+    private fun around(vararg lengths: Int) = Direction.entries.zip(lengths.toList()) { direction, length ->
+        PileView(PileId("$direction"), "", PileLayout.ROW, List(length) { seven }, PilePlace.Around(PileId("deck"), direction))
+    }
+
     /** Kings in the Corner, as its piles grow: on a phone of 360 by 640, over a hand. */
     @Test
-    fun runsInTheMiddleOverlapAndTakeSeveralLinesBeforeTheyShrink() {
-        fun fit(vararg lengths: Int): Fit {
-            val runs = lengths.mapIndexed { at, length -> PileView(PileId("run$at"), "", PileLayout.ROW, List(length) { seven }) }
-            val plan = plan(stack("deck"), *runs.toTypedArray(), hand(ann, seven), hand(bea, null, null), players = 2)
+    fun pilesAroundAnotherAreLargeEnoughToRead() {
+        fun card(vararg lengths: Int): Dp {
+            val plan = plan(stack("deck"), *around(*lengths).toTypedArray(), hand(ann, seven), hand(bea, null, null), players = 2)
             val middle = plan.middleCard(336.dp, 280.dp, 16.dp)
 
-            return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle)
+            assertEquals(listOf("deck"), plan.shared.groups.single().names)
+            return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle).card
         }
 
-        val start = fit(1, 1, 1, 1, 0, 0, 0, 0)
-        val late = fit(13, 5, 2, 1, 7, 3, 1, 4)
+        val start = card(1, 0, 1, 0, 1, 0, 1, 0)
+        val late = card(5, 4, 8, 1, 2, 3, 1, 7)
 
-        assertTrue("$start", start.lines > 1 && start.card >= 40.dp)
-        assertTrue("$late", late.lines > 1 && late.card >= 30.dp)
+        assertTrue("$start", start >= 48.dp)
+        assertTrue("$late", late >= 30.dp)
+    }
+
+    private fun spokes(vararg lengths: Int) = around(*lengths).map { Spoke(it, (it.place as PilePlace.Around).direction) }
+
+    @Test
+    fun cardsAroundAPilePointAlongTheWayToItAndNoneIsUpsideDown() {
+        val turns = spokes(1, 1, 1, 1, 1, 1, 1, 1).map { ((it.turn + 180).mod(360f) - 180).roundToInt() }
+
+        // From straight up, clockwise
+        assertEquals(listOf(0, 45, -90, -45, 0, 45, 90, -45), turns)
+    }
+
+    @Test
+    fun pilesAroundAnotherLieClearOfItAndOfEachOtherHoweverLong() {
+        fun Spoke.covers(point: Offset): Boolean {
+            val turned = turn * PI.toFloat() / 180
+            val (x, y) = point - middle
+
+            return abs(x * cos(turned) + y * sin(turned)) < 0.5f && abs(y * cos(turned) - x * sin(turned)) < length / 2
+        }
+
+        val spokes = spokes(13, 1, 13, 13, 1, 13, 13, 13)
+        val grid = (-80..80).map { it / 10f }
+        for (point in grid.flatMap { x -> grid.map { y -> Offset(x, y) } }) {
+            val covering = spokes.filter { it.covers(point) }
+            val deck = abs(point.x) < 0.5f && abs(point.y) < CARD_ASPECT / 2
+
+            assertTrue("$point is under $covering", covering.size <= if (deck) 0 else 1)
+            assertTrue("$point is out of bounds", covering.all { point in it.bounds.inflate(0.01f) })
+        }
     }
 
     /** As many melds as Rummy can have, in what each screen leaves for the cards on the table of five. */

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -14,11 +15,14 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
@@ -26,9 +30,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
@@ -103,6 +109,25 @@ class CardTableTest {
         compose.onNodeWithTag(pileTag(deck(ann))).assertContentDescriptionEquals("Ann: Deck, 3 cards")
         compose.onNodeWithTag(pileTag(shown(ann))).assertContentDescriptionEquals("Ann: Played, 2 cards", "seven of hearts", "king of spades")
         compose.onNodeWithTag(cardTag(shown(ann), 0)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPileBesideAnotherLiesSidewaysAndIsTouchedThere() {
+        val deck = PileId("deck")
+        fun beside(direction: Direction, vararg cards: Card) = PileView(PileId("$direction"), "", PileLayout.ROW, cards.toList(), PilePlace.Around(deck, direction))
+        val (left, right) = listOf(beside(Direction.LEFT), beside(Direction.RIGHT, *List(13) { Card(Rank.SEVEN, Suit.HEARTS) }.toTypedArray()))
+        val take = CardMove.Take(right.id, left.id)
+        show(TableView(listOf(PileView(deck, "Deck", PileLayout.STACK, listOf(null)), left, right)), moves = mapOf(ann to listOf(take)))
+
+        fun bounds(id: PileId) = compose.onNodeWithTag(pileTag(id)).fetchSemanticsNode().boundsInRoot
+        val (atLeft, inMiddle, atRight) = listOf(left.id, deck, right.id).map(::bounds)
+        assertTrue("$atLeft $inMiddle $atRight", atLeft.right < inMiddle.left && inMiddle.right < atRight.left)
+        assertEquals(inMiddle.width, atLeft.height, 1f)
+        assertEquals(inMiddle.height, atLeft.width, 1f)
+        assertEquals(inMiddle.width, atRight.height, 1f)
+
+        compose.onRoot().performTouchInput { click(atRight.centerRight - Offset(2f, 0f)) }
+        assertEquals(listOf(ann to take), played)
     }
 
     @Test

@@ -119,6 +119,20 @@ a { color: var(--gold); }
 .fanned .slot { width: calc(var(--card) * .35); }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
 
+/* A pile and those around it, each with its middle so many cards from that of the first, and turned so far */
+.wheel {
+    /* As large as fits the width of the page, and the height that the rest of it leaves */
+    --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(32px, calc((71vh - 250px) / (var(--up) + var(--down)))));
+    position: relative;
+    width: calc(var(--card) * (var(--left) + var(--right)));
+    height: calc(var(--card) * (var(--up) + var(--down)));
+}
+.wheel > div { position: absolute; left: calc(var(--card) * (var(--left) + var(--x))); top: calc(var(--card) * (var(--up) + var(--y))); transform: translate(-50%, -50%) rotate(calc(var(--turn) * 1deg)); }
+.wheel .row .cards { flex-direction: column; }
+.wheel .row .slot { flex: none; width: var(--card); height: calc(var(--card) * .36); }
+.wheel .row .slot:last-child { height: calc(var(--card) * 1.4); }
+.wheel .pile > small { position: absolute; bottom: 4px; padding: 0 6px; border-radius: 99px; background: var(--felt); }
+
 .card {
     position: relative;
     display: block;
