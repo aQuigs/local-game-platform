@@ -39,6 +39,20 @@ class TravelsTest {
         assertTravels(table("theirs" to backs(5), "pile" to listOf(king)), table("theirs" to backs(4), "pile" to listOf(king, three)), ("pile" at 1) to ("theirs" at 4))
 
     @Test
+    fun aCardNobodySawTravelsFromTheGapItLeaves() {
+        val dealt = table("row" to backs(3), "pile" to listOf())
+        val one = table("row" to backs(2), "pile" to listOf(king)).withGaps(PileId("row"), 0)
+        val two = table("row" to backs(1), "pile" to listOf(king, three)).withGaps(PileId("row"), 0, 1)
+
+        assertTravels(dealt, one, ("pile" at 0) to ("row" at 0))
+        assertTravels(one, two, ("pile" at 1) to ("row" at 0))
+    }
+
+    @Test
+    fun ofTwoCardsAlikeTheOneThatLeavesAGapTravels() =
+        assertTravels(table("row" to listOf(seven, seven, king), "pile" to listOf()), table("row" to listOf(seven, king), "pile" to listOf(seven)).withGaps(PileId("row"), 0), ("pile" at 0) to ("row" at 0))
+
+    @Test
     fun aCardDrawnOutOfSightTravelsToo() =
         assertTravels(table("deck" to backs(5), "theirs" to backs(2)), table("deck" to backs(4), "theirs" to backs(3)), ("theirs" at 2) to ("deck" at 4))
 

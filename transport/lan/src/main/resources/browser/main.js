@@ -1,6 +1,6 @@
 import { draw } from './draw.js';
 import { Line } from './line.js';
-import { Offer } from './offer.js';
+import { Offer, covers } from './offer.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing
@@ -16,9 +16,6 @@ let offered = {};
 let made = null;
 // From when each move offered can be clicked, by how it is written
 let live = new Map();
-
-/** A choice of cards is one move, whichever are chosen. */
-const write = (move) => JSON.stringify(move.most ? { ...move, positions: [] } : move);
 
 const act = {
     join(name) {
@@ -40,11 +37,11 @@ const act = {
     },
 
     play(move) {
-        const written = write(move);
+        const from = line.state.showing.moves.find((offer) => covers(offer, move));
         // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one
-        if (!(live.get(written) <= performance.now())) return;
+        if (!(live.get(JSON.stringify(from)) <= performance.now())) return;
 
-        made = written;
+        made = move;
         line.play(move);
     },
 
@@ -82,9 +79,9 @@ function changed() {
         const now = performance.now();
 
         live = new Map(moves.map((move, index) => {
-            const written = write(move);
+            const written = JSON.stringify(move);
 
-            return [written, written === made ? now + SETTLE : (before.get(written) ?? now + (promptedSince[index] == null ? SETTLE : GLIMPSE))];
+            return [written, made && covers(move, made) ? now + SETTLE : (before.get(written) ?? now + (promptedSince[index] == null ? SETTLE : GLIMPSE))];
         }));
         offered = { match, offeredSince };
         made = null;

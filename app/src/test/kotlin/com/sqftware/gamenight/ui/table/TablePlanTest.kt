@@ -164,6 +164,12 @@ class TablePlanTest {
     }
 
     @Test
+    fun aRowIsAsLongAsItWasBeforeCardsLeftGapsInIt() {
+        assertEquals(3, Spot(down(ann, 1).copy(gaps = setOf(1, 2))).places)
+        assertEquals(3, Spot(down(ann, 0), up(ann, 1).copy(gaps = setOf(0, 2))).places)
+    }
+
+    @Test
     fun onlyInTheMiddleIsAnEmptyPileNothingToSee() {
         assertTrue(Spot(played(ann, 0)).vacant)
         assertFalse(Spot(played(ann, 1)).vacant)
