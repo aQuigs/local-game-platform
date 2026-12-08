@@ -1,0 +1,98 @@
+package com.sqftware.gamenight.cards
+
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.inTurnAfter
+import kotlin.random.Random
+
+/** How a game reads the cards of a trick: the suit that beats the others, the suit a card counts as, and how high it stands in it. */
+class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, val height: (Card) -> Int = { it.rank.ordinal })
+
+/**
+ * A hand being played for tricks by the seats [playing]: each plays a card of the suit led if it holds one, and the
+ * highest trump wins, or failing any the highest card of that suit. A finished trick has a [winner], and lies on the table until
+ * that seat leads the next.
+ */
+data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, val winner: Seat? = null) {
+    /** The card to follow, or null when the next card played leads a trick. */
+    val led: Card? get() = if (winner == null) table[played(leader)].firstOrNull() else null
+
+    val over: Boolean get() = winner != null && table[hand(winner)].isEmpty()
+
+    val turn: Seat? get() = if (over) null else winner ?: (listOf(leader) + playing.inTurnAfter(leader)).first { table[played(it)].isEmpty() }
+
+    val firstTrick: Boolean get() = winner == null && playing.all { table[won(it)].isEmpty() }
+
+    /** Whether any card of [suit] has been played, which in some games lets it lead. */
+    fun isBroken(suit: Suit): Boolean = playing.any { seat -> (table[won(seat)] + table[played(seat)]).any { it.suit == suit } }
+
+    /** Every card [seat] has won, with those of a trick still on the table. */
+    fun captured(seat: Seat): List<Card> = table[won(seat)] + if (seat == winner) playing.flatMap { table[played(it)] } else emptyList()
+
+    fun taken(seat: Seat): Int = captured(seat).size / playing.size
+
+    /** A card that is [barred] may be played only by a seat that has no other to play. */
+    fun plays(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }): List<CardMove> {
+        if (seat != turn) {
+            return emptyList()
+        }
+
+        val held = table[hand(seat)]
+        val following = led?.let { led -> held.indices.filter { order.suit(held[it]) == order.suit(led) } }.orEmpty()
+        val allowed = following.ifEmpty { held.indices.toList() }
+
+        return allowed.filterNot { barred(held[it]) }.ifEmpty { allowed }.map { CardMove.Play(hand(seat), listOf(it), played(seat)) }
+    }
+
+    fun played(move: CardMove.Play, order: CardOrder): Tricks {
+        val cleared = if (winner == null) this else copy(table = playing.fold(table) { table, seat -> table.moveAll(played(seat), won(winner)) }, leader = winner, winner = null)
+        val laid = cleared.copy(table = cleared.table.move(move.from, move.positions, move.to))
+
+        return if (playing.any { laid.table[played(it)].isEmpty() }) laid else laid.copy(winner = laid.highest(order))
+    }
+
+    private fun highest(order: CardOrder): Seat {
+        fun suit(seat: Seat) = order.suit(table[played(seat)].single())
+
+        return playing.maxWith(compareBy({ suit(it) == order.trump }, { suit(it) == suit(leader) }, { order.height(table[played(it)].single()) }))
+    }
+
+    companion object {
+        fun hand(seat: Seat) = PileId("hand", seat)
+
+        /** The card a seat has played to the trick on the table. */
+        fun played(seat: Seat) = PileId("played", seat)
+
+        fun won(seat: Seat) = PileId("won", seat)
+
+        /** The cards nobody was dealt. */
+        val undealt = PileId("undealt")
+
+        /** A card turned up to offer or set the trump suit, in a game that has one. */
+        val turnedUp = PileId("turnedUp")
+
+        fun turnedUpPile(cards: List<Card> = emptyList()) = turnedUp to Pile(cards, Faces.UP, "Turned up", place = PilePlace.InMiddle)
+
+        /** A table with [hands] on it and whatever piles a game has besides. [label] is what it calls the cards [undealt]. */
+        fun table(hands: List<List<Card>>, undealt: List<Card>, label: String, others: Map<PileId, Pile> = emptyMap()): Table {
+            val piles = buildMap {
+                hands.forEachIndexed { index, cards ->
+                    put(hand(Seat(index)), Pile(cards, Faces.OWNER, "Hand", PileLayout.SPREAD))
+                    put(played(Seat(index)), Pile(emptyList(), Faces.UP, "Card", PileLayout.ROW, PilePlace.InMiddle))
+                    put(won(Seat(index)), Pile(emptyList(), Faces.DOWN, "Won"))
+                }
+                put(Tricks.undealt, Pile(undealt, Faces.DOWN, label, PileLayout.ASIDE))
+            }
+
+            return Table(piles + others)
+        }
+
+        /** Gathers and shuffles the pack, less the cards a game plays [without], and deals [each] of it to every seat of [to]. */
+        fun dealt(table: Table, to: List<Seat>, each: Int, leader: Seat, random: Random, without: Set<Card> = emptySet()): Tricks {
+            val stack = won(leader)
+            val gathered = table.gathered(stack)
+            val inPlay = gathered.move(stack, gathered[stack].indices.filter { gathered[stack][it] in without }, undealt)
+
+            return Tricks(inPlay.shuffle(stack, random).dealt(stack, to.map(::hand), each).moveAll(stack, undealt), to, leader)
+        }
+    }
+}

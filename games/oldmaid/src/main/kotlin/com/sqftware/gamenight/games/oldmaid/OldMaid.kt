@@ -1,0 +1,129 @@
+package com.sqftware.gamenight.games.oldmaid
+
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Faces
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.Pile
+import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.dealtOut
+import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.inTurnAfter
+import com.sqftware.gamenight.platform.seats
+import kotlin.random.Random
+
+data class OldMaidState(
+    val table: Table,
+    val players: Int,
+    /** Picks the next card to be taken, and moves on with every use, so a replay takes the same cards. */
+    val seed: Long,
+    val turn: Seat,
+    /** The seats with no card left, first out first; seats the deal itself left with none share an entry. */
+    val out: List<Set<Seat>>,
+    val notice: Notice?,
+)
+
+/**
+ * Old Maid: pairs leave the game, and one queen has no partner. Each seat in turn takes an unseen card from the seat
+ * before it, and the one left holding the queen loses.
+ */
+object OldMaid : CardGame<OldMaidState> {
+    override val name = "Old Maid"
+    override val players = 2..5
+    override val options = emptyList<RuleOption<*>>()
+    override val hasHands = true
+
+    /** With one queen gone, the last of the other three can never be paired. */
+    private val pack = standardDeck() - Card(Rank.QUEEN, Suit.CLUBS)
+
+    override fun howToPlay(rules: Rules) = listOf(
+        "Don't be left with the Old Maid. One queen is taken out of the pack, so one of the other three can never be paired.",
+        "All the cards are dealt out. Two cards of the same rank are a pair, and pairs go face up in the middle as soon as you have them.",
+        "On your turn, take a card from the hand of the player before you, without seeing which. If it makes a pair, the pair goes too.",
+        "Once your hand is empty, you're safe. The player left holding the last queen is the Old Maid and loses.",
+    )
+
+    fun hand(seat: Seat) = PileId("hand", seat)
+
+    val pairs = PileId("pairs")
+
+    override fun start(players: Int, rules: Rules, seed: Long): OldMaidState {
+        val random = Random(seed)
+
+        return deal(pack.shuffled(random).dealtOut(players), random.nextLong())
+    }
+
+    /** A game from hands as given, for [start] and for tests that need to know every card. */
+    internal fun deal(hands: List<List<Card>>, seed: Long = 0): OldMaidState {
+        val everyone = seats(hands.size)
+        val piles = buildMap {
+            for (seat in everyone) {
+                put(hand(seat), Pile(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD))
+            }
+            put(pairs, Pile(emptyList(), Faces.UP, "Pairs"))
+        }
+        val laid = everyone.fold(Table(piles)) { table, seat -> table.withPairsLaid(seat) }
+
+        // The last seat is the one before the first
+        return OldMaidState(laid, hands.size, seed, turn = everyone.last(), out = emptyList(), notice = null)
+            .withEmptyHandsOut()
+            .turnPassed()
+    }
+
+    override fun table(state: OldMaidState) = state.table
+
+    override fun notice(state: OldMaidState, seat: Seat) = outcome(state)?.let { Notice("is the Old Maid", it.places.last().single()) } ?: state.notice
+
+    override fun legalMoves(state: OldMaidState, seat: Seat): List<CardMove> =
+        if (seat == state.turn && outcome(state) == null) listOf(CardMove.Flip(hand(state.before(seat)), hand(seat))) else emptyList()
+
+    override fun play(state: OldMaidState, seat: Seat, move: CardMove): OldMaidState {
+        val from = hand(state.before(seat))
+        val random = Random(state.seed)
+        val position = state.table[from].indices.random(random)
+
+        val rank = state.table[from][position].rank
+        val taken = state.table.move(from, listOf(position), hand(seat))
+        val laid = taken.withPairsLaid(seat)
+        val did = if (laid == taken) "takes a card" else "lays ${rank.counted(2)}"
+
+        // The seat taken from is out before the one that takes its last card and pairs it
+        return state.copy(table = taken, seed = random.nextLong(), notice = Notice(did, seat)).withEmptyHandsOut()
+            .copy(table = laid).withEmptyHandsOut()
+            .turnPassed()
+    }
+
+    override fun outcome(state: OldMaidState): Outcome? {
+        val holding = state.holding
+
+        return if (holding.size > 1) null else Outcome(state.out + listOf(holding))
+    }
+
+    private val OldMaidState.holding: Set<Seat> get() = seats(players).toSet() - out.flatten().toSet()
+
+    private fun OldMaidState.before(seat: Seat) = (holding - seat).inTurnAfter(seat).last()
+
+    private fun OldMaidState.turnPassed() = copy(turn = holding.inTurnAfter(turn).first())
+
+    private fun OldMaidState.withEmptyHandsOut(): OldMaidState {
+        val empty = holding.filterTo(mutableSetOf()) { table[hand(it)].isEmpty() }
+
+        return if (empty.isEmpty()) this else copy(out = out + listOf(empty))
+    }
+
+    private fun Table.withPairsLaid(seat: Seat): Table {
+        val held = this[hand(seat)]
+        val paired = held.indices.groupBy { held[it].rank }.values.flatMap { it.take(it.size / 2 * 2) }
+
+        return move(hand(seat), paired, pairs)
+    }
+}

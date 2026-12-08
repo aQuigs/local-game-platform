@@ -82,6 +82,19 @@ class MatchTest {
     }
 
     @Test
+    fun aSeatTheGameDoesNotWaitOnMayStillMove() {
+        val waitingOnOne = object : Game<Int, Unit, Int> by Tally {
+            override fun waitingOn(state: Int, able: Set<Seat>) = setOf(Seat(1))
+        }
+        val match = Match.start(waitingOnOne, players = 2, Rules.DEFAULT, seed = 0)
+
+        assertEquals(setOf(Seat(1)), match.toAct)
+        assertEquals(match.seats.toSet(), match.able)
+        assertEquals(setOf(Seat(1)), match.snapshot(Seat(0)).toAct)
+        assertEquals(1, match.play(Seat(0), Unit, seen = 0)?.state)
+    }
+
+    @Test
     fun theOutcomeAppearsWhenTheGameEndsAndNobodyMayMoveAfter() {
         val rules = Rules.DEFAULT.with(Countdown.startOption, 5)
         val oneLeft = Match.start(Countdown, players = 2, rules, seed = 0).afterPlaying(0, 2).afterPlaying(1, 2)
@@ -96,5 +109,11 @@ class MatchTest {
     @Test
     fun aGameCannotStartWithMoreOrFewerPlayersThanItTakes() {
         assertThrows(IllegalArgumentException::class.java) { Match.start(Countdown, players = 4, Rules.DEFAULT, seed = 0) }
+    }
+
+    @Test
+    fun seatsInTurnAfterOneGoAroundTheTableBackToItPassingOverThoseNotAmongThem() {
+        assertEquals(listOf(2, 3, 0, 1).map(::Seat), seats(4).inTurnAfter(Seat(1)))
+        assertEquals(listOf(3, 0).map(::Seat), setOf(Seat(3), Seat(0)).inTurnAfter(Seat(1)))
     }
 }

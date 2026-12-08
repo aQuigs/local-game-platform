@@ -21,8 +21,7 @@ android {
 apply(from = "../scripts/android-app.gradle")
 
 dependencies {
-    implementation(project(":games:war"))
-    implementation(project(":games:shithead"))
+    implementation(project(":games:catalog"))
     implementation(project(":device"))
 
     implementation(platform(libs.androidx.compose.bom))
@@ -36,6 +35,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":platform")))
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext.junit)

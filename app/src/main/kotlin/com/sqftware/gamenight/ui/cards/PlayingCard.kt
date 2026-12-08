@@ -88,7 +88,7 @@ private fun CardFace(card: Card, width: Dp, ink: Color) {
 
 /** Drawn rather than written: as text, a suit comes out as a color emoji on many phones, in the phone's own style. */
 @Composable
-private fun SuitMark(suit: Suit, color: Color, size: Dp, modifier: Modifier = Modifier) {
+fun SuitMark(suit: Suit, color: Color, size: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier.size(size).drawWithCache {
             val shape = suit.shape(this.size.minDimension)

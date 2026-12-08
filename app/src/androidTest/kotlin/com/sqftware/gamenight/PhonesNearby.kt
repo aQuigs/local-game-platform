@@ -20,6 +20,7 @@ import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.Visit
+import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -57,7 +58,7 @@ abstract class PhonesNearby {
         isNameChosen: Boolean = true,
         patience: Duration = 30.seconds,
         neighborhood: Neighborhood = this.neighborhood,
-    ) = GameNightModel(neighborhood, playerName(name, isNameChosen), HouseRules(TestStore()), TestPresence(), seeds = { seed }, patience).also { phones += it }
+    ) = GameNightModel(neighborhood, playerName(name, isNameChosen), HouseRules(TestStore()), TestPresence(), HandOrders(TestStore()), seeds = { seed }, patience).also { phones += it }
 
     protected val GameNightModel.name get() = player.name
 
@@ -172,7 +173,7 @@ abstract class PhonesNearby {
     protected fun GameNightModel.touches(player: SensiblePlayer, picked: (CardMove) -> Unit = {}): CardMove? {
         val showing = showing()
 
-        return player.answer(showing)?.also { move -> compose.makeByTouch(move, checkNotNull(showing).view) { picked(move) } }
+        return player.answer(showing)?.also { move -> compose.makeByTouch(move) { picked(move) } }
     }
 
     /**

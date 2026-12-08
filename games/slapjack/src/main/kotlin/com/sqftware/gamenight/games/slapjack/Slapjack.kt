@@ -1,0 +1,52 @@
+package com.sqftware.gamenight.games.slapjack
+
+import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.SlapGame
+import com.sqftware.gamenight.cards.SlapTable
+import com.sqftware.gamenight.cards.dealtOut
+import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import kotlin.random.Random
+
+/**
+ * Slapjack: seats turn cards onto one pile, and the first to slap a jack takes it. A seat with no cards can slap its way
+ * back in, until another slaps the next jack. The last seat in has every card.
+ */
+object Slapjack : SlapGame<SlapTable>() {
+    override val name = "Slapjack"
+    override val players = 2..5
+    override val options = emptyList<RuleOption<*>>()
+
+    override fun howToPlay(rules: Rules) = listOf(
+        "Win all the cards. The whole pack is dealt out face down, and nobody looks at their cards.",
+        "Take turns turning over your top card onto the pile in the middle.",
+        "When the card on top is a jack, slap the pile! The first to slap it takes the pile and turns the next card.",
+        "Slap anything else and your top card goes to the bottom of the pile.",
+        "Out of cards? You can still slap the next jack to get back in. If someone beats you to it, or you slap wrong, you're out. " +
+            "The last player in wins, or the last one with a card to turn if nobody slaps back in.",
+    )
+
+    override fun start(players: Int, rules: Rules, seed: Long) = deal(standardDeck().shuffled(Random(seed)).dealtOut(players))
+
+    override fun slaps(state: SlapTable) = state
+
+    override fun flipped(state: SlapTable, seat: Seat) = state.flipped(seat).wonIfSpent(seat)
+
+    override fun slapped(state: SlapTable, seat: Seat): SlapTable {
+        if (!state.showsJack) {
+            return state.slappedWrong(seat).wonIfSpent(seat)
+        }
+
+        return state.takenAlone(seat, "slaps the jack")
+    }
+
+    private val SlapTable.showsJack get() = pile.last().rank == Rank.JACK
+
+    /** [seat] takes the pile, and the seats still with no cards are out. */
+    private fun SlapTable.takenAlone(seat: Seat, said: String) = taken(seat, said).run { dropping(cardless) }
+
+    /** When every card is in the pile and there is no jack to slap, they all go to [last], who had the last card. */
+    private fun SlapTable.wonIfSpent(last: Seat) = if (turn == null && !showsJack) takenAlone(last, "takes every card") else this
+}

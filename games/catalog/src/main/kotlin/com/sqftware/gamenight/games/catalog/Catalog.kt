@@ -1,0 +1,43 @@
+package com.sqftware.gamenight.games.catalog
+
+import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.gofish.GoFish
+import com.sqftware.gamenight.games.golf.Golf
+import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.oldmaid.OldMaid
+import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.ratscrew.RatScrew
+import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.games.slapjack.Slapjack
+import com.sqftware.gamenight.games.snap.Snap
+import com.sqftware.gamenight.games.spades.Spades
+import com.sqftware.gamenight.games.speed.Speed
+import com.sqftware.gamenight.games.spoons.Spoons
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.whist.Whist
+
+/**
+ * Every game there is, by name, and then the table for any other. A new one is added here and nowhere else: the app offers
+ * it, and the tests over all games play it.
+ */
+val Catalog: List<CardGame<*>> = listOf(
+    Blackjack,
+    Euchre,
+    GoFish,
+    Golf,
+    Hearts,
+    Kings,
+    OldMaid,
+    RatScrew,
+    Shithead,
+    Slapjack,
+    Snap,
+    Spades,
+    Speed,
+    Spoons,
+    War,
+    Whist,
+).sortedBy { it.name } + OpenPlay

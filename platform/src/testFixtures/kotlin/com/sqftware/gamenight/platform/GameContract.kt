@@ -45,8 +45,14 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
 
             assertEquals(playthrough.description, end.seats, places.flatten().sortedBy { it.index })
             assertTrue("${playthrough.description}: a place with no seat in it", places.none { it.isEmpty() })
-            assertEquals("${playthrough.description}: moves left after the end", emptySet<Seat>(), end.toAct)
+            assertEquals("${playthrough.description}: moves left after the end", emptySet<Seat>(), end.able)
         }
+    }
+
+    @Test
+    fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() = everyMatch { match, told ->
+        assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
+        assertEquals("$told: waits on ${match.toAct}", match.outcome == null, match.toAct.isNotEmpty())
     }
 
     @Test
@@ -102,12 +108,11 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
                 throw AssertionError("$description: still going after $moveLimit moves")
             }
 
-            val waitingOn = match.toAct.toList()
-            if (waitingOn.isEmpty()) {
-                throw AssertionError("$description: not over, yet nobody can move at version ${match.version}")
+            if (match.toAct.isEmpty()) {
+                throw AssertionError("$description: not over, yet it waits on nobody at version ${match.version}")
             }
 
-            val seat = waitingOn.random(random)
+            val seat = match.able.random(random)
             val move = choose(match.snapshot(seat), random)
             val before = match
             val unchanged = before.state.hashCode()

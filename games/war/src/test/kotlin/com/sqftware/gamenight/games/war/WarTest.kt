@@ -254,7 +254,7 @@ class WarTest {
         val warWon = War.deal(decks, stake = 1).flip(a, b, c, a, b)
 
         assertEquals(a, warWon.winner)
-        assertEquals(listOf(setOf(c)), warWon.out)
+        assertEquals(listOf(setOf(c)), warWon.contenders.out)
         assertEquals(emptyList<CardMove>(), War.legalMoves(warWon, c))
 
         val over = warWon.flip(a, b)

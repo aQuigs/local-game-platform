@@ -1,0 +1,164 @@
+package com.sqftware.gamenight.games.spades
+
+import com.sqftware.gamenight.cards.CardGameContract
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Fact
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.Tricks
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.nextHand
+import com.sqftware.gamenight.cards.partners
+import com.sqftware.gamenight.cards.playable
+import com.sqftware.gamenight.cards.playing
+import com.sqftware.gamenight.cards.sayable
+import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.seats
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SpadesContractTest : CardGameContract<SpadesState>(Spades) {
+    /** Bids left to chance come to twice the tricks there are, so that both sides would lose points forever. */
+    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random): CardMove {
+        val modest = snapshot.moves.filter { it == CardMove.Say("2") || it == CardMove.Say("3") }
+
+        return (if (modest.isEmpty() || random.nextInt(50) == 0) snapshot.moves else modest).random(random)
+    }
+}
+
+class SpadesTest {
+    private val a = Seat(0)
+    private val b = Seat(1)
+    private val c = Seat(2)
+    private val d = Seat(3)
+
+    /** Two tricks: the first seat's, then the second's. */
+    private val twoTricks = listOf("AC 3H", "2C KH", "3C 5H", "4C 6H")
+
+    private fun dealt(hands: List<String> = twoTricks) = hands.map(::cards).let { Spades.deal(it, standardDeck() - it.flatten().toSet()) }
+
+    private fun SpadesState.bidding(vararg words: String) = words.foldIndexed(this) { index, state, word -> Spades.making(state, Seat(index), CardMove.Say(word)) }
+
+    private fun SpadesState.playing(text: String) = Spades.playing(this, text)
+
+    private fun SpadesState.playingBoth() = playing("AC 2C 3C 4C 3H KH 5H 6H")
+
+    private fun SpadesState.scoring(ours: Int, theirs: Int) = copy(scores = partners.zip(listOf(ours, theirs)).toMap())
+
+    private fun SpadesState.bags(ours: Int) = copy(bags = partners.zip(listOf(ours, 0)).toMap())
+
+    private fun scores(vararg bids: String) = dealt().bidding(*bids).playingBoth().scores.values.toList()
+
+    @Test
+    fun everySeatIsDealtThirteenAndTheSeatAfterTheDealerBidsFirst() {
+        val start = Spades.start(players = 4, Rules.DEFAULT, seed = 1)
+
+        assertEquals(List(4) { 13 }, seats(4).map { start.tricks.table[Tricks.hand(it)].size })
+        assertEquals(listOf("Nil") + (1..13).map { "$it" }, Spades.sayable(start, b))
+        assertEquals(Notice("How many tricks will you take?"), Spades.notice(start, b))
+        assertEquals(listOf(emptyList<CardMove>(), emptyList()), listOf(a, c).map { Spades.legalMoves(start, it) })
+        assertNull(Spades.notice(start, a))
+    }
+
+    @Test
+    fun eachSeatBidsInTurnForAllToSeeAndThenTheFirstLeads() {
+        val bid = dealt().bidding("3", "Nil", "2", "5")
+
+        assertEquals(listOf("3", "Nil", "2", "5"), Spades.facts(bid, a).filter { it.label == "Bid" }.map(Fact::value))
+        assertEquals(cards("AC 3H").toSet(), Spades.playable(bid, a))
+    }
+
+    @Test
+    fun aSpadeWinsATrickAndLeadsOnlyOnceOneIsPlayedOrForWantOfAnythingElse() {
+        fun dealt(vararg hands: String) = dealt(hands.toList()).bidding("1", "1", "1", "1")
+
+        val unbroken = dealt("AC 3S KD", "2C", "2S 5H", "4C")
+        assertEquals(cards("AC KD").toSet(), Spades.playable(unbroken, a))
+        assertEquals(Notice("wins the trick", c), Spades.notice(unbroken.playing("AC 2C 2S 4C"), a))
+
+        val broken = dealt("2C", "3C", "4S KS 9D", "AC").playing("2C 3C 4S AC")
+        assertEquals(cards("KS 9D").toSet(), Spades.playable(broken, c))
+
+        val onlySpades = dealt("AS KS", "2C", "3C", "4C")
+        assertEquals(cards("AS KS").toSet(), Spades.playable(onlySpades, a))
+    }
+
+    @Test
+    fun aSideScoresTenForEachTrickItBidsAndOneForEachOver() {
+        val hands = listOf("AC KC QC", "2C 5C 8C", "3C 6C 9C", "4C 7C 10C")
+        fun over(bid: String) = dealt(hands).bidding(bid, "1", "1", "1").playing("AC 2C 3C 4C KC 5C 6C 7C QC 8C 9C 10C")
+
+        assertEquals(listOf(30, -20), over(bid = "2").scores.values.toList())
+        assertEquals(listOf(21, -20), over(bid = "1").scores.values.toList())
+        assertEquals(listOf(-40, -20), over(bid = "3").scores.values.toList())
+        assertEquals(listOf(1, 0), over(bid = "1").bags.values.toList())
+    }
+
+    @Test
+    fun aNilKeptWinsAHundredAndABrokenOneCostsItBesideThePartnersBid() {
+        assertEquals(listOf(10 + 100, 10 + 100), scores("1", "1", "Nil", "Nil"))
+        // The trick that breaks a nil goes to its partner's bid
+        assertEquals(listOf(10 - 100, 10 + 100), scores("Nil", "1", "1", "Nil"))
+        assertEquals(listOf(-100 + 100 + 1, 10 + 100), scores("Nil", "1", "Nil", "Nil"))
+    }
+
+    @Test
+    fun partnersMakeTheirBidTogether() {
+        val hands = listOf("AC 3H", "2C 4H", "3C KH", "4C 6H")
+
+        val over = dealt(hands).bidding("1", "1", "1", "2").playing("AC 2C 3C 4C 3H 4H KH 6H")
+
+        assertEquals(listOf(20, -30), over.scores.values.toList())
+        assertEquals(Notice("and partner miss their bid", b), Spades.notice(over, a))
+        assertEquals(List(4) { listOf(nextHand) }, seats(4).map { Spades.legalMoves(over, it) })
+    }
+
+    @Test
+    fun theTenthBagCostsAHundredAndTheCountStartsAgain() {
+        val over = dealt().bags(ours = 9).scoring(200, 0).bidding("Nil", "1", "Nil", "Nil").playingBoth()
+
+        assertEquals(200 + 1 - 100, over.scores.getValue(setOf(a, c)))
+        assertEquals(0, over.bags.getValue(setOf(a, c)))
+    }
+
+    @Test
+    fun theTableIsToldHowBothSidesDid() {
+        fun told(vararg bids: String) = Spades.notice(dealt().bidding(*bids).playingBoth(), a)
+
+        assertEquals(Notice("Both sides make their bids"), told("1", "1", "Nil", "Nil"))
+        assertEquals(Notice("Both sides miss their bids"), told("2", "1", "Nil", "1"))
+        assertEquals(Notice("and partner miss their bid", a), told("1", "1", "1", "Nil"))
+        // A nil that is broken is a bid missed, even where its partner's is made
+        assertEquals(Notice("and partner miss their bid", a), told("Nil", "1", "1", "Nil"))
+    }
+
+    @Test
+    fun theNextSeatDealsTheNextHandAndTheScoresAreKept() {
+        val next = Spades.making(dealt().bidding("1", "1", "1", "1").playingBoth(), d, nextHand)
+
+        assertEquals(a, next.dealer)
+        assertEquals(emptyMap<Seat, Int>(), next.bids)
+        assertEquals(listOf(-20, -20), next.scores.values.toList())
+        assertEquals(14, Spades.sayable(next, b).size)
+    }
+
+    @Test
+    fun theSideThatReachesTheTargetWithMorePointsWinsAndSidesLevelPlayOn() {
+        fun over(ours: Int, theirs: Int, target: Int = 500) = dealt().copy(target = target).scoring(ours, theirs).bidding("1", "1", "Nil", "Nil").playingBoth()
+
+        assertNull(Spades.outcome(over(380, 380)))
+        assertNull(Spades.outcome(over(400, 400)))
+        assertEquals(Outcome(listOf(setOf(b, d), setOf(a, c))), Spades.outcome(over(400, 420)))
+        assertEquals(Notice("and partner win the game", b), Spades.notice(over(400, 420), a))
+        assertEquals(Outcome(listOf(setOf(a, c), setOf(b, d))), Spades.outcome(over(200, 0, target = 300)))
+        assertEquals(emptyList<CardMove>(), Spades.legalMoves(over(400, 420), a))
+        assertEquals(listOf(300, 500), listOf(Rules.DEFAULT.with(Spades.targetOption, 300), Rules.DEFAULT).map { Spades.start(4, it, seed = 1).target })
+    }
+}

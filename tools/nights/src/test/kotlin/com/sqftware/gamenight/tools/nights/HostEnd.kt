@@ -87,9 +87,10 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     private fun untrue(showing: JsonObject, seat: Seat, deals: List<Deal<*>>): String? {
         val version = showing.int("version")
         val told = "$seat in match ${showing.int("match")} at $version"
-        val real = deals.getOrNull(showing.int("match") - 1)?.snapshot(version, seat) ?: return "$told: never was"
+        val deal = deals.getOrNull(showing.int("match") - 1)
+        val real = deal?.snapshot(version, seat) ?: return "$told: never was"
 
-        hidden(showing.getValue("view"), seat)?.let { return "$told is shown $it" }
+        hidden(showing.getValue("view"), seat, deal.hasHands)?.let { return "$told is shown $it" }
 
         val expected = listOf(
             "view" to Json.encodeToJsonElement(CardWire.view, real.view),
@@ -103,15 +104,20 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     }
 
     /** A card in a pile [seat] may not see, by what the games' players would say and not by what their rules do. */
-    private fun hidden(view: JsonElement, seat: Seat): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
+    private fun hidden(view: JsonElement, seat: Seat, hasHands: Boolean): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
         val id = pile.jsonObject.getValue("id").jsonObject
-        val open = when (id.getValue("name").jsonPrimitive.content) {
-            "faceUp", "pile" -> true
-            "hand" -> id["seat"]?.jsonPrimitive?.intOrNull == seat.index
-            else -> false
-        }
+        val name = id.getValue("name").jsonPrimitive.content.trimEnd(Char::isDigit)
+        val open = name in OPEN || (name in OWN && (!hasHands || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
 
         pile.jsonObject.getValue("cards").jsonArray.firstOrNull { !open && it !is JsonNull }?.let { "$it in $id" }
+    }
+
+    private companion object {
+        /** What the games call the piles only their owners see, or everyone in a game with no hands. */
+        val OWN = setOf("hand", "passed")
+
+        /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
+        val OPEN = setOf("faceUp", "pile", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "left", "right", "played", "turnedUp", "middle", "laid") + setOf("hole", "lower", "upper")
     }
 }
 

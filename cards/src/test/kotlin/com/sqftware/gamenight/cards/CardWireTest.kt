@@ -23,6 +23,8 @@ class CardWireTest {
             CardMove.Flip(PileId("deck", Seat(1)), pile) to """{"type":"flip","from":{"name":"deck","seat":1},"to":{"name":"pile"}}""",
             CardMove.Play(hand, listOf(0, 2), pile) to """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,2],"to":{"name":"pile"}}""",
             CardMove.Take(pile, hand) to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1}}""",
+            CardMove.Take(pile, hand, "Slap") to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1},"word":"Slap"}""",
+            CardMove.Say("Pass") to """{"type":"say","word":"Pass"}""",
         )
 
         for ((move, written) in moves) {
@@ -65,6 +67,16 @@ class CardWireTest {
             assertEquals(whole, Json.encodeToString(PileView.serializer(), pile))
             assertEquals(pile, Json.decodeFromString(PileView.serializer(), whole))
         }
+    }
+
+    @Test
+    fun whatATableKeepsIsWrittenLikeThisAndOnlyWhereItKeepsAnything() {
+        val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))))
+        val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]}]}"""
+
+        assertEquals(written, Json.encodeToString(CardWire.view, TableView(emptyList(), facts = facts)))
+        assertEquals(TableView(emptyList(), facts = facts), Json.decodeFromString(CardWire.view, written))
+        assertEquals("""{"piles":[]}""", Json.encodeToString(CardWire.view, TableView(emptyList())))
     }
 
     @Test

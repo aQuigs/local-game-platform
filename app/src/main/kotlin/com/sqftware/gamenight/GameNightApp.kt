@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sqftware.gamenight.device.LocalNetworkAccess
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
@@ -61,7 +62,7 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
             val role = Role.OnePhone(onPlayAgain = { model.deal(screen.setup) }, onLeave = model::home)
             val game = screen.setup.game
 
-            TableScreen(players, screen.links, role, game.name, game.guide(screen.setup.rules))
+            TableScreen(players, screen.links, role, game.name, game.guide(screen.setup.rules), model.handOrders)
         }
 
         // What each of these last collected belongs to its own table, and must not show for a moment at the next one
@@ -102,7 +103,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     } else {
         val role = Role.Host(onPlayAgain = screen.table::deal, onLobby = screen.table::gather, onLeave = model::home)
 
-        TableScreen(place.seated(), listOf(link), role, place.game, place.guide)
+        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
     }
 }
 
@@ -124,7 +125,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
         else -> {
             val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-            TableScreen(place.seated(), listOf(link), role, place.game, place.guide)
+            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
         }
     }
 }

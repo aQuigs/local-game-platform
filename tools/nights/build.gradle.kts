@@ -3,8 +3,7 @@ plugins {
 }
 
 dependencies {
-    testImplementation(project(":games:war"))
-    testImplementation(project(":games:shithead"))
+    testImplementation(project(":games:catalog"))
     testImplementation(testFixtures(project(":transport:lan")))
     testImplementation(testFixtures(project(":cards")))
 }

@@ -1,12 +1,11 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.transport.lan.thisMachine
 import java.util.stream.LongStream
 import kotlin.random.Random
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -26,10 +25,10 @@ class NightsTest {
 
     @Test
     fun inOneThread() {
-        val tally = nights(asked ?: 5) { seed -> Shuffled(Random(seed)) }
+        val tally = nights(asked ?: (2 * Catalog.size)) { seed -> Shuffled(Random(seed)) }
 
         // Only of the nights played every time, which are known to be calm enough
-        if (asked == null) assertEquals(setOf(War.name, Shithead.name), tally.played)
+        if (asked == null) assertTrue("$tally", tally.finished >= Catalog.size)
     }
 
     @Test

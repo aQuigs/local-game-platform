@@ -18,6 +18,7 @@ internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val se
 internal class Deal<S>(private val game: CardGame<S>, players: Int) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
     val seats = seats(players)
+    val hasHands get() = game.hasHands
 
     /** Only a state the table has really been in is ever looked at: a move that lost a race leads to one that never is. */
     @Synchronized
@@ -35,7 +36,7 @@ internal class Deal<S>(private val game: CardGame<S>, players: Int) {
     fun offered(version: Int, seat: Seat): List<CardMove> = steps.getValue(version).state.let { game.legalMoves(it, seat) }
 
     fun snapshot(version: Int, seat: Seat): Snapshot<CardMove, TableView>? = steps[version]?.let { step ->
-        val toAct = seats.filterTo(mutableSetOf()) { game.legalMoves(step.state, it).isNotEmpty() }
+        val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { game.legalMoves(step.state, it).isNotEmpty() })
 
         Snapshot(version, game.view(step.state, seat), game.legalMoves(step.state, seat), offeredSince(version, seat), toAct, game.outcome(step.state))
     }
@@ -68,6 +69,8 @@ internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, Table
     }
 
     override fun legalMoves(state: Step<S>, seat: Seat) = game.legalMoves(state.state, seat)
+
+    override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able)
 
     override fun play(state: Step<S>, seat: Seat, move: CardMove) =
         Step(state.deal, state.version + 1, game.play(state.state, seat, move), seat, move, before = state)

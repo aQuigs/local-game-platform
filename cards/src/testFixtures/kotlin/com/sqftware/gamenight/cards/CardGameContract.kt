@@ -45,6 +45,16 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
         assertEquals("${game.name} has hands", game.hasHands, differ)
     }
 
+    @Test
+    fun seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns() {
+        if (game.hasHands || !game.takesTurns) return
+
+        everyMatch { match, told ->
+            val reached = match.seats.flatMap { seat -> match.snapshot(seat).moves.filterIsInstance<CardMove.Take>().map { it.from }.distinct() }
+            assertEquals(told, reached.distinct(), reached)
+        }
+    }
+
     /** A table screen draws such a pile with the one it lies on, so over any other it would not be drawn at all. */
     @Test
     fun aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat() = everyMatch { match, told ->
@@ -67,6 +77,7 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
                 is CardMove.Flip -> listOf(move.from, move.to)
                 is CardMove.Play -> listOf(move.from, move.to)
                 is CardMove.Take -> listOf(move.from, move.to)
+                is CardMove.Say -> emptyList()
             }
 
             assertTrue("$told: $move", table.ids.containsAll(piles))

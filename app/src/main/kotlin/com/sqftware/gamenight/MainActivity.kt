@@ -18,6 +18,7 @@ import com.sqftware.gamenight.device.ServicePresence
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
+import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 
 /** The composition root: the one place that knows what the app is made of, and gives the model what it depends on. */
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     HouseRules(Preferences(applicationContext, "rules")),
                     ServicePresence(applicationContext, applicationContext::tableNotice),
+                    HandOrders(Preferences(applicationContext, "hands")),
                 )
             }
         }

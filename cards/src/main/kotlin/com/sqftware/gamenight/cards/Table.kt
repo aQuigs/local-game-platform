@@ -65,12 +65,20 @@ data class PileView(val id: PileId, val label: String, val layout: PileLayout, v
 @Serializable
 data class Notice(val text: String, val seat: Seat? = null)
 
+/**
+ * Something a table keeps that no pile shows: a score, a bid, the tricks a side has taken, the trump suit. [seats] is
+ * whose it is: one seat, partners, or with none the whole table's. A [value] may be empty where the [label] says it all,
+ * as for the dealer.
+ */
 @Serializable
-data class TableView(val piles: List<PileView>, val notice: Notice? = null)
+data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet())
+
+@Serializable
+data class TableView(val piles: List<PileView>, val notice: Notice? = null, val facts: List<Fact> = emptyList())
 
 /**
- * Every card in a game and where it lies. A game deals the piles once; after that cards only move between them, so none
- * can be made or lost, and what a seat sees follows from each pile's [Faces] alone.
+ * Every card in a game and where it lies. A game lays out the piles once; after that cards only move between them or are
+ * turned over where they lie, so none can be made or lost, and what a seat sees follows from each pile's [Faces] alone.
  */
 data class Table(private val piles: Map<PileId, Pile>) {
     val ids: Set<PileId> get() = piles.keys
@@ -80,7 +88,12 @@ data class Table(private val piles: Map<PileId, Pile>) {
     operator fun get(id: PileId): List<Card> = pile(id).cards
 
     /** Takes the cards at [positions] in [from] and lays them on [to] one at a time in the order given, so the last ends on top. */
-    fun move(from: PileId, positions: List<Int>, to: PileId): Table {
+    fun move(from: PileId, positions: List<Int>, to: PileId): Table = moved(from, positions, to) { held, moved -> held + moved }
+
+    /** Takes the cards at [positions] in [from] and slides them under [to] one at a time in the order given, so the last ends at the bottom. */
+    fun moveUnder(from: PileId, positions: List<Int>, to: PileId): Table = moved(from, positions, to) { held, moved -> moved.reversed() + held }
+
+    private fun moved(from: PileId, positions: List<Int>, to: PileId, joined: (held: List<Card>, moved: List<Card>) -> List<Card>): Table {
         require(from != to) { "$from cannot be moved onto itself" }
         require(positions.distinct().size == positions.size) { "$positions names a card of $from twice" }
 
@@ -89,7 +102,7 @@ data class Table(private val piles: Map<PileId, Pile>) {
         val moved = positions.map { source.cards[it] }
         val left = source.cards.filterIndexed { position, _ -> position !in positions }
 
-        return Table(piles + (from to source.copy(cards = left)) + (to to target.copy(cards = target.cards + moved)))
+        return Table(piles + (from to source.copy(cards = left)) + (to to target.copy(cards = joined(target.cards, moved))))
     }
 
     /** Turns the top [count] cards of [from] onto [to] one at a time, so the card that was on top ends lowest of them. */
@@ -102,7 +115,22 @@ data class Table(private val piles: Map<PileId, Pile>) {
 
     fun moveAll(from: PileId, to: PileId): Table = move(from, this[from].indices.toList(), to)
 
+    /** Turns [from] over and puts it under [to], so that its cards come up again in the order they were laid on it. */
+    fun moveAllUnder(from: PileId, to: PileId): Table = moveUnder(from, this[from].indices.toList(), to)
+
     fun shuffle(id: PileId, random: Random): Table = Table(piles + (id to pile(id).copy(cards = this[id].shuffled(random))))
+
+    /** Every card on the table squared up in [into], as before a game deals again. */
+    fun gathered(into: PileId): Table = (ids - into).fold(this) { table, id -> table.moveAll(id, into) }
+
+    /** Deals [each] cards off the top of [from] to every pile of [to], one at a time and in turn. */
+    fun dealt(from: PileId, to: List<PileId>, each: Int): Table =
+        (1..each).fold(this) { round, _ -> to.fold(round) { table, pile -> table.moveTop(from, 1, pile) } }
+
+    /** Turns [id] over where it lies, so that it shows its cards to [faces] from now on. */
+    fun turned(id: PileId, faces: Faces): Table = Table(piles + (id to pile(id).copy(faces = faces)))
+
+    fun faces(id: PileId): Faces = pile(id).faces
 
     fun viewFor(seat: Seat): List<PileView> = piles.map { (id, pile) ->
         val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)

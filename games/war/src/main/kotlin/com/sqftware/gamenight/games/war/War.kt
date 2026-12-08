@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.war
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Contenders
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
@@ -10,6 +11,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
@@ -27,7 +29,7 @@ sealed interface Ended {
 
 data class WarState(
     val table: Table,
-    val players: Int,
+    val contenders: Contenders,
     val stake: Int,
     /** Feeds each shuffle of a seat's winnings and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
@@ -37,8 +39,6 @@ data class WarState(
     val fighting: Set<Seat>,
     /** How the battle on the table ended, once it has. Its cards lie there for all to see until the next card is turned. */
     val ended: Ended?,
-    /** The seats that ran out of cards, first out first; seats that went out in the same battle share an entry. */
-    val out: List<Set<Seat>>,
 ) {
     val winner: Seat? get() = (ended as? Ended.WonBy)?.seat
 }
@@ -114,24 +114,18 @@ object War : CardGame<WarState> {
             put(removed, Pile(leftOver, Faces.DOWN, "Out of play", PileLayout.ASIDE))
         }
 
-        return WarState(Table(piles), decks.size, stake, seed, toFlip = emptySet(), fighting = emptySet(), ended = null, out = emptyList())
+        return WarState(Table(piles), Contenders(decks.size), stake, seed, toFlip = emptySet(), fighting = emptySet(), ended = null)
             .droppingSeatsWithoutCards()
             .startingBattle()
     }
 
     override fun table(state: WarState) = state.table
 
-    override fun notice(state: WarState, seat: Seat): Notice? = outcome(state)?.let(::lastWord) ?: when (val ended = state.ended) {
+    override fun notice(state: WarState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when (val ended = state.ended) {
         is Ended.WonBy -> Notice("wins the round", ended.seat)
         Ended.Abandoned -> Notice("Nobody wins the round")
         // A seat that already has a card showing is turning another, which only a war asks for
         null -> if (state.toFlip.any { state.table[faceUp(it)].isNotEmpty() }) Notice("War!") else null
-    }
-
-    private fun lastWord(outcome: Outcome): Notice {
-        val winner = outcome.places.first().singleOrNull()
-
-        return if (winner == null) Notice("It's a tie for first place") else Notice("wins the game", winner)
     }
 
     override fun legalMoves(state: WarState, seat: Seat): List<CardMove> {
@@ -152,18 +146,9 @@ object War : CardGame<WarState> {
         return if (flipped.toFlip.isEmpty()) flipped.decided() else flipped
     }
 
-    override fun outcome(state: WarState): Outcome? {
-        val stillIn = state.stillIn
+    override fun outcome(state: WarState): Outcome? = state.contenders.outcome
 
-        if (stillIn.size > 1) {
-            return null
-        }
-
-        // Nobody is still in when the last seats ran out together, which then share first place
-        return Outcome(stillIn.map { setOf(it) } + state.out.reversed())
-    }
-
-    private val WarState.stillIn: Set<Seat> get() = seats(players).toSet() - out.flatten().toSet()
+    private val WarState.stillIn: Set<Seat> get() = contenders.stillIn
 
     private fun WarState.cardsLeft(seat: Seat) = table[deck(seat)].size + table[winnings(seat)].size
 
@@ -222,7 +207,7 @@ object War : CardGame<WarState> {
     }
 
     private fun WarState.sweptTo(pile: PileId): WarState {
-        val swept = seats(players).fold(table) { table, seat -> table.moveAll(faceUp(seat), pile).moveAll(faceDown(seat), pile) }
+        val swept = contenders.seats.fold(table) { table, seat -> table.moveAll(faceUp(seat), pile).moveAll(faceDown(seat), pile) }
 
         return copy(table = swept)
     }
@@ -231,6 +216,6 @@ object War : CardGame<WarState> {
     private fun WarState.droppingSeatsWithoutCards(except: Seat? = null): WarState {
         val dropped = stillIn.filterTo(mutableSetOf()) { it != except && cardsLeft(it) == 0 }
 
-        return if (dropped.isEmpty()) this else copy(out = out + listOf(dropped))
+        return copy(contenders = contenders.without(dropped))
     }
 }

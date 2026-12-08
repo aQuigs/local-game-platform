@@ -16,6 +16,7 @@ import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
 import kotlin.random.Random
 
@@ -139,7 +140,7 @@ object Shithead : CardGame<ShitheadState> {
     override fun play(state: ShitheadState, seat: Seat, move: CardMove): ShitheadState = when (move) {
         is CardMove.Play -> if (state.turn == null) state.chosen(move) else state.played(seat, move)
         is CardMove.Take -> state.withThePileTakenBy(seat, "takes the pile")
-        is CardMove.Flip -> throw IllegalArgumentException("Shithead has no $move")
+        is CardMove.Flip, is CardMove.Say -> throw IllegalArgumentException("Shithead has no $move")
     }
 
     override fun outcome(state: ShitheadState): Outcome? {
@@ -165,7 +166,7 @@ object Shithead : CardGame<ShitheadState> {
     /** Where a seat plays from: its hand while it has one, then its face-up cards, then its blind ones. Null once it holds nothing. */
     private fun ShitheadState.source(seat: Seat): PileId? = listOf(hand(seat), faceUp(seat), blind(seat)).firstOrNull { table[it].isNotEmpty() }
 
-    private fun ShitheadState.following(seat: Seat): Seat = (1..players).map { Seat((seat.index + it) % players) }.first { it !in out }
+    private fun ShitheadState.following(seat: Seat): Seat = (seats(players) - out).inTurnAfter(seat).first()
 
     private fun ShitheadState.hasToChoose(seat: Seat) = turn == null && table[faceUp(seat)].isEmpty()
 
@@ -217,7 +218,7 @@ object Shithead : CardGame<ShitheadState> {
         val rank = table[move.from][move.positions.first()].rank
         val unseen = move.from == blind(seat)
         // A card nobody had seen is named in full, since one that is taken or burned is seen only now
-        val cards = if (unseen) table[move.from][move.positions.single()].toString() else counted(rank, move.positions.size)
+        val cards = if (unseen) table[move.from][move.positions.single()].toString() else rank.counted(move.positions.size)
         val did = if (unseen) "turns over $cards" else "plays $cards"
 
         if (unseen && !accepts(rank)) {
@@ -251,15 +252,5 @@ object Shithead : CardGame<ShitheadState> {
                 else -> Notice(did, seat)
             },
         )
-    }
-
-    /** [count] cards of [rank] as a player says it: "an 8", "a king", "two aces". */
-    private fun counted(rank: Rank, count: Int): String {
-        val name = if (rank > Rank.TEN) rank.name.lowercase() else rank.symbol
-
-        return when (count) {
-            1 -> if (rank == Rank.EIGHT || rank == Rank.ACE) "an $name" else "a $name"
-            else -> "${listOf("two", "three", "four")[count - 2]} ${name}s"
-        }
     }
 }

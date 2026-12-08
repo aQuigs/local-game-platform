@@ -1,0 +1,49 @@
+package com.sqftware.gamenight.ui.table
+
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.platform.Seat
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Every offer here is numbered, and the last of them has yet to be on screen a moment unless a test says it has. */
+class OfferedTest {
+    private val flip = CardMove.Flip(PileId("deck", Seat(0)), PileId("middle"))
+    private val slap = CardMove.Take(PileId("middle"), PileId("deck", Seat(0)))
+
+    private val both = Offered().then(0, listOf(flip, slap))
+
+    @Test
+    fun aNewlyOfferedMoveIsHeld() {
+        assertEquals(emptyList<CardMove>(), both.live(seen = Offered.NONE))
+        assertEquals(listOf(flip, slap), both.live(seen = 0))
+
+        val flipIsNew = Offered().then(0, listOf(slap)).then(4, listOf(flip, slap))
+        assertEquals(listOf(slap), flipIsNew.live(seen = 0))
+        assertEquals(listOf(flip, slap), flipIsNew.live(seen = 4))
+    }
+
+    @Test
+    fun theSlapAfterOnesOwnFlipStaysLive() = assertEquals(listOf(slap), both.making(flip).then(1, listOf(slap)).live(seen = 0))
+
+    @Test
+    fun warsRepeatedFlipIsHeld() {
+        val again = Offered().then(0, listOf(flip)).making(flip).then(1, listOf(flip))
+
+        assertEquals(emptyList<CardMove>(), again.live(seen = 0))
+        assertEquals(listOf(flip), again.live(seen = 1))
+    }
+
+    @Test
+    fun anUnchangedListIsNeverHeld() {
+        assertEquals(listOf(flip, slap), both.then(0, listOf(flip, slap)).live(seen = 0))
+        assertEquals(listOf(flip, slap), both.then(3, listOf(flip, slap)).live(seen = 0))
+    }
+
+    @Test
+    fun aMoveIsHeldForHavingBeenMadeOnlyTheFirstTimeItIsOfferedAgain() =
+        assertEquals(listOf(flip, slap), both.making(flip).then(1, listOf(flip, slap)).then(2, listOf(flip, slap)).live(seen = 1))
+
+    @Test
+    fun aMoveThatWasWithdrawnIsNewWhenItIsBack() = assertEquals(listOf(slap), both.then(1, listOf(slap)).then(2, listOf(flip, slap)).live(seen = 1))
+}

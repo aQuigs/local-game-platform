@@ -35,6 +35,17 @@ class GameContractTest {
     }
 
     @Test
+    fun aGameThatWaitsOnNobodyOrOnASeatThatCannotMoveFails() {
+        for (waits in listOf(emptySet(), setOf(Seat(0), Seat(1)))) {
+            val idle = object : Broken() {
+                override fun waitingOn(state: Countdown.State, able: Set<Seat>) = waits
+            }
+
+            assertThrows(AssertionError::class.java) { contractFor(idle).theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() }
+        }
+    }
+
+    @Test
     fun aGameThatLeavesASeatUnplacedFails() {
         val forgetful = object : Broken() {
             override fun outcome(state: Countdown.State) = state.winner?.let { Outcome(listOf(setOf(it))) }

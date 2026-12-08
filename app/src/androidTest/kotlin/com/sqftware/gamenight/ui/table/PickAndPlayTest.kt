@@ -359,6 +359,17 @@ class PickAndPlayTest {
     }
 
     @Test
+    fun aSeatTheTableDoesNotWaitOnIsOfferedItsMoveByTheWordForItAndToldWhoseTurnItIs() {
+        val slap = table.take.copy(word = "Slap")
+        show(listOf(slap), toAct = setOf(bea))
+
+        compose.onNodeWithText("Your turn").assertDoesNotExist()
+        compose.onNodeWithText("Waiting on Bea").assertExists()
+        compose.onNodeWithText("Slap").performClick()
+        assertEquals(listOf(ann to slap), played)
+    }
+
+    @Test
     fun aSeatToActIsNotToldTheTableWaitsOnOthersEvenBeforeItCanTouchWhatItIsOffered() {
         // As in the moment after a deal at which every seat chooses at once: to act, with nothing yet to touch
         show(emptyList(), toAct = setOf(ann, bea))
@@ -384,7 +395,7 @@ class PickAndPlayTest {
         val far = leftToRight.last()
         show(leftToRight.map { table.play(it) }, long)
 
-        compose.makeByTouch(table.play(far), long)
+        compose.makeByTouch(table.play(far))
 
         assertEquals(listOf(ann to table.play(far)), played)
         // Wholly in view, to the pixel: a row that ended short of its last card could never show all of it
@@ -522,7 +533,7 @@ class PickAndPlayTest {
         show(listOf(draw))
 
         card(top, table.deck).performClick()
-        compose.onNodeWithText("Play to hand").performClick()
+        compose.onNodeWithText("Play").performClick()
 
         assertEquals(listOf<Pair<Seat, CardMove>>(ann to draw), played)
     }
@@ -536,7 +547,7 @@ class PickAndPlayTest {
 
         assertEquals(5, cardsIn(market))
         card(4, market).performClick()
-        compose.onNodeWithText("Play to hand").performClick()
+        compose.onNodeWithText("Play").performClick()
 
         assertEquals(listOf<Pair<Seat, CardMove>>(ann to buy), played)
     }

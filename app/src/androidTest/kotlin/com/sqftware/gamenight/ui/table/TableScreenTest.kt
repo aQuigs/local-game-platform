@@ -164,8 +164,10 @@ class TableScreenTest {
         link.snapshots.value = Snapshot(version = 1, table.view(hand = "3C 7H 7S", pile = "9C 5H"), moves, offeredSince = 0, toAct = setOf(ann), outcome = null)
         picked.assertIsOn()
 
-        // Ann is offered her moves anew: she picked before seeing what they are now, so the pick is not kept for her
-        link.snapshots.value = Snapshot(version = 2, table.view(hand = "3C 7H 7S", pile = "9C 5H"), moves, offeredSince = 2, toAct = setOf(ann), outcome = null)
+        // For a moment Ann may not play what she picked. She picked before seeing what she may do now, so the pick is not kept for her
+        link.snapshots.value = link.snapshots.value.copy(version = 2, moves = listOf(table.play(2)), offeredSince = 2)
+        picked.assertHasNoClickAction()
+        link.snapshots.value = link.snapshots.value.copy(version = 3, moves = moves, offeredSince = 3)
         picked.assertHasNoClickAction()
         compose.mainClock.advanceTimeBy(1_000)
         picked.assertIsOff()

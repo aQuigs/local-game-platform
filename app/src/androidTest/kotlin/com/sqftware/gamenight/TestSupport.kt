@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -45,6 +47,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.cardTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -98,7 +101,13 @@ fun ComposeTestRule.shows(what: SemanticsMatcher) = onAllNodes(what).fetchSemant
 
 fun ComposeTestRule.shows(text: String) = shows(hasText(text))
 
-fun ComposeTestRule.tap(text: String) = onNodeWithText(text).performClick()
+/** Touches what reads [text], scrolled to first where it is on a page that scrolls. */
+fun ComposeTestRule.tap(text: String) = onNodeWithText(text).run {
+    if (shows(hasText(text) and hasAnyAncestor(hasScrollAction()))) {
+        performScrollTo()
+    }
+    performClick()
+}
 
 /** A button of a dialog, told apart from one with the same words on the screen under it. */
 fun ComposeTestRule.inDialog(text: String) = onNode(hasText(text) and hasAnyAncestor(isDialog()))
@@ -127,31 +136,42 @@ fun ComposeTestRule.turnACard(seat: Seat): Boolean {
 }
 
 /**
- * Makes [move] at the table on screen, for the seat that is shown [view] there, as its player would: by touching each
- * card it plays and then the control that plays them, or the control that takes a pile. [picked] is called once its cards
- * are picked and nothing is yet played.
+ * Makes [move] at the table on screen as its player would: by touching each card it plays, or the pile it lifts, and then
+ * the button that makes it, or where there is none the pile it goes to. [picked] is called once its cards are picked and
+ * nothing is yet played.
  */
-fun ComposeTestRule.makeByTouch(move: CardMove, view: TableView, picked: () -> Unit = {}) {
-    // A control names a pile as the game does, in the lower case of the middle of a sentence
-    val named = view.piles.associate { it.id to it.label.lowercase() }
+fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
+    val button = hasTestTag(buttonTag(move))
+
+    fun press(otherwise: () -> Unit) {
+        picked()
+        if (shows(button)) onNode(button).performClick() else otherwise()
+    }
 
     // What a seat is offered can be touched only once it has been on screen a moment
     mainClock.advanceTimeBy(1_000)
 
     when (move) {
-        is CardMove.Flip -> onNodeWithTag(pileTag(move.from)).performClick()
+        is CardMove.Flip -> touchPile(move.from)
 
-        is CardMove.Take -> {
-            picked()
-            tap("Take ${named[move.from]}")
+        is CardMove.Take -> press {
+            touchPile(move.from)
+            // One that was not lifted has gone already, and a second touch would be a second move
+            if (shows(hasTestTag(pileTag(move.from)) and hasStateDescription("Picked"))) touchPile(move.to)
         }
 
         is CardMove.Play -> {
             move.positions.forEach { touchCard(move.from, it) }
-            picked()
-            tap(if (move.to.seat != null && move.to.seat == move.from.seat) "Lay ${named[move.to]}" else "Play to ${named[move.to]}")
+            press { touchPile(move.to) }
         }
+
+        is CardMove.Say -> onNode(button).performClick()
     }
+}
+
+/** Touches [pile] near its top, which no pile lying over it hides. */
+private fun ComposeTestRule.touchPile(pile: PileId) {
+    onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
 }
 
 /** Touches the card at [position] in [pile] as a player would, scrolling it out of where a long hand packs its cards first. */
