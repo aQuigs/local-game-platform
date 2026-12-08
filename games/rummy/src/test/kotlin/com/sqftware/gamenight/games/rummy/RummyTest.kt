@@ -41,8 +41,8 @@ class RummyTest {
     private val b = Seat(1)
     private val c = Seat(2)
 
-    private fun game(a: String, b: String = "KS", deck: String = "2C 3S 4D", discard: String = "8S", laid: List<String> = emptyList(), acesHigh: Boolean = false) =
-        Rummy.deal(listOf(cards(a), cards(b)), cards(deck), cards(discard), laid.map(::cards), acesHigh)
+    private fun game(a: String, b: String = "KS", deck: String = "2C 3S 4D", discard: String = "8S", laid: List<String> = emptyList(), acesHigh: Boolean = false, rules: Rules = Rules.DEFAULT.with(Rummy.acesHighOption, acesHigh)) =
+        Rummy.deal(listOf(cards(a), cards(b)), cards(deck), cards(discard), laid.map(::cards), rules)
 
     private fun RummyState.drawing(from: PileId = deck) = turn!!.let { Rummy.making(this, it, CardMove.Flip(from, hand(it))) }
 
@@ -148,7 +148,6 @@ class RummyTest {
         assertEquals(each("AH 2H 3H"), meldsIn("AH 2H 3H QH KH"))
         assertEquals(each("AH 2H 3H", "QH KH AH"), meldsIn("AH 2H 3H QH KH", acesHigh = true))
         assertEquals(each(), meldsIn("AH 2H KH", acesHigh = true))
-        assertEquals(listOf(false, true), listOf(Rules.DEFAULT, Rules.DEFAULT.with(Rummy.acesHighOption, true)).map { Rummy.start(2, it, seed = 1).acesHigh })
     }
 
     @Test
@@ -337,7 +336,7 @@ class RummyTest {
     @Test
     fun aSeatIsNeverOfferedALongListOfMoves() {
         val random = Random(1)
-        val everything = Rummy.options.fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
+        val everything = listOf(Rummy.acesHighOption, Rummy.jokersOption, Rummy.twoPacksOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
         var longest = 0
 
         for (seed in 1L..2_000L) {
@@ -355,5 +354,35 @@ class RummyTest {
         // The worst there are, or nearly: the biggest hand, all one run, and with every joker
         assertEquals(491, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H *H *S *H *S").copy(drawn = true), a).size)
         assertEquals(56, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H 9H 10H JH QH").copy(drawn = true), a).size)
+    }
+
+    @Test
+    fun aSeatMayHaveToLayAMeldBeforeItAddsToOthers() {
+        val rules = Rules.DEFAULT.with(Rummy.meldFirst, true)
+        val drawn = game("8H 4S 5S 6S KD", laid = listOf("5H 6H 7H"), rules = rules).drawing()
+        assertEquals(each(), drawn.plays(melds[0]))
+
+        assertEquals(each("8H"), drawn.playing("4S 5S 6S", melds[1]).plays(melds[0]))
+        assertEquals(emptySet<Seat>(), Rummy.start(2, rules, seed = 1).melded)
+    }
+
+    @Test
+    fun aSeatMayHaveToKeepACardToDiscard() {
+        val rules = Rules.DEFAULT.with(Rummy.discardLast, true)
+        val drawn = game("8H 9S", deck = "9H", laid = listOf("5H 6H 7H"), rules = rules).drawing().playing("8H", melds[0])
+        assertEquals(each("9H"), drawn.plays(melds[0]))
+
+        val last = drawn.playing("9H", melds[0])
+        assertEquals("the 9 of spades has to be discarded", each("9S"), last.plays(discard))
+        assertNull(last.discarding("9S").turn)
+        assertEquals(each(), game("10H", laid = listOf("5H 6H 7H 8H 9H"), rules = rules).copy(drawn = true).plays(melds[0]))
+    }
+
+    @Test
+    fun theTableSaysHowManyPointsWin() {
+        val fifty = game("KH", rules = Rules.DEFAULT.with(Rummy.targetOption, 50)).scoring(50, 0)
+
+        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Rummy.outcome(fifty))
+        assertNull(Rummy.outcome(fifty.copy(rules = Rules.DEFAULT)))
     }
 }

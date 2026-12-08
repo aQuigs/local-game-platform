@@ -12,7 +12,7 @@ import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -36,18 +36,22 @@ data class SnapState(
  * takes both. The last seat with cards wins.
  */
 object Snap : CardGame<SnapState> {
+    val decks = RuleOption.Pick("snap.decks", "Decks", choices = listOf(1, 2), default = 1)
+    val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
+
     override val name = "Snap"
     override val players = 2..4
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(decks, jokers)
     override val hasHands = false
     override val takesTurns = false
 
     val call = CardMove.Say("Snap!")
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Win all the cards. The whole pack is dealt out face down, and nobody looks at their cards.",
+        "Win all the cards. ${if (rules[decks] == 1) "The whole pack is" else "Two packs are"} dealt out face down, and nobody looks at their cards.",
         "Take turns turning over your top card onto a pile of your own. When your deck runs out, shuffle that pile and it's your new deck.",
-        "When the top cards of two piles have the same rank, press Snap! The first to do it wins both piles.",
+        "When the top cards of two piles have the same rank, press Snap! The first to do it wins both piles." +
+            if (rules[jokers]) " The jokers are in too, and match each other." else "",
         "Snap when nothing matches and you give every other player a card.",
         "Run out of cards and you're out. The last player with cards wins. " +
             "If no two players have a card of the same rank, nothing can match, and the player with the most cards wins.",
@@ -60,7 +64,7 @@ object Snap : CardGame<SnapState> {
     override fun start(players: Int, rules: Rules, seed: Long): SnapState {
         val random = Random(seed)
 
-        return deal(standardDeck().shuffled(random).dealtOut(players), seed = random.nextLong())
+        return deal(pack(rules[decks], rules[jokers]).shuffled(random).dealtOut(players), seed = random.nextLong())
     }
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */

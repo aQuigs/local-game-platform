@@ -22,8 +22,8 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
 
     val firstTrick: Boolean get() = winner == null && playing.all { table[won(it)].isEmpty() }
 
-    /** Whether any card of [suit] has been played, which in some games lets it lead. */
-    fun isBroken(suit: Suit): Boolean = playing.any { seat -> (table[won(seat)] + table[played(seat)]).any { it.suit == suit } }
+    /** Whether any card that [breaks] a suit has been played, which in some games lets that suit lead. */
+    fun isBroken(breaks: (Card) -> Boolean): Boolean = playing.any { seat -> (table[won(seat)] + table[played(seat)]).any(breaks) }
 
     /** Every card [seat] has won, with those of a trick still on the table. */
     fun captured(seat: Seat): List<Card> = table[won(seat)] + if (seat == winner) playing.flatMap { table[played(it)] } else emptyList()

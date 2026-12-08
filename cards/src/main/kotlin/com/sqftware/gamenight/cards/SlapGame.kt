@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 
@@ -11,6 +12,8 @@ data class SlapTable(
     /** Who turns the next card, or null while the pile waits to be slapped or taken. A seat has cards whenever it is its turn. */
     val turn: Seat?,
     val notice: Notice? = null,
+    /** How many cards a wrong slap costs. */
+    val penalty: Int = 1,
 ) {
     val pile: List<Card> get() = table[SlapGame.pile]
 
@@ -27,7 +30,7 @@ data class SlapTable(
         copy(table = table.moveAllUnder(SlapGame.pile, SlapGame.deck(seat)), turn = seat, notice = Notice(said, seat))
 
     /**
-     * [seat] slapped what it should not have, and its top card goes under the pile. One with no card to lose is out, or it
+     * [seat] slapped what it should not have, and its top cards go under the pile. One with no card to lose is out, or it
      * could slap at everything.
      */
     fun slappedWrong(seat: Seat): SlapTable {
@@ -36,7 +39,9 @@ data class SlapTable(
         }
 
         val deck = SlapGame.deck(seat)
-        val paid = copy(table = table.moveUnder(deck, listOf(table[deck].lastIndex), SlapGame.pile), notice = Notice("slaps wrong and loses a card", seat))
+        val lost = table[deck].indices.reversed().take(penalty)
+        val said = if (lost.size == 1) "a card" else "${lost.size} cards"
+        val paid = copy(table = table.moveUnder(deck, lost, SlapGame.pile), notice = Notice("slaps wrong and loses $said", seat))
 
         return if (seat == turn && !paid.hasCards(seat)) paid.passedFrom(seat) else paid
     }
@@ -54,6 +59,11 @@ data class SlapTable(
 abstract class SlapGame<S> : CardGame<S> {
     final override val hasHands = false
     final override val takesTurns = false
+
+    /** The house rule on what a wrong slap costs, for the game whose keys start with [game]. */
+    protected fun penaltyOption(game: String) = RuleOption.Pick("$game.penalty", "Cards a wrong slap costs", choices = listOf(1, 2, 3), default = 1)
+
+    protected fun howPenaltyIsPaid(cards: Int) = "your top ${if (cards == 1) "card goes" else "$cards cards go"} to the bottom of the pile."
 
     protected abstract fun slaps(state: S): SlapTable
 
@@ -94,12 +104,12 @@ abstract class SlapGame<S> : CardGame<S> {
         fun deck(seat: Seat) = PileId("deck", seat)
 
         /** A table laid with decks as given, bottom card first, and the first seat to turn a card. */
-        fun deal(decks: List<List<Card>>, pile: List<Card> = emptyList()): SlapTable {
+        fun deal(decks: List<List<Card>>, pile: List<Card> = emptyList(), penalty: Int = 1): SlapTable {
             val contenders = Contenders(decks.size)
             val piles = contenders.seats.associate { deck(it) to Pile(decks[it.index], Faces.DOWN, "Deck") } +
                 (SlapGame.pile to Pile(pile, Faces.UP, "Pile", PileLayout.HEAP))
 
-            return SlapTable(Table(piles), contenders, turn = contenders.seats.first())
+            return SlapTable(Table(piles), contenders, turn = contenders.seats.first(), penalty = penalty)
         }
     }
 }

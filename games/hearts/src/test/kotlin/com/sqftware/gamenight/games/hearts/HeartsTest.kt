@@ -29,7 +29,7 @@ class HeartsTest {
     private val c = Seat(2)
     private val d = Seat(3)
 
-    private fun dealt(vararg hands: String, target: Int = 100) = hands.map(::cards).let { Hearts.deal(it, standardDeck() - it.flatten().toSet(), target) }
+    private fun dealt(vararg hands: String, rules: Rules = Rules.DEFAULT) = hands.map(::cards).let { Hearts.deal(it, standardDeck() - it.flatten().toSet(), rules) }
 
     private fun HeartsState.playing(text: String) = Hearts.playing(this, text)
 
@@ -39,6 +39,10 @@ class HeartsTest {
     private fun HeartsState.passing() = tricks.playing.fold(this) { state, seat ->
         Hearts.making(state, seat, CardMove.Play(Tricks.hand(seat), listOf(0, 1, 2), Hearts.passed(seat)))
     }
+
+    /** Seat d has already won all of its hand but the first card. */
+    private fun HeartsState.allButClubsWon() =
+        copy(tricks = tricks.copy(table = tricks.table.move(Tricks.hand(d), held(d).indices.drop(1), Tricks.won(d))))
 
     private fun HeartsState.held(seat: Seat) = tricks.table[Tricks.hand(seat)]
 
@@ -154,8 +158,7 @@ class HeartsTest {
     @Test
     fun aSeatThatTakesEveryPointShootsTheMoon() {
         val dealt = dealt("2C", "3C", "4C", "AC QS 2H 3H 4H 5H 6H 7H 8H 9H 10H JH QH KH AH")
-        val allButWon = dealt.copy(tricks = dealt.tricks.copy(table = dealt.tricks.table.move(Tricks.hand(d), (1..14).toList(), Tricks.won(d))))
-        val over = allButWon.playing("2C 3C 4C AC")
+        val over = dealt.allButClubsWon().playing("2C 3C 4C AC")
 
         assertEquals(Notice("shoots the moon!", d), Hearts.notice(over, a))
         assertEquals(listOf(26, 26, 26, 0), over.scores.values.toList())
@@ -163,14 +166,13 @@ class HeartsTest {
 
     @Test
     fun theGameEndsWhenASeatReachesTheTargetAndTheLowestScoreWins() {
-        val last = dealt("2C", "3C", "4H", target = 50).scoring(20, 49, 30)
+        val last = dealt("2C", "3C", "4H", rules = Rules.DEFAULT.with(Hearts.targetOption, 50)).scoring(20, 49, 30)
         val over = last.playing("2C 3C 4H")
 
         assertEquals(Outcome(listOf(setOf(a), setOf(c), setOf(b))), Hearts.outcome(over))
         assertEquals(Notice("wins the game", a), Hearts.notice(over, b))
         assertEquals(emptyList<CardMove>(), Hearts.legalMoves(over, a))
-        assertNull(Hearts.outcome(last.copy(target = 100).playing("2C 3C 4H")))
-        assertEquals(listOf(50, 100), listOf(Rules.DEFAULT.with(Hearts.targetOption, 50), Rules.DEFAULT).map { Hearts.start(3, it, seed = 1).target })
+        assertNull(Hearts.outcome(last.copy(rules = Rules.DEFAULT).playing("2C 3C 4H")))
     }
 
     @Test
@@ -178,5 +180,47 @@ class HeartsTest {
         val over = dealt("2C", "3C", "4H").scoring(20, 99, 20).playing("2C 3C 4H")
 
         assertEquals(Outcome(listOf(setOf(a, c), setOf(b))), Hearts.outcome(over))
+    }
+
+    @Test
+    fun aTableThatPassesNoCardsStartsAtOnce() {
+        val start = Hearts.start(4, Rules.DEFAULT.with(Hearts.passingOption, false), seed = 1)
+
+        assertFalse(start.passing)
+        assertEquals(1, seats(4).count { Hearts.legalMoves(start, it).isNotEmpty() })
+    }
+
+    @Test
+    fun theJackOfDiamondsTakesTenOff() {
+        val jack = Rules.DEFAULT.with(Hearts.jackOption, true)
+        val over = dealt("2C AD", "3C JD", "4C 5H", rules = jack).playing("2C 3C 4C").let { Hearts.playing(it.copy(tricks = it.tricks.copy(winner = a)), "AD JD 5H") }
+
+        assertEquals(listOf(1 - 10, 0, 0), over.scores.values.toList())
+        assertEquals("-9", Hearts.facts(over, b).first { it.label == "This hand" }.value)
+    }
+
+    @Test
+    fun theQueenOfSpadesBreaksHeartsWhereTheTableSaysSo() {
+        val rules = Rules.DEFAULT.with(Hearts.queenBreaks, true)
+        val played = dealt("2C AS 9H 8D", "3C 4D 7H", "4C QS 5H", rules = rules).playing("2C 3C 4C QS AS 4D")
+
+        assertEquals(cards("9H 8D").toSet(), Hearts.playable(played, a))
+    }
+
+    @Test
+    fun shootingTheMoonMayTakePointsOffInstead() {
+        val dealt = dealt("2C", "3C", "4C", "AC QS 2H 3H 4H 5H 6H 7H 8H 9H 10H JH QH KH AH", rules = Rules.DEFAULT.with(Hearts.moonTakesOff, true))
+        val over = dealt.allButClubsWon().playing("2C 3C 4C AC")
+
+        assertEquals(listOf(0, 0, 0, -26), over.scores.values.toList())
+    }
+
+    @Test
+    fun theJackOfDiamondsIsNoPartOfTheMoon() {
+        val jack = Rules.DEFAULT.with(Hearts.jackOption, true)
+        val over = dealt("2C", "3C", "4C", "AC JD QS 2H 3H 4H 5H 6H 7H 8H 9H 10H JH QH KH AH", rules = jack).allButClubsWon().playing("2C 3C 4C AC")
+
+        assertEquals(Notice("shoots the moon!", d), Hearts.notice(over, a))
+        assertEquals(listOf(26, 26, 26, -10), over.scores.values.toList())
     }
 }

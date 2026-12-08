@@ -23,7 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EuchreContractTest : CardGameContract<EuchreState>(Euchre) {
-    override fun pack(players: Int, rules: Rules) = Euchre.pack
+    override fun pack(players: Int, rules: Rules) = Euchre.packFor(rules)
 }
 
 /** The last seat deals, so the first speaks first and leads. */
@@ -36,10 +36,10 @@ class EuchreTest {
     /** With hearts trump the first seat holds its five highest cards, so it takes every trick. */
     private val strong = listOf("JH JD AH KH QH", "9C 10C JC QC KC", "9S 10S JS QS KS", "9D 10D QD KD AD")
 
-    private fun dealt(hands: List<String> = strong, turnedUp: String = "9H", stickTheDealer: Boolean = true): EuchreState {
+    private fun dealt(hands: List<String> = strong, turnedUp: String = "9H", rules: Rules = Rules.DEFAULT): EuchreState {
         val held = hands.map(::cards)
 
-        return Euchre.deal(held, Euchre.pack - held.flatten().toSet() - card(turnedUp), cards(turnedUp), stickTheDealer)
+        return Euchre.deal(held, Euchre.packFor(rules) - held.flatten().toSet() - card(turnedUp), cards(turnedUp), rules)
     }
 
     private fun EuchreState.saying(seat: Seat, word: String) = Euchre.making(this, seat, CardMove.Say(word))
@@ -120,7 +120,7 @@ class EuchreTest {
 
     @Test
     fun aDealerWhoIsNotStuckMayPassAndTheNextSeatDeals() {
-        val out = dealt(stickTheDealer = false).passing(8)
+        val out = dealt(rules = Rules.DEFAULT.with(Euchre.stickTheDealer, false)).passing(8)
 
         assertEquals(Notice("Everyone passes"), Euchre.notice(out, a))
         assertEquals(List(4) { listOf(nextHand) }, seats(4).map { Euchre.legalMoves(out, it) })
@@ -129,7 +129,6 @@ class EuchreTest {
 
         assertEquals(a, next.dealer)
         next.assertSays(b, "Order up", "Pass")
-        assertEquals(listOf(true, false), listOf(Rules.DEFAULT, Rules.DEFAULT.with(Euchre.stickTheDealer, false)).map { Euchre.start(4, it, seed = 1).stickTheDealer })
     }
 
     @Test
@@ -217,5 +216,38 @@ class EuchreTest {
         assertEquals(Notice("and partner win the game", a), Euchre.notice(over, b))
         assertEquals(emptyList<CardMove>(), Euchre.legalMoves(over, a))
         assertNull(Euchre.outcome(marched(a, before = dealt().scoring(7, 9))))
+    }
+
+    @Test
+    fun whereNobodyPlaysAloneTheHandStartsOnceTrumpIsNamed() {
+        val named = dealt(rules = Rules.DEFAULT.with(Euchre.aloneOption, false)).passing(4).saying(a, "Spades")
+
+        assertEquals(Maker(a, alone = false), named.maker)
+        assertEquals(Notice("names spades", a), Euchre.notice(named, b))
+        assertEquals(5, Euchre.playable(named, a).size)
+    }
+
+    @Test
+    fun aJokerIsTheHighestTrumpAndFollowsItsSuit() {
+        val led = inHearts("9H 9C", "*S 10C", "JH AC", "AH KC").playing("9H")
+
+        assertEquals(cards("*S").toSet(), Euchre.playable(led, b))
+        assertEquals(b, led.playing("*S JH AH").tricks.winner)
+    }
+
+    @Test
+    fun aJokerTurnedUpCountsAsASpade() {
+        val joker = dealt(turnedUp = "*S")
+
+        assertEquals(Suit.SPADES, joker.saying(a, "Order up").trump)
+        joker.passing(4).assertSays(a, "Clubs", "Diamonds", "Hearts", "Pass")
+    }
+
+    @Test
+    fun theTableSaysHowManyPointsWin() {
+        val five = dealt(rules = Rules.DEFAULT.with(Euchre.targetOption, 5)).scoring(5, 0)
+
+        assertEquals(Outcome(partners), Euchre.outcome(five))
+        assertNull(Euchre.outcome(five.copy(rules = Rules.DEFAULT)))
     }
 }

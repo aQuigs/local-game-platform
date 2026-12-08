@@ -29,7 +29,7 @@ data class OpenState(
 
 /** Open Table: a deck and somewhere to put cards, with no rules and no turns, for any game the players know and the app does not. */
 object OpenPlay : CardGame<OpenState> {
-    val decks = RuleOption.Pick("open.decks", "Decks", choices = listOf(1, 2), default = 1)
+    val decks = RuleOption.Pick("open.decks", "Decks", choices = listOf(1, 2, 3), default = 1)
     val jokers = RuleOption.Switch("open.jokers", "Jokers", default = false)
 
     override val name = "Open Table"
@@ -46,7 +46,7 @@ object OpenPlay : CardGame<OpenState> {
     private val end = CardMove.Say("End game")
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Play any card game you know, with ${if (rules[decks] == 1) "a deck" else "two decks"}${if (rules[jokers]) " and the jokers" else ""}. " +
+        "Play any card game you know, with ${listOf("a deck", "two decks", "three decks")[rules[decks] - 1]}${if (rules[jokers]) " and the jokers" else ""}. " +
             "The app keeps the cards and you keep the rules: nobody has a turn, and anyone can do anything at any time.",
         "Touch the deck to draw a card. Pick a card from your hand, then choose where it goes: on the table, face up in front of you, " +
             "face down on the cards you keep, back on the deck, or to another player.",

@@ -99,9 +99,9 @@ class TricksTest {
     fun aSuitIsBrokenOnceACardOfItIsPlayedAndTheFirstTrickEndsWithItsLastCard() {
         val dealt = dealt("5C KS", "9H 2S")
 
-        assertFalse(dealt.playing("5C").isBroken(Suit.HEARTS))
-        assertTrue(dealt.playing("5C 9H").isBroken(Suit.HEARTS))
-        assertTrue(dealt.playing("5C 9H KS").isBroken(Suit.HEARTS))
+        assertFalse(dealt.playing("5C").isBroken { it.suit == Suit.HEARTS })
+        assertTrue(dealt.playing("5C 9H").isBroken { it.suit == Suit.HEARTS })
+        assertTrue(dealt.playing("5C 9H KS").isBroken { it.suit == Suit.HEARTS })
         assertEquals(listOf(true, true, false, false), listOf("", "5C", "5C 9H", "5C 9H KS").map { dealt.playing(it).firstTrick })
     }
 

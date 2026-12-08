@@ -13,7 +13,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -31,20 +31,28 @@ data class SpoonsState(
     val dealer: Seat,
     /** The seats with a spoon this round, quickest first. */
     val spooned: List<Seat>,
+    /** How many rounds a seat loses before it is out, and how many each has. */
+    val lives: Int,
+    val lost: Map<Seat, Int> = emptyMap(),
+    /** The seat left without a spoon, once the round is over. */
+    val loser: Seat? = null,
 ) {
     val stillIn: Set<Seat> get() = contenders.stillIn
 
-    val roundOver: Boolean get() = spooned.size == stillIn.size
+    val roundOver: Boolean get() = loser != null
 }
 
 /**
  * Spoons: cards go around the table, everyone drawing and passing at once, until a seat has four of a kind and grabs a
- * spoon. Then everyone grabs for one, and as there is one too few, a seat goes out each round.
+ * spoon. Then everyone grabs for one, and as there is one too few, a seat loses each round.
  */
 object Spoons : CardGame<SpoonsState> {
+    val livesOption = RuleOption.Pick("spoons.lives", "Rounds lost before you're out", choices = listOf(1, 3, 5), default = 1)
+    val jokers = RuleOption.Switch("spoons.jokers", "Jokers are wild", default = false)
+
     override val name = "Spoons"
     override val players = 3..5
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(livesOption, jokers)
     override val hasHands = true
     override val takesTurns = false
 
@@ -57,8 +65,11 @@ object Spoons : CardGame<SpoonsState> {
         "Don't be the one without a spoon. There is always one spoon fewer than there are players.",
         "You hold four cards. There are no turns: as fast as you like, draw a card, then pass one on to the next player. " +
             "The dealer draws from the deck, and everyone else draws what is passed to them.",
-        "Get four of a kind and you grab a spoon. As soon as anyone does, everyone else can grab one too, so be quick!",
-        "The player left without a spoon is out, and the rest play another round. The last player in wins.",
+        "Get four of a kind${if (rules[jokers]) ", with jokers as any card," else ""} and you grab a spoon. As soon as anyone does, everyone else can grab one too, so be quick!",
+        when (val lives = rules[livesOption]) {
+            1 -> "The player left without a spoon is out, and the rest play another round."
+            else -> "The player left without a spoon loses the round. Lose $lives rounds and you're out."
+        } + " The last player in wins.",
     )
 
     fun hand(seat: Seat) = PileId("hand", seat)
@@ -71,10 +82,11 @@ object Spoons : CardGame<SpoonsState> {
     /** The cards that have been all the way around. */
     val discards = PileId("discards")
 
-    override fun start(players: Int, rules: Rules, seed: Long) = deal(List(players) { emptyList() }, standardDeck(), seed).withNextRoundDealt()
+    override fun start(players: Int, rules: Rules, seed: Long) =
+        deal(List(players) { emptyList() }, pack(jokers = rules[jokers]), seed, rules[livesOption]).withNextRoundDealt()
 
     /** A round under way from cards as given, for tests that need to know every card. The last seat deals, and cards are drawn in the order given. */
-    internal fun deal(hands: List<List<Card>>, deck: List<Card>, seed: Long = 0): SpoonsState {
+    internal fun deal(hands: List<List<Card>>, deck: List<Card>, seed: Long = 0, lives: Int = livesOption.default): SpoonsState {
         val contenders = Contenders(hands.size)
         val piles = buildMap {
             for (seat in contenders.seats) {
@@ -85,20 +97,21 @@ object Spoons : CardGame<SpoonsState> {
             put(discards, Pile(emptyList(), Faces.DOWN, "Discards"))
         }
 
-        return SpoonsState(Table(piles), contenders, seed, dealer = contenders.seats.last(), spooned = emptyList())
+        return SpoonsState(Table(piles), contenders, seed, dealer = contenders.seats.last(), spooned = emptyList(), lives)
     }
 
     override fun table(state: SpoonsState) = state.table
 
     override fun notice(state: SpoonsState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
-        state.roundOver -> Notice("has no spoon and is out", state.contenders.out.last().single())
+        state.roundOver -> Notice(if (state.loser in state.stillIn) "has no spoon" else "has no spoon and is out", state.loser)
         else -> state.spooned.lastOrNull()?.let { Notice("grabs a spoon!", it) }
     }
 
     override fun facts(state: SpoonsState, seat: Seat): List<Fact> {
         val left = if (state.roundOver) 0 else state.stillIn.size - 1 - state.spooned.size
+        val lost = if (state.lives == 1) emptyList() else state.lost.map { (loser, rounds) -> Fact("Lost", "$rounds of ${state.lives}", setOf(loser)) }
 
-        return listOf(Fact("Spoons left", left.toString()), Fact("Dealer", seats = setOf(state.dealer))) + state.spooned.map { Fact("Spoon", seats = setOf(it)) }
+        return listOf(Fact("Spoons left", left.toString()), Fact("Dealer", seats = setOf(state.dealer))) + state.spooned.map { Fact("Spoon", seats = setOf(it)) } + lost
     }
 
     override fun legalMoves(state: SpoonsState, seat: Seat): List<CardMove> = when {
@@ -122,7 +135,11 @@ object Spoons : CardGame<SpoonsState> {
 
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome
 
-    private fun SpoonsState.hasFourOfAKind(seat: Seat) = table[hand(seat)].groupBy { it.rank }.values.any { it.size == 4 }
+    private fun SpoonsState.hasFourOfAKind(seat: Seat): Boolean {
+        val (jokers, real) = table[hand(seat)].partition { it.isJoker }
+
+        return jokers.size + (real.groupBy { it.rank }.values.maxOfOrNull { it.size } ?: 0) >= HAND
+    }
 
     /** Other seats' moves change these only for a seat that had none, so they never make its tap stale. */
     private fun SpoonsState.cardMoves(seat: Seat): List<CardMove> {
@@ -143,16 +160,17 @@ object Spoons : CardGame<SpoonsState> {
     private fun SpoonsState.restocked() = if (table[deck].isEmpty()) copy(table = table.moveAll(discards, deck)) else this
 
     private fun SpoonsState.withSpoonGrabbedBy(seat: Seat): SpoonsState {
-        val holding = spooned + seat
-        val without = stillIn - holding.toSet()
+        val grabbed = copy(spooned = spooned + seat)
+        val loser = (stillIn - grabbed.spooned.toSet()).singleOrNull() ?: return grabbed
+        val rounds = (lost[loser] ?: 0) + 1
 
-        return copy(spooned = holding, contenders = if (without.size == 1) contenders.without(without) else contenders)
+        return grabbed.copy(loser = loser, lost = lost + (loser to rounds), contenders = if (rounds == lives) contenders.without(setOf(loser)) else contenders)
     }
 
     private fun SpoonsState.withNextRoundDealt(): SpoonsState {
         val random = Random(seed)
         val dealt = table.gathered(deck).shuffle(deck, random).dealt(deck, stillIn.map(::hand), HAND)
 
-        return copy(table = dealt, seed = random.nextLong(), dealer = following(dealer), spooned = emptyList())
+        return copy(table = dealt, seed = random.nextLong(), dealer = following(dealer), spooned = emptyList(), loser = null)
     }
 }

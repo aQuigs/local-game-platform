@@ -5,9 +5,7 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -17,7 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
-    override fun pack(players: Int, rules: Rules) = standardDeck() - card("QC")
+    override fun pack(players: Int, rules: Rules) = OldMaid.packFor(rules)
 
     @Test
     fun onlyTheSeatWhoseTurnItIsActsAndNoHandHoldsAPair() = everyMatch { match, told ->
@@ -26,18 +24,18 @@ class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
         assertEquals(told, if (match.outcome == null) setOf(match.state.turn) else emptySet(), match.toAct)
 
         for (seat in match.seats) {
-            val ranks = match.state.table[OldMaid.hand(seat)].map { it.rank }
-            assertEquals(told, ranks.distinct(), ranks)
+            val held = match.state.table[OldMaid.hand(seat)]
+            assertEquals(told, held.distinctBy { it.rank to (match.state.rules[OldMaid.colors] && it.suit.isRed) }, held)
         }
     }
 
     @Test
-    fun theLoserIsLeftWithAQueenAndNothingElse() {
+    fun theLoserIsLeftWithAQueenOrTheJokerAndNothingElse() {
         for (playthrough in playthroughs()) {
             val end = playthrough.matches.last()
             val loser = checkNotNull(end.outcome).places.last().single()
 
-            assertEquals(playthrough.description, listOf(Rank.QUEEN), end.state.table[OldMaid.hand(loser)].map { it.rank })
+            assertEquals(playthrough.description, listOf(if (playthrough.rules[OldMaid.joker]) Rank.JOKER else Rank.QUEEN), end.state.table[OldMaid.hand(loser)].map { it.rank })
         }
     }
 }
@@ -122,5 +120,14 @@ class OldMaidTest {
         assertEquals(Outcome(listOf(setOf(c), setOf(d), setOf(a), setOf(b))), OldMaid.outcome(over))
         seats(4).forEach { assertEquals(emptyList<CardMove>(), OldMaid.legalMoves(over, it)) }
         over.assertTold("is the Old Maid", b)
+    }
+
+    @Test
+    fun pairsMayHaveToMatchInColor() {
+        val laid = OldMaid.deal(listOf("7C 7D 7S", "9H 9D 9C 3C").map(::cards), rules = Rules.DEFAULT.with(OldMaid.colors, true))
+
+        laid.assertPile("7C 7S 9H 9D", OldMaid.pairs)
+        laid.assertPile("7D", OldMaid.hand(a))
+        laid.assertPile("9C 3C", OldMaid.hand(b))
     }
 }

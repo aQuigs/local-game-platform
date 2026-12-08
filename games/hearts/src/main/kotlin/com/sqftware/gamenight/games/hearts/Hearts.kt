@@ -4,8 +4,8 @@ import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardOrder
-import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Faces
+import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.PileId
@@ -30,7 +30,7 @@ import kotlin.random.Random
 
 data class HeartsState(
     val tricks: Tricks,
-    val target: Int,
+    val rules: Rules,
     /** Feeds the next deal. */
     val seed: Long,
     val handsDealt: Int,
@@ -42,10 +42,14 @@ data class HeartsState(
 /** Hearts: take no trick with a heart or the queen of spades in it, or else take them all. The lowest score wins. */
 object Hearts : CardGame<HeartsState> {
     val targetOption = RuleOption.Pick("hearts.target", "Points that end the game", choices = listOf(50, 100), default = 100)
+    val passingOption = RuleOption.Switch("hearts.passing", "Pass cards", default = true)
+    val jackOption = RuleOption.Switch("hearts.jack", "Jack of diamonds takes off 10", default = false)
+    val queenBreaks = RuleOption.Switch("hearts.queenBreaks", "Queen of spades breaks hearts", default = false)
+    val moonTakesOff = RuleOption.Switch("hearts.moonTakesOff", "Shooting the moon takes off 26", default = false)
 
     override val name = "Hearts"
     override val players = 3..5
-    override val options = listOf(targetOption)
+    override val options = listOf(targetOption, passingOption, jackOption, queenBreaks, moonTakesOff)
     override val hasHands = true
 
     /** How many cards a seat passes. */
@@ -54,16 +58,24 @@ object Hearts : CardGame<HeartsState> {
     /** What all the hearts and the queen of spades come to. */
     private const val MOON = 26
 
+    /** What the jack of diamonds takes off, at a table that plays so. */
+    private const val JACK = 10
+
+    private val queenOfSpades = Card(Rank.QUEEN, Suit.SPADES)
+    private val jackOfDiamonds = Card(Rank.JACK, Suit.DIAMONDS)
+
     private val order = CardOrder()
 
-    override fun howToPlay(rules: Rules) = listOf(
-        "Score as few points as you can. Every heart you win costs you 1 point, and the queen of spades costs 13.",
-        "Before most hands, pick three cards to pass to another player. A different player gets them each time.",
+    override fun howToPlay(rules: Rules) = listOfNotNull(
+        "Score as few points as you can. Every heart you win costs you 1 point, and the queen of spades costs 13." +
+            if (rules[jackOption]) " Winning the jack of diamonds takes $JACK points off." else "",
+        "Before most hands, pick three cards to pass to another player. A different player gets them each time.".takeIf { rules[passingOption] },
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
             "The highest card of the suit led wins the trick, and its winner leads the next. Aces are high.",
         "The lowest club leads the first trick, and nobody may play a card that costs points on it. " +
-            "Nobody may lead a heart until one has been played. Both rules give way if you have nothing else.",
-        "Win every heart and the queen of spades and you shoot the moon: everyone else scores 26 and you score nothing.",
+            "Nobody may lead a heart until one${if (rules[queenBreaks]) ", or the queen of spades," else ""} has been played. Both rules give way if you have nothing else.",
+        "Win every heart and the queen of spades and you shoot the moon: " +
+            if (rules[moonTakesOff]) "$MOON points come off your score, and nobody scores any." else "everyone else scores $MOON and you score nothing.",
         "When someone reaches ${rules[targetOption]} points, the lowest score wins.",
     )
 
@@ -71,24 +83,23 @@ object Hearts : CardGame<HeartsState> {
     fun passed(seat: Seat) = PileId("passed", seat)
 
     override fun start(players: Int, rules: Rules, seed: Long): HeartsState =
-        deal(List(players) { emptyList() }, undealt = standardDeck(), target = rules[targetOption], seed = seed).dealtAgain()
+        deal(List(players) { emptyList() }, undealt = standardDeck(), rules, seed).dealtAgain()
 
     /** A game with hands as given and no pass, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Card>>, undealt: List<Card> = emptyList(), target: Int = targetOption.default, seed: Long = 0): HeartsState {
+    internal fun deal(hands: List<List<Card>>, undealt: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): HeartsState {
         val everyone = seats(hands.size)
         val passed = everyone.associate { passed(it) to Pile(emptyList(), Faces.OWNER, "To pass", PileLayout.ROW, PilePlace.InMiddle) }
         val tricks = Tricks(Tricks.table(hands, undealt, "Out of play", passed), everyone, leader = Seat(0))
 
-        return HeartsState(tricks, target, seed, handsDealt = 0, passing = false, scores = everyone.associate { setOf(it) to 0 }).led()
+        return HeartsState(tricks, rules, seed, handsDealt = 0, passing = false, scores = everyone.associate { setOf(it) to 0 }).led()
     }
 
     override fun table(state: HeartsState) = state.tricks.table
 
     override fun notice(state: HeartsState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
         state.mayPass(seat) -> Notice("gets the $PASS cards you pick", state.receiver(seat))
-        state.tricks.over -> state.tricks.playing.maxBy { state.points(it) }.let { worst ->
-            if (state.points(worst) == MOON) Notice("shoots the moon!", worst) else Notice("takes ${state.points(worst)} points", worst)
-        }
+        state.tricks.over -> state.shooter?.let { Notice("shoots the moon!", it) }
+            ?: state.tricks.playing.maxBy { state.points(it) }.let { worst -> Notice("takes ${state.points(worst)} points", worst) }
         else -> state.tricks.winner?.let { Notice("wins the trick", it) }
     }
 
@@ -108,15 +119,22 @@ object Hearts : CardGame<HeartsState> {
     }
 
     override fun outcome(state: HeartsState): Outcome? =
-        if (state.scores.values.any { it >= state.target }) state.scores.outcome(lowestWins = true) else null
+        if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome(lowestWins = true) else null
 
     private fun points(card: Card) = when {
         card.suit == Suit.HEARTS -> 1
-        card == Card(Rank.QUEEN, Suit.SPADES) -> 13
+        card == queenOfSpades -> 13
         else -> 0
     }
 
-    private fun HeartsState.points(seat: Seat) = tricks.captured(seat).sumOf { points(it) }
+    private fun HeartsState.cost(seat: Seat) = tricks.captured(seat).sumOf { points(it) }
+
+    private fun HeartsState.bonus(seat: Seat) = if (rules[jackOption] && jackOfDiamonds in tricks.captured(seat)) JACK else 0
+
+    private fun HeartsState.points(seat: Seat) = cost(seat) - bonus(seat)
+
+    /** The seat that has taken every card that costs points. */
+    private val HeartsState.shooter: Seat? get() = tricks.playing.firstOrNull { cost(it) == MOON }
 
     /** The cards left out so that the rest deal evenly. */
     private fun leftOut(players: Int): Set<Card> = when (players) {
@@ -132,7 +150,7 @@ object Hearts : CardGame<HeartsState> {
         val dealt = Tricks.dealt(table(this), everyone, (standardDeck().size - without.size) / everyone.size, leader = Seat(0), random, without)
         val next = copy(tricks = dealt, seed = random.nextLong(), handsDealt = handsDealt + 1)
 
-        return next.copy(passing = next.passedOn > 0).led()
+        return next.copy(passing = rules[passingOption] && next.passedOn > 0).led()
     }
 
     /** How many seats on a seat's cards go this hand: to its left, its right, across where a seat is, then nowhere. */
@@ -173,7 +191,7 @@ object Hearts : CardGame<HeartsState> {
     private fun HeartsState.isBarred(seat: Seat, card: Card): Boolean = when {
         tricks.led != null -> tricks.firstTrick && points(card) > 0
         tricks.firstTrick -> card.suit != Suit.CLUBS || card.rank != lowestClub(seat)
-        else -> card.suit == Suit.HEARTS && !tricks.isBroken(Suit.HEARTS)
+        else -> card.suit == Suit.HEARTS && !tricks.isBroken { it.suit == Suit.HEARTS || rules[queenBreaks] && it == queenOfSpades }
     }
 
     private fun HeartsState.played(move: CardMove.Play): HeartsState {
@@ -183,12 +201,12 @@ object Hearts : CardGame<HeartsState> {
     }
 
     private fun HeartsState.scored(seat: Seat): Int {
-        val shooter = tricks.playing.firstOrNull { points(it) == MOON }
-
-        return when (shooter) {
-            null -> points(seat)
-            seat -> 0
-            else -> MOON
+        val forHand = when (shooter) {
+            null -> cost(seat)
+            seat -> if (rules[moonTakesOff]) -MOON else 0
+            else -> if (rules[moonTakesOff]) 0 else MOON
         }
+
+        return forHand - bonus(seat)
     }
 }

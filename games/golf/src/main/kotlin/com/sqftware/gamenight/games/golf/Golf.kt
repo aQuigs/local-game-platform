@@ -12,8 +12,8 @@ import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.placedByLowest
-import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -24,8 +24,8 @@ import kotlin.random.Random
 
 data class GolfState(
     val table: Table,
-    /** How many holes the game lasts, and which of them is on the table. */
-    val holes: Int,
+    val rules: Rules,
+    /** Which hole is on the table. */
     val hole: Int,
     /** Feeds each shuffle and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
@@ -44,28 +44,32 @@ data class GolfState(
 }
 
 /**
- * Golf: each seat has six cards, most of them face down, and swaps them one at a time for lower ones. The lowest total
+ * Golf: each seat has six cards or four, most of them face down, and swaps them one at a time for lower ones. The lowest total
  * over all the holes wins.
  */
 object Golf : CardGame<GolfState> {
     val holesOption = RuleOption.Pick("golf.holes", "Holes", choices = listOf(3, 6, 9), default = 9)
+    val cardsOption = RuleOption.Pick("golf.cards", "Cards each", choices = listOf(4, 6), default = 6)
+    val twos = RuleOption.Switch("golf.twos", "A 2 takes away 2", default = true)
+    val jokers = RuleOption.Switch("golf.jokers", "Jokers take away 5", default = false)
 
     override val name = "Golf"
     override val players = 2..5
-    override val options = listOf(holesOption)
+    override val options = listOf(holesOption, cardsOption, twos, jokers)
     override val hasHands = false
 
-    private const val COLUMNS = 3
+    private const val COLUMN = 2
     private const val TURNED_AT_FIRST = 2
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Have the lowest score after ${rules[holesOption]} holes. Each hole, you get six cards face down in three columns of two. " +
-            "Turn over any two to begin.",
-        "On your turn, draw a card from the deck or the discard pile. Swap it for any of your six, face up or face down, " +
+        "Have the lowest score after ${rules[holesOption]} holes. Each hole, you get " +
+            "${if (rules[cardsOption] == 6) "six cards face down in three" else "four cards face down in two"} columns of two. Turn over any two to begin.",
+        "On your turn, draw a card from the deck or the discard pile. Swap it for any of yours, face up or face down, " +
             "and that card is discarded. If you drew from the deck, you can discard the card you drew instead.",
         "Once someone's cards are all face up, everyone else gets one more turn. Then all the cards are turned over and scored.",
-        "An ace scores 1, a 2 takes away 2, and a king scores nothing. Jacks and queens score 10, and other cards what they say. " +
-            "Two of the same rank in a column score nothing.",
+        listOfNotNull("An ace scores 1", "a 2 takes away 2".takeIf { rules[twos] }, "a joker takes away 5".takeIf { rules[jokers] }).joinToString() +
+            ", and a king scores nothing. Jacks and queens score 10, and other cards what they say. " +
+            "Two of the same rank in a column score nothing${if (rules[jokers]) ", unless they're jokers" else ""}.",
     )
 
     val nextHole = CardMove.Say("Next hole")
@@ -75,18 +79,18 @@ object Golf : CardGame<GolfState> {
 
     fun drawn(seat: Seat) = PileId("drawn", seat)
 
-    /** A seat's six cards, a pile each, with the two of a column together. */
-    fun spots(seat: Seat): List<PileId> = columns(seat).flatMap { it.toList() }
+    /** A seat's cards, a pile each, with the two of a column together. */
+    fun spots(seat: Seat, rules: Rules): List<PileId> = columns(seat, rules).flatMap { it.toList() }
 
-    private fun columns(seat: Seat) = (1..COLUMNS).map { PileId("lower$it", seat) to PileId("upper$it", seat) }
+    private fun columns(seat: Seat, rules: Rules) = (1..rules[cardsOption] / COLUMN).map { PileId("lower$it", seat) to PileId("upper$it", seat) }
 
-    override fun start(players: Int, rules: Rules, seed: Long): GolfState = laidOut(players, standardDeck(), rules, seed).shuffled().dealt()
+    override fun start(players: Int, rules: Rules, seed: Long): GolfState = laidOut(players, pack(jokers = rules[jokers]), rules, seed).shuffled().dealt()
 
     /** A game with all its [cards] in the deck, bottom card first, ready for its first hole to be [dealt]. */
     internal fun laidOut(players: Int, cards: List<Card>, rules: Rules = Rules.DEFAULT, seed: Long = 0): GolfState {
         val piles = buildMap {
             for (seat in seats(players)) {
-                for ((lower, upper) in columns(seat)) {
+                for ((lower, upper) in columns(seat, rules)) {
                     put(lower, Pile(emptyList(), Faces.DOWN, label = ""))
                     put(upper, Pile(emptyList(), Faces.DOWN, label = "", place = PilePlace.Over(lower)))
                 }
@@ -97,7 +101,7 @@ object Golf : CardGame<GolfState> {
         }
         val scores = seats(players).associateWith { 0 }
 
-        return GolfState(Table(piles), rules[holesOption], hole = 1, seed, turn = null, fromDeck = false, out = null, scores)
+        return GolfState(Table(piles), rules, hole = 1, seed, turn = null, fromDeck = false, out = null, scores)
     }
 
     override fun table(state: GolfState) = state.table
@@ -110,7 +114,7 @@ object Golf : CardGame<GolfState> {
     }
 
     override fun facts(state: GolfState, seat: Seat): List<Fact> = buildList {
-        add(Fact("Hole", "${state.hole} of ${state.holes}"))
+        add(Fact("Hole", "${state.hole} of ${state.rules[holesOption]}"))
         for ((owner, score) in state.scores) {
             add(Fact("Score", "$score", setOf(owner)))
             if (state.isHoleOver) {
@@ -125,7 +129,7 @@ object Golf : CardGame<GolfState> {
         state.hasToTurn(seat) -> state.faceDown(seat).map { CardMove.Flip(it, it) }
         seat != state.turn -> emptyList()
         state.table[drawn(seat)].isEmpty() -> listOf(deck, discard).map { CardMove.Flip(it, drawn(seat)) }
-        else -> (spots(seat) + listOf(discard).filter { state.fromDeck }).map { CardMove.Play(drawn(seat), listOf(0), it) }
+        else -> (spots(seat, state.rules) + listOf(discard).filter { state.fromDeck }).map { CardMove.Play(drawn(seat), listOf(0), it) }
     }
 
     override fun play(state: GolfState, seat: Seat, move: CardMove): GolfState = when (move) {
@@ -136,27 +140,28 @@ object Golf : CardGame<GolfState> {
     }
 
     override fun outcome(state: GolfState): Outcome? =
-        if (state.isHoleOver && state.hole == state.holes) placedByLowest(state.players, state.scores::getValue) else null
+        if (state.isHoleOver && state.hole == state.rules[holesOption]) placedByLowest(state.players, state.scores::getValue) else null
 
-    private val GolfState.everySpot get() = scores.keys.flatMap(::spots)
+    private val GolfState.everySpot get() = scores.keys.flatMap { spots(it, rules) }
 
     private fun GolfState.allTurned(faces: Faces) = everySpot.fold(table) { table, spot -> table.turned(spot, faces) }
 
-    private fun GolfState.faceDown(seat: Seat) = spots(seat).filter { table.faces(it) == Faces.DOWN }
+    private fun GolfState.faceDown(seat: Seat) = spots(seat, rules).filter { table.faces(it) == Faces.DOWN }
 
-    private fun GolfState.hasToTurn(seat: Seat) = turn == null && spots(seat).size - faceDown(seat).size < TURNED_AT_FIRST
+    private fun GolfState.hasToTurn(seat: Seat) = turn == null && rules[cardsOption] - faceDown(seat).size < TURNED_AT_FIRST
 
-    private fun GolfState.holeScore(seat: Seat): Int = columns(seat).sumOf { (lower, upper) ->
+    private fun GolfState.holeScore(seat: Seat): Int = columns(seat, rules).sumOf { (lower, upper) ->
         val ranks = (table[lower] + table[upper]).map { it.rank }
 
-        if (ranks.distinct().size == 1) 0 else ranks.sumOf(::points)
+        if (ranks.distinct().size == 1 && Rank.JOKER !in ranks) 0 else ranks.sumOf { points(it) }
     }
 
     private val GolfState.holeWinner: Seat? get() = placedByLowest(players) { holeScore(it) }.places.first().singleOrNull()
 
-    private fun points(rank: Rank) = when (rank) {
-        Rank.TWO -> -2
+    private fun GolfState.points(rank: Rank) = when (rank) {
+        Rank.TWO -> if (rules[twos]) -2 else 2
         Rank.KING -> 0
+        Rank.JOKER -> -5
         else -> rank.aceLow.coerceAtMost(10)
     }
 

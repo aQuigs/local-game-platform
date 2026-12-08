@@ -29,7 +29,7 @@ import kotlin.random.Random
 
 data class RummyState(
     val table: Table,
-    val acesHigh: Boolean,
+    val rules: Rules,
     /** Feeds the next deal. */
     val seed: Long,
     val handsDealt: Int,
@@ -39,6 +39,8 @@ data class RummyState(
     val drawn: Boolean,
     /** The card it drew, if that was from the discard pile and it still holds it. */
     val taken: Card?,
+    /** The seats that have laid cards this hand. */
+    val melded: Set<Seat>,
     /** Whether the discards have been turned over to be the deck. */
     val restocked: Boolean,
     /** What the last move was, or how the hand ended. */
@@ -51,13 +53,14 @@ object Rummy : CardGame<RummyState> {
     val acesHighOption = RuleOption.Switch("rummy.acesHigh", "Aces high or low", default = false)
     val jokersOption = RuleOption.Switch("rummy.jokers", "Jokers are wild", default = false)
     val twoPacksOption = RuleOption.Switch("rummy.twoPacks", "Two packs", default = false)
+    val meldFirst = RuleOption.Switch("rummy.meldFirst", "Lay a meld before adding to others", default = false)
+    val discardLast = RuleOption.Switch("rummy.discardLast", "Go out on a discard", default = false)
+    val targetOption = RuleOption.Pick("rummy.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Rummy"
     override val players = 2..5
-    override val options = listOf(acesHighOption, jokersOption, twoPacksOption)
+    override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, targetOption)
     override val hasHands = true
-
-    private const val TARGET = 100
 
     /** The fewest cards that make a meld, and the fewest of those that are no jokers. */
     private const val MELD = 3
@@ -66,7 +69,7 @@ object Rummy : CardGame<RummyState> {
     private const val JOKER_POINTS = 15
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
-        "Be the first to reach $TARGET points. Get rid of your whole hand, and you score for every card the others still hold: " +
+        "Be the first to reach ${rules[targetOption]} points. Get rid of your whole hand, and you score for every card the others still hold: " +
             "10 for a king, queen or jack, 1 for an ace, and its number for any other.",
         "You get rid of cards by laying melds on the table. A meld is a set, three or four cards of one rank, or a run, three or more in a row of one suit, " +
             "like the 5, 6 and 7 of hearts. " +
@@ -74,8 +77,10 @@ object Rummy : CardGame<RummyState> {
         "Jokers are wild: one stands for any card in a meld, as long as two of the cards there are real. At the end of a run it goes on the high end if it can. A joker left in a hand counts $JOKER_POINTS."
             .takeIf { rules[jokersOption] },
         "There are two of every card, but a set can't have the same card twice.".takeIf { rules[twoPacksOption] },
-        "Start your turn by drawing from the deck or taking the top discard. Then lay any melds you have, and add cards one at a time to any meld on the table, yours or not.",
-        "End your turn by discarding a card, though not the one you just took from the discards if you have another. If a meld uses up your last card, there's no need to discard.",
+        "Start your turn by drawing from the deck or taking the top discard. Then lay any melds you have, and add cards one at a time to any meld on the table, yours or not." +
+            if (rules[meldFirst]) " You can't add to any until you've laid one of your own this hand." else "",
+        "End your turn by discarding a card, though not the one you just took from the discards if you have another. " +
+            if (rules[discardLast]) "You need a card left to discard, even to go out." else "If a meld uses up your last card, there's no need to discard.",
         "If the deck runs out, the discards are turned over to make a new one. If that runs out too, nobody scores for the hand.",
     )
 
@@ -88,7 +93,7 @@ object Rummy : CardGame<RummyState> {
     fun hand(seat: Seat) = PileId("hand", seat)
 
     override fun start(players: Int, rules: Rules, seed: Long): RummyState =
-        deal(List(players) { emptyList() }, deck = pack(decks = if (rules[twoPacksOption]) 2 else 1, jokers = rules[jokersOption]), acesHigh = rules[acesHighOption], seed = seed).dealtAgain()
+        deal(List(players) { emptyList() }, deck = pack(decks = if (rules[twoPacksOption]) 2 else 1, jokers = rules[jokersOption]), rules = rules, seed = seed).dealtAgain()
 
     /** A hand from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(
@@ -96,7 +101,7 @@ object Rummy : CardGame<RummyState> {
         deck: List<Card> = emptyList(),
         discard: List<Card> = emptyList(),
         laid: List<List<Card>> = emptyList(),
-        acesHigh: Boolean = false,
+        rules: Rules = Rules.DEFAULT,
         seed: Long = 0,
     ): RummyState {
         val everyone = seats(hands.size)
@@ -109,12 +114,13 @@ object Rummy : CardGame<RummyState> {
 
         return RummyState(
             Table(piles),
-            acesHigh,
+            rules,
             seed,
             handsDealt = 0,
             turn = everyone.first(),
             drawn = false,
             taken = null,
+            melded = emptySet(),
             restocked = false,
             notice = null,
             scores = everyone.associate { setOf(it) to 0 },
@@ -140,7 +146,7 @@ object Rummy : CardGame<RummyState> {
         state.turn == null -> listOf(nextHand)
         seat != state.turn -> emptyList()
         !state.drawn -> listOf(deck, discard).map { CardMove.Flip(it, hand(seat)) }
-        else -> state.newMelds(seat) + state.layOffs(seat) + state.discards(seat)
+        else -> (state.newMelds(seat) + state.layOffs(seat)).filter { state.mayLay(seat, it) } + state.discards(seat)
     }
 
     override fun play(state: RummyState, seat: Seat, move: CardMove): RummyState = when (move) {
@@ -150,7 +156,7 @@ object Rummy : CardGame<RummyState> {
         is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Rummy has no $move")
     }
 
-    override fun outcome(state: RummyState): Outcome? = if (state.scores.values.any { it >= TARGET }) state.scores.outcome() else null
+    override fun outcome(state: RummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
 
     private val RummyState.everyone get() = seats(scores.size)
 
@@ -164,7 +170,7 @@ object Rummy : CardGame<RummyState> {
         val dealt = table.gathered(deck).shuffle(deck, random).dealt(deck, everyone.map(::hand), each).moveTop(deck, 1, discard)
 
         // Another seat starts each hand
-        return copy(table = dealt, seed = random.nextLong(), handsDealt = handsDealt + 1, restocked = false, notice = null).turnTo(everyone[handsDealt % scores.size])
+        return copy(table = dealt, seed = random.nextLong(), handsDealt = handsDealt + 1, melded = emptySet(), restocked = false, notice = null).turnTo(everyone[handsDealt % scores.size])
     }
 
     /** Whether cards that lie in this order, from low to high, are a set or a run. */
@@ -183,7 +189,7 @@ object Rummy : CardGame<RummyState> {
     }
 
     /** The ways to count how high a card stands in a run, from 0. */
-    private val RummyState.heights: List<(Rank) -> Int> get() = listOfNotNull(Rank::ordinal.takeIf { acesHigh }, { it.aceLow - 1 })
+    private val RummyState.heights: List<(Rank) -> Int> get() = listOfNotNull(Rank::ordinal.takeIf { rules[acesHighOption] }, { it.aceLow - 1 })
 
     /** [positions] of [held] in the order they lie in as a meld, or null if they are none. */
     private fun RummyState.asMeld(held: List<Card>, positions: List<Int>): List<Int>? {
@@ -204,7 +210,7 @@ object Rummy : CardGame<RummyState> {
     }
 
     /** With no more jokers than each meld needs, since any more can be added to it afterwards. */
-    private fun RummyState.newMelds(seat: Seat): List<CardMove> {
+    private fun RummyState.newMelds(seat: Seat): List<CardMove.Play> {
         val held = table[hand(seat)]
         val place = melds.first { table[it].isEmpty() }
         val (jokers, real) = held.indices.partition { held[it].isJoker }
@@ -224,7 +230,14 @@ object Rummy : CardGame<RummyState> {
     private fun <T> List<T>.choose(count: Int): List<List<T>> =
         if (count == 0) listOf(emptyList()) else indices.flatMap { first -> drop(first + 1).choose(count - 1).map { listOf(this[first]) + it } }
 
-    private fun RummyState.layOffs(seat: Seat): List<CardMove> = table[hand(seat)].flatMapIndexed { position, card ->
+    private fun RummyState.mayLay(seat: Seat, play: CardMove.Play): Boolean {
+        val leavesADiscard = play.positions.size < table[hand(seat)].size
+        val isNewMeld = table[play.to].isEmpty()
+
+        return (leavesADiscard || !rules[discardLast]) && (isNewMeld || seat in melded || !rules[meldFirst])
+    }
+
+    private fun RummyState.layOffs(seat: Seat): List<CardMove.Play> = table[hand(seat)].flatMapIndexed { position, card ->
         melds.filter { isMeld(table[it] + card) || isMeld(listOf(card) + table[it]) }.map { CardMove.Play(hand(seat), listOf(position), it) }
     }
 
@@ -251,7 +264,12 @@ object Rummy : CardGame<RummyState> {
             else -> table.moveUnder(move.from, move.positions, move.to) to "adds the $card to a meld"
         }
         // Once it is laid, another just like it is free to go
-        val played = copy(table = laid, taken = taken.takeIf { move.positions.none { at -> table[move.from][at] == it } }, notice = Notice(did, seat))
+        val played = copy(
+            table = laid,
+            taken = taken.takeIf { move.positions.none { at -> table[move.from][at] == it } },
+            melded = if (move.to == discard) melded else melded + seat,
+            notice = Notice(did, seat),
+        )
 
         return when {
             laid[move.from].isEmpty() -> played.wonBy(seat)

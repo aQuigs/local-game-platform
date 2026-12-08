@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -16,7 +17,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class SnapContractTest : CardGameContract<SnapState>(Snap)
+class SnapContractTest : CardGameContract<SnapState>(Snap) {
+    override fun pack(players: Int, rules: Rules) = pack(rules[Snap.decks], rules[Snap.jokers])
+}
 
 /** A seat's cards are written as its deck and then its face-up pile, as in "2C 3C | 4C", each bottom card first. */
 class SnapTest {

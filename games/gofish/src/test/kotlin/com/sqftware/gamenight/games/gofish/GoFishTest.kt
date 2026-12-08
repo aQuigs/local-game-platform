@@ -24,7 +24,7 @@ class GoFishContractTest : CardGameContract<GoFishState>(GoFish) {
         assertEquals(told, if (match.outcome == null) setOf(match.state.turn) else emptySet(), match.toAct)
 
         for (seat in match.seats) {
-            assertTrue(told, match.state.table[GoFish.hand(seat)].groupBy { it.rank }.values.none { it.size == 4 })
+            assertTrue(told, match.state.table[GoFish.hand(seat)].groupBy { it.rank }.values.none { it.size >= match.state.rules[GoFish.bookOption] })
         }
     }
 }
@@ -182,5 +182,27 @@ class GoFishTest {
         over.assertTold("wins the game", a)
 
         game("2C 2D 2H 2S", "3C 3D 3H 3S").assertTold("It's a tie for first place", null)
+    }
+
+    @Test
+    fun aBookMayBeAPair() {
+        val pairs = Rules.DEFAULT.with(GoFish.bookOption, 2)
+        val start = GoFish.deal(listOf("7C 7D 7H KC", "KD 9C").map(::cards), cards("3C"), pairs)
+
+        start.assertPile("7C 7D", GoFish.books(a))
+        start.assertPile("7H KC", GoFish.hand(a))
+
+        val laid = start.asking(a, b, with = "KC")
+
+        laid.assertTold("lays a book: two kings", a)
+        assertEquals("2", GoFish.facts(laid, a).first().value)
+    }
+
+    @Test
+    fun aSeatThatFishesWhatItAskedForMayHaveToStopThere() {
+        val fished = GoFish.deal(listOf("7C KC", "9C").map(::cards), cards("3C 7D"), Rules.DEFAULT.with(GoFish.goAgain, false)).asking(a, b, with = "7C").fishing(a)
+
+        assertEquals(b, fished.turn)
+        fished.assertTold("goes fishing", a)
     }
 }

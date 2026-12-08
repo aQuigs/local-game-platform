@@ -10,6 +10,7 @@ import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
@@ -25,6 +26,8 @@ import org.junit.Test
 class SpoonsContractTest : CardGameContract<SpoonsState>(Spoons) {
     /** Passing cards at random all but never makes four of a kind. */
     override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+
+    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Spoons.jokers])
 
     @Test
     fun aMoveMakesNoOtherSeatsTapStaleUnlessASpoonIsGrabbedOrARoundDealt() {
@@ -160,5 +163,27 @@ class SpoonsTest {
         assertEquals(Outcome(listOf(setOf(b), setOf(c), setOf(a))), Spoons.outcome(won))
         assertEquals(List(3) { emptyList<CardMove>() }, won.offered())
         won.assertTold("wins the game", b)
+    }
+
+    @Test
+    fun aSeatWithLivesLeftPlaysOnAfterItLosesARound() {
+        val over = game(c = "7C 7D 7H 7S").copy(lives = 2).grabbing(c).grabbing(b)
+
+        over.assertTold("has no spoon", a)
+        assertTrue(Fact("Lost", "1 of 2", setOf(a)) in Spoons.facts(over, b))
+        assertEquals(List(3) { listOf(Spoons.nextRound) }, over.offered())
+
+        val next = over.making(a, Spoons.nextRound)
+        assertEquals(listOf(4, 4, 4), seats(3).map { next.table[Spoons.hand(it)].size })
+
+        val out = game(c = "7C 7D 7H 7S").copy(lives = 2, lost = next.lost).grabbing(c).grabbing(b)
+        out.assertTold("has no spoon and is out", a)
+        assertEquals(3, Spoons.start(3, Rules.DEFAULT.with(Spoons.livesOption, 3), seed = 1).lives)
+    }
+
+    @Test
+    fun jokersMakeUpFourOfAKind() {
+        assertEquals(listOf(Spoons.grab), Spoons.legalMoves(game(c = "7C 7D *H *S"), c))
+        assertTrue(Spoons.grab !in Spoons.legalMoves(game(c = "7C 8D *H *S"), c))
     }
 }
