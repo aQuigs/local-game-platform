@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.nextHand
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.games.blackjack.Blackjack.bet
 import com.sqftware.gamenight.games.blackjack.Blackjack.double
 import com.sqftware.gamenight.games.blackjack.Blackjack.hit
@@ -20,6 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlackjackContractTest : CardGameContract<BlackjackState>(Blackjack) {
+    override fun pack(rules: Rules) = pack(rules[Blackjack.decksOption])
+
     @Test
     fun chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards() = everyMatch { match, told ->
         val state = match.state

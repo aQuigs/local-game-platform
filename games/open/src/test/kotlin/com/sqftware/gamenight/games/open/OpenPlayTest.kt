@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
@@ -17,6 +18,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class OpenPlayContractTest : CardGameContract<OpenState>(OpenPlay) {
+    override fun pack(rules: Rules) = pack(rules[OpenPlay.decks], rules[OpenPlay.jokers])
+
     @Test
     fun everySeatMayActUntilTheGameIsEnded() = everyMatch { match, told ->
         assertEquals(told, if (match.state.ended) emptySet() else match.seats.toSet(), match.toAct)

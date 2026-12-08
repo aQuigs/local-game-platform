@@ -13,8 +13,8 @@ import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.placedByHighest
-import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -45,10 +45,11 @@ data class BlackjackState(
  */
 object Blackjack : CardGame<BlackjackState> {
     val handsOption = RuleOption.Pick("blackjack.hands", "Hands", choices = listOf(5, 10, 20), default = 10)
+    val decksOption = RuleOption.Pick("blackjack.decks", "Decks", choices = listOf(1, 2, 4, 6), default = 1)
 
     override val name = "Blackjack"
     override val players = 2..5
-    override val options = listOf(handsOption)
+    override val options = listOf(handsOption, decksOption)
     override val hasHands = false
 
     private const val CHIPS = 100
@@ -58,7 +59,8 @@ object Blackjack : CardGame<BlackjackState> {
     private val usualBets = listOf(5, 10, 25)
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Have the most chips after ${rules[handsOption]} hands. Everyone starts with $CHIPS and plays against the dealer, not each other.",
+        "Have the most chips after ${rules[handsOption]} hands. Everyone starts with $CHIPS and plays against the dealer, not each other. " +
+            "The ${if (rules[decksOption] == 1) "deck is" else "${rules[decksOption]} decks are"} shuffled before every hand.",
         "Place a bet, and you get two cards. Get closer to $BEST than the dealer without going over. " +
             "Number cards count what they say, jacks, queens and kings 10, and aces 1 or 11, whichever is better.",
         "On your turn, hit to take a card or stand to stop. Go over $BEST and you lose your bet. " +
@@ -81,7 +83,7 @@ object Blackjack : CardGame<BlackjackState> {
     val hole = PileId("hole")
     val upcards = PileId("upcards")
 
-    override fun start(players: Int, rules: Rules, seed: Long): BlackjackState = laidOut(players, standardDeck(), rules, seed).shuffled()
+    override fun start(players: Int, rules: Rules, seed: Long): BlackjackState = laidOut(players, pack(rules[decksOption]), rules, seed).shuffled()
 
     /** A game whose first hand is dealt from [cards] as given, bottom card first, for tests that need to know every card. */
     internal fun laidOut(players: Int, cards: List<Card>, rules: Rules = Rules.DEFAULT, seed: Long = 0): BlackjackState {

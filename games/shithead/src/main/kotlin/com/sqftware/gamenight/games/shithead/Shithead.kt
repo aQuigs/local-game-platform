@@ -11,7 +11,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -46,10 +46,11 @@ object Shithead : CardGame<ShitheadState> {
     val fourOfAKindBurns = RuleOption.Switch("shithead.fourOfAKindBurns", "Four of a kind burns the pile", default = true)
     val sevenOrLower = RuleOption.Switch("shithead.sevenOrLower", "After a 7, play 7 or lower", default = false)
     val eightSkips = RuleOption.Switch("shithead.eightSkips", "An 8 skips the next player", default = false)
+    val jokers = RuleOption.Switch("shithead.jokers", "Jokers", default = false)
 
     override val name = "Shithead"
     override val players = 2..5
-    override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, sevenOrLower, eightSkips)
+    override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, sevenOrLower, eightSkips, jokers)
     override val hasHands = true
 
     /** How many cards a seat is dealt blind, face up and in hand, and what a hand is drawn back up to. */
@@ -82,6 +83,7 @@ object Shithead : CardGame<ShitheadState> {
             fourBurn.takeIf { rules[fourOfAKindBurns] },
             "After a 7, the next play must be 7 or lower.".takeIf { rules[sevenOrLower] },
             "An 8 skips the next player. With two players left, you play again if you can.".takeIf { rules[eightSkips] },
+            "A joker can go on anything and changes nothing: the next player plays on the card under it.".takeIf { rules[jokers] },
         ).joinToString(" ").ifEmpty { null }
     }
 
@@ -100,7 +102,7 @@ object Shithead : CardGame<ShitheadState> {
     val burned = PileId("burned")
 
     override fun start(players: Int, rules: Rules, seed: Long): ShitheadState {
-        val cards = standardDeck().shuffled(Random(seed))
+        val cards = pack(jokers = rules[jokers]).shuffled(Random(seed))
         // A seat that chooses its face-up cards is dealt them into its hand
         val up = if (rules[chooseFaceUp]) 0 else ROW
         val dealt = cards.chunked(3 * ROW).take(players).map { Dealt(it.take(ROW), it.subList(ROW, ROW + up), it.drop(ROW + up)) }
@@ -149,12 +151,15 @@ object Shithead : CardGame<ShitheadState> {
         return if (holding.size > 1) null else Outcome((state.out + holding).map { setOf(it) })
     }
 
-    private val ShitheadState.wild get() = setOfNotNull(Rank.TWO.takeIf { rules[twoResets] }, Rank.TEN.takeIf { rules[tenBurns] })
+    private val ShitheadState.wild get() = setOfNotNull(Rank.JOKER, Rank.TWO.takeIf { rules[twoResets] }, Rank.TEN.takeIf { rules[tenBurns] })
 
     private val ShitheadState.powers get() = wild + setOfNotNull(Rank.SEVEN.takeIf { rules[sevenOrLower] }, Rank.EIGHT.takeIf { rules[eightSkips] })
 
+    /** What the next play goes on, which no joker changes. */
+    private val ShitheadState.top: Rank? get() = table[pile].lastOrNull { !it.isJoker }?.rank
+
     private fun ShitheadState.accepts(rank: Rank): Boolean {
-        val top = table[pile].lastOrNull()?.rank
+        val top = top
 
         return when {
             top == null || rank in wild -> true
@@ -227,7 +232,7 @@ object Shithead : CardGame<ShitheadState> {
 
         val laid = table.move(move.from, move.positions, pile)
         val refilled = laid.moveTop(deck, (ROW - laid[hand(seat)].size).coerceIn(0, laid[deck].size), hand(seat))
-        val burns = (rank == Rank.TEN && rules[tenBurns]) || (rules[fourOfAKindBurns] && refilled[pile].takeLast(4).count { it.rank == rank } == 4)
+        val burns = (rank == Rank.TEN && rules[tenBurns]) || (rules[fourOfAKindBurns] && refilled[pile].filterNot { it.isJoker }.takeLast(4).count { it.rank == rank } == 4)
         val cleared = copy(table = if (burns) refilled.moveAll(pile, burned) else refilled)
         val after = if (cleared.source(seat) == null) cleared.copy(out = out + seat) else cleared
 
@@ -235,6 +240,9 @@ object Shithead : CardGame<ShitheadState> {
         val pastNext = after.following(next)
         // Skipping the only other seat is another turn: a seat that cannot follow its own 8 would only take it back, and two such seats forever
         val skips = rank == Rank.EIGHT && rules[eightSkips] && (pastNext != seat || after.plays(seat).any { it is CardMove.Play })
+
+        // A joker hides the card the next play goes on
+        val on = if (rank == Rank.JOKER) after.top?.let { " on ${it.counted(1)}" } else null
 
         return after.copy(
             turn = when {
@@ -248,8 +256,8 @@ object Shithead : CardGame<ShitheadState> {
                 burns -> Notice("burns the pile with $cards", seat)
                 // About the seat passed over, which nothing else on the table shows
                 skips -> Notice("is skipped by $cards", next)
-                rank == Rank.SEVEN && rules[sevenOrLower] -> Notice("$did: next must be 7 or lower", seat)
-                else -> Notice(did, seat)
+                after.top == Rank.SEVEN && rules[sevenOrLower] -> Notice("$did: next must be 7 or lower", seat)
+                else -> Notice(did + on.orEmpty(), seat)
             },
         )
     }

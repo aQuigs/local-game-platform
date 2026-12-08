@@ -3,7 +3,7 @@ import { isNamed, keyOf } from './offer.js';
 
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
 const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
-const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A' };
+const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A', JOKER: '★︎' };
 const PLACES = ['1st', '2nd', '3rd'];
 
 // A hand whose cards are not seen is drawn as at most this many backs
@@ -11,17 +11,21 @@ const FAN = 3;
 
 const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
-const ORDERS = { rank: (card) => rank(card) * 4 + suit(card), suit: (card) => suit(card) * 13 + rank(card) };
+const isJoker = (card) => card?.rank === 'JOKER';
+const ORDERS = { rank: (card) => rank(card) * 4 + suit(card), suit: (card) => (isJoker(card) ? 52 : 0) + suit(card) * 13 + rank(card) };
 const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
 const listed = (names) => new Intl.ListFormat('en').format(names);
 
 function drawCard(card, looks = '', onclick = undefined) {
-    const symbol = card && SUITS[card.suit];
+    const joker = isJoker(card);
+    const symbol = card && !joker && SUITS[card.suit];
+    const corner = (turned) => h('span', { class: `corner ${turned}` }, RANKS[card.rank], symbol && h('i', {}, symbol));
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
+    const name = !card ? 'face-down card' : joker ? `${color || 'black'} joker` : `${card.rank} of ${card.suit}`.toLowerCase();
 
-    return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': card ? `${card.rank} of ${card.suit}`.toLowerCase() : 'face-down card' },
-        card && [h('span', { class: 'corner' }, RANKS[card.rank], h('i', {}, symbol)), h('span', { class: 'pip' }, symbol), h('span', { class: 'corner turned' }, RANKS[card.rank], h('i', {}, symbol))],
+    return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': name },
+        card && [corner(''), h('span', { class: `pip ${joker ? 'joker' : ''}` }, symbol || 'JOKER'), corner('turned')],
     );
 }
 

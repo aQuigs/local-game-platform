@@ -10,6 +10,7 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
@@ -92,6 +93,14 @@ class TablePlanTest {
         val hand = hand(ann, seven.copy(suit = Suit.DIAMONDS), seven.copy(suit = Suit.CLUBS), seven, seven.copy(suit = Suit.SPADES), seven.copy(rank = Rank.TWO))
 
         assertEquals(listOf(1, 0, 3, 4, 2), plan(hand, order = HandOrder.SUIT).hand?.shown)
+    }
+
+    @Test
+    fun jokersAreLastInAHandWhateverItIsSortedBy() {
+        val hand = hand(ann, *twoJokers.toTypedArray(), seven)
+
+        assertEquals(listOf(2, 0, 1), plan(hand).hand?.shown)
+        assertEquals(listOf(2, 1, 0), plan(hand, order = HandOrder.SUIT).hand?.shown)
     }
 
     @Test

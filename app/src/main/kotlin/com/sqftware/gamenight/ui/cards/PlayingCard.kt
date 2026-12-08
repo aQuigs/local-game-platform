@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.ui.theme.CardBack
@@ -40,8 +41,11 @@ const val CARD_ASPECT = 1.4f
 const val CARD_CORNER = 0.09f
 
 /** How a card is read aloud and found by tests, since its face is drawn rather than written. */
-fun Card?.spoken(): String =
-    if (this == null) "Face-down card" else "${rank.name.lowercase()} of ${suit.name.lowercase()}"
+fun Card?.spoken(): String = when {
+    this == null -> "Face-down card"
+    isJoker -> toString()
+    else -> "${rank.name.lowercase()} of ${suit.name.lowercase()}"
+}
 
 /**
  * One card [width] wide: its face, or its back when [card] is null because this player may not see it. It is read aloud
@@ -82,9 +86,17 @@ private fun CardFace(card: Card, width: Dp, ink: Color) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = width * 0.06f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(card.rank.symbol, style = index)
-            SuitMark(card.suit, ink, width * 0.2f)
+            if (!card.isJoker) {
+                SuitMark(card.suit, ink, width * 0.2f)
+            }
         }
-        SuitMark(card.suit, ink, width * 0.46f, Modifier.align(Alignment.Center).offset(y = width * 0.16f))
+
+        val middle = Modifier.align(Alignment.Center).offset(y = width * 0.16f)
+        if (card.isJoker) {
+            Text("JOKER", middle, style = index.copy(fontSize = index.fontSize * 0.85f, letterSpacing = 0.sp), softWrap = false)
+        } else {
+            SuitMark(card.suit, ink, width * 0.46f, middle)
+        }
     }
 }
 
