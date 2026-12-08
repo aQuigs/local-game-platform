@@ -82,7 +82,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
         is Screen.Stats -> StatsScreen(screen.tallies, onBack = model::home)
 
-        Screen.Look -> LookScreen(model.look, onChange = model::wear, onBack = model::home)
+        Screen.Look -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack = model::home)
 
         Screen.Sound -> SoundScreen(model.cues, onChange = model::change, onBack = model::home)
 
