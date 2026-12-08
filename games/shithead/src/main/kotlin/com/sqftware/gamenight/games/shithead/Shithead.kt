@@ -75,11 +75,11 @@ object Shithead : CardGame<ShitheadState> {
             if (rules[chooseFaceUp]) " Before play, you can swap cards between your hand and your face-up cards. You'll play those near the end, so keep good ones there." else "",
         "The lowest card in anyone's hand, usually a 3, starts. If several players have one, it's a race to play it.",
         "On your turn, play a card that matches or beats the top of the pile. Aces are high. " +
-            "You can play several cards of the same rank together. Until the deck runs out, you draw back up to three. " +
+            "You can play several cards of the same rank from your hand together. Until the deck runs out, you draw back up to three. " +
             "If you can't play, or don't want to, take the whole pile into your hand.",
         specialCards(rules),
-        "When your hand is empty and the deck is gone, play your face-up cards. After those, play your face-down cards " +
-            "one at a time, without looking. If one can't go on the pile, you take it and the pile.",
+        "When your hand is empty and the deck is gone, play your face-up cards, one at a time. After those, play your " +
+            "face-down cards one at a time, without looking. If one can't go on the pile, you take it and the pile.",
         if (rules[decks] == 1) "With more than $MOST_AT_ONE_DECK players, two decks are used." else "Two decks are used.",
     )
 
@@ -210,16 +210,26 @@ object Shithead : CardGame<ShitheadState> {
     private fun ShitheadState.swaps(seat: Seat): List<CardMove> =
         table[hand(seat)].indices.flatMap { held -> table[faceUp(seat)].indices.map { CardMove.Swap(hand(seat), held, faceUp(seat), it) } }
 
-    /** Every play the seat whose turn it is may make, a blind card whatever it is, and taking the pile, which may be the better choice. */
+    /**
+     * Every play the seat whose turn it is may make, and taking the pile, which may be the better choice. Cards before it
+     * go one at a time, a blind one whatever it is.
+     */
     private fun ShitheadState.plays(seat: Seat): List<CardMove> {
         val from = source(seat) ?: return emptyList()
-        val plays = if (from == blind(seat)) table[from].indices.map { CardMove.Play(from, listOf(it), pile) } else playsOfOneRank(from) { accepts(it) }
+        val plays = when (from) {
+            hand(seat) -> playsFromHand(seat) { accepts(it) }
+            else -> table[from].indices.filter { from == blind(seat) || accepts(table[from][it].rank) }.map { CardMove.Play(from, listOf(it), pile) }
+        }
 
         return plays + listOfNotNull(CardMove.Take(pile, hand(seat)).takeIf { table[pile].isNotEmpty() })
     }
 
-    private fun ShitheadState.playsOfOneRank(from: PileId, allowed: (Rank) -> Boolean): List<CardMove> =
-        table[from].indices.groupBy { table[from][it].rank }.filterKeys(allowed).values.flatMap(::picks).map { CardMove.Play(from, it, pile) }
+    /** One or more cards of one rank. */
+    private fun ShitheadState.playsFromHand(seat: Seat, allowed: (Rank) -> Boolean): List<CardMove> {
+        val held = table[hand(seat)]
+
+        return held.indices.groupBy { held[it].rank }.filterKeys(allowed).values.flatMap(::picks).map { CardMove.Play(hand(seat), it, pile) }
+    }
 
     /** Every way to pick one or more of [positions], each pick in the order they were given. */
     private fun picks(positions: List<Int>): List<List<Int>> =
@@ -232,7 +242,7 @@ object Shithead : CardGame<ShitheadState> {
     private fun ShitheadState.starts(seat: Seat): List<CardMove> {
         val lowest = lowest
 
-        return playsOfOneRank(hand(seat)) { it == lowest }
+        return playsFromHand(seat) { it == lowest }
     }
 
     /** Every seat is ready. With no low card to race to play, the first seat starts. */
