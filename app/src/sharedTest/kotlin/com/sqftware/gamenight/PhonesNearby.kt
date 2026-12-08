@@ -26,6 +26,7 @@ import com.sqftware.gamenight.platform.TestInternet
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.platform.TestUpdates
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
@@ -56,6 +57,7 @@ abstract class PhonesNearby {
     protected val internet = TestInternet()
     protected val network = TestAccess()
     protected val notices = TestAccess()
+    protected val updates = TestUpdates()
     private val phones = mutableListOf<GameNightModel>()
     private val strangers = CoroutineScope(Dispatchers.Default)
 
@@ -81,6 +83,7 @@ abstract class PhonesNearby {
         SavedWording(TestStore()),
         SavedCueSettings(TestStore()),
         TestPresence(),
+        updates,
         HandOrders(TestStore()),
         seeds = { seed },
         patience,

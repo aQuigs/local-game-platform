@@ -9,6 +9,7 @@ import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.platform.TestUpdates
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.thisMachine
@@ -34,6 +35,7 @@ class TableLinkTest {
         SavedWording(TestStore()),
         SavedCueSettings(TestStore()),
         TestPresence(),
+        TestUpdates(),
         HandOrders(TestStore()),
     )
 

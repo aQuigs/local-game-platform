@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.SavedFavorites
@@ -200,5 +201,42 @@ class GameNightAppTest : PhonesNearby() {
         compose.back()
         tap("Leave")
         compose.onNodeWithText("Host a game").assertExists()
+    }
+
+    private fun reopen() = compose.activityRule.scenario.run {
+        moveToState(Lifecycle.State.CREATED)
+        moveToState(Lifecycle.State.RESUMED)
+    }
+
+    @Test
+    fun anUpdateIsOfferedWhenTheAppOpensAndOnceItHasBeenPutOffNotAgain() {
+        show(phone("Ann"))
+        compose.onNodeWithText("Update available").assertDoesNotExist()
+
+        updates.available = true
+        reopen()
+        awaitText("Update available")
+        shoot("home-update")
+
+        tap("Not now")
+        reopen()
+        compose.onNodeWithText("Update available").assertDoesNotExist()
+        assertEquals(0, updates.opened)
+    }
+
+    @Test
+    fun anUpdateFoundDuringAGameWaitsUntilThePlayerIsHomeAndTakesThemToIt() {
+        dealWar()
+        updates.available = true
+        reopen()
+        compose.onNodeWithText("Update available").assertDoesNotExist()
+
+        compose.back()
+        tap("Leave")
+        awaitText("Update available")
+        tap("Update")
+
+        assertEquals(1, updates.opened)
+        compose.onNodeWithText("Update available").assertDoesNotExist()
     }
 }

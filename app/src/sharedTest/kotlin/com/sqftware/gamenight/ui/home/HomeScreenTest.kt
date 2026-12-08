@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,6 +35,7 @@ class HomeScreenTest {
     private var looks = 0
     private var sounds = 0
     private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
+    private var offersUpdate by mutableStateOf(false)
     private val accepted = mutableListOf<OpenTable>()
 
     private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) = compose.show {
@@ -40,6 +44,7 @@ class HomeScreenTest {
             favorites = emptySet(),
             PlayerName(name, isNameChosen),
             asksName,
+            offersUpdate,
             onRename = { names += it },
             onPick = { picked += it },
             onFavorite = { _, _ -> },
@@ -49,6 +54,8 @@ class HomeScreenTest {
             onStats = { stats++ },
             onLook = { looks++ },
             onSound = { sounds++ },
+            onUpdate = {},
+            onPutOffUpdate = {},
         )
     }
 
@@ -165,5 +172,28 @@ class HomeScreenTest {
         compose.onNodeWithText("Save").performClick()
 
         assertEquals(listOf("x".repeat(23) + "😀"), names)
+    }
+
+    @Test
+    fun anUpdateIsOfferedOnlyOnceThePlayerIsDoneTyping() {
+        show()
+
+        for (typing in listOf("Change", "Join with an invite")) {
+            compose.onNodeWithText(typing).performClick()
+            offersUpdate = true
+            compose.onNodeWithText("Update available").assertDoesNotExist()
+
+            compose.onNodeWithText("Cancel").performClick()
+            compose.onNodeWithText("Update available").assertExists()
+            offersUpdate = false
+        }
+    }
+
+    @Test
+    fun anUpdateIsNotOfferedToAPlayerBeingAskedForAName() {
+        offersUpdate = true
+        show(isNameChosen = false, asksName = true)
+
+        compose.onNodeWithText("Update available").assertDoesNotExist()
     }
 }

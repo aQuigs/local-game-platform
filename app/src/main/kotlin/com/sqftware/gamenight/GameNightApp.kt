@@ -6,7 +6,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.device.Access
@@ -43,9 +46,15 @@ import com.sqftware.gamenight.ui.visit.PartedScreen
 fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues) {
     val nearby = network.required()
     val noticed = notices.optional()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     LaunchedEffect(model.screen) {
         model.tableCues.follow(model.screen.games, cues)
+    }
+
+    // Each time the app is opened, since it may stay running in the background for days
+    LaunchedEffect(model, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.lookForUpdate() }
     }
 
     when (val screen = model.screen) {
@@ -68,6 +77,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 model.favorites,
                 model.player,
                 asksName = model.interrupted != null,
+                offersUpdate = model.offersUpdate,
                 onRename = { model.rename(it)?.let(go) },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onFavorite = model::favorite,
@@ -77,6 +87,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 onStats = model::stats,
                 onLook = model::changeLook,
                 onSound = model::changeSound,
+                onUpdate = model::update,
+                onPutOffUpdate = model::putOffUpdate,
             )
         }
 
