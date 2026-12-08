@@ -65,6 +65,10 @@ button.main:hover { background: #f1cd80; }
 .players small, .places .you { color: var(--gold); font-weight: 700; }
 .places li { justify-content: flex-start; padding: 3px 0; font-size: 1.1rem; }
 .status { color: var(--soft); }
+.standings { border-spacing: 0 6px; }
+.standings th { color: var(--soft); font-weight: 500; }
+.standings :is(th, td) { padding-left: 16px; text-align: right; white-space: nowrap; }
+.standings :is(th, td):first-child { width: 100%; padding-left: 0; text-align: left; white-space: normal; }
 .guide { display: grid; gap: 8px; color: var(--soft); }
 
 .over { position: fixed; inset: 0; z-index: 2; overflow: auto; background: #000a; }

@@ -16,8 +16,8 @@ interface SeatLink<M, V> {
     fun play(move: M, seen: Int)
 }
 
-/** Runs this match on this device, and answers with a link to each of its seats. */
-fun <M, V> Match<*, M, V>.hosted(): List<SeatLink<M, V>> {
+/** Runs this match on this device, and answers with a link to each of its seats. [onOver] is told once how it ends. */
+fun <S, M, V> Match<S, M, V>.hosted(onOver: (Outcome) -> Unit = {}): List<SeatLink<M, V>> {
     val current = MutableStateFlow(this)
 
     return seats.map { seat ->
@@ -25,7 +25,13 @@ fun <M, V> Match<*, M, V>.hosted(): List<SeatLink<M, V>> {
             override val seat = seat
             override val snapshots = current.map { it.snapshot(seat) }
 
-            override fun play(move: M, seen: Int) = current.update { it.play(seat, move, seen) ?: it }
+            override fun play(move: M, seen: Int) {
+                var played: Match<S, M, V>? = null
+                current.update { now -> now.play(seat, move, seen).also { played = it } ?: now }
+
+                // Only the last move of all leads to an outcome, since nothing is legal after it
+                played?.outcome?.let(onOver)
+            }
         }
     }
 }

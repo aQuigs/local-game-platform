@@ -17,6 +17,7 @@ import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.setup.SetupScreen
+import com.sqftware.gamenight.ui.stats.StatsScreen
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
@@ -45,8 +46,11 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
                 onRename = { model.rename(it)?.let(go) },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onJoin = { model.begin(Errand.Join)?.let(go) },
+                onStats = model::stats,
             )
         }
+
+        is Screen.Stats -> StatsScreen(screen.tallies, onBack = model::home)
 
         is Screen.Setup -> SetupScreen(
             screen,
@@ -99,7 +103,16 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     if (link == null) {
         val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
 
-        HostLobby(place, takes = screen.setup.game.players, reachable, typed, pages = typed.mapNotNull(model::pageAt), onDeal = screen.table::deal, onClose = model::home)
+        HostLobby(
+            place,
+            takes = screen.setup.game.players,
+            reachable,
+            typed,
+            pages = typed.mapNotNull(model::pageAt),
+            onDeal = screen.table::deal,
+            onClear = screen.table::clearBoard,
+            onClose = model::home,
+        )
     } else {
         val role = Role.Host(onPlayAgain = screen.table::deal, onLobby = screen.table::gather, onLeave = model::home)
 

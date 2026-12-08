@@ -19,6 +19,13 @@
         <item quantity="other">%1$d players</item>
     </plurals>
 
+    <string name="stats_title">Your stats</string>
+    <string name="stats_empty">Play at a table with friends, and how you did shows up here.</string>
+    <string name="tally_played">Played</string>
+    <string name="tally_won">Won</string>
+    <string name="tally_lost">Lost</string>
+    <string name="tally_described">%1$s: %2$d played, %3$d won, %4$d lost</string>
+
     <string name="name_title">Your name</string>
     <string name="name_ask">What should friends call you?</string>
     <string name="name_help">The other players see this. Leave it empty to go by this phone\'s name.</string>
@@ -77,6 +84,8 @@
         <item quantity="other">%1$s takes %2$d to %3$d players.</item>
     </plurals>
     <string name="lobby_waiting">Waiting for %1$s to deal</string>
+    <string name="lobby_tonight">Tonight</string>
+    <string name="lobby_clear">Clear</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
     <string name="find_title">Join a table</string>

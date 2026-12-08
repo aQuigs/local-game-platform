@@ -8,16 +8,14 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.platform.Place
+import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 
@@ -31,10 +29,9 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
     val random = Random(name.hashCode())
     launch { guest.join(line, name) }
 
-    var seated: Place<CardMove, TableView>? = null
-    // Another guest's line dropping changes nothing this one does, and is not to set it playing the same game afresh
-    val unlessAway = guest.visit.map { it.copy(place = it.place?.copy(away = emptySet())) }.distinctUntilChanged()
-    val untilParted = unlessAway.transformWhile {
+    var seated: Pair<Seat, List<String>>? = null
+    // Another guest's line dropping, or a game being counted, changes nothing this one does, and is not to set it playing the same game afresh
+    val untilParted = guest.visit.distinctUntilChangedBy { listOf(it.place?.seat, it.place?.players, it.place?.link, it.parted) }.transformWhile {
         emit(it)
         it.parted == null
     }
@@ -45,7 +42,7 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
         if (visit.parted != null) {
             say("Left: ${visit.parted}")
         } else if (place != null) {
-            val seating = place.copy(link = null)
+            val seating = place.seat to place.players
             if (seating != seated) {
                 seated = seating
                 say("In seat ${place.seat.index} at a table of ${place.players.joinToString()}")

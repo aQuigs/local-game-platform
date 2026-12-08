@@ -26,9 +26,10 @@ class HomeScreenTest {
     private val names = mutableListOf<String>()
     private val picked = mutableListOf<Game<*, *, *>>()
     private var joins = 0
+    private var stats = 0
 
     private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) =
-        compose.show { HomeScreen(listOf(War), PlayerName(name, isNameChosen), asksName, onRename = { names += it }, onPick = { picked += it }, onJoin = { joins++ }) }
+        compose.show { HomeScreen(listOf(War), PlayerName(name, isNameChosen), asksName, onRename = { names += it }, onPick = { picked += it }, onJoin = { joins++ }, onStats = { stats++ }) }
 
     @Test
     fun showsWhoThePlayerIsAndEveryGame() {
@@ -40,14 +41,16 @@ class HomeScreenTest {
     }
 
     @Test
-    fun pickingAGameAndJoiningATableAreReported() {
+    fun pickingAGameJoiningATableAndAskingForStatsAreReported() {
         show()
 
         compose.onNodeWithText("War").performClick()
         compose.onNodeWithText("Join a table nearby").performClick()
+        compose.onNodeWithText("Your stats").performClick()
 
         assertEquals(listOf<Game<*, *, *>>(War), picked)
         assertEquals(1, joins)
+        assertEquals(1, stats)
     }
 
     @Test

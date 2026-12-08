@@ -62,4 +62,19 @@ class HostedMatchTest {
 
         assertEquals(0, first.snapshots.first().version)
     }
+
+    @Test
+    fun theEndOfAMatchIsToldOnceWhateverIsTriedAfterIt() {
+        val told = mutableListOf<Outcome>()
+        val (first, second) = Match.start(Countdown, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted { told += it }
+
+        first.play(2, seen = 0)
+        second.play(2, seen = 1)
+        assertEquals(emptyList<Outcome>(), told)
+
+        first.play(1, seen = 2)
+        first.play(1, seen = 3)
+        second.play(1, seen = 3)
+        assertEquals(1, told.size)
+    }
 }

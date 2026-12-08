@@ -19,7 +19,8 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 - **House rules are data.** A game declares its rule options, and a rule setup page edits them before play, starting from the choices the game was last played with on this phone (`HouseRules`). Shithead's are each on or off. On by default: choose which 3 of your 6 cards lie face up, a 2 goes on anything, a 10 or four of a kind burns the pile. Off: after a 7 the next play is 7 or lower, an 8 skips the next player, and when that is the only other seat, its own player goes again only if they can follow it. Fixed: 3 face down, 3 face up and 3 in hand; play equal or higher, several of one rank at once; a burn gives another turn; the pile is taken only by a seat that can play nothing. Jokers are not in yet. War's: how many cards a war lays face down. Fixed: it is played until one player has all the cards.
 - **Layers, each a Gradle module so the compiler holds the boundary:** platform core (sessions, seats, turns, the protocol, ports), cards (deck, piles, visibility), one module per game, then adapters (transport, storage, Compose UI). A later family such as party games is a sibling of cards on the same core.
 - **Players are friends on Android 14 or newer.** Older versions cannot stop a lookup of a table that never answers, and it then blocks every later one. No accounts: a player is a display name kept on the device, asked for on the way to the first game or table.
-- **Not yet:** pass-and-play on one phone (wanted, not urgent), bots, betting, stats, and a second family of games: the app's screens are typed to card games, and a guest would have to learn a table's family from its host.
+- **A night has a scoreboard, and a device its player's stats.** The host's `Room` counts each game that ends at its table (`Standing`) and sends everyone the finished board, which the lobby shows. The next table that phone hosts goes on from it, whatever its game, until the app is closed, the last game ended over six hours ago, or the host clears it. Each phone also keeps how its own player did at each game (`PlayerStats`), once per game however often it comes back to its end. Games with every seat at one phone are nobody's in particular, and are not counted.
+- **Not yet:** pass-and-play on one phone (wanted, not urgent), bots, betting, and a second family of games: the app's screens are typed to card games, and a guest would have to learn a table's family from its host.
 - **Naming:** the game is Shithead in the app and "Palace" in store listing text, where Play allows no profanity.
 
 ## Commands
@@ -50,7 +51,7 @@ PYTHON=<python with playwright> scripts/emulator-lock.sh scripts/hosted-night.sh
 ```text
 platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), SeatLink, house-rule options,
                          #   and playing across devices: Room (host), Guest, the messages between them, Connection (the port a transport implements),
-                         #   HostedTable and VisitedTable (a stay at a table, from either end), HouseRules and PlayerName (what a device remembers),
+                         #   HostedTable and VisitedTable (a stay at a table, from either end), HouseRules, PlayerName and PlayerStats (what a device remembers), Scores (who has won what),
                          #   and the ports: Presence (staying at a table out of sight), KeyValueStore,
                          #   Neighborhood (the devices nearby: open a table, list the open ones, name the one at a typed address, visit one, and whether any device can be reached at all)
 cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
@@ -66,7 +67,7 @@ tools/host/              # a host run from the Mac: deals two games, then closes
 tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong
 app/                     # Android: the composition root (MainActivity), GameNightModel (which screen shows),
                          #   GameNightApp (draws that screen), TableNotice (what the device shows while the app is out of sight), TableWords (what a table and its host go by in a sentence)
-app/.../ui/              # home (name, join, host a game), setup (house rules, then nearby or on this phone), lobby, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
+app/.../ui/              # home (name, join, host a game), setup (house rules, then nearby or on this phone), lobby, stats, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
                          #   table (any card game, told whether this phone is the host, a guest or holds every seat; TablePlan works out which pile goes where, Picking what can be touched), access (asks for the local network permission), cards, qr (an address as a code to scan), theme
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module), and every Android one (gamenight.android-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)

@@ -60,6 +60,7 @@ internal sealed interface FromHost {
         val match: Int?,
         val away: Set<Seat> = emptySet(),
         val guide: Guide = Guide(),
+        val standings: List<Standing> = emptyList(),
     ) : FromHost
 
     @Serializable

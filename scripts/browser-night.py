@@ -121,12 +121,22 @@ def war(browser):
         shot(cy, "war-phone")
 
         play([bea, cy], lambda: all(page.locator(".places").count() for page in (bea, cy)), 120)
+        # So that the host waits in the lobby for a third player, in place of dealing again at once
+        cy.on("dialog", lambda dialog: dialog.accept())
+        cy.get_by_role("button", name="Leave").last.click()
         bea.wait_for_timeout(1_500)
         shot(bea, "war-over")
 
         late = window(browser)
         join(late, address, "Dee")
         expect(late.get_by_text("A game is under way.")).to_be_visible()
+
+        tonight = bea.locator(".standings tr")
+        expect(tonight).to_have_count(4)
+        rows = [row.locator("td").all_inner_texts() for row in tonight.all()[1:]]
+        assert sorted(row[0] for row in rows) == ["Bea", "Cy", "Mac"] and all(row[1] == "1" for row in rows), rows
+        assert rows[0][2:] == ["1", "0"] and rows[-1][2:] == ["0", "1"], rows
+        shot(bea, "standings")
 
         host.kill()
         expect(bea.get_by_text("Reconnecting…").first).to_be_visible()

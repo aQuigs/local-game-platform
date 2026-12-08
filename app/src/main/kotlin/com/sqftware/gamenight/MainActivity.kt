@@ -17,6 +17,7 @@ import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.device.ServicePresence
 import com.sqftware.gamenight.platform.HouseRules
+import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.table.HandOrders
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = CardWire),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     HouseRules(Preferences(applicationContext, "rules")),
+                    PlayerStats(Preferences(applicationContext, "stats")),
                     ServicePresence(applicationContext, applicationContext::tableNotice),
                     HandOrders(Preferences(applicationContext, "hands")),
                 )
