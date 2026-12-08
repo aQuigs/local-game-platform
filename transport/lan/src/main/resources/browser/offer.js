@@ -9,6 +9,10 @@ const isPickOf = (swap, { from, positions }) => positions.length === 1 && isEnd(
 
 const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position)) && pick.positions.length <= (play.most ?? play.positions.length);
 
+/** Whether a seat offered `offered` may make `move`, as the app's `CardMove.covers` has it. */
+export const covers = (offered, move) => JSON.stringify(offered.most ? { ...offered, positions: move.positions } : offered) === JSON.stringify(move)
+    && (!offered.most || move.positions.every((position) => offered.positions.includes(position)));
+
 /**
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
