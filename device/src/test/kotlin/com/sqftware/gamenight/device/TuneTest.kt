@@ -16,10 +16,10 @@ class TuneTest {
     }
 
     @Test
-    fun aNoteIsSoftAndStartsAndEndsInSilence() {
+    fun aNoteIsHeardWithoutStartlingAndStartsAndEndsInSilence() {
         val loudest = first.maxOf { abs(it.toInt()) }
 
-        assertTrue("$loudest", loudest in Short.MAX_VALUE / 8..Short.MAX_VALUE / 4)
+        assertTrue("$loudest", loudest in Short.MAX_VALUE / 3..Short.MAX_VALUE * 2 / 3)
         assertEquals(listOf<Short>(0, 0), listOf(first.first(), first.last()))
     }
 

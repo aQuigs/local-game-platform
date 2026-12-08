@@ -323,7 +323,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                     guests.any { (end, it) -> it.match == match && it.move == move && it.seen in answers && (end.seats[match] ?: seat) == seat }
 
                 if (!asked) return "match $match: nobody in $seat asked for $move, made to $version"
-                if (move !in deal.offered(version - 1, seat)) return "match $match: $seat was not offered $move, made to $version"
+                if (deal.offered(version - 1, seat).none { it.covers(move) }) return "match $match: $seat was not offered $move, made to $version"
                 lastMoved[seat] = version
             }
         }

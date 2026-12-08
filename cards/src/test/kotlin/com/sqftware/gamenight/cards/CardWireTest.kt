@@ -22,6 +22,8 @@ class CardWireTest {
         val moves = mapOf(
             CardMove.Flip(PileId("deck", Seat(1)), pile) to """{"type":"flip","from":{"name":"deck","seat":1},"to":{"name":"pile"}}""",
             CardMove.Play(hand, listOf(0, 2), pile) to """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,2],"to":{"name":"pile"}}""",
+            CardMove.Play(hand, listOf(0, 1), pile, most = 1, word = "Play as 8s") to
+                """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,1],"to":{"name":"pile"},"most":1,"word":"Play as 8s"}""",
             CardMove.Take(pile, hand) to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1}}""",
             CardMove.Take(pile, hand, "Slap") to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1},"word":"Slap"}""",
             CardMove.Say("Pass") to """{"type":"say","word":"Pass"}""",

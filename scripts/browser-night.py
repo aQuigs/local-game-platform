@@ -200,7 +200,7 @@ def scripted(browser):
         "notice": {"text": "bids 4", "seat": 0},
         "facts": [{"label": "Trump", "value": "♠"}, {"label": "Round", "value": "3"}, {"label": "Score", "value": "45", "seats": [0, 2]}, {"label": "Dealer", "seats": [1]}],
     }
-    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "<b>Cy</b>", "Dee", "A very long name indeed!"], "seat": 1, "key": "k", "match": 1, "away": [3]}
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "<b>Cy</b>", "Dee", "A very long name indeed!"], "seat": 1, "key": "k", "match": 1, "away": [3], "look": {"felt": "BLUE", "back": "DOTS"}}
 
     def showing(version, moves, to_act=1):
         return {"type": "showing", "match": 1, "version": version, "offeredSince": version, "toAct": [to_act], "places": None, "view": view, "moves": moves}
@@ -210,6 +210,7 @@ def scripted(browser):
     plays = [{"type": "play", "from": {"name": "hand", "seat": 1}, "positions": [0], "to": to} for to in ways]
     lifts = [{"type": "take", "from": {"name": "row1"}, "to": to} for to in ({"name": "row2"}, {"name": "row3"})]
     slap = {"type": "take", "from": {"name": "row1"}, "to": {"name": "hand", "seat": 1}, "word": "Slap"}
+    few = {"type": "play", "from": {"name": "hand", "seat": 1}, "positions": [*range(13)], "to": {"name": "row1"}, "most": 2, "word": "Play as 6s"}
     turns = [{"type": "flip", "from": {"name": name, "seat": 1}, "to": {"name": name, "seat": 1}} for name in ("lower", "upper")]
 
     with hosting("war", 1) as (address, _):
@@ -230,6 +231,7 @@ def scripted(browser):
             for message in (seated, showing(1, says)):
                 line.send(json.dumps(message))
             settle(page)
+            assert page.evaluate("getComputedStyle(document.body).getPropertyValue('--felt')") == "#14304f", "the felt is not the host's"
             page.get_by_role("button", name="13", exact=True).click()
             shot(page, f"bid-{size}")
 
@@ -252,7 +254,15 @@ def scripted(browser):
             expect(page.get_by_text("Waiting on Ann")).to_be_visible()
             page.get_by_role("button", name="Slap").click()
 
-            line.send(json.dumps(showing(5, turns)))
+            line.send(json.dumps(showing(5, [few])))
+            settle(page)
+            for index in (4, 2):
+                page.locator(".hand .card").nth(index).click()
+            expect(page.locator(".hand button.card")).to_have_count(2)
+            shot(page, f"few-{size}")
+            page.get_by_role("button", name="Play as 6s").click()
+
+            line.send(json.dumps(showing(6, turns)))
             settle(page)
             expect(page.locator(PILE)).to_have_count(2)
             shot(page, f"column-{size}")
@@ -260,13 +270,13 @@ def scripted(browser):
             page.locator(PILE).nth(1).click()
 
             # Of what is offered next, the word is new and the upper pile was just turned: a click on either is too soon, and on the lower is not
-            line.send(json.dumps(showing(6, [*turns, says[0]])))
+            line.send(json.dumps(showing(7, [*turns, says[0]])))
             page.wait_for_function(f"document.querySelector('{BUTTON}')", timeout=350)
             page.evaluate(f"document.querySelectorAll('{BUTTON}, {PILE}').forEach((offered) => offered.click())")
             settle(page)
             page.locator(BUTTON).click()
 
-            assert [message.get("move") for message in sent[1:]] == [says[-1], plays[2], lifts[1], slap, *turns, turns[0], says[0]], sent
+            assert [message.get("move") for message in sent[1:]] == [says[-1], plays[2], lifts[1], slap, {**few, "positions": [2, 4]}, *turns, turns[0], says[0]], sent
             assert page.evaluate("document.querySelector('#page b')") is None, "a name was read as markup"
 
             line.send(json.dumps({"type": "parted", "why": "FULL"}))

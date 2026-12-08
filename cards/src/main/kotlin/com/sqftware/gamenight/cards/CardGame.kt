@@ -12,6 +12,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface CardMove {
+    /** Whether a seat offered this may make [move]. */
+    fun covers(move: CardMove): Boolean = this == move
+
     /**
      * Turns a card from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
      * names no card, since nobody sees the top of a face-down pile.
@@ -20,12 +23,21 @@ sealed interface CardMove {
     @SerialName("flip")
     data class Flip(val from: PileId, val to: PileId) : CardMove
 
-    /** [positions] count from the bottom, and rise, so that each choice of cards is one move and not one for every order it could be named in. */
+    /**
+     * [positions] count from the bottom, and rise, so that each choice of cards is one move and not one for every order it
+     * could be named in. Where any few of many cards may be played, the choices are too many to list: one play with a [most]
+     * is offered instead, and made with only the positions chosen, at most so many. [word] is as for [Take].
+     */
     @Serializable
     @SerialName("play")
-    data class Play(val from: PileId, val positions: List<Int>, val to: PileId) : CardMove {
+    data class Play(val from: PileId, val positions: List<Int>, val to: PileId, val most: Int? = null, val word: String? = null) : CardMove {
         init {
             require(positions.zipWithNext().all { (lower, higher) -> lower < higher }) { "$positions do not rise" }
+        }
+
+        override fun covers(move: CardMove): Boolean = when {
+            most == null -> this == move
+            else -> move is Play && copy(positions = move.positions) == move && move.positions.size in 1..most && positions.containsAll(move.positions)
         }
     }
 
@@ -44,7 +56,7 @@ sealed interface CardMove {
 }
 
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 5, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 6, CardMove.serializer(), TableView.serializer())
 
 interface CardGame<S> : Game<S, CardMove, TableView> {
     /** Whether a seat ever holds cards the others may not see, which one screen could not show to everyone. */
@@ -55,6 +67,8 @@ interface CardGame<S> : Game<S, CardMove, TableView> {
      * phone cannot be told apart, and no moment is one seat's alone to look at its hand.
      */
     val takesTurns: Boolean get() = true
+
+    override fun covers(offered: CardMove, move: CardMove): Boolean = offered.covers(move)
 
     fun table(state: S): Table
 

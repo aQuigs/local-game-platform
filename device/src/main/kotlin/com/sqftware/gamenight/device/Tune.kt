@@ -7,7 +7,7 @@ import kotlin.math.sin
 internal const val SAMPLE_RATE = 44_100
 
 // Of the loudest a sample can be: a sound at the table is to be noticed, and not to startle
-private const val VOLUME = 0.25
+private const val VOLUME = 0.6
 
 // A note that starts at full volume clicks
 private const val RISE_SECONDS = 0.004

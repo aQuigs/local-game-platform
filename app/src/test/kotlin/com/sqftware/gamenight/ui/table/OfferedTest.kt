@@ -35,6 +35,14 @@ class OfferedTest {
     }
 
     @Test
+    fun aPlayOfAnyFewCardsIsHeldWhicheverWereMade() {
+        val anyTwo = CardMove.Play(PileId("hand", Seat(0)), listOf(0, 1, 2), PileId("middle"), most = 2)
+        val again = Offered().then(0, listOf(anyTwo, slap)).making(anyTwo.copy(positions = listOf(1))).then(1, listOf(anyTwo))
+
+        assertEquals(emptyList<CardMove>(), again.live(seen = 0))
+    }
+
+    @Test
     fun anUnchangedListIsNeverHeld() {
         assertEquals(listOf(flip, slap), both.then(0, listOf(flip, slap)).live(seen = 0))
         assertEquals(listOf(flip, slap), both.then(3, listOf(flip, slap)).live(seen = 0))

@@ -13,8 +13,8 @@ import java.util.concurrent.Executors
 private const val TAG = "DeviceCues"
 
 /**
- * Sounds made here, at the volume of the phone's own sounds and so silent when it is, and the haptic feedback of the app's
- * [window], which unlike the vibrator takes no permission.
+ * Sounds made here, at the volume of music and games, which the volume keys set and a phone on vibrate still plays, and the
+ * haptic feedback of the app's [window], which unlike the vibrator takes no permission.
  */
 class DeviceCues(private val window: View) : Cues {
     override fun sound(cue: Cue) {
@@ -44,7 +44,8 @@ class DeviceCues(private val window: View) : Cues {
     }
 
     private fun samples(cue: Cue) = when (cue) {
-        Cue.CARD_MOVED -> tune(Note(hertz = 900.0, seconds = 0.03))
+        // Long enough to outlast a speaker waking up, which swallows the start of a sound
+        Cue.CARD_MOVED -> tune(Note(hertz = 1_200.0, seconds = 0.15))
         Cue.YOUR_TURN -> tune(Note(hertz = 659.3, seconds = 0.14), Note(hertz = 880.0, seconds = 0.25))
         Cue.GAME_OVER -> tune(Note(hertz = 523.3, seconds = 0.14), Note(hertz = 659.3, seconds = 0.14), Note(hertz = 784.0, seconds = 0.4))
     }
@@ -53,7 +54,7 @@ class DeviceCues(private val window: View) : Cues {
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setUsage(AudioAttributes.USAGE_GAME)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build(),
             )
