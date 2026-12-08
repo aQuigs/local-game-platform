@@ -4,6 +4,7 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.shown
 import java.io.IOException
 import java.net.Inet4Address
@@ -32,9 +33,15 @@ private val log = Logger.getLogger("LanNeighborhood")
 
 /**
  * The devices on this one's local network: a shared Wi-Fi, or one phone's hotspot. Tables are announced and found in
- * [directory], and on a network that carries no such announcements, a guest types the host's address instead.
+ * [directory], and on a network that carries no such announcements, a guest types the host's address instead. A table
+ * opened here takes [browsers] too, as [hostOverLan] says.
  */
-class LanNeighborhood(private val directory: TableDirectory, private val network: LocalNetwork, private val port: Int = DEFAULT_PORT) : Neighborhood {
+class LanNeighborhood(
+    private val directory: TableDirectory,
+    private val network: LocalNetwork,
+    private val port: Int = DEFAULT_PORT,
+    private val browsers: Wire<*, *>? = null,
+) : Neighborhood {
     private class Door(val sign: Sign, val address: LanAddress)
 
     // Every table found and not known to have gone. They stay once nobody is looking: by the time a guest visits a table,
@@ -51,7 +58,7 @@ class LanNeighborhood(private val directory: TableDirectory, private val network
         var opened = false
 
         try {
-            return hostOverLan(serve.loggingFailure(), port) { port ->
+            return hostOverLan(serve.loggingFailure(), port, browsers = browsers) { port ->
                 directory.announcing(sign, port) {
                     val typed = network.links().localAddresses().map { LanAddress(it, port).typed }
 
@@ -116,6 +123,8 @@ class LanNeighborhood(private val directory: TableDirectory, private val network
         ?.let { Door(Sign(sign.host.shown(), sign.game.shown()), LanAddress(it, port)) }
 
     override fun tableAt(typed: String): OpenTable? = LanAddress.read(typed)?.let { OpenTable(it.typed, sign = null) }
+
+    override fun pageAt(typed: String): String? = browsers?.let { LanAddress.read(typed)?.page }
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         val at = LanAddress.read(table.id) ?: doors.value[table.id]?.address ?: throw IOException("No table ${table.id} has been found")

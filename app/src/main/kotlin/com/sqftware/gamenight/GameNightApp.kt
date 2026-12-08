@@ -99,7 +99,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     if (link == null) {
         val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
 
-        HostLobby(place, takes = screen.setup.game.players, reachable, typed, onDeal = screen.table::deal, onClose = model::home)
+        HostLobby(place, takes = screen.setup.game.players, reachable, typed, pages = typed.mapNotNull(model::pageAt), onDeal = screen.table::deal, onClose = model::home)
     } else {
         val role = Role.Host(onPlayAgain = screen.table::deal, onLobby = screen.table::gather, onLeave = model::home)
 

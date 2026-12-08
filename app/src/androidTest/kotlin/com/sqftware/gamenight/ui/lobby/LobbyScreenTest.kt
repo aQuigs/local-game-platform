@@ -1,14 +1,19 @@
 package com.sqftware.gamenight.ui.lobby
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.inDialog
@@ -16,6 +21,7 @@ import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -32,8 +38,8 @@ class LobbyScreenTest {
 
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
-    private fun host(vararg players: String, typed: List<String> = emptyList(), reachable: Boolean = true) =
-        compose.show { HostLobby(lobby(*players, guide = guide), takes = 2..4, reachable, typed, onDeal = { dealt++ }, onClose = { left++ }) }
+    private fun host(vararg players: String, typed: List<String> = emptyList(), pages: List<String> = emptyList(), reachable: Boolean = true) =
+        compose.show { HostLobby(lobby(*players, guide = guide), takes = 2..4, reachable, typed, pages, onDeal = { dealt++ }, onClose = { left++ }) }
 
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
         compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, onLeave = { left++ }) }
@@ -55,6 +61,26 @@ class LobbyScreenTest {
         host("Ann", typed = listOf("192.168.1.23", "10.0.0.5:4000"))
 
         compose.onNodeWithText("Not on a friend's list? They can enter 192.168.1.23 or 10.0.0.5:4000").assertExists()
+    }
+
+    @Test
+    fun aHostIsToldWhatAFriendWithoutTheAppOpensAndCanShowItAsACode() {
+        host("Ann", pages = listOf("http://192.168.1.23:29452", "http://10.0.0.5:29452"))
+
+        compose.onNodeWithText("No app? Open http://192.168.1.23:29452 or http://10.0.0.5:29452 in a browser").assertExists()
+        compose.onNodeWithText("Show code").performClick()
+        compose.onNodeWithContentDescription("QR code for http://192.168.1.23:29452").assertIsDisplayed().assertWidthIsAtLeast(200.dp).assertHeightIsAtLeast(200.dp)
+        compose.shoot("host-lobby-code")
+
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("QR code", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aHostWithNoPageToOpenHasNoCodeToShow() {
+        host("Ann", typed = listOf("192.168.1.23"))
+
+        compose.onNodeWithText("Show code").assertDoesNotExist()
     }
 
     @Test

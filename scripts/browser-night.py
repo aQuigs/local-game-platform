@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Plays the browser's page against a host run from this computer: a whole game of War and some of Shithead, in two windows.
+
+It clicks whatever the page offers, shows it a made-up table for what neither game has, and fails if a page shows a
+script error. Needs a Python with Playwright and its Chromium, and first: ./gradlew :tools:host:installDist
+    <python> scripts/browser-night.py
+Given the page of a table hosted elsewhere, it only plays there until its host closes it, as scripts/hosted-night.sh has it do.
+    <python> scripts/browser-night.py http://127.0.0.1:29452/
+Pictures go to screenshots/browser-*.png.
+"""
+
+import contextlib
+import json
+import pathlib
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+from playwright.sync_api import Error, expect, sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HOST = ROOT / "tools/host/build/install/host/bin/host"
+SHOTS = ROOT / "screenshots"
+
+# A deal of three-player War that ends in 47 turns
+SHORT_WAR = 3121
+LAPTOP = {"width": 1280, "height": 720}
+PHONE = {"width": 390, "height": 780}
+
+errors = []
+
+
+def free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@contextlib.contextmanager
+def hosting(game, seed):
+    port = free_port()
+    host = subprocess.Popen([HOST, "Mac", "3", str(port), str(seed), game], stdout=subprocess.PIPE, text=True)
+
+    try:
+        assert "Hosting" in host.stdout.readline(), "the host did not open its table"
+        yield f"http://127.0.0.1:{port}/", host
+    finally:
+        host.kill()
+
+
+def window(browser, viewport=LAPTOP):
+    # A context each, as two players' browsers know nothing of each other
+    page = browser.new_context(viewport=viewport).new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(10_000)
+    return page
+
+
+def join(page, address, name):
+    page.goto(address)
+    page.get_by_label("What should friends call you?").fill(name)
+    page.get_by_role("button", name="Join the table").click()
+
+
+def settle(page):
+    # What is newly offered takes no click for a moment
+    page.wait_for_timeout(500)
+
+
+def shot(page, name):
+    # A card being lifted has come to rest
+    page.wait_for_timeout(200)
+    page.screenshot(path=SHOTS / f"browser-{name}.png")
+
+
+def move(page, *ways):
+    """Clicks the first thing the page offers, trying the `ways` in order, and tells whether there was one."""
+    for way in ways:
+        offered = page.locator(way)
+        # The table may change under the pointer, as it may under a player's
+        with contextlib.suppress(Error):
+            if offered.count():
+                offered.first.click(timeout=1_000)
+                return True
+    return False
+
+
+BUTTON, CARD, PILE = ".buttons button", "button.card.can:not(.whole)", "button.card.whole"
+
+
+def play(pages, done, seconds):
+    """Has each page make what moves it can until all is done, and answers how many each made. The first likes to touch piles, and the second buttons."""
+    deadline = time.monotonic() + seconds
+    made = [0] * len(pages)
+
+    while not done():
+        assert time.monotonic() < deadline, "the game is taking too long"
+        moved = [move(page, *ways) for page, ways in zip(pages, [(PILE, BUTTON, CARD), (BUTTON, CARD, PILE)])]
+        made = [count + more for count, more in zip(made, moved)]
+        if not any(moved):
+            pages[0].wait_for_timeout(50)
+
+    return made
+
+
+def war(browser):
+    with hosting("war", SHORT_WAR) as (address, host):
+        bea, cy = window(browser), window(browser, PHONE)
+        bea.goto(address)
+        shot(bea, "name")
+        join(bea, address, "Bea")
+        expect(bea.get_by_text("Waiting for Mac to deal")).to_be_visible()
+        shot(bea, "lobby")
+        join(cy, address, "Cy")
+
+        expect(bea.locator(".table")).to_be_visible()
+        play([bea, cy], lambda: bea.locator(".shared .notice").inner_text() != "", 30)
+        shot(bea, "war")
+        shot(cy, "war-phone")
+
+        play([bea, cy], lambda: all(page.locator(".places").count() for page in (bea, cy)), 120)
+        bea.wait_for_timeout(1_500)
+        shot(bea, "war-over")
+
+        late = window(browser)
+        join(late, address, "Dee")
+        expect(late.get_by_text("A game is under way.")).to_be_visible()
+
+        host.kill()
+        expect(bea.get_by_text("Reconnecting…").first).to_be_visible()
+        expect(bea.get_by_text("Lost the connection to the table.")).to_be_visible(timeout=45_000)
+        shot(bea, "lost")
+
+
+def shithead(browser):
+    with hosting("shithead", 1) as (address, host):
+        bea, cy = window(browser), window(browser, PHONE)
+        join(bea, address, "Bea")
+        join(cy, address, "Cy")
+
+        expect(bea.locator(".hand .card")).to_have_count(6)
+        bea.wait_for_timeout(600)
+        bea.locator(CARD).nth(0).click()
+        bea.locator(CARD).nth(1).click()
+        shot(bea, "shithead-choosing")
+        play([bea, cy], lambda: all(page.get_by_text("Pick 3 cards").count() == 0 for page in (bea, cy)), 30)
+
+        rounds = iter(range(60))
+        play([bea, cy], lambda: next(rounds, None) is None, 90)
+        bea.get_by_role("button", name="How to play").click()
+        shot(bea, "how-to-play")
+        bea.get_by_role("button", name="Close").click()
+        shot(bea, "shithead")
+        shot(cy, "shithead-phone")
+
+        # A host that falls silent is noticed, and gives the seat back once it is heard from again
+        host.send_signal(signal.SIGSTOP)
+        expect(bea.get_by_text("Reconnecting…")).to_be_visible(timeout=20_000)
+        host.send_signal(signal.SIGCONT)
+        expect(bea.get_by_text("Reconnecting…")).to_have_count(0, timeout=20_000)
+
+        # A page loaded again goes back to its seat, and another window takes it over
+        held = bea.locator(".hand .card").count()
+        bea.reload()
+        expect(bea.locator(".hand .card")).to_have_count(held)
+        again = bea.context.new_page()
+        join(again, address, "Bea")
+        expect(bea.get_by_text("You are at this table in another window.")).to_be_visible()
+
+
+def pile(name, label, cards, layout="STACK", seat=None, **more):
+    return {"id": {"name": name, **({} if seat is None else {"seat": seat})}, "label": label, "layout": layout, "cards": cards, **more}
+
+
+def scripted(browser):
+    """A table made up here, for what neither game has: many words to say, facts, several places to go, a pile moved whole, a column of two piles."""
+    ranks = "TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE".split()
+    hand = [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, ["HEARTS", "SPADES", "DIAMONDS", "CLUBS"] * 4)]
+    piles = [pile("hand", "Hand", hand, "SPREAD", 1)]
+    for seat in (0, 2, 3, 4):
+        piles.append(pile("hand", "Hand", [None] * 13, "SPREAD", seat))
+        piles.append(pile("trick", "Trick", [hand[seat]], "ROW", seat, place={"type": "middle"}))
+    piles += [pile(f"row{row}", f"Row {row}", hand[row:row + 2]) for row in (1, 2, 3)]
+    piles += [pile("lower", "", [None], seat=1), pile("upper", "", [hand[3]], seat=1, place={"type": "over", "pile": {"name": "lower", "seat": 1}})]
+    piles.append(pile("out", "Out of play", [None] * 2, "ASIDE"))
+    view = {
+        "piles": piles,
+        "notice": {"text": "bids 4", "seat": 0},
+        "facts": [{"label": "Trump", "value": "♠"}, {"label": "Round", "value": "3"}, {"label": "Score", "value": "45", "seats": [0, 2]}, {"label": "Dealer", "seats": [1]}],
+    }
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "<b>Cy</b>", "Dee", "A very long name indeed!"], "seat": 1, "key": "k", "match": 1, "away": [3]}
+
+    def showing(version, moves, to_act=1):
+        return {"type": "showing", "match": 1, "version": version, "offeredSince": version, "toAct": [to_act], "places": None, "view": view, "moves": moves}
+
+    says = [{"type": "say", "word": word} for word in ["Nil", *map(str, range(1, 14))]]
+    ways = [{"name": "row1"}, {"name": "row2"}, {"name": "hand", "seat": 0}]
+    plays = [{"type": "play", "from": {"name": "hand", "seat": 1}, "positions": [0], "to": to} for to in ways]
+    lifts = [{"type": "take", "from": {"name": "row1"}, "to": to} for to in ({"name": "row2"}, {"name": "row3"})]
+    slap = {"type": "take", "from": {"name": "row1"}, "to": {"name": "hand", "seat": 1}, "word": "Slap"}
+    turns = [{"type": "flip", "from": {"name": name, "seat": 1}, "to": {"name": name, "seat": 1}} for name in ("lower", "upper")]
+
+    with hosting("war", 1) as (address, _):
+        for size, viewport in {"laptop": LAPTOP, "phone": PHONE}.items():
+            page = window(browser, viewport)
+            sent = []
+            lines = []
+
+            def opened(line):
+                lines.append(line)
+                line.on_message(lambda text: sent.append(json.loads(text)))
+
+            page.route_web_socket("**/table", opened)
+            join(page, address, "Bea")
+            page.wait_for_timeout(500)
+            (line,) = lines
+
+            for message in (seated, showing(1, says)):
+                line.send(json.dumps(message))
+            settle(page)
+            page.get_by_role("button", name="13", exact=True).click()
+            shot(page, f"bid-{size}")
+
+            line.send(json.dumps(showing(2, plays)))
+            settle(page)
+            page.locator(CARD).click()
+            expect(page.get_by_text("Click where it goes")).to_be_visible()
+            shot(page, f"several-piles-{size}")
+            page.locator(".far .seat", has_text="Ann").locator(PILE).last.click()
+
+            line.send(json.dumps(showing(3, lifts)))
+            settle(page)
+            page.locator(PILE).click()
+            expect(page.locator(PILE)).to_have_count(3)
+            shot(page, f"lifted-{size}")
+            page.locator(".shared").locator(PILE).nth(2).click()
+
+            line.send(json.dumps(showing(4, [slap], to_act=0)))
+            settle(page)
+            expect(page.get_by_text("Waiting on Ann")).to_be_visible()
+            page.get_by_role("button", name="Slap").click()
+
+            line.send(json.dumps(showing(5, turns)))
+            settle(page)
+            expect(page.locator(PILE)).to_have_count(2)
+            shot(page, f"column-{size}")
+            page.locator(PILE).nth(0).click(position={"x": 10, "y": 8})
+            page.locator(PILE).nth(1).click()
+
+            # Of what is offered next, the word is new and the upper pile was just turned: a click on either is too soon, and on the lower is not
+            line.send(json.dumps(showing(6, [*turns, says[0]])))
+            page.wait_for_function(f"document.querySelector('{BUTTON}')", timeout=350)
+            page.evaluate(f"document.querySelectorAll('{BUTTON}, {PILE}').forEach((offered) => offered.click())")
+            settle(page)
+            page.locator(BUTTON).click()
+
+            assert [message.get("move") for message in sent[1:]] == [says[-1], plays[2], lifts[1], slap, *turns, turns[0], says[0]], sent
+            assert page.evaluate("document.querySelector('#page b')") is None, "a name was read as markup"
+
+            line.send(json.dumps({"type": "parted", "why": "FULL"}))
+            expect(page.get_by_text("The table is full.")).to_be_visible()
+
+
+def visit(browser, address):
+    """Two guests at a table of War somebody else hosts, who deals, plays along and then closes it."""
+    bea, cy = window(browser), window(browser, PHONE)
+    join(bea, address, "Bea")
+    join(cy, address, "Cy")
+    expect(cy.locator(".table")).to_be_visible(timeout=60_000)
+
+    play([bea, cy], lambda: bea.locator(".shared .notice").inner_text() != "", 60)
+    shot(bea, "visit")
+    made = play([bea, cy], lambda: all(page.get_by_text("closed the table.").count() for page in (bea, cy)), 240)
+    assert min(made) >= 5, f"the guests made only {made} moves"
+
+
+def main(*address):
+    SHOTS.mkdir(exist_ok=True)
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for scenario in (visit,) if address else (scripted, shithead, war):
+            scenario(browser, *address)
+            print(f"{scenario.__name__}: passed")
+        browser.close()
+
+    sys.exit("\n".join(errors) or 0)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

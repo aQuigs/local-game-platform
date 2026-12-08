@@ -13,6 +13,9 @@ data class LanAddress(val host: String, val port: Int = DEFAULT_PORT) {
      */
     val typed: String get() = if (port == DEFAULT_PORT) host else "$host.$port"
 
+    /** As a browser is given it. */
+    val page: String get() = "http://$host:$port"
+
     companion object {
         /** Where [typed] says a table is, or null when that is nowhere on a local network. No name is looked up. */
         fun read(typed: String): LanAddress? {

@@ -3,6 +3,7 @@
 # Plays the app on the emulator with players run from this computer, over the real network: as the host of two guests,
 # and as a guest at a table hosted here. CLAUDE.md says what to build first.
 #   ANDROID_SERIAL=emulator-5554 scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]
+# The scenario "browser" runs only when named, and with PYTHON set to a Python that has Playwright and its Chromium.
 # It exits 0 only when every scenario passed, and keeps its logs under build/logs/hosted-night-<build>/.
 
 set -u
@@ -132,12 +133,16 @@ table_opened() {
   [[ -n $PORT ]]
 }
 
-# Sends two guests to the table the app has opened since the scenario began, by the port its network adapter logs
+# Puts the table the app has opened since the scenario began within reach, by the port its network adapter logs
+reach_table() {
+  within $OPEN_WAIT table_opened || fail "no table was opened within $OPEN_WAIT s" || return
+  adb forward tcp:$PORT tcp:$PORT > /dev/null || fail "port $PORT could not be forwarded"
+}
+
 seat_guests() {
   local name pid
 
-  within $OPEN_WAIT table_opened || fail "no table was opened within $OPEN_WAIT s" || return
-  adb forward tcp:$PORT tcp:$PORT > /dev/null || fail "port $PORT could not be forwarded" || return
+  reach_table || return
 
   for name in Bea Cy; do
     $GUEST 127.0.0.1 $PORT $name 0 > $LOGS/$SCENARIO-$name.log 2>&1 &
@@ -235,9 +240,9 @@ give_name() {
   tap Save
 }
 
-# The app hosting War for two guests who have sat down
+# The app hosting War for two guests who have sat down, unless told otherwise as seat_guests has them
 host_by_touch() {
-  open_app && tap_below War && give_name && tap 'Open a table' && seat_guests && await_screen Bea && await_screen Cy
+  open_app && tap_below War && give_name && tap 'Open a table' && ${1:-seat_guests} && await_screen Bea && await_screen Cy
 }
 
 card_or_result() {
@@ -324,6 +329,21 @@ smoke() {
     played=$(grep -c '^Played' $LOGS/smoke-$name.log)
     (( played >= turns / 2 )) || fail "$name turned only $played cards while the host turned $turns" || return
   done
+}
+
+seat_browsers() {
+  reach_table || return
+  $PYTHON scripts/browser-night.py http://127.0.0.1:$PORT/ > $LOGS/browser-guests.log 2>&1 &
+  RUNNING=$!
+}
+
+# Two guests without the app, on the page it serves, until the table closes under them
+browser() {
+  host_by_touch seat_browsers && tap Deal && turn_cards 15 && close_table || return
+
+  within $LEAVE_WAIT exited $RUNNING || fail "the browsers were still at the table $LEAVE_WAIT s after it closed" || return
+  wait $RUNNING || fail "the browsers' game went wrong: $(tail -1 $LOGS/browser-guests.log)" || return
+  RUNNING=
 }
 
 # A guest that says nothing is cut off by the host, which shows it as away. The guest shows it too: had the host kept
@@ -442,7 +462,7 @@ need $HOST :tools:host:installDist
 
 if (( $# > 1 )); then
   for scenario in ${@:2}; do
-    (( $SCENARIOS[(Ie)$scenario] )) || { print "The $BUILD build has no scenario \"$scenario\": it has $SCENARIOS"; exit 2 }
+    [[ $scenario == browser && -n ${PYTHON:-} ]] || (( $SCENARIOS[(Ie)$scenario] )) || { print "The $BUILD build has no scenario \"$scenario\": it has $SCENARIOS"; exit 2 }
   done
   SCENARIOS=(${@:2})
 fi

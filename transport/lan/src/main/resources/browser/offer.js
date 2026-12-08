@@ -1,0 +1,83 @@
+export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
+
+/** Whether the table shows what a pile is called. */
+export const isNamed = ({ layout, label }) => layout === 'STACK' && label !== '';
+
+const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position));
+
+/**
+ * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
+ * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
+ * the key `from`, which then held all of `among`, or with no positions the whole of a pile that `lifts`.
+ */
+export class Offer {
+    #cards;
+    #plays;
+
+    constructor(view, moves, picked) {
+        const kind = (type) => moves.filter((move) => move.type === type);
+        const flips = kind('flip');
+        const takes = kind('take');
+        const from = ({ from: pile }) => keyOf(pile);
+
+        this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.cards)]));
+        this.#plays = kind('play');
+        this.says = kind('say');
+        this.sources = new Set(this.#plays.map(from));
+        this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));
+
+        const whole = takes.filter((take) => !this.lifts.has(from(take)));
+        const pressed = new Set([...view.piles.filter(isNamed).map(({ id }) => keyOf(id)), ...this.sources, ...flips.map(from)]);
+        this.pressed = whole.filter((take) => pressed.has(from(take)));
+        this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
+
+        this.pick = picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked))) ? picked : null;
+        this.onlyTurn = flips.length === 1 && moves.length === 1 ? flips[0] : null;
+
+        const ready = this.pick ? [
+            ...this.#plays.filter((play) => holds(play, this.pick) && play.positions.length === this.pick.positions.length),
+            ...takes.filter((take) => from(take) === this.pick.from && this.lifts.has(this.pick.from)),
+        ] : [];
+        this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));
+
+        const touches = [...flips, ...(this.pick ? [] : whole)].map((move) => [from(move), move]);
+        const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
+        this.touches = new Map([...once, ...this.ready]);
+    }
+
+    isPicked(pile, position) {
+        return this.pick?.from === pile && this.pick.positions.includes(position);
+    }
+
+    canPlay(pile, position) {
+        return this.#playsOf(pile, position).length > 0;
+    }
+
+    canTouch(pile, position) {
+        return this.touch(pile, position) !== this.pick;
+    }
+
+    touch(pile, position) {
+        const { pick } = this;
+        const plays = this.#playsOf(pile, position);
+
+        if (this.isPicked(pile, position)) {
+            const left = pick.positions.filter((other) => other !== position);
+            return left.length ? { ...pick, positions: left } : null;
+        }
+        if (!plays.length) return pick;
+        if (plays.some((play) => play.positions.some((other) => this.isPicked(pile, other)))) {
+            const wider = { ...pick, positions: [...pick.positions, position] };
+            return this.#plays.some((play) => holds(play, wider)) ? wider : pick;
+        }
+        return { from: pile, positions: [position], among: this.#cards.get(pile) };
+    }
+
+    lift(pile) {
+        return this.pick?.from === pile ? null : { from: pile, positions: [], among: this.#cards.get(pile) };
+    }
+
+    #playsOf(pile, position) {
+        return this.#plays.filter((play) => keyOf(play.from) === pile && play.positions.includes(position));
+    }
+}

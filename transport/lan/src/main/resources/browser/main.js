@@ -1,0 +1,101 @@
+import { draw } from './draw.js';
+import { Line } from './line.js';
+import { Offer } from './offer.js';
+
+// A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
+// way lands on nothing
+const SETTLE = 400;
+
+const line = new Line(changed);
+let picked = null;
+let reading = false;
+let offered = {};
+let made = null;
+// From when each move offered can be clicked, by how it is written
+let live = new Map();
+
+const act = {
+    join(name) {
+        localStorage.setItem('name', name);
+        sessionStorage.setItem('joined', name);
+        line.join(name);
+    },
+
+    rejoin: () => act.join(sessionStorage.getItem('joined')),
+
+    leave() {
+        const { place, showing, parted } = line.state;
+        const kept = showing && !showing.places ? '\n\nYour seat is kept until this game ends. To come back, join again.' : '';
+
+        if (parted || !place || confirm(`Leave ${place.players[0]}'s table?${kept}`)) {
+            sessionStorage.removeItem('joined');
+            line.leave();
+        }
+    },
+
+    play(move) {
+        const written = JSON.stringify(move);
+        // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one
+        if (!(live.get(written) <= performance.now())) return;
+
+        made = written;
+        line.play(move);
+    },
+
+    touch(pile, position) {
+        picked = offer().touch(pile, position);
+        show();
+    },
+
+    lift(pile) {
+        picked = offer().lift(pile);
+        show();
+    },
+
+    sort() {
+        localStorage.setItem(`order:${line.state.place.game}`, order() === 'suit' ? 'rank' : 'suit');
+        show();
+    },
+
+    read() {
+        reading = !reading;
+        show();
+    },
+};
+
+function changed() {
+    const { showing, returning } = line.state;
+    const { match, offeredSince, moves } = showing && !returning ? showing : { moves: [] };
+
+    if (match !== offered.match || offeredSince !== offered.offeredSince) {
+        const before = match === offered.match ? live : new Map();
+        const soon = performance.now() + SETTLE;
+
+        live = new Map(moves.map((move) => JSON.stringify(move)).map((move) => [move, move === made ? soon : (before.get(move) ?? soon)]));
+        offered = { match, offeredSince };
+        made = null;
+    }
+
+    show();
+}
+
+function offer() {
+    const { showing, returning } = line.state;
+
+    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked);
+}
+
+const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? 'rank';
+
+function show() {
+    const { place, showing } = line.state;
+    const now = offer();
+
+    picked = now?.pick ?? null;
+    document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
+    draw(document.getElementById('page'), line.state, now, { reading, order: order() }, act);
+}
+
+// A page loaded again goes back to the table it was at
+if (sessionStorage.getItem('joined')) act.rejoin();
+else show();

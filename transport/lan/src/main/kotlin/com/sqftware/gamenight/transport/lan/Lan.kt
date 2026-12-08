@@ -1,8 +1,11 @@
 package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.platform.Wire
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.http.HttpHeaders
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.routing.routing
@@ -10,6 +13,7 @@ import io.ktor.server.websocket.pingPeriod
 import io.ktor.server.websocket.timeout
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.ChannelOverflow
+import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketChannelsConfig
 import io.ktor.websocket.WebSocketSession
@@ -63,12 +67,14 @@ private fun WebSocketChannelsConfig.heldInMemory() {
  * Opens a table to the devices on this one's local network for as long as [whileOpen] runs, handing [serve] a line to
  * each device that connects. It opens on [port], or on any free one when that cannot be had or is 0, and [whileOpen] is
  * told which. When it is done, a line still being served has a moment to be told so before it is cut. [askEvery] sets
- * how soon a device that has gone silent is taken for gone.
+ * how soon a device that has gone silent is taken for gone. Where there is a wire for [browsers] to speak, which is that
+ * of card games, they are served a page to play on.
  */
 suspend fun <T> hostOverLan(
     serve: suspend (Connection) -> Unit,
     port: Int = DEFAULT_PORT,
     askEvery: Duration = ASK_EVERY,
+    browsers: Wire<*, *>? = null,
     whileOpen: suspend (port: Int) -> T,
 ): T {
     fun tableOn(port: Int) = embeddedServer(io.ktor.server.cio.CIO, port = port) {
@@ -79,7 +85,16 @@ suspend fun <T> hostOverLan(
             channels { heldInMemory() }
         }
 
-        routing { webSocket(PATH) { serve(SocketLine(this)) } }
+        routing {
+            webSocket(PATH) {
+                if (call.isFromAnotherSite) {
+                    close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not from this table's page"))
+                } else {
+                    serve(SocketLine(this))
+                }
+            }
+            browsers?.let { page(it) }
+        }
     }
 
     var server = tableOn(port)
@@ -100,6 +115,13 @@ suspend fun <T> hostOverLan(
         withContext(NonCancellable) { server.stopSuspend(GOODBYE_MILLIS, GOODBYE_MILLIS * 2) }
     }
 }
+
+/**
+ * Any site open in a browser on this network can reach this device through it, and take a seat at the table. Browsers say
+ * which site is asking, and the app says nothing.
+ */
+private val ApplicationCall.isFromAnotherSite: Boolean
+    get() = request.headers[HttpHeaders.Origin].let { it != null && it != "http://${request.headers[HttpHeaders.Host]}" }
 
 /** No table answered where one was looked for. */
 class UnreachableException(where: String, cause: Throwable?) : IOException("No table answers at $where", cause)
