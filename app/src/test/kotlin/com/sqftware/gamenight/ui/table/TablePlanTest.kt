@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Direction
@@ -263,19 +262,32 @@ class TablePlanTest {
     /** Kings in the Corner, as its piles grow: on a phone of 360 by 640, over a hand. */
     @Test
     fun pilesAroundAnotherAreLargeEnoughToRead() {
-        fun card(vararg lengths: Int): Dp {
+        fun fit(vararg lengths: Int): Fit {
             val plan = plan(stack("deck"), *around(*lengths).toTypedArray(), hand(ann, seven), hand(bea, null, null), players = 2)
             val middle = plan.middleCard(336.dp, 280.dp, 16.dp)
 
             assertEquals(listOf("deck"), plan.shared.groups.single().names)
-            return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle).card
+            return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle)
         }
 
-        val start = card(1, 0, 1, 0, 1, 0, 1, 0)
-        val late = card(5, 4, 8, 1, 2, 3, 1, 7)
+        val start = fit(1, 0, 1, 0, 1, 0, 1, 0)
+        val short = fit(2, 0, 3, 0, 2, 0, 5, 0)
+        val long = fit(13, 4, 8, 1, 13, 3, 1, 9)
 
-        assertTrue("$start", start >= 48.dp)
-        assertTrue("$late", late >= 30.dp)
+        assertTrue("$start", start.card >= 48.dp)
+        assertTrue("$short", short.card >= 40.dp && short.most > 5)
+        assertTrue("$long", long.card >= 38.dp && long.most < 13)
+    }
+
+    @Test
+    fun aSqueezedPileStillShowsItsFirstCardsRankAndAllOfItsLast() {
+        val pile = spokes(13).single()
+        val squeezed = pile.copy(most = 4)
+
+        assertEquals(spokes(4).single().length, squeezed.length, 0.001f)
+        assertEquals(listOf(0f, PEEK), listOf(0, 1).map(squeezed::start))
+        assertEquals(squeezed.length - CARD_ASPECT, squeezed.start(12), 0.001f)
+        assertEquals(PEEK * 7, pile.start(7), 0.001f)
     }
 
     private fun spokes(vararg lengths: Int) = around(*lengths).map { Spoke(it, (it.place as PilePlace.Around).direction) }

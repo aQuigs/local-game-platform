@@ -92,7 +92,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
                 // As long as it is, whatever room there would be for it unturned
                 val column = at(spoke.middle).rotate(spoke.turn).requiredSize(card, card * spoke.length).slot(spoke.pile, card)
 
-                PileCards(spoke.pile, spoke.pile.cards.indices.toList(), owner, touches[spoke.pile.id], card, column, countedIn = null, at = { Offset(0f, (card * PEEK * it).toPx()) })
+                PileCards(spoke.pile, spoke.pile.cards.indices.toList(), owner, touches[spoke.pile.id], card, column, countedIn = null, at = { Offset(0f, (card * spoke.start(it)).toPx()) })
             }
         }
         return
