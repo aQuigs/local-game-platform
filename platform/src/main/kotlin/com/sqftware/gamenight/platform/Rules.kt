@@ -11,18 +11,23 @@ sealed interface RuleOption<T : Any> {
         override val choices get() = listOf(false, true)
     }
 
-    /** [words] are for the choices that a number does not say. */
+    /** [words] are for the choices that a number does not say, and [most] is how many players a choice is enough for, if not any number. */
     data class Pick(
         override val key: String,
         override val label: String,
         override val choices: List<Int>,
         override val default: Int,
         private val words: Map<Int, String> = emptyMap(),
+        private val most: Map<Int, Int> = emptyMap(),
     ) : RuleOption<Int> {
         fun said(choice: Int): String = words[choice] ?: "$choice"
 
+        /** The most players [choice] is enough for, if that is fewer than [players]. */
+        fun limit(choice: Int, players: Int): Int? = most[choice]?.takeIf { it < players }
+
         init {
             require(default in choices) { "$key defaults to $default, which is not among $choices" }
+            require(choices.any { it !in most }) { "$key has no choice that is enough for any number of players" }
         }
     }
 }
@@ -36,6 +41,11 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
         require(choice in option.choices) { "${option.key} cannot be $choice, only one of ${option.choices}" }
 
         return Rules(chosen + (option.key to choice))
+    }
+
+    /** What [players] play by: of [options], a choice that is not enough for them gives way to the first that is. */
+    fun fitted(options: List<RuleOption<*>>, players: Int): Rules = options.filterIsInstance<RuleOption.Pick>().fold(this) { rules, option ->
+        if (option.limit(rules[option], players) == null) rules else rules.with(option, option.choices.first { option.limit(it, players) == null })
     }
 
     companion object {

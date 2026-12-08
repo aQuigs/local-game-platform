@@ -54,7 +54,7 @@ object Shithead : CardGame<ShitheadState> {
     val underOnAnything = RuleOption.Switch("shithead.underOnAnything", "The play-under card goes on anything", default = false)
     val eightSkips = RuleOption.Switch("shithead.eightSkips", "An 8 skips the next player", default = false)
     val jokers = RuleOption.Switch("shithead.jokers", "Jokers", default = false)
-    val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1)
+    val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to MOST_AT_ONE_DECK))
 
     override val name = "Shithead"
     override val players = 2..8
@@ -122,7 +122,7 @@ object Shithead : CardGame<ShitheadState> {
         return deal(dealt, deck = cards.drop(players * 3 * ROW), rules = rules)
     }
 
-    internal fun packFor(players: Int, rules: Rules): List<Card> = pack(rules[decks].coerceAtLeast(if (players > MOST_AT_ONE_DECK) 2 else 1), rules[jokers])
+    internal fun packFor(players: Int, rules: Rules): List<Card> = pack(rules.fitted(options, players)[decks], rules[jokers])
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(seats: List<Dealt>, deck: List<Card> = emptyList(), pile: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT): ShitheadState {

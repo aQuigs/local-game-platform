@@ -118,7 +118,6 @@ class Room<S, M, V>(
     }
 
     private val id = UUID.randomUUID().toString()
-    private val guide = game.guide(rules)
     private val seating = MutableStateFlow(Seating<M, V>(listOf(Member(host.shown(), key = null, line = null)), dealt = null, night = night.at(now())))
 
     /** How the night stands, for the next table this host opens to go on from. */
@@ -126,8 +125,10 @@ class Room<S, M, V>(
 
     /** Where the host's own player stands. */
     val place: Flow<Place<M, V>> = seating.map { now ->
-        Place(game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, look)
+        Place(game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, guide(now), now.night.standings, now.dealt?.let { matchName(id, it.number) }, look)
     }.distinctUntilChanged()
+
+    private fun guide(now: Seating<M, V>) = game.guide(rules.fitted(game.options, now.names.size))
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
     fun deal(): Boolean = canDeal(seating.getAndUpdate { if (canDeal(it)) dealt(it) else it })
@@ -237,7 +238,7 @@ class Room<S, M, V>(
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
-                line.connection.send(FromHost.Seated(game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, guide, now.night.standings, look).written())
+                line.connection.send(FromHost.Seated(game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, guide(now), now.night.standings, look).written())
                 now.dealt?.run { match.links[seat].snapshots.collect { line.connection.send(wire.showing(number, it).written()) } }
             }
         }
