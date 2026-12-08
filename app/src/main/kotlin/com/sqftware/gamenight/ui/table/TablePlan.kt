@@ -103,8 +103,8 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val strips: List<Strip> = listOf(farTable, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
-    /** The widest that cards in the middle can be if every strip is to fit [height], all told. */
-    fun middleCard(width: Dp, height: Dp, name: Dp): Dp =
+    /** The widest that cards in the middle can be if [strips] are to fit [height], all told. */
+    fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp =
         generateSequence(TableCard) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
@@ -115,6 +115,9 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 
     private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { Spot(it, covers[it.id]) }
 }
+
+/** Whether the seat played here is drawn beside the table, as on a phone on its side, where under it would leave the table no height. */
+fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
 
 /** What the table keeps that is [seat]'s, or with no seat the whole table's, as words that take a new line only between one fact and the next. */
 fun TableView.factsOf(seat: Seat?): String =

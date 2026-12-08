@@ -1,18 +1,30 @@
 package com.sqftware.gamenight
 
+import android.app.UiAutomation
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
@@ -51,6 +63,7 @@ import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import kotlin.random.Random
+import org.junit.Assert.assertSame
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -82,8 +95,10 @@ class TableShots {
             compose.activity.setContent {
                 GameNightTheme {
                     Surface(Modifier.fillMaxSize()) {
-                        // Each table shown is a new one, with nothing kept from the one before it
-                        key(links) { TableScreen(players, links, role, game.name, game.guide(Rules.DEFAULT), HandOrders(TestStore())) }
+                        DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) } ?: DeviceConfigurationOverride { it() }) {
+                            // Each table shown is a new one, with nothing kept from the one before it
+                            key(links) { TableScreen(players, links, role, game.name, game.guide(Rules.DEFAULT), HandOrders(TestStore())) }
+                        }
                     }
                 }
             }
@@ -91,6 +106,30 @@ class TableShots {
 
         // What a seat is offered can be touched, and a result shows, only once it has been on screen a moment
         compose.mainClock.advanceTimeBy(1_500)
+    }
+
+    private var window by mutableStateOf<DpSize?>(null)
+
+    /** Pictures of what is on screen now on a phone turned on its side, with what is picked still picked, and on a tablet. */
+    private fun shootTurned(name: String) {
+        val device = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val upright = compose.activity
+        // Of the app alone: turning a busy emulator can bring up a dialog of the system's own
+        val app = { compose.onRoot().captureToImage().asAndroidBitmap() }
+
+        device.setRotation(UiAutomation.ROTATION_FREEZE_90)
+        try {
+            compose.shoot("$name-side", moment = 2_000, app)
+            window = DpSize(1280.dp, 752.dp)
+            compose.mainClock.advanceTimeBy(1_500)
+            compose.shoot("$name-tablet", taken = app)
+        } finally {
+            window = null
+            device.setRotation(UiAutomation.ROTATION_FREEZE_0)
+            Thread.sleep(2_000)
+        }
+
+        assertSame("the screen is not rebuilt", upright, compose.activity)
     }
 
     private val host = Role.Host(onPlayAgain = {}, onLobby = {}, onLeave = {})
@@ -109,6 +148,7 @@ class TableShots {
             show(table, table.view(hand = "3C 7H 7S 9D KC"), singles)
             pick(table.hand(), 1, 2)
             compose.shoot("table-$players-pick")
+            shootTurned("table-$players-pick")
 
             pick(table.hand(), 4)
             compose.shoot("table-$players-pick-changed")
@@ -224,6 +264,7 @@ class TableShots {
 
         show(four, TableView(hands(four, HandTable.many(13)) + won, Notice("What do you bid?"), scores + bids), (0..13).map { CardMove.Say("$it") })
         compose.shoot("words-bids")
+        shootTurned("words-bids")
         compose.onNodeWithContentDescription("Sort by suit").performClick()
         compose.shoot("words-bids-by-suit")
 
@@ -234,6 +275,7 @@ class TableShots {
         show(five, TableView(hands(five, "3C 7H 7S 9D KC 2H 10H") + trick + taken, Notice("leads hearts", Seat(3)), facts), listOf(1, 5, 6).map { five.play(it, to = PileId("trick", five.me)) })
         pick(five.hand(), 1)
         compose.shoot("trick-5-pick")
+        shootTurned("trick-5-pick")
 
         val rows = five.seats.map { pile("Hand", it, cards("KH 7C"), PileLayout.ROW) } + pile("Deck", cards = List(30) { null }) + pile("Dealer", cards = cards("9H"), layout = PileLayout.ROW)
         val chips = five.seats.flatMap { listOf(Fact("Chips", "90", setOf(it)), Fact("Bet", "10", setOf(it)), Fact("Total", "17", setOf(it))) } + Fact("Dealer", "9")
@@ -242,6 +284,7 @@ class TableShots {
         compose.shoot("words-few")
         show(five, five.seats.map { seat -> WrittenLink(seat, TableView(rows, facts = chips), choices.takeIf { seat == Seat(1) }.orEmpty(), setOf(Seat(1))) }, Role.OnePhone(onPlayAgain = {}, onLeave = {}))
         compose.shoot("words-few-one-phone")
+        shootTurned("words-few-one-phone")
     }
 
     @Test
@@ -256,6 +299,7 @@ class TableShots {
         compose.shoot("nine-piles")
         pick(two.hand(), 1)
         compose.shoot("nine-piles-pick")
+        shootTurned("nine-piles-pick")
         touch(run[1])
         compose.shoot("nine-piles-lifted")
     }
@@ -296,6 +340,7 @@ class TableShots {
         }
 
         compose.shoot("home-games")
+        shootTurned("home-games")
     }
 
     @Test

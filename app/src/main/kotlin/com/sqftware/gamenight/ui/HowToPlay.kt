@@ -74,7 +74,7 @@ fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, 
 fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.safeDrawingPadding().readable().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(game, style = MaterialTheme.typography.displaySmall)
 

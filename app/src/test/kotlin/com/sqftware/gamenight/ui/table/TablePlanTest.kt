@@ -266,6 +266,24 @@ class TablePlanTest {
     }
 
     @Test
+    fun onlyOnAPhoneOnItsSideIsTheNearSeatBesideTheTable() {
+        assertTrue("a phone on its side", isBeside(800.dp, 360.dp))
+        assertFalse("a phone", isBeside(360.dp, 640.dp))
+        assertFalse("half a phone's screen", isBeside(360.dp, 400.dp))
+        assertFalse("a tablet", isBeside(1280.dp, 752.dp))
+    }
+
+    /** What a phone of 360 by 800 on its side leaves beside the near seat, under four names. */
+    @Test
+    fun cardsInTheMiddleAreLargeEnoughToReadOnAPhoneOnItsSide() {
+        val seated = seats(5).flatMap { listOf(hand(it, if (it == ann) seven else null), up(it), down(it)) }
+        val plan = plan(*seated.toTypedArray(), stack("deck"), stack("pile"), players = 5)
+        val middle = plan.middleCard(430.dp, 230.dp, 16.dp, plan.strips - plan.nearTable)
+
+        assertTrue("$middle", middle >= 48.dp)
+    }
+
+    @Test
     fun onceThereIsNoHandTheCardsAtItsSeatAreAsLargeAsThoseInTheMiddle() {
         val plan = plan(hand(ann), up(ann), down(ann), stack("deck"))
         val middle = plan.middleCard(336.dp, 400.dp, 16.dp)

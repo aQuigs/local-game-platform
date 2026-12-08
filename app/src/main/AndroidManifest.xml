@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
         android:icon="@mipmap/ic_launcher"
@@ -8,14 +7,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GameNight">
 
-        <!-- Upright on a phone, for now, and on purpose: a hand of cards and a table of five do not fit one held on
-             its side. From Android 16 a screen as wide as a tablet's turns as its owner likes whatever is asked here,
-             and has the room. Lint's two warnings about a fixed orientation say no more than that. -->
+        <!-- A phone turned on its side mid-game is drawn again by Compose, not rebuilt, so that what its player has
+             picked and what is open over the table are kept -->
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:screenOrientation="portrait"
-            tools:ignore="LockedOrientationActivity,DiscouragedApi">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
