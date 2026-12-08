@@ -10,7 +10,7 @@ private const val BACK = "back"
 private const val FACES = "faces"
 
 /** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
-data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE, val faces: FaceStyle = FaceStyle.MODERN) {
+data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE, val faces: FaceStyle = FaceStyle.STORYBOOK) {
     /** As it is kept, and sent to guests. */
     val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name)
 
@@ -48,7 +48,7 @@ enum class CardBack(@get:StringRes val title: Int, val color: Color, val ink: Co
 }
 
 enum class FaceStyle(@get:StringRes val title: Int) {
-    MODERN(R.string.faces_modern),
+    STORYBOOK(R.string.faces_storybook),
     TRADITIONAL(R.string.faces_traditional),
 }
 

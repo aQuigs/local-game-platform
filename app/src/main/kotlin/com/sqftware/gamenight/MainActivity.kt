@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
                 val wordings = SavedWording(Preferences(applicationContext, "wording"))
 
                 GameNightModel(
-                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, CardPictures.modern + CardPictures.traditional, packageName, LINK_SCHEME)),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, CardPictures.storybook + CardPictures.traditional, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     SavedFavorites(Preferences(applicationContext, "favorites")),

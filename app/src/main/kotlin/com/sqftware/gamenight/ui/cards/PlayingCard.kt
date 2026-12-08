@@ -72,7 +72,7 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
             val ink = if (card.suit.isRed) colors.cardRed else colors.cardInk
 
             when (colors.faceStyle) {
-                FaceStyle.MODERN -> ModernFace(card, width, ink, paper = colors.cardFace)
+                FaceStyle.STORYBOOK -> StorybookFace(card, width, ink, paper = colors.cardFace)
                 FaceStyle.TRADITIONAL -> TraditionalFace(card, width, ink)
             }
         }
@@ -85,8 +85,8 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
 }
 
 @Composable
-private fun ModernFace(card: Card, width: Dp, ink: Color, paper: Color) {
-    val picture = modernPicture(card.rank)
+private fun StorybookFace(card: Card, width: Dp, ink: Color, paper: Color) {
+    val picture = storybookPicture(card.rank)
 
     Box(Modifier.fillMaxSize()) {
         if (picture != null) {

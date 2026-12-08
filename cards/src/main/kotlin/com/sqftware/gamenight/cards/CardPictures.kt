@@ -3,7 +3,7 @@ package com.sqftware.gamenight.cards
 /** The pictures on cards, as SVGs made of symbols, for whatever draws cards. */
 object CardPictures {
     /** Of each rank that has a picture, by its name. */
-    val modern: String by lazy { svg("modern") }
+    val storybook: String by lazy { svg("storybook") }
 
     /** Of half of each face card, the other half being the same upside down, by the names of its rank and suit, as `KING_HEARTS`. */
     val traditional: String by lazy { svg("traditional") }

@@ -46,7 +46,7 @@ class LookTest : PhonesNearby() {
         tap("Look")
         compose.onNodeWithText("Green").assertIsSelected()
         compose.onNodeWithText("Lattice").assertIsSelected()
-        compose.onNodeWithText("Modern").assertIsSelected()
+        compose.onNodeWithText("Storybook").assertIsSelected()
         shoot("look-green-lattice")
 
         choose("Burgundy")

@@ -19,10 +19,10 @@ import com.sqftware.gamenight.cards.Rank
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
-private val modern by lazy { picturesIn(CardPictures.modern) }
+private val storybook by lazy { picturesIn(CardPictures.storybook) }
 private val traditional by lazy { picturesIn(CardPictures.traditional) }
 
-internal fun modernPicture(rank: Rank): CardPicture? = modern[rank.name]
+internal fun storybookPicture(rank: Rank): CardPicture? = storybook[rank.name]
 
 /** Half of a face card's picture: the other half is the same upside down. */
 internal fun traditionalPicture(card: Card): CardPicture? = traditional["${card.rank.name}_${card.suit.name}"]

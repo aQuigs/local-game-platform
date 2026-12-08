@@ -1,7 +1,7 @@
 <!--
 The pictures on traditional face cards: half of each, the other half being the same upside down.
 From the cards at https://www.me.uk/cards/, after a pack of the 1870s, which are in the public domain (CC0).
-The app reads this file as it does modern.svg.
+The app reads this file as it does storybook.svg.
 -->
 <svg xmlns="http://www.w3.org/2000/svg">
     <symbol id="JACK_CLUBS" viewBox="0 0 1300 2000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">

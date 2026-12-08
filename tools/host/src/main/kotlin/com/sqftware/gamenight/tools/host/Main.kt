@@ -34,7 +34,7 @@ fun main(args: Array<String>) {
     val room = Room(game, CardWire, host = args[0], seeds = { seed ?: Random.nextLong() })
 
     runBlocking {
-        hostOverLan(room::serve, port, Browsers(CardWire, CardPictures.modern + CardPictures.traditional, "com.sqftware.gamenight", "gamenight")) { opened ->
+        hostOverLan(room::serve, port, Browsers(CardWire, CardPictures.storybook + CardPictures.traditional, "com.sqftware.gamenight", "gamenight")) { opened ->
             println("Hosting ${game.name} on port $opened")
             playAsHost(room, players, PAUSE, REST, ::println)
         }

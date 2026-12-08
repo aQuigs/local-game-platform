@@ -38,7 +38,7 @@ const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
-function modernFace(card, symbol, corner) {
+function storybookFace(card, symbol, corner) {
     const pictured = PICTURED.includes(card.rank);
 
     return [
@@ -72,7 +72,7 @@ function drawCard(card, looks = '', onclick = undefined) {
     const name = !card ? 'face-down card' : joker ? `${color || 'black'} joker` : `${card.rank} of ${card.suit}`.toLowerCase();
 
     return h(onclick ? 'button' : 'div', { class: `card ${color} ${traditional ? 'traditional' : ''} ${looks}`, onclick, 'aria-label': name },
-        card && (traditional ? traditionalFace : modernFace)(card, symbol, corner),
+        card && (traditional ? traditionalFace : storybookFace)(card, symbol, corner),
     );
 }
 

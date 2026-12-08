@@ -21,7 +21,7 @@ internal fun TraditionalFace(card: Card, width: Dp, ink: Color) {
     Box(Modifier.fillMaxSize()) {
         val half = traditionalPicture(card)
         // A joker has no traditional look
-        val whole = modernPicture(card.rank)
+        val whole = storybookPicture(card.rank)
 
         when {
             half != null -> for (turn in listOf(0f, 180f)) CardPicture(half, ink, Modifier.align(Alignment.Center).size(width * 0.61f, width).rotate(turn))
