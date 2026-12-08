@@ -67,7 +67,7 @@ transport/lan/           # the local network: LanAddress is what a guest types; 
                          #   Its resources hold the browser's page: line.js (the line to the host), offer.js (what a seat can do), draw.js and table.js (the screens), fly.js (cards on their way between piles), main.js (ties them together)
 transport/internet/      # friends elsewhere: DirectInternet is the Internet, with UpnpRouter (opens the home router), Invite (the code) and Seal (the encryption); port 29453
 device/                  # what only an Android device can do: NsdDirectory and DeviceNetwork (the LAN's two ports), Access (the permissions the player is asked for),
-                         #   ServicePresence (Presence, by a foreground service), Preferences (KeyValueStore), DeviceCues (Cues, by sounds made in code and haptic feedback)
+                         #   ServicePresence (Presence, by a foreground service), Preferences (KeyValueStore), DeviceCues (Cues, by recorded sounds and haptic feedback; the cards are from Kenney's Casino Audio, which is CC0)
 tools/guest/             # a player run from the Mac: joins a hosted card table over the network and plays it to the end, mostly by its lowest cards, with its choices seeded by its name
 tools/host/              # a host run from the Mac: deals two games, then closes its table
 tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong
