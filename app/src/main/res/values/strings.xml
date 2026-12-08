@@ -183,6 +183,7 @@
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
+    <string name="table_tap_named">Tap %1$s</string>
     <string name="table_tap">Tap where it goes</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>

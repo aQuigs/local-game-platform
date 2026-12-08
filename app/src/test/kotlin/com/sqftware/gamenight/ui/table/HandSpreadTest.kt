@@ -1,7 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -95,4 +98,39 @@ class HandSpreadTest {
             }
         }
     }
+
+    /** What a phone 360 wide leaves for the cards of a hand. */
+    private val phone = 328.dp
+    private val largest = TableCard * NEARER
+
+    private fun size(count: Int, width: Dp = phone) = handCard(count, width, TableCard, largest)
+
+    private fun scrolls(count: Int, width: Dp = phone) = HandSpread(count, size(count, width).value, width.value).maxScroll > 0
+
+    @Test
+    fun aHandThatFitsIsOfTheLargestCards() = (1..7).forEach { assertEquals(largest, size(it)) }
+
+    @Test
+    fun aLongerHandIsOfSmallerCardsAllOfThemSpread() {
+        for (count in 8..11) {
+            assertTrue("$count of ${size(count)}", size(count) in TableCard..largest)
+            assertFalse("$count", scrolls(count))
+        }
+        assertTrue(size(11) < size(10) && size(10) < largest)
+    }
+
+    @Test
+    fun thirteenAreAllSpreadOnAPhone411WideAndScrollOnOne360Wide() {
+        assertFalse(scrolls(13, width = 379.dp))
+        assertTrue(scrolls(13))
+    }
+
+    @Test
+    fun aHandTooLongEvenForTheSmallestCardsIsOfThoseAndScrolls() {
+        assertEquals(TableCard, size(30))
+        assertTrue(scrolls(30))
+    }
+
+    @Test
+    fun whereEvenTheLargestThereIsRoomForAreSmallerThanThatTheHandIsOfThem() = assertEquals(50.dp, handCard(30, phone, TableCard, largest = 50.dp))
 }

@@ -1,14 +1,20 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
 /** Cards in a hand lie this much of a card apart: at most, where there is room, and at least, before they scroll. */
-internal val OVERLAP = 0.45f..0.75f
+internal val OVERLAP = PEEK..0.75f
 
 /** How much of the screen the cards packed at its sides may take between them. */
 private const val PACKED = 0.4f
+
+/** How wide the cards are in a hand of [count] across [width]: as wide as leaves them all spread, within these bounds. */
+fun handCard(count: Int, width: Dp, smallest: Dp, largest: Dp): Dp = min(largest, max(smallest, width / (1 + OVERLAP.start * (count - 1))))
 
 /**
  * Where a hand of [count] cards, each [card] wide, lies across a screen [width] wide. Too many to fit are spread in its

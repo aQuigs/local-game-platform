@@ -11,6 +11,7 @@ import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.ratscrew.RatScrew
+import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.slapjack.Slapjack
 import com.sqftware.gamenight.games.snap.Snap
@@ -52,7 +53,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.hasHands }
 
         assertEquals(listOf(Blackjack, Golf, War), open)
-        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, OldMaid, Shithead, Spades), passed)
+        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, OldMaid, Rummy, Shithead, Spades), passed)
     }
 
     @Test

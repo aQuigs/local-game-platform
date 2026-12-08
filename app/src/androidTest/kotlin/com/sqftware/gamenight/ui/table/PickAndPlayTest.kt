@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -123,7 +124,7 @@ class PickAndPlayTest {
         val next = leftToRight.getOrNull(leftToRight.indexOf(position) + 1) ?: return true
         val node = card(position).fetchSemanticsNode()
 
-        return card(next).fetchSemanticsNode().positionInRoot.x - node.positionInRoot.x > node.size.width * 0.4f
+        return card(next).fetchSemanticsNode().positionInRoot.x - node.positionInRoot.x > node.size.width * 0.3f
     }
 
     /** Touches the sliver of it that shows however tightly it is packed. */
@@ -465,6 +466,18 @@ class PickAndPlayTest {
         assertTrue(isSpread(nextToLast))
 
         leftToRight.forEach { card(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun aHandOfElevenIsAllSpreadOnASmallPhoneInCardsThatTakeLessHeight() {
+        fun hand() = compose.onNodeWithTag(pileTag(table.hand())).fetchSemanticsNode().size.height
+        show(emptyList(), phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 700.dp)))
+        val short = hand()
+
+        view = table.view(hand = HandTable.many(11))
+
+        compose.onAllNodes(hasScrollAction(), useUnmergedTree = true).assertCountEquals(0)
+        assertTrue("${hand()} of $short", hand() < short)
     }
 
     @Test

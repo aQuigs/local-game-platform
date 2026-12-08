@@ -301,6 +301,16 @@ class PickingTest {
     }
 
     @Test
+    fun theChoiceOfPilesToTurnACardOfIsToldByTheNamesTheTableShows() {
+        fun turns(vararg piles: PileId, and: List<CardMove> = emptyList()) = Offer(view(), piles.map { CardMove.Flip(it, hand) } + and).turns
+
+        assertEquals(listOf("Heap", "Other"), turns(heap, other))
+        assertEquals("a row shows no name", listOf("Heap", null), turns(heap, unseen))
+        assertEquals("no choice", emptyList<String?>(), turns(heap))
+        assertEquals("not all there is to do", emptyList<String?>(), turns(heap, other, and = listOf(play(1))))
+    }
+
+    @Test
     fun turningACardIsAllASeatCanDoOnlyWhenEveryMoveTurnsTheSamePile() {
         val turn = CardMove.Flip(unseen, laid)
 

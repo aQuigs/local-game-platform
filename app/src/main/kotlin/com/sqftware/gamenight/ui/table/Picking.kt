@@ -14,7 +14,7 @@ data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Card?
  */
 class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, private val live: Collection<CardMove> = moves) {
     private val piles = view.piles.associate { it.id to it.cards }
-    private val named = view.piles.filter { it.isNamed }.map { it.id }
+    private val named = view.piles.filter { it.isNamed }.associate { it.id to it.label }
     private val plays = mutableListOf<CardMove.Play>()
 
     // One per pile, so far: two would need the table to ask which was meant
@@ -65,6 +65,9 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
     val isEmpty: Boolean = moves.isEmpty()
     val onlyTurns: Boolean = moves.all { it is CardMove.Flip }
     val onlyTurn: CardMove.Flip? = turned.values.singleOrNull()?.takeIf { onlyTurns }
+
+    /** The piles to choose from where all there is to do is turn a card of one: what the table calls each, if it does. */
+    val turns: List<String?> = if (onlyTurns && turned.size > 1) turned.keys.map(named::get) else emptyList()
 
     /**
      * What touching a whole pile does, only where there is no doubt what was meant: nothing is taken while cards are picked,

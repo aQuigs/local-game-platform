@@ -27,12 +27,14 @@ export class Offer {
         this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));
 
         const whole = takes.filter((take) => !this.lifts.has(from(take)));
-        const pressed = new Set([...view.piles.filter(isNamed).map(({ id }) => keyOf(id)), ...this.sources, ...flips.map(from)]);
+        const named = new Map(view.piles.filter(isNamed).map(({ id, label }) => [keyOf(id), label]));
+        const pressed = new Set([...named.keys(), ...this.sources, ...flips.map(from)]);
         this.pressed = whole.filter((take) => pressed.has(from(take)));
         this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
 
         this.pick = picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked))) ? picked : null;
         this.onlyTurn = flips.length === 1 && moves.length === 1 ? flips[0] : null;
+        this.turns = flips.length > 1 && flips.length === moves.length ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
             ...this.#plays.filter((play) => holds(play, this.pick) && play.positions.length === this.pick.positions.length),

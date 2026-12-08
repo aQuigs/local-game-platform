@@ -148,6 +148,21 @@ class CardTableTest {
     }
 
     @Test
+    fun aSeatWithSeveralPilesToTurnACardOfIsToldTheirNamesWhereTheTableShowsThem() {
+        val heap = PileId("heap")
+        val fromEither = listOf(turn(ann), CardMove.Flip(heap, shown(ann)))
+        val view = view().let { it.copy(piles = it.piles + PileView(heap, "Heap", PileLayout.STACK, listOf(null))) }
+        val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bea", toAct = false, here = false))
+        var moves by mutableStateOf(fromEither)
+        compose.setContent { GameNightTheme { CardTable(TableUi(view, seats, mapOf(ann to moves)), onMove = { _, _ -> }) } }
+
+        compose.onNodeWithText("Tap Deck or Heap").assert(readOut)
+
+        moves = fromEither + CardMove.Flip(shown(ann), heap)
+        compose.onNodeWithText("Tap a pile").assert(readOut)
+    }
+
+    @Test
     fun touchingAPileASeatMayPlayFromMakesThatSeatsMove() {
         show(moves = mapOf(ann to listOf(turn(ann))))
 
