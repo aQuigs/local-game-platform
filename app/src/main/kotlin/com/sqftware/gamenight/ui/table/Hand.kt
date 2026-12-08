@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -59,5 +60,5 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
     val length = width - margin * 2 + with(density) { spread.maxScroll.toDp() }
     val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * CARD_ASPECT)
 
-    PileCards(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, x = { x(it) })
+    PileCards(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, at = { Offset(x(it), 0f) })
 }

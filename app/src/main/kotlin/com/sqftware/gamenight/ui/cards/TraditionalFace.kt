@@ -3,7 +3,10 @@ package com.sqftware.gamenight.ui.cards
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,31 +14,43 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Rank
+
+/** What a black joker wears, which would be lost in black. */
+private val Motley = Color(0xFFF2B93B)
 
 /** As on a printed pack: a mark for each of a number card's number, face cards with two heads, and the same either way up. */
 @Composable
 internal fun TraditionalFace(card: Card, width: Dp, ink: Color) {
     Box(Modifier.fillMaxSize()) {
-        val half = traditionalPicture(card)
-        // A joker has no traditional look
-        val whole = storybookPicture(card.rank)
+        val picture = traditionalPicture(card)
 
         when {
-            half != null -> for (turn in listOf(0f, 180f)) CardPicture(half, ink, Modifier.align(Alignment.Center).size(width * 0.57f, width).rotate(turn))
-            whole != null -> CardPicture(whole, ink, Modifier.fillMaxSize())
-            else -> Pips(card, ink)
+            picture == null -> Pips(card, ink)
+            card.isJoker -> CardPicture(picture, if (card.suit.isRed) ink else Motley, Modifier.offset(width * 0.18f, width * 0.13f).size(width * 0.78f, width * 1.14f))
+            else -> for (turn in listOf(0f, 180f)) CardPicture(picture, ink, Modifier.align(Alignment.Center).size(width * 0.57f, width).rotate(turn))
         }
 
-        // Smaller than on a card with nothing down its sides
-        val index = width * 0.72f
-        CardIndex(card, index, ink)
-        if (!card.isJoker) {
-            CardIndex(card, index, ink, Modifier.align(Alignment.BottomEnd).rotate(180f))
+        for (corner in listOf(Modifier, Modifier.align(Alignment.BottomEnd).rotate(180f))) {
+            // Smaller than on a card with nothing down its sides
+            if (card.isJoker) JokerIndex(width, ink, corner) else CardIndex(card, width * 0.72f, ink, corner)
         }
     }
+}
+
+/** The word, down the side of the card. */
+@Composable
+private fun JokerIndex(width: Dp, ink: Color, modifier: Modifier) {
+    val style = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.14f).toSp(), lineHeight = 1.em, textAlign = TextAlign.Center) }
+
+    Text("J\nO\nK\nE\nR", modifier.padding(start = width * 0.05f, top = width * 0.04f), style = style)
 }
 
 /** How far down the card its marks are, from 0 for the highest to 1, in a column on each side and one in the [middle]. */

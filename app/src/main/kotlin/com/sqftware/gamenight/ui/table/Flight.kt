@@ -17,15 +17,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
@@ -37,18 +38,23 @@ private const val FLIGHT_MILLIS = 200
 
 fun flightTag(to: CardPlace) = "flight:${cardTag(to.pile, to.position)}"
 
-/** The table as it was last drawn: what it showed, and where each pile was and each card drawn one by one. */
+/** Where a card lies on screen: its [middle], how [high] it is from bottom to top, and how far it is turned clockwise, in degrees. */
+data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f) {
+    /** Part of the way [to] another, turning no farther than it has to. */
+    fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180))
+}
+
+/** The table as it was last drawn: what it showed, and how a card would lie in the middle of each pile and each drawn one by one does. */
 class Drawn(var view: TableView) {
-    val piles = mutableMapOf<PileId, Rect>()
-    val cards = mutableMapOf<CardPlace, Rect>()
+    val piles = mutableMapOf<PileId, Lie>()
+    val cards = mutableMapOf<CardPlace, Lie>()
 
     /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere. */
-    operator fun get(place: CardPlace): Rect? =
-        (cards[place] ?: piles[place.pile]?.run { (height / CARD_ASPECT / 2).let { Rect(center.x - it, top, center.x + it, bottom) } })?.takeUnless { it.isEmpty }
+    operator fun get(place: CardPlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }
 }
 
 /** A card on its way [from] where it was on screen, if it was, with the [face] it has at either end. */
-class Leg(val face: Card?, val from: Rect?, val to: CardPlace)
+class Leg(val face: Card?, val from: Lie?, val to: CardPlace)
 
 /**
  * The cards on their way since the table last changed. It is only a drawing: each lies already where it is going, and can
@@ -97,17 +103,17 @@ fun Flying(flight: Flight, view: TableView) {
 
                 PlayingCard(
                     leg.face,
-                    with(LocalDensity.current) { from.width.toDp() },
+                    with(LocalDensity.current) { (from.high / CARD_ASPECT).toDp() },
                     Modifier
                         .graphicsLayer {
                             val to = flight.drawn[leg.to]
-                            val at = lerp(from, to ?: from, flight.progress.value)
+                            val at = from.toward(to ?: from, flight.progress.value)
 
-                            transformOrigin = TransformOrigin(0f, 0f)
-                            translationX = at.left - corner.x
-                            translationY = at.top - corner.y
-                            scaleX = at.width / from.width
+                            translationX = at.middle.x - corner.x - size.width / 2
+                            translationY = at.middle.y - corner.y - size.height / 2
+                            scaleX = at.high / from.high
                             scaleY = scaleX
+                            rotationZ = at.turn
                             // One that leaves the screen fades out
                             alpha = if (to == null) 1 - flight.progress.value else 1f
                         }
@@ -132,9 +138,16 @@ fun Modifier.drawnAs(card: CardPlace): Modifier {
 }
 
 @Composable
-private fun <T> Modifier.drawnIn(places: MutableMap<T, Rect>, place: T): Modifier {
+private fun <T> Modifier.drawnIn(places: MutableMap<T, Lie>, place: T): Modifier {
     DisposableEffect(places, place) { onDispose { places.remove(place) } }
 
-    // All of it, even where a hand that scrolls cuts it off
-    return onGloballyPositioned { places[place] = it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false) }
+    return onGloballyPositioned { places[place] = it.lie() }
+}
+
+/** All of it, even where a hand that scrolls cuts it off. */
+private fun LayoutCoordinates.lie(): Lie {
+    val middle = localToRoot(size.center.toOffset())
+    val up = localToRoot(Offset(size.width / 2f, 0f)) - middle
+
+    return Lie(middle, up.getDistance() * 2, up.clockwise)
 }

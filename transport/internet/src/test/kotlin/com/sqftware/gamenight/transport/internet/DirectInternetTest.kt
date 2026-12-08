@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.transport.internet
 
+import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.PublicAddress
@@ -67,7 +68,7 @@ class DirectInternetTest {
         assertTrue(runCatching { internet.visit(forged) { } }.exceptionOrNull() is IOException)
 
         val heard = visitOverSocket("127.0.0.1", port) { line ->
-            line.send("""{"type":"join","protocol":1,"wire":1,"name":"Bea"}""")
+            line.send("""{"type":"join","protocol":$PROTOCOL,"wire":1,"name":"Bea"}""")
             line.incoming.toList()
         }
         assertEquals("a hello, and the line is cut", 1, heard.size)

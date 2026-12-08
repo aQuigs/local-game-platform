@@ -40,6 +40,12 @@ interface Game<S, M, V> {
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 
     /**
+     * What [move] answers, such as the card that a slap is at, where seats race to be the first to make it, and null where they
+     * do not. The time a seat took is counted from when this last changed, so a change to anything else does not start it again.
+     */
+    fun prompt(state: S, move: M): Any? = null
+
+    /**
      * The state after [seat] makes [move], which [Match] has checked is legal. It is a new state: the one passed in is left
      * as it was, since a host may still be showing it.
      */

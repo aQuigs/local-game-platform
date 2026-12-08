@@ -24,8 +24,8 @@ private val traditional by lazy { picturesIn(CardPictures.traditional) }
 
 internal fun storybookPicture(rank: Rank): CardPicture? = storybook[rank.name]
 
-/** Half of a face card's picture: the other half is the same upside down. */
-internal fun traditionalPicture(card: Card): CardPicture? = traditional["${card.rank.name}_${card.suit.name}"]
+/** A joker's picture, or half of a face card's: the other half is the same upside down. */
+internal fun traditionalPicture(card: Card): CardPicture? = traditional[if (card.isJoker) "JESTER" else "${card.rank.name}_${card.suit.name}"]
 
 private fun picturesIn(svg: String): Map<String, CardPicture> {
     val symbols = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg.byteInputStream()).documentElement.all("symbol")

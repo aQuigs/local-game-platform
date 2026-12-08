@@ -3,11 +3,13 @@ package com.sqftware.gamenight.games.kings
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
@@ -62,6 +64,8 @@ object Kings : CardGame<KingsState> {
     val corners = (1..4).map { PileId("corner$it") }
 
     private val piles = sides + corners
+    private val toSides = listOf(Direction.UP, Direction.LEFT, Direction.RIGHT, Direction.DOWN)
+    private val toCorners = listOf(Direction.UP_LEFT, Direction.UP_RIGHT, Direction.DOWN_LEFT, Direction.DOWN_RIGHT)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -75,14 +79,11 @@ object Kings : CardGame<KingsState> {
 
     /** A game from cards as given, with one of [around] to each side and [deck] bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(hands: List<List<Card>>, around: List<Card>, deck: List<Card> = emptyList()): KingsState {
-        val onSides = sides.mapIndexed { index, id -> id to Pile(listOfNotNull(around.getOrNull(index)), Faces.UP, "Side ${index + 1}", PileLayout.ROW) }
-        val inCorners = corners.mapIndexed { index, id -> id to Pile(emptyList(), Faces.UP, "Corner ${index + 1}", PileLayout.ROW) }
-        // Three by three, as they lie: each side between two corners, and the deck at the center
-        val middle = listOf(
-            inCorners[0], onSides[0], inCorners[1],
-            onSides[1], Kings.deck to Pile(deck, Faces.DOWN, "Deck"), onSides[2],
-            inCorners[2], onSides[3], inCorners[3],
-        )
+        fun laid(cards: List<Card>, label: String, direction: Direction) = Pile(cards, Faces.UP, label, PileLayout.ROW, PilePlace.Around(Kings.deck, direction))
+
+        val onSides = sides.mapIndexed { index, id -> id to laid(listOfNotNull(around.getOrNull(index)), "Side ${index + 1}", toSides[index]) }
+        val inCorners = corners.mapIndexed { index, id -> id to laid(emptyList(), "Corner ${index + 1}", toCorners[index]) }
+        val middle = onSides + inCorners + (Kings.deck to Pile(deck, Faces.DOWN, "Deck"))
         val held = hands.mapIndexed { index, cards -> hand(Seat(index)) to Pile(cards, Faces.OWNER, "Hand", PileLayout.SPREAD) }
 
         return KingsState(Table((held + middle).toMap()), hands.size, Seat(0), moved = false, idle = 0, notice = null).drawing()

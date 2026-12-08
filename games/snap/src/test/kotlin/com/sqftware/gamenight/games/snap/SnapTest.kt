@@ -76,6 +76,15 @@ class SnapTest {
     }
 
     @Test
+    fun aSnapIsTimedFromTheMatchWhateverIsTurnedBesideIt() {
+        val matched = game("2C 3C | 9C", "4C | 9D", "6C 7C | 8C")
+
+        assertEquals(cards("9C 9D"), Snap.prompt(matched, Snap.call))
+        assertEquals(cards("9C 9D"), Snap.prompt(matched.copy(turn = c).flipping(c), Snap.call))
+        assertEquals(cards(""), Snap.prompt(matched.flipping(a), Snap.call))
+    }
+
+    @Test
     fun oneSnapTakesEveryPileThatMatchesAnother() {
         game("2C | 9C", "3C | 8C", "4C | 9D", "5C | 8D").snapping(d).assertPile("8D 8C 9D 9C 5C", Snap.deck(d))
     }

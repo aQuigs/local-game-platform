@@ -28,6 +28,18 @@ const CLOSE = .45;
 // A hand whose cards are not seen is drawn as at most this many backs
 const FAN = 3;
 
+// Which way one pile lies from another: so far to the right and so far down
+const DIRECTIONS = { UP: [0, -1], UP_RIGHT: [1, -1], RIGHT: [1, 0], DOWN_RIGHT: [1, 1], DOWN: [0, 1], DOWN_LEFT: [-1, 1], LEFT: [-1, 0], UP_LEFT: [-1, -1] };
+
+// How tall a card is, how much of one shows from under the next in a pile around another, and how far that pile is from it, in card widths
+const ASPECT = 1.4;
+const PEEK = .36;
+const APART = .12;
+
+// Piles around another are squeezed before their cards are narrower than this many pixels, but no shorter than so many cards
+const READABLE = 40;
+const SHORTEST = 3;
+
 const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
 const isJoker = (card) => card?.rank === 'JOKER';
@@ -50,7 +62,11 @@ function storybookFace(card, symbol, corner) {
 }
 
 function traditionalFace(card, symbol, corner) {
-    if (isJoker(card)) return [picture(card.rank), corner('')];
+    if (isJoker(card)) {
+        const word = (turned) => h('span', { class: `corner word ${turned}` }, ...[...'JOKER'].map((letter) => h('span', {}, letter)));
+
+        return [h('svg', { class: 'picture jester', viewBox: '0 0 458 671' }, h('use', { href: '#JESTER' })), word(''), word('turned')];
+    }
 
     const [sides, middle] = SPOTS[card.rank] ?? [[], []];
     const column = (across, down) => down.map((at) => h('span', { class: `spot ${at > 1 / 2 ? 'down' : ''} ${card.rank}`, style: `left: ${across}%; top: ${50 + 68 * (at - 1 / 2)}%` }, symbol));
@@ -77,6 +93,35 @@ function drawCard(card, looks = '', onclick = undefined) {
 }
 
 const emptyPlace = (looks = '', onclick = undefined) => h(onclick ? 'button' : 'div', { class: `card empty ${looks}`, onclick, 'aria-label': 'empty place' });
+
+/** How a pile around another lies, in card widths from its middle. The app's `Spoke` has why each thing is as it is. */
+function spoke({ cards, place }, most) {
+    const [right, down] = DIRECTIONS[place.direction];
+    const [x, y] = [right, down].map((part) => part / Math.hypot(right, down));
+    const length = ASPECT + PEEK * (Math.max(Math.min(cards.length, most), 1) - 1);
+    const start = !right ? ASPECT / 2 + APART : !down ? .5 + APART : .5 + Math.SQRT2 * (.5 + APART);
+    const middle = start + length / 2;
+
+    return {
+        x: x * middle,
+        y: y * middle,
+        turn: Math.atan2(x, -y) * 180 / Math.PI - 180,
+        width: Math.abs(y) + Math.abs(x) * length,
+        height: Math.abs(x) + Math.abs(y) * length,
+        step: (length - ASPECT - PEEK) / Math.max(cards.length - 2, 1),
+    };
+}
+
+/** How a pile and those `around` it lie, none longer than `most` cards make it, and the room that takes. */
+function laid(around, most) {
+    const lies = [{ x: 0, y: 0, turn: 0, width: 1, height: ASPECT }, ...around.map((pile) => spoke(pile, most))];
+    const reach = (way) => Math.max(...lies.map(way));
+
+    return { lies, room: { left: reach(({ x, width }) => width / 2 - x), right: reach(({ x, width }) => width / 2 + x), up: reach(({ y, height }) => height / 2 - y), down: reach(({ y, height }) => height / 2 + y) } };
+}
+
+/** Whether there is room for cards that can be read, as style.css has it. */
+const isReadable = ({ room: { left, right, up, down } }) => Math.min((innerWidth - 40) / (left + right), (.71 * innerHeight - 250) / (up + down)) >= READABLE;
 
 /** Any card game's table, with this seat nearest and the others across from it, and its hand sorted by `order`. */
 export function table({ place, showing, returning }, offer, order, act) {
@@ -127,7 +172,20 @@ export function table({ place, showing, returning }, offer, order, act) {
         );
     }
 
-    const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}` }, piles.map(spot));
+    /** A pile with those around it, if any. */
+    function wheel(pile) {
+        const around = view.piles.filter((other) => placeOf(other) === 'around' && keyOf(other.place.pile) === keyOf(pile.id));
+        if (!around.length) return spot(pile);
+
+        let most = Math.max(...around.map(({ cards }) => cards.length));
+        while (most > SHORTEST && !isReadable(laid(around, most))) most -= 1;
+        const { lies, room } = laid(around, most);
+        const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
+
+        return h('div', { class: 'wheel', style: style(room) }, [pile, ...around].map((each, at) => h('div', { style: style(lies[at]) }, spot(each))));
+    }
+
+    const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}` }, piles.map(wheel));
 
     /** What the table keeps that no pile shows: for a seat, or with none for everyone. */
     function factsOf(seat) {

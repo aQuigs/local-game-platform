@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -98,7 +99,9 @@ private fun StorybookFace(card: Card, width: Dp, ink: Color, paper: Color) {
         CardIndex(card, width, ink)
 
         if (picture == null) {
-            SuitMark(card.suit, ink, width * 0.46f, Modifier.align(Alignment.Center).offset(y = width * 0.16f))
+            // At both ends, to be read from either. A picture leaves no room for it, and is known any way up
+            CardIndex(card, width, ink, Modifier.align(Alignment.BottomEnd).rotate(180f))
+            SuitMark(card.suit, ink, width * 0.46f, Modifier.align(Alignment.Center))
         } else if (!card.isJoker) {
             // On the chest of whoever is pictured
             SuitMark(card.suit, paper, width * 0.17f, Modifier.offset(x = width * 0.495f, y = width * 1.2f))

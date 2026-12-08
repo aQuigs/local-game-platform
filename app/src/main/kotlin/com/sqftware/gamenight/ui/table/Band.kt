@@ -28,7 +28,7 @@ fun Band(strip: Strip, touches: Map<PileId, Touch>, name: Dp, middle: Dp, modifi
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in strip.groups) {
                 Column(Modifier.width(room).turned(group.turned), Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {
-                    for (line in strip.lines(group, fit.lines)) {
+                    for (line in strip.lines(group, fit.lines, fit.most)) {
                         val step = line.step(room, fit.card)
 
                         Row(horizontalArrangement = Arrangement.spacedBy(line.between(step, fit.card))) {

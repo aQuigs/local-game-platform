@@ -110,6 +110,8 @@ object Spoons : CardGame<SpoonsState> {
         else -> state.cardMoves(seat)
     }
 
+    override fun prompt(state: SpoonsState, move: CardMove): Any? = move.takeIf { it == grab }
+
     override fun play(state: SpoonsState, seat: Seat, move: CardMove): SpoonsState = when (move) {
         is CardMove.Say -> if (move == grab) state.withSpoonGrabbedBy(seat) else state.withNextRoundDealt()
         // The bottom card is the one passed first, so no card lies under newer ones for good
