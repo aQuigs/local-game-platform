@@ -79,7 +79,7 @@ fun CardTable(
         ControlRow(seat, ui, touches.offers.getValue(seat.seat), { onMove(seat.seat, it) }, modifier, mark)
 
     @Composable
-    fun FarSeats(strip: Strip, corner: Dp) {
+    fun FarSeats(strip: Strip, corner: Dp = 0.dp) {
         val groups = strip.groups
         // Among many, a seat has too little width for all there is to say of it
         val lines = if (ui.view.facts.isNotEmpty() && groups.size > 2) 2 else 1
@@ -119,8 +119,8 @@ fun CardTable(
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
-                            FarSeats(plan.farTable, corner = 0.dp)
-                            Strips(plan, plan.strips - plan.nearTable, ui, touches.piles, Modifier.weight(1f)) { FarSeats(it, corner = 0.dp) }
+                            FarSeats(plan.farTable)
+                            Strips(plan, plan.strips - plan.nearTable, ui, touches.piles, Modifier.weight(1f)) { FarSeats(it) }
                         }
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
@@ -136,7 +136,7 @@ fun CardTable(
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards {
                         FarSeats(plan.farTable, Corner)
-                        Strips(plan, plan.strips, ui, touches.piles, Modifier.weight(1f)) { FarSeats(it, corner = 0.dp) }
+                        Strips(plan, plan.strips, ui, touches.piles, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.maxHeight / 5)
                 }

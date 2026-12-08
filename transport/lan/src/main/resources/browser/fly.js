@@ -31,7 +31,7 @@ export function flying(page, change) {
 
     const now = look(page);
     const seen = new Map([...before.values()].flatMap(({ cards }) => cards.filter(({ face }) => face).map(({ face, box }) => [face, box])));
-    const lost = [...before].find(([key, { count }]) => count > (now.get(key)?.count ?? 0))?.[1].cards.at(-1).box;
+    const [loser, lost] = [...before].find(([key, { count }]) => count > (now.get(key)?.count ?? 0)) ?? [];
 
     for (const [key, { count, cards }] of now) {
         const was = before.get(key) ?? { count: 0, cards: [] };
@@ -39,7 +39,9 @@ export function flying(page, change) {
         const fresh = cards.filter(({ face }) => face && !was.cards.some((card) => card.face === face));
 
         for (const card of fresh.length || !gained ? fresh : cards.slice(-gained)) {
-            const from = seen.get(card.face) ?? (gained ? lost : undefined);
+            // A pile may lose a card as it gains one, but where every face was seen, a new one has come from elsewhere
+            const came = key !== loser && (gained || was.cards.every(({ face }) => face));
+            const from = seen.get(card.face) ?? (came ? lost?.cards.at(-1).box : undefined);
             if (from) fly(card, from);
         }
     }

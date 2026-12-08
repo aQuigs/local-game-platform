@@ -16,8 +16,8 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
     /** Seeds tried at every table size and rule choice; each deals another game and picks other moves. */
     protected open val seeds: LongRange = 1L..5L
 
-    /** The rules that each choice of a house rule is tried with, for a choice that changes nothing on its own. */
-    protected open val alongside: Rules = Rules.DEFAULT
+    /** The rules that the choices of [option] are tried with, for one that changes nothing on its own. */
+    protected open fun alongside(option: RuleOption<*>): Rules = Rules.DEFAULT
 
     /** A game still going after this many moves counts as one that never ends. */
     protected open val moveLimit = 100_000
@@ -95,7 +95,7 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
         listOf("default rules" to Rules.DEFAULT) + game.options.flatMap { it.otherChoices() }
 
     private fun <T : Any> RuleOption<T>.otherChoices(): List<Pair<String, Rules>> =
-        choices.filter { it != default }.map { "$key=$it" to alongside.with(this, it) }
+        choices.filter { it != default }.map { "$key=$it" to alongside(this).with(this, it) }
 
     /**
      * Ends at the first match with an outcome, and fails rather than end any other way. It also fails a game whose move

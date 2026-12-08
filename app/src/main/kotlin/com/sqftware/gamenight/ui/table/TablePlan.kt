@@ -50,7 +50,7 @@ data class Spot(val pile: PileView, val over: PileView? = null, val fanned: Bool
 
     /** How many cards lie side by side in it, of which the first is so wide: a hand lies as one, and so does a heap, however few it holds yet. */
     val places: Int = if (held || heaped) 1 else maxOf(shown.size, over?.cards?.size ?: 0, 1)
-    val firstInCards: Float = if (held) 1 + PEEK * (FAN - 1) else if (heaped) 1 + PEEK * (HEAP - 1) else 1f
+    val firstInCards: Float = 1 + PEEK * ((if (held) FAN else if (heaped) HEAP else 1) - 1)
 
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
     val vacant: Boolean get() = pile.cards.isEmpty() && pile.place == PilePlace.InMiddle
@@ -103,9 +103,11 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order) }
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val farRows = far.chunked(if (far.size > ABREAST) (far.size + 1) / 2 else ABREAST).map { row -> Strip(row.map { group(it, PilePlace.AtSeat) }, scale = 1 / NEARER) }
-    val farTable: Strip = farRows.firstOrNull() ?: Strip(emptyList())
-    val farSecond: Strip? = farRows.getOrNull(1)
+    private val abreast = if (far.size > ABREAST) (far.size + 1) / 2 else far.size
+    val farTable = farRow(far.take(abreast))
+
+    /** A second row of them, if there are too many for one. */
+    val farSecond: Strip? = far.drop(abreast).takeIf { it.isNotEmpty() }?.let(::farRow)
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place !is PilePlace.Over })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
@@ -116,6 +118,8 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     /** The widest that cards in the middle can be if [strips] are to fit [height], all told. */
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp =
         generateSequence(TableCard) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
+
+    private fun farRow(seats: List<SeatUi>) = Strip(seats.map { group(it, PilePlace.AtSeat) }, scale = 1 / NEARER)
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
         val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot -> spot.copy(fanned = !seat.here && spot.held && spot.pile.cards.all { it == null }) }

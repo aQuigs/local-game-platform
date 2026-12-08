@@ -56,8 +56,6 @@ class PassAndPlayTest : PhonesNearby() {
         deal()
 
         repeat(16) {
-            // Nobody can move while a burned pile is seen to burn
-            compose.waitUntil(5_000) { snapshot(Seat(0)).toAct.isNotEmpty() }
             val seat = checkNotNull(looker(playing.looker, snapshot(Seat(0)).toAct))
             val other = Seat(1 - seat.index)
 

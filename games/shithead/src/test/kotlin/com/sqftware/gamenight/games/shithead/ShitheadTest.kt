@@ -32,8 +32,10 @@ class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
     /** Left to chance alone, a seat plays a king as readily as a 3, and about 1% of games run past the contract's bound. */
     override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
-    /** A play-under card that goes on anything is nothing without a play-under card. */
-    override val alongside = Rules.DEFAULT.with(Shithead.playUnder, 7)
+    /** There are more tables to try than in any other game, and two decks take long to play out. */
+    override val seeds = 1L..2L
+
+    override fun alongside(option: RuleOption<*>) = if (option == Shithead.underOnAnything) Rules.DEFAULT.with(Shithead.playUnder, 7) else Rules.DEFAULT
 
     @Test
     fun onceTheGameHasStartedOnlyTheSeatWhoseTurnItIsActsAndItMayAlwaysTakeThePile() = everyMatch { match, told ->
@@ -73,8 +75,7 @@ class ShitheadTest {
 
     private fun take(seat: Seat) = CardMove.Take(Shithead.pile, Shithead.hand(seat))
 
-    /** Once all that comes of the move has happened. */
-    private fun ShitheadState.making(seat: Seat, move: CardMove) = generateSequence(Shithead.making(this, seat, move), Shithead::onward).last()
+    private fun ShitheadState.making(seat: Seat, move: CardMove) = Shithead.making(this, seat, move)
 
     private fun ShitheadState.moving(seat: Seat, text: String, from: PileId, to: PileId) =
         making(seat, CardMove.Play(from, cards(text).map { table[from].indexOf(it) }.sorted(), to))
@@ -376,7 +377,7 @@ class ShitheadTest {
 
     @Test
     fun aBlindCardAndABurnAreSeenBeforeAnythingComesOfThem() {
-        val blind = Shithead.making(game(seat(blind = "10C 4D"), seat("3C"), pile = "9H"), a, CardMove.Play(Shithead.blind(a), listOf(0), Shithead.pile))
+        val blind = Shithead.play(game(seat(blind = "10C 4D"), seat("3C"), pile = "9H"), a, CardMove.Play(Shithead.blind(a), listOf(0), Shithead.pile))
 
         blind.assertPile("9H 10C", Shithead.pile)
         assertEquals(Notice("turns over 10♣", a), Shithead.notice(blind, b))

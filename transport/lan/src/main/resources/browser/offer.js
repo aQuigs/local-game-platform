@@ -6,9 +6,9 @@ export const isHeap = ({ layout, place }) => layout === 'HEAP' && place?.type !=
 /** Whether the table shows what a pile is called. */
 export const isNamed = (pile) => (pile.layout === 'STACK' || isHeap(pile)) && pile.label !== '';
 
-/** The two cards of a swap, each as a pick of it. */
-const ends = ({ from, position, with: pile, other }) => [{ from: keyOf(from), positions: [position] }, { from: keyOf(pile), positions: [other] }];
-const isEnd = (swap, pick) => ends(swap).some((end) => end.from === pick.from && `${end.positions}` === `${pick.positions}`);
+/** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
+const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);
+const isPickOf = (swap, { from, positions }) => positions.length === 1 && isEnd(swap, from, positions[0]);
 
 const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position)) && pick.positions.length <= (play.most ?? play.positions.length);
 
@@ -32,17 +32,16 @@ export class Offer {
         this.#plays = kind('play');
         this.#swaps = kind('swap');
         this.says = kind('say');
-        this.sources = new Set([...this.#plays.map(from), ...this.#swaps.flatMap(ends).map((end) => end.from)]);
-        const targets = new Set(this.#plays.map(({ to }) => keyOf(to)));
+        this.sources = new Set([...this.#plays.map(from), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)])]);
         this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));
 
         const whole = takes.filter((take) => !this.lifts.has(from(take)));
         const named = new Map(view.piles.filter(isNamed).map(({ id, label }) => [keyOf(id), label]));
-        const pressed = new Set([...named.keys(), ...this.sources, ...flips.map(from), ...targets]);
+        const pressed = new Set([...named.keys(), ...this.sources, ...flips.map(from)]);
         this.pressed = whole.filter((take) => pressed.has(from(take)));
         this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
 
-        this.pick = picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked)) || this.#swaps.some((swap) => isEnd(swap, picked))) ? picked : null;
+        this.pick = picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked)) || this.#swaps.some((swap) => isPickOf(swap, picked))) ? picked : null;
         this.onlyTurn = flips.length === 1 && moves.length === 1 ? flips[0] : null;
         this.turns = flips.length > 1 && flips.length === moves.length ? flips.map((flip) => named.get(from(flip))) : [];
 
@@ -53,7 +52,8 @@ export class Offer {
         ] : [];
         this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));
 
-        const touches = [...flips, ...(this.pick ? [] : whole.filter((take) => !targets.has(from(take))))].map((move) => [from(move), move]);
+        const taken = whole.filter((take) => !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
+        const touches = [...flips, ...(this.pick ? [] : taken)].map((move) => [from(move), move]);
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
         this.touches = new Map([...once, ...this.ready]);
     }
@@ -73,7 +73,7 @@ export class Offer {
     swap(pile, position) {
         const { pick } = this;
 
-        return pick && pick.from !== pile ? this.#swapsOf(pile, position).find((swap) => isEnd(swap, pick)) : undefined;
+        return pick && pick.from !== pile ? this.#swapsOf(pile, position).find((swap) => isPickOf(swap, pick)) : undefined;
     }
 
     touch(pile, position) {
@@ -97,7 +97,7 @@ export class Offer {
     }
 
     #swapsOf(pile, position) {
-        return this.#swaps.filter((swap) => isEnd(swap, { from: pile, positions: [position] }));
+        return this.#swaps.filter((swap) => isEnd(swap, pile, position));
     }
 
     #playsOf(pile, position) {

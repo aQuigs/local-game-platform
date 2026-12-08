@@ -87,7 +87,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         return h('div', { class: `pile ${isHeap(pile) ? 'loose' : ''} ${pile.layout.toLowerCase()} ${fanned ? 'fanned' : ''}` },
             h('div', { class: `cards ${pile.cards.length > 1 ? 'deep' : ''}` }, slots),
-            (stacked || fanned || isHeap(pile)) && pile.label && h('small', {}, `${pile.label} ${pile.cards.length || ''}`),
+            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, `${pile.label} ${pile.cards.length || ''}`),
         );
     }
 
@@ -159,7 +159,8 @@ export function table({ place, showing, returning }, offer, order, act) {
     }
 
     const shared = pilesOf(undefined, ['seat', 'middle']);
-    const length = shared.reduce((sum, { layout, cards }) => sum + 1 + (layout === 'STACK' ? 0 : CLOSE * (layout === 'HEAP' ? HEAP : Math.max(cards.length, 1)) - CLOSE), 0);
+    const across = ({ layout, cards }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : Math.max(cards.length, 1));
+    const length = shared.reduce((sum, pile) => sum + 1 + CLOSE * (across(pile) - 1), 0);
     const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.cards.length).map((pile) => `${pile.label}: ${pile.cards.length}`);
 
     return h('div', { class: 'table' },

@@ -99,8 +99,9 @@ object OldMaid : CardGame<OldMaidState> {
     /** A pair is laid once its seat has seen the card that makes it. */
     override fun onward(state: OldMaidState): OldMaidState? {
         val laid = state.table.withPairsLaid(state.turn)
+        if (laid == state.table) return null
 
-        return if (state.hasPair) state.copy(table = laid, notice = Notice("lays ${laid[pairs].last().rank.counted(2)}", state.turn)).withEmptyHandsOut().turnPassed() else null
+        return state.copy(table = laid, notice = Notice("lays ${laid[pairs].last().rank.counted(2)}", state.turn)).withEmptyHandsOut().turnPassed()
     }
 
     override fun outcome(state: OldMaidState): Outcome? {

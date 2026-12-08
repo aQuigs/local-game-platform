@@ -350,11 +350,15 @@ class PickingTest {
     }
 
     @Test
-    fun aPileThatCardsCanBePlayedToIsTakenByItsButtonAlone() {
+    fun aPileThatCardsCanBePlayedToIsTakenByItsButtonAloneIfItHasOne() {
         val take = CardMove.Take(heap, hand)
-        val offer = Offer(view(), aboveTheSix + take)
+        val named = Offer(view(), aboveTheSix + take)
+        assertEquals(listOf(take), named.pressed)
+        assertEquals(emptyMap<PileId, CardMove>(), named.touches)
 
-        assertEquals(listOf(take), offer.pressed)
-        assertEquals(emptyMap<PileId, CardMove>(), offer.touches)
+        val move = CardMove.Take(laid, heap)
+        val unnamed = Offer(view(), listOf(play(1, to = laid), move))
+        assertEquals(emptyList<CardMove>(), unnamed.pressed)
+        assertEquals(mapOf(laid to move), unnamed.touches)
     }
 }

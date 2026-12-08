@@ -172,7 +172,11 @@ object Shithead : CardGame<ShitheadState> {
     }
 
     /** The rank that the next play must not beat, if any. */
-    private val Rules.under: Rank? get() = Rank.entries.firstOrNull { it.symbol == "${this[playUnder]}" }
+    private val Rules.under: Rank? get() = when (this[playUnder]) {
+        5 -> Rank.FIVE
+        7 -> Rank.SEVEN
+        else -> null
+    }
 
     private val ShitheadState.wild get() = setOfNotNull(Rank.JOKER, Rank.TWO.takeIf { rules[twoResets] }, Rank.TEN.takeIf { rules[tenBurns] }, rules.under.takeIf { rules[underOnAnything] })
 
@@ -219,10 +223,14 @@ object Shithead : CardGame<ShitheadState> {
         positions.fold(listOf(emptyList<Int>())) { picks, position -> picks + picks.map { it + position } }.drop(1)
 
     /** The lowest rank in any hand, which starts the game. A rank with a power is no low card. */
-    private val ShitheadState.lowest: Rank? get() = seats(players).flatMap { table[hand(it)] }.map { it.rank }.filter { it !in powers }.minOrNull()
+    private val ShitheadState.lowest: Rank? get() = (seats(players).flatMap { table[hand(it)] }.map { it.rank } - powers).minOrNull()
 
     /** The plays that start the game, which every seat with such a card races to make. */
-    private fun ShitheadState.starts(seat: Seat): List<CardMove> = playsOfOneRank(hand(seat)) { it == lowest }
+    private fun ShitheadState.starts(seat: Seat): List<CardMove> {
+        val lowest = lowest
+
+        return playsOfOneRank(hand(seat)) { it == lowest }
+    }
 
     /** Every seat is ready. With no low card to race to play, the first seat starts. */
     private fun ShitheadState.started(): ShitheadState {
@@ -243,22 +251,20 @@ object Shithead : CardGame<ShitheadState> {
 
     private fun ShitheadState.withTheBlindCardPlayedBy(seat: Seat): ShitheadState {
         val card = table[pile].last()
-        val did = "turns over $card"
 
-        return if (accepts(card.rank, on = table[pile].dropLast(1))) followed(seat, card.rank, "$card", did) else withThePileTakenBy(seat, "$did and takes the pile")
+        return if (accepts(card.rank, on = table[pile].dropLast(1))) followed(seat, "turns over", "$card") else withThePileTakenBy(seat, "turns over $card and takes the pile")
     }
 
     private fun ShitheadState.played(seat: Seat, move: CardMove.Play): ShitheadState {
-        val rank = table[move.from][move.positions.first()].rank
-        val cards = rank.counted(move.positions.size)
         val laid = table.move(move.from, move.positions, pile)
         val refilled = laid.moveTop(deck, (ROW - laid[hand(seat)].size).coerceIn(0, laid[deck].size), hand(seat))
 
-        return copy(table = refilled).followed(seat, rank, cards, "plays $cards")
+        return copy(table = refilled).followed(seat, "plays", laid[pile].last().rank.counted(move.positions.size))
     }
 
-    /** What comes of [cards] of one [rank] that [seat] has laid on the pile. */
-    private fun ShitheadState.followed(seat: Seat, rank: Rank, cards: String, did: String): ShitheadState {
+    /** What comes of the [cards] of one rank that [seat] has laid on the pile. */
+    private fun ShitheadState.followed(seat: Seat, verb: String, cards: String): ShitheadState {
+        val rank = table[pile].last().rank
         val burns = (rank == Rank.TEN && rules[tenBurns]) || (rules[fourOfAKindBurns] && table[pile].filterNot { it.isJoker }.takeLast(4).count { it.rank == rank } == 4)
         val after = if (source(seat) == null) copy(out = out + seat) else this
 
@@ -283,8 +289,8 @@ object Shithead : CardGame<ShitheadState> {
                 burns -> Notice("burns the pile with $cards", seat)
                 // About the seat passed over, which nothing else on the table shows
                 skips -> Notice("is skipped by $cards", next)
-                top != null && top == rules.under -> Notice("$did: next must be ${top.symbol} or lower", seat)
-                else -> Notice(did + on.orEmpty(), seat)
+                top != null && top == rules.under -> Notice("$verb $cards: next must be ${top.symbol} or lower", seat)
+                else -> Notice("$verb $cards${on.orEmpty()}", seat)
             },
             due = Due.BURN.takeIf { burns },
         )

@@ -78,23 +78,18 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
         for (seen in match.seats.map(match::snapshot)) {
             val shown = seen.view.piles.associate { it.id to it.cards }
 
-            for (move in seen.moves) {
-                val piles = when (move) {
-                    is CardMove.Flip -> listOf(move.from, move.to)
-                    is CardMove.Play -> listOf(move.from, move.to)
-                    is CardMove.Take -> listOf(move.from, move.to)
-                    is CardMove.Swap -> listOf(move.from, move.with)
-                    is CardMove.Say -> emptyList()
-                }
+            fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true
 
-                assertTrue("$told: $move", shown.keys.containsAll(piles))
-                if (move is CardMove.Play) {
-                    assertTrue("$told: $move", move.positions.all { it in shown.getValue(move.from).indices })
-                }
-                if (move is CardMove.Swap) {
-                    assertTrue("$told: $move", move.position in shown.getValue(move.from).indices && move.other in shown.getValue(move.with).indices)
+            val amiss = seen.moves.filterNot { move ->
+                when (move) {
+                    is CardMove.Flip -> move.from in shown && move.to in shown
+                    is CardMove.Play -> move.from.holds(move.positions) && move.to in shown
+                    is CardMove.Take -> move.from in shown && move.to in shown
+                    is CardMove.Swap -> move.from.holds(listOf(move.position)) && move.with.holds(listOf(move.other))
+                    is CardMove.Say -> true
                 }
             }
+            assertEquals(told, emptyList<CardMove>(), amiss)
         }
     }
 }

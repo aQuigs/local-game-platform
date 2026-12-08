@@ -74,9 +74,12 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     // What a squared-up pile shows until the card that is on its way to its top lands
     val under = if (spot.stacked && flight.isUnderWay) spot.pile.cards.indices.lastOrNull { !flight.isArriving(CardPlace(spot.pile.id, it)) } else null
 
+    val apart = if (spot.stacked) 0.dp else if (spot.heaped) card * PEEK else step
+    val countedIn = if (spot.stacked) showing else if (spot.heaped) width else null
+
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = if (spot.heaped) width else showing.takeIf { spot.stacked }, x = { ((if (spot.stacked) 0.dp else if (spot.heaped) card * PEEK else step) * it).toPx() })
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn, x = { (apart * it).toPx() })
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -148,7 +151,12 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
     PlayingCard(
         card,
         width,
-        modifier.offset(y = -lift).drawnAs(CardPlace(pile.id, position)).testTag(cardTag(pile.id, position)).then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier).rotate(pile.tilt(position)),
+        modifier
+            .offset(y = -lift)
+            .drawnAs(CardPlace(pile.id, position))
+            .testTag(cardTag(pile.id, position))
+            .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier)
+            .rotate(pile.tilt(position)),
         // A back says nothing its pile's count does not, unless it is to be picked
         said = if (card == null && !playable) null else card.spoken(),
         dimmed = offer != null && !playable,
