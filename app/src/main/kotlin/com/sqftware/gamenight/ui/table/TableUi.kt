@@ -15,8 +15,18 @@ import com.sqftware.gamenight.platform.Seat
  */
 data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here: Boolean, val away: Boolean = false)
 
-/** Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that are [live]. */
-data class TableUi(val view: TableView, val seats: List<SeatUi>, val moves: Map<Seat, List<CardMove>>, val holdup: Holdup? = null, val live: Map<Seat, List<CardMove>> = moves)
+/**
+ * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
+ * are [live], and the [peek] it takes to see its hand, if any.
+ */
+data class TableUi(
+    val view: TableView,
+    val seats: List<SeatUi>,
+    val moves: Map<Seat, List<CardMove>>,
+    val holdup: Holdup? = null,
+    val live: Map<Seat, List<CardMove>> = moves,
+    val peek: Peek? = null,
+)
 
 /** How a pile answers a touch. */
 sealed interface Touch {

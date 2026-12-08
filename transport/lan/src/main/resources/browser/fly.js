@@ -6,9 +6,10 @@ function look(page) {
 
     for (const node of page.querySelectorAll('[data-pile]')) {
         const { pile, count, face } = node.dataset;
+        const { place } = node.parentElement.dataset;
 
         if (!piles.has(pile)) piles.set(pile, { count: Number(count), cards: [] });
-        piles.get(pile).cards.push({ node, face, box: node.getBoundingClientRect() });
+        piles.get(pile).cards.push({ node, place, face, box: node.getBoundingClientRect() });
     }
 
     return piles;
@@ -22,7 +23,7 @@ function fly({ node, box }, from) {
 
 /**
  * Draws the page again by `change`, then shows each card that has come to another pile on its way there. One seen both
- * times is known by its face, and any other comes from a pile that has lost some.
+ * times is known by its face, and any other comes from a pile that has lost some, from a place now empty if it can.
  */
 export function flying(page, change) {
     const before = look(page);
@@ -32,6 +33,7 @@ export function flying(page, change) {
     const now = look(page);
     const seen = new Map([...before.values()].flatMap(({ cards }) => cards.filter(({ face }) => face).map(({ face, box }) => [face, box])));
     const [loser, lost] = [...before].find(([key, { count }]) => count > (now.get(key)?.count ?? 0)) ?? [];
+    const source = lost?.cards.findLast(({ place }) => !now.get(loser)?.cards.some((card) => card.place === place)) ?? lost?.cards.at(-1);
 
     for (const [key, { count, cards }] of now) {
         const was = before.get(key) ?? { count: 0, cards: [] };
@@ -41,7 +43,7 @@ export function flying(page, change) {
         for (const card of fresh.length || !gained ? fresh : cards.slice(-gained)) {
             // A pile may lose a card as it gains one, but where every face was seen, a new one has come from elsewhere
             const came = key !== loser && (gained || was.cards.every(({ face }) => face));
-            const from = seen.get(card.face) ?? (came ? lost?.cards.at(-1).box : undefined);
+            const from = seen.get(card.face) ?? (came ? source?.box : undefined);
             if (from) fly(card, from);
         }
     }

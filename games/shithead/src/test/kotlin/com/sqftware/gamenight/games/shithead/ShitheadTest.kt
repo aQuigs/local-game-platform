@@ -89,6 +89,8 @@ class ShitheadTest {
     /** The seats that may start the game. */
     private val ShitheadState.racing get() = seats(players).filter { Shithead.legalMoves(this, it).isNotEmpty() }
 
+    private fun ShitheadState.places(pile: PileId) = table.viewFor(a).single { it.id == pile }.places
+
     private fun ShitheadState.turningBlind(seat: Seat, position: Int) = making(seat, CardMove.Play(Shithead.blind(seat), listOf(position), Shithead.pile))
 
     private fun ShitheadState.taking(seat: Seat) = making(seat, take(seat))
@@ -339,6 +341,17 @@ class ShitheadTest {
 
         onBlind.assertPile("5C 6D 6H 9S", Shithead.pile)
         assertEquals(List(3) { CardMove.Play(Shithead.blind(a), listOf(it), Shithead.pile) } + take(a), Shithead.legalMoves(onBlind, a))
+    }
+
+    @Test
+    fun theCardsOnTheTableStayInTheirPlacesAsOthersArePlayed() {
+        val faceUp = game(seat(faceUp = "6D 9S 6H", blind = "KC QC JC"), seat("3C")).playing(a, "9S")
+        val blind = game(seat(blind = "KC QC JC"), seat("3C")).turningBlind(a, 0).copy(turn = a).turningBlind(a, 0)
+
+        assertEquals(listOf(0, 2), faceUp.places(Shithead.faceUp(a)))
+        assertEquals(listOf(0, 1, 2), faceUp.places(Shithead.blind(a)))
+        // The queen did not go on the king, so it was taken with the pile
+        assertEquals(listOf(2), blind.places(Shithead.blind(a)))
     }
 
     @Test

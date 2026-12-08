@@ -34,6 +34,23 @@ class TableTest {
     }
 
     @Test
+    fun onlyAPileThatKeepsGapsLeavesThePlacesOfCardsThatGoEmptyUntilItHasNone() {
+        val row = PileId("row")
+        val laid = Table(mapOf(row to Pile(cards("6H 7H 8H 9H"), Faces.UP, "Row", PileLayout.ROW, keepsGaps = true), deck to Pile(cards("2C 3C"), Faces.DOWN, "Deck")))
+        fun Table.view(id: PileId) = viewFor(Seat(0)).single { it.id == id }
+
+        val one = laid.move(row, listOf(1), deck)
+        val two = one.move(row, listOf(1), deck)
+
+        assertEquals(listOf(0, 1, 2, 3), laid.view(row).places)
+        assertEquals(listOf(0, 2, 3), one.view(row).places)
+        assertEquals("a card is moved by its position among those left", cards("6H 9H"), two[row])
+        assertEquals(setOf(1, 2), two.view(row).gaps)
+        assertEquals(emptySet<Int>(), two.moveAll(row, deck).view(row).gaps)
+        assertEquals(emptySet<Int>(), laid.move(deck, listOf(0), row).view(deck).gaps)
+    }
+
+    @Test
     fun cardsTurnedFromTheTopLandOneAtATime() {
         val moved = table.moveTop(deck, 3, discard)
 
