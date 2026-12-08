@@ -65,7 +65,7 @@ class TestNeighborhood : Neighborhood {
         // moment even when it is cancelled. And a line that fails takes only itself down, never the lines beside it.
         val serving = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
         val number = opened.incrementAndGet()
-        val table = Opened(OpenTable("table-$number", sign), "$TYPED$number", serve, serving)
+        val table = Opened(OpenTable("table-$number", sign, at = "$TYPED$number"), "$TYPED$number", serve, serving)
         open.update { it + table }
 
         try {

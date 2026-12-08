@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
@@ -38,6 +39,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.device.Access
+import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Outcome
@@ -56,12 +58,26 @@ import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
+import org.junit.rules.ExternalResource
 
 /** A deal of two-player War that goes to war and still ends in 44 cards turned. */
 const val SHORT_GAME = 700L
 
 /** A player called [name]: one they chose, unless they are still to choose and go by the phone's. */
 fun playerName(name: String, isChosen: Boolean = true) = SavedPlayerName(if (isChosen) TestStore("name" to name) else TestStore(), device = name)
+
+/** The real app's player has chosen the name [name]. */
+class Named(private val name: String) : ExternalResource() {
+    private val saved = Preferences(ApplicationProvider.getApplicationContext(), "player")
+
+    override fun before() {
+        saved["name"] = name
+    }
+
+    override fun after() {
+        saved["name"] = null
+    }
+}
 
 /** Has nothing to ask the player, until a test has it ask for what Android refuses unasked, as it does anything an app never declared. */
 class TestAccess(var allowed: Boolean = true) : Access {

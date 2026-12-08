@@ -42,6 +42,7 @@ button {
 button:hover { background: #ffffff1a; }
 button.main { border-color: var(--gold); background: var(--gold); color: var(--ink); font-weight: 600; }
 button.main:hover { background: #f1cd80; }
+a { color: var(--gold); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* Screens of words */

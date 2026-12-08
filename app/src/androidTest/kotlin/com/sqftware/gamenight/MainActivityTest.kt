@@ -5,15 +5,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.table.pileTag
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 
 /** The app as it is launched, for what only the real activity can show. */
@@ -21,17 +18,7 @@ import org.junit.runner.RunWith
 class MainActivityTest {
     /** Before the app is launched, so that it does not stop to ask. */
     @get:Rule(order = 0)
-    val named = object : ExternalResource() {
-        private val saved = Preferences(ApplicationProvider.getApplicationContext(), "player")
-
-        override fun before() {
-            saved["name"] = "Ann"
-        }
-
-        override fun after() {
-            saved["name"] = null
-        }
-    }
+    val named = Named("Ann")
 
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()

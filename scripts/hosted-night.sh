@@ -21,6 +21,9 @@ LOGS=build/logs/hosted-night-$BUILD
 HERE=10.0.2.2
 USUAL_PORT=29452
 
+CHROME=com.android.chrome
+CHROME_FLAGS=/data/local/tmp/chrome-command-line
+
 # A deal of two-player War that its guest plays out in 29 turns, so that two whole games played by touch take minutes
 # and not half an hour. The app is given twice that before its game is given up on.
 SHORT_GAME=700
@@ -46,6 +49,7 @@ AWAY=35
 typeset -A GUESTS
 PORT=
 SINCE=
+OPENED=
 SCREEN=()
 AT=
 RUNNING=
@@ -120,6 +124,7 @@ end_scenario() {
 # Leaves the computer and the emulator as they were found, however the script ends
 clean_up() {
   end_scenario
+  adb shell "am clear-debug-app; rm -f $CHROME_FLAGS" > /dev/null 2>&1
   uninstall
 }
 
@@ -224,13 +229,17 @@ tap_below() {
   adb shell input tap ${=AT}
 }
 
-# The app as its player launches it for the first time, already allowed all it would stop to ask for
-open_app() {
+# The app as it is before its first launch, already allowed all it would stop to ask for
+clear_app() {
   adb shell pm clear $APP > /dev/null
   if (( $(adb shell getprop ro.build.version.sdk) >= 37 )); then
     adb shell pm grant $APP android.permission.ACCESS_LOCAL_NETWORK || fail "the local network could not be allowed" || return
   fi
-  adb shell pm grant $APP android.permission.POST_NOTIFICATIONS || fail "notifications could not be allowed" || return
+  adb shell pm grant $APP android.permission.POST_NOTIFICATIONS || fail "notifications could not be allowed"
+}
+
+open_app() {
+  clear_app || return
   adb shell am start -W -n $APP/.MainActivity > /dev/null
 }
 
@@ -392,17 +401,25 @@ unkept() {
   [[ -n $services && $services != *ServiceRecord*$APP/* ]]
 }
 
-# A table hosted on this computer, which the app reaches as a guest does whose phone did not find it: by typing where
-# it is. It plays its seat through both games of the host's night, and is told by name who closed the table.
-visit() {
-  local log=$LOGS/visit-host.log address=$HERE opened code
+# Opens a table on this computer, and puts the port it opened on in OPENED
+host_here() {
+  local log=$LOGS/$SCENARIO-host.log opened
 
   $HOST Mac 2 $USUAL_PORT $SHORT_GAME > $log 2>&1 &
   RUNNING=$!
 
   within $OPEN_WAIT eval 'opened=$(grep -o "on port [0-9]*" $log) || exited $RUNNING'
   [[ -n $opened ]] || fail "no table was opened on this computer within $OPEN_WAIT s: $(tail -1 $log)" || return
-  [[ ${opened##* } == $USUAL_PORT ]] || address+=.${opened##* }
+  OPENED=${opened##* }
+}
+
+# A table hosted on this computer, which the app reaches as a guest does whose phone did not find it: by typing where
+# it is. It plays its seat through both games of the host's night, and is told by name who closed the table.
+visit() {
+  local log=$LOGS/visit-host.log address=$HERE code
+
+  host_here || return
+  [[ $OPENED == $USUAL_PORT ]] || address+=.$OPENED
 
   open_app && tap 'Join a table nearby' && give_name && tap 'Enter an address' && await_screen Join || return
   adb shell input text $address
@@ -418,6 +435,20 @@ visit() {
 
   [[ $code == 0 && $(tail -1 $log) == 'Closed the table' ]] || fail "the host should have ended by closing its table, not with \"$(tail -1 $log)\" and an exit of $code" || return
   said 2 Result host
+}
+
+# A table hosted on this computer, whose code is scanned by a phone with the app: its browser brings the app to the front,
+# untouched, which asks a new player's name and is seated
+link() {
+  host_here && clear_app || return
+
+  # Without the questions of a browser opened for the first time. It reads its flags only as the app being debugged
+  adb shell "echo 'chrome --disable-fre --no-first-run' > $CHROME_FLAGS"
+  adb shell am set-debug-app --persistent $CHROME
+  adb shell am force-stop $CHROME
+  adb shell am start -p $CHROME -a android.intent.action.VIEW -d http://$HERE:$OPENED/join > /dev/null
+
+  give_name && await_screen '*: Deck, 26 cards' && said 1 'At the table: Mac, Ann' host
 }
 
 # Plays the app's seat to the end of the game it is in
@@ -444,13 +475,13 @@ run() {
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night shithead hearts silent away visit)
+    SCENARIOS=(night shithead hearts silent away visit link)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;
   release)
     APKS=(app/build/outputs/apk/release/app-release.apk)
-    SCENARIOS=(smoke silent away visit)
+    SCENARIOS=(smoke silent away visit link)
     need $APKS[1] assembleRelease
     ;;
   *)

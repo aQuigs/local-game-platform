@@ -3,6 +3,7 @@ package com.sqftware.gamenight.tools.host
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Room
+import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.DEFAULT_PORT
 import com.sqftware.gamenight.transport.lan.hostOverLan
 import kotlin.random.Random
@@ -32,7 +33,7 @@ fun main(args: Array<String>) {
     val room = Room(game, CardWire, host = args[0], seeds = { seed ?: Random.nextLong() })
 
     runBlocking {
-        hostOverLan(room::serve, port, browsers = CardWire) { opened ->
+        hostOverLan(room::serve, port, Browsers(CardWire, "com.sqftware.gamenight", "gamenight")) { opened ->
             println("Hosting ${game.name} on port $opened")
             playAsHost(room, players, PAUSE, REST, ::println)
         }

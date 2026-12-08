@@ -189,6 +189,17 @@ class SocketsTest {
     }
 
     @Test
+    fun aGuestIsNotSentOnToAnotherAddressByTheOneItWasGiven() = runBlocking(Dispatchers.Default) {
+        silentHost().use { elsewhere ->
+            webServer("302 Found\r\nLocation: ws://127.0.0.1:${elsewhere.localPort}/").use { door ->
+                val reached = withTimeout(30_000) { runCatching { visitOverSocket("127.0.0.1", door.localPort) { } } }
+
+                assertTrue("$reached", reached.exceptionOrNull() is IOException)
+            }
+        }
+    }
+
+    @Test
     fun whatAnswersWithoutBeingATableIsNotReached() = runBlocking(Dispatchers.Default) {
         webServer().use { door ->
             val reached = withTimeout(30_000) { runCatching { visitOverSocket("127.0.0.1", door.localPort) { } } }
@@ -320,8 +331,8 @@ class SocketsTest {
         getOutputStream().flush()
     }
 
-    /** Something else on the network that a device might be pointed at: it hears one request out, and has no such page. */
-    private fun webServer() = ServerSocket(freePort()).also { door ->
+    /** Something else on the network that a device might be pointed at: it hears one request out, and as a rule has no such page. */
+    private fun webServer(answer: String = "404 Not Found") = ServerSocket(freePort()).also { door ->
         thread(isDaemon = true) {
             door.accept().use { socket ->
                 val asked = socket.getInputStream().bufferedReader()
@@ -329,7 +340,7 @@ class SocketsTest {
                     val line = asked.readLine()
                 } while (!line.isNullOrEmpty())
 
-                socket.getOutputStream().write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                socket.getOutputStream().write("HTTP/1.1 $answer\r\nContent-Length: 0\r\n\r\n".toByteArray())
                 socket.getOutputStream().flush()
             }
         }

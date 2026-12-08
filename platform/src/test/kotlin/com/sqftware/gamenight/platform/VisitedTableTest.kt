@@ -38,6 +38,8 @@ class VisitedTableTest {
 
     private suspend fun found(): OpenTable = neighborhood.tables.first().single()
 
+    private fun typed(): OpenTable = neighborhood.tableAt(ann.typed.value.single())!!
+
     private suspend fun TestScope.visit(table: OpenTable? = null, over: Neighborhood = neighborhood): Visiting {
         val visited = visits.to(table ?: found())
         val job = backgroundScope.launch { visited.stay("Bea", 30.seconds, over, kept) }
@@ -103,14 +105,33 @@ class VisitedTableTest {
         neighborhood.cannotReach = false
     }
 
-    private fun comesBack(go: suspend TestScope.(Visiting) -> Unit) = atAnnsTable {
-        val bea = visit()
+    @Test
+    fun aGuestWhoCameByTypingGetsItsSeatBackByFindingTheTable() = comesBack(by = ::typed) { losesTheTable() }
+
+    @Test
+    fun aGuestWhoCameByFindingTheTableGetsItsSeatBackByTyping() = comesBack(backBy = ::typed) { losesTheTable() }
+
+    @Test
+    fun aGuestGetsItsSeatBackAtATableThatHasMoved() = atAnnsTable {
+        val key = checkNotNull(visit().now.key)
+
+        assertEquals(key, visits.to(found().copy(at = "10.0.0.9")).key)
+    }
+
+    private suspend fun TestScope.losesTheTable() {
+        goOutOfRange()
+        advanceTimeBy(31.seconds)
+        neighborhood.cannotReach = false
+    }
+
+    private fun comesBack(by: suspend () -> OpenTable = ::found, backBy: suspend () -> OpenTable = ::found, go: suspend TestScope.(Visiting) -> Unit) = atAnnsTable {
+        val bea = visit(by())
         seatCy()
         ann.deal()
         runCurrent()
 
         go(bea)
-        val back = visit()
+        val back = visit(backBy())
 
         assertEquals(Seat(1), back.now.place?.seat)
         assertNotNull(back.now.place?.link)
@@ -126,7 +147,7 @@ class VisitedTableTest {
 
     @Test
     fun aTableThatWasTypedGoesByItsHostsSignOnceThatIsKnown() = atAnnsTable {
-        val typed = neighborhood.tableAt(ann.typed.value.single())!!
+        val typed = typed()
         assertNull(typed.sign)
 
         val known = visit(typed).table.table

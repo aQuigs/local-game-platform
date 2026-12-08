@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.transport.socket.freePort
 import java.net.HttpURLConnection
+import java.net.Socket
 import java.net.URI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -21,8 +22,12 @@ class PageTest {
     @get:Rule
     val deadline = hardDeadline()
 
-    private fun hosting(browsers: Wire<*, *>?, test: (address: String) -> Unit) = runBlocking(Dispatchers.Default) {
-        hostOverLan(Room(Countdown, Countdown.wire, host = "Ann")::serve, freePort(), browsers = browsers) { port -> test(LanAddress("127.0.0.1", port).page) }
+    private val browsers = browsers(Countdown.wire)
+
+    private fun browsers(wire: Wire<*, *>) = Browsers(wire, appId = "com.example.cards", scheme = "cards")
+
+    private fun hosting(browsers: Browsers?, test: (address: String) -> Unit) = runBlocking(Dispatchers.Default) {
+        hostOverLan(Room(Countdown, Countdown.wire, host = "Ann")::serve, freePort(), browsers) { port -> test(LanAddress("127.0.0.1", port).page) }
     }
 
     private fun get(address: String) = URI(address).toURL().openConnection() as HttpURLConnection
@@ -30,7 +35,7 @@ class PageTest {
     private fun HttpURLConnection.text() = inputStream.reader().use { it.readText() }
 
     @Test
-    fun aBrowserIsServedThePageAndEverythingItAsksFor() = hosting(Countdown.wire) { address ->
+    fun aBrowserIsServedThePageAndEverythingItAsksFor() = hosting(browsers) { address ->
         val types = mutableMapOf<String, String>()
 
         fun follow(file: String) {
@@ -44,12 +49,12 @@ class PageTest {
 
         assertEquals("text/html", types[""])
         assertEquals("text/css", types["style.css"])
-        assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js")))
+        assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js", "app.js")))
         assertEquals(setOf("text/javascript"), types.filterKeys { it.endsWith(".js") }.values.toSet())
     }
 
     @Test
-    fun thePageIsToldTheVersionsItsHostSpeaks() = hosting(Wire(7, Countdown.wire.move, Countdown.wire.view)) { address ->
+    fun thePageIsToldTheVersionsItsHostSpeaks() = hosting(browsers(Wire(7, Countdown.wire.move, Countdown.wire.view))) { address ->
         assertEquals("export const versions = { protocol: $PROTOCOL, wire: 7 };", get("$address/versions.js").text().trim())
     }
 
@@ -62,9 +67,51 @@ class PageTest {
 
     @Test
     fun aBrowserIsGivenTheSameTableThatAPhoneTypes() {
-        val neighborhood = LanNeighborhood(TestDirectory(), TestNetwork(), browsers = Countdown.wire)
+        val neighborhood = LanNeighborhood(TestDirectory(), TestNetwork(), browsers = browsers)
 
         assertEquals("http://192.168.1.20:29452", neighborhood.pageAt("192.168.1.20"))
         assertEquals("http://192.168.1.20:4000", neighborhood.pageAt("192.168.1.20.4000"))
     }
+
+    /** What a browser that calls itself [userAgent] is answered, having reached the host at [host]. */
+    private fun ask(address: String, path: String, userAgent: String, host: String = "192.168.1.20:4000") = Socket("127.0.0.1", URI(address).port).use { line ->
+        line.getOutputStream().write("GET $path HTTP/1.1\r\nHost: $host\r\nUser-Agent: $userAgent\r\nConnection: close\r\n\r\n".toByteArray())
+        line.getInputStream().reader().readText()
+    }
+
+    private fun sentOnTo(answer: String) = answer.lines().also { assertTrue(answer, " 302 " in it.first()) }.single { it.startsWith("Location: ") }.substringAfter(": ")
+
+    @Test
+    fun aScannedCodeOpensTheAppFromChromeOnAndroidWithThePageToFallBackOn() = hosting(browsers) { address ->
+        val link = "intent://192.168.1.20.4000#Intent;scheme=cards;package=com.example.cards;S.browser_fallback_url=http%3A%2F%2F192.168.1.20%3A4000;end"
+
+        assertEquals(link, sentOnTo(ask(address, "/join", ANDROID_CHROME)))
+        assertTrue("and by a tap on the page", link in ask(address, "/app.js", ANDROID_CHROME))
+    }
+
+    @Test
+    fun aScannedCodeOpensThePageInAnyOtherBrowser() = hosting(browsers) { address ->
+        listOf(IPHONE, DESKTOP_CHROME, ANDROID_FIREFOX, ANDROID_WEBVIEW, "").forEach { assertEquals(it, "/", sentOnTo(ask(address, "/join", it))) }
+
+        assertEquals("where the app could not be told to go", "/", sentOnTo(ask(address, "/join", ANDROID_CHROME, host = "ann.example")))
+    }
+
+    @Test
+    fun thePageOffersTheAppOnAndroidAlone() = hosting(browsers) { address ->
+        assertTrue("intent://192.168.1.20.4000#" in ask(address, "/app.js", ANDROID_FIREFOX))
+
+        listOf(IPHONE, DESKTOP_CHROME).forEach { assertTrue(it, "appLink = '';" in ask(address, "/app.js", it)) }
+    }
+
+    @Test
+    fun aCodeLeadsToTheSameTableThatAPhoneTypes() {
+        assertEquals("http://192.168.1.20:4000/join", LanNeighborhood(TestDirectory(), TestNetwork(), browsers = browsers).codeAt("192.168.1.20.4000"))
+        assertNull(thisMachine().codeAt("192.168.1.20"))
+    }
 }
+
+private const val ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+private const val ANDROID_WEBVIEW = "Mozilla/5.0 (Linux; Android 16; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36"
+private const val ANDROID_FIREFOX = "Mozilla/5.0 (Android 16; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0"
+private const val IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"
+private const val DESKTOP_CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"

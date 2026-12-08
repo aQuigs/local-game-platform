@@ -6,7 +6,10 @@ import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.encodeURLParameter
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
+import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -22,23 +25,43 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-/** As [hostOverSocket]. Where there is a wire for [browsers] to speak, which is that of card games, they are served a page to play on. */
-suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, port: Int, browsers: Wire<*, *>? = null, whileOpen: suspend (port: Int) -> T): T =
+/** What the browsers at a table play by: the [wire] of card games, and the Android app they could have instead, its [appId] and the [scheme] of links to it. */
+class Browsers(val wire: Wire<*, *>, val appId: String, val scheme: String)
+
+/** As [hostOverSocket]. Where it takes [browsers], they are served a page to play on. */
+suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, port: Int, browsers: Browsers? = null, whileOpen: suspend (port: Int) -> T): T =
     hostOverSocket(serve, port, alongside = { browsers?.let { page(it) } }, whileOpen = whileOpen)
 
 /** The page a browser plays on, as a guest like any other. It is told what to speak by the host it got the page from. */
-private fun Route.page(wire: Wire<*, *>) {
-    fun serve(path: String, type: ContentType, text: () -> String) = get(path) {
+private fun Route.page(browsers: Browsers) {
+    fun answer(path: String, respond: suspend ApplicationCall.() -> Unit) = get(path) {
         // Another host, with another version of the page, may have this address tomorrow
         call.response.header(HttpHeaders.CacheControl, "no-store")
-        call.respondText(text(), type)
+        call.respond()
     }
+
+    fun serve(path: String, type: ContentType, text: ApplicationCall.() -> String) = answer(path) { respondText(text(), type) }
 
     for ((file, type) in FILES) {
         serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file") }
     }
-    serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: ${wire.version} };\n" }
+    serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: ${browsers.wire.version} };\n" }
+    serve("/app.js", ContentType.Text.JavaScript) { "export const appLink = '${linkToApp(browsers).orEmpty()}';\n" }
+
+    answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
 }
+
+/** Opens the app at this table, on an Android phone that has it, and the page on one that does not. */
+private fun ApplicationCall.linkToApp(browsers: Browsers): String? {
+    val here = request.headers[HttpHeaders.Host]?.let(LanAddress::read)?.takeIf { "Android" in userAgent } ?: return null
+
+    return "intent://${here.typed}#Intent;scheme=${browsers.scheme};package=${browsers.appId};S.browser_fallback_url=${here.page.encodeURLParameter()};end"
+}
+
+// Chrome and those built on it. A page another app shows inside itself says it is Chrome too, and fails at such a link.
+private val ApplicationCall.opensAppsUnasked get() = "Chrome/" in userAgent && "; wv)" !in userAgent
+
+private val ApplicationCall.userAgent get() = request.headers[HttpHeaders.UserAgent].orEmpty()
 
 // By its whole path, since a minified app has renamed the packages that a path from a class would start at
 private fun resource(path: String) = checkNotNull(Wire::class.java.classLoader?.getResource(path)) { "$path is not in the app" }.readText()

@@ -40,6 +40,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":platform")))
     testImplementation(testFixtures(project(":cards")))
+    testImplementation(testFixtures(project(":transport:lan")))
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext.junit)
