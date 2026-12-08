@@ -23,12 +23,14 @@ class PassedAroundTest {
     private val ann = Seat(0)
     private val bea = Seat(1)
     private val links = listOf(ann, bea).map { WrittenLink(it, TableView(emptyList()), toAct = setOf(bea)) }
+    private val players = listOf(Player(ann, "Ann"), Player(bea, "Bea"))
+    private val role = Role.OnePhone(onPlayAgain = {}, onLeave = {})
     private var looker: Seat? by mutableStateOf(null)
 
     @Test
     fun theTableTurnsToTheFirstPlayerAtOnceAndToTheNextAMomentAfterAMove() {
         compose.show {
-            PassedAround(links, looker, onLook = { looker = it }) { link, onlookers -> Text("Seat ${link.seat.index} plays before ${onlookers.map { it.seat.index }}") }
+            PassedAround(players, links, role, looker, onLook = { looker = it }) { link, onlookers -> Text("Seat ${link.seat.index} plays before ${onlookers.map { it.seat.index }}") }
         }
         assertTrue(compose.shows("Seat 1 plays before [0]"))
 

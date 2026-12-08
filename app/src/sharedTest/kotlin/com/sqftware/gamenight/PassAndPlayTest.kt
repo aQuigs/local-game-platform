@@ -8,8 +8,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.cards.spoken
 import com.sqftware.gamenight.ui.table.looker
 import kotlinx.coroutines.flow.first
@@ -33,7 +36,7 @@ class PassAndPlayTest : PhonesNearby() {
 
     private fun isSeen(card: Card?) = compose.onAllNodes(hasContentDescription(card.spoken()), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun deal() {
+    private fun deal(phone: GameNightModel = this.phone) {
         show(phone)
         tap("Shithead")
         tap("Player 1")
@@ -85,6 +88,42 @@ class PassAndPlayTest : PhonesNearby() {
         // Each swaps cards in turn, and then they play
         assertEquals(listOf(Seat(0), Seat(1)), lookers.take(2))
         assertTrue("$lookers", lookers.size > 2)
+    }
+
+    @Test
+    fun playersWhoCouldBothStartRaceToAndTheFirstToTapTheirNameDoes() {
+        val phone = phone("Pixel 8", seed = generateSequence(1L) { it + 1 }.first { starters(it).size == 2 })
+        deal(phone)
+
+        repeat(2) {
+            press("Show cards")
+            compose.settle()
+            tap("Ready")
+            compose.mainClock.advanceTimeBy(2_000)
+        }
+        await("the race") { compose.shows("First to play a 3 starts") && compose.shows("Player 2") }
+        compose.mainClock.autoAdvance = false
+        shoot("pass-race-count")
+
+        tap("Ann")
+        assertEquals("a tap before the count is over counts", Seat(1), (phone.screen as Screen.Playing).looker)
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.mainClock.autoAdvance = true
+        shoot("pass-race")
+        tap("Ann")
+
+        compose.waitForIdle()
+        assertEquals(Seat(0), (phone.screen as Screen.Playing).looker)
+        shoot("pass-race-won")
+        press("Show cards")
+        assertTrue(compose.shows("Pick cards"))
+    }
+
+    /** Who may start a game of two dealt from [seed], once both are ready. */
+    private fun starters(seed: Long): List<Seat> {
+        val ready = seats(2).fold(Shithead.start(2, Rules.DEFAULT, seed)) { state, seat -> Shithead.play(state, seat, CardMove.Say("Ready")) }
+
+        return seats(2).filter { Shithead.legalMoves(ready, it).isNotEmpty() }
     }
 
     @Test

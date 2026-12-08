@@ -189,7 +189,7 @@ private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Se
 }
 
 @Composable
-private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
+internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     val stay = stringResource(if (over) R.string.stay else R.string.table_stay)
 
     when (role) {

@@ -152,7 +152,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     }
 
     if (game.hasHands) {
-        PassedAround(screen.links, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), onlookers) }
+        PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), onlookers) }
     } else {
         table(screen.links, emptyList())
     }

@@ -206,6 +206,8 @@
     <string name="card_picked">Picked</string>
     <string name="card_pick">pick</string>
     <string name="card_put_back">put back</string>
+    <string name="race_put_down">Put the phone down between you. First to tap their name wins.</string>
+    <string name="race_go">Go!</string>
     <string name="table_leave_title">Leave this game?</string>
     <string name="table_leave_text">Leaving ends it for everyone.</string>
     <string name="table_end_title">End this game?</string>
