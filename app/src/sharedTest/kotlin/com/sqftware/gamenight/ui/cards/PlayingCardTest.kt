@@ -5,14 +5,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.twoJokers
+import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -38,7 +37,7 @@ class PlayingCardTest {
             }
         }
 
-        compose.onRoot().captureToImage()
+        compose.pixels()
     }
 
     @Test
@@ -50,9 +49,9 @@ class PlayingCardTest {
         }
 
         val showRed = listOf("red joker", "black joker").map { joker ->
-            val largest = compose.onAllNodesWithContentDescription(joker).assertCountEquals(3).onLast().captureToImage()
+            val largest = compose.onAllNodesWithContentDescription(joker).assertCountEquals(3).onLast()
 
-            IntArray(largest.width * largest.height).also(largest::readPixels).any { it == red.toArgb() }
+            compose.pixels(largest).buffer.any { it == red.toArgb() }
         }
         assertEquals(listOf(true, false), showRed)
     }

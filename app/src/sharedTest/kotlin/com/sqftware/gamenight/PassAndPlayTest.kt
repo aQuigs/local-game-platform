@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performTextInput
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.games.shithead.Shithead
@@ -46,7 +45,7 @@ class PassAndPlayTest : PhonesNearby() {
 
     /** Lets the moment pass before a curtain can be lifted. */
     private fun lift(name: String) {
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.settle()
         tap("I'm $name")
     }
 
@@ -88,11 +87,11 @@ class PassAndPlayTest : PhonesNearby() {
     @Test
     fun theCurtainOffersAWayOut() {
         deal()
-        Espresso.pressBack()
+        compose.back()
         tap("Keep playing")
         assertTrue(compose.shows("Pass the phone to Ann"))
 
-        Espresso.pressBack()
+        compose.back()
         tap("Leave")
         assertEquals(Screen.Home, phone.screen)
     }
@@ -102,7 +101,7 @@ class PassAndPlayTest : PhonesNearby() {
         val picked = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Picked")
         deal()
         lift("Ann")
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.settle()
         compose.touchCard(Shithead.hand(Seat(0)), 0)
         assertTrue(compose.shows(picked))
 

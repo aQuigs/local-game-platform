@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.back
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Sign
@@ -100,7 +100,7 @@ class PartedScreenTest {
     fun backLeaves() {
         show(Parting.ENDED)
 
-        Espresso.pressBack()
+        compose.back()
 
         assertEquals(1, left)
     }

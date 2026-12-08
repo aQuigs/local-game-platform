@@ -16,6 +16,7 @@ import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.ui.lobby.playerTag
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -80,7 +81,7 @@ class HostedNightTest {
     private fun playToTheResult(move: () -> Unit = { compose.turnACard(Seat(0)) }) {
         var before = table()
 
-        compose.playUntil(stall = STALL_MILLIS) {
+        compose.playUntil(stall = STALL) {
             move()
             val now = table()
 
@@ -175,6 +176,6 @@ class HostedNightTest {
         const val OPEN_MILLIS = 15_000L
         const val JOIN_MILLIS = 60_000L
         const val DEAL_MILLIS = 10_000L
-        const val STALL_MILLIS = 30_000L
+        val STALL = 30.seconds
     }
 }

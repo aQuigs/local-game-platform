@@ -1,6 +1,8 @@
 package com.sqftware.gamenight
 
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
@@ -95,14 +97,24 @@ abstract class PhonesNearby {
     }
 
     /** Draws [phone], which is the one played by touch from then on. */
-    protected fun show(phone: GameNightModel) = compose.runOnUiThread { compose.activity.setContent { GameNightTheme(phone.look) { GameNightApp(phone, network, notices, TestCues()) } } }
+    protected fun show(phone: GameNightModel) = compose.runOnUiThread {
+        compose.activity.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides Refusals) {
+                GameNightTheme(phone.look) { GameNightApp(phone, network, notices, TestCues()) }
+            }
+        }
+    }
 
     protected fun shoot(name: String, moment: Long = 500) = compose.shoot(name, moment)
 
     protected fun tap(text: String) = compose.tap(text)
 
     /** What crosses between phones takes a moment to arrive, however little. */
-    protected fun await(what: String, seen: () -> Boolean) = compose.waitUntil(what, 5_000) { seen() }
+    protected fun await(what: String, seen: () -> Boolean) = compose.waitUntil(what, 5_000) {
+        // Where a test runs on the main thread, as on the JVM, nothing arrives until it idles
+        compose.waitForIdle()
+        seen()
+    }
 
     protected fun awaitText(text: String) = await("\"$text\" on screen") { compose.shows(text) }
 
@@ -125,7 +137,12 @@ abstract class PhonesNearby {
     /** Something done on a phone that is not drawn, on the thread its own screen would do it from. */
     protected fun GameNightModel.does(action: GameNightModel.() -> Unit) = compose.runOnUiThread { action() }
 
-    protected fun theTable(): OpenTable = runBlocking { neighborhood.tables.first { it.isNotEmpty() }.single() }
+    protected fun tables(): List<OpenTable> = runBlocking { neighborhood.tables.first() }
+
+    protected fun theTable(): OpenTable {
+        await("a table") { tables().isNotEmpty() }
+        return tables().single()
+    }
 
     protected fun GameNightModel.hostsWar() = hosts(War)
 

@@ -28,12 +28,12 @@ Game Night (`com.sqftware.gamenight`): card games with friends in the same room,
 ## Commands
 
 ```bash
-./gradlew testDebugUnitTest          # JVM unit tests (pre-commit runs them too)
+./gradlew testDebugUnitTest          # JVM tests, the screen tests among them (pre-commit and CI run them too); one class: :app:testDebugUnitTest --tests '*LobbyScreenTest'
 NIGHTS=500 FIRST_NIGHT=1000 nice -n 19 ./gradlew --no-daemon :tools:nights:testDebugUnitTest  # more random game nights than the few every test run plays; change FIRST_NIGHT for new ones
 ./gradlew assembleDebug              # → app/build/outputs/apk/debug/app-debug.apk
 ./gradlew lintDebug                  # Android lint → app/build/reports/lint-results-debug.html
 scripts/emulator-lock.sh <command>   # device work: boots this repo's AVD, runs the command, stops it
-scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # Compose UI tests on the emulator
+scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # the screen tests again on the emulator, and the few only it can run
 scripts/emulator-lock.sh scripts/run.sh  # install the debug build and open it (VARIANT=Release for the minified build)
 scripts/screenshot.sh [name]         # adb screencap → screenshots/<name>.png (gitignored)
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.shots=true  # the same tests, with a picture of every screen of play between phones
@@ -74,6 +74,8 @@ app/                     # Android: the composition root (MainActivity), GameNig
                          #   GameNightApp (draws that screen), TableCues (when a game gives its player a cue, and the turn reminder), TableNotice (what the device shows while the app is out of sight), TableWords (what a table and its host go by in a sentence), TableLink (where a link into the app leads)
 app/.../ui/              # home (name, join, host a game), look (the felt and card back this phone's player likes, kept on it and never sent), sound (which cues to give), setup (house rules, then nearby or on this phone), lobby, stats, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
                          #   table (any card game, told whether this phone is the host, a guest or holds every seat; PassedAround shows it to one seat at a time; TablePlan works out which pile goes where, Picking what can be touched), access (asks for the local network permission), cards, qr (an address as a code to scan), theme
+app/src/sharedTest/      # the screen tests and their helpers: each runs on the JVM, under Robolectric, and on the emulator
+app/src/androidTest/     # only what needs a real device: its adapters, the app as launched, a hosted night and every picture
 build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module), and every Android one (gamenight.android-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
 ```
@@ -86,6 +88,7 @@ A new card game is a module under `games/` that implements `CardGame` and whose 
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
+- A screen test goes in `app/src/sharedTest` and must be right both on the JVM and on a device. On the JVM it runs on the main thread, so it waits with `await` or `waitUntil` on what is on screen, never by blocking, and presses back with `compose.back()`.
 - One emulator cannot play a multiplayer game against itself. Networked play is tested with the emulator hosting and extra players driven from the Mac, and on real phones by the user. `scripts/hosted-night.sh` is that check: run it after a change to the transport, the adapter, the room or the screens between phones. The emulator does find its own table, so `LanNeighborhoodTest` plays host and guest on one device, and it reaches a table hosted on the Mac by its address, which is how the `visit` scenario plays the app as a guest. Screens between phones are tested on one device with two models on `TestNeighborhood` (`PhonesNearby`).
 
 ## Don't

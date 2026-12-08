@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The app as a link opens it, with the table it leads to open on this same device. */
+/** The app as a link opens it, with the table it leads to open on this same device, over its real network. */
 @RunWith(AndroidJUnit4::class)
 class LinkedActivityTest {
     @get:Rule(order = 0)
