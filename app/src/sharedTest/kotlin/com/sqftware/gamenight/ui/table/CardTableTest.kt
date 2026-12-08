@@ -381,12 +381,13 @@ class CardTableTest {
         assertEquals(before, places())
     }
 
+    private fun place(pile: PileId, position: Int) = compose.onNodeWithTag(cardTag(pile, position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
     @Test
     fun cardsLieOverThoseUnderThemCardForCard() {
         val two = HandTable(2)
         val seats = two.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
         compose.show { CardTable(TableUi(two.view(hand = "3C", up = "4D JC", down = 3), seats, emptyMap()), onMove = { _, _ -> }) }
-        fun place(pile: PileId, position: Int) = compose.onNodeWithTag(cardTag(pile, position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
         for (position in 0..1) {
             val over = place(two.up(), position)
@@ -396,6 +397,25 @@ class CardTableTest {
             assertTrue("the one under shows above", under.top < over.top && over.top < under.center.y)
         }
         assertTrue("the last lies uncovered", place(two.down(), 2).left >= place(two.up(), 1).right)
+    }
+
+    @Test
+    fun theCardsLeftStayWhereTheyAreAsOthersLeaveGaps() {
+        val two = HandTable(2)
+        val seats = two.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
+        var view by mutableStateOf(two.view(hand = "", up = "4D JC 2S"))
+        compose.show { CardTable(TableUi(view, seats, emptyMap()), onMove = { _, _ -> }, animated = false) }
+        val (first, _, last) = (0..2).map { place(two.up(), it) }
+
+        view = two.view(hand = "", up = "4D 2S").withGaps(two.up(), 1)
+        assertEquals(listOf(first, last), listOf(place(two.up(), 0), place(two.up(), 1)))
+
+        view = two.view(hand = "", up = "4D").withGaps(two.up(), 1, 2)
+        assertEquals(first, place(two.up(), 0))
+        val under = place(two.down(), 2)
+
+        view = two.view(hand = "", up = "", down = 1).withGaps(two.down(), 0, 1)
+        assertEquals(under, place(two.down(), 0))
     }
 
     @Test

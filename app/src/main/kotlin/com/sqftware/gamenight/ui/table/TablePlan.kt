@@ -67,8 +67,8 @@ data class Spot(val pile: PileView, val over: PileView? = null, val around: List
         else -> pile.cards.indices.toList()
     }
 
-    /** How many cards lie side by side in it, of which the first is so wide: a hand lies as one. */
-    val places: Int = if (held || heaped) 1 else maxOf(shown.size, over?.cards?.size ?: 0, 1)
+    /** How many cards lie side by side in it, or did before they left gaps, of which the first is so wide: a hand lies as one. */
+    val places: Int = if (held || heaped) 1 else maxOf(shown.size + pile.gaps.size, over?.run { cards.size + gaps.size } ?: 0, 1)
     val firstInCards: Float = if (held) 1 + OVERLAP.start * (FAN - 1) else 1f
 
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */

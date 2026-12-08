@@ -53,6 +53,13 @@ const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
 const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
 
+/** Which of a row's cards lies in each place along it, with none where one has left a gap. */
+function alongRow(positions, gaps = []) {
+    const left = [...positions];
+
+    return Array.from({ length: positions.length + gaps.length }, (_, place) => (gaps.includes(place) ? undefined : left.shift()));
+}
+
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
 function storybookFace(card, symbol, corner) {
@@ -170,12 +177,14 @@ export function table({ place, showing, returning }, offer, order, act) {
         const by = (position) => ORDERS[order](pile.cards[position]);
         const all = [...pile.cards.keys()];
         const shown = stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
-        const slots = Array.from({ length: Math.max(shown.length, over?.cards.length ?? 0, 1) }, (_, index) => h('div', { class: 'slot', style: lean(pile, shown[index]) },
-            index < shown.length ? drawCard(pile, shown[index], ...touch(clicked, shown[index])) : emptyPlace(...touch(clicked)),
-            index < (over?.cards.length ?? 0) && drawCard(over, index, ...touch(over, index)),
+        const lower = alongRow(shown, pile.gaps);
+        const upper = over ? alongRow([...over.cards.keys()], over.gaps) : [];
+        const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: 'slot', 'data-place': place, style: lean(pile, lower[place]) },
+            lower[place] !== undefined ? drawCard(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && emptyPlace(...touch(clicked)),
+            upper[place] !== undefined && drawCard(over, upper[place], ...touch(over, upper[place])),
         ));
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${fanned ? 'fanned' : ''}` },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
             h('div', { class: `cards ${pile.cards.length > 1 ? 'deep' : ''}` }, slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, `${pile.label} ${pile.cards.length || ''}`),
         );

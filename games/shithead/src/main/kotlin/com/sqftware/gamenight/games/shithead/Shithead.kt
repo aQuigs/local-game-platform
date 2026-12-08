@@ -127,8 +127,8 @@ object Shithead : CardGame<ShitheadState> {
             seats.forEachIndexed { index, cards ->
                 // In the order a seat plays them, so that a table lays its hand nearest it
                 put(hand(Seat(index)), Pile(cards.hand, Faces.OWNER, "Hand", PileLayout.SPREAD))
-                put(faceUp(Seat(index)), Pile(cards.faceUp, Faces.UP, "Face up", PileLayout.ROW, PilePlace.Over(blind(Seat(index)))))
-                put(blind(Seat(index)), Pile(cards.blind, Faces.DOWN, "Face down", PileLayout.ROW))
+                put(faceUp(Seat(index)), Pile(cards.faceUp, Faces.UP, "Face up", PileLayout.ROW, PilePlace.Over(blind(Seat(index))), keepsGaps = true))
+                put(blind(Seat(index)), Pile(cards.blind, Faces.DOWN, "Face down", PileLayout.ROW, keepsGaps = true))
             }
             put(Shithead.deck, Pile(deck, Faces.DOWN, "Deck"))
             put(Shithead.pile, Pile(pile, Faces.UP, "Pile", PileLayout.HEAP))

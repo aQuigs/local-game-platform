@@ -79,7 +79,9 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, at = { Offset(if (spot.stacked || spot.heaped) 0f else (step * it).toPx(), 0f) })
+        val places = pile.places
+
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, at = { Offset(if (spot.stacked || spot.heaped) 0f else (step * places[it]).toPx(), 0f) })
     }
 
     @Composable
