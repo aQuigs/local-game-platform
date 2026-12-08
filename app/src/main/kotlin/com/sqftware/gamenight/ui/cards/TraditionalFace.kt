@@ -24,7 +24,7 @@ internal fun TraditionalFace(card: Card, width: Dp, ink: Color) {
         val whole = storybookPicture(card.rank)
 
         when {
-            half != null -> for (turn in listOf(0f, 180f)) CardPicture(half, ink, Modifier.align(Alignment.Center).size(width * 0.61f, width).rotate(turn))
+            half != null -> for (turn in listOf(0f, 180f)) CardPicture(half, ink, Modifier.align(Alignment.Center).size(width * 0.57f, width).rotate(turn))
             whole != null -> CardPicture(whole, ink, Modifier.fillMaxSize())
             else -> Pips(card, ink)
         }

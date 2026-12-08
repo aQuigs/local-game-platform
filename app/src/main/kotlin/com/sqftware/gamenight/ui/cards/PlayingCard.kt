@@ -26,9 +26,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.FaceStyle
@@ -108,10 +110,12 @@ private fun StorybookFace(card: Card, width: Dp, ink: Color, paper: Color) {
 @Composable
 internal fun CardIndex(card: Card, width: Dp, ink: Color, modifier: Modifier = Modifier) {
     // Sized from the card rather than in sp, so a large system font cannot push it off a small card
-    val style = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.26f).toSp(), letterSpacing = (-0.05).em) }
+    val style = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.26f).toSp()) }
+    // A 10 is as narrow as it can be, to keep off what is beside it
+    val narrowed = if (card.rank == Rank.TEN) style.copy(letterSpacing = (-0.06).em, textGeometricTransform = TextGeometricTransform(scaleX = 0.8f)) else style
 
     Column(modifier.padding(start = width * 0.06f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(card.rank.symbol, style = style)
+        Text(card.rank.symbol, style = narrowed)
         if (!card.isJoker) {
             SuitMark(card.suit, ink, width * 0.2f)
         }
