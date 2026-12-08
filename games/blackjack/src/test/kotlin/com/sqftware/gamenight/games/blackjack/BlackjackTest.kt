@@ -4,18 +4,25 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.games.blackjack.Blackjack.bet
+import com.sqftware.gamenight.games.blackjack.Blackjack.decline
 import com.sqftware.gamenight.games.blackjack.Blackjack.double
 import com.sqftware.gamenight.games.blackjack.Blackjack.hit
+import com.sqftware.gamenight.games.blackjack.Blackjack.insure
+import com.sqftware.gamenight.games.blackjack.Blackjack.split
 import com.sqftware.gamenight.games.blackjack.Blackjack.stand
+import com.sqftware.gamenight.games.blackjack.Blackjack.surrender
 import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,7 +35,7 @@ class BlackjackContractTest : CardGameContract<BlackjackState>(Blackjack) {
         val state = match.state
 
         assertTrue(told, state.chips.values.all { it >= 0 })
-        assertTrue(told, match.seats.all { it in state.bets || state.table[Blackjack.hand(it)].isEmpty() })
+        assertTrue(told, match.seats.all { Blackjack.hand(it) in state.bets || state.table[Blackjack.hand(it)].isEmpty() })
     }
 }
 
@@ -37,10 +44,10 @@ class BlackjackTest {
     private val a = Seat(0)
     private val b = Seat(1)
 
-    private fun game(cards: String) = Blackjack.laidOut(players = 2, cards(cards).reversed())
+    private fun game(cards: String, rules: Rules = Rules.DEFAULT) = Blackjack.laidOut(players = 2, cards(cards).reversed(), rules)
 
     /** A hand both seats have bet 10 on. */
-    private fun hand(cards: String) = game(cards).saying(a, bet(10)).saying(b, bet(10))
+    private fun hand(cards: String, rules: Rules = Rules.DEFAULT) = game(cards, rules).saying(a, bet(10)).saying(b, bet(10))
 
     private fun BlackjackState.saying(seat: Seat, vararg words: CardMove) = words.fold(this) { state, word ->
         assertTrue("$seat may not $word", word in offered(seat))
@@ -107,7 +114,7 @@ class BlackjackTest {
 
     @Test
     fun seatsPlayInTurnAndDoubleOnlyBeforeTheyTakeACard() {
-        val playing = hand("2C 9C 3D 9D KS 8H 4S")
+        val playing = hand("2C 9C 3D 8D KS 8H 4S")
 
         assertEquals(listOf(hit, stand, double), playing.offered(a))
         assertEquals(emptyList<CardMove>(), playing.offered(b))
@@ -133,12 +140,12 @@ class BlackjackTest {
         assertEquals(mapOf(a to 20, b to 0), over.won)
         assertEquals(mapOf(a to 120, b to 100), over.chips)
         assertEquals(listOf("Chips" to "120", "Won" to "20", "Total" to "21"), over.facts(a))
-        assertEquals(listOf("Chips" to "100", "Tied" to "", "Total" to "18"), over.facts(b))
+        assertEquals(listOf("Chips" to "100", "Even" to "", "Total" to "18"), over.facts(b))
     }
 
     @Test
     fun aSeatThatGoesOverLosesAtOnceEvenIfTheDealerGoesOverToo() {
-        val bust = hand("10C 9C 6D 9D KS 6H JS QS").saying(a, hit)
+        val bust = hand("10C 9C 6D 8D KS 6H JS QS").saying(a, hit)
 
         assertEquals(listOf(hit, stand, double), bust.offered(b))
 
@@ -151,7 +158,7 @@ class BlackjackTest {
 
     @Test
     fun aSeatThatReachesTwentyOneHasNothingMoreToSay() {
-        assertEquals(listOf(b), hand("10C 9C 6D 9D KS 8H 5S").saying(a, hit).toPlay)
+        assertEquals(listOf(Blackjack.hand(b)), hand("10C 9C 6D 9D KS 8H 5S").saying(a, hit).toPlay)
     }
 
     @Test
@@ -216,13 +223,13 @@ class BlackjackTest {
         val playing = game("10C 8D KS 7H").copy(chips = mapOf(a to 0, b to 40)).saying(b, bet(5))
 
         assertEquals(cards("10C 8D"), playing.table[Blackjack.hand(b)])
-        assertEquals(listOf(b), playing.toPlay)
+        assertEquals(listOf(Blackjack.hand(b)), playing.toPlay)
     }
 
     @Test
     fun theGameIsOverAfterTheLastHandAndTheMostChipsWin() {
         val rules = Rules.DEFAULT.with(Blackjack.handsOption, 5)
-        val last = hand("10C 9C 10D 9D KS 9H").copy(hand = 5, hands = Blackjack.start(players = 2, rules, seed = 1).hands)
+        val last = hand("10C 9C 10D 9D KS 9H").copy(hand = 5, rules = rules)
         val over = last.saying(a, stand).saying(b, stand)
 
         assertNull(Blackjack.outcome(last))
@@ -236,5 +243,158 @@ class BlackjackTest {
 
         assertEquals(Outcome(listOf(seats(2).toSet())), Blackjack.outcome(over))
         assertEquals(Notice("It's a tie for first place"), Blackjack.notice(over, a))
+    }
+
+    private fun <T : Any> with(option: RuleOption<T>, choice: T) = Rules.DEFAULT.with(option, choice)
+
+    @Test
+    fun aPairIsSplitIntoTwoHandsEachWithABetAndACardOfItsOwn() {
+        val playing = hand("8C 9C 8D 10D 6S KH 3H 10H KS QC")
+        val apart = playing.saying(a, split)
+
+        fun BlackjackState.shows(pile: PileId) = Blackjack.view(this, b).piles.any { it.id == pile }
+
+        assertEquals(listOf(hit, stand, double, split), playing.offered(a))
+        assertFalse(playing.shows(Blackjack.secondHand(a)))
+        assertTrue(apart.shows(Blackjack.secondHand(a)))
+        assertEquals(cards("8C 3H"), apart.table[Blackjack.hand(a)])
+        assertEquals(cards("8D 10H"), apart.table[Blackjack.secondHand(a)])
+        assertEquals(listOf("Chips" to "80", "Bet" to "20", "11 and 18" to ""), apart.facts(a))
+        assertEquals(Notice("plays the first hand", a), Blackjack.notice(apart, b))
+
+        val second = apart.saying(a, double)
+
+        assertEquals(Notice("plays the second hand", a), Blackjack.notice(second, b))
+        assertEquals(listOf(hit, stand, double), second.offered(a))
+
+        val over = second.saying(a, stand).saying(b, stand)
+
+        assertEquals(mapOf(a to 30, b to 10), over.won)
+        assertEquals(mapOf(a to 130, b to 110), over.chips)
+    }
+
+    @Test
+    fun splitAcesGetOneCardEachAndAreNoBlackjack() {
+        val apart = hand("AC 9C AD 10D 6S KH KC 5H 4S").saying(a, split)
+
+        assertEquals(listOf(Blackjack.hand(b)), apart.toPlay)
+        assertTrue("21 and 16" to "" in apart.facts(a))
+        assertEquals(mapOf(a to 0, b to -10), apart.saying(b, stand).won)
+    }
+
+    @Test
+    fun onlyAPairThatItsSeatCanBetOnAgainIsSplitAndOnlyWhereThatIsAllowed() {
+        val pair = "8C 9C 8D 10D 6S KH"
+
+        assertFalse(split in hand(pair, with(Blackjack.splitOption, false)).offered(a))
+        assertFalse(split in hand(pair).copy(chips = mapOf(a to 9, b to 90)).offered(a))
+        assertFalse(split in hand("KC 9C QD 10D 6S KH").offered(a))
+    }
+
+    @Test
+    fun insuranceAgainstAnAcePaysTwiceItsCostIfTheDealerHasABlackjackAndIsLostIfNot() {
+        val rules = with(Blackjack.insuranceOption, true)
+
+        fun BlackjackState.answered() = saying(b, decline).saying(a, insure)
+
+        val asked = hand("10C 9C 8D 8H AS KH", rules)
+        assertEquals(listOf(insure, decline), asked.offered(a))
+        assertEquals(listOf("Chips" to "85", "Bet" to "10 + 5", "Total" to "18"), asked.saying(a, insure).facts(a))
+        assertEquals(mapOf(a to 100, b to 90), asked.answered().chips)
+
+        val played = hand("10C 9C 8D 8H AS 6H", rules).answered().saying(a, stand).saying(b, stand)
+        assertEquals(mapOf(a to 5, b to 0), played.won)
+        assertEquals(mapOf(a to 105, b to 100), played.chips)
+    }
+
+    @Test
+    fun onlySeatsThatCanPayForInsuranceAreAskedAndOnlyIfAnAceShows() {
+        val rules = with(Blackjack.insuranceOption, true)
+        val poor = game("10C 9C 8D 8H AS 6H", rules).copy(chips = mapOf(a to 10, b to 100)).saying(a, bet(10)).saying(b, bet(10))
+
+        assertEquals(setOf(b), poor.toInsure)
+        assertEquals(emptySet<Seat>(), hand("10C 9C 8D 8H KS AH", rules).toInsure)
+    }
+
+    @Test
+    fun aSeatSurrendersItsFirstTwoCardsForHalfItsBetRoundedDown() {
+        val playing = game("10C 9C 6D 8H KS 7H 2C", with(Blackjack.surrenderOption, true)).saying(a, bet(5)).saying(b, bet(10))
+        val over = playing.saying(a, surrender).saying(b, stand)
+
+        assertEquals(listOf(hit, stand, double, surrender), playing.offered(a))
+        assertFalse(surrender in playing.saying(a, hit).offered(a))
+        assertEquals(mapOf(a to -3, b to 0), over.won)
+        assertEquals(listOf("Chips" to "97", "Lost" to "3", "Surrendered" to ""), over.facts(a))
+    }
+
+    @Test
+    fun theDealerDrawsNothingWhenEverySeatHasSurrendered() {
+        val over = hand("10C 9C 6D 8H 2S 3H", with(Blackjack.surrenderOption, true)).saying(a, surrender).saying(b, surrender)
+
+        assertEquals(cards("2S"), over.table[Blackjack.upcards])
+    }
+
+    @Test
+    fun whereOnlySomeTotalsAreDoubledNoOthersAre() {
+        fun doubled(cards: String, least: Int) = double in hand("$cards 10D KS 7H", with(Blackjack.doubleOption, least)).offered(a)
+
+        assertTrue(doubled("4C 9C 5D", least = 9))
+        assertFalse(doubled("4C 9C 5D", least = 10))
+        assertTrue(doubled("6C 9C 5D", least = 10))
+        assertFalse(doubled("7C 9C 5D", least = 9))
+    }
+
+    @Test
+    fun aBlackjackPaysAsMuchAsTheTableSays() {
+        fun won(pays: Int) = hand("AC 7C KC 8D 10S 9H", with(Blackjack.blackjackPaysOption, pays)).saying(b, stand).won?.get(a)
+
+        assertEquals(listOf(15, 12, 10), listOf(150, 120, 100).map(::won))
+    }
+
+    @Test
+    fun theDealerHitsASoftSeventeenWhereThatIsTheRule() {
+        val over = hand("10C 9C 8D 10D 6S AH 4D", with(Blackjack.softOption, true)).saying(a, stand).saying(b, stand)
+
+        assertEquals(cards("6S 4D"), over.table[Blackjack.upcards])
+        assertEquals(mapOf(a to -10, b to -10), over.won)
+    }
+
+    @Test
+    fun theDealerWinsTiesWhereThatIsTheRuleButNotBetweenBlackjacks() {
+        val rules = with(Blackjack.tiesOption, true)
+
+        assertEquals(mapOf(a to -10, b to 10), hand("10C 10D 7D 8D KS 7H", rules).saying(a, stand).saying(b, stand).won)
+        assertEquals(mapOf(a to 0, b to -10), hand("AC 7C KC 8D AS KH", rules).won)
+    }
+
+    @Test
+    fun fiveCardsWinWhateverTheDealerHasWhereThatIsTheRule() {
+        val five = hand("2C 10C 3D 9D KS 9H 2S 4H 5D", with(Blackjack.fiveCardsOption, true)).saying(a, hit, hit, hit)
+
+        assertEquals(listOf(Blackjack.hand(b)), five.toPlay)
+        assertEquals(mapOf(a to 10, b to 0), five.saying(b, stand).won)
+    }
+
+    @Test
+    fun theTableSaysHowManyChipsASeatStartsWithAndMayBet() {
+        val dealt = game("", with(Blackjack.chipsOption, 200).with(Blackjack.biggestBetOption, 100))
+
+        assertEquals(listOf("Chips" to "200"), dealt.facts(a))
+        assertEquals(listOf(5, 10, 25, 50, 100).map(::bet), dealt.offered(a))
+    }
+
+    @Test
+    fun cardsNotShuffledBeforeEveryHandAreShuffledInOnceTheDeckRunsOut() {
+        val over = hand("10C 9C 8D 9D KS 7H 2C 3C 4C 5C", with(Blackjack.shuffleOption, false)).saying(a, stand).saying(b, stand)
+        val next = over.saying(a, nextHand)
+
+        assertEquals(cards("5C 4C 3C 2C"), next.table[Blackjack.deck])
+        assertEquals(6, next.table[Blackjack.used].size)
+
+        val dealt = next.saying(a, bet(5)).saying(b, bet(5))
+
+        assertEquals(cards("2C 4C"), dealt.table[Blackjack.hand(a)])
+        assertEquals(0, dealt.table[Blackjack.used].size)
+        assertEquals(4, dealt.table[Blackjack.deck].size)
     }
 }

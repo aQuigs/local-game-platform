@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -406,13 +407,31 @@ class TableShots {
     }
 
     /** A whole game, as the seat [table] is seen from finds it after each move. */
-    private fun <S> CardGame<S>.playedAt(table: HandTable, seed: Long = 1): Sequence<Snapshot<CardMove, TableView>> {
+    private fun <S> CardGame<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot<CardMove, TableView>> {
         val random = Random(seed)
-        val matches = generateSequence(Match.start(this, table.players.size, Rules.DEFAULT, seed)) { match ->
+        val matches = generateSequence(Match.start(this, table.players.size, rules, seed)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
         }
 
         return matches.map { it.snapshot(table.me) }
+    }
+
+    @Test
+    fun blackjackWithEveryMoveThereIs() {
+        val rules = listOf(Blackjack.surrenderOption, Blackjack.insuranceOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
+        val five = HandTable(5)
+
+        fun shoot(name: String, shown: (Snapshot<CardMove, TableView>) -> Boolean) {
+            val now = (1L..500).firstNotNullOf { seed -> Blackjack.playedAt(five, seed, rules).firstOrNull { it.moves.isNotEmpty() && shown(it) } }
+
+            show(five, listOf(WrittenLink(five.me, now.view, now.moves, now.toAct)), host, game = Blackjack)
+            compose.shoot(name)
+        }
+
+        shoot("blackjack-choices") { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
+        shoot("blackjack-insurance") { Blackjack.insure in it.moves }
+        shoot("blackjack-split") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }
+        shoot("blackjack-two-splits") { now -> now.view.piles.count { it.id.name == Blackjack.secondHand(five.me).name } > 1 }
     }
 
     @Test
@@ -461,6 +480,12 @@ class TableShots {
     fun aSetupPageOfRulesThatAreOnOrOff() {
         showSetup(Shithead)
         compose.shoot("setup-six-rules")
+        showSetup(Blackjack)
+        compose.shoot("setup-thirteen-rules")
+        for (option in listOf(Blackjack.splitOption, Blackjack.tiesOption)) {
+            compose.onNodeWithTag(option.key).performScrollTo()
+            compose.shoot("setup-thirteen-rules-to-${option.key}")
+        }
     }
 
     @Test
