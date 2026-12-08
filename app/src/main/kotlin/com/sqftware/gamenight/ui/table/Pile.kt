@@ -161,7 +161,7 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
     val picked = stringResource(R.string.card_picked)
 
     // A heap can be touched wherever its cards may lie, though it counts as no larger than one
-    val touching = if (pile.layout == PileLayout.HEAP) {
+    val touching = if (pile.ringedCard != null) {
         Modifier
             .requiredSize(card * HeapSize.width, card * HeapSize.height)
             .clickable(interactionSource = null, indication = null, onClick = whole.onTouch)
