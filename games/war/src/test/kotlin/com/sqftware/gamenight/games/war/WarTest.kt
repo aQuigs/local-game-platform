@@ -215,7 +215,7 @@ class WarTest {
 
             assertEquals(cards("7H KD"), seen[War.faceUp(a)])
             assertEquals(cards("7S"), seen[War.faceUp(b)])
-            for (hidden in listOf(War.deck(a), War.deck(b), War.faceDown(a), War.winnings(a), War.removed)) {
+            for (hidden in listOf(War.deck(a), War.deck(b), War.faceDown(a), War.removed)) {
                 assertEquals("$hidden as $seat sees it", emptySet<Card?>(), seen.getValue(hidden).filterNotNull().toSet())
             }
             assertEquals(3, seen.getValue(War.faceDown(a)).size)

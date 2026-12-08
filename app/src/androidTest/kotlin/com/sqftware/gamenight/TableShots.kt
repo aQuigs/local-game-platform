@@ -28,6 +28,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
@@ -292,20 +293,23 @@ class TableShots {
     }
 
     @Test
-    fun ninePilesInTheMiddle() {
+    fun eightPilesAroundTheDeck() {
         val two = HandTable(2)
-        val runs = listOf("KH QC JD 10S 9H 8C 7D 6S 5H 4C 3D 2S AH", "9S 8D", "5C", "", "KC QD JC", "KS", "", "KD QS JH 10C 9D").mapIndexed { at, run -> pile("Run$at", cards = cards(run), layout = PileLayout.ROW, label = "") }
-        val view = TableView(hands(two, "3C 7H 7S 8H QH") + pile("Deck", cards = List(12) { null }) + runs)
+        val deck = pile("Deck", cards = List(12) { null })
+        val runs = listOf("5C", "KC QD JC", "9S 8D", "", "10H 9C 8H", "KS", "", "KD QS JH 10C 9D").zip(Direction.entries) { run, direction ->
+            pile("$direction", cards = cards(run), layout = PileLayout.ROW, place = PilePlace.Around(deck.id, direction), label = "")
+        }
+        val view = TableView(hands(two, "3C 7H 7S 8C QH") + deck + runs)
         val run = runs.map { it.id }
-        val moves = listOf(3, 6).flatMap { to -> listOf(0, 1, 2, 3, 4).map { two.play(it, to = run[to]) } } + two.play(1, to = run[7]) + listOf(3, 6, 7).map { CardMove.Take(run[1], run[it]) } + CardMove.Say("Done")
+        val moves = listOf(3, 6).flatMap { to -> listOf(0, 1, 2, 3, 4).map { two.play(it, to = run[to]) } } + two.play(3, to = run[7]) + listOf(3, 6, 4).map { CardMove.Take(run[2], run[it]) } + CardMove.Say("Done")
 
         show(two, view, moves)
-        compose.shoot("nine-piles")
-        pick(two.hand(), 1)
-        compose.shoot("nine-piles-pick")
-        shootTurned("nine-piles-pick")
-        touch(run[1])
-        compose.shoot("nine-piles-lifted")
+        compose.shoot("around")
+        pick(two.hand(), 3)
+        compose.shoot("around-pick")
+        shootTurned("around-pick")
+        touch(run[2])
+        compose.shoot("around-lifted")
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
@@ -16,6 +18,12 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.Wording
+import com.sqftware.gamenight.ui.cards.CARD_ASPECT
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -255,22 +263,69 @@ class TablePlanTest {
         }
     }
 
+    private fun around(vararg lengths: Int) = Direction.entries.zip(lengths.toList()) { direction, length ->
+        PileView(PileId("$direction"), "", PileLayout.ROW, List(length) { seven }, PilePlace.Around(PileId("deck"), direction))
+    }
+
     /** Kings in the Corner, as its piles grow: on a phone of 360 by 640, over a hand. */
     @Test
-    fun runsInTheMiddleOverlapAndTakeSeveralLinesBeforeTheyShrink() {
+    fun pilesAroundAnotherAreLargeEnoughToRead() {
         fun fit(vararg lengths: Int): Fit {
-            val runs = lengths.mapIndexed { at, length -> PileView(PileId("run$at"), "", PileLayout.ROW, List(length) { seven }) }
-            val plan = plan(stack("deck"), *runs.toTypedArray(), hand(ann, seven), hand(bea, null, null), players = 2)
+            val plan = plan(stack("deck"), *around(*lengths).toTypedArray(), hand(ann, seven), hand(bea, null, null), players = 2)
             val middle = plan.middleCard(336.dp, 280.dp, 16.dp)
 
+            assertEquals(listOf("deck"), plan.shared.groups.single().names)
             return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle)
         }
 
-        val start = fit(1, 1, 1, 1, 0, 0, 0, 0)
-        val late = fit(13, 5, 2, 1, 7, 3, 1, 4)
+        val start = fit(1, 0, 1, 0, 1, 0, 1, 0)
+        val short = fit(2, 0, 3, 0, 2, 0, 5, 0)
+        val long = fit(13, 4, 8, 1, 13, 3, 1, 9)
 
-        assertTrue("$start", start.lines > 1 && start.card >= 40.dp)
-        assertTrue("$late", late.lines > 1 && late.card >= 30.dp)
+        assertTrue("$start", start.card >= 48.dp)
+        assertTrue("$short", short.card >= 40.dp && short.most > 5)
+        assertTrue("$long", long.card >= 38.dp && long.most < 13)
+    }
+
+    @Test
+    fun aSqueezedPileStillShowsItsFirstCardsRankAndAllOfItsLast() {
+        val pile = spokes(13).single()
+        val squeezed = pile.copy(most = 4)
+
+        assertEquals(spokes(4).single().length, squeezed.length, 0.001f)
+        assertEquals(listOf(0f, PEEK), listOf(0, 1).map(squeezed::start))
+        assertEquals(squeezed.length - CARD_ASPECT, squeezed.start(12), 0.001f)
+        assertEquals(PEEK * 7, pile.start(7), 0.001f)
+    }
+
+    private fun spokes(vararg lengths: Int) = around(*lengths).map { Spoke(it, (it.place as PilePlace.Around).direction) }
+
+    @Test
+    fun cardsAroundAPileHaveTheirTopsTowardIt() {
+        val turns = spokes(1, 1, 1, 1, 1, 1, 1, 1).map { ((it.turn + 180).mod(360f) - 180).roundToInt() }
+
+        // From straight up, clockwise
+        assertEquals(listOf(-180, -135, -90, -45, 0, 45, 90, 135), turns)
+    }
+
+    @Test
+    fun pilesAroundAnotherLieClearOfItAndOfEachOtherHoweverLong() {
+        fun Spoke.covers(point: Offset): Boolean {
+            val turned = turn * PI.toFloat() / 180
+            val (x, y) = point - middle
+
+            return abs(x * cos(turned) + y * sin(turned)) < 0.5f && abs(y * cos(turned) - x * sin(turned)) < length / 2
+        }
+
+        val spokes = spokes(13, 1, 13, 13, 1, 13, 13, 13)
+        val grid = (-80..80).map { it / 10f }
+        for (point in grid.flatMap { x -> grid.map { y -> Offset(x, y) } }) {
+            val covering = spokes.filter { it.covers(point) }
+            val deck = abs(point.x) < 0.5f && abs(point.y) < CARD_ASPECT / 2
+
+            assertTrue("$point is under $covering", covering.size <= if (deck) 0 else 1)
+            assertTrue("$point is out of bounds", covering.all { point in it.bounds.inflate(0.01f) })
+        }
     }
 
     /** As many melds as Rummy can have, in what each screen leaves for the cards on the table of five. */
@@ -341,16 +396,15 @@ class TablePlanTest {
 
         assertEquals(listOf(3, 4, 5, 6), heap(7).shown)
         assertEquals(listOf(0), heap(1).shown)
-        assertEquals(heap(7).firstInCards, heap(0).firstInCards)
+        assertEquals(heap(7).bounds, heap(0).bounds)
         assertTrue(heap(1).named)
     }
 
     @Test
-    fun aHeapBeforeASeatLiesInARowWithItsOtherCards() {
-        val heap = Spot(played(ann, count = 2).copy(layout = PileLayout.HEAP))
+    fun noTwoOfTheCardsAHeapShowsLieAlike() {
+        val heap = PileView(PileId("pile"), "Pile", PileLayout.HEAP, List(9) { seven })
 
-        assertEquals(2, heap.places)
-        assertEquals(1f, heap.firstInCards)
-        assertFalse(heap.named)
+        assertTrue(Spot(heap).shown.map(heap::lean).let { it == it.distinct() })
+        assertEquals(0f, heap.copy(layout = PileLayout.ROW).lean(1))
     }
 }

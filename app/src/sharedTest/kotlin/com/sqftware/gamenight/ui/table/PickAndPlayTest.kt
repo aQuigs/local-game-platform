@@ -222,6 +222,15 @@ class PickAndPlayTest {
     }
 
     @Test
+    fun aHeapIsTouchedByACardThatSticksOutOfIt() {
+        show(listOf(table.take), table.view(hand = "3C 7H", pile = "4C 5C 6C"))
+
+        compose.onNodeWithTag(pileTag(table.pile)).performTouchInput { click(Offset(width * 1.2f, height * 0.1f)) }
+
+        assertEquals(listOf<Pair<Seat, CardMove>>(ann to table.take), played)
+    }
+
+    @Test
     fun aPileThatMayBeTakenIsTouchedToTakeIt() {
         show(listOf(table.take))
 

@@ -127,9 +127,26 @@ a { color: var(--gold); }
 .shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
 .shared .group:has(> :nth-child(7)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
 .fanned .slot { width: calc(var(--card) * .35); }
-.heap .slot { width: calc(var(--card) * .36); }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
-.loose .cards { width: calc(var(--card) * 2.08); }
+/* A heap's cards all lie in one place, each a little off it and turned */
+.group:has(> .heap) .cards { padding-block: calc(var(--card) * .3); }
+.heap .cards { display: grid; padding-inline: calc(var(--card) * .45); }
+.heap .slot { --lean: 0; grid-area: 1 / 1; translate: calc(var(--card) * var(--lean)) calc(var(--card) * var(--lean) * -.8); rotate: calc(var(--lean) * 60deg); }
+
+/* A pile and those around it, each with its middle so many cards from that of the first, and turned so far */
+.wheel {
+    /* As large as fits the width of the page, and the height that the rest of it leaves */
+    --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(32px, calc((71vh - 250px) / (var(--up) + var(--down)))));
+    position: relative;
+    width: calc(var(--card) * (var(--left) + var(--right)));
+    height: calc(var(--card) * (var(--up) + var(--down)));
+}
+.wheel > div { position: absolute; left: calc(var(--card) * (var(--left) + var(--x))); top: calc(var(--card) * (var(--up) + var(--y))); transform: translate(-50%, -50%) rotate(calc(var(--turn) * 1deg)); }
+.wheel .row .cards { flex-direction: column; }
+.wheel .row .slot { flex: none; width: var(--card); height: calc(var(--card) * .36); }
+.wheel .row .slot:not(:first-child) { height: calc(var(--card) * var(--step)); }
+.wheel .row .slot:last-child { height: calc(var(--card) * 1.4); }
+.wheel .pile > small { position: absolute; bottom: 4px; padding: 0 6px; border-radius: 99px; background: var(--felt); }
 
 .card {
     position: relative;
@@ -162,6 +179,7 @@ button.card:not(.back, .empty):hover { background: #fff; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
 .card.dim { filter: brightness(.6); }
@@ -169,6 +187,7 @@ button.card.can:hover { transform: translateY(-4px); }
 @media (max-width: 600px) {
     .table { padding: 8px 8px 0; }
     .corner.turned { display: none; }
+    .wheel .corner.turned { display: grid; }
     .far { gap: 8px; }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 

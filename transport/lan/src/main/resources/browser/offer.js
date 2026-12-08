@@ -1,10 +1,7 @@
 export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
 
-/** Whether a pile has room of its own for a heap. */
-export const isHeap = ({ layout, place }) => layout === 'HEAP' && place?.type !== 'middle';
-
 /** Whether the table shows what a pile is called. */
-export const isNamed = (pile) => (pile.layout === 'STACK' || isHeap(pile)) && pile.label !== '';
+export const isNamed = ({ layout, label }) => (layout === 'STACK' || layout === 'HEAP') && label !== '';
 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
 const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);

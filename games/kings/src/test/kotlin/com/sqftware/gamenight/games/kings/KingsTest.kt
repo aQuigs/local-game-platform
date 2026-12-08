@@ -3,8 +3,10 @@ package com.sqftware.gamenight.games.kings
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
@@ -58,6 +60,15 @@ class KingsTest {
         assertEquals(listOf(8, 7, 7, 7), seats(4).map { dealt.table[Kings.hand(it)].size })
         assertEquals(listOf(1, 1, 1, 1), sides.map { dealt.table[it].size })
         assertEquals(listOf(0, 0, 0, 0), corners.map { dealt.table[it].size })
+    }
+
+    @Test
+    fun theSidesLieBesideTheDeckAndTheCornersOffItsCorners() {
+        val places = Kings.view(game(a = "6H", around = "7S 9C 7C 2D"), a).piles.associate { it.id to it.place }
+        val (beside, aslant) = Direction.entries.partition { it.x == 0 || it.y == 0 }
+
+        assertEquals(beside.toSet(), sides.map { (places[it] as PilePlace.Around).direction }.toSet())
+        assertEquals(aslant.toSet(), corners.map { (places[it] as PilePlace.Around).direction }.toSet())
     }
 
     @Test

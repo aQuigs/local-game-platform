@@ -1,16 +1,25 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.sqrt
 
 /** Between any two things side by side, or one above the other. */
 internal val Gap = 6.dp
@@ -21,47 +30,99 @@ internal const val PEEK = 0.36f
 /** As much of a squared-up pile, which is touched as one thing: enough for a finger. */
 private const val STACK_PEEK = 0.7f
 
+/** Piles around another are squeezed before their cards are narrower than this, but no shorter than so many cards. */
+private val Readable = 40.dp
+private const val SHORTEST = 3
+
 /** A space that a line is not broken at. */
 private const val UNBROKEN = '\u00A0'
 
 /** A hand whose cards are not seen is drawn as at most this many backs. */
 private const val FAN = 3
 
-/** A heap shows this many cards: enough to see four of a kind coming. */
-private const val HEAP = 4
+/**
+ * How far off its pile's middle each card of a heap lies, in card widths, and so on over again. As many show as there are,
+ * which is enough to see four of a kind coming. They lie along a slant, so that the rank of each shows whichever is on top.
+ */
+private val LEANS = listOf(0.1f, -0.3f, 0.3f, -0.1f)
+
+/** The room a heap takes, in card widths. */
+internal val HeapSize = Size(1.9f, 2f)
 
 /** More seats than this across the table take two rows. */
 private const val ABREAST = 4
 
-/** A pile where it lies, under any that lies [over] it. A pile [fanned] is a hand whose cards this device may not see. */
-data class Spot(val pile: PileView, val over: PileView? = null, val fanned: Boolean = false, private val order: HandOrder = HandOrder.RANK) {
+/** A pile where it lies, under any that lies [over] it and amid those [around] it. A pile [fanned] is a hand whose cards this device may not see. */
+data class Spot(val pile: PileView, val over: PileView? = null, val around: List<Spoke> = emptyList(), val fanned: Boolean = false, private val order: HandOrder = HandOrder.RANK) {
     val held: Boolean get() = pile.isHand
     val stacked: Boolean get() = pile.layout == PileLayout.STACK
-    val heaped: Boolean get() = pile.isHeap
+    val heaped: Boolean get() = pile.layout == PileLayout.HEAP
 
     /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in. */
     val shown: List<Int> = when {
         stacked -> pile.cards.indices.toList().takeLast(1)
-        pile.layout == PileLayout.HEAP -> pile.cards.indices.toList().takeLast(HEAP)
+        heaped -> pile.cards.indices.toList().takeLast(LEANS.size)
         fanned -> pile.cards.indices.take(FAN)
         held -> pile.cards.indices.sortedWith(compareBy(order.comparator) { pile.cards[it] })
         else -> pile.cards.indices.toList()
     }
 
-    /** How many cards lie side by side in it, of which the first is so wide: a hand lies as one, and so does a heap, however few it holds yet. */
+    /** How many cards lie side by side in it, of which the first is so wide: a hand lies as one. */
     val places: Int = if (held || heaped) 1 else maxOf(shown.size, over?.cards?.size ?: 0, 1)
-    val firstInCards: Float = 1 + PEEK * ((if (held) FAN else if (heaped) HEAP else 1) - 1)
+    val firstInCards: Float = if (held) 1 + OVERLAP.start * (FAN - 1) else 1f
 
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
     val vacant: Boolean get() = pile.cards.isEmpty() && pile.place == PilePlace.InMiddle
 
-    val named: Boolean get() = pile.isNamed
+    /** Amid others there is no room for a name. */
+    val named: Boolean get() = pile.isNamed && around.isEmpty()
 
     /** How much of it shows from under the pile [over] it, in card widths. */
     val peek: Float get() = if (stacked) STACK_PEEK else PEEK
 
-    val heightInCards: Float = if (over == null) CARD_ASPECT else CARD_ASPECT + peek
+    val widthInCards: Float get() = maxOf(firstInCards, bounds.width)
+    val heightInCards: Float get() = if (over == null) bounds.height else CARD_ASPECT + peek
+
+    /** The room it takes with those around it, in card widths from its own middle. */
+    val bounds: Rect = around.map { it.bounds }.fold(centered(Offset.Zero, if (heaped) HeapSize else Size(1f, CARD_ASPECT))) { all, each ->
+        Rect(minOf(all.left, each.left), minOf(all.top, each.top), maxOf(all.right, each.right), maxOf(all.bottom, each.bottom))
+    }
 }
+
+/**
+ * A pile around another: a column of cards, each on the lower part of the one before, which is turned as a whole. It is
+ * measured in card widths, from the middle of the other. It is no longer than [most] cards make it.
+ */
+data class Spoke(val pile: PileView, val direction: Direction, private val most: Int = Int.MAX_VALUE) {
+    private val away = Offset(direction.x.toFloat(), direction.y.toFloat()).let { it / it.getDistance() }
+
+    /** In degrees clockwise: the cards' tops are toward the other pile, so that the column grows away from it. */
+    val turn: Float = away.clockwise - 180
+
+    val length: Float = CARD_ASPECT + PEEK * (pile.cards.size.coerceIn(1, most) - 1)
+
+    /** How far down the column a card starts. Where it is squeezed, the first and last cards still show as much as ever. */
+    fun start(position: Int): Float = if (position == 0) 0f else PEEK + (length - CARD_ASPECT - PEEK) * (position - 1) / (pile.cards.size - 2).coerceAtLeast(1)
+
+    // One off a corner starts where it is clear of those on both sides of it, however long they are
+    private val nearest = when {
+        direction.x == 0 -> CARD_ASPECT / 2 + APART
+        direction.y == 0 -> 0.5f + APART
+        else -> 0.5f + sqrt(2f) * (0.5f + APART)
+    }
+
+    val middle: Offset = away * (nearest + length / 2)
+
+    val bounds: Rect = centered(middle, Size(abs(away.y) + abs(away.x) * length, abs(away.x) + abs(away.y) * length))
+}
+
+/** Between a pile and those around it, in card widths. */
+private const val APART = 0.12f
+
+/** Which way it points, in degrees clockwise from straight up. */
+internal val Offset.clockwise: Float get() = atan2(x, -y) * 180 / PI.toFloat()
+
+private fun centered(middle: Offset, size: Size) = Rect(middle - size.center, size)
 
 /** Piles side by side. Those [joined] lie as one row, each as far from the last as the cards within it are, which may lie [clear] of each other. */
 class Line(val spots: List<Spot>, private val joined: Boolean, private val clear: Boolean) {
@@ -69,7 +130,7 @@ class Line(val spots: List<Spot>, private val joined: Boolean, private val clear
     private val places = laid.sumOf { it.places }
     private val steps = maxOf(places - if (joined) 1 else laid.size, 0)
     private val apart = if (joined) 0 else laid.size - 1
-    private val fixed = if (joined) 1f else laid.sum { it.firstInCards }
+    private val fixed = if (joined) 1f else laid.sum { it.widthInCards }
 
     /** The widest cards that fit [room], either as far apart as they may lie or overlapping as far as they may. */
     fun widest(room: Dp, overlapping: Boolean): Dp = when {
@@ -85,10 +146,15 @@ class Line(val spots: List<Spot>, private val joined: Boolean, private val clear
     fun showing(step: Dp, card: Dp): Dp = if (joined) min(step, card) else card
 
     fun between(step: Dp, card: Dp): Dp = if (joined) step - card else Gap
+
+    /** How high [spot] is. Beside a heap it is as high, to lie level with it. */
+    fun heightInCards(spot: Spot): Float = if (spots.any { it.heaped }) spots.maxOf { it.heightInCards } else spot.heightInCards
 }
 
 /** Piles that lie together: a seat's, or with no [seat] everyone's. One [turned] is read from across the table. */
 data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean = false, val turned: Boolean = false) {
+    fun squeezed(most: Int) = copy(spots = spots.map { spot -> spot.copy(around = spot.around.map { it.copy(most = most) }) })
+
     fun inLines(count: Int, clear: Boolean): List<Line> = spots.chunked(maxOf(ceil(spots.size / count.toFloat()).toInt(), 1)).map { Line(it, joined, clear) }
 }
 
@@ -96,6 +162,7 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
 class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
     private val piles = view.piles.filter { it.layout != PileLayout.ASIDE }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
+    private val spokes = piles.mapNotNull { pile -> (pile.place as? PilePlace.Around)?.let { it.pile to Spoke(pile, it.direction) } }.groupBy({ it.first }, { it.second })
 
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
@@ -109,7 +176,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     /** A second row of them, if there are too many for one. */
     val farSecond: Strip? = far.drop(abreast).takeIf { it.isNotEmpty() }?.let(::farRow)
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
-    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place !is PilePlace.Over })))
+    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place !is PilePlace.Over && it.place !is PilePlace.Around })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = Strip(listOf(group(near, PilePlace.AtSeat)), scale = if (hand?.shown.isNullOrEmpty()) 1f else 1 / NEARER)
     val strips: List<Strip> = listOfNotNull(farTable, farSecond, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
@@ -127,7 +194,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
         return Group(seat, spots, joined = place == PilePlace.InMiddle, turned = seat.here && seat != near)
     }
 
-    private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { Spot(it, covers[it.id]) }
+    private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { Spot(it, covers[it.id], spokes[it.id].orEmpty()) }
 }
 
 /** Whether the seat played here is drawn beside the table, as on a phone on its side, where under it would leave the table no height. */
@@ -138,17 +205,15 @@ fun TableView.factsOf(seat: Seat?): String =
     facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.joinToString("$UNBROKEN· ") { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
 
 /** Whether the table shows what it is called. */
-val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || isHeap) && label.isNotEmpty()
+val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty()
 
-/** Whether it has room of its own for a heap. In the middle, in front of a seat, it lies in a row with that seat's other cards. */
-private val PileView.isHeap get() = layout == PileLayout.HEAP && place != PilePlace.InMiddle
-
-/** How a card at [position] of a heap happens to lie, in degrees, the same each time it is drawn. */
-fun PileView.tilt(position: Int): Float = if (layout == PileLayout.HEAP) position * 7 % 17 - 8f else 0f
+/** How far the card at [position] lies to the right of its place, in card widths, and so how far up, and how far turned clockwise. */
+fun PileView.lean(position: Int): Float = if (layout == PileLayout.HEAP) LEANS[position % LEANS.size] else 0f
 
 private val PileView.isHand get() = layout == PileLayout.SPREAD && id.seat != null
 
-data class Fit(val lines: Int, val card: Dp)
+/** On so many [lines], with no pile around another longer than [most] cards make it. */
+data class Fit(val lines: Int, val card: Dp, val most: Int = Int.MAX_VALUE)
 
 /** [groups] side by side across the table, in cards of one size: at the widest, [scale] times that of a card in the middle. */
 class Strip(val groups: List<Group>, private val scale: Float = 1f) {
@@ -159,23 +224,30 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
     private val clear = laid.sumOf { if (it.joined) 1 else it.spots.size } <= 1
 
     // In order of preference: far from each other, and on few lines
-    private val ways = listOf(false, true).flatMap { overlapping -> (1..(laid.maxOfOrNull { it.spots.size } ?: 0)).map { Way(it, overlapping) } }
+    private fun ways(most: Int) = listOf(false, true).flatMap { overlapping -> (1..(laid.maxOfOrNull { it.spots.size } ?: 0)).map { Way(it, overlapping, most) } }
+
+    private val longest = laid.flatMap { it.spots }.flatMap { it.around }.maxOfOrNull { it.pile.cards.size } ?: 0
+    private val unsqueezed = ways(Int.MAX_VALUE)
+    private val ways = unsqueezed + (longest - 1 downTo SHORTEST).flatMap(::ways)
 
     /** The room each group has. */
     fun room(width: Dp): Dp = (width - Gap * 2 * (groups.size - 1)) / groups.size
 
-    fun lines(group: Group, count: Int): List<Line> = group.inLines(count, clear)
+    fun lines(group: Group, count: Int, most: Int = Int.MAX_VALUE): List<Line> = group.squeezed(most).inLines(count, clear)
 
     /** What leaves its cards widest if names are [name] high. They overlap before they shrink. */
     fun fit(width: Dp, height: Dp, name: Dp, middle: Dp): Fit =
-        ways.map { Fit(it.lines, minOf(it.across(room(width)), it.down(height, name), middle * scale).coerceAtLeast(1.dp)) }.maxBy { it.card }
+        readable({ it.card }) { ways -> ways.map { Fit(it.lines, minOf(it.across(room(width)), it.down(height, name), middle * scale).coerceAtLeast(1.dp), it.most) }.maxBy { it.card } }
 
     /** The least height that leaves its cards as wide as they can be. */
     fun height(width: Dp, name: Dp, middle: Dp): Dp =
-        ways.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
+        readable({ it.first }) { ways -> ways.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first } }.second
 
-    private inner class Way(val lines: Int, private val overlapping: Boolean) {
-        private val groups = laid.map { lines(it, lines) }
+    /** The [best] of the ways that squeeze nothing, or of them all where that leaves a [card] too narrow. */
+    private fun <T> readable(card: (T) -> Dp, best: (List<Way>) -> T): T = best(unsqueezed).takeIf { card(it) >= Readable } ?: best(ways)
+
+    private inner class Way(val lines: Int, private val overlapping: Boolean, val most: Int) {
+        private val groups = laid.map { lines(it, lines, most) }
 
         fun across(room: Dp): Dp = groups.minOf { lines -> lines.minOf { it.widest(room, overlapping) } }
 

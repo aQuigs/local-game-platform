@@ -5,9 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
@@ -38,17 +40,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.CARD_CORNER
 import com.sqftware.gamenight.ui.cards.PlayingCard
 import com.sqftware.gamenight.ui.cards.spoken
 import com.sqftware.gamenight.ui.theme.LocalTableColors
-import kotlin.math.roundToInt
 
 /** How far a picked card stands out of its pile. */
 internal val Lift = 10.dp
@@ -60,9 +63,9 @@ fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
 fun cardTag(id: PileId, position: Int) = "card:${id.name}:${id.seat?.index ?: "table"}:$position"
 
-/** A pile in its place, with any that lies over it, and the name of one that is squared up, of which so much is [showing]. */
+/** A pile in its place, with any that lie over it or around it, in so much [height], and the name of one that is squared up, of which so much is [showing]. */
 @Composable
-fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp, step: Dp, showing: Dp) {
+fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp, height: Dp, step: Dp, showing: Dp) {
     if (spot.vacant && spot.pile.id !in touches) {
         // Still there to be read out, which takes a size
         Box(Modifier.size(1.dp).pile(spot.pile, owner, touch = null, card))
@@ -74,20 +77,35 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     // What a squared-up pile shows until the card that is on its way to its top lands
     val under = if (spot.stacked && flight.isUnderWay) spot.pile.cards.indices.lastOrNull { !flight.isArriving(CardPlace(spot.pile.id, it)) } else null
 
-    val apart = if (spot.stacked) 0.dp else if (spot.heaped) card * PEEK else step
-    val countedIn = if (spot.stacked) showing else if (spot.heaped) width else null
-
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn, x = { (apart * it).toPx() })
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, at = { Offset(if (spot.stacked || spot.heaped) 0f else (step * it).toPx(), 0f) })
+    }
+
+    @Composable
+    fun Own(modifier: Modifier = Modifier) = Row(spot.pile, (listOfNotNull(under) + spot.shown).distinct(), modifier.slot(spot.pile, card))
+
+    if (spot.around.isNotEmpty()) {
+        Box(Modifier.size(card * spot.widthInCards, card * spot.heightInCards), Alignment.Center) {
+            fun at(middle: Offset) = (middle - spot.bounds.center).let { Modifier.absoluteOffset(card * it.x, card * it.y) }
+
+            Own(at(Offset.Zero))
+            for (spoke in spot.around) {
+                // As long as it is, whatever room there would be for it unturned
+                val column = at(spoke.middle).rotate(spoke.turn).requiredSize(card, card * spoke.length).slot(spoke.pile, card)
+
+                PileCards(spoke.pile, spoke.pile.cards.indices.toList(), owner, touches[spoke.pile.id], card, column, countedIn = null, at = { Offset(0f, (card * spoke.start(it)).toPx()) })
+            }
+        }
+        return
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.height(card * spot.heightInCards)) {
+        Box(Modifier.size(max(width, card * spot.widthInCards), height), if (spot.over == null) Alignment.Center else Alignment.TopStart) {
             if (spot.held) {
                 Hand(spot, owner, touches[spot.pile.id], card, width)
             } else {
-                Row(spot.pile, (listOfNotNull(under) + spot.shown).distinct(), if (spot.pile.cards.isEmpty()) Modifier.border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else Modifier)
+                Own()
             }
 
             spot.over?.let { over ->
@@ -99,16 +117,24 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         }
 
         if (spot.named) {
-            Text(spot.pile.label, Modifier.wrapContentSize(unbounded = true).readOutWithItsPile(), style = MaterialTheme.typography.labelSmall, softWrap = false)
+            // On a heap there is no telling where a count would be clear of its cards
+            val count = spot.pile.cards.size.takeIf { spot.heaped && it > 1 }
+
+            Text(listOfNotNull(spot.pile.label, count).joinToString(" "), Modifier.wrapContentSize(unbounded = true).readOutWithItsPile(), style = MaterialTheme.typography.labelSmall, softWrap = false)
         }
     }
 }
 
-/** A pile's cards at these [positions] in it, the first of them lying at the [x] of 0, and so on. */
+/** The outline of a card, where there is none. */
 @Composable
-fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, x: Density.(Int) -> Float) {
+private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
+    if (pile.cards.isEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else this
+
+/** A pile's cards at these [positions] in it, the first of them lying [at] 0, and so on. */
+@Composable
+fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, at: Density.(Int) -> Offset) {
     Box(modifier.pile(pile, owner, touch, card)) {
-        positions.forEachIndexed { at, position -> PileCard(pile, position, card, touch, Modifier.offset { IntOffset(x(at).roundToInt(), 0) }) }
+        positions.forEachIndexed { index, position -> PileCard(pile, position, card, touch, Modifier.offset { at(index).round() }) }
 
         if (countedIn != null && pile.cards.size > 1) {
             Count(pile.cards.size, Modifier.width(countedIn))
@@ -127,18 +153,35 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
         .drawnAs(pile.id)
         // Read out as one thing, with the faces it shows, unless its cards are to be picked one by one
         .semantics(mergeDescendants = touch !is Touch.Cards) { contentDescription = described }
-        .then(if (touch is Touch.Whole) Modifier.touched(touch, card) else Modifier)
+        .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card) else Modifier)
 }
 
 @Composable
-private fun Modifier.touched(whole: Touch.Whole, card: Dp): Modifier {
+private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
     val picked = stringResource(R.string.card_picked)
 
+    // A heap can be touched wherever its cards may lie, though it counts as no larger than one
+    val touching = if (pile.layout == PileLayout.HEAP) {
+        Modifier
+            .requiredSize(card * HeapSize.width, card * HeapSize.height)
+            .clickable(interactionSource = null, indication = null, onClick = whole.onTouch)
+            .wrapContentSize()
+            .size(card, card * CARD_ASPECT)
+    } else {
+        Modifier.clickable(onClick = whole.onTouch)
+    }
+
     return offset(y = if (whole.lifted) -Lift else 0.dp)
-        .ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * CARD_CORNER)
+        .then(if (pile.ringedCard == null) Modifier.ringed(whole, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
-        .clickable(onClick = whole.onTouch)
+        .then(touching)
 }
+
+@Composable
+private fun Modifier.ringed(whole: Touch.Whole, card: Dp) = ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * CARD_CORNER)
+
+/** The card that is ringed for the whole of its pile. A heap lies every which way, and no ring goes around it. */
+private val PileView.ringedCard: Int? get() = cards.indices.lastOrNull().takeIf { layout == PileLayout.HEAP }
 
 /** The card at [position] in [pile]. Where cards are picked, one that no play holds is dimmed. */
 @Composable
@@ -147,16 +190,18 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
     val offer = (touch as? Touch.Cards)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
+    val lean = pile.lean(position)
 
     PlayingCard(
         card,
         width,
         modifier
-            .offset(y = -lift)
+            .offset(width * lean, width * lean * -0.8f - lift)
             .drawnAs(CardPlace(pile.id, position))
             .testTag(cardTag(pile.id, position))
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier)
-            .rotate(pile.tilt(position)),
+            .rotate(lean * 60)
+            .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         said = if (card == null && !playable) null else card.spoken(),
         dimmed = offer != null && !playable,
