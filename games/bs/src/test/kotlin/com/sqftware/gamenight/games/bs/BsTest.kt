@@ -1,0 +1,152 @@
+package com.sqftware.gamenight.games.bs
+
+import com.sqftware.gamenight.cards.CardGameContract
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.making
+import com.sqftware.gamenight.cards.sensibleMove
+import com.sqftware.gamenight.platform.Match
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.inTurnAfter
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class BsContractTest : CardGameContract<BsState>(Bs) {
+    /** Cards played at random are almost never what they are said to be, and a hand's last ones have to be. */
+    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+
+    @Test
+    fun theTableWaitsOnlyOnTheSeatWhoseTurnItIs() = everyMatch { match, told ->
+        assertEquals(told, if (match.outcome == null) setOf(match.state.turn) else emptySet(), match.toAct)
+    }
+}
+
+class BsTest {
+    private val a = Seat(0)
+    private val b = Seat(1)
+    private val c = Seat(2)
+    private val everyone = listOf(a, b, c)
+
+    private fun game(vararg hands: String) = Bs.deal(hands.map(::cards))
+
+    private fun BsState.playing(seat: Seat, text: String): BsState {
+        val offer = Bs.legalMoves(this, seat).filterIsInstance<CardMove.Play>().single()
+
+        return Bs.making(this, seat, offer.copy(positions = cards(text).map { table[Bs.hand(seat)].indexOf(it) }))
+    }
+
+    private fun BsState.calling(seat: Seat, ranks: String) = Bs.making(this, seat, CardMove.Say("BS on $ranks"))
+
+    private fun BsState.calls() = everyone.map { seat -> Bs.legalMoves(this, seat).filterIsInstance<CardMove.Say>().map { it.word } }
+
+    private fun BsState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
+
+    private fun BsState.assertTold(text: String, seat: Seat) = assertEquals(Notice(text, seat), Bs.notice(this, a))
+
+    @Test
+    fun theAceOfSpadesStartsWithAcesAndEachTurnIsOfTheNextRank() {
+        val start = game("2C 3C", "AS 7C", "JC QC")
+        assertEquals(b to Rank.ACE, start.turn to start.rank)
+
+        val next = start.playing(b, "AS")
+        assertEquals(c to Rank.TWO, next.turn to next.rank)
+
+        val last = next.copy(rank = Rank.KING).playing(c, "JC")
+        assertEquals(a to Rank.ACE, last.turn to last.rank)
+    }
+
+    @Test
+    fun aSeatPlaysAnyOneToFourOfItsCards() {
+        val start = game("AS 2C 3C 4C 5C 6C", "7C 8C", "9C 10C")
+        val offer = Bs.legalMoves(start, a).single() as CardMove.Play
+        val played = listOf(emptyList(), listOf(5), listOf(0, 2, 3, 5), listOf(0, 1, 2, 3, 4), listOf(6), listOf(-1)).filter { Bs.covers(offer, offer.copy(positions = it)) }
+
+        assertEquals(listOf(listOf(5), listOf(0, 2, 3, 5)), played)
+        assertEquals("Play as aces", offer.word)
+        assertEquals(emptyList<CardMove>(), Bs.legalMoves(start, b))
+    }
+
+    @Test
+    fun theTableIsToldWhatCardsAreSaidToBeAndNotWhatTheyAre() {
+        val played = game("AS 2C 3C 4C", "7C 8C", "9C 10C").playing(a, "2C 4C")
+
+        played.assertPile("2C 4C", Bs.pile)
+        played.assertTold("plays two aces", a)
+        assertEquals(listOf(null, null), Bs.view(played, b).piles.single { it.id == Bs.pile }.cards)
+    }
+
+    @Test
+    fun aSeatCaughtLyingTakesThePileAndTheTurnGoesOn() {
+        val called = game("AS 2C 4D 4C", "7C 8C", "JC 10C").playing(a, "AS").playing(b, "7C").playing(c, "JC").playing(a, "2C 4C").calling(c, "4s")
+
+        called.assertPile("4D AS 7C JC 2C 4C", Bs.hand(a))
+        called.assertPile("", Bs.pile)
+        called.assertTold("is caught with 2♣ 4♣ and takes the pile", a)
+        assertEquals(b to Rank.FIVE, called.turn to called.rank)
+    }
+
+    @Test
+    fun aSeatThatCallsARealPlayTakesThePile() {
+        val called = game("AS AC 3C", "7C 8C", "9C 10C").playing(a, "AS AC").calling(c, "aces")
+
+        called.assertPile("9C 10C AS AC", Bs.hand(c))
+        called.assertTold("calls BS on A♠ A♣ and takes the pile", c)
+        assertEquals(b to Rank.TWO, called.turn to called.rank)
+    }
+
+    @Test
+    fun anyOtherSeatMayCallAPlayOnceAndOnlyUntilTheNext() {
+        val played = game("AS 2C 3C", "7C 8C", "9C 10C").playing(a, "2C")
+
+        assertEquals(listOf(emptyList(), listOf("BS on aces"), listOf("BS on aces")), played.calls())
+        assertEquals(everyone.map { emptyList<String>() }, played.calling(c, "aces").calls())
+        assertEquals(listOf(listOf("BS on 2s"), emptyList(), listOf("BS on 2s")), played.playing(b, "8C").calls())
+    }
+
+    @Test
+    fun aCallThatComesTooLateIsNotOneOnTheNextPlay() {
+        fun Match<BsState, CardMove, TableView>.played(): Match<BsState, CardMove, TableView> {
+            val offer = snapshot(state.turn).moves.filterIsInstance<CardMove.Play>().single()
+
+            return checkNotNull(play(state.turn, offer.copy(positions = listOf(0)), version))
+        }
+
+        val start = Match.start(Bs, players = 4, Rules.DEFAULT, seed = 1)
+        // With neither play its own, the call is all it is ever offered
+        val caller = start.seats.inTurnAfter(start.state.turn)[2]
+        val once = start.played()
+        val call = once.snapshot(caller).moves.single()
+
+        assertNotNull(once.play(caller, call, once.version))
+        assertNull(once.played().play(caller, call, once.version))
+    }
+
+    @Test
+    fun theLastCardsOfAHandAreTurnedOverAndWinIfTheyAreReal() {
+        val won = game("AS AC", "7C 8C", "9C 10C JC").playing(a, "AS AC")
+
+        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Bs.outcome(won))
+        won.assertTold("wins the game", a)
+        assertEquals(emptyList<CardMove>(), everyone.flatMap { Bs.legalMoves(won, it) })
+    }
+
+    @Test
+    fun aSeatThatLiesAboutItsLastCardsTakesThePile() {
+        val caught = game("AS 5C", "7C 8C", "9C 10C").playing(a, "AS 5C")
+
+        assertNull(Bs.outcome(caught))
+        caught.assertPile("AS 5C", Bs.hand(a))
+        caught.assertTold("is caught with A♠ 5♣ and takes the pile", a)
+        assertEquals(everyone.map { emptyList<String>() }, caught.calls())
+    }
+}

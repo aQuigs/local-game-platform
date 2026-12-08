@@ -56,7 +56,7 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
 
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, CardMove> = pick?.let { whole ->
-        val played = plays.filter { whole in it && it.positions.size == whole.positions.size }.associateBy { it.to }
+        val played = plays.filter { it.from == whole.from }.mapNotNull { play -> play.copy(positions = whole.positions.sorted()).takeIf(play::covers) }.associateBy { it.to }
         val laid = taken.filter { it.from == whole.from && it.from in lifts }.associateBy { it.to }
 
         played + laid
@@ -80,7 +80,7 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
         }
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues(::isLive)
 
-    fun isLive(move: CardMove): Boolean = move in live
+    fun isLive(move: CardMove): Boolean = live.any { it == move || it.covers(move) }
 
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 
@@ -115,4 +115,4 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
     private fun isLive(pick: Pick) = plays.any { pick in it && isLive(it) }
 }
 
-private operator fun CardMove.Play.contains(pick: Pick) = from == pick.from && positions.containsAll(pick.positions)
+private operator fun CardMove.Play.contains(pick: Pick) = from == pick.from && positions.containsAll(pick.positions) && pick.positions.size <= (most ?: positions.size)
