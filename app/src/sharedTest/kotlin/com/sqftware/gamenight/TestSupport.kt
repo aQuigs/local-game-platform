@@ -4,14 +4,20 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.graphics.Bitmap
 import android.os.Build
-import android.os.SystemClock
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -26,11 +32,14 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
@@ -56,6 +65,10 @@ import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
 import kotlin.math.abs
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
@@ -79,7 +92,7 @@ class Named(private val name: String) : ExternalResource() {
     }
 }
 
-/** Has nothing to ask the player, until a test has it ask for what Android refuses unasked, as it does anything an app never declared. */
+/** Has nothing to ask the player, until a test has it ask for something. */
 class TestAccess(var allowed: Boolean = true) : Access {
     var asked = 0
         private set
@@ -88,6 +101,15 @@ class TestAccess(var allowed: Boolean = true) : Access {
         asked++
 
         return "undeclared".takeUnless { allowed }
+    }
+}
+
+/** Refuses everything the app asks its player for, as the device does what an app never declared. */
+object Refusals : ActivityResultRegistryOwner {
+    override val activityResultRegistry = object : ActivityResultRegistry() {
+        override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+            dispatchResult(requestCode, false)
+        }
     }
 }
 
@@ -152,12 +174,23 @@ fun ComposeTestRule.nameField(): SemanticsNodeInteraction {
     return onNode(field)
 }
 
+/** Presses back on a screen that has settled, which Espresso waits for by itself only on a device. */
+fun ComposeTestRule.back() {
+    waitForIdle()
+    Espresso.pressBack()
+}
+
+/** Lets the moment pass in which what is newly on screen cannot be touched. */
+fun ComposeTestRule.settle() {
+    waitForIdle()
+    mainClock.advanceTimeBy(1_000)
+}
+
 /** Touches [seat]'s deck of War once it may be touched, and says whether it was offered. */
 fun ComposeTestRule.turnACard(seat: Seat): Boolean {
     val deck = hasTestTag(pileTag(War.deck(seat))) and hasClickAction()
 
-    // A deck just offered can be touched only once it has been on screen a moment
-    mainClock.advanceTimeBy(1_000)
+    settle()
     val offered = shows(deck)
     if (offered) {
         onNode(deck).performClick()
@@ -179,8 +212,7 @@ fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
         if (shows(button)) onNode(button).performClick() else otherwise()
     }
 
-    // What a seat is offered can be touched only once it has been on screen a moment
-    mainClock.advanceTimeBy(1_000)
+    settle()
 
     when (move) {
         is CardMove.Flip -> touchPile(move.from)
@@ -227,29 +259,38 @@ fun ComposeTestRule.touchCard(pile: PileId, position: Int) {
 }
 
 /**
- * Makes one [move] after another until [over]. It fails once nothing has moved for [stall] milliseconds, and at a game that
+ * Makes one [move] after another until [over]. It fails once nothing has moved for [stall], and at a game that
  * goes on and on.
  */
-fun ComposeTestRule.playUntil(over: () -> Boolean = { shows("Game over") }, stall: Long = 10_000, move: () -> Boolean) {
-    val started = SystemClock.elapsedRealtime()
+fun ComposeTestRule.playUntil(over: () -> Boolean = { shows("Game over") }, stall: Duration = 10.seconds, move: () -> Boolean) {
+    val started = TimeSource.Monotonic.markNow()
     var moved = started
 
     while (!over()) {
         if (move()) {
-            moved = SystemClock.elapsedRealtime()
+            moved = TimeSource.Monotonic.markNow()
         } else {
             Thread.sleep(20)
             // The result shows only once the last play has been on screen a moment
             mainClock.advanceTimeBy(20)
         }
 
-        val now = SystemClock.elapsedRealtime()
-        assertTrue("nothing has moved for ${stall / 1_000} s, yet the game goes on", now - moved < stall)
-        assertTrue("still playing after ${LONGEST_GAME / 60_000} min", now - started < LONGEST_GAME)
+        assertTrue("nothing has moved for $stall, yet the game goes on", moved.elapsedNow() < stall)
+        assertTrue("still playing after $LONGEST_GAME", started.elapsedNow() < LONGEST_GAME)
     }
 }
 
-private const val LONGEST_GAME = 4 * 60_000L
+private val LONGEST_GAME = 4.minutes
+
+/** What is [drawn], which is the whole screen unless told otherwise. */
+fun ComposeTestRule.pixels(drawn: SemanticsNodeInteraction = onRoot()): PixelMap {
+    val window = drawn.fetchSemanticsNode().root as ViewRootForTest
+
+    // Drawn afresh, since Robolectric can leave a window that has just opened blank until something in it changes
+    runOnUiThread { window.view.invalidate() }
+
+    return drawn.captureToImage().toPixelMap()
+}
 
 /** Whether this run was asked for pictures. */
 val shotsAskedFor get() = InstrumentationRegistry.getArguments().getString("shots") == "true"
@@ -262,7 +303,7 @@ fun ComposeTestRule.awaitNoKeyboard() {
     val device = InstrumentationRegistry.getInstrumentation().uiAutomation
 
     // Android lists its windows only to those who ask for this
-    device.serviceInfo = device.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+    device.serviceInfo?.let { device.serviceInfo = it.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS } }
     waitUntil("the keyboard to be gone", 5_000) { device.windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } }
 }
 
@@ -270,7 +311,7 @@ fun ComposeTestRule.awaitNoKeyboard() {
  * Saves a picture of the screen as it is, called [name], with the build's other test output, if pictures were asked for.
  * What was just drawn takes a [moment] to reach the display, which is what is pictured unless the picture is to be [taken] otherwise.
  */
-fun ComposeTestRule.shoot(name: String, moment: Long = 500, taken: () -> Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation::takeScreenshot) {
+fun ComposeTestRule.shoot(name: String, moment: Long = 500, taken: () -> Bitmap = { InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() }) {
     if (!shotsAskedFor) return
 
     val folder = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")) { "nowhere to save pictures" })

@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
@@ -31,9 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -75,7 +72,7 @@ class NearbyPlayTest : PhonesNearby() {
         shoot("host-turn")
         compose.turnACard(Seat(0))
         shoot("host-table")
-        Espresso.pressBack()
+        compose.back()
         shoot("host-leave-game")
         tap("Keep playing")
 
@@ -104,7 +101,7 @@ class NearbyPlayTest : PhonesNearby() {
         shoot("host-table-of-four")
 
         // Ended for everyone, and the table kept
-        Espresso.pressBack()
+        compose.back()
         tap("Back to the lobby")
         awaitText("Your table")
         compose.onNodeWithTag(playerTag(Seat(1))).assertTextEquals("Bea")
@@ -116,7 +113,7 @@ class NearbyPlayTest : PhonesNearby() {
         compose.inDialog("Close table").performClick()
         awaitText("Host a game")
         await("Bea to be told the table closed") { bea.visit().parted == Parting.ENDED }
-        assertEquals(emptyList<OpenTable>(), runBlocking { neighborhood.tables.first() })
+        assertEquals(emptyList<OpenTable>(), tables())
 
         // The game that was put away is not among them
         tap("Your stats")
@@ -172,7 +169,7 @@ class NearbyPlayTest : PhonesNearby() {
         playAWhile(here = Seat(1), other = ann)
         compose.turnACard(Seat(1))
         shoot("guest-table")
-        Espresso.pressBack()
+        compose.back()
         shoot("guest-leave-game")
         tap("Keep playing")
 
@@ -333,7 +330,7 @@ class NearbyPlayTest : PhonesNearby() {
     @Test
     fun aGuestWhoLeftAGameOnPurposeGetsItsSeatBackByFindingTheTableAgain() = getsItsSeatBack(
         lost = {
-            Espresso.pressBack()
+            compose.back()
             tap("Leave")
         },
         found = { joinByTouch("Ann") },
@@ -471,7 +468,7 @@ class NearbyPlayTest : PhonesNearby() {
         shoot("permission-refused")
         tap("Not now")
         compose.onNodeWithText("Allow nearby devices").assertDoesNotExist()
-        assertEquals(emptyList<OpenTable>(), runBlocking { neighborhood.tables.first() })
+        assertEquals(emptyList<OpenTable>(), tables())
 
         tap("Back")
         tap("Join a table nearby")

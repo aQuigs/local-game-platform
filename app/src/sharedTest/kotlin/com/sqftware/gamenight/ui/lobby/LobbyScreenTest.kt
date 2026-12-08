@@ -20,8 +20,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Guide
@@ -257,7 +257,7 @@ class LobbyScreenTest {
     fun aHostAloneClosesItsTableWithoutBeingAsked() {
         host("Ann")
 
-        Espresso.pressBack()
+        compose.back()
 
         assertEquals(1, left)
     }
@@ -266,7 +266,7 @@ class LobbyScreenTest {
     fun aHostWithGuestsIsAskedBeforeItsTableCloses() {
         host("Ann", "Bea")
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Close this table?").assertExists()
         compose.onNodeWithText("Stay").performClick()
         assertEquals(0, left)
@@ -282,7 +282,7 @@ class LobbyScreenTest {
     fun aGuestIsAskedBeforeLeaving() {
         guest("Ann", "Bea")
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Leave Ann's table?").assertExists()
         compose.onNodeWithText("Stay").performClick()
         compose.onNodeWithText("Leave Ann's table?").assertDoesNotExist()

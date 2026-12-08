@@ -1,14 +1,10 @@
 package com.sqftware.gamenight
 
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.theme.CardBack
@@ -23,7 +19,7 @@ class LookTest : PhonesNearby() {
     private fun choose(title: String) = compose.onNodeWithText(title).performScrollTo().performClick()
 
     /** At the edge of the screen, where nothing is laid on it. */
-    private fun cloth() = compose.onRoot().captureToImage().toPixelMap().run { get(0, height / 2) }
+    private fun cloth() = compose.pixels().run { get(0, height / 2) }
 
     @Test
     fun aLookIsChosenFromHomeAndWornAtOnce() {
@@ -45,7 +41,7 @@ class LookTest : PhonesNearby() {
         assertEquals(Felt.BURGUNDY.cloth, cloth())
         shoot("look-burgundy-stripes")
 
-        Espresso.pressBack()
+        compose.back()
         tap("War")
         tap("Deal")
         compose.turnACard(Seat(0))

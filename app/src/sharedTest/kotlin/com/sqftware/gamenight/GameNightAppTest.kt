@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Seat
@@ -85,14 +84,14 @@ class GameNightAppTest : PhonesNearby() {
         compose.onNodeWithContentDescription("How to play").performClick()
         compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
         tap("Close")
-        Espresso.pressBack()
+        compose.back()
         tap("Leave")
         tap("War")
         stake(1).assertIsSelected()
 
         // Only looked at, and so not what the table plays by
         stake(2).performClick()
-        Espresso.pressBack()
+        compose.back()
         tap("War")
         stake(1).assertIsSelected()
 
@@ -112,12 +111,9 @@ class GameNightAppTest : PhonesNearby() {
         compose.onNodeWithText("Play at a table with friends, and how you did shows up here.").assertExists()
         shoot("stats-empty")
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Host a game").assertExists()
     }
-
-    /** Lets the moment pass that the table holds a new offer for before it can be touched. */
-    private fun settle() = compose.mainClock.advanceTimeBy(1_000)
 
     private fun deck(seat: Int) = compose.onNodeWithTag(pileTag(War.deck(Seat(seat))))
 
@@ -142,7 +138,7 @@ class GameNightAppTest : PhonesNearby() {
         assertJustDealt()
 
         playOut()
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Host a game").assertExists()
     }
 
@@ -151,7 +147,7 @@ class GameNightAppTest : PhonesNearby() {
         dealWar()
         deck(0).assertHasNoClickAction()
 
-        settle()
+        compose.settle()
         deck(0).performClick()
 
         // The other seat was already offered its deck, and one seat's card does not take that away
@@ -162,7 +158,7 @@ class GameNightAppTest : PhonesNearby() {
         deck(0).assertHasNoClickAction()
         deck(1).assertHasNoClickAction()
 
-        settle()
+        compose.settle()
         deck(0).assertHasClickAction()
         deck(1).assertHasClickAction()
     }
@@ -171,11 +167,11 @@ class GameNightAppTest : PhonesNearby() {
     fun backDuringAGameAsksBeforeLeavingIt() {
         dealWar()
 
-        Espresso.pressBack()
+        compose.back()
         tap("Keep playing")
         assertJustDealt()
 
-        Espresso.pressBack()
+        compose.back()
         tap("Leave")
         compose.onNodeWithText("Host a game").assertExists()
     }

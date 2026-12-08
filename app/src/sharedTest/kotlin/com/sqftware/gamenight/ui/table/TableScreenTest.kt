@@ -15,8 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.back
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.platform.Outcome
@@ -178,7 +178,7 @@ class TableScreenTest {
     fun backFromAHostsFinishedGameKeepsTheTableAndGoesToItsLobby() {
         show(host, over = true)
 
-        Espresso.pressBack()
+        compose.back()
 
         assertEquals(listOf("lobby"), done)
     }
@@ -187,18 +187,18 @@ class TableScreenTest {
     fun aHostLeavingAGameUnderWayCanEndItAndKeepTheTableOrCloseTheTable() {
         show(host, over = false)
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("End this game?").assertExists()
         compose.onNodeWithText("Going back to the lobby ends this game for everyone and keeps the table. Closing the table sends everyone home.").assertExists()
         compose.onNodeWithText("Keep playing").performClick()
         assertEquals(emptyList<String>(), done)
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Back to the lobby").performClick()
         compose.onNodeWithText("End this game?").assertDoesNotExist()
         assertEquals(listOf("lobby"), done)
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Close table").performClick()
         assertEquals(listOf("lobby", "leave"), done)
     }
@@ -206,7 +206,7 @@ class TableScreenTest {
     @Test
     fun theWaysOutOfAGameAreStackedFromTheOneThatKeepsItToTheOneThatEndsTheTable() {
         show(host, over = false)
-        Espresso.pressBack()
+        compose.back()
 
         val buttons = listOf("Keep playing", "Back to the lobby", "Close table").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
 
@@ -227,13 +227,13 @@ class TableScreenTest {
     fun aGuestLeavingAGameUnderWayIsToldItsSeatIsKeptAndHowToComeBack() {
         show(guest, over = false)
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Leave Ann's table?").assertExists()
         compose.onNodeWithText("Your seat is kept until this game ends. To come back, join this table again.").assertExists()
         compose.onNodeWithText("Keep playing").performClick()
         assertEquals(emptyList<String>(), done)
 
-        Espresso.pressBack()
+        compose.back()
         compose.onNodeWithText("Leave").performClick()
 
         assertEquals(listOf("leave"), done)
@@ -249,7 +249,7 @@ class TableScreenTest {
         compose.onNodeWithText("Stay").performClick()
         assertEquals(emptyList<String>(), done)
 
-        Espresso.pressBack()
+        compose.back()
         compose.inDialog("Leave").performClick()
 
         assertEquals(listOf("leave"), done)

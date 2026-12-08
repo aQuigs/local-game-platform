@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -19,7 +18,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -48,6 +46,7 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.makeByTouch
+import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -117,7 +116,7 @@ class PickAndPlayTest {
         return colorAt(bounds.left + with(compose.density) { fromItsLeft.toPx() }, bounds.center.y)
     }
 
-    private fun colorAt(x: Float, y: Float): Color = compose.onRoot().captureToImage().toPixelMap()[x.roundToInt(), y.roundToInt()]
+    private fun colorAt(x: Float, y: Float): Color = compose.pixels()[x.roundToInt(), y.roundToInt()]
 
     /** Whether the card at [position] in hand shows enough to be told and touched, rather than lying packed among others. */
     private fun isSpread(position: Int): Boolean {
