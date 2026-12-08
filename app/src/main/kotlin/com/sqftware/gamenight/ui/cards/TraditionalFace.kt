@@ -1,8 +1,6 @@
 package com.sqftware.gamenight.ui.cards
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -13,28 +11,21 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
-import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Suit
-
-private val COURTS = mapOf(
-    Suit.CLUBS to listOf(R.drawable.jack_of_clubs, R.drawable.queen_of_clubs, R.drawable.king_of_clubs),
-    Suit.DIAMONDS to listOf(R.drawable.jack_of_diamonds, R.drawable.queen_of_diamonds, R.drawable.king_of_diamonds),
-    Suit.HEARTS to listOf(R.drawable.jack_of_hearts, R.drawable.queen_of_hearts, R.drawable.king_of_hearts),
-    Suit.SPADES to listOf(R.drawable.jack_of_spades, R.drawable.queen_of_spades, R.drawable.king_of_spades),
-)
 
 /** As on a printed pack: a mark for each of a number card's number, face cards with two heads, and the same either way up. */
 @Composable
 internal fun TraditionalFace(card: Card, width: Dp, ink: Color) {
     Box(Modifier.fillMaxSize()) {
-        when (card.rank) {
-            Rank.JOKER -> CardPicture(card.rank, ink, Modifier.fillMaxSize())
-            in Rank.JACK..Rank.KING -> Court(COURTS.getValue(card.suit)[card.rank - Rank.JACK], Modifier.align(Alignment.Center).size(width * 0.61f, width))
+        val half = traditionalPicture(card)
+        // A joker has no traditional look
+        val whole = modernPicture(card.rank)
+
+        when {
+            half != null -> for (turn in listOf(0f, 180f)) CardPicture(half, ink, Modifier.align(Alignment.Center).size(width * 0.61f, width).rotate(turn))
+            whole != null -> CardPicture(whole, ink, Modifier.fillMaxSize())
             else -> Pips(card, ink)
         }
 
@@ -43,19 +34,6 @@ internal fun TraditionalFace(card: Card, width: Dp, ink: Color) {
         CardIndex(card, index, ink)
         if (!card.isJoker) {
             CardIndex(card, index, ink, Modifier.align(Alignment.BottomEnd).rotate(180f))
-        }
-    }
-}
-
-private operator fun Rank.minus(other: Rank) = ordinal - other.ordinal
-
-@Composable
-private fun Court(@DrawableRes half: Int, modifier: Modifier) {
-    val painter = painterResource(half)
-
-    Box(modifier) {
-        for (turn in listOf(0f, 180f)) {
-            Image(painter, contentDescription = null, Modifier.fillMaxSize().rotate(turn), contentScale = ContentScale.FillBounds)
         }
     }
 }

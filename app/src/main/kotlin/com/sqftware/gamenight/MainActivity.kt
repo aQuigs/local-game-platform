@@ -2,6 +2,7 @@ package com.sqftware.gamenight
 
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,8 +12,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.cards.CardWire
-import com.sqftware.gamenight.cards.cardPictures
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.device.noticeAccess
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
+import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
@@ -39,9 +41,10 @@ class MainActivity : ComponentActivity() {
             // The application's context, since the model outlives any one activity
             initializer {
                 GameNightModel(
-                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, cardPictures, packageName, LINK_SCHEME)),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, CardPictures.modern + CardPictures.traditional, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
+                    SavedFavorites(Preferences(applicationContext, "favorites")),
                     HouseRules(Preferences(applicationContext, "rules")),
                     PlayerStats(Preferences(applicationContext, "stats")),
                     SavedLook(Preferences(applicationContext, "look")),
@@ -57,6 +60,9 @@ class MainActivity : ComponentActivity() {
         // The table is dark cloth in light and dark mode alike, so the system bars always need light icons
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+
+        // Between sounds too, when some phones' volume keys would set the ringer
+        volumeControlStream = AudioManager.STREAM_MUSIC
 
         val cues = DeviceCues(window.decorView)
 

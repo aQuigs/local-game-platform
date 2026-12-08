@@ -3,7 +3,7 @@ export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:$
 /** Whether the table shows what a pile is called. */
 export const isNamed = ({ layout, label }) => layout === 'STACK' && label !== '';
 
-const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position));
+const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position)) && pick.positions.length <= (play.most ?? play.positions.length);
 
 /**
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
@@ -37,7 +37,8 @@ export class Offer {
         this.turns = flips.length > 1 && flips.length === moves.length ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
-            ...this.#plays.filter((play) => holds(play, this.pick) && play.positions.length === this.pick.positions.length),
+            ...this.#plays.filter((play) => holds(play, this.pick) && (play.most || play.positions.length === this.pick.positions.length))
+                .map((play) => ({ ...play, positions: [...this.pick.positions].sort((a, b) => a - b) })),
             ...takes.filter((take) => from(take) === this.pick.from && this.lifts.has(this.pick.from)),
         ] : [];
         this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));

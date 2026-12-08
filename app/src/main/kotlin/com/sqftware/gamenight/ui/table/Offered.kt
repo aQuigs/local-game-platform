@@ -13,7 +13,7 @@ data class Offered(val offer: Int = NONE, private val newIn: Map<CardMove, Int> 
     fun making(move: CardMove) = copy(made = move)
 
     fun then(next: Int, moves: List<CardMove>): Offered =
-        if (next == offer) this else Offered(next, moves.associateWith { move -> newIn[move].takeIf { move != made } ?: next })
+        if (next == offer) this else Offered(next, moves.associateWith { move -> newIn[move].takeUnless { made != null && move.covers(made) } ?: next })
 
     /** The moves that can be touched, once the offers up to [seen] have been on screen a moment. */
     fun live(seen: Int): List<CardMove> = newIn.filterValues { it <= seen }.keys.toList()

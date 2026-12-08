@@ -358,7 +358,7 @@ class TableShots {
     fun theListOfGames() {
         compose.runOnUiThread {
             compose.activity.setContent {
-                GameNightTheme { HomeScreen(Catalog, PlayerName("Ann", isChosen = true), asksName = false, onRename = {}, onPick = {}, onJoin = {}, invitedTo = { null }, onAccept = {}, onStats = {}, onLook = {}, onSound = {}) }
+                GameNightTheme { HomeScreen(Catalog, favorites = setOf("Hearts", "War"), PlayerName("Ann", isChosen = true), asksName = false, onRename = {}, onPick = {}, onFavorite = { _, _ -> }, onJoin = {}, invitedTo = { null }, onAccept = {}, onStats = {}, onLook = {}, onSound = {}) }
             }
         }
 

@@ -52,4 +52,29 @@ class LookTest : PhonesNearby() {
         assertEquals(Felt.BURGUNDY.cloth, cloth())
         shoot("table-burgundy-stripes")
     }
+
+    @Test
+    fun aGuestSeesTheHostsLookUntilItLeaves() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        ann.does { wear(Look(Felt.BLUE, CardBack.DOTS)) }
+        bea.does { wear(Look(Felt.BURGUNDY, CardBack.STRIPES)) }
+        ann.hostsWar()
+        show(bea)
+
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
+        assertEquals(Felt.BLUE.cloth, cloth())
+        shoot("look-hosts-lobby")
+
+        ann.deals()
+        await("the table") { bea.link() != null && !compose.shows("Waiting for Ann to deal") }
+        assertEquals(Felt.BLUE.cloth, cloth())
+        shoot("look-hosts-table")
+
+        ann.does { home() }
+        awaitText("Ann closed the table.")
+        tap("OK")
+        assertEquals(Felt.BURGUNDY.cloth, cloth())
+    }
 }

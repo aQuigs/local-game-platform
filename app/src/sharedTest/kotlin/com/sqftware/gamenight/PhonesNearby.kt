@@ -17,6 +17,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SavedCueSettings
+import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Snapshot
@@ -67,10 +68,12 @@ abstract class PhonesNearby {
         isNameChosen: Boolean = true,
         patience: Duration = 30.seconds,
         neighborhood: Neighborhood = this.neighborhood,
+        favorites: SavedFavorites = SavedFavorites(TestStore()),
     ) = GameNightModel(
         neighborhood,
         internet,
         playerName(name, isNameChosen),
+        favorites,
         HouseRules(TestStore()),
         PlayerStats(TestStore()),
         SavedLook(TestStore()),

@@ -1,66 +1,71 @@
 package com.sqftware.gamenight.ui.cards
 
 import android.graphics.Color.parseColor
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.cardPictures
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
-/** How wide a card is in [cardPictures]. */
-private const val WIDTH = 100f
+private val modern by lazy { picturesIn(CardPictures.modern) }
+private val traditional by lazy { picturesIn(CardPictures.traditional) }
 
-/** The pictures of [cardPictures], by the rank of the cards they are on. */
-private val pictures: Map<Rank, Picture> by lazy {
-    val svg = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(cardPictures.byteInputStream()).documentElement
+internal fun modernPicture(rank: Rank): CardPicture? = modern[rank.name]
 
-    svg.all("symbol").associate { Rank.valueOf(it.getAttribute("id")) to Picture(it) }
+/** Half of a face card's picture: the other half is the same upside down. */
+internal fun traditionalPicture(card: Card): CardPicture? = traditional["${card.rank.name}_${card.suit.name}"]
+
+private fun picturesIn(svg: String): Map<String, CardPicture> {
+    val symbols = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg.byteInputStream()).documentElement.all("symbol")
+
+    return symbols.associate { it.getAttribute("id") to CardPicture(it) }
 }
 
-val Rank.isPictured: Boolean get() = this in pictures
+/** A symbol of one of [CardPictures]. */
+internal class CardPicture(private val symbol: Element) {
+    private val drawings = mutableMapOf<Color, ImageVector>()
 
-/** The picture on a card of a [rank] that has one, with [ink] for the color of its suit. */
-@Composable
-fun CardPicture(rank: Rank, ink: Color, modifier: Modifier = Modifier) {
-    val picture = pictures.getValue(rank)
+    /** With [ink] for the color of its suit. */
+    fun drawnIn(ink: Color): ImageVector = drawings.getOrPut(ink) {
+        val (width, height) = symbol.getAttribute("viewBox").split(' ').takeLast(2).map(String::toFloat)
+        val drawing = ImageVector.Builder(defaultWidth = width.dp, defaultHeight = height.dp, viewportWidth = width, viewportHeight = height)
 
-    Canvas(modifier) {
-        scale(size.width / WIDTH, pivot = Offset.Zero) {
-            for (shape in picture.shapes) {
-                drawPath(shape.outline, shape.fill.takeOrElse { ink })
-                drawPath(shape.outline, shape.stroke.takeOrElse { ink }, style = picture.line)
-            }
+        for (path in symbol.all("path")) {
+            drawing.addPath(
+                addPathNodes(path.getAttribute("d")),
+                fill = path.paint("fill", ink),
+                stroke = path.paint("stroke", ink),
+                strokeLineWidth = path.getAttribute("stroke-width").ifEmpty { symbol.getAttribute("stroke-width") }.toFloat(),
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
         }
+
+        drawing.build()
     }
 }
 
-/** Shapes painted one over another. */
-private class Picture(symbol: Element) {
-    val shapes = symbol.all("path").map(::Shape)
-    val line = Stroke(symbol.getAttribute("stroke-width").toFloat(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-}
-
-private class Shape(path: Element) {
-    val outline = PathParser().parsePathString(path.getAttribute("d")).toPath()
-    val fill = path.paint("fill")
-    val stroke = path.paint("stroke")
+@Composable
+internal fun CardPicture(picture: CardPicture, ink: Color, modifier: Modifier = Modifier) {
+    Image(rememberVectorPainter(picture.drawnIn(ink)), contentDescription = null, modifier, contentScale = ContentScale.FillBounds)
 }
 
 private fun Element.all(tag: String) = getElementsByTagName(tag).let { found -> List(found.length) { found.item(it) as Element } }
 
-/** Unspecified where it is the color of the card's suit. */
-private fun Element.paint(attribute: String) = when (val paint = getAttribute(attribute)) {
-    "none" -> Color.Transparent
-    "currentColor" -> Color.Unspecified
-    else -> Color(parseColor(paint))
+private fun Element.paint(attribute: String, ink: Color) = when (val paint = getAttribute(attribute)) {
+    "", "none" -> null
+    "currentColor" -> SolidColor(ink)
+    else -> SolidColor(Color(parseColor(paint)))
 }

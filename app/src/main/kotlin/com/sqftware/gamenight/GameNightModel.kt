@@ -24,6 +24,7 @@ import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.SavedCueSettings
+import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
@@ -104,6 +105,7 @@ class GameNightModel(
     private val neighborhood: Neighborhood,
     private val internet: Internet,
     private val names: SavedPlayerName,
+    private val savedFavorites: SavedFavorites,
     private val houseRules: HouseRules,
     private val stats: PlayerStats,
     private val looks: SavedLook,
@@ -117,6 +119,10 @@ class GameNightModel(
         private set
 
     var player: PlayerName by mutableStateOf(names.current)
+        private set
+
+    /** The names of the games the player likes best. */
+    var favorites: Set<String> by mutableStateOf(savedFavorites.current)
         private set
 
     var look: Look by mutableStateOf(looks.current)
@@ -187,6 +193,11 @@ class GameNightModel(
         return interrupted.also { interrupted = null }
     }
 
+    fun favorite(game: CardGame<*>, isFavorite: Boolean) {
+        favorites = if (isFavorite) favorites + game.name else favorites - game.name
+        savedFavorites.current = favorites
+    }
+
     fun changeSound() = show(Screen.Sound)
 
     fun change(chosen: CueSettings) {
@@ -221,7 +232,7 @@ class GameNightModel(
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
-        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds, night)
+        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds, night, look.written)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules

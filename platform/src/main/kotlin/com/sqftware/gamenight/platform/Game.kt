@@ -33,6 +33,9 @@ interface Game<S, M, V> {
     /** Every move [seat] may make now: none when there is nothing it can do, and none for anyone once the game is over. */
     fun legalMoves(state: S, seat: Seat): List<M>
 
+    /** Whether a seat offered the legal move [offered] may make [move]: only that one, unless it stands for many. */
+    fun covers(offered: M, move: M): Boolean = offered == move
+
     /** The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn. */
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 

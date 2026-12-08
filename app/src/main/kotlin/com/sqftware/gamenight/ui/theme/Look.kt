@@ -9,8 +9,18 @@ private const val FELT = "felt"
 private const val BACK = "back"
 private const val FACES = "faces"
 
-/** How this phone's player likes a table to look. It is theirs alone: nobody else at the table sees it. */
-data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE, val faces: FaceStyle = FaceStyle.MODERN)
+/** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
+data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE, val faces: FaceStyle = FaceStyle.MODERN) {
+    /** As it is kept, and sent to guests. */
+    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name)
+
+    /** This look, but for each [written] choice of another that this app offers. */
+    fun with(written: (String) -> String?) = Look(
+        Felt.entries.find { it.name == written(FELT) } ?: felt,
+        CardBack.entries.find { it.name == written(BACK) } ?: back,
+        FaceStyle.entries.find { it.name == written(FACES) } ?: faces,
+    )
+}
 
 /** The cloth of the table, dark whatever its color, with what is laid on it lighter the more it has to stand out. */
 enum class Felt(
@@ -45,18 +55,6 @@ enum class FaceStyle(@get:StringRes val title: Int) {
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */
 class SavedLook(private val store: KeyValueStore) {
     var current: Look
-        get() {
-            val unchosen = Look()
-
-            return Look(
-                Felt.entries.find { it.name == store[FELT] } ?: unchosen.felt,
-                CardBack.entries.find { it.name == store[BACK] } ?: unchosen.back,
-                FaceStyle.entries.find { it.name == store[FACES] } ?: unchosen.faces,
-            )
-        }
-        set(look) {
-            store[FELT] = look.felt.name
-            store[BACK] = look.back.name
-            store[FACES] = look.faces.name
-        }
+        get() = Look().with(store::get)
+        set(look) = look.written.forEach(store::set)
 }

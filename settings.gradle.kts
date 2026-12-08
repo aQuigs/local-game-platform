@@ -19,6 +19,7 @@ dependencyResolutionManagement {
 rootProject.name = "local-game-platform"
 include(":app", ":platform", ":cards", ":transport:socket", ":transport:lan", ":transport:internet", ":device", ":tools:guest", ":tools:host", ":tools:nights")
 include(":games:blackjack")
+include(":games:bs")
 include(":games:catalog")
 include(":games:euchre")
 include(":games:gofish")

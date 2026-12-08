@@ -86,14 +86,16 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
 
 @Composable
 private fun ModernFace(card: Card, width: Dp, ink: Color, paper: Color) {
+    val picture = modernPicture(card.rank)
+
     Box(Modifier.fillMaxSize()) {
-        if (card.rank.isPictured) {
-            CardPicture(card.rank, ink, Modifier.fillMaxSize())
+        if (picture != null) {
+            CardPicture(picture, ink, Modifier.fillMaxSize())
         }
 
         CardIndex(card, width, ink)
 
-        if (!card.rank.isPictured) {
+        if (picture == null) {
             SuitMark(card.suit, ink, width * 0.46f, Modifier.align(Alignment.Center).offset(y = width * 0.16f))
         } else if (!card.isJoker) {
             // On the chest of whoever is pictured

@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -39,14 +43,16 @@ import com.sqftware.gamenight.ui.ReadingDialog
 
 const val INVITE_TAG = "invite"
 
-/** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of. */
+/** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those named in [favorites] first. */
 @Composable
 fun <G : Game<*, *, *>> HomeScreen(
     games: List<G>,
+    favorites: Set<String>,
     player: PlayerName,
     asksName: Boolean,
     onRename: (String) -> Unit,
     onPick: (G) -> Unit,
+    onFavorite: (G, Boolean) -> Unit,
     onJoin: () -> Unit,
     invitedTo: (String) -> OpenTable?,
     onAccept: (OpenTable) -> Unit,
@@ -83,8 +89,12 @@ fun <G : Game<*, *, *>> HomeScreen(
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (game in games) {
-                Pick(game.name, playersOf(game.players), onPick = { onPick(game) })
+            for (game in games.sortedByDescending { it.name in favorites }) {
+                key(game.name) {
+                    Pick(game.name, playersOf(game.players), onPick = { onPick(game) }) {
+                        Star(game.name, game.name in favorites) { onFavorite(game, it) }
+                    }
+                }
             }
         }
     }
@@ -128,6 +138,13 @@ fun <G : Game<*, *, *>> HomeScreen(
 
     if (asksName) {
         NameDialog(stringResource(R.string.name_ask), "", stringResource(R.string.name_help), stringResource(R.string.name_skip), onSave = onRename, onDismiss = { onRename("") })
+    }
+}
+
+@Composable
+private fun Star(game: String, isFavorite: Boolean, onFavorite: (Boolean) -> Unit) {
+    IconToggleButton(isFavorite, onFavorite) {
+        Icon(painterResource(if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline), stringResource(R.string.home_favorite, game))
     }
 }
 

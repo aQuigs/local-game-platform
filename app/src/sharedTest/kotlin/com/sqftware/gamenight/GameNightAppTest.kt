@@ -5,16 +5,20 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.table.pileTag
@@ -101,6 +105,28 @@ class GameNightAppTest : PhonesNearby() {
         tap("Close table")
         tap("War")
         stake(2).assertIsSelected()
+    }
+
+    @Test
+    fun aFavoriteGameIsListedFirstEvenTheNextTimeTheAppRunsUntilItIsNoLongerOne() {
+        val games = listOf("Blackjack", "Hearts", "War")
+        val favorites = SavedFavorites(TestStore())
+        fun star(game: String) = compose.onNodeWithContentDescription("Favorite $game").performScrollTo().performClick()
+        fun assertListed(vararg names: String) = assertEquals(names.toList(), games.sortedBy { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top })
+        show(phone("Ann", favorites = favorites))
+        assertListed("Blackjack", "Hearts", "War")
+
+        star("War")
+        assertListed("War", "Blackjack", "Hearts")
+        star("Hearts")
+        assertListed("Hearts", "War", "Blackjack")
+
+        show(phone("Ann", favorites = favorites))
+        assertListed("Hearts", "War", "Blackjack")
+        shoot("home-favorites")
+
+        star("War")
+        assertListed("Hearts", "Blackjack", "War")
     }
 
     @Test
