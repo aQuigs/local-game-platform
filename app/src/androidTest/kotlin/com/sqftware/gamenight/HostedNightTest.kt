@@ -95,8 +95,8 @@ class HostedNightTest {
 
         tap("Deal")
         playToTheResult {
-            // Whatever is said in these games is anyone's to say, and a guest has said it before a finger gets there
-            host.answer(showing())?.takeUnless { it is CardMove.Say }?.let { compose.makeByTouch(it) }
+            // Whatever else is said in these games is anyone's to say, and a guest has said it before a finger gets there
+            host.answer(showing())?.takeUnless { it is CardMove.Say && it != CardMove.Say("Ready") }?.let { compose.makeByTouch(it) }
         }
     }
 
