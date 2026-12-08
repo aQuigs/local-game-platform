@@ -30,6 +30,7 @@ import com.sqftware.gamenight.ui.table.PassedAround
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
+import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
 import com.sqftware.gamenight.ui.visit.PartedScreen
@@ -175,17 +176,19 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
     val link = place?.link
     val parted = visit.parted
 
-    when {
-        parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
+    GameNightTheme(model.look.with(place?.look.orEmpty()::get)) {
+        when {
+            parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
 
-        place == null -> JoiningScreen(table, onLeave = model::home)
+            place == null -> JoiningScreen(table, onLeave = model::home)
 
-        link == null -> GuestLobby(place, visit.returning, onLeave = model::home)
+            link == null -> GuestLobby(place, visit.returning, onLeave = model::home)
 
-        else -> {
-            val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
+            else -> {
+                val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+            }
         }
     }
 }

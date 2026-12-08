@@ -134,7 +134,7 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
                 val same = before.key == message.key && before.place?.players?.size == players.size
                 link = link?.takeIf { same && it.match == message.match && it.seat == message.seat }
                 val match = message.match?.let { matchName(message.key, it) }
-                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match)
+                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look)
                 standing.value = Visit(place, message.key)
             }
 

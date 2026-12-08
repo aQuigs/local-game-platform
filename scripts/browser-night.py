@@ -200,7 +200,7 @@ def scripted(browser):
         "notice": {"text": "bids 4", "seat": 0},
         "facts": [{"label": "Trump", "value": "♠"}, {"label": "Round", "value": "3"}, {"label": "Score", "value": "45", "seats": [0, 2]}, {"label": "Dealer", "seats": [1]}],
     }
-    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "<b>Cy</b>", "Dee", "A very long name indeed!"], "seat": 1, "key": "k", "match": 1, "away": [3]}
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "<b>Cy</b>", "Dee", "A very long name indeed!"], "seat": 1, "key": "k", "match": 1, "away": [3], "look": {"felt": "BLUE", "back": "DOTS"}}
 
     def showing(version, moves, to_act=1):
         return {"type": "showing", "match": 1, "version": version, "offeredSince": version, "toAct": [to_act], "places": None, "view": view, "moves": moves}
@@ -230,6 +230,7 @@ def scripted(browser):
             for message in (seated, showing(1, says)):
                 line.send(json.dumps(message))
             settle(page)
+            assert page.evaluate("getComputedStyle(document.body).getPropertyValue('--felt')") == "#14304f", "the felt is not the host's"
             page.get_by_role("button", name="13", exact=True).click()
             shot(page, f"bid-{size}")
 
