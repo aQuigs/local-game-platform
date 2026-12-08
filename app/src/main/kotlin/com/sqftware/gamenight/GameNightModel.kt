@@ -221,7 +221,7 @@ class GameNightModel(
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
-        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds, night)
+        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds, night, look.written)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules
