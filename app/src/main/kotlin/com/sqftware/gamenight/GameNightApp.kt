@@ -30,6 +30,7 @@ import com.sqftware.gamenight.ui.table.PassedAround
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
+import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
 import com.sqftware.gamenight.ui.visit.PartedScreen
@@ -52,10 +53,15 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
             val go = { errand: Errand ->
                 when (errand) {
                     is Errand.SetUp -> model.setUp(errand.game)
-                    Errand.Join -> nearby(model::find)
-                    is Errand.Accept -> noticed { model.visit(errand.table) }
+                    is Errand.Join -> nearby { model.find(errand.linked) }
+                    is Errand.Accept -> {
+                        val visit = { noticed { model.visit(errand.table) } }
+                        if (errand.table.far) visit() else nearby(visit)
+                    }
                 }
             }
+
+            LaunchedEffect(model.linked) { model.beginLinked()?.let(go) }
 
             HomeScreen(
                 Catalog,
@@ -63,8 +69,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 asksName = model.interrupted != null,
                 onRename = { model.rename(it)?.let(go) },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
-                onJoin = { model.begin(Errand.Join)?.let(go) },
-                invitedTo = model::invitedTo,
+                onJoin = { model.begin(Errand.Join())?.let(go) },
+                invitedTo = model::tableAt,
                 onAccept = { model.begin(Errand.Accept(it))?.let(go) },
                 onStats = model::stats,
                 onLook = model::changeLook,
@@ -100,11 +106,15 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 tables,
                 reachable,
                 screen.typed,
+                screen.isLinked,
                 tableAt = {
                     screen.typed = it
                     model.tableAt(it)
                 },
-                onJoin = { table -> noticed { model.visit(table) } },
+                onJoin = { table ->
+                    screen.isLinked = false
+                    noticed { model.visit(table) }
+                },
                 onBack = model::home,
             )
         }
@@ -144,6 +154,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
             reachable,
             typed,
             pages = typed.mapNotNull(model::pageAt),
+            code = typed.firstNotNullOfOrNull(model::codeAt),
             invitation,
             onInvite = { model.invite(screen, it) },
             onDeal = screen.table::deal,
@@ -165,17 +176,19 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
     val link = place?.link
     val parted = visit.parted
 
-    when {
-        parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
+    GameNightTheme(model.look.with(place?.look.orEmpty()::get)) {
+        when {
+            parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
 
-        place == null -> JoiningScreen(table, onLeave = model::home)
+            place == null -> JoiningScreen(table, onLeave = model::home)
 
-        link == null -> GuestLobby(place, visit.returning, onLeave = model::home)
+            link == null -> GuestLobby(place, visit.returning, onLeave = model::home)
 
-        else -> {
-            val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
+            else -> {
+                val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+            }
         }
     }
 }

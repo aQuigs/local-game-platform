@@ -70,6 +70,22 @@ class TravelsTest {
     )
 
     @Test
+    fun cardsAlikeTravelEachFromItsOwnPlaceInTheOrderTheyLie() = assertTravels(
+        table("mine" to listOf(seven), "theirs" to listOf(three, seven), "won" to listOf()),
+        table("mine" to listOf(), "theirs" to listOf(three), "won" to listOf(seven, seven)),
+        ("won" at 0) to ("mine" at 0),
+        ("won" at 1) to ("theirs" at 1),
+    )
+
+    @Test
+    fun aCardPlayedOnOneLikeItTravelsToTheTop() =
+        assertTravels(table("hand" to listOf(seven), "pile" to listOf(seven)), table("hand" to listOf(), "pile" to listOf(seven, seven)), ("pile" at 1) to ("hand" at 0))
+
+    @Test
+    fun aCardDrawnThatIsLikeOneAlreadySeenTravelsFromTheDeck() =
+        assertTravels(table("deck" to backs(5), "hand" to listOf(seven)), table("deck" to backs(4), "hand" to listOf(seven, seven)), ("hand" at 1) to ("deck" at 4))
+
+    @Test
     fun aPileTakenWholeTravelsCardByCardFromItsPlace() = assertTravels(
         table("pile" to listOf(three, seven), "hand" to listOf(king)),
         table("pile" to listOf(), "hand" to listOf(king, three, seven)),

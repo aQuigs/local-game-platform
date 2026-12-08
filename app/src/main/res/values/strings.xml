@@ -97,7 +97,7 @@
     <string name="lobby_typed">Not on a friend\'s list? They can enter %1$s</string>
     <string name="lobby_pages">No app? Open %1$s in a browser</string>
     <string name="lobby_code">Show code</string>
-    <string name="lobby_code_title">Scan to join</string>
+    <string name="lobby_code_title">Scan to join, with or without the app</string>
     <string name="lobby_code_described">QR code for %1$s</string>
     <string name="lobby_typed_or">" or "</string>
 
@@ -185,6 +185,7 @@
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
+    <string name="table_tap_named">Tap %1$s</string>
     <string name="table_tap">Tap where it goes</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>

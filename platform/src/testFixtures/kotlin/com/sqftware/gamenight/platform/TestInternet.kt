@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+private const val INVITE = "invite:"
+
 /** An internet with no network under it, as [TestNeighborhood] is a neighborhood. */
 class TestInternet : Internet {
     private val tables = TestNeighborhood()
@@ -11,10 +13,10 @@ class TestInternet : Internet {
     override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, whileOpen: suspend (invite: String) -> T): T {
         shut?.takeIf { address == null }?.let { throw NoWayInException(it) }
 
-        return tables.open(sign, serve) { typed -> whileOpen(typed.single()) }
+        return tables.open(sign, serve) { typed -> whileOpen(INVITE + typed.single()) }
     }
 
-    override fun tableAt(typed: String): OpenTable? = tables.tableAt(typed)?.copy(far = true)
+    override fun tableAt(typed: String): OpenTable? = if (INVITE in typed) tables.tableAt(typed.substringAfter(INVITE))?.copy(far = true) else null
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T = tables.visit(table, visit)
 }

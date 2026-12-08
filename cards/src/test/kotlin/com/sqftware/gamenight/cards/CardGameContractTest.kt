@@ -106,7 +106,16 @@ class CardGameContractTest {
                 TableView(state.table.viewFor(seat).map { it.copy(cards = state.table[it.id]) })
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(leaky).aViewShowsEveryPileAndOnlyTheFacesItsPileAllows() }
+        assertThrows(AssertionError::class.java) { contractFor(leaky).aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() }
+    }
+
+    @Test
+    fun aGameThatLeavesAPileWithCardsOutOfAViewFails() {
+        val secretive = object : Broken() {
+            override fun view(state: Turnover.State, seat: Seat) = TableView(state.table.viewFor(seat).filter { it.id != Turnover.stock })
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(secretive).aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() }
     }
 
     @Test

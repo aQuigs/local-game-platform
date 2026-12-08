@@ -132,7 +132,7 @@ object Speed : CardGame<SpeedState> {
 
     private fun SpeedState.fits(play: CardMove.Play) = areNeighbors(table[play.from][play.positions.single()].rank, table[play.to].last().rank)
 
-    private fun areNeighbors(one: Rank, other: Rank) = (one.ordinal - other.ordinal).mod(Rank.entries.size) in setOf(1, Rank.entries.size - 1)
+    private fun areNeighbors(one: Rank, other: Rank) = (one.ordinal - other.ordinal).mod(Rank.inSuit.size) in setOf(1, Rank.inSuit.size - 1)
 
     /** A reserve that has run out is first made again from the middle pile beside it. */
     private fun SpeedState.withNewMiddleCards(): SpeedState {

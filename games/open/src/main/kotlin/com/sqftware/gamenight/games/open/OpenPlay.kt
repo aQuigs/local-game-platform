@@ -9,7 +9,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -29,9 +29,12 @@ data class OpenState(
 
 /** Open Table: a deck and somewhere to put cards, with no rules and no turns, for any game the players know and the app does not. */
 object OpenPlay : CardGame<OpenState> {
+    val decks = RuleOption.Pick("open.decks", "Decks", choices = listOf(1, 2), default = 1)
+    val jokers = RuleOption.Switch("open.jokers", "Jokers", default = false)
+
     override val name = "Open Table"
     override val players = 2..5
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(decks, jokers)
     override val hasHands = true
     override val takesTurns = false
 
@@ -43,7 +46,8 @@ object OpenPlay : CardGame<OpenState> {
     private val end = CardMove.Say("End game")
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Play any card game you know. The app keeps the cards and you keep the rules: nobody has a turn, and anyone can do anything at any time.",
+        "Play any card game you know, with ${if (rules[decks] == 1) "a deck" else "two decks"}${if (rules[jokers]) " and the jokers" else ""}. " +
+            "The app keeps the cards and you keep the rules: nobody has a turn, and anyone can do anything at any time.",
         "Touch the deck to draw a card. Pick a card from your hand, then choose where it goes: on the table, face up in front of you, " +
             "face down on the cards you keep, back on the deck, or to another player.",
         "Pick a card from the table, or one you have laid in front of you, to put it in your hand. You can also take everything on the table, " +
@@ -66,7 +70,7 @@ object OpenPlay : CardGame<OpenState> {
     override fun start(players: Int, rules: Rules, seed: Long): OpenState {
         val random = Random(seed)
 
-        return deal(List(players) { emptyList() }, standardDeck().shuffled(random), random.nextLong())
+        return deal(List(players) { emptyList() }, pack(rules[decks], rules[jokers]).shuffled(random), random.nextLong())
     }
 
     /** A table with hands as given, for [start] and for tests that need to know every card. */

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import com.sqftware.gamenight.platform.TestStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,6 +23,31 @@ class LookTest {
     @Test
     fun aChoiceNoLongerOfferedGivesWayToTheAppsOwnAndLeavesTheOther() {
         assertEquals(Look(Felt.GREEN, CardBack.DOTS), SavedLook(TestStore("felt" to "PLAID", "back" to "DOTS")).current)
+    }
+
+    @Test
+    fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
+        val own = Look(Felt.PURPLE, CardBack.DOTS)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES)
+
+        assertEquals(hosts, own.with(hosts.written::get))
+        assertEquals(Look(Felt.PURPLE, CardBack.STRIPES), own.with((hosts.written + ("felt" to "PLAID"))::get))
+        assertEquals(own, own.with(emptyMap<String, String>()::get))
+    }
+
+    @Test
+    fun aBrowserHasEveryLookInTheSameColors() {
+        val style = checkNotNull(javaClass.classLoader?.getResource("browser/style.css")).readText()
+        fun Color.css() = "#%06x".format(toArgb() and 0xFFFFFF)
+
+        val felts = Felt.entries.map {
+            with(it) { "[data-felt=$name] { --felt: ${cloth.css()}; --felt-raised: ${raised.css()}; --felt-highest: ${highest.css()}; --outline: ${outline.css()}; --soft: ${soft.css()}; }" }
+        }
+        val backs = CardBack.entries.map { "[data-back=${it.name}] { --back: ${it.color.css()}; --back-ink: ${it.ink.css()}; --pattern: " }
+
+        for (rule in felts + backs) {
+            assertTrue("$rule is not in the browser's stylesheet", rule in style)
+        }
     }
 
     @Test

@@ -154,6 +154,9 @@ suspend fun <T> visitOverSocket(
     visit: suspend (Connection) -> T,
 ): T {
     val client = HttpClient(io.ktor.client.engine.cio.CIO) {
+        // Whatever answers could send a guest on to anywhere, from an address it was given as one nearby
+        followRedirects = false
+
         install(io.ktor.client.plugins.websocket.WebSockets) {
             // This end, too, gives up after twice as long with no answer: the library fixes that at twice the interval
             pingIntervalMillis = askEvery.inWholeMilliseconds

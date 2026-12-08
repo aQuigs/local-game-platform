@@ -3,25 +3,32 @@ import { isNamed, keyOf } from './offer.js';
 
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
 const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
-const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A' };
+const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A', JOKER: '★︎' };
 const PLACES = ['1st', '2nd', '3rd'];
+
+// How far apart the cards of a row lie in the crowded middle of the table, in card widths, as in style.css
+const CLOSE = .45;
 
 // A hand whose cards are not seen is drawn as at most this many backs
 const FAN = 3;
 
 const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
-const ORDERS = { rank: (card) => rank(card) * 4 + suit(card), suit: (card) => suit(card) * 13 + rank(card) };
+const isJoker = (card) => card?.rank === 'JOKER';
+const ORDERS = { rank: (card) => rank(card) * 4 + suit(card), suit: (card) => (isJoker(card) ? 52 : 0) + suit(card) * 13 + rank(card) };
 const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
-const listed = (names) => new Intl.ListFormat('en').format(names);
+const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
 
 function drawCard(card, looks = '', onclick = undefined) {
-    const symbol = card && SUITS[card.suit];
+    const joker = isJoker(card);
+    const symbol = card && !joker && SUITS[card.suit];
+    const corner = (turned) => h('span', { class: `corner ${turned}` }, RANKS[card.rank], symbol && h('i', {}, symbol));
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
+    const name = !card ? 'face-down card' : joker ? `${color || 'black'} joker` : `${card.rank} of ${card.suit}`.toLowerCase();
 
-    return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': card ? `${card.rank} of ${card.suit}`.toLowerCase() : 'face-down card' },
-        card && [h('span', { class: 'corner' }, RANKS[card.rank], h('i', {}, symbol)), h('span', { class: 'pip' }, symbol), h('span', { class: 'corner turned' }, RANKS[card.rank], h('i', {}, symbol))],
+    return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': name },
+        card && [corner(''), h('span', { class: `pip ${joker ? 'joker' : ''}` }, symbol || 'JOKER'), corner('turned')],
     );
 }
 
@@ -100,6 +107,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         if (returning) return 'Reconnecting…';
         if (offer.ready.size > 1) return 'Click where it goes';
         if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : 'Pick cards';
+        if (near.toAct && offer.turns.length) return offer.turns.every(Boolean) ? `Click ${listed(offer.turns, 'disjunction')}` : 'Click a pile';
         if (near.toAct) return touchesPiles ? 'Click a pile' : 'Your turn';
         return [away.length && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');
     }
@@ -128,7 +136,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         ].flat();
     }
 
-    const said = view.notice && [place.players[view.notice.seat], view.notice.text].filter(Boolean).join(' ');
+    const said = view.notice && [place.players[view.notice.seat], view.notice.text.replace(/[♣♦♥♠]/g, '$&\uFE0E')].filter(Boolean).join(' ');
 
     function result() {
         return h('div', { class: 'over late' }, h('section', { class: 'sheet' },
@@ -141,13 +149,15 @@ export function table({ place, showing, returning }, offer, order, act) {
         ));
     }
 
+    const shared = pilesOf(undefined, ['seat', 'middle']);
+    const length = shared.reduce((sum, { layout, cards }) => sum + 1 + (layout === 'STACK' ? 0 : CLOSE * Math.max(cards.length - 1, 0)), 0);
     const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.cards.length).map((pile) => `${pile.label}: ${pile.cards.length}`);
 
     return h('div', { class: 'table' },
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
-        h('section', { class: 'shared' }, group(pilesOf(undefined, ['seat', 'middle'])), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
+        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             group(pilesOf(near.seat, ['middle']), 'middle'),
             group(pilesOf(near.seat, ['seat'])),

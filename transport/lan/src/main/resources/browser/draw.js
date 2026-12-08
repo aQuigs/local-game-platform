@@ -1,3 +1,4 @@
+import { appLink } from './app.js';
 import { h, update } from './dom.js';
 import { table } from './table.js';
 
@@ -29,6 +30,7 @@ function welcome(act) {
 
     return h('form', { class: 'sheet', onsubmit: join },
         h('h1', {}, 'Game Night'),
+        appLink && h('a', { href: appLink }, 'Open in the Game Night app'),
         h('label', { for: 'name' }, 'What should friends call you?'),
         h('input', { id: 'name', name: 'name', maxlength: LONGEST_NAME, value: localStorage.getItem('name') ?? '', required: '', autofocus: '', autocomplete: 'off' }),
         h('button', { class: 'main' }, 'Join the table'),

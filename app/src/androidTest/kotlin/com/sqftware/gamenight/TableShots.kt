@@ -38,7 +38,11 @@ import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.sensibleMove
+import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -366,21 +370,59 @@ class TableShots {
     fun everyGameUnderWayAtAFullTable() {
         for (game in Catalog) {
             val table = HandTable(game.players.last)
-            val now = game.underWay(table.players.size, table.me)
+            val now = game.playedAt(table).drop(14).first { it.moves.isNotEmpty() }
 
             show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = game)
             compose.shoot("game-${game.name.lowercase().replace(' ', '-')}")
         }
     }
 
-    /** A game as [seat] finds it some moves in, with one of its own to make. */
-    private fun <S> CardGame<S>.underWay(players: Int, seat: Seat): Snapshot<CardMove, TableView> {
-        val random = Random(1)
-        val matches = generateSequence(Match.start(this, players, Rules.DEFAULT, seed = 1)) { match ->
+    @Test
+    fun aTableOfMelds() {
+        val laid = listOf("AH 2H 3H 4H 5H 6H 7H 8H", "KC KD KH KS", "9S *S JS", "5C 6C *H", "3D 4D 5D 6D", "10C 10D 10S", "2C 2S 2D", "7D 8D 9D 10D JD QD", "JC JH JS", "8C 8S 8D")
+        val melds = laid.mapIndexed { at, meld -> pile("Meld$at", cards = cards(meld), layout = PileLayout.ROW) }
+        val stacks = listOf(pile("Deck", cards = List(9) { null }), pile("Discard", cards = cards("4S QC")))
+        val (deck, discard) = stacks.map { it.id }
+
+        for (players in listOf(5, 2)) {
+            val table = HandTable(players)
+            val scores = table.seats.map { Fact("Score", "${it.index * 23}", setOf(it)) }
+            val view = TableView(hands(table, "AC 3S 4C 7C 9H 10H JD QH QS KD") + stacks + melds.take(players * 2), Notice("adds the 8♥ to a meld", Seat(1)), scores)
+
+            show(table, view, listOf(deck, discard).map { CardMove.Flip(it, table.hand()) })
+            compose.shoot("melds-$players-draw")
+
+            show(table, view, (0..9).map { table.play(it, to = discard) } + listOf(0, 2).map { table.play(4, to = melds[it].id) })
+            pick(table.hand(), 4)
+            compose.shoot("melds-$players-pick")
+            shootTurned("melds-$players-pick")
+        }
+
+        val two = HandTable(2)
+        val now = (1L..100L).firstNotNullOf { seed ->
+            Rummy.playedAt(two, seed).firstOrNull { now -> now.moves.any { it is CardMove.Play } && now.view.piles.count { it.layout == PileLayout.ROW } > 5 }
+        }
+        show(two, listOf(WrittenLink(two.me, now.view, now.moves, now.toAct)), host, game = Rummy)
+        compose.shoot("melds-2-played")
+    }
+
+    /** A whole game, as the seat [table] is seen from finds it after each move. */
+    private fun <S> CardGame<S>.playedAt(table: HandTable, seed: Long = 1): Sequence<Snapshot<CardMove, TableView>> {
+        val random = Random(seed)
+        val matches = generateSequence(Match.start(this, table.players.size, Rules.DEFAULT, seed)) { match ->
             match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
         }
 
-        return matches.drop(14).map { it.snapshot(seat) }.first { it.moves.isNotEmpty() }
+        return matches.map { it.snapshot(table.me) }
+    }
+
+    @Test
+    fun aHandOfThirteen() {
+        val four = HandTable(4)
+        val now = Hearts.playedAt(four).first { it.moves.isNotEmpty() }
+
+        show(four, listOf(WrittenLink(four.me, now.view, now.moves, now.toAct)), host, game = Hearts)
+        compose.shoot("hand-of-thirteen")
     }
 
     @Test
@@ -408,19 +450,45 @@ class TableShots {
         compose.shoot("table-3-far-cards")
     }
 
-    @Test
-    fun aSetupPageOfRulesThatAreOnOrOff() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                GameNightTheme {
-                    Surface(Modifier.fillMaxSize()) {
-                        SetupScreen(Screen.Setup(Shithead, players = 4, Rules.DEFAULT), onChange = {}, onInvite = {}, onDeal = {}, onBack = {})
-                    }
+    private fun showSetup(game: CardGame<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
+        compose.activity.setContent {
+            GameNightTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {})
                 }
             }
         }
+    }
 
+    @Test
+    fun aSetupPageOfRulesThatAreOnOrOff() {
+        showSetup(Shithead)
         compose.shoot("setup-six-rules")
+    }
+
+    @Test
+    fun jokersAndDecks() {
+        val full = Rules.DEFAULT.with(OpenPlay.decks, 2).with(OpenPlay.jokers, true)
+
+        showSetup(OpenPlay, full)
+        compose.shoot("jokers-setup-open-table")
+        showSetup(Blackjack, Rules.DEFAULT.with(Blackjack.decksOption, 6))
+        compose.shoot("jokers-setup-blackjack")
+
+        val four = HandTable(4)
+        val played = four.view(hand = "3C 7D KH 10S *S", deck = 0, pile = "9C QS KC *H", notice = Notice("plays a joker on a king", Seat(3)))
+        show(four, played, (2..4).map { four.play(it) })
+        compose.shoot("jokers-shithead-played")
+
+        show(four, four.view(hand = "3C 7D KH *H *S", deck = 0, pile = "9C QS KC"), (2..4).map { four.play(it) } + four.play(3, 4))
+        pick(four.hand(), 3, 4)
+        compose.shoot("jokers-shithead-held")
+
+        val five = HandTable(5)
+        val words = listOf("Deal 7 each") + List(30) { "Turn a card" }
+        val now = words.fold(Match.start(OpenPlay, five.players.size, full, seed = 1)) { match, word -> checkNotNull(match.play(five.me, CardMove.Say(word), match.version)) }.snapshot(five.me)
+        show(five, listOf(WrittenLink(five.me, now.view, now.moves, now.toAct)), host, game = OpenPlay)
+        compose.shoot("jokers-open-table")
     }
 
     @Test

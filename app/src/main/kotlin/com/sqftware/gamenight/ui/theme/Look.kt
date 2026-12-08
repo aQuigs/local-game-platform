@@ -8,8 +8,15 @@ import com.sqftware.gamenight.platform.KeyValueStore
 private const val FELT = "felt"
 private const val BACK = "back"
 
-/** How this phone's player likes a table to look. It is theirs alone: nobody else at the table sees it. */
-data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE)
+/** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
+data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE) {
+    /** As it is kept, and sent to guests. */
+    val written get() = mapOf(FELT to felt.name, BACK to back.name)
+
+    /** This look, but for each [written] choice of another that this app offers. */
+    fun with(written: (String) -> String?) =
+        Look(Felt.entries.find { it.name == written(FELT) } ?: felt, CardBack.entries.find { it.name == written(BACK) } ?: back)
+}
 
 /** The cloth of the table, dark whatever its color, with what is laid on it lighter the more it has to stand out. */
 enum class Felt(
@@ -39,13 +46,6 @@ enum class CardBack(@get:StringRes val title: Int, val color: Color, val ink: Co
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */
 class SavedLook(private val store: KeyValueStore) {
     var current: Look
-        get() {
-            val unchosen = Look()
-
-            return Look(Felt.entries.find { it.name == store[FELT] } ?: unchosen.felt, CardBack.entries.find { it.name == store[BACK] } ?: unchosen.back)
-        }
-        set(look) {
-            store[FELT] = look.felt.name
-            store[BACK] = look.back.name
-        }
+        get() = Look().with(store::get)
+        set(look) = look.written.forEach(store::set)
 }

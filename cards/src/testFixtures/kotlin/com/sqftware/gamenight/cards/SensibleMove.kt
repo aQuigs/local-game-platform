@@ -7,7 +7,8 @@ import kotlin.random.Random
  * The move of those offered that a player with some sense makes: three times in four a play of the lowest rank it sees it
  * may, sooner one that breaks up no set, and otherwise any at all. A game of shedding cards may never end if every move is
  * left to chance, nor if the lowest rank is played every time, and one of collecting them goes on and on if sets are broken up.
- * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take.
+ * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. Before any of that, it mostly
+ * lays what it can, as many cards at once as it can, in the rows in the middle of the table.
  */
 fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
     val bids = moves.mapNotNull { (it as? CardMove.Say)?.word?.toIntOrNull() }.sorted().take(3)
@@ -15,9 +16,16 @@ fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
         return CardMove.Say("${bids.random(random)}")
     }
 
+    val plays = moves.filterIsInstance<CardMove.Play>()
+    val rows = view.piles.filter { it.layout == PileLayout.ROW && it.id.seat == null }.map { it.id }
+    val laid = plays.filter { it.to in rows }
+    if (laid.isNotEmpty() && random.nextInt(4) > 0) {
+        return laid.groupBy { it.positions.size }.maxBy { it.key }.value.random(random)
+    }
+
     val seen = view.piles.associate { it.id to it.cards }
     // Only cards that share a rank its seat can see have one: several ranks, or a card lying face down, are left to chance
-    val byRank = moves.filterIsInstance<CardMove.Play>().groupBy { play -> play.positions.map { seen[play.from]?.getOrNull(it)?.rank }.distinct().singleOrNull() }
+    val byRank = plays.groupBy { play -> play.positions.map { seen[play.from]?.getOrNull(it)?.rank }.distinct().singleOrNull() }
     val lowest = byRank.keys.filterNotNull().minWithOrNull(compareBy({ byRank.getValue(it).leftBehind }, { it }))
 
     return (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)

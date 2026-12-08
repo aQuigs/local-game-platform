@@ -12,6 +12,7 @@ dependencies {
     api(project(":games:oldmaid"))
     api(project(":games:open"))
     api(project(":games:ratscrew"))
+    api(project(":games:rummy"))
     api(project(":games:shithead"))
     api(project(":games:slapjack"))
     api(project(":games:snap"))

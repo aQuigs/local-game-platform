@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** In the device's own storage. */
 @RunWith(AndroidJUnit4::class)
 class PreferencesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

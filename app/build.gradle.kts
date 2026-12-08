@@ -16,6 +16,28 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Screen tests: run on the JVM by Robolectric, and on the emulator
+    sourceSets {
+        getByName("test").kotlin.directories.add("src/sharedTest/kotlin")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
+    }
+
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+// The Android that Robolectric runs, which it would otherwise download for itself
+val androidAll = configurations.create("androidAll") { isTransitive = false }
+
+tasks.withType<Test>().configureEach {
+    val android = androidAll.incoming.files
+
+    // Or another Android would be passed on what was found with the last one
+    inputs.files(android).withPropertyName("androidAll").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    jvmArgumentProviders.add { listOf("-Drobolectric.dependency.dir=${android.singleFile.parent}") }
+    // On a Mac, Robolectric otherwise logs every frame it draws
+    environment("ANDROID_LOG_TAGS", "*:e")
+    maxHeapSize = "2g"
 }
 
 apply(from = "../scripts/android-app.gradle")
@@ -38,16 +60,20 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
-    testImplementation(testFixtures(project(":platform")))
-    testImplementation(testFixtures(project(":cards")))
+    testImplementation(testFixtures(project(":transport:lan")))
+    testImplementation(libs.robolectric)
+    androidAll(libs.robolectric.android)
 
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    // ui-test-junit4 only brings Espresso 3.5.0 at runtime, which cannot inject input on API 34 and later
-    androidTestImplementation(libs.androidx.test.espresso.core)
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    // A neighborhood with no network under it, so that two phones at one table can be tested on one device
-    androidTestImplementation(testFixtures(project(":platform")))
-    // Cards as a test writes them
-    androidTestImplementation(testFixtures(project(":cards")))
+    // What a screen test uses, on the JVM and on the emulator
+    for (screenTest in listOf("testImplementation", "androidTestImplementation")) {
+        screenTest(platform(libs.androidx.compose.bom))
+        screenTest(libs.androidx.test.ext.junit)
+        // ui-test-junit4 only brings Espresso 3.5.0 at runtime, which cannot inject input on API 34 and later
+        screenTest(libs.androidx.test.espresso.core)
+        screenTest(libs.androidx.compose.ui.test.junit4)
+        // A neighborhood with no network under it, so that two phones at one table can be tested on one device
+        screenTest(testFixtures(project(":platform")))
+        // Cards as a test writes them
+        screenTest(testFixtures(project(":cards")))
+    }
 }

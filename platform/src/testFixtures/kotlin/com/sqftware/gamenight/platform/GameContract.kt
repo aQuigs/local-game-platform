@@ -11,7 +11,7 @@ import org.junit.Test
  */
 abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
     /** One whole game: [matches] plays it afresh each time it is walked, from the deal to the end. */
-    protected class Playthrough<S, M, V>(val description: String, val matches: Sequence<Match<S, M, V>>)
+    protected class Playthrough<S, M, V>(val description: String, val rules: Rules, val matches: Sequence<Match<S, M, V>>)
 
     /** Seeds tried at every table size and rule choice; each deals another game and picks other moves. */
     protected open val seeds: LongRange = 1L..5L
@@ -81,7 +81,7 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
             for ((ruleName, rules) in ruleChoices()) {
                 for (seed in seeds) {
                     val description = "${game.name}, $players players, $ruleName, seed $seed"
-                    add(Playthrough(description, playAtRandom(description, players, rules, seed)))
+                    add(Playthrough(description, rules, playAtRandom(description, players, rules, seed)))
                 }
             }
         }

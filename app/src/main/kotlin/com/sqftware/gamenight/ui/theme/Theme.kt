@@ -71,7 +71,7 @@ private fun Look.colors() = TableColors(
 val LocalTableColors = staticCompositionLocalOf { Look().colors() }
 
 @Composable
-fun GameNightTheme(look: Look = Look(), wording: Wording = Wording(), content: @Composable () -> Unit) {
+fun GameNightTheme(look: Look = Look(), wording: Wording = LocalWording.current, content: @Composable () -> Unit) {
     val colors = remember(look) { look.colors() }
     val scheme = remember(look.felt) { look.felt.scheme() }
 

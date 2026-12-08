@@ -4,7 +4,6 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
-import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.transport.socket.UnreachableException
 import com.sqftware.gamenight.transport.socket.visitOverSocket
@@ -41,7 +40,7 @@ class LanNeighborhood(
     private val directory: TableDirectory,
     private val network: LocalNetwork,
     private val port: Int = DEFAULT_PORT,
-    private val browsers: Wire<*, *>? = null,
+    private val browsers: Browsers? = null,
 ) : Neighborhood {
     private class Door(val sign: Sign, val address: LanAddress)
 
@@ -81,7 +80,7 @@ class LanNeighborhood(
 
         launch {
             combine(doors, sighted, unreached) { doors, sighted, unreached ->
-                doors.filterKeys { it in sighted - unreached }.map { (id, door) -> OpenTable(id, door.sign) }
+                doors.filterKeys { it in sighted - unreached }.map { (id, door) -> OpenTable(id, door.sign, at = door.address.typed) }
             }.collect(::send)
         }
 
@@ -126,6 +125,8 @@ class LanNeighborhood(
     override fun tableAt(typed: String): OpenTable? = LanAddress.read(typed)?.let { OpenTable(it.typed, sign = null) }
 
     override fun pageAt(typed: String): String? = browsers?.let { LanAddress.read(typed)?.page }
+
+    override fun codeAt(typed: String): String? = browsers?.let { LanAddress.read(typed)?.code }
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         val at = LanAddress.read(table.id) ?: doors.value[table.id]?.address ?: throw IOException("No table ${table.id} has been found")

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import org.junit.Assert.assertEquals
@@ -16,7 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
-    override val pack = standardDeck() - card("QC")
+    override fun pack(rules: Rules) = standardDeck() - card("QC")
 
     @Test
     fun onlyTheSeatWhoseTurnItIsActsAndNoHandHoldsAPair() = everyMatch { match, told ->

@@ -1,12 +1,8 @@
 :root {
-    --felt: #14432e;
-    --felt-raised: #1c5a3f;
     --cream: #fbf7ec;
-    --soft: #cfe3d6;
     --ink: #1e1b16;
     --red: #c0362c;
     --gold: #e6b95c;
-    --outline: #6fa287;
     --gap: 6px;
 
     /* A card in the middle of the table. Others are measured by it */
@@ -14,11 +10,25 @@
     --card: var(--base);
 }
 
+/* The host's look, named and colored as in its app */
+
+:root, [data-felt=GREEN] { --felt: #14432e; --felt-raised: #1c5a3f; --felt-highest: #256b4c; --outline: #6fa287; --soft: #cfe3d6; }
+[data-felt=BLUE] { --felt: #14304f; --felt-raised: #1c4069; --felt-highest: #254f80; --outline: #7199c4; --soft: #cfddee; }
+[data-felt=BURGUNDY] { --felt: #4a1626; --felt-raised: #621f34; --felt-highest: #752942; --outline: #c08296; --soft: #f0d3db; }
+[data-felt=PURPLE] { --felt: #33204f; --felt-raised: #442c68; --felt-highest: #53377e; --outline: #a48bc9; --soft: #e0d5f0; }
+[data-felt=CHARCOAL] { --felt: #26292c; --felt-raised: #35393d; --felt-highest: #43484d; --outline: #8e979f; --soft: #d9dde1; }
+
+:root { --rising: repeating-linear-gradient(-45deg, var(--back-ink) 0 2px, transparent 2px 7px); }
+:root, [data-back=LATTICE] { --back: #2b3a67; --back-ink: #4a5c94; --pattern: repeating-linear-gradient(45deg, var(--back-ink) 0 2px, transparent 2px 7px), var(--rising); }
+[data-back=DIAMONDS] { --back: #8e2430; --back-ink: #c9737b; --pattern: 0 0 / 8px 10px linear-gradient(45deg, var(--back-ink) 20%, transparent 21% 79%, var(--back-ink) 80%), 0 0 / 8px 10px linear-gradient(-45deg, var(--back-ink) 20%, transparent 21% 79%, var(--back-ink) 80%); }
+[data-back=STRIPES] { --back: #1f1f27; --back-ink: #b08d45; --pattern: var(--rising); }
+[data-back=DOTS] { --back: #0f5c66; --back-ink: #6db7bf; --pattern: 0 0 / 9px 9px radial-gradient(var(--back-ink) 2px, transparent 2.5px); }
+
 * { box-sizing: border-box; }
 
 body {
     margin: 0;
-    background: radial-gradient(ellipse at 50% 40%, #22704d, var(--felt) 65%, #0e3122) fixed;
+    background: radial-gradient(ellipse at 50% 40%, #0000 65%, #0004) fixed, radial-gradient(ellipse at 50% 40%, var(--felt-highest), var(--felt) 65%) fixed;
     color: var(--cream);
     font: 16px/1.4 system-ui, sans-serif;
 }
@@ -42,6 +52,7 @@ button {
 button:hover { background: #ffffff1a; }
 button.main { border-color: var(--gold); background: var(--gold); color: var(--ink); font-weight: 600; }
 button.main:hover { background: #f1cd80; }
+a { color: var(--gold); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* Screens of words */
@@ -61,7 +72,7 @@ button.main:hover { background: #f1cd80; }
 .sheet input { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
 .sheet li, .rule { display: flex; justify-content: space-between; gap: 12px; }
 .players { display: grid; gap: 8px; }
-.players li { align-items: center; padding: 10px 16px; border-radius: 12px; background: #256b4c; font-size: 1.15rem; }
+.players li { align-items: center; padding: 10px 16px; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
 .players small, .places .you { color: var(--gold); font-weight: 700; }
 .places li { justify-content: flex-start; padding: 3px 0; font-size: 1.1rem; }
 .status { color: var(--soft); }
@@ -86,7 +97,8 @@ button.main:hover { background: #f1cd80; }
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
 .seat, .shared, .near { display: flex; flex-direction: column; align-items: center; gap: var(--gap); min-width: 0; }
 .seat { flex: 1 1 0; }
-.shared { flex: 1 0 auto; justify-content: center; }
+/* Its piles, so many cards long laid end to end, take about three lines before they shrink */
+.shared { flex: 1 0 auto; justify-content: center; --card: clamp(32px, calc(240vw / var(--length)), var(--base)); }
 .notice { min-height: 1.4em; font-size: 1.15rem; font-weight: 700; text-align: center; }
 
 .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; overflow-wrap: anywhere; }
@@ -111,6 +123,9 @@ button.main:hover { background: #f1cd80; }
 /* A card takes less room than it is wide where a row is short of it, and so lies on the one before */
 .cards { display: flex; max-width: 100%; }
 .slot { flex: 0 1 auto; width: calc(var(--card) + var(--gap)); min-width: calc(var(--card) * .3); }
+/* Beside other piles, one whose cards lay clear of each other would look like several */
+.shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
+.shared .group:has(> :nth-child(7)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
 .fanned .slot { width: calc(var(--card) * .35); }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
 
@@ -130,7 +145,7 @@ button.main:hover { background: #f1cd80; }
 }
 button.card:not(.back, .empty):hover { background: #fff; }
 .card.red { color: var(--red); }
-.card.back { border: calc(var(--card) * .05) solid var(--cream); background: repeating-linear-gradient(45deg, #4a5c94 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, #4a5c94 0 2px, #2b3a67 2px 7px); }
+.card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
 /* On the card under it, which is seen above it */
 .card + .card { margin-top: calc(var(--card) * -1.1); }
@@ -140,6 +155,7 @@ button.card:not(.back, .empty):hover { background: #fff; }
 .corner i { font-style: normal; font-size: .85em; }
 .corner.turned { inset: auto 7% 5% auto; rotate: 180deg; }
 .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2em; }
+.pip.joker { font-size: .8em; }
 
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 

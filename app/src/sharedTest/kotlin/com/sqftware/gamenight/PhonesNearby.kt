@@ -1,0 +1,247 @@
+package com.sqftware.gamenight
+
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.viewModelScope
+import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.platform.HouseRules
+import com.sqftware.gamenight.platform.Neighborhood
+import com.sqftware.gamenight.platform.OpenTable
+import com.sqftware.gamenight.platform.PlayerStats
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.SavedCueSettings
+import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.TestCues
+import com.sqftware.gamenight.platform.TestInternet
+import com.sqftware.gamenight.platform.TestNeighborhood
+import com.sqftware.gamenight.platform.TestPresence
+import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.platform.Visit
+import com.sqftware.gamenight.ui.SavedWording
+import com.sqftware.gamenight.ui.table.HandOrders
+import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.theme.SavedLook
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+
+/**
+ * Phones at one table, in one process: the app on one of them is drawn and played by touch, and every other is driven
+ * through its model, as its own screen would drive it. Between them is a neighborhood with no network under it.
+ */
+abstract class PhonesNearby {
+    /** The app's own window, for pictures of what a player sees. */
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    protected val neighborhood = TestNeighborhood()
+    protected val internet = TestInternet()
+    protected val network = TestAccess()
+    protected val notices = TestAccess()
+    private val phones = mutableListOf<GameNightModel>()
+    private val strangers = CoroutineScope(Dispatchers.Default)
+
+    /**
+     * A phone whose player is called [name], or that is called that itself until they choose. A table it hosts deals every
+     * game from [seed], and it goes on asking for its seat at one it has lost its line to for as long as [patience].
+     */
+    protected fun phone(
+        name: String,
+        seed: Long = SHORT_GAME,
+        isNameChosen: Boolean = true,
+        patience: Duration = 30.seconds,
+        neighborhood: Neighborhood = this.neighborhood,
+    ) = GameNightModel(
+        neighborhood,
+        internet,
+        playerName(name, isNameChosen),
+        HouseRules(TestStore()),
+        PlayerStats(TestStore()),
+        SavedLook(TestStore()),
+        SavedWording(TestStore()),
+        SavedCueSettings(TestStore()),
+        TestPresence(),
+        HandOrders(TestStore()),
+        seeds = { seed },
+        patience,
+    ).also { phones += it }
+
+    protected val GameNightModel.name get() = player.name
+
+    protected fun goOutOfRange() = runBlocking { neighborhood.goOutOfRange() }
+
+    /** A table whose host answers whoever reaches it only as [serve] does, for what no real host can be made to say. */
+    protected fun openTable(host: String, serve: suspend (Connection) -> Unit) {
+        strangers.launch { neighborhood.open(Sign(host, "War"), serve) { awaitCancellation() } }
+    }
+
+    @After
+    fun turnEveryPhoneOff() {
+        phones.forEach { it.viewModelScope.cancel() }
+        strangers.cancel()
+    }
+
+    /** Draws [phone], which is the one played by touch from then on. */
+    protected fun show(phone: GameNightModel) = compose.runOnUiThread {
+        compose.activity.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides Refusals) {
+                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, TestCues()) }
+            }
+        }
+    }
+
+    protected fun shoot(name: String, moment: Long = 500) = compose.shoot(name, moment)
+
+    protected fun tap(text: String) = compose.tap(text)
+
+    /** What crosses between phones takes a moment to arrive, however little. */
+    protected fun await(what: String, seen: () -> Boolean) = compose.waitUntil(what, 5_000) {
+        // Where a test runs on the main thread, as on the JVM, nothing arrives until it idles
+        compose.waitForIdle()
+        seen()
+    }
+
+    protected fun awaitText(text: String) = await("\"$text\" on screen") { compose.shows(text) }
+
+    protected fun awaitDescribed(description: String) = await("\"$description\" on screen") { compose.shows(hasContentDescription(description)) }
+
+    /** Opens a table of [game] on the phone that is drawn, as far as its lobby. */
+    protected fun hostByTouch(game: String = "War") {
+        tap(game)
+        tap("Open a table")
+        awaitText("Your table")
+    }
+
+    /** Finds [host]'s table from the phone that is drawn, and asks for a seat at it. */
+    protected fun joinByTouch(host: String) {
+        tap("Join a table nearby")
+        awaitText("$host's table")
+        tap("$host's table")
+    }
+
+    /** Something done on a phone that is not drawn, on the thread its own screen would do it from. */
+    protected fun GameNightModel.does(action: GameNightModel.() -> Unit) = compose.runOnUiThread { action() }
+
+    protected fun tables(): List<OpenTable> = runBlocking { neighborhood.tables.first() }
+
+    protected fun theTable(): OpenTable {
+        await("a table") { tables().isNotEmpty() }
+        return tables().single()
+    }
+
+    protected fun GameNightModel.hostsWar() = hosts(War)
+
+    protected fun GameNightModel.hosts(game: CardGame<*>) = does {
+        setUp(game)
+        host(screen as Screen.Setup)
+    }
+
+    protected fun GameNightModel.deals() = does { (screen as Screen.Hosting).table.deal() }
+
+    /** What the lobby of the table this phone hosts says a guest can type, which it has to say once the table is open. */
+    protected fun GameNightModel.typed(): String {
+        val table = (screen as Screen.Hosting).table
+
+        await("$name's table to say how it is reached") { table.typed.value.isNotEmpty() }
+        return table.typed.value.single()
+    }
+
+    protected fun GameNightModel.visit(): Visit<CardMove, TableView> = (screen as Screen.Visiting).visited.visit.value
+
+    protected fun GameNightModel.joins() {
+        val table = theTable()
+
+        does { visit(table) }
+        await("a seat for $name") { visit().place != null }
+    }
+
+    protected fun GameNightModel.link(): SeatLink<CardMove, TableView>? = when (val on = screen) {
+        is Screen.Hosting -> runBlocking { on.table.place.first().link }
+        is Screen.Visiting -> visit().place?.link
+        else -> null
+    }
+
+    /** Turns a card on a phone that is not drawn, if its game offers one, and says whether it did. */
+    protected fun GameNightModel.turnsACard(): Boolean = runBlocking {
+        val link = link()
+        val showing = link?.snapshots?.first()
+        val move = showing?.moves?.firstOrNull()
+
+        if (link != null && move != null) {
+            link.play(move, showing.version)
+        }
+
+        move != null
+    }
+
+    /** A card the [other] phone turns twice over, before it hears of the first, is refused as any second tap is. */
+    protected fun playToTheEnd(here: Seat, other: GameNightModel) = compose.playUntil { compose.turnACard(here) or other.turnsACard() }
+
+    /** What a phone's own seat is shown of the game it is in, as its screen would be. */
+    protected fun GameNightModel.showing(): Snapshot<CardMove, TableView>? = runBlocking { link()?.snapshots?.first() }
+
+    /** Makes, on a phone that is not drawn, the move [player] would of what its seat is offered, and answers it. */
+    protected fun GameNightModel.plays(player: SensiblePlayer): CardMove? {
+        val showing = showing()
+
+        return player.answer(showing)?.also { link()?.play(it, checkNotNull(showing).version) }
+    }
+
+    /**
+     * Makes, on the phone that is drawn, the move [player] would of what its seat is offered, and answers it. The move is
+     * made by touch, as [makeByTouch] makes one, and [picked] is told it once its cards are picked and nothing is yet played.
+     */
+    protected fun GameNightModel.touches(player: SensiblePlayer, picked: (CardMove) -> Unit = {}): CardMove? {
+        val showing = showing()
+
+        return player.answer(showing)?.also { move -> compose.makeByTouch(move) { picked(move) } }
+    }
+
+    /**
+     * Plays a game with hands on until [done]: the phone that is drawn by touch, as [mine] would, and every other through
+     * its model as its own player would. One move is made at a time and has reached the phone drawn before the next, so
+     * that [each] sees the screen after every one. It answers the moves the phone drawn made.
+     */
+    protected fun playHands(
+        here: GameNightModel,
+        mine: SensiblePlayer,
+        others: List<Pair<GameNightModel, SensiblePlayer>>,
+        picked: (CardMove) -> Unit = {},
+        each: () -> Unit = {},
+        done: () -> Boolean = { compose.shows("Game over") },
+    ): List<CardMove> = buildList {
+        val drawn = {
+            each()
+            done()
+        }
+
+        compose.playUntil(drawn) {
+            val before = here.showing()?.version
+            val touched = here.touches(mine, picked)?.also { add(it) }
+            val made = touched ?: others.firstNotNullOfOrNull { (phone, player) -> phone.plays(player) }
+
+            if (made != null) {
+                await("$made to reach the phone that is drawn") { here.showing()?.version != before }
+            }
+
+            made != null
+        }
+    }
+}

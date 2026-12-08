@@ -54,7 +54,7 @@ const val PUBLIC_ADDRESS_TAG = "public address"
 
 /**
  * [typed] is what a friend whose phone does not find the table can type to reach it, and [pages] what one without the app
- * opens, the best first. [invitation] is how far the host has got with inviting friends who are not nearby.
+ * opens, the best first. [code] is the address a phone's camera is shown. [invitation] is how far the host has got with inviting friends who are not nearby.
  */
 @Composable
 fun HostLobby(
@@ -63,6 +63,7 @@ fun HostLobby(
     reachable: Boolean,
     typed: List<String>,
     pages: List<String>,
+    code: String?,
     invitation: Invitation?,
     onInvite: (PublicAddress?) -> Unit,
     onDeal: () -> Unit,
@@ -91,8 +92,8 @@ fun HostLobby(
             }
             if (pages.isNotEmpty()) {
                 Caption(stringResource(R.string.lobby_pages, pages.joinToString(or)))
-                JoiningCode(pages.first())
             }
+            code?.let { JoiningCode(it) }
 
             FriendsElsewhere(game, invitation, onInvite)
         }
@@ -122,9 +123,9 @@ fun HostLobby(
     }
 }
 
-/** A way to show [page] as a code for a phone's camera. It covers the lobby, which has no room for one large enough to scan across a table. */
+/** A way to show [address] as a code for a phone's camera. It covers the lobby, which has no room for one large enough to scan across a table. */
 @Composable
-private fun JoiningCode(page: String) {
+private fun JoiningCode(address: String) {
     var showing by rememberSaveable { mutableStateOf(false) }
     val close = { showing = false }
 
@@ -134,7 +135,7 @@ private fun JoiningCode(page: String) {
         AlertDialog(
             onDismissRequest = close,
             title = { Text(stringResource(R.string.lobby_code_title)) },
-            text = { QrCode(page, stringResource(R.string.lobby_code_described, page)) },
+            text = { QrCode(address, stringResource(R.string.lobby_code_described, address)) },
             confirmButton = { Button(onClick = close) { Text(stringResource(R.string.how_to_play_close)) } },
         )
     }

@@ -80,6 +80,14 @@ class CardWireTest {
     }
 
     @Test
+    fun eachRankIsWrittenLikeThisAndAJokerWithTheSuitThatSaysWhichItIs() {
+        val ranks = listOf("TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "JACK", "QUEEN", "KING", "ACE", "JOKER")
+
+        assertEquals(ranks, Rank.entries.map { it.name })
+        assertEquals(listOf("HEARTS", "SPADES").map { """{"rank":"JOKER","suit":"$it"}""" }, cards("*H *S").map(::written))
+    }
+
+    @Test
     fun aViewCrossesWithItsHiddenCardsStillHidden() {
         val view = TableView(
             listOf(
