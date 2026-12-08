@@ -305,6 +305,25 @@ class TableShots {
     }
 
     @Test
+    fun cardsOnTheirWay() {
+        val three = HandTable(3)
+        val link = WrittenLink(three.me, three.view(hand = "3C 7H KS"))
+        show(three, listOf(link), host)
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { link.snapshots.value = link.snapshots.value.copy(version = 1, view = three.view(hand = "3C KS 10D", pile = "9C 5H 6C 7H", deck = 19)) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(100)
+        compose.shoot("flight-play-and-draw")
+
+        compose.mainClock.advanceTimeBy(500)
+        compose.runOnUiThread { link.snapshots.value = link.snapshots.value.copy(version = 2, view = three.view(hand = "3C KS 10D 9C 5H 6C 7H", pile = "", deck = 19)) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(100)
+        compose.shoot("flight-take")
+    }
+
+    @Test
     fun columnsOfTwoPiles() {
         val five = HandTable(5)
         fun column(seat: Seat, at: Int, up: Boolean) = PileId("top$at", seat).let { top ->

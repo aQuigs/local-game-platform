@@ -1,0 +1,79 @@
+package com.sqftware.gamenight.ui.table
+
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PileView
+import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.cards.TableView
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TravelsTest {
+    private val three = Card(Rank.THREE, Suit.CLUBS)
+    private val seven = Card(Rank.SEVEN, Suit.HEARTS)
+    private val king = Card(Rank.KING, Suit.SPADES)
+
+    private fun table(vararg piles: Pair<String, List<Card?>>) = TableView(piles.map { (name, cards) -> PileView(PileId(name), name, PileLayout.ROW, cards) })
+
+    private fun backs(count: Int) = List<Card?>(count) { null }
+
+    private infix fun String.at(position: Int) = CardPlace(PileId(this), position)
+
+    private fun assertTravels(before: TableView, now: TableView, vararg travels: Pair<CardPlace, CardPlace>) = assertEquals(travels.toMap(), travels(before, now))
+
+    @Test
+    fun aCardSeenBothTimesTravelsFromWhereItLay() =
+        assertTravels(table("hand" to listOf(three, seven, king), "pile" to listOf()), table("hand" to listOf(three, king), "pile" to listOf(seven)), ("pile" at 0) to ("hand" at 1))
+
+    @Test
+    fun aCardThatOnlyChangesPlaceInItsPileDoesNotTravel() = assertTravels(table("hand" to listOf(three, seven)), table("hand" to listOf(seven, three)))
+
+    @Test
+    fun aDrawnCardTravelsFromTheTopOfItsDeck() =
+        assertTravels(table("deck" to backs(5), "hand" to listOf(king)), table("deck" to backs(4), "hand" to listOf(three, king)), ("hand" at 0) to ("deck" at 4))
+
+    @Test
+    fun aCardPlayedFromAHandNobodyElseSeesTravelsFromThatHand() =
+        assertTravels(table("theirs" to backs(5), "pile" to listOf(king)), table("theirs" to backs(4), "pile" to listOf(king, three)), ("pile" at 1) to ("theirs" at 4))
+
+    @Test
+    fun aCardDrawnOutOfSightTravelsToo() =
+        assertTravels(table("deck" to backs(5), "theirs" to backs(2)), table("deck" to backs(4), "theirs" to backs(3)), ("theirs" at 2) to ("deck" at 4))
+
+    @Test
+    fun aCardTurnedOverWhereItLiesDoesNotTravel() = assertTravels(table("column" to backs(1)), table("column" to listOf(three)))
+
+    @Test
+    fun aCardPlayedAndAnotherDrawnEachTravel() = assertTravels(
+        table("deck" to backs(5), "hand" to listOf(three, seven), "pile" to listOf()),
+        table("deck" to backs(4), "hand" to listOf(seven, king), "pile" to listOf(three)),
+        ("pile" at 0) to ("hand" at 0),
+        ("hand" at 1) to ("deck" at 4),
+    )
+
+    @Test
+    fun theCardsOfATrickTravelEachFromItsOwnPlaceToWhereTheyAreHidden() = assertTravels(
+        table("mine" to listOf(three), "theirs" to listOf(seven), "won" to backs(2)),
+        table("mine" to listOf(), "theirs" to listOf(), "won" to backs(4)),
+        ("won" at 2) to ("mine" at 0),
+        ("won" at 3) to ("theirs" at 0),
+    )
+
+    @Test
+    fun aCardDrawnAsATrickIsTakenStillTravelsFromTheDeck() = assertTravels(
+        table("won" to listOf(), "deck" to backs(5), "trick" to listOf(three), "hand" to listOf()),
+        table("won" to backs(1), "deck" to backs(4), "trick" to listOf(), "hand" to listOf(king)),
+        ("won" at 0) to ("trick" at 0),
+        ("hand" at 0) to ("deck" at 4),
+    )
+
+    @Test
+    fun aPileTakenWholeTravelsCardByCardFromItsPlace() = assertTravels(
+        table("pile" to listOf(three, seven), "hand" to listOf(king)),
+        table("pile" to listOf(), "hand" to listOf(king, three, seven)),
+        ("hand" at 1) to ("pile" at 0),
+        ("hand" at 2) to ("pile" at 1),
+    )
+}
