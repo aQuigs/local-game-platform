@@ -40,8 +40,9 @@ class HostedNightTest {
     val asked = object : ExternalResource() {
         override fun before() {
             assumeTrue("a hosted night was not asked for", InstrumentationRegistry.getArguments().getString("hostedNight") == "true")
-            allowTheLocalNetwork()
             // So that the app does not stop to ask
+            allowTheLocalNetwork()
+            allowNotifications()
             Preferences(InstrumentationRegistry.getInstrumentation().targetContext, "player")["name"] = "Ann"
         }
     }

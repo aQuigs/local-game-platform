@@ -14,8 +14,8 @@
          this kind run for an app that holds the multicast permission above. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <!-- Never asked for: the service runs without it, and Android lists it among the apps that are active. A player
-         who wants its notice as well can allow notifications in the device's settings, which needs this declared. -->
+    <!-- For the service's notice, which a player is asked about on the way to a table. The service runs without it, and
+         Android then only lists it among the apps that are active. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>

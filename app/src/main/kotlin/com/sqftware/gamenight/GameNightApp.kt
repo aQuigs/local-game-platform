@@ -7,12 +7,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sqftware.gamenight.device.LocalNetworkAccess
+import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
-import com.sqftware.gamenight.ui.access.asking
+import com.sqftware.gamenight.ui.access.optional
+import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
@@ -25,10 +26,11 @@ import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
 import com.sqftware.gamenight.ui.visit.PartedScreen
 
-/** The screen the model says the app is on. [access] is asked before anything that reaches phones nearby. */
+/** The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices] before sitting at a table. */
 @Composable
-fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
-    val nearby = access.asking()
+fun GameNightApp(model: GameNightModel, network: Access, notices: Access) {
+    val nearby = network.required()
+    val noticed = notices.optional()
 
     when (val screen = model.screen) {
         Screen.Home -> {
@@ -55,7 +57,7 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
         is Screen.Setup -> SetupScreen(
             screen,
             onChange = { model.setUp(it.game, it.players, it.rules) },
-            onInvite = { nearby { model.host(screen) } },
+            onInvite = { nearby { noticed { model.host(screen) } } },
             onDeal = { model.deal(screen) },
             onBack = model::home,
         )
@@ -85,7 +87,7 @@ fun GameNightApp(model: GameNightModel, access: LocalNetworkAccess) {
                     screen.typed = it
                     model.tableAt(it)
                 },
-                onJoin = model::visit,
+                onJoin = { table -> noticed { model.visit(table) } },
                 onBack = model::home,
             )
         }

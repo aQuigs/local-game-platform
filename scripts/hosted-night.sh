@@ -224,12 +224,13 @@ tap_below() {
   adb shell input tap ${=AT}
 }
 
-# The app as its player launches it for the first time, already allowed onto the local network
+# The app as its player launches it for the first time, already allowed all it would stop to ask for
 open_app() {
   adb shell pm clear $APP > /dev/null
   if (( $(adb shell getprop ro.build.version.sdk) >= 37 )); then
     adb shell pm grant $APP android.permission.ACCESS_LOCAL_NETWORK || fail "the local network could not be allowed" || return
   fi
+  adb shell pm grant $APP android.permission.POST_NOTIFICATIONS || fail "notifications could not be allowed" || return
   adb shell am start -W -n $APP/.MainActivity > /dev/null
 }
 

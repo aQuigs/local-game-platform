@@ -461,7 +461,7 @@ class NearbyPlayTest : PhonesNearby() {
     @Test
     fun refusingLocalNetworkAccessOpensNoTableAndLooksForNone() {
         val ann = phone("Ann")
-        access.allowed = false
+        network.allowed = false
         show(ann)
 
         tap("War")
@@ -477,5 +477,30 @@ class NearbyPlayTest : PhonesNearby() {
         tap("Join a table nearby")
         awaitText("Allow nearby devices")
         assertEquals(Screen.Home, ann.screen)
+    }
+
+    @Test
+    fun aHostWhoRefusesNotificationsStillGetsATableAndIsNotAskedAgain() {
+        notices.allowed = false
+        show(phone("Ann"))
+        assertEquals(0, notices.asked)
+
+        hostByTouch()
+        assertEquals(1, notices.asked)
+        tap("Close table")
+        hostByTouch()
+        assertEquals("asked again after a refusal", 1, notices.asked)
+    }
+
+    @Test
+    fun aGuestIsAskedForNotificationsTooAndSitsDownHavingRefusedThem() {
+        notices.allowed = false
+        show(phone("Bea"))
+        phone("Ann").hostsWar()
+
+        joinByTouch("Ann")
+
+        awaitText("Waiting for Ann to deal")
+        assertEquals(1, notices.asked)
     }
 }
