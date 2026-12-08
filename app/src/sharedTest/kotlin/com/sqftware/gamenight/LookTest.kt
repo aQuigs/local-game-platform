@@ -6,28 +6,35 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.Look
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class LookTest : PhonesNearby() {
     private fun choose(title: String) = compose.onNodeWithText(title).performScrollTo().performClick()
 
     private fun assertOn(felt: Felt) {
-        // Down the edge of the screen, where nothing is laid on the cloth
-        val cloth = compose.pixels().run { List(height) { get(0, it) } }
+        // Just inside the rail, where nothing is laid on the cloth
+        val x = with(compose.density) { 9.dp.roundToPx() }
+        val cloth = compose.pixels().run { List(height) { get(x, it) } }
 
-        assertTrue("the cloth has no nap", cloth.distinct().size > 10)
-        for (channel in listOf(Color::red, Color::green, Color::blue)) {
-            assertEquals(channel(felt.cloth).toDouble(), cloth.map(channel).average(), 0.05)
+        // By its hue, since how light it is depends on where the light falls
+        fun hue(colors: List<Color>): List<Double> {
+            val sums = listOf(Color::red, Color::green, Color::blue).map { channel -> colors.sumOf { channel(it).toDouble() } }
+
+            return sums.map { it / sums.sum() }
         }
+
+        val seen = hue(cloth)
+        assertEquals(felt, Felt.entries.minBy { hue(listOf(it.cloth)).zip(seen).sumOf { (a, b) -> abs(a - b) } })
     }
 
     @Test

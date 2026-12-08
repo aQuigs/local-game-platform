@@ -52,7 +52,7 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 /** A seat's name, marked while the table waits on it. */
 @Composable
 fun SeatName(seat: SeatUi) {
-    Row(Modifier.alpha(if (seat.away) 0.6f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+    Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
         if (seat.toAct) {
             val waiting = waitingWords(listOf(seat))
 

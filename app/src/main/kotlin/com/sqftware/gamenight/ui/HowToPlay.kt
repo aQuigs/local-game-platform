@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +35,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.ui.theme.Cloth
+import com.sqftware.gamenight.ui.theme.insideRail
 
 /** A game's name at the head of a page, and beside it a way to read its [guide], unless that has nothing in it. */
 @Composable
@@ -73,7 +73,7 @@ fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, 
 fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Cloth {
-            Column(Modifier.safeDrawingPadding().readable().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.insideRail().readable().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(game, style = MaterialTheme.typography.displaySmall)
 

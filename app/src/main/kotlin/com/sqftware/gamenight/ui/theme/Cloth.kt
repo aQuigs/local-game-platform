@@ -1,0 +1,106 @@
+package com.sqftware.gamenight.ui.theme
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.random.Random
+
+private val Wood = Brush.linearGradient(listOf(Color(0xFF3B2318), Color(0xFF21120C), Color(0xFF2F1B12)))
+private val Inlay = Color(0x88D9B26A)
+private val InlayWidth = 1.5.dp
+private val Rail = 6.dp
+private val RailShape = RoundedCornerShape(28.dp)
+
+/** A whole screen of the table: its felt, in a wooden rail, with [content] on it. */
+@Composable
+fun Cloth(content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+
+    Surface(Modifier.fillMaxSize()) {
+        // A surface stretches what is directly on it, which would undo a test's smaller screen
+        Box {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(Wood)
+                    .padding(Rail)
+                    .felt(scheme.surface, scheme.surfaceVariant, RailShape)
+                    .innerShadow(RailShape, Shadow(radius = 24.dp, color = Color.Black, alpha = 0.6f))
+                    .border(InlayWidth, Inlay, RailShape),
+            )
+            content()
+        }
+    }
+}
+
+/** Keeps what is on a [Cloth] clear of its rail, and of what the system draws over it. */
+@Composable
+fun Modifier.insideRail(): Modifier {
+    val rail = Rail + InlayWidth
+
+    return windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets(rail, rail, rail, rail)))
+}
+
+/** A [cloth] where the light falls on it. What is [raised] off it is lighter still, or gold words would be hard to read there. */
+internal fun lit(cloth: Color, raised: Color): Color = lerp(cloth, raised, 0.9f)
+
+/** [cloth] with its nap, lit in the middle. */
+fun Modifier.felt(cloth: Color, raised: Color, shape: Shape): Modifier = clip(shape).drawWithCache {
+    val lit = lit(cloth, raised)
+    val light = Brush.radialGradient(0f to lit, 0.55f to lerp(lit, cloth, 0.6f), 1f to lerp(cloth, Color.Black, 0.3f), radius = size.maxDimension * 0.6f)
+
+    onDrawBehind {
+        drawRect(light)
+        drawRect(Nap)
+    }
+}
+
+private const val TILE = 256
+
+/** Soft specks, lighter and darker than the cloth they lie over. */
+private val Nap: Brush by lazy {
+    val random = Random(seed = 1)
+    val specks = FloatArray(TILE * TILE) { random.nextFloat() - 0.5f }
+
+    val pixels = IntArray(TILE * TILE) { at ->
+        var tone = 0f
+        // Each melts into those around it, past the edge into the next tile's, so that no seam shows
+        for (y in 0..2) {
+            for (x in 0..2) {
+                tone += specks[(at / TILE + y) % TILE * TILE + (at % TILE + x) % TILE]
+            }
+        }
+
+        // On dark cloth, white shows far more than black
+        val strength = abs(tone) * if (tone > 0) 9 else 27
+        (strength.toInt() shl 24) or if (tone > 0) 0xFFFFFF else 0
+    }
+
+    ShaderBrush(ImageShader(Bitmap.createBitmap(pixels, TILE, TILE, Bitmap.Config.ARGB_8888).asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+}

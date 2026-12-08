@@ -1,18 +1,15 @@
 package com.sqftware.gamenight.ui.theme
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 
 /** What a card and the cloth under it are painted with; the Material scheme has no roles for these. */
 @Immutable
@@ -33,6 +30,14 @@ data class TableColors(
 private val Cream = Color(0xFFFBF7EC)
 private val Ink = Color(0xFF1E1B16)
 private val Gold = Color(0xFFE6B95C)
+
+private val Type = Typography().run {
+    copy(
+        displaySmall = displaySmall.copy(fontFamily = FontFamily.Serif),
+        headlineSmall = headlineSmall.copy(fontFamily = FontFamily.Serif),
+        titleLarge = titleLarge.copy(fontFamily = FontFamily.Serif),
+    )
+}
 
 // The same in light and dark: a card table is the same cloth at any hour
 internal fun Felt.scheme() = darkColorScheme(
@@ -75,13 +80,6 @@ fun GameNightTheme(look: Look = Look(), content: @Composable () -> Unit) {
     val scheme = remember(look.felt) { look.felt.scheme() }
 
     CompositionLocalProvider(LocalTableColors provides colors) {
-        MaterialTheme(scheme) { Cloth(content) }
+        MaterialTheme(scheme, typography = Type) { Cloth(content) }
     }
-}
-
-/** A whole screen of the table's felt, with [content] on it. */
-@Composable
-fun Cloth(content: @Composable () -> Unit) {
-    // A surface stretches what is directly on it, which would undo a test's smaller screen
-    Surface(Modifier.fillMaxSize()) { Box(Modifier.background(Nap)) { content() } }
 }
