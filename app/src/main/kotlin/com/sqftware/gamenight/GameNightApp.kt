@@ -65,10 +65,12 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
             HomeScreen(
                 Catalog,
+                model.favorites,
                 model.player,
                 asksName = model.interrupted != null,
                 onRename = { model.rename(it)?.let(go) },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
+                onFavorite = model::favorite,
                 onJoin = { model.begin(Errand.Join())?.let(go) },
                 invitedTo = model::tableAt,
                 onAccept = { model.begin(Errand.Accept(it))?.let(go) },

@@ -22,6 +22,7 @@ import com.sqftware.gamenight.device.noticeAccess
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
+import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
+                    SavedFavorites(Preferences(applicationContext, "favorites")),
                     HouseRules(Preferences(applicationContext, "rules")),
                     PlayerStats(Preferences(applicationContext, "stats")),
                     SavedLook(Preferences(applicationContext, "look")),

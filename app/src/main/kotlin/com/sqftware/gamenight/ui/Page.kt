@@ -72,13 +72,16 @@ fun Message(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** One of the things a page lists to pick from: what it is called, and beside that, where both fit, a few words about it. */
+/** One of the things a page lists to pick from: what it is called, and beside that, where both fit, a few words about it. At its end is room [beside] them for something else to do with it. */
 @Composable
-fun Pick(title: String, detail: String, onPick: () -> Unit, modifier: Modifier = Modifier) {
+fun Pick(title: String, detail: String, onPick: () -> Unit, modifier: Modifier = Modifier, beside: @Composable () -> Unit = {}) {
     Card(onClick = onPick, modifier.fillMaxWidth()) {
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Caption(detail)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.weight(1f).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Caption(detail)
+            }
+            beside()
         }
     }
 }

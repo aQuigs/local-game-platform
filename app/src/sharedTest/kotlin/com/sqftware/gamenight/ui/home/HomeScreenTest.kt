@@ -37,10 +37,12 @@ class HomeScreenTest {
     private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) = compose.show {
         HomeScreen(
             listOf(War),
+            favorites = emptySet(),
             PlayerName(name, isNameChosen),
             asksName,
             onRename = { names += it },
             onPick = { picked += it },
+            onFavorite = { _, _ -> },
             onJoin = { joins++ },
             invitedTo = { text -> anns.takeIf { it.id in text } },
             onAccept = { accepted += it },
