@@ -12,6 +12,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Direction
+import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PilePlace
+import com.sqftware.gamenight.cards.PileView
+import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import org.junit.Assert.assertEquals
@@ -86,6 +93,24 @@ class FlightTest {
 
         assertTrue("the hand went from $before to $hand", hand < before)
         assertEquals(hand, width(flightTag(drawn)), hand / 20)
+    }
+
+    @Test
+    fun aCardLandsTurnedAsItsPileIs() {
+        val beside = PileId("beside")
+        fun TableView.with(card: String) = copy(piles = piles + PileView(beside, "", PileLayout.ROW, cards(card), PilePlace.Around(table.deck, Direction.RIGHT)))
+        view = view.with("")
+        show()
+
+        compose.runOnUiThread { view = table.view(hand = "3C KS").with("7H") }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(190)
+        val landing = CardPlace(beside, 0)
+        val (flying, lying) = listOf(flightTag(landing), cardTag(beside, 0)).map { compose.onNodeWithTag(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+
+        assertTrue("$lying", lying.width > lying.height)
+        assertEquals(lying.width, flying.width, lying.width / 10)
+        assertEquals(lying.height, flying.height, lying.height / 10)
     }
 
     @Test

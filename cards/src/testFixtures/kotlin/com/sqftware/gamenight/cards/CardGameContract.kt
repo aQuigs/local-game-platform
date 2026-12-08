@@ -73,6 +73,19 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
         assertEquals(told, over.size, over.distinctBy { (_, under) -> under }.size)
     }
 
+    /** As for a pile over another. */
+    @Test
+    fun aPileAroundAnotherIsARowAloneInItsDirectionFromASquaredUpPileOfTheSameOwner() = everyMatch { match, told ->
+        val piles = match.snapshot(match.seats.first()).view.piles
+        val around = piles.mapNotNull { pile -> (pile.place as? PilePlace.Around)?.let { pile to it } }
+
+        for ((pile, place) in around) {
+            val lies = piles.any { it.id == place.pile && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && it.layout == PileLayout.STACK }
+            assertTrue("$told: ${pile.id} around ${place.pile}", lies && pile.layout == PileLayout.ROW)
+        }
+        assertEquals(told, around.size, around.distinctBy { (_, place) -> place }.size)
+    }
+
     @Test
     fun everyMoveOfferedNamesPilesAndCardsOnTheTable() = everyMatch { match, told ->
         for (seen in match.seats.map(match::snapshot)) {

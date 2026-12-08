@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -83,15 +83,20 @@ private fun CardFace(card: Card, width: Dp, ink: Color) {
     // Sized from the card rather than in sp, so a large system font cannot push the corner index off a small card
     val index = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.26f).toSp()) }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(start = width * 0.06f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(card.rank.symbol, style = index)
-            if (!card.isJoker) {
-                SuitMark(card.suit, ink, width * 0.2f)
-            }
+    @Composable
+    fun Index(modifier: Modifier) = Column(modifier.padding(start = width * 0.06f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(card.rank.symbol, style = index)
+        if (!card.isJoker) {
+            SuitMark(card.suit, ink, width * 0.2f)
         }
+    }
 
-        val middle = Modifier.align(Alignment.Center).offset(y = width * 0.16f)
+    Box(Modifier.fillMaxSize()) {
+        // At both ends, to be read from either
+        Index(Modifier)
+        Index(Modifier.align(Alignment.BottomEnd).rotate(180f))
+
+        val middle = Modifier.align(Alignment.Center)
         if (card.isJoker) {
             Text("JOKER", middle, style = index.copy(fontSize = index.fontSize * 0.85f, letterSpacing = 0.sp), softWrap = false)
         } else {

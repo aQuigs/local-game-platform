@@ -30,7 +30,19 @@ enum class PileLayout {
     ASIDE,
 }
 
-/** Where a seat's pile lies. One nobody owns lies in the middle of the table whatever this says. */
+/** Which way one pile lies from another: so far to the right and so far down. */
+enum class Direction(val x: Int, val y: Int) {
+    UP(0, -1),
+    UP_RIGHT(1, -1),
+    RIGHT(1, 0),
+    DOWN_RIGHT(1, 1),
+    DOWN(0, 1),
+    DOWN_LEFT(-1, 1),
+    LEFT(-1, 0),
+    UP_LEFT(-1, -1),
+}
+
+/** Where a seat's pile lies. One nobody owns lies in the middle of the table, whether or not this says so. */
 @Serializable
 sealed interface PilePlace {
     @Serializable
@@ -46,6 +58,11 @@ sealed interface PilePlace {
     @Serializable
     @SerialName("over")
     data class Over(val pile: PileId) : PilePlace
+
+    /** Out from [pile], which has the same owner, with its cards turned along the line between the two: sideways beside it, and aslant off its corners. */
+    @Serializable
+    @SerialName("around")
+    data class Around(val pile: PileId, val direction: Direction) : PilePlace
 }
 
 /** [cards] run from the bottom to the top. */

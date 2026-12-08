@@ -60,7 +60,9 @@ class CardWireTest {
             PilePlace.AtSeat to "",
             PilePlace.InMiddle to ""","place":{"type":"middle"}""",
             PilePlace.Over(PileId("down", Seat(1))) to ""","place":{"type":"over","pile":{"name":"down","seat":1}}""",
-        )
+        ) + listOf("UP", "UP_RIGHT", "RIGHT", "DOWN_RIGHT", "DOWN", "DOWN_LEFT", "LEFT", "UP_LEFT").zip(Direction.entries) { written, direction ->
+            PilePlace.Around(PileId("deck"), direction) to ""","place":{"type":"around","pile":{"name":"deck"},"direction":"$written"}"""
+        }
 
         for ((place, written) in places) {
             val pile = PileView(PileId("up", Seat(1)), "Up", PileLayout.ROW, emptyList(), place)
