@@ -477,7 +477,7 @@ class TableShots {
         show(four, played, (2..4).map { four.play(it) })
         compose.shoot("jokers-shithead-played")
 
-        show(four, four.view(hand = "3C 7D KH *H *S", deck = 0, pile = "9C QS KC"), (2..4).map { four.play(it) } + four.play(3, 4))
+        show(four, four.view(hand = "JC QD KH *H *S", deck = 0, pile = "9C QS KC"), (2..4).map { four.play(it) } + four.play(3, 4))
         pick(four.hand(), 3, 4)
         compose.shoot("jokers-shithead-held")
 

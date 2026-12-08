@@ -13,11 +13,11 @@ class LookTest {
     @Test
     fun theLookChosenIsTheOneKept() {
         val store = TestStore()
-        assertEquals(Look(Felt.GREEN, CardBack.LATTICE), SavedLook(store).current)
+        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK), SavedLook(store).current)
 
-        SavedLook(store).current = Look(Felt.PURPLE, CardBack.DOTS)
+        SavedLook(store).current = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL)
 
-        assertEquals(Look(Felt.PURPLE, CardBack.DOTS), SavedLook(store).current)
+        assertEquals(Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL), SavedLook(store).current)
     }
 
     @Test
@@ -28,10 +28,10 @@ class LookTest {
     @Test
     fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
         val own = Look(Felt.PURPLE, CardBack.DOTS)
-        val hosts = Look(Felt.BLUE, CardBack.STRIPES)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL)
 
         assertEquals(hosts, own.with(hosts.written::get))
-        assertEquals(Look(Felt.PURPLE, CardBack.STRIPES), own.with((hosts.written + ("felt" to "PLAID"))::get))
+        assertEquals(hosts.copy(felt = Felt.PURPLE), own.with((hosts.written + ("felt" to "PLAID"))::get))
         assertEquals(own, own.with(emptyMap<String, String>()::get))
     }
 

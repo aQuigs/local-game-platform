@@ -18,6 +18,7 @@ data class TableColors(
     val cardInk: Color,
     val cardRed: Color,
     val cardBack: CardBack,
+    val faceStyle: FaceStyle,
     val cardEdge: Color,
     /** An empty place where a pile sits. */
     val slot: Color,
@@ -58,6 +59,7 @@ private fun Look.colors() = TableColors(
     cardInk = Ink,
     cardRed = Color(0xFFC0362C),
     cardBack = back,
+    faceStyle = faces,
     cardEdge = Color(0xFFB9B2A0),
     slot = Color(0x33FFFFFF),
     playable = Gold,

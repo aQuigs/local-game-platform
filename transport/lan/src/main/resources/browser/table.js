@@ -4,6 +4,22 @@ import { isNamed, keyOf } from './offer.js';
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
 const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
 const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A', JOKER: '★︎' };
+const PICTURED = ['JACK', 'QUEEN', 'KING', 'JOKER'];
+
+// How far down a traditional card its marks are, from 0 for the highest to 1: in a column on each side, and in one in the middle
+const SPOTS = {
+    ACE: [[], [1 / 2]],
+    TWO: [[], [0, 1]],
+    THREE: [[], [0, 1 / 2, 1]],
+    FOUR: [[0, 1], []],
+    FIVE: [[0, 1], [1 / 2]],
+    SIX: [[0, 1 / 2, 1], []],
+    SEVEN: [[0, 1 / 2, 1], [1 / 4]],
+    EIGHT: [[0, 1 / 2, 1], [1 / 4, 3 / 4]],
+    NINE: [[0, 1 / 3, 2 / 3, 1], [1 / 2]],
+    TEN: [[0, 1 / 3, 2 / 3, 1], [1 / 6, 5 / 6]],
+};
+
 const PLACES = ['1st', '2nd', '3rd'];
 
 // How far apart the cards of a row lie in the crowded middle of the table, in card widths, as in style.css
@@ -37,9 +53,41 @@ const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
 const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
 
+const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
+
+function storybookFace(card, symbol, corner) {
+    const pictured = PICTURED.includes(card.rank);
+
+    return [
+        pictured && picture(card.rank),
+        corner(''),
+        symbol && h('span', { class: `pip ${pictured ? 'worn' : ''}` }, symbol),
+        !pictured && corner('turned'),
+    ];
+}
+
+function traditionalFace(card, symbol, corner) {
+    if (isJoker(card)) {
+        const word = (turned) => h('span', { class: `corner word ${turned}` }, ...[...'JOKER'].map((letter) => h('span', {}, letter)));
+
+        return [h('svg', { class: 'picture jester', viewBox: '0 0 458 671' }, h('use', { href: '#JESTER' })), word(''), word('turned')];
+    }
+
+    const [sides, middle] = SPOTS[card.rank] ?? [[], []];
+    const column = (across, down) => down.map((at) => h('span', { class: `spot ${at > 1 / 2 ? 'down' : ''} ${card.rank}`, style: `left: ${across}%; top: ${50 + 68 * (at - 1 / 2)}%` }, symbol));
+    const half = (turn) => h('use', { href: `#${card.rank}_${card.suit}`, transform: `rotate(${turn} 650 1000)` });
+
+    return [
+        PICTURED.includes(card.rank) && h('svg', { class: 'picture court', viewBox: '0 0 1300 2000', preserveAspectRatio: 'none' }, half(0), half(180)),
+        column(33, sides), column(50, middle), column(67, sides),
+        corner(''), corner('turned'),
+    ].flat();
+}
+
 function drawCard(pile, position, looks = '', onclick = undefined) {
     const card = pile.cards[position];
     const joker = isJoker(card);
+    const traditional = document.documentElement.dataset.faces === 'TRADITIONAL';
     const symbol = card && !joker && SUITS[card.suit];
     const corner = (turned) => h('span', { class: `corner ${turned}` }, RANKS[card.rank], symbol && h('i', {}, symbol));
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
@@ -48,8 +96,8 @@ function drawCard(pile, position, looks = '', onclick = undefined) {
     // By which its flight from pile to pile is followed
     const followed = { 'data-pile': keyOf(pile.id), 'data-count': pile.cards.length, 'data-face': card ? name : undefined };
 
-    return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': name, ...followed },
-        card && [corner(''), h('span', { class: `pip ${joker ? 'joker' : ''}` }, symbol || 'JOKER'), corner('turned')],
+    return h(onclick ? 'button' : 'div', { class: `card ${color} ${traditional ? 'traditional' : ''} ${looks}`, onclick, 'aria-label': name, ...followed },
+        card && (traditional ? traditionalFace : storybookFace)(card, symbol, corner),
     );
 }
 

@@ -174,7 +174,21 @@ button.card:not(.back, .empty):hover { background: #fff; }
 .corner i { font-style: normal; font-size: .85em; }
 .corner.turned { inset: auto 7% 5% auto; rotate: 180deg; }
 .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2em; }
-.pip.joker { font-size: .8em; }
+/* On the chest of whoever is pictured */
+.pip.worn { inset: auto auto 2% 58%; translate: -50%; font-size: .7em; color: var(--cream); }
+/* Only there to be drawn from. Some browsers draw nothing from what is not displayed at all */
+body > svg { position: absolute; width: 0; height: 0; }
+.picture { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
+.picture.court { inset: 14% 21.5%; width: 57%; height: 72%; border-radius: 0; }
+/* A black joker's clothes would be lost in black */
+.picture.jester { inset: 9% auto auto 18%; width: 78%; height: 81%; border-radius: 0; color: #f2b93b; }
+.red .jester { color: inherit; }
+.spot { position: absolute; translate: -50% -50%; font-size: .95em; }
+.spot.down { rotate: 180deg; }
+.spot.ACE { font-size: 2em; }
+.traditional .corner { top: 2%; left: 4%; font-size: .75em; }
+.traditional .corner.word { font-size: .52em; }
+.traditional .corner.turned { inset: auto 4% 2% auto; }
 
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 

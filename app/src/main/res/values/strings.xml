@@ -38,6 +38,7 @@
 
     <string name="look_title">Look</string>
     <string name="look_felt">Felt</string>
+    <string name="look_faces">Card faces</string>
     <string name="look_back">Card back</string>
     <string name="look_censored">Censored mode</string>
     <string name="look_censored_text">Cleans up rude game names, like Poophead for Sh*thead, on this phone only.</string>
@@ -46,6 +47,8 @@
     <string name="felt_burgundy">Burgundy</string>
     <string name="felt_purple">Purple</string>
     <string name="felt_charcoal">Charcoal</string>
+    <string name="faces_storybook">Storybook</string>
+    <string name="faces_traditional">Traditional</string>
     <string name="back_lattice">Lattice</string>
     <string name="back_diamonds">Diamonds</string>
     <string name="back_stripes">Stripes</string>

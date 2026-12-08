@@ -39,6 +39,7 @@ import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.cards.PlayingCard
 import com.sqftware.gamenight.ui.theme.CardBack
+import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import com.sqftware.gamenight.ui.theme.Look
@@ -46,7 +47,7 @@ import com.sqftware.gamenight.ui.theme.felt
 
 private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
 
-/** The felt, the card back and the wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
+/** The felt, card faces, card back and wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
 @Composable
 fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword: (Wording) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -62,6 +63,12 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
 
         Choices(R.string.look_felt, Felt.entries, look.felt, Felt::title, onChoose = { onChange(look.copy(felt = it)) }) { felt ->
             Box(Modifier.size(48.dp).felt(felt.cloth, felt.raised, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+        }
+
+        Choices(R.string.look_faces, FaceStyle.entries, look.faces, FaceStyle::title, onChoose = { onChange(look.copy(faces = it)) }) { style ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(faceStyle = style)) {
+                PlayingCard(Card(Rank.KING, Suit.HEARTS), width = 48.dp, said = null)
+            }
         }
 
         Choices(R.string.look_back, CardBack.entries, look.back, CardBack::title, onChoose = { onChange(look.copy(back = it)) }) { back ->

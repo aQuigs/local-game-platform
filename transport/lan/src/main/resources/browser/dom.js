@@ -1,6 +1,9 @@
+const SVG = ['svg', 'use'];
+
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
 export function h(tag, { onclick = null, onsubmit = null, ...attributes } = {}, ...children) {
-    const node = Object.assign(document.createElement(tag), { onclick, onsubmit });
+    const space = SVG.includes(tag) ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml';
+    const node = Object.assign(document.createElementNS(space, tag), { onclick, onsubmit });
 
     for (const [name, value] of Object.entries(attributes)) {
         if (value !== undefined && value !== false) node.setAttribute(name, value);

@@ -23,6 +23,7 @@ import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.theme.CardBack
+import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
@@ -61,14 +62,17 @@ class LookTest : PhonesNearby() {
         tap("Look")
         compose.onNodeWithText("Green").assertIsSelected()
         compose.onNodeWithText("Lattice").assertIsSelected()
+        compose.onNodeWithText("Storybook").assertIsSelected()
         shoot("look-green-lattice")
 
         choose("Burgundy")
         choose("Stripes")
+        choose("Traditional")
         compose.onNodeWithText("Green").assertIsNotSelected()
         compose.onNodeWithText("Burgundy").assertIsSelected()
         compose.onNodeWithText("Stripes").assertIsSelected()
-        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES), ann.look)
+        compose.onNodeWithText("Traditional").assertIsSelected()
+        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL), ann.look)
         assertOn(Felt.BURGUNDY)
         shoot("look-burgundy-stripes")
 

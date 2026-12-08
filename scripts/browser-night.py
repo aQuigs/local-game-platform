@@ -201,13 +201,14 @@ def scripted(browser):
         piles.append(pile("trick", "Trick", [hand[seat]], "ROW", seat, place={"type": "middle"}))
     piles += [pile(f"row{row}", f"Row {row}", hand[row:row + 2]) for row in (1, 2, 3)]
     piles += [pile("lower", "", [None], seat=1), pile("upper", "", [hand[3]], seat=1, place={"type": "over", "pile": {"name": "lower", "seat": 1}})]
+    piles.append(pile("jokers", "Jokers", [{"rank": "JOKER", "suit": suit} for suit in ("HEARTS", "SPADES")], "ROW"))
     piles.append(pile("out", "Out of play", [None] * 2, "ASIDE"))
     view = {
         "piles": piles,
         "notice": {"text": "bids 4", "seat": 0},
         "facts": [{"label": "Trump", "value": "♠"}, {"label": "Round", "value": "3"}, {"label": "Score", "value": "45", "seats": [0, 2]}, {"label": "Dealer", "seats": [1]}],
     }
-    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "<b>Cy</b>", "Dee", "A very long name indeed!"], "seat": 1, "key": "k", "match": 1, "away": [3], "look": {"felt": "BLUE", "back": "DOTS"}}
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "<b>Cy</b>", "Dee", "A very long name indeed!"], "seat": 1, "key": "k", "match": 1, "away": [3], "look": {"felt": "BLUE", "back": "DOTS", "faces": "TRADITIONAL"}}
 
     def showing(version, moves, to_act=1):
         return {"type": "showing", "match": 1, "version": version, "offeredSince": version, "toAct": [to_act], "places": None, "view": view, "moves": moves}

@@ -24,7 +24,7 @@ class PageTest {
 
     private val browsers = browsers(Countdown.wire)
 
-    private fun browsers(wire: Wire<*, *>) = Browsers(wire, appId = "com.example.cards", scheme = "cards")
+    private fun browsers(wire: Wire<*, *>) = Browsers(wire, pictures = "<svg/>", appId = "com.example.cards", scheme = "cards")
 
     private fun hosting(browsers: Browsers?, test: (address: String) -> Unit) = runBlocking(Dispatchers.Default) {
         hostOverLan(Room(Countdown, Countdown.wire, host = "Ann")::serve, freePort(), browsers) { port -> test(LanAddress("127.0.0.1", port).page) }
@@ -51,6 +51,14 @@ class PageTest {
         assertEquals("text/css", types["style.css"])
         assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js", "app.js")))
         assertEquals(setOf("text/javascript"), types.filterKeys { it.endsWith(".js") }.values.toSet())
+    }
+
+    @Test
+    fun aBrowserIsServedThePicturesOnTheCards() = hosting(browsers) { address ->
+        val answer = get("$address/pictures.svg")
+
+        assertEquals("image/svg+xml", answer.contentType.substringBefore(";"))
+        assertEquals(browsers.pictures, answer.text())
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,11 +27,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.ui.theme.CardBack
+import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.roundToInt
 
@@ -68,7 +72,12 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
         if (card == null) {
             BackPattern(colors.cardBack, width)
         } else {
-            CardFace(card, width, if (card.suit == Suit.DIAMONDS || card.suit == Suit.HEARTS) colors.cardRed else colors.cardInk)
+            val ink = if (card.suit.isRed) colors.cardRed else colors.cardInk
+
+            when (colors.faceStyle) {
+                FaceStyle.STORYBOOK -> StorybookFace(card, width, ink, paper = colors.cardFace)
+                FaceStyle.TRADITIONAL -> TraditionalFace(card, width, ink)
+            }
         }
 
         // Not made see-through, which would show the card it lies over
@@ -79,28 +88,39 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
 }
 
 @Composable
-private fun CardFace(card: Card, width: Dp, ink: Color) {
-    // Sized from the card rather than in sp, so a large system font cannot push the corner index off a small card
-    val index = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.26f).toSp()) }
-
-    @Composable
-    fun Index(modifier: Modifier) = Column(modifier.padding(start = width * 0.06f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(card.rank.symbol, style = index)
-        if (!card.isJoker) {
-            SuitMark(card.suit, ink, width * 0.2f)
-        }
-    }
+private fun StorybookFace(card: Card, width: Dp, ink: Color, paper: Color) {
+    val picture = storybookPicture(card.rank)
 
     Box(Modifier.fillMaxSize()) {
-        // At both ends, to be read from either
-        Index(Modifier)
-        Index(Modifier.align(Alignment.BottomEnd).rotate(180f))
+        if (picture != null) {
+            CardPicture(picture, ink, Modifier.fillMaxSize())
+        }
 
-        val middle = Modifier.align(Alignment.Center)
-        if (card.isJoker) {
-            Text("JOKER", middle, style = index.copy(fontSize = index.fontSize * 0.85f, letterSpacing = 0.sp), softWrap = false)
-        } else {
-            SuitMark(card.suit, ink, width * 0.46f, middle)
+        CardIndex(card, width, ink)
+
+        if (picture == null) {
+            // At both ends, to be read from either. A picture leaves no room for it, and is known any way up
+            CardIndex(card, width, ink, Modifier.align(Alignment.BottomEnd).rotate(180f))
+            SuitMark(card.suit, ink, width * 0.46f, Modifier.align(Alignment.Center))
+        } else if (!card.isJoker) {
+            // On the chest of whoever is pictured
+            SuitMark(card.suit, paper, width * 0.17f, Modifier.offset(x = width * 0.495f, y = width * 1.2f))
+        }
+    }
+}
+
+/** What a card is, in its corner, as large as suits a card [width] wide. */
+@Composable
+internal fun CardIndex(card: Card, width: Dp, ink: Color, modifier: Modifier = Modifier) {
+    // Sized from the card rather than in sp, so a large system font cannot push it off a small card
+    val style = with(LocalDensity.current) { TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.26f).toSp()) }
+    // A 10 is as narrow as it can be, to keep off what is beside it
+    val narrowed = if (card.rank == Rank.TEN) style.copy(letterSpacing = (-0.06).em, textGeometricTransform = TextGeometricTransform(scaleX = 0.8f)) else style
+
+    Column(modifier.padding(start = width * 0.06f, top = width * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(card.rank.symbol, style = narrowed)
+        if (!card.isJoker) {
+            SuitMark(card.suit, ink, width * 0.2f)
         }
     }
 }
@@ -118,7 +138,7 @@ fun SuitMark(suit: Suit, color: Color, size: Dp, modifier: Modifier = Modifier) 
 }
 
 /** The suit's outline in a square [side] across, as curves between points given in fractions of that square. */
-private fun Suit.shape(side: Float): Path = Path().apply {
+internal fun Suit.shape(side: Float): Path = Path().apply {
     fun move(x: Float, y: Float) = moveTo(x * side, y * side)
     fun line(x: Float, y: Float) = lineTo(x * side, y * side)
     fun curve(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) = cubicTo(x1 * side, y1 * side, x2 * side, y2 * side, x * side, y * side)

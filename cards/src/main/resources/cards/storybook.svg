@@ -1,0 +1,68 @@
+<!--
+The pictures on face cards and jokers, each on a card 100 wide and 140 tall, clear of the corner that says its rank.
+The app reads this file itself, so it holds only symbols named for a rank, made of paths that each give their own fill and stroke.
+currentColor is the color of the card's suit.
+-->
+<svg xmlns="http://www.w3.org/2000/svg">
+    <symbol id="JACK" viewBox="0 0 100 140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#d29a45" stroke="#1e1b16" d="M41 54C36 66 36 80 40 90C46 94 52 92 54 88L62 88C64 92 70 94 76 90C80 80 80 66 75 54Z"/>
+        <path fill="#f4dfc0" stroke="#1e1b16" d="M51 82L65 82L67 104L49 104Z"/>
+        <path fill="currentColor" stroke="#1e1b16" d="M12 146C12 120 28 108 48 100L58 112L68 100C88 108 104 120 104 146Z"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M49 97L36 105L46 119L58 111Z"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M67 97L80 105L70 119L58 111Z"/>
+        <path fill="#f4dfc0" stroke="#1e1b16" d="M44 54L72 54L72 70C72 82 65 88 58 88C51 88 44 82 44 70Z"/>
+        <path fill="#d29a45" stroke="#1e1b16" d="M43 54L73 54L73 62C68 62 64 60 62 57C58 61 50 63 43 62Z"/>
+        <path fill="#1e1b16" stroke="none" d="M49.8 68a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM61.8 68a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z"/>
+        <path fill="none" stroke="#1e1b16" d="M53 78Q58 82 63 78"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M70 48C72 32 82 18 96 14C98 30 92 44 76 52Z"/>
+        <path fill="none" stroke="#1e1b16" d="M73 50C78 38 84 28 90 22"/>
+        <path fill="currentColor" stroke="#1e1b16" d="M39 48C32 38 42 27 58 27C74 27 84 38 77 48Z"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M39 47Q58 42 77 47L76 56Q58 51 40 56Z"/>
+    </symbol>
+
+    <symbol id="QUEEN" viewBox="0 0 100 140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#8a4b2a" stroke="#1e1b16" d="M58 40C40 40 37 58 38 74C39 90 30 98 33 112C42 116 50 108 50 98L66 98C66 108 74 116 83 112C86 98 77 90 78 74C79 58 76 40 58 40Z"/>
+        <path fill="#f4dfc0" stroke="#1e1b16" d="M52 82L64 82C64 92 66 97 74 101L70 120L46 120L42 101C50 97 52 92 52 82Z"/>
+        <path fill="currentColor" stroke="#1e1b16" d="M12 146C12 122 24 110 41 102C44 112 52 118 58 119C64 118 72 112 75 102C92 110 104 122 104 146Z"/>
+        <path fill="none" stroke="#e6b95c" d="M48 99Q58 111 68 99"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M54.8 108a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z"/>
+        <path fill="#f4dfc0" stroke="#1e1b16" d="M44 58C44 50 50 48 58 48C66 48 72 50 72 58L72 68C72 80 65 88 58 88C51 88 44 80 44 68Z"/>
+        <path fill="#8a4b2a" stroke="#1e1b16" d="M42 68C40 54 48 44 58 44C68 44 76 54 74 68C70 64 62 60 58 51C54 60 46 64 42 68Z"/>
+        <path fill="#1e1b16" stroke="none" d="M49.8 69a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM61.8 69a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z"/>
+        <path fill="none" stroke="#1e1b16" d="M48 67Q52 64 55 67M61 67Q64 64 68 67"/>
+        <path fill="#1e1b16" stroke="none" d="M53.5 79Q56 76.5 58 78Q60 76.5 62.5 79Q58 84 53.5 79Z"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M43 48L39 29L48 37L52 24L58 35L64 24L68 37L77 29L73 48Q58 42 43 48Z"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M36 28a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM49 22a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM61 22a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM74 28a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/>
+    </symbol>
+
+    <symbol id="KING" viewBox="0 0 100 140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="currentColor" stroke="#1e1b16" d="M10 146C10 120 26 106 44 98L72 98C90 106 106 120 106 146Z"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M42 96C30 100 22 106 17 114C32 124 44 122 58 120C72 122 84 124 99 114C94 106 86 100 74 96Z"/>
+        <path fill="#1e1b16" stroke="none" d="M31 108L34 115L29 115ZM42 110L45 117L40 117ZM74 110L77 117L72 117ZM85 108L88 115L83 115Z"/>
+        <path fill="#d8d0c2" stroke="#1e1b16" d="M41 52C36 66 36 80 41 90L75 90C80 80 80 66 75 52Z"/>
+        <path fill="#f4dfc0" stroke="#1e1b16" d="M44 50L72 50L72 72L58 84L44 72Z"/>
+        <path fill="#d8d0c2" stroke="#1e1b16" d="M44 68C47 75 53 73 58 70C63 73 69 75 72 68C77 84 72 106 58 112C44 106 39 84 44 68Z"/>
+        <path fill="#1e1b16" stroke="none" d="M53 79Q58 77 63 79Q58 84 53 79Z"/>
+        <path fill="#1e1b16" stroke="none" d="M49.8 62a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM61.8 62a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z"/>
+        <path fill="none" stroke="#1e1b16" d="M48 57L55 58M61 58L68 57"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M40 53L37 27L48 39L58 19L68 39L79 27L76 53Q58 47 40 53Z"/>
+        <path fill="currentColor" stroke="#1e1b16" d="M34 26a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM55 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM76 26a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM58 37L62 42.5L58 48L54 42.5Z"/>
+    </symbol>
+
+    <symbol id="JOKER" viewBox="0 0 100 140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="currentColor" stroke="#1e1b16" d="M12 146C12 120 28 108 46 98L58 98L58 146Z"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M104 146C104 120 88 108 70 98L58 98L58 146Z"/>
+        <path fill="#e6b95c" stroke="none" d="M42 120L48 130L42 140L36 130Z"/>
+        <path fill="currentColor" stroke="none" d="M74 120L80 130L74 140L68 130Z"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M42 92C34 94 26 98 22 104L32 106L34 117L44 109L52 120L58 110L64 120L72 109L82 117L84 106L94 104C90 98 82 94 74 92Z"/>
+        <path fill="#f4dfc0" stroke="#1e1b16" d="M43 54L73 54L73 72C73 86 65 96 58 96C51 96 43 86 43 72Z"/>
+        <path fill="currentColor" stroke="none" d="M51 59L54.5 67L51 75L47.5 67ZM65 59L68.5 67L65 75L61.5 67Z"/>
+        <path fill="#fffdf6" stroke="none" d="M49.2 67a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0ZM63.2 67a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M47 78Q58 83 69 78Q66 91 58 91Q50 91 47 78Z"/>
+        <path fill="currentColor" stroke="#1e1b16" d="M44 58C45 49 38 47 34 53C30 57 28 62 26 68C19 50 26 32 42 32C51 32 57 40 58 54Z"/>
+        <path fill="currentColor" stroke="#1e1b16" d="M72 58C71 49 78 47 82 53C86 57 88 62 90 68C97 50 90 32 74 32C65 32 59 40 58 54Z"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M45 54C42 38 46 24 60 13C62 24 72 36 71 54Z"/>
+        <path fill="#fffdf6" stroke="#1e1b16" d="M42 52Q58 46 74 52L74 59Q58 53 42 59Z"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M21.5 70a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0ZM85.5 70a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0ZM56 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z"/>
+    </symbol>
+</svg>

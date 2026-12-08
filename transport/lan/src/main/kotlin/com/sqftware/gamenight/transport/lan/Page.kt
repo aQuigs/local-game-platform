@@ -26,8 +26,11 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-/** What the browsers at a table play by: the [wire] of card games, and the Android app they could have instead, its [appId] and the [scheme] of links to it. */
-class Browsers(val wire: Wire<*, *>, val appId: String, val scheme: String)
+/**
+ * What the browsers at a table play by: the [wire] of card games, the [pictures] on their cards, as SVG, and the Android app they could
+ * have instead, its [appId] and the [scheme] of links to it.
+ */
+class Browsers(val wire: Wire<*, *>, val pictures: String, val appId: String, val scheme: String)
 
 /** As [hostOverSocket]. Where it takes [browsers], they are served a page to play on. */
 suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, port: Int, browsers: Browsers? = null, whileOpen: suspend (port: Int) -> T): T =
@@ -46,6 +49,7 @@ private fun Route.page(browsers: Browsers) {
     for ((file, type) in FILES) {
         serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file") }
     }
+    serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: ${browsers.wire.version} };\n" }
     serve("/app.js", ContentType.Text.JavaScript) { "export const appLink = '${linkToApp(browsers).orEmpty()}';\n" }
 

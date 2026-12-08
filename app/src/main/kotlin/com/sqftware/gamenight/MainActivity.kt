@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceNetwork
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
                 val wordings = SavedWording(Preferences(applicationContext, "wording"))
 
                 GameNightModel(
-                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, packageName, LINK_SCHEME)),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, CardPictures.storybook + CardPictures.traditional, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     SavedFavorites(Preferences(applicationContext, "favorites")),
