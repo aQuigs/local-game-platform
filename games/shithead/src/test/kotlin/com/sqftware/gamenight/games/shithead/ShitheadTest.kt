@@ -77,12 +77,17 @@ class ShitheadTest {
 
     private fun ShitheadState.making(seat: Seat, move: CardMove) = Shithead.making(this, seat, move)
 
-    private fun ShitheadState.moving(seat: Seat, text: String, from: PileId, to: PileId) =
-        making(seat, CardMove.Play(from, cards(text).map { table[from].indexOf(it) }.sorted(), to))
+    private fun handPlay(seat: Seat, positions: List<Int>, most: Int) = CardMove.Play(Shithead.hand(seat), positions, Shithead.pile, most)
 
     /** [seat] plays the cards written, from its hand or failing one from its face-up cards. */
-    private fun ShitheadState.playing(seat: Seat, text: String) =
-        moving(seat, text, from = listOf(Shithead.hand(seat), Shithead.faceUp(seat)).first { table[it].isNotEmpty() }, to = Shithead.pile)
+    private fun ShitheadState.playing(seat: Seat, text: String): ShitheadState {
+        val from = listOf(Shithead.hand(seat), Shithead.faceUp(seat)).first { table[it].isNotEmpty() }
+        val written = cards(text)
+        val positions = written.map { table[from].indexOf(it) }.sorted()
+        val held = table[from].count { it.rank == written.first().rank }
+
+        return making(seat, if (from == Shithead.hand(seat)) handPlay(seat, positions, held) else CardMove.Play(from, positions, Shithead.pile))
+    }
 
     private fun ShitheadState.readying(seats: List<Seat>) = seats.fold(this) { state, seat -> state.making(seat, CardMove.Say("Ready")) }
 
@@ -95,7 +100,7 @@ class ShitheadTest {
 
     private fun ShitheadState.taking(seat: Seat) = making(seat, take(seat))
 
-    /** The plays [seat] is offered, each as the cards it names. */
+    /** The plays [seat] is offered, each as all the cards it may be made with. */
     private fun ShitheadState.offered(seat: Seat): Set<List<Card>> = Shithead.legalMoves(this, seat).filterIsInstance<CardMove.Play>().map { move ->
         move.positions.map { table[move.from][it] }
     }.toSet()
@@ -116,12 +121,13 @@ class ShitheadTest {
     }
 
     @Test
-    fun moreThanFivePlayersOrAHouseRuleBringASecondDeck() {
+    fun moreThanFivePlayersOrAHouseRuleBringMoreDecks() {
         fun cards(players: Int, rules: Rules = Rules.DEFAULT) = Shithead.start(players, rules, seed = 1).table.cards.size
 
         assertEquals(52, cards(players = 5))
         assertEquals(104, cards(players = 6))
-        assertEquals(104, cards(players = 2, Rules.DEFAULT.with(Shithead.decks, 2)))
+        assertEquals(listOf(52, 104, 156, 208), (1..4).map { cards(players = 2, Rules.DEFAULT.with(Shithead.decks, it)) })
+        assertEquals(listOf(104, 104, 156, 208), (1..4).map { cards(players = 6, Rules.DEFAULT.with(Shithead.decks, it)) })
         assertEquals(108, cards(players = 8, Rules.DEFAULT.with(Shithead.jokers, true)))
     }
 
@@ -170,10 +176,11 @@ class ShitheadTest {
         val dealt = Match.start(Shithead, players = 5, plain, seed = generateSequence(1L) { it + 1 }.first { seed -> Shithead.start(5, plain, seed).racing.size > 1 })
         val (slower, faster) = dealt.able.toList()
 
-        val started = dealt.play(faster, dealt.snapshot(faster).moves.first(), seen = 0)!!
+        val lowest = dealt.snapshot(faster).moves.single() as CardMove.Play
+        val started = dealt.play(faster, lowest, seen = 0)!!
 
         assertNull(started.play(slower, dealt.snapshot(slower).moves.first(), seen = 0))
-        assertEquals(1, started.state.table[Shithead.pile].size)
+        assertEquals(lowest.positions.size, started.state.table[Shithead.pile].size)
     }
 
     @Test
@@ -210,7 +217,7 @@ class ShitheadTest {
         val dealt = Shithead.deal(listOf(seat("9H KS 5D", faceUp = "3D"), seat("4C 4S QD"), seat("4D AS AD")), rules = plain)
 
         assertEquals(listOf(b, c), dealt.racing)
-        assertEquals(plays("4C", "4S", "4C 4S"), dealt.offered(b))
+        assertEquals(plays("4C 4S"), dealt.offered(b))
         assertEquals(plays("4D"), dealt.offered(c))
 
         val started = dealt.playing(c, "4D")
@@ -239,14 +246,14 @@ class ShitheadTest {
         val dealt = Shithead.deal(listOf(seat("2C 10D 2D"), seat("2H 10H 10S")), rules = plain)
 
         assertEquals(a, dealt.turn)
-        assertEquals(plays("2C", "2D", "2C 2D", "10D"), dealt.offered(a))
+        assertEquals(plays("2C 2D", "10D"), dealt.offered(a))
     }
 
     @Test
     fun aSeatPlaysOneOrMoreCardsOfOneRankThatMatchOrBeatTheTopOfThePile() {
         val game = game(seat("9S 5C 9D KD"), seat("3C"), pile = "9H")
 
-        assertEquals(plays("9S", "9D", "9S 9D", "KD"), game.offered(a))
+        assertEquals(plays("9S 9D", "KD"), game.offered(a))
         assertEquals(emptyList<CardMove>(), Shithead.legalMoves(game, b))
 
         val played = game.playing(a, "9S 9D")
@@ -279,7 +286,19 @@ class ShitheadTest {
     fun anyNumberOfTheCardsHeldOfOneRankArePlayedTogether() {
         val game = game(seat("9C 9D 9H KS"), seat("3C"))
 
-        assertEquals(plays("9C", "9D", "9H", "9C 9D", "9C 9H", "9D 9H", "9C 9D 9H", "KS"), game.offered(a))
+        assertEquals(plays("9C 9D 9H", "KS"), game.offered(a))
+        game.playing(a, "9D").assertPile("9D", Shithead.pile)
+        game.playing(a, "9C 9H").assertPile("9C 9H", Shithead.pile)
+        game.playing(a, "9C 9D 9H").assertPile("9C 9D 9H", Shithead.pile)
+    }
+
+    @Test
+    fun everyCardOfARankInFourDecksIsOfferedAsOnePlay() {
+        val nines = List(4) { "9C 9D 9H 9S" }.joinToString(" ")
+        val game = game(seat(nines), seat("3C"))
+
+        assertEquals(listOf(handPlay(a, (0..15).toList(), most = 16)), Shithead.legalMoves(game, a))
+        assertEquals(11, game.making(a, handPlay(a, (0..4).toList(), most = 16)).table[Shithead.hand(a)].size)
     }
 
     @Test
@@ -363,7 +382,7 @@ class ShitheadTest {
         val took = stuck.taking(a).copy(turn = a)
 
         took.assertPile("4C 6C", Shithead.faceUp(a))
-        assertEquals(plays("9H", "9S", "9H 9S"), took.offered(a))
+        assertEquals(plays("9H 9S"), took.offered(a))
     }
 
     @Test
@@ -712,7 +731,7 @@ class ShitheadTest {
 
     @Test
     fun jokersArePlayedTogetherButWithNoOtherRank() {
-        assertEquals(plays("*H", "*S", "*H *S", "AC"), game(seat("*H AC *S"), seat("3C"), pile = "KH").offered(a))
+        assertEquals(plays("*H *S", "AC"), game(seat("*H AC *S"), seat("3C"), pile = "KH").offered(a))
     }
 
     @Test
