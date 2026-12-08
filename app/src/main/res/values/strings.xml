@@ -37,12 +37,15 @@
 
     <string name="look_title">Look</string>
     <string name="look_felt">Felt</string>
+    <string name="look_faces">Card faces</string>
     <string name="look_back">Card back</string>
     <string name="felt_green">Green</string>
     <string name="felt_blue">Blue</string>
     <string name="felt_burgundy">Burgundy</string>
     <string name="felt_purple">Purple</string>
     <string name="felt_charcoal">Charcoal</string>
+    <string name="faces_modern">Modern</string>
+    <string name="faces_traditional">Traditional</string>
     <string name="back_lattice">Lattice</string>
     <string name="back_diamonds">Diamonds</string>
     <string name="back_stripes">Stripes</string>

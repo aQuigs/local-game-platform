@@ -12,6 +12,7 @@ import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.cards.CardWire
+import com.sqftware.gamenight.cards.cardPictures
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
@@ -38,7 +39,7 @@ class MainActivity : ComponentActivity() {
             // The application's context, since the model outlives any one activity
             initializer {
                 GameNightModel(
-                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, packageName, LINK_SCHEME)),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, cardPictures, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     HouseRules(Preferences(applicationContext, "rules")),

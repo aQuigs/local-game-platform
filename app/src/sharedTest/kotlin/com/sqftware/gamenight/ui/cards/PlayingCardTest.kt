@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.cards
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -10,11 +11,17 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.ui.theme.CardBack
+import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import com.sqftware.gamenight.ui.theme.TableColors
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,6 +45,48 @@ class PlayingCardTest {
         }
 
         compose.pixels()
+    }
+
+    @Test
+    fun faceCardsAndJokersArePicturedInTheColorOfTheirSuitHoweverSmallTheCard() {
+        val pictured = listOf(Rank.JACK, Rank.QUEEN, Rank.KING, Rank.JOKER)
+        val cards = listOf(Suit.SPADES, Suit.HEARTS).map { suit -> (listOf(Rank.TEN, Rank.ACE) + pictured).map { Card(it, suit) } }
+        lateinit var colors: TableColors
+        compose.show {
+            colors = LocalTableColors.current
+            Column { for (width in listOf(1, 8, 60)) cards.forEach { row -> Row { row.forEach { PlayingCard(it, width.dp) } } } }
+        }
+
+        for (card in cards.flatten()) {
+            val clothes = compose.pixels(compose.onAllNodesWithContentDescription(card.spoken()).onLast()).run { get(width / 4, height * 19 / 20) }
+
+            assertEquals(card.spoken(), if (card.rank !in pictured) colors.cardFace else if (card.suit.isRed) colors.cardRed else colors.cardInk, clothes)
+        }
+    }
+
+    @Test
+    fun noTwoCardsLookAlikeInAnyStyle() {
+        val pack = pack(jokers = true)
+        compose.show {
+            Column {
+                for (style in FaceStyle.entries) {
+                    CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(faceStyle = style)) {
+                        Row { pack.forEach { PlayingCard(it, 1.dp, said = null) } }
+                        pack.chunked(9).forEach { row -> Row { row.forEach { PlayingCard(it, 36.dp) } } }
+                    }
+                }
+            }
+        }
+
+        val screen = compose.pixels()
+        val drawn = pack.flatMap { card ->
+            compose.onAllNodesWithContentDescription(card.spoken()).assertCountEquals(FaceStyle.entries.size).fetchSemanticsNodes().map { node ->
+                val at = node.boundsInRoot
+
+                List(at.width.toInt() * at.height.toInt()) { screen[at.left.toInt() + it % at.width.toInt(), at.top.toInt() + it / at.width.toInt()] }
+            }
+        }
+        assertEquals(pack.size * FaceStyle.entries.size, drawn.toSet().size)
     }
 
     @Test

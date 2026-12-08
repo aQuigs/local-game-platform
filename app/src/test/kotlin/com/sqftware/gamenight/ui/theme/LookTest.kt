@@ -12,11 +12,11 @@ class LookTest {
     @Test
     fun theLookChosenIsTheOneKept() {
         val store = TestStore()
-        assertEquals(Look(Felt.GREEN, CardBack.LATTICE), SavedLook(store).current)
+        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.MODERN), SavedLook(store).current)
 
-        SavedLook(store).current = Look(Felt.PURPLE, CardBack.DOTS)
+        SavedLook(store).current = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL)
 
-        assertEquals(Look(Felt.PURPLE, CardBack.DOTS), SavedLook(store).current)
+        assertEquals(Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL), SavedLook(store).current)
     }
 
     @Test

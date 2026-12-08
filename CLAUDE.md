@@ -57,7 +57,7 @@ platform/                # any game: Game (the rules contract), Match (the one p
                          #   and the ports: Presence (staying at a table out of sight), KeyValueStore, Cues (what a player hears and feels of a game),
                          #   Neighborhood (the devices nearby: open a table, list the open ones, name the one at a typed address, visit one, and whether any device can be reached at all),
                          #   and Internet (open a table to friends elsewhere). Both are a Route (to visit a table by)
-cards/                   # any card game: cards, Table (piles and who sees their faces), CardMove (what a table screen can offer)
+cards/                   # any card game: cards (and pictures.svg, the pictures on the modern ones, which the app and the browser's page both draw), Table (piles and who sees their faces), CardMove (what a table screen can offer)
 games/<game>/            # one game's rules
 games/catalog/           # Catalog: every game, for the app to offer and for the tests and tools that play them all
 transport/socket/        # a Connection over a WebSocket: hostOverSocket and visitOverSocket, which both transports below use
@@ -72,7 +72,7 @@ tools/host/              # a host run from the Mac: deals two games, then closes
 tools/nights/            # tests only: whole nights between a host and guests played at random, with everything going wrong
 app/                     # Android: the composition root (MainActivity), GameNightModel (which screen shows),
                          #   GameNightApp (draws that screen), TableCues (when a game gives its player a cue, and the turn reminder), TableNotice (what the device shows while the app is out of sight), TableWords (what a table and its host go by in a sentence), TableLink (where a link into the app leads)
-app/.../ui/              # home (name, join, host a game), look (the felt and card back this phone's player likes, kept on it and never sent), sound (which cues to give), setup (house rules, then nearby or on this phone), lobby, stats, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
+app/.../ui/              # home (name, join, host a game), look (the felt, card faces and card back this phone's player likes, kept on it and never sent), sound (which cues to give), setup (house rules, then nearby or on this phone), lobby, stats, visit (find a table, joining, parted), HowToPlay (the guide to a game, from setup, a lobby or the table),
                          #   table (any card game, told whether this phone is the host, a guest or holds every seat; PassedAround shows it to one seat at a time; TablePlan works out which pile goes where, Picking what can be touched), access (asks for the local network permission), cards, qr (an address as a code to scan), theme
 app/src/sharedTest/      # the screen tests and their helpers: each runs on the JVM, under Robolectric, and on the emulator
 app/src/androidTest/     # only what needs a real device: its adapters, the app as launched, a hosted night and every picture

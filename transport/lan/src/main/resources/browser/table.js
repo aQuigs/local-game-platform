@@ -4,6 +4,7 @@ import { isNamed, keyOf } from './offer.js';
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
 const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
 const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A', JOKER: '★︎' };
+const PICTURED = ['JACK', 'QUEEN', 'KING', 'JOKER'];
 const PLACES = ['1st', '2nd', '3rd'];
 
 // How far apart the cards of a row lie in the crowded middle of the table, in card widths, as in style.css
@@ -22,13 +23,19 @@ const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names
 
 function drawCard(card, looks = '', onclick = undefined) {
     const joker = isJoker(card);
+    const pictured = PICTURED.includes(card?.rank);
     const symbol = card && !joker && SUITS[card.suit];
     const corner = (turned) => h('span', { class: `corner ${turned}` }, RANKS[card.rank], symbol && h('i', {}, symbol));
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
     const name = !card ? 'face-down card' : joker ? `${color || 'black'} joker` : `${card.rank} of ${card.suit}`.toLowerCase();
 
     return h(onclick ? 'button' : 'div', { class: `card ${color} ${looks}`, onclick, 'aria-label': name },
-        card && [corner(''), h('span', { class: `pip ${joker ? 'joker' : ''}` }, symbol || 'JOKER'), corner('turned')],
+        card && [
+            pictured && h('svg', { class: 'picture' }, h('use', { href: `#${card.rank}` })),
+            corner(''),
+            symbol && h('span', { class: `pip ${pictured ? 'worn' : ''}` }, symbol),
+            !pictured && corner('turned'),
+        ],
     );
 }
 

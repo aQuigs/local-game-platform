@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.theme.CardBack
+import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.Look
 import org.junit.Assert.assertEquals
@@ -30,14 +31,17 @@ class LookTest : PhonesNearby() {
         tap("Look")
         compose.onNodeWithText("Green").assertIsSelected()
         compose.onNodeWithText("Lattice").assertIsSelected()
+        compose.onNodeWithText("Modern").assertIsSelected()
         shoot("look-green-lattice")
 
         choose("Burgundy")
         choose("Stripes")
+        choose("Traditional")
         compose.onNodeWithText("Green").assertIsNotSelected()
         compose.onNodeWithText("Burgundy").assertIsSelected()
         compose.onNodeWithText("Stripes").assertIsSelected()
-        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES), ann.look)
+        compose.onNodeWithText("Traditional").assertIsSelected()
+        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL), ann.look)
         assertEquals(Felt.BURGUNDY.cloth, cloth())
         shoot("look-burgundy-stripes")
 
