@@ -126,7 +126,7 @@ object Blackjack : CardGame<BlackjackState> {
     fun hand(seat: Seat) = PileId("hand", seat)
 
     /** Where the second card of a hand that is split starts another. */
-    fun secondHand(seat: Seat) = PileId("secondHand", seat)
+    fun secondHand(seat: Seat) = PileId("hand2", seat)
 
     val deck = PileId("deck")
 
