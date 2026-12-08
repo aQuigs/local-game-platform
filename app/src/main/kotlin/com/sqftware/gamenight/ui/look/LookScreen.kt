@@ -33,8 +33,11 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.SwitchRow
+import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.cards.PlayingCard
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.FaceStyle
@@ -44,9 +47,9 @@ import com.sqftware.gamenight.ui.theme.Look
 
 private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
 
-/** The felt, card faces and card back to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
+/** The felt, card faces, card back and wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
 @Composable
-fun LookScreen(look: Look, onChange: (Look) -> Unit, onBack: () -> Unit) {
+fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword: (Wording) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
 
     Page(footer = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } }) {
@@ -72,6 +75,11 @@ fun LookScreen(look: Look, onChange: (Look) -> Unit, onBack: () -> Unit) {
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(cardBack = back)) {
                 PlayingCard(card = null, width = 48.dp, said = null)
             }
+        }
+
+        Column {
+            SwitchRow(stringResource(R.string.look_censored), wording.censored, tag = "censored") { onReword(Wording(censored = it)) }
+            Caption(stringResource(R.string.look_censored_text))
         }
     }
 }

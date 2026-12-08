@@ -15,6 +15,7 @@ import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.ui.Wording
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -125,7 +126,7 @@ class TablePlanTest {
 
     @Test
     fun aSuitInWhatTheGameSaysIsAskedForAsPlainTypeAndNotAsAnEmoji() =
-        assertEquals("Bea lays 7♠\uFE0E, 8♠\uFE0E, red joker", Notice("lays 7♠, 8♠, red joker", bea).about("Bea"))
+        assertEquals("Bea lays 7♠\uFE0E, 8♠\uFE0E, red joker", Notice("lays 7♠, 8♠, red joker", bea).about("Bea", Wording()))
 
     @Test
     fun aPileIsNamedIfItIsSquaredUpAndItsGameHasANameForIt() {

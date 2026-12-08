@@ -35,6 +35,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
@@ -91,8 +92,10 @@ fun <G : Game<*, *, *>> HomeScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (game in games.sortedByDescending { it.name in favorites }) {
                 key(game.name) {
-                    Pick(game.name, playersOf(game.players), onPick = { onPick(game) }) {
-                        Star(game.name, game.name in favorites) { onFavorite(game, it) }
+                    val name = LocalWording.current.of(game.name)
+
+                    Pick(name, playersOf(game.players), onPick = { onPick(game) }) {
+                        Star(name, game.name in favorites) { onFavorite(game, it) }
                     }
                 }
             }
