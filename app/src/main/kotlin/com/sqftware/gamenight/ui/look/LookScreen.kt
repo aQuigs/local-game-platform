@@ -40,6 +40,7 @@ import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import com.sqftware.gamenight.ui.theme.Look
+import com.sqftware.gamenight.ui.theme.Nap
 
 private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
 
@@ -58,7 +59,7 @@ fun LookScreen(look: Look, onChange: (Look) -> Unit, onBack: () -> Unit) {
         }
 
         Choices(R.string.look_felt, Felt.entries, look.felt, Felt::title, onChoose = { onChange(look.copy(felt = it)) }) { felt ->
-            Box(Modifier.size(48.dp).clip(CircleShape).background(felt.cloth).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+            Box(Modifier.size(48.dp).clip(CircleShape).background(felt.cloth).background(Nap).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
         }
 
         Choices(R.string.look_back, CardBack.entries, look.back, CardBack::title, onChoose = { onChange(look.copy(back = it)) }) { back ->
