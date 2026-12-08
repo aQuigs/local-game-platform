@@ -318,7 +318,8 @@ internal class Night(private val seed: Long, private val world: World, private v
             val lastMoved = mutableMapOf<Seat, Int>()
 
             for (version in 1..deal.latest) {
-                val (seat, move) = deal.moveTo(version)!!
+                // What happened by itself was nobody's move
+                val (seat, move) = deal.moveTo(version) ?: continue
                 // A move answers what its seat saw since it last moved, so no one asking can account for two moves
                 val answers = lastMoved.getOrDefault(seat, 0) until version
                 val asked = (seat == Seat(0) && hostAsked.any { (asked, seen) -> asked == move && seen in answers }) ||
@@ -652,4 +653,4 @@ internal class Night(private val seed: Long, private val world: World, private v
 }
 
 private fun <S> Watched<S>.room(rules: Rules, clock: TimeSource.WithComparableMarks): Room<Step<S>, CardMove, TableView> =
-    Room(this, CardWire, host = "Host", rules, clock = clock)
+    Room(this, CardWire, host = "Host", rules, clock = clock, pace = { it() })

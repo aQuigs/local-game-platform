@@ -9,12 +9,12 @@ import org.junit.Test
 /** What every card game must hold to on top of [GameContract], checked at every step of every random game. */
 abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract<S, CardMove, TableView>(game) {
     /** The cards the game is played with. A game that uses two decks, or strips one down, says so here. */
-    protected open fun pack(rules: Rules): List<Card> = standardDeck()
+    protected open fun pack(players: Int, rules: Rules): List<Card> = standardDeck()
 
     @Test
     fun theTableAlwaysHoldsExactlyThePack() {
         for (playthrough in playthroughs()) {
-            val whole = pack(playthrough.rules).sortedBy { it.toString() }
+            val whole = pack(playthrough.players, playthrough.rules).sortedBy { it.toString() }
 
             playthrough.matches.forEach { assertEquals(playthrough.description, whole, game.table(it.state).cards.sortedBy { card -> card.toString() }) }
         }
@@ -91,19 +91,18 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
         for (seen in match.seats.map(match::snapshot)) {
             val shown = seen.view.piles.associate { it.id to it.cards }
 
-            for (move in seen.moves) {
-                val piles = when (move) {
-                    is CardMove.Flip -> listOf(move.from, move.to)
-                    is CardMove.Play -> listOf(move.from, move.to)
-                    is CardMove.Take -> listOf(move.from, move.to)
-                    is CardMove.Say -> emptyList()
-                }
+            fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true
 
-                assertTrue("$told: $move", shown.keys.containsAll(piles))
-                if (move is CardMove.Play) {
-                    assertTrue("$told: $move", move.positions.all { it in shown.getValue(move.from).indices })
+            val amiss = seen.moves.filterNot { move ->
+                when (move) {
+                    is CardMove.Flip -> move.from in shown && move.to in shown
+                    is CardMove.Play -> move.from.holds(move.positions) && move.to in shown
+                    is CardMove.Take -> move.from in shown && move.to in shown
+                    is CardMove.Swap -> move.from.holds(listOf(move.position)) && move.with.holds(listOf(move.other))
+                    is CardMove.Say -> true
                 }
             }
+            assertEquals(told, emptyList<CardMove>(), amiss)
         }
     }
 }

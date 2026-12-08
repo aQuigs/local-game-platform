@@ -300,7 +300,8 @@ class PickingTest {
         val take = CardMove.Take(heap, hand)
         val orPlay = listOf(take, play(1, 2))
 
-        assertEquals(mapOf(heap to take), Offer(view(), orPlay).touches)
+        assertEquals(mapOf(heap to take), Offer(view(), listOf(take, play(1, 2, to = other))).touches)
+        assertEquals(emptyMap<PileId, CardMove>(), Offer(view(), orPlay).touches)
         assertEquals(emptyMap<PileId, CardMove>(), touching(orPlay, 1).touches)
         assertEquals(mapOf(heap to play(1, 2)), touching(orPlay, 1, 2).touches)
         assertEquals(emptyMap<PileId, CardMove>(), Offer(view(), listOf(take, CardMove.Flip(heap, laid))).touches)
@@ -329,5 +330,35 @@ class PickingTest {
         assertNull(Offer(view(), listOf(turn, CardMove.Flip(heap, laid))).onlyTurn)
         assertNull(Offer(view(), listOf(turn, play(1))).onlyTurn)
         assertNull(Offer(view(), emptyList()).onlyTurn)
+    }
+
+    @Test
+    fun aCardPickedIsSwappedForTheOneTouchedNextInWhicheverPileItIs() {
+        val swaps = listOf(0, 1).flatMap { held -> listOf(0, 1).map { CardMove.Swap(hand, held, unseen, it) } }
+
+        val fromHand = touching(swaps, 1)
+        val fromTable = touching(swaps, 0, pile = unseen)
+
+        assertTrue(fromHand.canTouch(unseen, 0))
+        assertFalse(fromHand.canTouch(unseen, 2))
+        assertEquals(CardMove.Swap(hand, 1, unseen, 0), fromHand.swap(unseen, 0))
+        assertEquals(CardMove.Swap(hand, 1, unseen, 0), fromTable.swap(hand, 1))
+        assertEquals(setOf(0), fromHand.touch(hand, 0)?.positions)
+        assertNull(fromHand.touch(hand, 1))
+        assertNull(Offer(view(), swaps).swap(unseen, 0))
+        assertEquals(emptyMap<PileId, CardMove>(), fromHand.ready)
+    }
+
+    @Test
+    fun aPileThatCardsCanBePlayedToIsTakenByItsButtonAloneIfItHasOne() {
+        val take = CardMove.Take(heap, hand)
+        val named = Offer(view(), aboveTheSix + take)
+        assertEquals(listOf(take), named.pressed)
+        assertEquals(emptyMap<PileId, CardMove>(), named.touches)
+
+        val move = CardMove.Take(laid, heap)
+        val unnamed = Offer(view(), listOf(play(1, to = laid), move))
+        assertEquals(emptyList<CardMove>(), unnamed.pressed)
+        assertEquals(mapOf(laid to move), unnamed.touches)
     }
 }

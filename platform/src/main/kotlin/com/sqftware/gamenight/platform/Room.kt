@@ -61,6 +61,7 @@ class Room<S, M, V>(
     // Not a clock that stops while the device sleeps
     private val now: () -> Instant = Instant::now,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    private val pace: Pace = Pace.UNHURRIED,
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
         private val calls = AtomicInteger()
@@ -137,7 +138,7 @@ class Room<S, M, V>(
         val staying = now.withoutTheGone()
         val number = now.deals + 1
         val match = Match.start(game, staying.members.size, rules, seeds())
-        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, onOver = { over(number, it) })
+        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, onOver = { over(number, it) })
 
         return staying.copy(dealt = Dealt(number, hosted), deals = number)
     }

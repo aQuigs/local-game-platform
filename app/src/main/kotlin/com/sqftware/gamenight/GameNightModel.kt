@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.Pace
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
@@ -117,6 +118,7 @@ class GameNightModel(
     val handOrders: HandOrders,
     private val seeds: () -> Long = Random::nextLong,
     private val patience: Duration = 30.seconds,
+    private val pace: Pace = Pace.UNHURRIED,
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set
@@ -238,12 +240,12 @@ class GameNightModel(
         check(setup.game.takesTurns) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
-        show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules, seeds()).hosted()))
+        show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules, seeds()).hosted(pace)))
     }
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
-        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds, night, look.written)
+        val table = HostedTable(setup.game, CardWire, player.name, setup.rules, seeds, night, look.written, pace)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules

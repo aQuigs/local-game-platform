@@ -60,6 +60,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private lateinit var cues: DeviceCues
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The table is dark cloth in light and dark mode alike, so the system bars always need light icons
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
@@ -68,7 +70,7 @@ class MainActivity : ComponentActivity() {
         // Between sounds too, when some phones' volume keys would set the ringer
         volumeControlStream = AudioManager.STREAM_MUSIC
 
-        val cues = DeviceCues(window.decorView)
+        cues = DeviceCues(window.decorView)
 
         setContent {
             GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues) }
@@ -83,6 +85,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         follow(intent)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        cues.close()
     }
 
     private fun follow(intent: Intent) {

@@ -27,21 +27,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
-    override fun pack(rules: Rules) = pack(jokers = rules[Shithead.jokers])
+    override fun pack(players: Int, rules: Rules) = Shithead.packFor(players, rules)
 
     /** Left to chance alone, a seat plays a king as readily as a 3, and about 1% of games run past the contract's bound. */
     override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
-    @Test
-    fun onceTheCardsAreChosenOnlyTheSeatWhoseTurnItIsActsAndItTakesThePileOnlyForWantOfAPlay() = everyMatch { match, told ->
-        val turn = match.state.turn ?: return@everyMatch
-        val moves = match.snapshot(turn).moves
+    /** There are more tables to try than in any other game, and two decks take long to play out. */
+    override val seeds = 1L..2L
 
-        if (match.outcome == null) {
+    override fun alongside(option: RuleOption<*>) = if (option == Shithead.underOnAnything) Rules.DEFAULT.with(Shithead.playUnder, 7) else Rules.DEFAULT
+
+    @Test
+    fun onceTheGameHasStartedOnlyTheSeatWhoseTurnItIsActsAndItMayAlwaysTakeThePile() = everyMatch { match, told ->
+        val turn = match.state.turn ?: return@everyMatch
+
+        if (match.outcome == null && match.onward == null) {
             assertEquals(told, setOf(turn), match.toAct)
-        }
-        if (moves.any { it is CardMove.Take }) {
-            assertEquals(told, 1, moves.size)
+            assertEquals(told, match.state.table[Shithead.pile].isNotEmpty(), match.snapshot(turn).moves.any { it is CardMove.Take })
         }
     }
 
@@ -62,7 +64,7 @@ class ShitheadTest {
     private val c = Seat(2)
     private val d = Seat(3)
 
-    /** The default rules without the choosing, so that a test's seats play straight from the cards it deals them. */
+    /** The default rules without the swapping, so that a test's seats play straight from the cards it deals them. */
     private val plain = Rules.DEFAULT.with(Shithead.chooseFaceUp, false)
 
     private fun seat(hand: String = "", faceUp: String = "", blind: String = "") = Dealt(cards(blind), cards(faceUp), cards(hand))
@@ -82,15 +84,17 @@ class ShitheadTest {
     private fun ShitheadState.playing(seat: Seat, text: String) =
         moving(seat, text, from = listOf(Shithead.hand(seat), Shithead.faceUp(seat)).first { table[it].isNotEmpty() }, to = Shithead.pile)
 
-    private fun ShitheadState.laying(seat: Seat, text: String) = moving(seat, text, from = Shithead.hand(seat), to = Shithead.faceUp(seat))
+    private fun ShitheadState.readying(seats: List<Seat>) = seats.fold(this) { state, seat -> state.making(seat, CardMove.Say("Ready")) }
+
+    /** The seats that may start the game. */
+    private val ShitheadState.racing get() = seats(players).filter { Shithead.legalMoves(this, it).isNotEmpty() }
 
     private fun ShitheadState.turningBlind(seat: Seat, position: Int) = making(seat, CardMove.Play(Shithead.blind(seat), listOf(position), Shithead.pile))
 
     private fun ShitheadState.taking(seat: Seat) = making(seat, take(seat))
 
-    /** The plays [seat] is offered, each as the cards it names. Fails if it is offered anything but plays. */
-    private fun ShitheadState.offered(seat: Seat): Set<List<Card>> = Shithead.legalMoves(this, seat).map { move ->
-        move as CardMove.Play
+    /** The plays [seat] is offered, each as the cards it names. */
+    private fun ShitheadState.offered(seat: Seat): Set<List<Card>> = Shithead.legalMoves(this, seat).filterIsInstance<CardMove.Play>().map { move ->
         move.positions.map { table[move.from][it] }
     }.toSet()
 
@@ -99,98 +103,92 @@ class ShitheadTest {
     private fun ShitheadState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
 
     @Test
-    fun eachSeatIsDealtThreeBlindCardsAndSixInHandToChooseItsFaceUpCardsFrom() {
+    fun eachSeatIsDealtThreeBlindThreeFaceUpAndThreeInHand() {
         val dealt = Shithead.start(players = 4, Rules.DEFAULT, seed = 1)
 
         for (seat in seats(4)) {
-            assertEquals(listOf(3, 0, 6), listOf(Shithead.blind(seat), Shithead.faceUp(seat), Shithead.hand(seat)).map { dealt.table[it].size })
+            assertEquals(listOf(3, 3, 3), listOf(Shithead.blind(seat), Shithead.faceUp(seat), Shithead.hand(seat)).map { dealt.table[it].size })
         }
         assertEquals(16, dealt.table[Shithead.deck].size)
         assertNull(dealt.turn)
     }
 
     @Test
-    fun withoutTheChoiceEachSeatIsDealtThreeBlindThreeFaceUpAndThreeInHandAndPlayStartsAtOnce() {
-        val dealt = Shithead.start(players = 5, plain, seed = 1)
+    fun moreThanFivePlayersOrAHouseRuleBringASecondDeck() {
+        fun cards(players: Int, rules: Rules = Rules.DEFAULT) = Shithead.start(players, rules, seed = 1).table.cards.size
 
-        for (seat in seats(5)) {
-            assertEquals(listOf(3, 3, 3), listOf(Shithead.blind(seat), Shithead.faceUp(seat), Shithead.hand(seat)).map { dealt.table[it].size })
-        }
-        assertEquals(7, dealt.table[Shithead.deck].size)
-        assertEquals(setOf(dealt.turn), seats(5).filter { Shithead.legalMoves(dealt, it).isNotEmpty() }.toSet())
-        assertNull(Shithead.notice(dealt, a))
+        assertEquals(52, cards(players = 5))
+        assertEquals(104, cards(players = 6))
+        assertEquals(104, cards(players = 2, Rules.DEFAULT.with(Shithead.decks, 2)))
+        assertEquals(108, cards(players = 8, Rules.DEFAULT.with(Shithead.jokers, true)))
     }
 
     @Test
-    fun everySeatLaysAnyThreeOfItsSixFaceUpAndPlayStartsOnceAllHave() {
-        val dealt = Shithead.deal(listOf(seat("3C 4C 5C 6C 9C JC"), seat("4D 5D 6D 9D JD QD")))
+    fun everySeatSwapsCardsOfItsHandForItsFaceUpOnesUntilItIsReady() {
+        val dealt = Shithead.deal(listOf(seat("3C 4C KC", faceUp = "5C 6C AC"), seat("4D 5D 6D", faceUp = "9D JD QD")))
+        val swap = CardMove.Swap(Shithead.hand(a), 2, Shithead.faceUp(a), 0)
 
-        for (seat in listOf(a, b)) {
-            val choices = Shithead.legalMoves(dealt, seat)
+        val swapped = dealt.making(a, swap)
 
-            assertEquals(20, choices.toSet().size)
-            assertTrue(choices.all { it is CardMove.Play && it.from == Shithead.hand(seat) && it.to == Shithead.faceUp(seat) && it.positions.size == 3 })
-        }
+        swapped.assertPile("3C 4C 5C", Shithead.hand(a))
+        swapped.assertPile("KC 6C AC", Shithead.faceUp(a))
+        assertEquals(dealt, swapped.making(a, swap))
+        assertEquals(10, Shithead.legalMoves(swapped, a).size)
 
-        val oneChose = dealt.laying(b, "4D 9D QD")
+        val oneReady = swapped.readying(listOf(b))
 
-        assertEquals(emptyList<CardMove>(), Shithead.legalMoves(oneChose, b))
-        assertEquals(20, Shithead.legalMoves(oneChose, a).size)
-
-        val bothChose = oneChose.laying(a, "3C 4C 5C")
-
-        bothChose.assertPile("3C 4C 5C", Shithead.faceUp(a))
-        bothChose.assertPile("6C 9C JC", Shithead.hand(a))
-        bothChose.assertPile("4D 9D QD", Shithead.faceUp(b))
-        bothChose.assertPile("5D 6D JD", Shithead.hand(b))
-        // The 3 that would have started is no longer in a hand
-        assertEquals(b, bothChose.turn)
+        assertEquals(emptyList<CardMove>(), Shithead.legalMoves(oneReady, b))
+        assertEquals(10, Shithead.legalMoves(oneReady, a).size)
     }
 
     @Test
-    fun onlyASeatStillToChooseIsToldToAndOncePlayStartsEverySeatIsToldTheSame() {
-        val dealt = Shithead.deal(listOf(seat("3C 4C 5C 6C 9C JC"), seat("4D 5D 6D 9D JD QD")))
+    fun onlyASeatThatIsNotReadyIsToldToSwapAndOnceAllAreEverySeatIsToldWhatStarts() {
+        val dealt = Shithead.deal(listOf(seat("3C 4C KC", faceUp = "5C 6C AC"), seat("4D 5D 6D", faceUp = "9D JD QD")))
         fun ShitheadState.told() = listOf(a, b).map { Shithead.view(this, it).notice }
-        val pick = Notice("Pick 3 cards to lay face up")
+        val swap = Notice("Swap cards, then tap Ready")
 
-        val oneChose = dealt.laying(b, "4D 9D QD")
-        val bothChose = oneChose.laying(a, "3C 4C 5C")
-
-        assertEquals(listOf(pick, pick), dealt.told())
-        assertEquals(listOf(pick, null), oneChose.told())
-        assertEquals(listOf(null, null), bothChose.told())
-        assertEquals(List(2) { Notice("plays a 5", b) }, bothChose.playing(b, "5D").told())
-        // With no card lying face up, as later in a game
-        assertEquals(List(2) { Notice("plays a king", a) }, game(seat("KC 4C"), seat("3C")).playing(a, "KC").told())
+        assertEquals(listOf(swap, swap), dealt.told())
+        assertEquals(listOf(swap, null), dealt.readying(listOf(b)).told())
+        assertEquals(List(2) { Notice("First to play a 3 starts") }, dealt.readying(listOf(b, a)).told())
+        assertEquals(List(2) { Notice("plays a 3", a) }, dealt.readying(listOf(b, a)).playing(a, "3C").told())
     }
 
     @Test
-    fun seatsChoosingAtTheSameMomentAreAllPlayed() {
+    fun seatsThatAreReadyAtTheSameMomentAllAre() {
         val start = Match.start(Shithead, players = 3, Rules.DEFAULT, seed = 1)
 
         // Everyone answers the first snapshot, as when three phones are tapped together
-        val allChose = seats(3).fold(start) { match, seat ->
-            match.play(seat, start.snapshot(seat).moves.first(), seen = 0)!!
-        }
+        val allReady = seats(3).fold(start) { match, seat -> match.play(seat, CardMove.Say("Ready"), seen = 0)!! }
 
-        assertEquals(setOf(allChose.state.turn), allChose.toAct)
+        assertEquals(seats(3).toSet(), allReady.state.ready)
+    }
+
+    @Test
+    fun theFirstOfSeveralSeatsToPlayTheLowestCardStartsAndTheOthersAreTooLate() {
+        val dealt = Match.start(Shithead, players = 5, plain, seed = generateSequence(1L) { it + 1 }.first { seed -> Shithead.start(5, plain, seed).racing.size > 1 })
+        val (slower, faster) = dealt.able.toList()
+
+        val started = dealt.play(faster, dealt.snapshot(faster).moves.first(), seen = 0)!!
+
+        assertNull(started.play(slower, dealt.snapshot(slower).moves.first(), seen = 0))
+        assertEquals(1, started.state.table[Shithead.pile].size)
     }
 
     @Test
     fun aNewcomerIsToldOfEachHouseRuleOnlyWhereItIsOn() {
         val phrases = mapOf(
-            Shithead.chooseFaceUp to "Pick three of the six",
+            Shithead.chooseFaceUp to "Before play, you can swap",
             Shithead.twoResets to "A 2 can go on anything",
             Shithead.tenBurns to "A 10 can go on anything",
             Shithead.fourOfAKindBurns to "Four of a kind",
-            Shithead.sevenOrLower to "After a 7",
+            Shithead.underOnAnything to "A 7 can go on anything",
             Shithead.eightSkips to "An 8 skips",
             Shithead.jokers to "A joker can go on anything",
         )
-        assertEquals(Shithead.options, phrases.keys.toList())
+        assertEquals(Shithead.options.filterIsInstance<RuleOption.Switch>(), phrases.keys.toList())
 
         for ((option, phrase) in phrases) {
-            val told = listOf(true, false).filter { on -> phrase in Shithead.howToPlay(Rules.DEFAULT.with(option, on)).joinToString() }
+            val told = listOf(true, false).filter { on -> phrase in Shithead.howToPlay(Rules.DEFAULT.with(Shithead.playUnder, 7).with(option, on)).joinToString() }
             assertEquals(option.label, listOf(true), told)
         }
     }
@@ -206,31 +204,40 @@ class ShitheadTest {
     }
 
     @Test
-    fun theLowestCardInHandStartsAndTheEarliestSeatWinsATie() {
-        val dealt = Shithead.deal(listOf(seat("9H KS 5D"), seat("4C QS QD"), seat("4D AS AD")), rules = plain)
+    fun everySeatWithTheLowestCardInAnyHandMayStartAndOnlyWithThatRank() {
+        val dealt = Shithead.deal(listOf(seat("9H KS 5D", faceUp = "3D"), seat("4C 4S QD"), seat("4D AS AD")), rules = plain)
 
-        assertEquals(b, dealt.turn)
+        assertEquals(listOf(b, c), dealt.racing)
+        assertEquals(plays("4C", "4S", "4C 4S"), dealt.offered(b))
+        assertEquals(plays("4D"), dealt.offered(c))
+
+        val started = dealt.playing(c, "4D")
+
+        assertEquals(a, started.turn)
+        assertEquals(emptyList<CardMove>(), Shithead.legalMoves(started, b))
     }
 
     @Test
     fun aRankAHouseRuleGivesAPowerIsNoLowCardToStartWith() {
         val seats = listOf(seat("2C 10D KS"), seat("7C JD QS"), seat("8C QD AS"))
-        fun starter(rules: Rules, dealt: List<Dealt> = seats) = Shithead.deal(dealt, rules = rules).turn
+        fun starters(rules: Rules, dealt: List<Dealt> = seats) = Shithead.deal(dealt, rules = rules).racing
 
-        assertEquals(b, starter(plain))
-        assertEquals(a, starter(plain.with(Shithead.twoResets, false)))
-        assertEquals(c, starter(plain.with(Shithead.sevenOrLower, true)))
-        assertEquals(b, starter(plain.with(Shithead.sevenOrLower, true).with(Shithead.eightSkips, true)))
+        assertEquals(listOf(b), starters(plain))
+        assertEquals(listOf(a), starters(plain.with(Shithead.twoResets, false)))
+        assertEquals(listOf(c), starters(plain.with(Shithead.playUnder, 7)))
+        assertEquals(listOf(b), starters(plain.with(Shithead.playUnder, 7).with(Shithead.eightSkips, true)))
 
         val withATen = listOf(seat("JC QD KS"), seat("10C KD AS"))
-        assertEquals(a, starter(plain, withATen))
-        assertEquals(b, starter(plain.with(Shithead.tenBurns, false), withATen))
+        assertEquals(listOf(a), starters(plain, withATen))
+        assertEquals(listOf(b), starters(plain.with(Shithead.tenBurns, false), withATen))
     }
 
     @Test
-    fun aSeatHoldingOnlyRanksWithAPowerStartsOnlyIfEverySeatDoes() {
-        assertEquals(b, Shithead.deal(listOf(seat("2C 10D 2D"), seat("2H 10H AS")), rules = plain).turn)
-        assertEquals(a, Shithead.deal(listOf(seat("2C 10D 2D"), seat("2H 10H 10S")), rules = plain).turn)
+    fun theFirstSeatStartsWithAnythingWhereEveryCardInHandHasAPower() {
+        val dealt = Shithead.deal(listOf(seat("2C 10D 2D"), seat("2H 10H 10S")), rules = plain)
+
+        assertEquals(a, dealt.turn)
+        assertEquals(plays("2C", "2D", "2C 2D", "10D"), dealt.offered(a))
     }
 
     @Test
@@ -301,7 +308,7 @@ class ShitheadTest {
     }
 
     @Test
-    fun aSeatThatCanPlayNothingMustTakeThePileAndIsNotOfferedItWhileItCanPlay() {
+    fun aSeatThatCanPlayNothingMustTakeThePileAndOneThatCanMay() {
         val stuck = game(seat("4C 9D"), seat("3C"), pile = "5C KH")
 
         assertEquals(listOf(take(a)), Shithead.legalMoves(stuck, a))
@@ -312,7 +319,10 @@ class ShitheadTest {
         took.assertPile("", Shithead.pile)
         assertEquals(b, took.turn)
         assertEquals(Notice("takes the pile", a), Shithead.notice(took, a))
-        assertEquals(plays("AD"), game(seat("4C AD"), seat("3C"), pile = "5C KH").offered(a))
+
+        game(seat("4C AD"), seat("3C"), pile = "5C KH").taking(a).assertPile("4C AD 5C KH", Shithead.hand(a))
+        game(seat(faceUp = "AD"), seat("3C"), pile = "KH").taking(a).assertPile("KH", Shithead.hand(a))
+        game(seat(blind = "AD"), seat("3C"), pile = "KH").taking(a).assertPile("KH", Shithead.hand(a))
     }
 
     @Test
@@ -328,7 +338,7 @@ class ShitheadTest {
         val onBlind = onFaceUp.playing(a, "6D 6H").copy(turn = a).playing(a, "9S").copy(turn = a)
 
         onBlind.assertPile("5C 6D 6H 9S", Shithead.pile)
-        assertEquals(List(3) { CardMove.Play(Shithead.blind(a), listOf(it), Shithead.pile) }, Shithead.legalMoves(onBlind, a))
+        assertEquals(List(3) { CardMove.Play(Shithead.blind(a), listOf(it), Shithead.pile) } + take(a), Shithead.legalMoves(onBlind, a))
     }
 
     @Test
@@ -358,11 +368,29 @@ class ShitheadTest {
     fun aBlindCardThatDoesNotGoOnThePileIsTakenWithThePileIntoTheHand() {
         val turned = game(seat(blind = "KC 4D"), seat("3C"), pile = "5S 9H").turningBlind(a, 1)
 
-        turned.assertPile("4D 5S 9H", Shithead.hand(a))
+        turned.assertPile("5S 9H 4D", Shithead.hand(a))
         turned.assertPile("KC", Shithead.blind(a))
         turned.assertPile("", Shithead.pile)
         assertEquals(b, turned.turn)
         assertEquals(Notice("turns over 4♦ and takes the pile", a), Shithead.notice(turned, a))
+    }
+
+    @Test
+    fun aBlindCardAndABurnAreSeenBeforeAnythingComesOfThem() {
+        val blind = Shithead.play(game(seat(blind = "10C 4D"), seat("3C"), pile = "9H"), a, CardMove.Play(Shithead.blind(a), listOf(0), Shithead.pile))
+
+        blind.assertPile("9H 10C", Shithead.pile)
+        assertEquals(Notice("turns over 10♣", a), Shithead.notice(blind, b))
+
+        val burning = Shithead.onward(blind)!!
+
+        burning.assertPile("9H 10C", Shithead.pile)
+        assertEquals(Notice("burns the pile with 10♣", a), Shithead.notice(burning, b))
+
+        val burned = Shithead.onward(burning)!!
+
+        burned.assertPile("9H 10C", Shithead.burned)
+        assertNull(Shithead.onward(burned))
     }
 
     @Test
@@ -376,7 +404,7 @@ class ShitheadTest {
 
     @Test
     fun aBlindCardWithAPowerIsNamedWithWhatItDid() {
-        val rules = plain.with(Shithead.sevenOrLower, true).with(Shithead.eightSkips, true)
+        val rules = plain.with(Shithead.playUnder, 7).with(Shithead.eightSkips, true)
 
         val skipped = game(seat(blind = "8C 4D"), seat("3C"), seat("4C"), pile = "5H", rules = rules).turningBlind(a, 0)
         val limited = game(seat(blind = "7C 4D"), seat("3C"), pile = "5H", rules = rules).turningBlind(a, 0)
@@ -466,7 +494,7 @@ class ShitheadTest {
 
     @Test
     fun withSevenOrLowerASevenOnTopTakesOnlySevenOrLowerAndTheCardsThatGoOnAnything() {
-        val rules = plain.with(Shithead.sevenOrLower, true)
+        val rules = plain.with(Shithead.playUnder, 7)
         val seats = arrayOf(seat("5C 7D 9D 2S 10S"), seat("3C"))
 
         assertEquals(plays("5C", "7D", "2S", "10S"), game(*seats, pile = "7H", rules = rules).offered(a))
@@ -483,8 +511,19 @@ class ShitheadTest {
     }
 
     @Test
+    fun theCardToPlayUnderMayBeAFiveAndMayGoOnAnything() {
+        val five = plain.with(Shithead.playUnder, 5)
+        val seats = arrayOf(seat("4C 5D 7D KD"), seat("3C"))
+
+        assertEquals(plays("4C", "5D"), game(*seats, pile = "5H", rules = five).offered(a))
+        assertEquals(plays("KD"), game(*seats, pile = "QH", rules = five).offered(a))
+        assertEquals(plays("5D", "KD"), game(*seats, pile = "QH", rules = five.with(Shithead.underOnAnything, true)).offered(a))
+        assertEquals(Notice("plays a 5: next must be 5 or lower", a), Shithead.notice(game(*seats, pile = "4H", rules = five).playing(a, "5D"), a))
+    }
+
+    @Test
     fun fourSevensBurnThePileAndSoLimitNothing() {
-        val burned = game(seat("7C KD"), seat("3C"), pile = "7H 7S 7D", rules = plain.with(Shithead.sevenOrLower, true)).playing(a, "7C")
+        val burned = game(seat("7C KD"), seat("3C"), pile = "7H 7S 7D", rules = plain.with(Shithead.playUnder, 7)).playing(a, "7C")
 
         assertEquals(a, burned.turn)
         assertEquals(plays("KD"), burned.offered(a))
@@ -501,7 +540,7 @@ class ShitheadTest {
 
     @Test
     fun anEightThatSkipsStillDoesNotGoOnASevenThatAsksForLower() {
-        val rules = plain.with(Shithead.sevenOrLower, true).with(Shithead.eightSkips, true)
+        val rules = plain.with(Shithead.playUnder, 7).with(Shithead.eightSkips, true)
 
         assertEquals(plays("5C"), game(seat("8C 5C"), seat("3C"), pile = "7H", rules = rules).offered(a))
     }
@@ -564,7 +603,7 @@ class ShitheadTest {
         assertEquals(Notice("is skipped by 8♣", b), Shithead.notice(turnedOver, a))
         for (again in listOf(played, turnedOver)) {
             assertEquals(a, again.turn)
-            again.turningBlind(a, 0).assertPile("4D 8C", Shithead.hand(a))
+            again.turningBlind(a, 0).assertPile("8C 4D", Shithead.hand(a))
         }
     }
 
@@ -592,7 +631,7 @@ class ShitheadTest {
         // Were an 8 always another turn, neither seat would ever have a second move to choose from
         repeat(20) {
             val turn = state.turn!!
-            Shithead.legalMoves(state, turn).firstOrNull()?.let { state = Shithead.play(state, turn, it) }
+            Shithead.legalMoves(state, turn).firstOrNull()?.let { state = state.making(turn, it) }
         }
 
         assertNotNull(Shithead.outcome(state))
@@ -600,7 +639,7 @@ class ShitheadTest {
 
     @Test
     fun threeSeatsWithTwoSevensAnEightAndNothingElseThatGoesOnASevenCanNeverEndTheGame() {
-        val rules = plain.with(Shithead.sevenOrLower, true).with(Shithead.eightSkips, true)
+        val rules = plain.with(Shithead.playUnder, 7).with(Shithead.eightSkips, true)
         val reached = mutableSetOf(game(seat("7C", faceUp = "8C"), seat("8H", faceUp = "8D"), seat("7D", faceUp = "8S"), rules = rules))
         val toPlayOn = ArrayDeque(reached)
 
@@ -665,7 +704,7 @@ class ShitheadTest {
 
     @Test
     fun aSevenUnderAJokerStillAsksForSevenOrLowerAndTakesAnotherJoker() {
-        val joker = game(seat("*H 5D"), seat("5C 9C *S"), pile = "7H", rules = plain.with(Shithead.sevenOrLower, true)).playing(a, "*H")
+        val joker = game(seat("*H 5D"), seat("5C 9C *S"), pile = "7H", rules = plain.with(Shithead.playUnder, 7)).playing(a, "*H")
 
         assertEquals(plays("5C", "*S"), joker.offered(b))
         assertEquals(Notice("plays a joker: next must be 7 or lower", a), Shithead.notice(joker, a))
@@ -697,8 +736,8 @@ class ShitheadTest {
 
     @Test
     fun aJokerIsNoLowCardToStartWith() {
-        assertEquals(b, Shithead.deal(listOf(seat("*H *S AC"), seat("KD KH KS")), rules = plain).turn)
-        assertEquals(b, Shithead.deal(listOf(seat("*H 2C *S"), seat("AD AH AS")), rules = plain).turn)
+        assertEquals(listOf(b), Shithead.deal(listOf(seat("*H *S AC"), seat("KD KH KS")), rules = plain).racing)
+        assertEquals(listOf(b), Shithead.deal(listOf(seat("*H 2C *S"), seat("AD AH AS")), rules = plain).racing)
     }
 
     @Test

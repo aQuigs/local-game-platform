@@ -60,6 +60,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun manySeatsAcrossTheTableTakeTwoRowsInTurn() {
+        fun rows(players: Int) = plan(players = players).run { listOfNotNull(farTable, farSecond) }.map { row -> row.groups.map { it.seat?.seat?.index } }
+
+        assertEquals(listOf(listOf(1, 2, 3, 4)), rows(5))
+        assertEquals(listOf(listOf(1, 2, 3, 4), listOf(5, 6, 7)), rows(8))
+    }
+
+    @Test
     fun onlyFarSeatsPlayedHereAreReadFromAcrossTheTable() {
         assertEquals(listOf(true), plan(here = setOf(0, 1)).farTable.groups.map { it.turned })
         assertEquals(listOf(false), plan(here = setOf(0)).farTable.groups.map { it.turned })
@@ -380,5 +388,23 @@ class TablePlanTest {
         val middle = plan.middleCard(336.dp, 400.dp, 16.dp)
 
         assertEquals(middle, plan.nearTable.fit(336.dp, 400.dp, 16.dp, middle).card)
+    }
+
+    @Test
+    fun aHeapShowsItsLastFourCardsInRoomItHasFromTheFirst() {
+        fun heap(count: Int) = Spot(PileView(PileId("pile"), "Pile", PileLayout.HEAP, List(count) { seven }))
+
+        assertEquals(listOf(3, 4, 5, 6), heap(7).shown)
+        assertEquals(listOf(0), heap(1).shown)
+        assertEquals(heap(7).bounds, heap(0).bounds)
+        assertTrue(heap(1).named)
+    }
+
+    @Test
+    fun noTwoOfTheCardsAHeapShowsLieAlike() {
+        val heap = PileView(PileId("pile"), "Pile", PileLayout.HEAP, List(9) { seven })
+
+        assertTrue(Spot(heap).shown.map(heap::lean).let { it == it.distinct() })
+        assertEquals(0f, heap.copy(layout = PileLayout.ROW).lean(1))
     }
 }

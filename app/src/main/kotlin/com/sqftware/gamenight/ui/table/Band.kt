@@ -33,7 +33,7 @@ fun Band(strip: Strip, touches: Map<PileId, Touch>, name: Dp, middle: Dp, modifi
 
                         Row(horizontalArrangement = Arrangement.spacedBy(line.between(step, fit.card))) {
                             for (spot in line.spots) {
-                                SpotPiles(spot, group.seat, touches, fit.card, step, line.showing(step, fit.card))
+                                SpotPiles(spot, group.seat, touches, fit.card, fit.card * line.heightInCards(spot), step, line.showing(step, fit.card))
                             }
                         }
                     }

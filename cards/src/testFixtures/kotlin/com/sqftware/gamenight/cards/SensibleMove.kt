@@ -9,12 +9,18 @@ import kotlin.random.Random
  * left to chance, nor if the lowest rank is played every time, and one of collecting them goes on and on if sets are broken up.
  * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. Before any of that, it mostly
  * lays what it can, as many cards at once as it can, in the rows in the middle of the table. Where its
- * cards are said to be of a rank, they mostly are, if it has any.
+ * cards are said to be of a rank, they mostly are, if it has any. It swaps cards about half as often as it could, so as to be
+ * done with it.
  */
 fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
     val bids = moves.mapNotNull { (it as? CardMove.Say)?.word?.toIntOrNull() }.sorted().take(3)
     if (bids.isNotEmpty()) {
         return CardMove.Say("${bids.random(random)}")
+    }
+
+    val settled = moves.filterNot { it is CardMove.Swap }
+    if (settled.isNotEmpty() && settled.size < moves.size && random.nextBoolean()) {
+        return settled.random(random)
     }
 
     val plays = moves.filterIsInstance<CardMove.Play>()

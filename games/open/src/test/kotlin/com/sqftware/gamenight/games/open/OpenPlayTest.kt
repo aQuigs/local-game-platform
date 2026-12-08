@@ -18,7 +18,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class OpenPlayContractTest : CardGameContract<OpenState>(OpenPlay) {
-    override fun pack(rules: Rules) = pack(rules[OpenPlay.decks], rules[OpenPlay.jokers])
+    override fun pack(players: Int, rules: Rules) = pack(rules[OpenPlay.decks], rules[OpenPlay.jokers])
 
     @Test
     fun everySeatMayActUntilTheGameIsEnded() = everyMatch { match, told ->

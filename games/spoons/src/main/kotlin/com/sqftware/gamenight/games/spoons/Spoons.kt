@@ -117,7 +117,7 @@ object Spoons : CardGame<SpoonsState> {
         // The bottom card is the one passed first, so no card lies under newer ones for good
         is CardMove.Flip -> state.copy(table = state.table.move(move.from, listOf(0), move.to)).restocked()
         is CardMove.Play -> state.copy(table = state.table.move(move.from, move.positions, move.to)).restocked()
-        is CardMove.Take -> throw IllegalArgumentException("Spoons has no $move")
+        is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Spoons has no $move")
     }
 
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome

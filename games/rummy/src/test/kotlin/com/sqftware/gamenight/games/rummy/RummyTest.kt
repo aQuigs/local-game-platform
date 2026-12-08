@@ -32,7 +32,7 @@ class RummyContractTest : CardGameContract<RummyState>(Rummy) {
     /** Cards drawn and discarded at random seldom come to a meld, and nobody would get anywhere near the points to win. */
     override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
-    override fun pack(rules: Rules) = pack(if (rules[Rummy.twoPacksOption]) 2 else 1, rules[Rummy.jokersOption])
+    override fun pack(players: Int, rules: Rules) = pack(if (rules[Rummy.twoPacksOption]) 2 else 1, rules[Rummy.jokersOption])
 }
 
 /** Seat a is in turn. */

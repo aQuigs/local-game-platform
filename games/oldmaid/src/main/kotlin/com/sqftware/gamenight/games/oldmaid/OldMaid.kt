@@ -91,22 +91,26 @@ object OldMaid : CardGame<OldMaidState> {
         val random = Random(state.seed)
         val position = state.table[from].indices.random(random)
 
-        val rank = state.table[from][position].rank
-        val taken = state.table.move(from, listOf(position), hand(seat))
-        val laid = taken.withPairsLaid(seat)
-        val did = if (laid == taken) "takes a card" else "lays ${rank.counted(2)}"
+        val taken = state.copy(table = state.table.move(from, listOf(position), hand(seat)), seed = random.nextLong(), notice = Notice("takes a card", seat)).withEmptyHandsOut()
 
-        // The seat taken from is out before the one that takes its last card and pairs it
-        return state.copy(table = taken, seed = random.nextLong(), notice = Notice(did, seat)).withEmptyHandsOut()
-            .copy(table = laid).withEmptyHandsOut()
-            .turnPassed()
+        return if (taken.hasPair) taken else taken.turnPassed()
+    }
+
+    /** A pair is laid once its seat has seen the card that makes it. */
+    override fun onward(state: OldMaidState): OldMaidState? {
+        val laid = state.table.withPairsLaid(state.turn)
+        if (laid == state.table) return null
+
+        return state.copy(table = laid, notice = Notice("lays ${laid[pairs].last().rank.counted(2)}", state.turn)).withEmptyHandsOut().turnPassed()
     }
 
     override fun outcome(state: OldMaidState): Outcome? {
         val holding = state.holding
 
-        return if (holding.size > 1) null else Outcome(state.out + listOf(holding))
+        return if (holding.size > 1 || state.hasPair) null else Outcome(state.out + listOf(holding))
     }
+
+    private val OldMaidState.hasPair get() = table.withPairsLaid(turn) != table
 
     private val OldMaidState.holding: Set<Seat> get() = seats(players).toSet() - out.flatten().toSet()
 

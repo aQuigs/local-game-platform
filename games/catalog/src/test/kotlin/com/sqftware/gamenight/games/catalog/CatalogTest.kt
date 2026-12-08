@@ -64,13 +64,13 @@ class CatalogTest {
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Bs, RatScrew, Slapjack, Snap, Speed, Spoons), Catalog.filter { it.comesToARace() })
+        assertEquals(listOf(Bs, RatScrew, Shithead, Slapjack, Snap, Speed, Spoons), Catalog.filter { it.comesToARace() })
     }
 
     private fun <S> CardGame<S>.comesToARace(): Boolean {
         val random = Random(1)
         val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { match ->
-            match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) }
+            match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) }
         }
 
         return matches.take(LONGEST).any { it.isRace }
@@ -81,8 +81,9 @@ class CatalogTest {
         var match = Match.start(this, players, Rules.DEFAULT, seed)
 
         while (match.outcome == null && match.version < LONGEST) {
-            val seat = match.able.random(random)
-            match = checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
+            match = match.onward ?: match.able.random(random).let { seat ->
+                checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
+            }
         }
 
         return match.outcome != null

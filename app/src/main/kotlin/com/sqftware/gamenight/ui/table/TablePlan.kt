@@ -40,21 +40,35 @@ private const val UNBROKEN = '\u00A0'
 /** A hand whose cards are not seen is drawn as at most this many backs. */
 private const val FAN = 3
 
+/**
+ * How far off its pile's middle each card of a heap lies, in card widths, and so on over again. As many show as there are,
+ * which is enough to see four of a kind coming. They lie along a slant, so that the rank of each shows whichever is on top.
+ */
+private val LEANS = listOf(0.1f, -0.3f, 0.3f, -0.1f)
+
+/** The room a heap takes, in card widths. */
+internal val HeapSize = Size(1.9f, 2f)
+
+/** More seats than this across the table take two rows. */
+private const val ABREAST = 4
+
 /** A pile where it lies, under any that lies [over] it and amid those [around] it. A pile [fanned] is a hand whose cards this device may not see. */
 data class Spot(val pile: PileView, val over: PileView? = null, val around: List<Spoke> = emptyList(), val fanned: Boolean = false, private val order: HandOrder = HandOrder.RANK) {
     val held: Boolean get() = pile.isHand
     val stacked: Boolean get() = pile.layout == PileLayout.STACK
+    val heaped: Boolean get() = pile.layout == PileLayout.HEAP
 
     /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in. */
     val shown: List<Int> = when {
         stacked -> pile.cards.indices.toList().takeLast(1)
+        heaped -> pile.cards.indices.toList().takeLast(LEANS.size)
         fanned -> pile.cards.indices.take(FAN)
         held -> pile.cards.indices.sortedWith(compareBy(order.comparator) { pile.cards[it] })
         else -> pile.cards.indices.toList()
     }
 
     /** How many cards lie side by side in it, of which the first is so wide: a hand lies as one. */
-    val places: Int = if (held) 1 else maxOf(shown.size, over?.cards?.size ?: 0, 1)
+    val places: Int = if (held || heaped) 1 else maxOf(shown.size, over?.cards?.size ?: 0, 1)
     val firstInCards: Float = if (held) 1 + OVERLAP.start * (FAN - 1) else 1f
 
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
@@ -70,7 +84,7 @@ data class Spot(val pile: PileView, val over: PileView? = null, val around: List
     val heightInCards: Float get() = if (over == null) bounds.height else CARD_ASPECT + peek
 
     /** The room it takes with those around it, in card widths from its own middle. */
-    val bounds: Rect = around.map { it.bounds }.fold(centered(Offset.Zero, Size(1f, CARD_ASPECT))) { all, each ->
+    val bounds: Rect = around.map { it.bounds }.fold(centered(Offset.Zero, if (heaped) HeapSize else Size(1f, CARD_ASPECT))) { all, each ->
         Rect(minOf(all.left, each.left), minOf(all.top, each.top), maxOf(all.right, each.right), maxOf(all.bottom, each.bottom))
     }
 }
@@ -132,6 +146,9 @@ class Line(val spots: List<Spot>, private val joined: Boolean, private val clear
     fun showing(step: Dp, card: Dp): Dp = if (joined) min(step, card) else card
 
     fun between(step: Dp, card: Dp): Dp = if (joined) step - card else Gap
+
+    /** How high [spot] is. Beside a heap it is as high, to lie level with it. */
+    fun heightInCards(spot: Spot): Float = if (spots.any { it.heaped }) spots.maxOf { it.heightInCards } else spot.heightInCards
 }
 
 /** Piles that lie together: a seat's, or with no [seat] everyone's. One [turned] is read from across the table. */
@@ -153,17 +170,23 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order) }
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    val farTable = Strip(far.map { group(it, PilePlace.AtSeat) }, scale = 1 / NEARER)
+    private val abreast = if (far.size > ABREAST) (far.size + 1) / 2 else far.size
+    val farTable = farRow(far.take(abreast))
+
+    /** A second row of them, if there are too many for one. */
+    val farSecond: Strip? = far.drop(abreast).takeIf { it.isNotEmpty() }?.let(::farRow)
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place !is PilePlace.Over && it.place !is PilePlace.Around })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = Strip(listOf(group(near, PilePlace.AtSeat)), scale = if (hand?.shown.isNullOrEmpty()) 1f else 1 / NEARER)
-    val strips: List<Strip> = listOf(farTable, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
+    val strips: List<Strip> = listOfNotNull(farTable, farSecond, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** The widest that cards in the middle can be if [strips] are to fit [height], all told. */
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp =
         generateSequence(TableCard) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
+
+    private fun farRow(seats: List<SeatUi>) = Strip(seats.map { group(it, PilePlace.AtSeat) }, scale = 1 / NEARER)
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
         val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot -> spot.copy(fanned = !seat.here && spot.held && spot.pile.cards.all { it == null }) }
@@ -182,7 +205,10 @@ fun TableView.factsOf(seat: Seat?): String =
     facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.joinToString("$UNBROKEN· ") { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
 
 /** Whether the table shows what it is called. */
-val PileView.isNamed: Boolean get() = layout == PileLayout.STACK && label.isNotEmpty()
+val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty()
+
+/** How far the card at [position] lies to the right of its place, in card widths, and so how far up, and how far turned clockwise. */
+fun PileView.lean(position: Int): Float = if (layout == PileLayout.HEAP) LEANS[position % LEANS.size] else 0f
 
 private val PileView.isHand get() = layout == PileLayout.SPREAD && id.seat != null
 

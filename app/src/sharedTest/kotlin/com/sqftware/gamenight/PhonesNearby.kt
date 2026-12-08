@@ -84,6 +84,8 @@ abstract class PhonesNearby {
         HandOrders(TestStore()),
         seeds = { seed },
         patience,
+        // At once, since a step made from another thread may reach the screen after a test has seen it
+        pace = { it() },
     ).also { phones += it }
 
     protected val GameNightModel.name get() = player.name

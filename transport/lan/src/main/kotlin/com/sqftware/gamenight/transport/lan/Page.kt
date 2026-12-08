@@ -22,6 +22,7 @@ private val FILES = mapOf(
     "offer.js" to ContentType.Text.JavaScript,
     "dom.js" to ContentType.Text.JavaScript,
     "draw.js" to ContentType.Text.JavaScript,
+    "fly.js" to ContentType.Text.JavaScript,
     "table.js" to ContentType.Text.JavaScript,
 )
 

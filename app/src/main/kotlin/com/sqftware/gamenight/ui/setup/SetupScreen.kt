@@ -119,6 +119,6 @@ private fun RuleChoice(option: RuleOption<*>, rules: Rules, onRules: (Rules) -> 
 
     is RuleOption.Pick -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(option.label, style = MaterialTheme.typography.titleMedium)
-        Choices(option.key, option.choices, rules[option]) { onRules(rules.with(option, it)) }
+        Choices(option.key, option.choices, rules[option], title = { option.said(it) }) { onRules(rules.with(option, it)) }
     }
 }
