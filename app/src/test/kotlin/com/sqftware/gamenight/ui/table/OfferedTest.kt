@@ -24,6 +24,17 @@ class OfferedTest {
     }
 
     @Test
+    fun aMoveSeatsRaceToMakeIsHeldOnlyUntilItCouldHaveBeenSeen() {
+        val raced = Offered().then(0, listOf(flip, slap), raced = setOf(slap))
+        assertEquals(emptyList<CardMove>(), raced.live(seen = Offered.NONE) { Offered.NONE })
+        assertEquals(listOf(slap), raced.live(seen = Offered.NONE) { 0 })
+
+        // Made already, it is held as long as any other, even if more is offered meanwhile
+        val again = raced.making(slap).then(1, listOf(slap), raced = setOf(slap)).then(2, listOf(flip, slap), raced = setOf(slap))
+        assertEquals(emptyList<CardMove>(), again.live(seen = 0) { 2 })
+    }
+
+    @Test
     fun theSlapAfterOnesOwnFlipStaysLive() = assertEquals(listOf(slap), both.making(flip).then(1, listOf(slap)).live(seen = 0))
 
     @Test

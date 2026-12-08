@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.transport.socket
 
+import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.Outcome
@@ -44,7 +45,7 @@ class SocketsTest {
     val deadline = hardDeadline()
 
     /** What the app's guest says first, for a device a test drives by hand. */
-    private val JOIN = """{"type":"join","protocol":1,"wire":1,"name":"Bea"}"""
+    private val JOIN = """{"type":"join","protocol":$PROTOCOL,"wire":1,"name":"Bea"}"""
 
     // Countdown gives the first turn to the seat its seed names: the host
     private val room = Room(Countdown, Countdown.wire, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })

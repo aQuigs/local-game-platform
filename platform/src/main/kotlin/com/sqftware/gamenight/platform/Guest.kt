@@ -1,8 +1,14 @@
 package com.sqftware.gamenight.platform
 
 import java.io.IOException
+import java.util.concurrent.ConcurrentSkipListMap
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -36,14 +42,38 @@ data class Visit<M, V>(
  * A player on a device that is not the host's. It trusts the host with the game, not with its own screen: what it reads
  * out is cut to fit, and a table that names a seat nobody has is one it cannot read.
  */
-class Guest<M, V>(private val wire: Wire<M, V>) {
+class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = TimeSource.Monotonic) {
     private inner class Link(val match: Int, override val seat: Seat, first: Snapshot<M, V>) : SeatLink<M, V> {
-        val latest = MutableStateFlow(first)
+        private val latest = MutableStateFlow(first)
+        private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
 
         override val snapshots: Flow<Snapshot<M, V>> get() = latest
 
         override fun play(move: M, seen: Int) {
-            outbox.trySend(FromGuest.Play(match, seen, wire.written(move)).written())
+            val after = latest.value.timedFrom(move)?.let(::shownFor)
+
+            outbox.trySend(FromGuest.Play(match, seen, wire.written(move), after?.inWholeMilliseconds).written())
+        }
+
+        fun show(snapshot: Snapshot<M, V>) {
+            shown.putIfAbsent(snapshot.version, clock.markNow())
+            latest.value = snapshot
+        }
+
+        /** Has what is shown next timed afresh, on a new line. */
+        fun comeBack() = shown.clear()
+
+        /** How long it is until [moment] here. */
+        fun until(moment: Moment): Duration = shownFor(moment.since)?.let { moment.after.milliseconds - it } ?: Duration.ZERO
+
+        /**
+         * A version this device was never shown, since another soon followed it, was as good as shown with the next. Null for one
+         * that came up while this device was away, which nobody can say how late it was shown.
+         */
+        private fun shownFor(version: Int): Duration? {
+            val first = shown.firstEntry()?.key ?: return null
+
+            return if (first > 0 && version <= first) null else shown.ceilingEntry(version)?.value?.elapsedNow() ?: Duration.ZERO
         }
     }
 
@@ -109,18 +139,19 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
     }
 
     private suspend fun follow(line: Connection, name: String, key: String?) = coroutineScope {
+        link?.comeBack()
         // Moves meant for a line that went down are sent ahead of asking for a seat, and so come to nothing: the table may
         // have moved on since
-        val sending = launch { for (message in outbox) line.send(message) }
+        launch { for (message in outbox) line.send(message) }
         outbox.trySend(FromGuest.Join(PROTOCOL, wire.version, name, key).written())
 
         // What cannot be read is passed over: a later host may say things this app has yet to learn
-        line.incoming.takeWhile { text -> readFromHost(text)?.let(::heard) ?: true }.collect()
-        sending.cancel()
+        line.incoming.takeWhile { text -> readFromHost(text)?.let { heard(it) } ?: true }.collect()
+        coroutineContext.cancelChildren()
     }
 
     /** Answers whether there is any more to listen for. */
-    private fun heard(message: FromHost): Boolean {
+    private fun CoroutineScope.heard(message: FromHost): Boolean {
         when (message) {
             is FromHost.Seated -> {
                 if ((message.away + message.seat).any { it.index !in message.players.indices }) {
@@ -146,7 +177,7 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
                     // A table this app cannot draw is no use to its player
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
-                    showing.latest.value = snapshot
+                    showing.show(snapshot)
                 } else {
                     link = Link(message.match, place.seat, snapshot)
                     standing.update { it.copy(place = place.copy(link = link)) }
@@ -154,6 +185,15 @@ class Guest<M, V>(private val wire: Wire<M, V>) {
             }
 
             is FromHost.Parted -> return parted(message.why)
+
+            is FromHost.Call -> {
+                val wait = link?.takeIf { it.match == message.match }?.until(message.upTo) ?: Duration.ZERO
+
+                launch {
+                    delay(wait.coerceAtMost(LONGEST_WAIT))
+                    outbox.trySend(FromGuest.Heard(message.call).written())
+                }
+            }
         }
 
         return true

@@ -38,7 +38,16 @@ internal class Deal<S>(private val game: CardGame<S>, players: Int) {
     fun snapshot(version: Int, seat: Seat): Snapshot<CardMove, TableView>? = steps[version]?.let { step ->
         val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { game.legalMoves(step.state, it).isNotEmpty() })
 
-        Snapshot(version, game.view(step.state, seat), game.legalMoves(step.state, seat), offeredSince(version, seat), toAct, game.outcome(step.state))
+        Snapshot(version, game.view(step.state, seat), game.legalMoves(step.state, seat), offeredSince(version, seat), toAct, game.outcome(step.state), promptedSince(version, seat))
+    }
+
+    private fun promptedSince(version: Int, seat: Seat): List<Int?> {
+        fun prompt(version: Int, move: CardMove) = game.prompt(steps.getValue(version).state, move)
+        val isRace = seats.any { other -> offered(version, other).any { prompt(version, it) != null } }
+
+        return offered(version, seat).filter { isRace }.map { move ->
+            prompt(version, move)?.let { by -> (version downTo 1).firstOrNull { move !in offered(it - 1, seat) || prompt(it - 1, move) != by } ?: 0 }
+        }
     }
 
     private fun offeredSince(version: Int, seat: Seat): Int {
@@ -69,6 +78,8 @@ internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, Table
     }
 
     override fun legalMoves(state: Step<S>, seat: Seat) = game.legalMoves(state.state, seat)
+
+    override fun prompt(state: Step<S>, move: CardMove) = game.prompt(state.state, move)
 
     override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able)
 

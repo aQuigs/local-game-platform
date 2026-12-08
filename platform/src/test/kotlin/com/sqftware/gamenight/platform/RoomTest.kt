@@ -132,7 +132,7 @@ class RoomTest {
     fun aGuestWhoseAppSpeaksAnotherVersionIsTurnedAway() = runTest {
         val bea = seated("Bea")
 
-        for (join in listOf("""{"type":"join","protocol":0,"wire":1,"name":"Old"}""", """{"type":"join","protocol":1,"wire":2,"name":"New"}""")) {
+        for (join in listOf("""{"type":"join","protocol":0,"wire":1,"name":"Old"}""", """{"type":"join","protocol":$PROTOCOL,"wire":2,"name":"New"}""")) {
             val (hostEnd, guestEnd) = connectedLines()
             backgroundScope.launch { room.serve(hostEnd) }
 
@@ -149,7 +149,7 @@ class RoomTest {
         val serving = backgroundScope.launch { room.serve(StaysOpen(hostEnd)) }
 
         guestEnd.send("""{"type":"join","protocol":0,"wire":1,"name":"Old"}""")
-        guestEnd.send("""{"type":"join","protocol":1,"wire":1,"name":"Sly"}""")
+        guestEnd.send("""{"type":"join","protocol":$PROTOCOL,"wire":1,"name":"Sly"}""")
         serving.join()
 
         assertEquals(listOf("Ann"), room.place.first().players)

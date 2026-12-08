@@ -59,8 +59,27 @@ class WireTest {
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":1,"wire":3,"name":"Bea"}""", FromGuest.Join(PROTOCOL, wire.version, "Bea").written())
+        assertEquals("""{"type":"join","protocol":2,"wire":3,"name":"Bea"}""", FromGuest.Join(PROTOCOL, wire.version, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":1}""", FromGuest.Play(match = 2, seen = 4, wire.written(1)).written())
+    }
+
+    @Test
+    fun aRaceIsTimedLikeThis() {
+        val snapshot = Snapshot(version = 4, view = 10, moves = listOf(1, 2), offeredSince = 3, toAct = setOf(Seat(0)), outcome = null, promptedSince = listOf(2, null))
+        val showing = wire.showing(match = 2, snapshot)
+        val call = FromHost.Call(match = 2, call = 7, Moment(since = 2, after = 250))
+
+        assertEquals(
+            """{"type":"showing","match":2,"version":4,"offeredSince":3,"toAct":[0],"places":null,"view":10,"moves":[1,2],"promptedSince":[2,null]}""",
+            showing.written(),
+        )
+        assertEquals(snapshot, wire.readSnapshot(showing))
+        assertEquals(
+            """{"type":"play","match":2,"seen":4,"move":1,"after":240}""",
+            FromGuest.Play(match = 2, seen = 4, wire.written(1), after = 240).written(),
+        )
+        assertEquals("""{"type":"call","match":2,"call":7,"upTo":{"since":2,"after":250}}""", call.written())
+        assertEquals(FromGuest.Heard(call = 7), readFromGuest("""{"type":"heard","call":7}"""))
     }
 
     @Test

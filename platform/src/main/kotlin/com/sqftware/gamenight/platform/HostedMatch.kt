@@ -1,0 +1,100 @@
+package com.sqftware.gamenight.platform
+
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+/** The longest a race is held up for one line, and so the most of a line's delay that is made up for. */
+internal val LONGEST_WAIT = 300.milliseconds
+
+/**
+ * [after] milliseconds from when version [since] of a match was shown, which on each device is a time of its own: a seat
+ * that was shown it later has as long to answer it.
+ */
+@Serializable
+internal data class Moment(val since: Int, val after: Long)
+
+/** Runs this match on this device, and answers with a link to each of its seats. [onOver] is told once how it ends. */
+fun <S, M, V> Match<S, M, V>.hosted(onOver: (Outcome) -> Unit = {}): List<SeatLink<M, V>> = HostedMatch(this, onOver = onOver).links
+
+/**
+ * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get
+ * here in: each is held until [hearOut] has heard from its rivals on anything they did up to that [Moment]. [onOver] is told
+ * once how the match ends.
+ */
+internal class HostedMatch<S, M, V>(
+    match: Match<S, M, V>,
+    private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    private val hearOut: suspend (rivals: Set<Seat>, upTo: Moment) -> Unit = { _, _ -> },
+    private val onOver: (Outcome) -> Unit = {},
+) {
+    private class Held<M>(val seat: Seat, val move: M, val seen: Int, val made: ComparableTimeMark)
+
+    private val current = MutableStateFlow(match)
+    private val lock = Any()
+
+    // Both only under the lock: when each version was first shown, and the moves of a race yet to be played
+    private val shown = mutableListOf(clock.markNow())
+    private val held = mutableListOf<Held<M>>()
+
+    val links: List<SeatLink<M, V>> = match.seats.map { seat ->
+        object : SeatLink<M, V> {
+            override val seat = seat
+            override val snapshots = current.map { it.snapshot(seat) }
+
+            override fun play(move: M, seen: Int) = play(seat, move, seen, after = null)
+        }
+    }
+
+    /** As [SeatLink.play], for a move that another device says took [after] milliseconds. One it says nothing of is made as it gets here. */
+    fun play(seat: Seat, move: M, seen: Int, after: Long?) = synchronized(lock) {
+        val match = current.value
+
+        when {
+            // As a second tap before the first is played would be
+            !match.accepts(seat, move, seen) || held.any { it.seat == seat } -> Unit
+            match.isRace -> hold(seat, move, seen, after)
+            else -> make(seat, move, seen)
+        }
+    }
+
+    private fun hold(seat: Seat, move: M, seen: Int, after: Long?) {
+        val now = clock.markNow()
+        val since = current.value.timedFrom(seat, move)
+        val made = if (after == null) now else (shown[since] + after.milliseconds).coerceIn(now - LONGEST_WAIT, now)
+
+        val holding = Held(seat, move, seen, made).also { held += it }
+        val rivals = current.value.able - held.map { it.seat }.toSet()
+        val upTo = Moment(since, (made - shown[since]).inWholeMilliseconds)
+
+        // It belongs to no one line, and has nothing to do but wait for them
+        CoroutineScope(Dispatchers.Unconfined).launch {
+            hearOut(rivals, upTo)
+            release(holding)
+        }
+    }
+
+    /** Plays [heard], after whatever turned out to have been made before it. */
+    private fun release(heard: Held<M>) = synchronized(lock) {
+        if (heard in held) {
+            held.filter { it.made <= heard.made }.sortedBy { it.made }.forEach { make(it.seat, it.move, it.seen) }
+        }
+    }
+
+    private fun make(seat: Seat, move: M, seen: Int) {
+        val next = current.value.play(seat, move, seen) ?: return
+
+        shown += clock.markNow()
+        current.value = next
+        // The move just made, and any that it made stale, which are not to keep their seats from moving
+        held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
+        // Only the last move of all leads to an outcome, since nothing is legal after it
+        next.outcome?.let(onOver)
+    }
+}

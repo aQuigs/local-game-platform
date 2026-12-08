@@ -8,6 +8,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.OpenTable
+import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.RuleOption
@@ -27,6 +28,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -78,7 +80,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     // By twos, since odd nights go wrong more often than even ones
     private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
     private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
-    private val room = game.room(rules)
+    private val room = game.room(rules, world.clock)
     private val faults = ConcurrentLinkedQueue<String>()
     private val scope = CoroutineScope(world.context + SupervisorJob() + CoroutineExceptionHandler { _, thrown -> faults += thrown.stackTraceToString() })
     private val log = ArrayDeque<String>()
@@ -133,7 +135,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val job: Job = scope.launch {
             try {
                 world.neighborhood.visit(table!!) { reached ->
-                    val guest = Guest(wire)
+                    val guest = Guest(wire, world.clock)
                     line = reached
 
                     coroutineScope {
@@ -607,7 +609,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val (match, seen) = random.nextInt(0, deals.size + 2) to random.nextInt(-1, (deals.lastOrNull()?.latest ?: 0) + 3)
         val move = screens().flatMap { it.second.now.moves }.randomOrNull(random)
 
-        when (random.nextInt(12)) {
+        when (random.nextInt(14)) {
             0 -> ""
             1 -> "not a message"
             2 -> "{}"
@@ -617,7 +619,9 @@ internal class Night(private val seed: Long, private val world: World, private v
             6 -> """{"type":"play","match":99999999999,"seen":-1,"move":null}"""
             7 -> """{"type":"play","match":$match,"seen":$seen,"move":{"type":"play","from":{"name":"hand","seat":-7},"positions":[3,1],"to":{"name":""}}}"""
             8 -> """{"type":"parted","why":"ENDED"}"""
-            9 -> """{"type":"join","protocol":1,"wire":${CardWire.version},"name":12,"key":{}}"""
+            9 -> """{"type":"join","protocol":$PROTOCOL,"wire":${CardWire.version},"name":12,"key":{}}"""
+            10 -> """{"type":"heard","call":${random.nextInt(-1, 9)}}"""
+            11 -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardWire.move, it) }},"after":${random.nextLong()}}"""
             else -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardWire.move, it) }}}"""
         }
     }
@@ -647,4 +651,5 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 }
 
-private fun <S> Watched<S>.room(rules: Rules): Room<Step<S>, CardMove, TableView> = Room(this, CardWire, host = "Host", rules)
+private fun <S> Watched<S>.room(rules: Rules, clock: TimeSource.WithComparableMarks): Room<Step<S>, CardMove, TableView> =
+    Room(this, CardWire, host = "Host", rules, clock = clock)
