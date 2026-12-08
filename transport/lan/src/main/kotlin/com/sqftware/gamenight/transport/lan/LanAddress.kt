@@ -2,6 +2,13 @@ package com.sqftware.gamenight.transport.lan
 
 import java.net.InetAddress
 
+/**
+ * The port a table opens on unless something else has it, so that what a guest types to reach one is as a rule an
+ * address and nothing more. No service is registered at it, and it lies below the ports that systems hand out to
+ * connections going out.
+ */
+const val DEFAULT_PORT = 29452
+
 // The digits a keyboard types for an address, spelled out: on Android "\d" also takes the digits of every other script
 private val TYPED = Regex("""([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(?:[.:]([0-9]{1,5}))?""")
 

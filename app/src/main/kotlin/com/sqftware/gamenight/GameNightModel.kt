@@ -12,6 +12,7 @@ import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
+import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.Night
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
+import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedPlayerName
@@ -68,8 +70,8 @@ sealed interface Screen {
         var typed: String by mutableStateOf("")
     }
 
-    /** [from] is the search the visit came of. */
-    class Visiting(val visited: VisitedTable<CardMove, TableView>, val from: Finding) : Screen
+    /** [from] is the screen the visit came of. */
+    class Visiting(val visited: VisitedTable<CardMove, TableView>, val from: Screen) : Screen
 }
 
 /** The links to the seats played on this phone, game after game. There are none between games, or while its line is down. */
@@ -85,11 +87,15 @@ sealed interface Errand {
     data class SetUp(val game: CardGame<*>) : Errand
 
     data object Join : Errand
+
+    /** Takes up an invite to [table]. */
+    data class Accept(val table: OpenTable) : Errand
 }
 
 /** Which screen shows, kept across a rotation. [patience] is how long it goes on asking for a seat whose line dropped. */
 class GameNightModel(
     private val neighborhood: Neighborhood,
+    private val internet: Internet,
     private val names: SavedPlayerName,
     private val houseRules: HouseRules,
     private val stats: PlayerStats,
@@ -209,6 +215,14 @@ class GameNightModel(
         }
     }
 
+    /** Lets in friends who are not nearby. [address] is the router's, when the player has opened it by hand. */
+    fun invite(hosting: Screen.Hosting, address: PublicAddress?) {
+        viewModelScope.launch { hosting.table.invite(internet, address) }
+    }
+
+    /** The table that [text] is or holds an invite to. */
+    fun invitedTo(text: String): OpenTable? = internet.tableAt(text)
+
     fun find() = show(Screen.Finding(neighborhood.search()))
 
     fun tableAt(typed: String): OpenTable? = neighborhood.tableAt(typed)
@@ -216,16 +230,13 @@ class GameNightModel(
     fun pageAt(typed: String): String? = neighborhood.pageAt(typed)
 
     fun visit(table: OpenTable) {
-        val from = when (val now = screen) {
-            is Screen.Finding -> now
-            is Screen.Visiting -> now.from
-            else -> Screen.Finding(neighborhood.search())
-        }
+        val from = screen.let { if (it is Screen.Visiting) it.from else it }
         val visited = visits.to(table)
+        val route = if (table.far) internet else neighborhood
 
         show(Screen.Visiting(visited, from))
         leaveTable = viewModelScope.launch {
-            stats.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, neighborhood, presence) }
+            stats.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, route, presence) }
         }::cancel
     }
 

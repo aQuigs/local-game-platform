@@ -1,22 +1,31 @@
 package com.sqftware.gamenight.platform
 
+import java.io.IOException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-/** A table this device hosts for those nearby. It is open while [stay] runs, until the host [leave]s. */
+/**
+ * A table this device hosts for those nearby, and for friends elsewhere once they are [invite]d. It is open while [stay]
+ * runs, until the host [leave]s.
+ */
 class HostedTable<S, M, V>(
     private val game: Game<S, M, V>,
     wire: Wire<M, V>,
-    private val host: String,
+    host: String,
     rules: Rules,
     seeds: () -> Long,
     night: Night = Night(),
 ) {
     private val room = Room(game, wire, host, rules, seeds, night)
     private val left = Job()
+    private val sign = Sign(host, game.name)
     private val reachedBy = MutableStateFlow(emptyList<String>())
+    private val inviting = MutableStateFlow<Invitation?>(null)
 
     /** Where the host's own player stands. */
     val place: Flow<Place<M, V>> get() = room.place
@@ -26,9 +35,12 @@ class HostedTable<S, M, V>(
     /** What a guest whose device does not find the table can type to reach it, known once the table is open. */
     val typed: StateFlow<List<String>> get() = reachedBy
 
+    /** Null until friends elsewhere are invited. */
+    val invitation: StateFlow<Invitation?> get() = inviting
+
     /** Fails with a [java.io.IOException] if the table cannot be opened. */
     suspend fun stay(neighborhood: Neighborhood, presence: Presence) = presence.during(Stay.Hosting(game.name)) {
-        neighborhood.open(Sign(host, game.name), room::serve) { typed ->
+        neighborhood.open(sign, room::serve) { typed ->
             reachedBy.value = typed
 
             try {
@@ -38,6 +50,30 @@ class HostedTable<S, M, V>(
                 room.close()
             }
         }
+    }
+
+    /** Lets in friends who are not nearby, until the host [leave]s. [address] is as [Internet.open] takes it. */
+    suspend fun invite(internet: Internet, address: PublicAddress? = null) = coroutineScope {
+        inviting.value = Invitation.Opening
+
+        val letting = launch {
+            try {
+                internet.open(sign, address, room::serve) { code ->
+                    inviting.value = Invitation.Open(code)
+                    awaitCancellation()
+                }
+            } catch (shut: IOException) {
+                inviting.value = (shut as? NoWayInException)?.why ?: Invitation.Failed
+            }
+        }
+        // A host can leave while the router is still being asked
+        val leaving = launch {
+            left.join()
+            letting.cancel()
+        }
+
+        letting.join()
+        leaving.cancel()
     }
 
     fun leave() {

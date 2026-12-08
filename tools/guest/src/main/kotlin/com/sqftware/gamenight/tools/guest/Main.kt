@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.tools.guest
 
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.transport.lan.UnreachableException
-import com.sqftware.gamenight.transport.lan.visitOverLan
+import com.sqftware.gamenight.transport.socket.UnreachableException
+import com.sqftware.gamenight.transport.socket.visitOverSocket
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
@@ -17,7 +17,7 @@ fun main(args: Array<String>) {
     val (host, _, name) = args
 
     val parted = try {
-        runBlocking { visitOverLan(host, port) { line -> playAsGuest(line, name, pause.milliseconds, ::println) } }
+        runBlocking { visitOverSocket(host, port) { line -> playAsGuest(line, name, pause.milliseconds, ::println) } }
     } catch (unreachable: UnreachableException) {
         fail("${unreachable.message}: ${unreachable.cause ?: "nothing was said"}")
     }

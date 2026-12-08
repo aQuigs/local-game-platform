@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.hardDeadline
+import com.sqftware.gamenight.transport.socket.freePort
 import java.net.HttpURLConnection
 import java.net.URI
 import kotlinx.coroutines.Dispatchers

@@ -1,4 +1,4 @@
-package com.sqftware.gamenight.transport.lan
+package com.sqftware.gamenight.transport.socket
 
 import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Guest
@@ -39,7 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /** A host and its guests on this machine's own network: real sockets, with nothing between them but the wire. */
-class LanTest {
+class SocketsTest {
     @get:Rule
     val deadline = hardDeadline()
 
@@ -53,13 +53,13 @@ class LanTest {
 
     // On any free port, never the one the app asks for: a table open on this machine must not change what is tested
     private fun onTheNetwork(test: suspend CoroutineScope.(port: Int) -> Unit) = runBlocking(Dispatchers.Default) {
-        withTimeout(30_000) { hostOverLan(room::serve, port = freePort()) { port -> coroutineScope { test(port) } } }
+        withTimeout(30_000) { hostOverSocket(room::serve, port = freePort()) { port -> coroutineScope { test(port) } } }
     }
 
     /** A guest on a device of its own, once the host has seated it. */
     private suspend fun CoroutineScope.visit(port: Int, name: String, key: String? = null): Visitor {
         val guest = Guest(Countdown.wire)
-        val visiting = launch { visitOverLan("127.0.0.1", port) { line -> guest.join(line, name, key) } }
+        val visiting = launch { visitOverSocket("127.0.0.1", port) { line -> guest.join(line, name, key) } }
         guest.visit.first { it.place != null || it.parted != null }
 
         return Visitor(guest, visiting)
@@ -135,7 +135,7 @@ class LanTest {
     @Test
     fun theHostNoticesAGuestThatHasGoneSilent() = runBlocking(Dispatchers.Default) {
         withTimeout(30_000) {
-            hostOverLan(room::serve, port = freePort(), askEvery = 200.milliseconds) { port ->
+            hostOverSocket(room::serve, port = freePort(), askEvery = 200.milliseconds) { port ->
                 knock(port).use { socket ->
                     socket.say(JOIN)
                     room.place.first { it.players == listOf("Ann", "Bea") }
@@ -153,7 +153,7 @@ class LanTest {
 
             withTimeout(30_000) {
                 // The call must first be taken within twice this, which a busy machine does not manage in a fraction of a second
-                visitOverLan("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> guest.join(line, "Bea") }
+                visitOverSocket("127.0.0.1", door.localPort, askEvery = 1.seconds) { line -> guest.join(line, "Bea") }
             }
 
             assertEquals(Parting.UNREACHABLE, guest.visit.value.parted)
@@ -165,7 +165,7 @@ class LanTest {
         val done = CompletableDeferred<Unit>()
 
         withTimeout(30_000) {
-            hostOverLan({ line -> room.serve(line).also { done.complete(Unit) } }, port = freePort()) { port ->
+            hostOverSocket({ line -> room.serve(line).also { done.complete(Unit) } }, port = freePort()) { port ->
                 knock(port).use { socket ->
                     socket.say(JOIN)
                     room.place.first { it.players == listOf("Ann", "Bea") }
@@ -182,7 +182,7 @@ class LanTest {
     @Test
     fun aDeviceThatTakesTheCallAndNeverAnswersIsGivenUpOn() = runBlocking(Dispatchers.Default) {
         ServerSocket(freePort()).use { door ->
-            val reached = withTimeout(30_000) { runCatching { visitOverLan("127.0.0.1", door.localPort, askEvery = 200.milliseconds) { } } }
+            val reached = withTimeout(30_000) { runCatching { visitOverSocket("127.0.0.1", door.localPort, askEvery = 200.milliseconds) { } } }
 
             assertTrue("$reached", reached.exceptionOrNull() is IOException)
         }
@@ -191,7 +191,7 @@ class LanTest {
     @Test
     fun whatAnswersWithoutBeingATableIsNotReached() = runBlocking(Dispatchers.Default) {
         webServer().use { door ->
-            val reached = withTimeout(30_000) { runCatching { visitOverLan("127.0.0.1", door.localPort) { } } }
+            val reached = withTimeout(30_000) { runCatching { visitOverSocket("127.0.0.1", door.localPort) { } } }
 
             assertTrue("$reached", reached.exceptionOrNull() is IOException)
         }
@@ -242,11 +242,24 @@ class LanTest {
     }
 
     @Test
+    fun aDeviceTheHostIsDoneWithCannotGoOnSending() = runBlocking(Dispatchers.Default) {
+        hostOverSocket({ line -> line.close() }, port = freePort()) { port ->
+            knock(port).use { socket ->
+                val message = byteArrayOf(0x82.toByte(), 0xFE.toByte(), 0x20, 0, 0, 0, 0, 0) + ByteArray(0x2000)
+
+                val sent = runCatching { repeat(10_000) { socket.getOutputStream().write(message) } }
+
+                assertTrue("the host went on taking what it sent", sent.exceptionOrNull() is IOException)
+            }
+        }
+    }
+
+    @Test
     fun thereIsNothingToReachOnceTheTableIsNoLongerOpen() {
         var port = 0
         onTheNetwork { port = it }
 
-        val reached = runBlocking { runCatching { visitOverLan("127.0.0.1", port) { } } }
+        val reached = runBlocking { runCatching { visitOverSocket("127.0.0.1", port) { } } }
 
         assertTrue("$reached", reached.isFailure)
     }
@@ -256,10 +269,10 @@ class LanTest {
         val asked = freePort()
 
         withTimeout(30_000) {
-            hostOverLan(room::serve, port = asked) { first ->
+            hostOverSocket(room::serve, port = asked) { first ->
                 assertEquals(asked, first)
 
-                hostOverLan(Room(Countdown, Countdown.wire, host = "Zed")::serve, port = asked) { second ->
+                hostOverSocket(Room(Countdown, Countdown.wire, host = "Zed")::serve, port = asked) { second ->
                     assertNotEquals(asked, second)
 
                     coroutineScope {

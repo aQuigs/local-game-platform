@@ -3,7 +3,9 @@ package com.sqftware.gamenight.platform
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -64,6 +66,49 @@ class HostedTableTest {
 
         assertTrue("$opening", opening.exceptionOrNull() is IOException)
         assertEquals(emptyList<Stay>(), kept.stays)
+    }
+
+    @Test
+    fun aFriendElsewhereSitsAtTheSameTableUntilItsHostLeaves() = runTest {
+        val internet = TestInternet()
+        open()
+        seated()
+        val inviting = backgroundScope.launch { table.invite(internet) }
+        val code = table.invitation.filterIsInstance<Invitation.Open>().first().code
+
+        val (cy) = backgroundScope.visit(internet, internet.tableAt(code)!!, Countdown.wire, "Cy")
+        assertEquals(listOf("Ann", "Bea", "Cy"), cy.place().players)
+
+        table.leave()
+        assertEquals(Parting.ENDED, cy.parted())
+        inviting.join()
+    }
+
+    @Test
+    fun aHostWhoseRouterIsShutIsToldSoAndCanOpenItByHand() = runTest {
+        val shut = Invitation.RouterShut(29453, "192.168.1.23")
+        val internet = TestInternet().also { it.shut = shut }
+        open()
+
+        table.invite(internet)
+        assertEquals(shut, table.invitation.value)
+
+        backgroundScope.launch { table.invite(internet, PublicAddress.read("203.0.113.7")) }
+        assertNotNull(table.invitation.filterIsInstance<Invitation.Open>().first())
+    }
+
+    @Test
+    fun aHostWhoLeavesWhileTheRouterIsBeingAskedAsksItNoMore() = runTest {
+        val asking = object : Internet by TestInternet() {
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, whileOpen: suspend (String) -> T): T = awaitCancellation()
+        }
+        open()
+        val inviting = backgroundScope.launch { table.invite(asking) }
+        runCurrent()
+
+        table.leave()
+
+        inviting.join()
     }
 
     @Test

@@ -31,7 +31,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Pick
-import com.sqftware.gamenight.ui.TypingDialog
+import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.wordsFor
 import kotlinx.coroutines.delay
 
@@ -89,35 +89,22 @@ fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, table
     }
 
     if (entering) {
-        AddressDialog(
+        ReadingDialog(
+            stringResource(R.string.address_title),
             typed,
-            tableAt,
-            onJoin = {
+            stringResource(R.string.address_help),
+            stringResource(R.string.address_unread),
+            stringResource(R.string.address_join),
+            // Everything a host's screen shows is digits and dots, a port too, so the keypad that has just those types all of
+            // it with nothing to hunt for
+            KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Go),
+            ADDRESS_TAG,
+            read = tableAt,
+            onRead = {
                 entering = false
                 onJoin(it)
             },
             onDismiss = { entering = false },
         )
     }
-}
-
-@Composable
-private fun AddressDialog(before: String, tableAt: (String) -> OpenTable?, onJoin: (OpenTable) -> Unit, onDismiss: () -> Unit) {
-    var unread by rememberSaveable { mutableStateOf(false) }
-
-    TypingDialog(
-        stringResource(R.string.address_title),
-        before,
-        stringResource(if (unread) R.string.address_unread else R.string.address_help),
-        stringResource(R.string.address_join),
-        stringResource(R.string.cancel),
-        // Everything a host's screen shows is digits and dots, a port too, so the keypad that has just those types all of
-        // it with nothing to hunt for
-        KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Go),
-        ADDRESS_TAG,
-        onDone = { typed -> tableAt(typed)?.let(onJoin) ?: run { unread = true } },
-        onDismiss,
-        isError = unread,
-        onType = { it.also { unread = false } },
-    )
 }

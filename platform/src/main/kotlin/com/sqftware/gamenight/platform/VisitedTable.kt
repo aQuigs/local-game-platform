@@ -15,8 +15,8 @@ class VisitedTable<M, V> internal constructor(private val asked: OpenTable, wire
     internal val key: String? get() = visit.value.key ?: held
 
     /** Sits at the table as [name] until parted from it, asking for a seat whose line drops for as long as [patience]. */
-    suspend fun stay(name: String, patience: Duration, neighborhood: Neighborhood, presence: Presence) =
-        presence.during(Stay.Visiting(asked)) { guest.stay(name, held, patience) { neighborhood.visit(asked, it) } }
+    suspend fun stay(name: String, patience: Duration, route: Route, presence: Presence) =
+        presence.during(Stay.Visiting(asked)) { guest.stay(name, held, patience) { route.visit(asked, it) } }
 }
 
 /** This device's visits for as long as the app runs, so that however it comes back to a table it asks for the seat it had there. */

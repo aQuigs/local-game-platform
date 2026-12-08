@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.ui.lobby
 
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -21,28 +24,50 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Place
+import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.qr.QrCode
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
 
-/** [typed] is what a friend whose phone does not find the table can type to reach it, and [pages] what one without the app opens, the best first. */
+const val PUBLIC_ADDRESS_TAG = "public address"
+
+/**
+ * [typed] is what a friend whose phone does not find the table can type to reach it, and [pages] what one without the app
+ * opens, the best first. [invitation] is how far the host has got with inviting friends who are not nearby.
+ */
 @Composable
-fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: List<String>, pages: List<String>, onDeal: () -> Unit, onClear: () -> Unit, onClose: () -> Unit) {
+fun HostLobby(
+    place: Place<*, *>,
+    takes: IntRange,
+    reachable: Boolean,
+    typed: List<String>,
+    pages: List<String>,
+    invitation: Invitation?,
+    onInvite: (PublicAddress?) -> Unit,
+    onDeal: () -> Unit,
+    onClear: () -> Unit,
+    onClose: () -> Unit,
+) {
     val seated = place.players.size
     val full = seated >= takes.last
     val dealable = seated in takes
@@ -66,6 +91,8 @@ fun HostLobby(place: Place<*, *>, takes: IntRange, reachable: Boolean, typed: Li
                 Caption(stringResource(R.string.lobby_pages, pages.joinToString(or)))
                 JoiningCode(pages.first())
             }
+
+            FriendsElsewhere(place.game, invitation, onInvite)
         }
 
         val waitingFor = when {
@@ -110,6 +137,57 @@ private fun JoiningCode(page: String) {
         )
     }
 }
+
+@Composable
+private fun FriendsElsewhere(game: String, invitation: Invitation?, onInvite: (PublicAddress?) -> Unit) {
+    val context = LocalContext.current
+    var entering by rememberSaveable { mutableStateOf(false) }
+
+    when (invitation) {
+        null, Invitation.Failed -> {
+            if (invitation != null) {
+                Caption(stringResource(R.string.invite_failed), error = true)
+            }
+
+            OutlinedButton(onClick = { onInvite(null) }) { Text(stringResource(R.string.invite)) }
+        }
+
+        Invitation.Opening -> Caption(stringResource(R.string.invite_opening))
+
+        is Invitation.Open -> {
+            val message = stringResource(R.string.invite_message, game, invitation.code)
+
+            OutlinedButton(onClick = { context.share(message) }) { Text(stringResource(R.string.invite_share)) }
+        }
+
+        is Invitation.RouterShut -> {
+            val why = if (invitation.noAddress) R.string.invite_no_address else R.string.invite_router_shut
+
+            Caption(stringResource(why, invitation.port, invitation.device), error = true)
+            OutlinedButton(onClick = { entering = true }) { Text(stringResource(R.string.invite_by_hand)) }
+        }
+    }
+
+    if (entering) {
+        ReadingDialog(
+            stringResource(R.string.invite_by_hand),
+            before = "",
+            stringResource(R.string.invite_by_hand_help),
+            stringResource(R.string.invite_by_hand_unread),
+            stringResource(R.string.invite_by_hand_done),
+            KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            PUBLIC_ADDRESS_TAG,
+            read = PublicAddress::read,
+            onRead = {
+                entering = false
+                onInvite(it)
+            },
+            onDismiss = { entering = false },
+        )
+    }
+}
+
+private fun Context.share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
 /** While [returning], the guest has no line to its host. */
 @Composable

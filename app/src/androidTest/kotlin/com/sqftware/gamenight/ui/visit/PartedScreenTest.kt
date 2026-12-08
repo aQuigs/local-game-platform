@@ -56,6 +56,7 @@ class PartedScreenTest {
                 "Lost the connection to the table at 10.0.2.2.",
                 "Check that this phone is still on the same Wi-Fi as the host's, or on its hotspot, then rejoin.",
             ),
+            (anns.copy(far = true) to Parting.LOST) to listOf("Check that both this phone and Ann's are online, then rejoin."),
         )
         for ((now, lines) in said) {
             parted = now

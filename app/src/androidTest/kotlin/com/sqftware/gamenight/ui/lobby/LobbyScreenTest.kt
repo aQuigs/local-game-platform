@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
+import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
@@ -47,10 +50,29 @@ class LobbyScreenTest {
 
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
-    private fun host(vararg players: String, typed: List<String> = emptyList(), pages: List<String> = emptyList(), reachable: Boolean = true, standings: List<Standing> = emptyList()) =
-        compose.show {
-            HostLobby(lobby(*players, guide = guide, standings = standings), takes = 2..4, reachable, typed, pages, onDeal = { dealt++ }, onClear = { cleared++ }, onClose = { left++ })
-        }
+    private val invited = mutableListOf<String?>()
+
+    private fun host(
+        vararg players: String,
+        typed: List<String> = emptyList(),
+        pages: List<String> = emptyList(),
+        reachable: Boolean = true,
+        invitation: Invitation? = null,
+        standings: List<Standing> = emptyList(),
+    ) = compose.show {
+        HostLobby(
+            lobby(*players, guide = guide, standings = standings),
+            takes = 2..4,
+            reachable,
+            typed,
+            pages,
+            invitation,
+            onInvite = { invited += it?.text },
+            onDeal = { dealt++ },
+            onClear = { cleared++ },
+            onClose = { left++ },
+        )
+    }
 
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
         compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, onLeave = { left++ }) }
@@ -132,6 +154,38 @@ class LobbyScreenTest {
         host("Ann")
 
         compose.onNodeWithText("not on Wi-Fi", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aHostCanInviteFriendsElsewhere() {
+        host("Ann")
+
+        compose.onNodeWithText("Invite friends elsewhere").performClick()
+
+        assertEquals(listOf<String?>(null), invited)
+    }
+
+    @Test
+    fun aHostWhoseRouterIsShutCanOpenItByHand() {
+        host("Ann", invitation = Invitation.RouterShut(29453, "192.168.1.23"))
+
+        compose.onNodeWithText("forward TCP port 29453 to 192.168.1.23", substring = true).assertExists()
+        compose.onNodeWithText("Enter public address").performClick()
+        compose.onNodeWithTag(PUBLIC_ADDRESS_TAG).performTextInput("192.168.1.1")
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("That is not a public address.").assertExists()
+
+        compose.onNodeWithTag(PUBLIC_ADDRESS_TAG).performTextReplacement("203.0.113.7")
+        compose.onNodeWithText("Done").performClick()
+
+        assertEquals(listOf<String?>("203.0.113.7"), invited)
+    }
+
+    @Test
+    fun aHostWithNoPublicAddressIsToldSomeoneElseCanHost() {
+        host("Ann", invitation = Invitation.RouterShut(29453, "192.168.1.23", noAddress = true))
+
+        compose.onNodeWithText("for someone else to host", substring = true).assertExists()
     }
 
     @Test
