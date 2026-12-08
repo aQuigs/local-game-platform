@@ -99,6 +99,8 @@ class HandTable(players: Int, val me: Seat = Seat(0)) {
     }
 }
 
+fun TableView.withGaps(pile: PileId, vararg gaps: Int) = copy(piles = piles.map { if (it.id == pile) it.copy(gaps = gaps.toSet()) else it })
+
 /**
  * [seat]'s link to a table that shows [view] and offers [moves], changed only by a test writing to [snapshots]. What its
  * player plays is kept in [played], since nothing answers it.

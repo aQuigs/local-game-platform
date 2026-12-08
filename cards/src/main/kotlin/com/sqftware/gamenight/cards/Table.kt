@@ -57,7 +57,7 @@ sealed interface PilePlace {
     @SerialName("middle")
     data object InMiddle : PilePlace
 
-    /** On [pile], which is the same seat's, card for card: its first card on that pile's first, and so on. */
+    /** On [pile], which is the same seat's, place for place: its first card on that pile's first, and so on. */
     @Serializable
     @SerialName("over")
     data class Over(val pile: PileId) : PilePlace
@@ -68,18 +68,46 @@ sealed interface PilePlace {
     data class Around(val pile: PileId, val direction: Direction) : PilePlace
 }
 
-/** [cards] run from the bottom to the top. */
+/** [cards] run from the bottom to the top. One that leaves a row that [keepsGaps] leaves its place empty, where in any other pile the rest close up. */
 data class Pile(
     val cards: List<Card>,
     val faces: Faces,
     val label: String,
     val layout: PileLayout = PileLayout.STACK,
     val place: PilePlace = PilePlace.AtSeat,
-)
+    val keepsGaps: Boolean = false,
+    val gaps: Set<Int> = emptySet(),
+) {
+    init {
+        require(!keepsGaps || layout == PileLayout.ROW) { "$label is no row, so it has no places to keep" }
+    }
 
-/** A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. */
+    fun without(positions: List<Int>): Pile {
+        val left = cards.filterIndexed { position, _ -> position !in positions }
+        val places = filledPlaces(cards.size, gaps)
+
+        return copy(cards = left, gaps = if (keepsGaps && left.isNotEmpty()) gaps + positions.map { places[it] } else emptySet())
+    }
+}
+
+/**
+ * A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. [gaps] are
+ * the places along a row, counted from 0, that cards have left empty.
+ */
 @Serializable
-data class PileView(val id: PileId, val label: String, val layout: PileLayout, val cards: List<Card?>, val place: PilePlace = PilePlace.AtSeat)
+data class PileView(
+    val id: PileId,
+    val label: String,
+    val layout: PileLayout,
+    val cards: List<Card?>,
+    val place: PilePlace = PilePlace.AtSeat,
+    val gaps: Set<Int> = emptySet(),
+) {
+    /** The place along a row of each card in turn. */
+    val places: List<Int> get() = filledPlaces(cards.size, gaps)
+}
+
+private fun filledPlaces(cards: Int, gaps: Set<Int>): List<Int> = (0 until cards + gaps.size) - gaps
 
 /** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. */
 @Serializable
@@ -120,9 +148,8 @@ data class Table(private val piles: Map<PileId, Pile>) {
         val source = pile(from)
         val target = pile(to)
         val moved = positions.map { source.cards[it] }
-        val left = source.cards.filterIndexed { position, _ -> position !in positions }
 
-        return Table(piles + (from to source.copy(cards = left)) + (to to target.copy(cards = joined(target.cards, moved))))
+        return Table(piles + (from to source.without(positions)) + (to to target.copy(cards = joined(target.cards, moved))))
     }
 
     /** Turns the top [count] cards of [from] onto [to] one at a time, so the card that was on top ends lowest of them. */
@@ -163,7 +190,7 @@ data class Table(private val piles: Map<PileId, Pile>) {
     fun viewFor(seat: Seat): List<PileView> = piles.map { (id, pile) ->
         val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
 
-        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place)
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps)
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

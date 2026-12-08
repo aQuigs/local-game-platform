@@ -168,6 +168,7 @@ button.card:not(.back, .empty):hover { background: #fff; }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
 /* On the card under it, which is seen above it */
 .card + .card { margin-top: calc(var(--card) * -1.1); }
+.row.covered .slot { min-height: calc(var(--card) * 1.7); }
 .stack .card + .card { margin-top: calc(var(--card) * -.7); }
 
 .corner { position: absolute; top: 5%; left: 7%; display: grid; justify-items: center; letter-spacing: -.06em; }
