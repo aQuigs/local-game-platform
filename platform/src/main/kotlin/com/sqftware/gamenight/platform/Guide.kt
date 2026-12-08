@@ -33,7 +33,7 @@ fun Game<*, *, *>.guide(rules: Rules) = Guide(
     options.map { option ->
         when (option) {
             is RuleOption.Switch -> HouseRule.Switch(option.label, rules[option])
-            is RuleOption.Pick -> HouseRule.Pick(option.label, rules[option].toString())
+            is RuleOption.Pick -> HouseRule.Pick(option.label, option.said(rules[option]))
         }
     },
 )

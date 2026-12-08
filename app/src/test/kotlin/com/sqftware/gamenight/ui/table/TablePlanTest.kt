@@ -52,6 +52,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun manySeatsAcrossTheTableTakeTwoRowsInTurn() {
+        fun rows(players: Int) = plan(players = players).run { listOfNotNull(farTable, farSecond) }.map { row -> row.groups.map { it.seat?.seat?.index } }
+
+        assertEquals(listOf(listOf(1, 2, 3, 4)), rows(5))
+        assertEquals(listOf(listOf(1, 2, 3, 4), listOf(5, 6, 7)), rows(8))
+    }
+
+    @Test
     fun onlyFarSeatsPlayedHereAreReadFromAcrossTheTable() {
         assertEquals(listOf(true), plan(here = setOf(0, 1)).farTable.groups.map { it.turned })
         assertEquals(listOf(false), plan(here = setOf(0)).farTable.groups.map { it.turned })
@@ -325,5 +333,24 @@ class TablePlanTest {
         val middle = plan.middleCard(336.dp, 400.dp, 16.dp)
 
         assertEquals(middle, plan.nearTable.fit(336.dp, 400.dp, 16.dp, middle).card)
+    }
+
+    @Test
+    fun aHeapShowsItsLastFourCardsInRoomItHasFromTheFirst() {
+        fun heap(count: Int) = Spot(PileView(PileId("pile"), "Pile", PileLayout.HEAP, List(count) { seven }))
+
+        assertEquals(listOf(3, 4, 5, 6), heap(7).shown)
+        assertEquals(listOf(0), heap(1).shown)
+        assertEquals(heap(7).firstInCards, heap(0).firstInCards)
+        assertTrue(heap(1).named)
+    }
+
+    @Test
+    fun aHeapBeforeASeatLiesInARowWithItsOtherCards() {
+        val heap = Spot(played(ann, count = 2).copy(layout = PileLayout.HEAP))
+
+        assertEquals(2, heap.places)
+        assertEquals(1f, heap.firstInCards)
+        assertFalse(heap.named)
     }
 }

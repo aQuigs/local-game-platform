@@ -53,6 +53,7 @@ class Room<S, M, V>(
     private val look: Map<String, String> = emptyMap(),
     // Not a clock that stops while the device sleeps
     private val now: () -> Instant = Instant::now,
+    private val pace: Pace = Pace.UNHURRIED,
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
         /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
@@ -113,7 +114,7 @@ class Room<S, M, V>(
         val number = now.deals + 1
         val match = Match.start(game, staying.members.size, rules, seeds())
 
-        return staying.copy(dealt = Dealt(number, match.hosted { over(number, it) }), deals = number)
+        return staying.copy(dealt = Dealt(number, match.hosted(pace) { over(number, it) }), deals = number)
     }
 
     /** Counts a game that has ended, unless it was put away first. */

@@ -105,7 +105,14 @@ object GoFish : CardGame<GoFishState> {
     override fun play(state: GoFishState, seat: Seat, move: CardMove): GoFishState = when (move) {
         is CardMove.Play -> state.asked(seat, checkNotNull(move.to.seat), state.table[move.from][move.positions.single()].rank)
         is CardMove.Flip -> state.fished(seat)
-        is CardMove.Take, is CardMove.Say -> throw IllegalArgumentException("Go Fish has no $move")
+        is CardMove.Take, is CardMove.Say, is CardMove.Swap -> throw IllegalArgumentException("Go Fish has no $move")
+    }
+
+    /** A book is laid once its seat has seen the cards that make it. */
+    override fun onward(state: GoFishState): GoFishState? = seats(state.players).firstNotNullOfOrNull { seat ->
+        val laid = state.table.withBooksLaid(seat)
+
+        if (laid == state.table) null else state.copy(table = laid, notice = Notice("lays a book: ${laid[books(seat)].last().rank.counted(BOOK)}", seat)).turnTo(state.turn)
     }
 
     override fun outcome(state: GoFishState): Outcome? {
@@ -124,7 +131,7 @@ object GoFish : CardGame<GoFishState> {
         val given = table[hand(other)].indices.filter { table[hand(other)][it].rank == rank }
 
         return when {
-            given.isNotEmpty() -> gained(seat, rank, table.move(hand(other), given, hand(seat)), "gets ${rank.counted(given.size)}").turnTo(seat)
+            given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gets ${rank.counted(given.size)}", seat)).turnTo(seat)
             table[deck].isEmpty() -> copy(notice = Notice("has ${rank.counted(0)}", other)).turnTo(after(seat))
             else -> copy(notice = Notice("has ${rank.counted(0)}: go fish!", other), fishingFor = rank)
         }
@@ -133,16 +140,9 @@ object GoFish : CardGame<GoFishState> {
     private fun GoFishState.fished(seat: Seat): GoFishState {
         val rank = table[deck].last().rank
         val caught = rank == fishingFor
-        val drawn = copy(fishingFor = null).gained(seat, rank, table.moveTop(deck, 1, hand(seat)), if (caught) "fishes ${rank.counted(1)}" else "goes fishing")
+        val drawn = table.moveTop(deck, 1, hand(seat))
 
-        return drawn.turnTo(if (caught) seat else after(seat))
-    }
-
-    /** [seat] has gained cards of [rank], which leaves the table [now]. A book it makes of them is news before how it [did] so. */
-    private fun GoFishState.gained(seat: Seat, rank: Rank, now: Table, did: String): GoFishState {
-        val laid = now.withBooksLaid(seat)
-
-        return copy(table = laid, notice = Notice(if (laid == now) did else "lays a book: ${rank.counted(BOOK)}", seat))
+        return copy(table = drawn, fishingFor = null, notice = Notice(if (caught) "fishes ${rank.counted(1)}" else "goes fishing", seat)).turnTo(if (caught) seat else after(seat))
     }
 
     private fun Table.withBooksLaid(seat: Seat): Table {

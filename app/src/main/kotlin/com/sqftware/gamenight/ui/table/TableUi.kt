@@ -48,7 +48,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
 
     val bySeat = offers.map { (seat, offer) ->
         // Where a pick can go is touched for that alone, even before it can go there
-        val picks = (offer.sources - offer.ready.keys).map { pile -> pile to Touch.Cards(offer) { position -> pick(seat) { touch(pile, position) } } }
+        val picks = (offer.sources - offer.ready.keys).map { pile -> pile to Touch.Cards(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } } }
         val lifts = (offer.lifts - offer.ready.keys).map { pile -> pile to Touch.Whole(lifted = offer.pick?.from == pile) { pick(seat) { lift(pile) } } }
         val wholes = offer.touches.map { (pile, move) -> pile to Touch.Whole { onMove(seat, move) } }
 

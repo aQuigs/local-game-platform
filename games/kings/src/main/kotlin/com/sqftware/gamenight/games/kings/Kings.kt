@@ -99,7 +99,7 @@ object Kings : CardGame<KingsState> {
         is CardMove.Play -> state.moving(state.table.move(move.from, move.positions, move.to), "plays ${state.table[move.from][move.positions.single()]}")
         is CardMove.Take -> state.moving(state.table.moveAll(move.from, move.to), "moves a pile")
         is CardMove.Say -> state.ending()
-        is CardMove.Flip -> throw IllegalArgumentException("Kings in the Corner has no $move")
+        is CardMove.Flip, is CardMove.Swap -> throw IllegalArgumentException("Kings in the Corner has no $move")
     }
 
     /** A seat out of cards wins. Failing one, the game is stuck once every seat has passed with no card left to draw. */

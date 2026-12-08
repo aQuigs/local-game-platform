@@ -20,6 +20,9 @@ enum class PileLayout {
     /** Squared up, so only the top card and how many lie under it matter. */
     STACK,
 
+    /** Thrown one on another, so that the last few show. */
+    HEAP,
+
     /** Side by side, with every card showing. */
     ROW,
 
@@ -111,6 +114,14 @@ data class Table(private val piles: Map<PileId, Pile>) {
         require(count in 0..held) { "$from holds $held cards, so $count cannot be turned" }
 
         return move(from, (held - 1 downTo held - count).toList(), to)
+    }
+
+    fun swap(swap: CardMove.Swap): Table = with(swap) {
+        val one = pile(from)
+        val another = pile(with)
+        fun Pile.holding(card: Card, at: Int) = copy(cards = cards.toMutableList().also { it[at] = card })
+
+        Table(piles + (from to one.holding(another.cards[other], position)) + (with to another.holding(one.cards[position], other)))
     }
 
     fun moveAll(from: PileId, to: PileId): Table = move(from, this[from].indices.toList(), to)

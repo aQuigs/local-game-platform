@@ -67,8 +67,9 @@ class CatalogTest {
         var match = Match.start(this, players, Rules.DEFAULT, seed)
 
         while (match.outcome == null && match.version < LONGEST) {
-            val seat = match.able.random(random)
-            match = checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
+            match = match.onward ?: match.able.random(random).let { seat ->
+                checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
+            }
         }
 
         return match.outcome != null

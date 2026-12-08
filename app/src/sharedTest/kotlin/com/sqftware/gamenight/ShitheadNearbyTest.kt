@@ -20,11 +20,23 @@ class ShitheadNearbyTest : PhonesNearby() {
     /** What there is to picture of a game once [move]'s cards are picked. */
     private fun pictured(move: CardMove) = when {
         move is CardMove.Take -> "take"
+        move is CardMove.Swap -> "swap"
         move !is CardMove.Play -> "pick"
-        move.to.name == Shithead.faceUp(HOST).name -> "choosing"
         move.from.name == Shithead.blind(HOST).name -> "blind"
         move.positions.size > 1 -> "pick-several"
         else -> "pick"
+    }
+
+    /** Leaves the cards as they were dealt. */
+    private fun swapsThereAndBack(here: GameNightModel) {
+        fun piles() = here.showing()?.view?.piles
+        val dealt = piles()
+        val swap = here.showing()?.moves?.first { it is CardMove.Swap }!!
+
+        compose.makeByTouch(swap)
+        await("the cards to be swapped") { piles() != dealt }
+        compose.makeByTouch(swap)
+        await("them to be swapped back") { piles() == dealt }
     }
 
     /**
@@ -41,7 +53,8 @@ class ShitheadNearbyTest : PhonesNearby() {
             if (seat == HOST && shot.add(state)) shoot("shithead-$state")
         }
 
-        awaitText("Pick 3 cards to lay face up")
+        awaitText("Swap cards, then tap Ready")
+        swapsThereAndBack(here)
         val touched = playHands(
             here,
             players[seat.index],
@@ -57,7 +70,6 @@ class ShitheadNearbyTest : PhonesNearby() {
             },
         )
 
-        assertTrue("it chose its face-up cards", touched.first().let { it is CardMove.Play && it.to == Shithead.faceUp(seat) })
         assertTrue("it took the pile", touched.any { it is CardMove.Take })
         assertTrue("it played a card it could not see", touched.any { it is CardMove.Play && it.from == Shithead.blind(seat) })
         assertTrue("it saw the pile burned", burned)

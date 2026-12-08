@@ -147,7 +147,7 @@ object Rummy : CardGame<RummyState> {
         is CardMove.Flip -> state.drawing(move)
         is CardMove.Play -> state.playing(seat, move)
         is CardMove.Say -> state.dealtAgain()
-        is CardMove.Take -> throw IllegalArgumentException("Rummy has no $move")
+        is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Rummy has no $move")
     }
 
     override fun outcome(state: RummyState): Outcome? = if (state.scores.values.any { it >= TARGET }) state.scores.outcome() else null

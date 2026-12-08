@@ -19,6 +19,8 @@ import org.junit.Test
 class GoFishContractTest : CardGameContract<GoFishState>(GoFish) {
     @Test
     fun onlyTheSeatWhoseTurnItIsActsAndNoHandHoldsABook() = everyMatch { match, told ->
+        if (match.onward != null) return@everyMatch
+
         assertEquals(told, if (match.outcome == null) setOf(match.state.turn) else emptySet(), match.toAct)
 
         for (seat in match.seats) {
@@ -35,7 +37,8 @@ class GoFishTest {
     /** The deck is written bottom first, so the last card written is fished first. */
     private fun game(vararg hands: String, deck: String = "") = GoFish.deal(hands.map(::cards), cards(deck))
 
-    private fun GoFishState.making(seat: Seat, move: CardMove) = GoFish.making(this, seat, move)
+    /** Once any book has been laid. */
+    private fun GoFishState.making(seat: Seat, move: CardMove) = generateSequence(GoFish.making(this, seat, move), GoFish::onward).last()
 
     private fun GoFishState.asking(seat: Seat, other: Seat, with: String) =
         making(seat, CardMove.Play(GoFish.hand(seat), listOf(table[GoFish.hand(seat)].indexOf(card(with))), GoFish.hand(other)))
@@ -126,6 +129,14 @@ class GoFishTest {
         fished.assertPile("7C 7D 7H 7S", GoFish.books(a))
         fished.assertTold("lays a book: four 7s", a)
         assertEquals(b, fished.turn)
+    }
+
+    @Test
+    fun theCardsThatMakeABookAreSeenInTheHandFirst() {
+        val got = GoFish.making(game("7C 7D KC", "9C 7H 7S", deck = "3C"), a, CardMove.Play(GoFish.hand(a), listOf(0), GoFish.hand(b)))
+
+        got.assertPile("7C 7D KC 7H 7S", GoFish.hand(a))
+        got.assertTold("gets two 7s", a)
     }
 
     @Test

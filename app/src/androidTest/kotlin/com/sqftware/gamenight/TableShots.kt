@@ -410,7 +410,7 @@ class TableShots {
     private fun <S> CardGame<S>.playedAt(table: HandTable, seed: Long = 1): Sequence<Snapshot<CardMove, TableView>> {
         val random = Random(seed)
         val matches = generateSequence(Match.start(this, table.players.size, Rules.DEFAULT, seed)) { match ->
-            match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
+            match.onward ?: match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
         }
 
         return matches.map { it.snapshot(table.me) }

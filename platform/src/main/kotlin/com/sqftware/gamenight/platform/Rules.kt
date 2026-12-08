@@ -11,7 +11,16 @@ sealed interface RuleOption<T : Any> {
         override val choices get() = listOf(false, true)
     }
 
-    data class Pick(override val key: String, override val label: String, override val choices: List<Int>, override val default: Int) : RuleOption<Int> {
+    /** [words] are for the choices that a number does not say. */
+    data class Pick(
+        override val key: String,
+        override val label: String,
+        override val choices: List<Int>,
+        override val default: Int,
+        private val words: Map<Int, String> = emptyMap(),
+    ) : RuleOption<Int> {
+        fun said(choice: Int): String = words[choice] ?: "$choice"
+
         init {
             require(default in choices) { "$key defaults to $default, which is not among $choices" }
         }

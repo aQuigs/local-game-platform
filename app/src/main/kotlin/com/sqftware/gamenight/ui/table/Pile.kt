@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -75,7 +76,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, x = { if (spot.stacked) 0f else (step * it).toPx() })
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = if (spot.heaped) width else showing.takeIf { spot.stacked }, x = { ((if (spot.stacked) 0.dp else if (spot.heaped) card * PEEK else step) * it).toPx() })
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -147,7 +148,7 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
     PlayingCard(
         card,
         width,
-        modifier.offset(y = -lift).drawnAs(CardPlace(pile.id, position)).testTag(cardTag(pile.id, position)).then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier),
+        modifier.offset(y = -lift).drawnAs(CardPlace(pile.id, position)).testTag(cardTag(pile.id, position)).then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier).rotate(pile.tilt(position)),
         // A back says nothing its pile's count does not, unless it is to be picked
         said = if (card == null && !playable) null else card.spoken(),
         dimmed = offer != null && !playable,

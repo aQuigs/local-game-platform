@@ -11,10 +11,13 @@ import org.junit.Test
  */
 abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
     /** One whole game: [matches] plays it afresh each time it is walked, from the deal to the end. */
-    protected class Playthrough<S, M, V>(val description: String, val rules: Rules, val matches: Sequence<Match<S, M, V>>)
+    protected class Playthrough<S, M, V>(val description: String, val players: Int, val rules: Rules, val matches: Sequence<Match<S, M, V>>)
 
     /** Seeds tried at every table size and rule choice; each deals another game and picks other moves. */
     protected open val seeds: LongRange = 1L..5L
+
+    /** The rules that each choice of a house rule is tried with, for a choice that changes nothing on its own. */
+    protected open val alongside: Rules = Rules.DEFAULT
 
     /** A game still going after this many moves counts as one that never ends. */
     protected open val moveLimit = 100_000
@@ -52,7 +55,7 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
     @Test
     fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() = everyMatch { match, told ->
         assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
-        assertEquals("$told: waits on ${match.toAct}", match.outcome == null, match.toAct.isNotEmpty())
+        assertEquals("$told: waits on ${match.toAct}", match.outcome == null && match.onward == null, match.toAct.isNotEmpty())
     }
 
     @Test
@@ -81,7 +84,7 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
             for ((ruleName, rules) in ruleChoices()) {
                 for (seed in seeds) {
                     val description = "${game.name}, $players players, $ruleName, seed $seed"
-                    add(Playthrough(description, rules, playAtRandom(description, players, rules, seed)))
+                    add(Playthrough(description, players, rules, playAtRandom(description, players, rules, seed)))
                 }
             }
         }
@@ -92,7 +95,7 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
         listOf("default rules" to Rules.DEFAULT) + game.options.flatMap { it.otherChoices() }
 
     private fun <T : Any> RuleOption<T>.otherChoices(): List<Pair<String, Rules>> =
-        choices.filter { it != default }.map { "$key=$it" to Rules.DEFAULT.with(this, it) }
+        choices.filter { it != default }.map { "$key=$it" to alongside.with(this, it) }
 
     /**
      * Ends at the first match with an outcome, and fails rather than end any other way. It also fails a game whose move
@@ -106,6 +109,13 @@ abstract class GameContract<S, M, V>(private val game: Game<S, M, V>) {
         while (match.outcome == null) {
             if (match.version >= moveLimit) {
                 throw AssertionError("$description: still going after $moveLimit moves")
+            }
+
+            val onward = match.onward
+            if (onward != null) {
+                match = onward
+                yield(match)
+                continue
             }
 
             if (match.toAct.isEmpty()) {

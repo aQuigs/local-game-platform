@@ -127,7 +127,9 @@ a { color: var(--gold); }
 .shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
 .shared .group:has(> :nth-child(7)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
 .fanned .slot { width: calc(var(--card) * .35); }
+.heap .slot { width: calc(var(--card) * .36); }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
+.loose .cards { width: calc(var(--card) * 2.08); }
 
 .card {
     position: relative;

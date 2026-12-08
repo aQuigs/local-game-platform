@@ -26,6 +26,7 @@ class CardWireTest {
                 """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,1],"to":{"name":"pile"},"most":1,"word":"Play as 8s"}""",
             CardMove.Take(pile, hand) to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1}}""",
             CardMove.Take(pile, hand, "Slap") to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1},"word":"Slap"}""",
+            CardMove.Swap(hand, 2, pile, 0) to """{"type":"swap","from":{"name":"hand","seat":1},"position":2,"with":{"name":"pile"},"other":0}""",
             CardMove.Say("Pass") to """{"type":"say","word":"Pass"}""",
         )
 
@@ -51,7 +52,7 @@ class CardWireTest {
     fun eachWayAPileLiesIsWrittenLikeThis() {
         val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
 
-        assertEquals(listOf("STACK", "ROW", "SPREAD", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","cards":[]}""" }, written)
+        assertEquals(listOf("STACK", "HEAP", "ROW", "SPREAD", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","cards":[]}""" }, written)
     }
 
     @Test

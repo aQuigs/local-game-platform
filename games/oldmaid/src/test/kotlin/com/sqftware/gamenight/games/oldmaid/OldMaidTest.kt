@@ -17,10 +17,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
-    override fun pack(rules: Rules) = standardDeck() - card("QC")
+    override fun pack(players: Int, rules: Rules) = standardDeck() - card("QC")
 
     @Test
     fun onlyTheSeatWhoseTurnItIsActsAndNoHandHoldsAPair() = everyMatch { match, told ->
+        if (match.onward != null) return@everyMatch
+
         assertEquals(told, if (match.outcome == null) setOf(match.state.turn) else emptySet(), match.toAct)
 
         for (seat in match.seats) {
@@ -48,11 +50,12 @@ class OldMaidTest {
 
     private fun game(vararg hands: String, seed: Long = 0) = OldMaid.deal(hands.map(::cards), seed)
 
+    /** Once any pair has been laid. */
     private fun OldMaidState.taking(seat: Seat, from: Seat): OldMaidState {
         val take = CardMove.Flip(OldMaid.hand(from), OldMaid.hand(seat))
         assertEquals("what $seat may do", listOf(take), OldMaid.legalMoves(this, seat))
 
-        return OldMaid.play(this, seat, take)
+        return generateSequence(OldMaid.play(this, seat, take), OldMaid::onward).last()
     }
 
     private fun OldMaidState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
@@ -90,6 +93,14 @@ class OldMaidTest {
         paired.assertPile("7C 7D", OldMaid.pairs)
         paired.assertPile("QD", OldMaid.hand(a))
         paired.assertTold("lays two 7s", a)
+    }
+
+    @Test
+    fun theCardThatMakesAPairIsSeenInTheHandFirst() {
+        val taken = OldMaid.play(game("7C QD", "2C 3C", "7D"), a, CardMove.Flip(OldMaid.hand(c), OldMaid.hand(a)))
+
+        taken.assertPile("7C QD 7D", OldMaid.hand(a))
+        taken.assertTold("takes a card", a)
     }
 
     @Test

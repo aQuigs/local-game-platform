@@ -38,14 +38,14 @@ class ScreenshotWalk : PhonesNearby() {
         guests.forEach { it.joins() }
         awaitText(guests.last().name)
         tap("Deal")
-        awaitText("Pick 3 cards to lay face up")
+        awaitText("Swap cards, then tap Ready")
 
         playHands(
             ann,
             players[0],
             guests.mapIndexed { index, guest -> guest to players[index + 1] },
             picked = { move ->
-                val state = if (move is CardMove.Play && move.to == Shithead.faceUp(Seat(0))) "shithead-$size-choosing" else "shithead-$size-turn"
+                val state = if (move is CardMove.Swap) "shithead-$size-swapping" else "shithead-$size-turn"
 
                 if (shot.add(state)) shoot(state)
             },

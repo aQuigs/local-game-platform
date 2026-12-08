@@ -21,7 +21,11 @@ class Match<S, M, V> private constructor(
     previous: Match<S, M, V>?,
     mover: Seat?,
 ) {
-    private val moves: Map<Seat, List<M>> = seats.associateWith { game.legalMoves(state, it) }
+    val outcome: Outcome? = game.outcome(state)
+
+    private val next: S? = if (outcome == null) game.onward(state) else null
+
+    private val moves: Map<Seat, List<M>> = seats.associateWith { if (next == null) game.legalMoves(state, it) else emptyList() }
 
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
         // The mover is offered its moves afresh even when they read the same, since its own move changed what they would do
@@ -30,7 +34,8 @@ class Match<S, M, V> private constructor(
         if (unchanged) previous.offeredSince.getValue(seat) else version
     }
 
-    val outcome: Outcome? get() = game.outcome(state)
+    /** The match after what happens next by itself, if anything does. */
+    val onward: Match<S, M, V>? get() = next?.let { Match(game, seats, it, version + 1, previous = this, mover = null) }
 
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys

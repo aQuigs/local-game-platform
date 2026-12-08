@@ -21,6 +21,7 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
     private val turned = mutableMapOf<PileId, CardMove.Flip>()
     private val taken = mutableListOf<CardMove.Take>()
     private val said = mutableListOf<CardMove.Say>()
+    private val swaps = mutableListOf<CardMove.Swap>()
 
     init {
         for (move in moves) {
@@ -30,15 +31,19 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
                 is CardMove.Play -> plays += move
                 is CardMove.Take -> taken += move
                 is CardMove.Say -> said += move
+                is CardMove.Swap -> swaps += move
             }
         }
     }
 
     val says: List<CardMove.Say> get() = said
 
-    val sources: Set<PileId> = plays.mapTo(mutableSetOf()) { it.from }
+    /** The piles whose cards are picked. */
+    val sources: Set<PileId> = plays.map { it.from }.toSet() + swaps.flatMap { listOf(it.from, it.with) }
 
-    val picks: Boolean = plays.isNotEmpty()
+    val picks: Boolean = sources.isNotEmpty()
+
+    private val targets = plays.mapTo(mutableSetOf()) { it.to }
 
     /** Piles that go whole to one of several others, so that a touch on one only picks it up. */
     val lifts: Set<PileId> = taken.groupBy { it.from }.filterValues { it.size > 1 }.keys - sources
@@ -46,7 +51,7 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
     private val takes = taken.filter { it.from !in lifts }
 
     /** Those with a button, which must not name what the table does not. Any other pile is touched instead, unless a touch on it means something else. */
-    val pressed: List<CardMove.Take> = takes.filter { it.from in named || it.from in sources || it.from in turned }
+    val pressed: List<CardMove.Take> = takes.filter { it.from in named || it.from in sources || it.from in turned || it.from in targets }
 
     /** Whether there are piles to move that only a touch moves. */
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
@@ -71,12 +76,12 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
 
     /**
      * What touching a whole pile does, only where there is no doubt what was meant: nothing is taken while cards are picked,
-     * and a pile that a pick can go to is touched for that alone.
+     * and a pile that cards are played to is touched for that alone.
      */
     val touches: Map<PileId, CardMove> = (buildList<Pair<PileId, CardMove>> {
         addAll(turned.toList())
         if (pick == null) {
-            takes.mapTo(this) { it.from to it }
+            takes.filter { it.from !in targets }.mapTo(this) { it.from to it }
         }
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues(::isLive)
 
@@ -85,9 +90,13 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 
     /** Whatever is picked now. */
-    fun canPlay(pile: PileId, position: Int): Boolean = playsOf(pile, position).isNotEmpty()
+    fun canPlay(pile: PileId, position: Int): Boolean = playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty()
 
-    fun canTouch(pile: PileId, position: Int): Boolean = touch(pile, position) != pick
+    fun canTouch(pile: PileId, position: Int): Boolean = swap(pile, position) != null || touch(pile, position) != pick
+
+    /** The move that touching a card makes, where the one picked may be swapped for it. */
+    fun swap(pile: PileId, position: Int): CardMove.Swap? =
+        swapsOf(pile, position).firstOrNull { swap -> pick != null && pick.from != pile && pick in swap && isLive(swap) }
 
     /**
      * What is picked once a card has been touched. One that no play holds with any of the pick starts a new one: its
@@ -98,7 +107,7 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
 
         return when {
             isPicked(pile, position) -> pick?.run { copy(positions = positions - position) }?.takeIf { it.positions.isNotEmpty() }
-            plays.none(::isLive) -> pick
+            (plays + swapsOf(pile, position)).none(::isLive) -> pick
             plays.any { play -> play.positions.any { isPicked(pile, it) } } -> joined(pile, position) ?: pick
             else -> Pick(pile, setOf(position), piles[pile].orEmpty())
         }
@@ -109,10 +118,14 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
 
     private fun playsOf(pile: PileId, position: Int) = plays.filter { it.from == pile && position in it.positions }
 
+    private fun swapsOf(pile: PileId, position: Int) = swaps.filter { Pick(pile, setOf(position), emptyList()) in it }
+
     private fun joined(pile: PileId, position: Int): Pick? =
         pick?.takeIf { it.from == pile }?.run { copy(positions = positions + position) }?.takeIf(::isLive)
 
-    private fun isLive(pick: Pick) = plays.any { pick in it && isLive(it) }
+    private fun isLive(pick: Pick) = plays.any { pick in it && isLive(it) } || swaps.any { pick in it && isLive(it) }
 }
 
 private operator fun CardMove.Play.contains(pick: Pick) = from == pick.from && positions.containsAll(pick.positions) && pick.positions.size <= (most ?: positions.size)
+
+private operator fun CardMove.Swap.contains(pick: Pick) = pick.positions.singleOrNull().let { pick.from == from && it == position || pick.from == with && it == other }

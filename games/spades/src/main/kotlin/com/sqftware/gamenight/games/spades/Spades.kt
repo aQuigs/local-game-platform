@@ -111,7 +111,7 @@ object Spades : CardGame<SpadesState> {
         is CardMove.Play -> state.played(move)
         nextHand -> state.dealtBy(everyone.inTurnAfter(state.dealer).first())
         is CardMove.Say -> state.copy(bids = state.bids + (seat to bidWords.indexOf(move.word)))
-        is CardMove.Flip, is CardMove.Take -> throw IllegalArgumentException("Spades has no $move")
+        is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Spades has no $move")
     }
 
     override fun outcome(state: SpadesState): Outcome? {

@@ -45,6 +45,12 @@ interface Game<S, M, V> {
      */
     fun play(state: S, seat: Seat, move: M): S
 
+    /**
+     * What happens by itself once everyone has had a moment to see [state], as a pile that has been burned is swept away. Null
+     * when the game waits on a seat. Nobody can move until it has happened.
+     */
+    fun onward(state: S): S? = null
+
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
     fun view(state: S, seat: Seat): V
 

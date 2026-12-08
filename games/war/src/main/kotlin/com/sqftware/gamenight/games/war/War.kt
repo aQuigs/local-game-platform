@@ -109,7 +109,7 @@ object War : CardGame<WarState> {
                 put(deck(seat), Pile(decks[seat.index], Faces.DOWN, "Deck"))
                 put(winnings(seat), Pile(emptyList(), Faces.DOWN, "Won"))
                 put(faceDown(seat), Pile(emptyList(), Faces.DOWN, "Stake", place = PilePlace.InMiddle))
-                put(faceUp(seat), Pile(emptyList(), Faces.UP, "Played", PileLayout.ROW, PilePlace.InMiddle))
+                put(faceUp(seat), Pile(emptyList(), Faces.UP, "Played", PileLayout.HEAP, PilePlace.InMiddle))
             }
             put(removed, Pile(leftOver, Faces.DOWN, "Out of play", PileLayout.ASIDE))
         }

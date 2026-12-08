@@ -46,7 +46,11 @@ const act = {
     },
 
     touch(pile, position) {
-        picked = offer().touch(pile, position);
+        const now = offer();
+        const swap = now.swap(pile, position);
+
+        if (swap) act.play(swap);
+        else picked = now.touch(pile, position);
         show();
     },
 

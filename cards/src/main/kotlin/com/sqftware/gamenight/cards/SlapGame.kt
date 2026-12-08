@@ -77,7 +77,7 @@ abstract class SlapGame<S> : CardGame<S> {
         is CardMove.Flip -> flipped(state, seat)
         // Nothing lies there for a moment after a right slap, so the slaps it beat cost nothing
         is CardMove.Take -> if (slaps(state).pile.isEmpty()) state else slapped(state, seat)
-        is CardMove.Play, is CardMove.Say -> throw IllegalArgumentException("$name has no $move")
+        is CardMove.Play, is CardMove.Say, is CardMove.Swap -> throw IllegalArgumentException("$name has no $move")
     }
 
     protected abstract fun flipped(state: S, seat: Seat): S
@@ -94,7 +94,7 @@ abstract class SlapGame<S> : CardGame<S> {
         fun deal(decks: List<List<Card>>, pile: List<Card> = emptyList()): SlapTable {
             val contenders = Contenders(decks.size)
             val piles = contenders.seats.associate { deck(it) to Pile(decks[it.index], Faces.DOWN, "Deck") } +
-                (SlapGame.pile to Pile(pile, Faces.UP, "Pile"))
+                (SlapGame.pile to Pile(pile, Faces.UP, "Pile", PileLayout.HEAP))
 
             return SlapTable(Table(piles), contenders, turn = contenders.seats.first())
         }

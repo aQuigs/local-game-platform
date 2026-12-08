@@ -55,7 +55,9 @@ class PassAndPlayTest : PhonesNearby() {
         val lookers = mutableListOf<Seat>()
         deal()
 
-        repeat(8) {
+        repeat(16) {
+            // Nobody can move while a burned pile is seen to burn
+            compose.waitUntil(5_000) { snapshot(Seat(0)).toAct.isNotEmpty() }
             val seat = checkNotNull(looker(playing.looker, snapshot(Seat(0)).toAct))
             val other = Seat(1 - seat.index)
 
@@ -79,7 +81,7 @@ class PassAndPlayTest : PhonesNearby() {
             compose.makeByTouch(checkNotNull(players[seat.index].answer(snapshot(seat))))
         }
 
-        // Each chooses their face-up cards in turn, and then they play
+        // Each swaps cards in turn, and then they play
         assertEquals(listOf(Seat(0), Seat(1)), lookers.take(2))
         assertTrue("$lookers", lookers.size > 2)
     }

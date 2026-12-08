@@ -9,12 +9,12 @@ import org.junit.Test
 /** What every card game must hold to on top of [GameContract], checked at every step of every random game. */
 abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract<S, CardMove, TableView>(game) {
     /** The cards the game is played with. A game that uses two decks, or strips one down, says so here. */
-    protected open fun pack(rules: Rules): List<Card> = standardDeck()
+    protected open fun pack(players: Int, rules: Rules): List<Card> = standardDeck()
 
     @Test
     fun theTableAlwaysHoldsExactlyThePack() {
         for (playthrough in playthroughs()) {
-            val whole = pack(playthrough.rules).sortedBy { it.toString() }
+            val whole = pack(playthrough.players, playthrough.rules).sortedBy { it.toString() }
 
             playthrough.matches.forEach { assertEquals(playthrough.description, whole, game.table(it.state).cards.sortedBy { card -> card.toString() }) }
         }
@@ -83,12 +83,16 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
                     is CardMove.Flip -> listOf(move.from, move.to)
                     is CardMove.Play -> listOf(move.from, move.to)
                     is CardMove.Take -> listOf(move.from, move.to)
+                    is CardMove.Swap -> listOf(move.from, move.with)
                     is CardMove.Say -> emptyList()
                 }
 
                 assertTrue("$told: $move", shown.keys.containsAll(piles))
                 if (move is CardMove.Play) {
                     assertTrue("$told: $move", move.positions.all { it in shown.getValue(move.from).indices })
+                }
+                if (move is CardMove.Swap) {
+                    assertTrue("$told: $move", move.position in shown.getValue(move.from).indices && move.other in shown.getValue(move.with).indices)
                 }
             }
         }

@@ -65,7 +65,7 @@ class HandTable(players: Int, val me: Seat = Seat(0)) {
         }
         val shared = listOf(
             PileView(this.deck, "Deck", PileLayout.STACK, hidden(deck)),
-            PileView(this.pile, "Pile", PileLayout.STACK, cards(pile)),
+            PileView(this.pile, "Pile", PileLayout.HEAP, cards(pile)),
             PileView(this.burned, "Burned", PileLayout.ASIDE, hidden(burned)),
         )
 
