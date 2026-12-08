@@ -8,7 +8,8 @@ import kotlin.random.Random
  * may, sooner one that breaks up no set, and otherwise any at all. A game of shedding cards may never end if every move is
  * left to chance, nor if the lowest rank is played every time, and one of collecting them goes on and on if sets are broken up.
  * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. Before any of that, it mostly
- * lays what it can, as many cards at once as it can, in the rows in the middle of the table.
+ * lays what it can, as many cards at once as it can, in the rows in the middle of the table. Where its
+ * cards are said to be of a rank, they mostly are, if it has any.
  */
 fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
     val bids = moves.mapNotNull { (it as? CardMove.Say)?.word?.toIntOrNull() }.sorted().take(3)
@@ -28,7 +29,17 @@ fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
     val byRank = plays.groupBy { play -> play.positions.map { seen[play.from]?.getOrNull(it)?.rank }.distinct().singleOrNull() }
     val lowest = byRank.keys.filterNotNull().minWithOrNull(compareBy({ byRank.getValue(it).leftBehind }, { it }))
 
-    return (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)
+    val move = (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)
+
+    return if (move is CardMove.Play && move.most != null) move.choosing(seen.getValue(move.from), random) else move
+}
+
+private fun CardMove.Play.choosing(cards: List<Card?>, random: Random): CardMove.Play {
+    val most = checkNotNull(most)
+    val asSaid = positions.filter { position -> cards[position]?.rank?.let { word.orEmpty().endsWith(it.plural) } == true }
+    val chosen = if (asSaid.isEmpty() || random.nextInt(4) == 0) positions.shuffled(random).take(random.nextInt(1, most + 1)) else asSaid.take(most)
+
+    return copy(positions = chosen.sorted())
 }
 
 /** How many cards of the one rank these are plays of stay where they are after the largest: none, where all may be played together. */

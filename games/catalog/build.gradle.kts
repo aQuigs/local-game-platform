@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(project(":games:blackjack"))
+    api(project(":games:bs"))
     api(project(":games:euchre"))
     api(project(":games:gofish"))
     api(project(":games:golf"))

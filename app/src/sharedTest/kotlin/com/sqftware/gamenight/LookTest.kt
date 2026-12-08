@@ -99,6 +99,8 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithTag("censored").performScrollTo().assertIsOff().performClick().assertIsOn()
         shoot("look-censored")
         compose.back()
+        compose.onNodeWithText("Liar").performScrollTo()
+        compose.onNodeWithText("BS").assertDoesNotExist()
         compose.onNodeWithText("Poophead").performScrollTo()
         assertNoSwearing()
         shoot("home-censored")

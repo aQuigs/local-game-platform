@@ -46,8 +46,9 @@ class Match<S, M, V> private constructor(
      */
     fun play(seat: Seat, move: M, seen: Int): Match<S, M, V>? {
         val fresh = seen in offeredSince.getValue(seat)..version
+        val legal = moves.getValue(seat).any { game.covers(it, move) }
 
-        return if (fresh && move in moves.getValue(seat)) Match(game, seats, game.play(state, seat, move), version + 1, previous = this, mover = seat) else null
+        return if (fresh && legal) Match(game, seats, game.play(state, seat, move), version + 1, previous = this, mover = seat) else null
     }
 
     companion object {

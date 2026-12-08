@@ -38,14 +38,15 @@ enum class Rank(val symbol: String) {
     /** Its number in a game where aces are low: from 1 for an ace to 13 for a king. A joker has none. */
     val aceLow: Int get() = if (this == JOKER) error("A joker has no number") else (ordinal + 1) % 13 + 1
 
-    /** Cards of this rank as a player says it: "no 8s", "an 8", "a king", "two aces", "6 kings". */
-    fun counted(count: Int): String {
-        val word = if (this > TEN) name.lowercase() else symbol
+    private val word get() = if (this > TEN) name.lowercase() else symbol
 
-        return when (count) {
-            1 -> if (this == EIGHT || this == ACE) "an $word" else "a $word"
-            else -> "${listOf("no", "one", "two", "three", "four").getOrNull(count) ?: count} ${word}s"
-        }
+    /** As a player says it: "8s", "kings". */
+    val plural: String get() = "${word}s"
+
+    /** Cards of this rank as a player says it: "no 8s", "an 8", "a king", "two aces", "6 kings". */
+    fun counted(count: Int): String = when (count) {
+        1 -> if (this == EIGHT || this == ACE) "an $word" else "a $word"
+        else -> "${listOf("no", "one", "two", "three", "four").getOrNull(count) ?: count} $plural"
     }
 
     companion object {

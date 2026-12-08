@@ -11,6 +11,7 @@
     <string name="home_join">Join a table nearby</string>
     <string name="home_invite">Join with an invite</string>
     <string name="home_heading">Host a game</string>
+    <string name="home_favorite">Favorite %1$s</string>
     <plurals name="home_players">
         <item quantity="one">%1$d to %2$d player</item>
         <item quantity="other">%1$d to %2$d players</item>

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
+import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
@@ -26,6 +27,7 @@ class TableLinkTest {
         thisMachine(),
         DirectInternet(UpnpRouter()),
         SavedPlayerName(TestStore("name" to "Bea"), device = "Pixel 8"),
+        SavedFavorites(TestStore()),
         HouseRules(TestStore()),
         PlayerStats(TestStore()),
         SavedLook(TestStore()),

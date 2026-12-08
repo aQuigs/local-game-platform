@@ -14,6 +14,9 @@ let made = null;
 // From when each move offered can be clicked, by how it is written
 let live = new Map();
 
+/** A choice of cards is one move, whichever are chosen. */
+const write = (move) => JSON.stringify(move.most ? { ...move, positions: [] } : move);
+
 const act = {
     join(name) {
         localStorage.setItem('name', name);
@@ -34,7 +37,7 @@ const act = {
     },
 
     play(move) {
-        const written = JSON.stringify(move);
+        const written = write(move);
         // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one
         if (!(live.get(written) <= performance.now())) return;
 
@@ -71,7 +74,7 @@ function changed() {
         const before = match === offered.match ? live : new Map();
         const soon = performance.now() + SETTLE;
 
-        live = new Map(moves.map((move) => JSON.stringify(move)).map((move) => [move, move === made ? soon : (before.get(move) ?? soon)]));
+        live = new Map(moves.map(write).map((move) => [move, move === made ? soon : (before.get(move) ?? soon)]));
         offered = { match, offeredSince };
         made = null;
     }

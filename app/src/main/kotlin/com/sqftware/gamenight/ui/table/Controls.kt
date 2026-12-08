@@ -196,10 +196,10 @@ private fun Buttons(seat: SeatUi, ui: TableUi, offer: Offer, says: List<CardMove
     FlowRow(modifier, Arrangement.spacedBy(Gap, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
         // Beside cards to pick, taking a pile or saying a word is the lesser choice. With none, it is all there is to do, and says so
         offer.pressed.forEach { Move(it, ui.view.taking(it), lesser = offer.picks) }
-        // A pick with several places to go is played by touching one of them
+        says.forEach { Move(it, LocalWording.current.of(it.word), lesser = offer.picks) }
+        // After the words, so that it stays put when one is gone because another seat said it first. A pick with several places to go is played by touching one of them
         (offer.ready.values.singleOrNull() as? CardMove.Play)?.let { Move(it, ui.playing(it, seat.seat)) }
         offer.onlyTurn?.let { Move(it, ui.view.turning(it)) }
-        says.forEach { Move(it, LocalWording.current.of(it.word), lesser = offer.picks) }
 
         ui.holdup?.let {
             OutlinedButton(onClick = it.onWayOut) { Text(it.wayOut) }
@@ -213,7 +213,7 @@ fun buttonTag(move: CardMove) = "button:$move"
 private fun TableView.taking(take: CardMove.Take) = take.word ?: stringResource(if (take.to.seat == null) R.string.table_move else R.string.table_take, named(take.from)).trim()
 
 @Composable
-private fun TableUi.playing(play: CardMove.Play, by: Seat): String = when {
+private fun TableUi.playing(play: CardMove.Play, by: Seat): String = play.word ?: when {
     // From one pile of a seat's own to another, cards are laid out rather than played
     play.to.seat == by && play.from.seat == by && view.pile(play.to)?.place != PilePlace.InMiddle -> stringResource(R.string.table_lay, view.named(play.to)).trim()
     else -> destination(play, by)?.let { stringResource(R.string.table_play_to, it) } ?: stringResource(R.string.table_play)
