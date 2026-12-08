@@ -6,9 +6,10 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.transport.socket.UnreachableException
+import com.sqftware.gamenight.transport.socket.visitOverSocket
 import java.io.IOException
 import java.net.Inet4Address
-import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -58,7 +59,7 @@ class LanNeighborhood(
         var opened = false
 
         try {
-            return hostOverLan(serve.loggingFailure(), port, browsers = browsers) { port ->
+            return hostOverLan(serve, port, browsers) { port ->
                 directory.announcing(sign, port) {
                     val typed = network.links().localAddresses().map { LanAddress(it, port).typed }
 
@@ -130,7 +131,7 @@ class LanNeighborhood(
         val at = LanAddress.read(table.id) ?: doors.value[table.id]?.address ?: throw IOException("No table ${table.id} has been found")
 
         try {
-            return visitOverLan(at.host, at.port, connecting = { network.reaching(at.host, it) }) { line ->
+            return visitOverSocket(at.host, at.port, connecting = { network.reaching(at.host, it) }) { line ->
                 unreached.update { it - table.id }
                 visit(line)
             }
@@ -142,15 +143,3 @@ class LanNeighborhood(
 }
 
 private fun Throwable.asIOException(what: String): IOException = this as? IOException ?: IOException(what, this)
-
-/** The WebSocket library hands a failure to a logger that goes nowhere on Android, and it would otherwise never be seen. */
-private fun (suspend (Connection) -> Unit).loggingFailure(): suspend (Connection) -> Unit = { line ->
-    try {
-        this(line)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Throwable) {
-        log.log(Level.SEVERE, "Serving a line failed", failure)
-        throw failure
-    }
-}

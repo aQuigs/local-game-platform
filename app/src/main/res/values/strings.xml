@@ -9,6 +9,7 @@
     <string name="home_playing_as">Playing as %1$s</string>
     <string name="home_rename">Change</string>
     <string name="home_join">Join a table nearby</string>
+    <string name="home_invite">Join with an invite</string>
     <string name="home_heading">Host a game</string>
     <plurals name="home_players">
         <item quantity="one">%1$d to %2$d player</item>
@@ -69,7 +70,7 @@
     <string name="how_to_play_close">Close</string>
 
     <string name="access_title">Allow nearby devices</string>
-    <string name="access_text">Game Night uses your Wi-Fi or hotspot to find the other phones at a table, and needs your OK to do that. It never uses the internet. You can allow it in the app\'s settings, under Permissions.</string>
+    <string name="access_text">Game Night uses your Wi-Fi or hotspot to find the other phones at a table, and needs your OK to do that. You can allow it in the app\'s settings, under Permissions.</string>
     <string name="access_settings">Open settings</string>
     <string name="access_dismiss">Not now</string>
 
@@ -97,6 +98,21 @@
     <string name="lobby_code_title">Scan to join</string>
     <string name="lobby_code_described">QR code for %1$s</string>
     <string name="lobby_typed_or">" or "</string>
+
+    <string name="invite">Invite friends elsewhere</string>
+    <string name="invite_opening">Asking your router to let friends in…</string>
+    <string name="invite_share">Share invite</string>
+    <string name="invite_message">Join my %1$s table in Game Night! Copy this message, then open the app and tap “Join with an invite”.\n\n%2$s</string>
+    <string name="invite_router_shut">Your router did not let Game Night open a port for friends elsewhere. You can open it yourself: in your router\'s settings, forward TCP port %1$d to %2$s. Then enter your public address.</string>
+    <string name="invite_no_address">Your router has no public address, so friends elsewhere may not be able to reach this phone. The surest fix is for someone else to host. If you know you have a public address, forward TCP port %1$d to %2$s, then enter it.</string>
+    <string name="invite_failed">Could not let in friends elsewhere. Check that this phone is online, then try again.</string>
+    <string name="invite_by_hand">Enter public address</string>
+    <string name="invite_by_hand_help">To find it, search the web for “what is my IP”. It looks like 203.0.113.7</string>
+    <string name="invite_by_hand_unread">That is not a public address.</string>
+    <string name="invite_by_hand_done">Done</string>
+    <string name="invite_help">Paste the message your friend sent you.</string>
+    <string name="invite_unread">There is no invite in that. Copy your friend\'s whole message.</string>
+
     <string name="lobby_full">The table is full.</string>
     <plurals name="lobby_needs">
         <item quantity="one">%1$s needs at least %2$d player.</item>
@@ -133,8 +149,10 @@
     <string name="parted_ended">%1$s closed the table.</string>
     <string name="parted_lost">Lost the connection to %1$s.</string>
     <string name="parted_lost_advice">Check that this phone is still on the same Wi-Fi as %1$s\'s, or on its hotspot, then rejoin.</string>
+    <string name="parted_lost_far_advice">Check that both this phone and %1$s\'s are online, then rejoin.</string>
     <string name="parted_unreachable">Could not reach %1$s.</string>
     <string name="parted_unreachable_advice">Check that this phone is on the same Wi-Fi as %1$s\'s, or on its hotspot.</string>
+    <string name="parted_unreachable_far_advice">Check that this phone is online and %1$s\'s table is still open. If it is, the invite may be an old one, or %1$s\'s router may not be letting friends in.</string>
     <string name="parted_rejoin">Rejoin</string>
     <string name="parted_ok">OK</string>
 

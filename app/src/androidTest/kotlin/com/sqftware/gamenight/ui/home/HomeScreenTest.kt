@@ -11,7 +11,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -29,6 +31,8 @@ class HomeScreenTest {
     private var stats = 0
     private var looks = 0
     private var sounds = 0
+    private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
+    private val accepted = mutableListOf<OpenTable>()
 
     private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) = compose.show {
         HomeScreen(
@@ -38,10 +42,28 @@ class HomeScreenTest {
             onRename = { names += it },
             onPick = { picked += it },
             onJoin = { joins++ },
+            invitedTo = { text -> anns.takeIf { it.id in text } },
+            onAccept = { accepted += it },
             onStats = { stats++ },
             onLook = { looks++ },
             onSound = { sounds++ },
         )
+    }
+
+    @Test
+    fun anInviteIsTakenUpFromTheMessageItCameIn() {
+        show()
+
+        compose.onNodeWithText("Join with an invite").performClick()
+        compose.onNodeWithTag(INVITE_TAG).performTextInput("Come play!")
+        compose.onNodeWithText("Join").performClick()
+        compose.onNodeWithText("There is no invite in that.", substring = true).assertExists()
+        assertEquals(emptyList<OpenTable>(), accepted)
+
+        compose.onNodeWithTag(INVITE_TAG).performTextReplacement("Come play! gamenight:ann")
+        compose.onNodeWithText("Join").performClick()
+
+        assertEquals(listOf(anns), accepted)
     }
 
     @Test

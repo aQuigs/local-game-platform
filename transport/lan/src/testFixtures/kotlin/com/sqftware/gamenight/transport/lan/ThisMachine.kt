@@ -1,19 +1,13 @@
 package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.transport.socket.freePort
 import java.net.InetAddress
-import java.net.ServerSocket
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
-
-/**
- * A port nothing has on this machine's own address. Binding to any other address does not tell: a Mac lets a table have a
- * port that another program listens on at this one alone, and that program gets the calls.
- */
-fun freePort(): Int = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
 
 /** A neighborhood of this machine alone: real sockets, and a directory that only it can see. */
 fun thisMachine(directory: TableDirectory = TestDirectory(), network: LocalNetwork = TestNetwork()) = LanNeighborhood(directory, network, freePort())

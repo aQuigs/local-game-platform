@@ -96,8 +96,8 @@ suspend fun <M, V> Room<*, M, V>.hostLink(fits: (SeatLink<M, V>) -> Boolean = { 
     place.first { it.link?.let(fits) == true }.link!!
 
 /** A guest asking for a seat at [table], and its visit, which runs in this scope. */
-fun <M, V> CoroutineScope.visit(neighborhood: Neighborhood, table: OpenTable, wire: Wire<M, V>, name: String): Pair<Guest<M, V>, Job> {
+fun <M, V> CoroutineScope.visit(route: Route, table: OpenTable, wire: Wire<M, V>, name: String): Pair<Guest<M, V>, Job> {
     val guest = Guest(wire)
 
-    return guest to launch { neighborhood.visit(table) { line -> guest.join(line, name) } }
+    return guest to launch { route.visit(table) { line -> guest.join(line, name) } }
 }

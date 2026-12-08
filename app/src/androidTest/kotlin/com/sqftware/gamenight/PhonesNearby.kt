@@ -19,6 +19,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestCues
+import com.sqftware.gamenight.platform.TestInternet
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
@@ -48,6 +49,7 @@ abstract class PhonesNearby {
     val compose = createAndroidComposeRule<MainActivity>()
 
     protected val neighborhood = TestNeighborhood()
+    protected val internet = TestInternet()
     protected val network = TestAccess()
     protected val notices = TestAccess()
     private val phones = mutableListOf<GameNightModel>()
@@ -65,6 +67,7 @@ abstract class PhonesNearby {
         neighborhood: Neighborhood = this.neighborhood,
     ) = GameNightModel(
         neighborhood,
+        internet,
         playerName(name, isNameChosen),
         HouseRules(TestStore()),
         PlayerStats(TestStore()),

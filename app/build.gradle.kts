@@ -23,6 +23,7 @@ apply(from = "../scripts/android-app.gradle")
 dependencies {
     implementation(project(":games:catalog"))
     implementation(project(":device"))
+    implementation(project(":transport:internet"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

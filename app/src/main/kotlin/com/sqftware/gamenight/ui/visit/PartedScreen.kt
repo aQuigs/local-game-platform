@@ -48,8 +48,8 @@ fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onLeave: 
             Parting.UNDER_WAY -> stringResource(R.string.parted_under_way, words.table) to stringResource(R.string.parted_under_way_advice, words.host)
             Parting.OTHER_VERSION -> stringResource(R.string.parted_other_version, words.host) to stringResource(R.string.parted_other_version_advice)
             Parting.ENDED -> stringResource(R.string.parted_ended, words.startingHost) to null
-            Parting.LOST -> stringResource(R.string.parted_lost, words.table) to stringResource(R.string.parted_lost_advice, words.host)
-            Parting.UNREACHABLE -> stringResource(R.string.parted_unreachable, words.table) to stringResource(R.string.parted_unreachable_advice, words.host)
+            Parting.LOST -> stringResource(R.string.parted_lost, words.table) to stringResource(if (table.far) R.string.parted_lost_far_advice else R.string.parted_lost_advice, words.host)
+            Parting.UNREACHABLE -> stringResource(R.string.parted_unreachable, words.table) to stringResource(if (table.far) R.string.parted_unreachable_far_advice else R.string.parted_unreachable_advice, words.host)
         }
 
         Text(said, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)

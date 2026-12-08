@@ -22,6 +22,8 @@ import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.transport.internet.DirectInternet
+import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -35,6 +37,7 @@ class MainActivity : ComponentActivity() {
             initializer {
                 GameNightModel(
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = CardWire),
+                    DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     HouseRules(Preferences(applicationContext, "rules")),
                     PlayerStats(Preferences(applicationContext, "stats")),

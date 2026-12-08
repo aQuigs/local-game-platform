@@ -11,11 +11,23 @@ private val LOOK_AGAIN = 3.seconds
 /** What a host puts up for devices looking for a table: who is hosting, and the game played there. */
 data class Sign(val host: String, val game: String)
 
-/** A table open nearby. One that was typed has no [sign] until its host answers, and its [id] is where it was typed to be. */
-data class OpenTable(val id: String, val sign: Sign?)
+/**
+ * A table open to this device: nearby, or [far] away. One whose address was typed has no [sign] until its host answers, and
+ * its [id] is where it was typed to be.
+ */
+data class OpenTable(val id: String, val sign: Sign?, val far: Boolean = false)
 
-/** How devices near each other open tables and find them. Whatever it cannot do, it fails at with an [IOException]. */
-interface Neighborhood {
+/** A way to tables hosted on other devices. Whatever it cannot do, it fails at with an [IOException]. */
+interface Route {
+    /** The table a guest means by [typed], or null when that could not name one. Only a [visit] learns whether it is there. */
+    fun tableAt(typed: String): OpenTable?
+
+    /** Runs [visit] with a line to [table], which is closed when it returns. */
+    suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T
+}
+
+/** How devices near each other open tables and find them. */
+interface Neighborhood : Route {
     /**
      * Opens a table for as long as [whileOpen] runs, handing [serve] a line to each device that reaches it. A guest who
      * does not find the table can type any one of [typed], the best first.
@@ -28,14 +40,8 @@ interface Neighborhood {
     /** Looked for only while this is collected. */
     val tables: Flow<List<OpenTable>>
 
-    /** The table a guest means by [typed], or null when that could not name one. Only a [visit] learns whether it is there. */
-    fun tableAt(typed: String): OpenTable?
-
     /** The address of the page that seats a browser at the table reached by [typed], where there is one. */
     fun pageAt(typed: String): String? = null
-
-    /** Runs [visit] with a line to [table], which is closed when it returns. */
-    suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T
 }
 
 /** The [Neighborhood.tables], with none found while looking fails, and looked for again a moment later. */

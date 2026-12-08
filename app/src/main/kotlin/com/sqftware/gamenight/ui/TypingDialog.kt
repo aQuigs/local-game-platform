@@ -26,6 +26,37 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.cutToShow
 
+/** As [TypingDialog], for text that [read] makes something of. When it cannot, [unread] says so. */
+@Composable
+fun <T : Any> ReadingDialog(
+    title: String,
+    before: String,
+    help: String,
+    unread: String,
+    confirm: String,
+    keyboard: KeyboardOptions,
+    tag: String,
+    read: (String) -> T?,
+    onRead: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var isUnread by rememberSaveable { mutableStateOf(false) }
+
+    TypingDialog(
+        title,
+        before,
+        if (isUnread) unread else help,
+        confirm,
+        stringResource(R.string.cancel),
+        keyboard,
+        tag,
+        onDone = { typed -> read(typed)?.let(onRead) ?: run { isUnread = true } },
+        onDismiss,
+        isError = isUnread,
+        onType = { it.also { isUnread = false } },
+    )
+}
+
 /** Asks for one line of text, starting from what it was [before]. [onType] is told what is typed and answers what to keep of it. */
 @Composable
 fun TypingDialog(

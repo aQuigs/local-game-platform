@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.transport.lan
 
+import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Wire
+import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.server.response.header
@@ -20,8 +22,12 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
+/** As [hostOverSocket]. Where there is a wire for [browsers] to speak, which is that of card games, they are served a page to play on. */
+suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, port: Int, browsers: Wire<*, *>? = null, whileOpen: suspend (port: Int) -> T): T =
+    hostOverSocket(serve, port, alongside = { browsers?.let { page(it) } }, whileOpen = whileOpen)
+
 /** The page a browser plays on, as a guest like any other. It is told what to speak by the host it got the page from. */
-internal fun Route.page(wire: Wire<*, *>) {
+private fun Route.page(wire: Wire<*, *>) {
     fun serve(path: String, type: ContentType, text: () -> String) = get(path) {
         // Another host, with another version of the page, may have this address tomorrow
         call.response.header(HttpHeaders.CacheControl, "no-store")

@@ -5,9 +5,9 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.tools.guest.playAsGuest
-import com.sqftware.gamenight.transport.lan.freePort
-import com.sqftware.gamenight.transport.lan.hostOverLan
-import com.sqftware.gamenight.transport.lan.visitOverLan
+import com.sqftware.gamenight.transport.socket.freePort
+import com.sqftware.gamenight.transport.socket.hostOverSocket
+import com.sqftware.gamenight.transport.socket.visitOverSocket
 import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,9 +58,9 @@ class WholeNightTest {
         }
 
         val partings = withTimeout(60_000) {
-            hostOverLan(room::serve, port = freePort()) { port ->
+            hostOverSocket(room::serve, port = freePort()) { port ->
                 coroutineScope {
-                    fun visit(name: String) = async { visitOverLan("127.0.0.1", port) { line -> playAsGuest(line, name, Duration.ZERO) { say(name, it) } } }
+                    fun visit(name: String) = async { visitOverSocket("127.0.0.1", port) { line -> playAsGuest(line, name, Duration.ZERO) { say(name, it) } } }
 
                     launch {
                         playAsHost(room, players = 3, pause = Duration.ZERO, rest = Duration.ZERO) {

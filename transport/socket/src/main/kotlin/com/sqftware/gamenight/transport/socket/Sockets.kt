@@ -1,13 +1,13 @@
-package com.sqftware.gamenight.transport.lan
+package com.sqftware.gamenight.transport.socket
 
 import com.sqftware.gamenight.platform.Connection
-import com.sqftware.gamenight.platform.Wire
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.routing.Route
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.pingPeriod
 import io.ktor.server.websocket.timeout
@@ -21,8 +21,11 @@ import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import java.io.IOException
 import java.net.BindException
+import java.util.logging.Level
+import java.util.logging.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
@@ -36,19 +39,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val PATH = "/table"
 
-/**
- * The port a table opens on unless something else has it, so that what a guest types to reach one is as a rule an
- * address and nothing more. No service is registered at it, and it lies below the ports that systems hand out to
- * connections going out.
- */
-const val DEFAULT_PORT = 29452
-
 // A device that has gone, out of range or asleep, says nothing: only its silence shows. So each end asks the other this
 // often whether it is still there, and takes it for gone after twice as long with no answer.
 private val ASK_EVERY = 3.seconds
 
 // Far more than a table of cards comes to, and little enough that a stranger on the network cannot fill the host's memory
 private const val LARGEST_MESSAGE = 256 * 1024L
+
+// A guest only asks for a seat and makes moves
+private const val LARGEST_FROM_GUEST = 16 * 1024L
 
 // How long an end that is closing waits for the other to hear of it
 private const val GOODBYE_MILLIS = 1_000L
@@ -64,36 +63,40 @@ private fun WebSocketChannelsConfig.heldInMemory() {
 }
 
 /**
- * Opens a table to the devices on this one's local network for as long as [whileOpen] runs, handing [serve] a line to
- * each device that connects. It opens on [port], or on any free one when that cannot be had or is 0, and [whileOpen] is
+ * Opens a table to the devices that can reach this one for as long as [whileOpen] runs, handing [serve] a line to each
+ * device that connects. It opens on [port], or on any free one when that cannot be had or is 0, and [whileOpen] is
  * told which. When it is done, a line still being served has a moment to be told so before it is cut. [askEvery] sets
- * how soon a device that has gone silent is taken for gone. Where there is a wire for [browsers] to speak, which is that
- * of card games, they are served a page to play on.
+ * how soon a device that has gone silent is taken for gone. [alongside] is whatever else is served there.
  */
-suspend fun <T> hostOverLan(
+suspend fun <T> hostOverSocket(
     serve: suspend (Connection) -> Unit,
-    port: Int = DEFAULT_PORT,
+    port: Int,
     askEvery: Duration = ASK_EVERY,
-    browsers: Wire<*, *>? = null,
+    alongside: Route.() -> Unit = {},
     whileOpen: suspend (port: Int) -> T,
 ): T {
     fun tableOn(port: Int) = embeddedServer(io.ktor.server.cio.CIO, port = port) {
         install(io.ktor.server.websocket.WebSockets) {
             pingPeriod = askEvery
             timeout = askEvery * 2
-            maxFrameSize = LARGEST_MESSAGE
+            maxFrameSize = LARGEST_FROM_GUEST
             channels { heldInMemory() }
         }
 
         routing {
             webSocket(PATH) {
-                if (call.isFromAnotherSite) {
-                    close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not from this table's page"))
-                } else {
-                    serve(SocketLine(this))
+                try {
+                    if (call.isFromAnotherSite) {
+                        close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not from this table's page"))
+                    } else {
+                        serve.loggingFailure()(SocketLine(this))
+                    }
+                } finally {
+                    // Left to itself, the library waits for the other end to hang up too, and goes on holding what it sends
+                    cancel()
                 }
             }
-            browsers?.let { page(it) }
+            alongside()
         }
     }
 
@@ -123,6 +126,18 @@ suspend fun <T> hostOverLan(
 private val ApplicationCall.isFromAnotherSite: Boolean
     get() = request.headers[HttpHeaders.Origin].let { it != null && it != "http://${request.headers[HttpHeaders.Host]}" }
 
+/** The WebSocket library hands a failure to a logger that goes nowhere on Android, and it would otherwise never be seen. */
+private fun (suspend (Connection) -> Unit).loggingFailure(): suspend (Connection) -> Unit = { line ->
+    try {
+        this(line)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Throwable) {
+        Logger.getLogger("Sockets").log(Level.SEVERE, "Serving a line failed", failure)
+        throw failure
+    }
+}
+
 /** No table answered where one was looked for. */
 class UnreachableException(where: String, cause: Throwable?) : IOException("No table answers at $where", cause)
 
@@ -131,7 +146,7 @@ class UnreachableException(where: String, cause: Throwable?) : IOException("No t
  * is done. The line is made within [connecting]. Fails with an [UnreachableException], and nothing else, if there is none
  * to be had.
  */
-suspend fun <T> visitOverLan(
+suspend fun <T> visitOverSocket(
     host: String,
     port: Int,
     askEvery: Duration = ASK_EVERY,

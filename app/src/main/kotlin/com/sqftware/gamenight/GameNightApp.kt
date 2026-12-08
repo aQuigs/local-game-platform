@@ -53,6 +53,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 when (errand) {
                     is Errand.SetUp -> model.setUp(errand.game)
                     Errand.Join -> nearby(model::find)
+                    is Errand.Accept -> noticed { model.visit(errand.table) }
                 }
             }
 
@@ -63,6 +64,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 onRename = { model.rename(it)?.let(go) },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onJoin = { model.begin(Errand.Join)?.let(go) },
+                invitedTo = model::invitedTo,
+                onAccept = { model.begin(Errand.Accept(it))?.let(go) },
                 onStats = model::stats,
                 onLook = model::changeLook,
                 onSound = model::changeSound,
@@ -129,6 +132,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
     val place = screen.table.place.collectAsState(initial = null).value ?: return
     val typed by screen.table.typed.collectAsState()
+    val invitation by screen.table.invitation.collectAsState()
     val link = place.link
 
     if (link == null) {
@@ -140,6 +144,8 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
             reachable,
             typed,
             pages = typed.mapNotNull(model::pageAt),
+            invitation,
+            onInvite = { model.invite(screen, it) },
             onDeal = screen.table::deal,
             onClear = screen.table::clearBoard,
             onClose = model::home,

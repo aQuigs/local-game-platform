@@ -2,8 +2,12 @@
 
 Game Night collects no personal data.
 
-- The app talks only to other devices on your local network that join the same game. Nothing is sent over the internet.
-- Local network access lets the app find, host and join tables on your Wi-Fi or hotspot. It is used for nothing else.
+- The app talks only to the devices that join the same game, directly, and to your Wi-Fi router. No server is in between.
+- A game stays on your local network unless its host taps “Invite friends elsewhere”. Then the host's router is asked to
+  let friends in over the internet, and the game is encrypted between the phones. The invite contains the host's public
+  internet address, display name and game, and whoever has it can join until the table closes.
+- Local network access lets the app find, host and join tables on your Wi-Fi or hotspot, and ask your router to let
+  friends in. It is used for nothing else.
 - While you are at a table, a notification shows that the game is still running. Allowing notifications is optional.
 - The display name you choose, and how many games you have won at the table, are shown to the players there. Your name,
   your house rules, your own game stats, the look you choose for the table and your sound settings are stored on your
