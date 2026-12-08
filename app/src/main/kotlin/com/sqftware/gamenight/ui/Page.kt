@@ -31,7 +31,7 @@ fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composa
     BoxWithConstraints(Modifier.fillMaxSize().insideRail()) {
         Column(Modifier.readable()) {
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 content = content,
             )
@@ -40,7 +40,7 @@ fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composa
                 HorizontalDivider()
                 Column(
                     // On a phone held sideways, or in large text, it would leave no room for the rest
-                    Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * 2 / 3).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+                    Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * 2 / 3).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     content = footer,
                 )
