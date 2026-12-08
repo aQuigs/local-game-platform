@@ -167,8 +167,6 @@
     <string name="parted_ok">OK</string>
 
     <string name="player_name">Player %1$d</string>
-    <string name="pass_to">Pass the phone to %1$s</string>
-    <string name="pass_taken">I\'m %1$s</string>
 
     <string name="table_waiting_on">Waiting on %1$s</string>
     <plurals name="table_offline">
@@ -195,6 +193,9 @@
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>
     <string name="table_tap">Tap where it goes</string>
+    <string name="table_peek">Tap or hold to see your cards</string>
+    <string name="table_show">Show cards</string>
+    <string name="table_hide">Hide cards</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
     <string name="card_can_be_picked">Can be picked</string>

@@ -64,7 +64,7 @@ sealed interface Screen {
 
     /** A game under way on this phone, with a link for each seat played here. */
     class Playing(val setup: Setup, val links: List<SeatLink<CardMove, TableView>>) : Screen {
-        /** Who was last shown their hand, where the phone is passed around. */
+        /** Whom the table was last turned to, where the phone is passed around. */
         var looker: Seat? by mutableStateOf(null)
     }
 

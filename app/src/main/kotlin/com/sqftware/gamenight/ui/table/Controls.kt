@@ -118,7 +118,13 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Un
                 AmongTheCards { SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1) }
             }
 
+            // Over the row, whose foot stays where it is: a finger may be holding the button there that brings these up
+            if (banded) {
+                Words(offer, onMove)
+            }
+
             Row(Modifier.heightIn(min = 56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+                ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
                 AmongTheCards {
                     Column(Modifier.weight(1f)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
@@ -131,12 +137,8 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Un
                     }
                 }
                 if (controlled) {
-                    Buttons(seat, ui, offer, if (banded) emptyList() else offer.says, onMove, Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * 3 / 4))
+                    Buttons(seat, ui, offer, if (banded) emptyList() else offer.says, onMove, Modifier.widthIn(max = (this@BoxWithConstraints.maxWidth - if (ui.peek == null) 0.dp else PeekSize) * 3 / 4))
                 }
-            }
-
-            if (banded) {
-                Words(offer, onMove)
             }
         }
     }
@@ -167,6 +169,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
 
     return when {
         ui.holdup?.words != null -> ui.holdup.words
+        seat.toAct && ui.peek?.isOpen == false -> stringResource(R.string.table_peek)
         offer.ready.size > 1 -> stringResource(R.string.table_tap)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
         offer.picks -> if (offer.ready.isEmpty()) stringResource(if (touchesPiles) R.string.table_pick_or_tap_pile else R.string.table_pick) else ""

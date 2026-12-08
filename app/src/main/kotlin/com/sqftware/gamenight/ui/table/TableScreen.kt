@@ -76,23 +76,38 @@ internal const val GLIMPSE_MILLIS = 150L
 
 private const val LAST_PLAY_MILLIS = 1_000L
 
-/** A card game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be sorted if [orders] keep how. */
+/**
+ * A card game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
+ * sorted if [orders] keep how. Cards that [onlookers] may not see lie face down until their player peeks at them.
+ */
 @Composable
-fun TableScreen(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String = "", guide: Guide = Guide(), orders: HandOrders? = null) {
+fun TableScreen(
+    players: List<Player>,
+    links: List<SeatLink<CardMove, TableView>>,
+    role: Role,
+    game: String = "",
+    guide: Guide = Guide(),
+    orders: HandOrders? = null,
+    onlookers: List<SeatLink<CardMove, TableView>> = emptyList(),
+) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
-        LinkedTable(players, links, role, game, guide, orders)
+        LinkedTable(players, links, role, game, guide, orders, onlookers)
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String, guide: Guide, orders: HandOrders?) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink<CardMove, TableView>>) {
     val snapshots = links.associate { it.seat to it.snapshots.collectAsState(initial = null).value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
     val settled = snapshots.mapValues { (_, snapshot) -> settled(snapshot.takeUnless { returning }) }
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[links.first().seat]
+    val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
+    val open = shown?.view?.seenAlsoBy(others)
+    val peek = rememberPeek().takeIf { open != shown?.view }
+    val hidden = peek?.isOpen == false
     val over = shown?.outcome != null
     val resultDue by produceState(initialValue = false, over) {
         if (over) {
@@ -123,12 +138,14 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
         Box(Modifier.fillMaxSize()) {
             CardTable(
                 TableUi(
-                    view = shown.view,
+                    view = if (hidden) checkNotNull(open) else shown.view,
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
-                    moves = settled.mapValues { it.value.moves },
+                    // What can be played would tell of the cards it can be played with
+                    moves = if (hidden) emptyMap() else settled.mapValues { it.value.moves },
                     // A game that is over has its own say of what comes next
                     holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
-                    live = settled.mapValues { it.value.live },
+                    live = if (hidden) emptyMap() else settled.mapValues { it.value.live },
+                    peek = peek,
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
@@ -172,7 +189,7 @@ private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Se
 }
 
 @Composable
-internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
+private fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     val stay = stringResource(if (over) R.string.stay else R.string.table_stay)
 
     when (role) {
