@@ -34,7 +34,7 @@ class GameNightAppTest : PhonesNearby() {
     private fun dealWar() {
         show(phone("Ann"))
         tap("War")
-        tap("Deal")
+        compose.dealHere()
     }
 
     @Test
@@ -85,7 +85,7 @@ class GameNightAppTest : PhonesNearby() {
 
         tap("War")
         stake(1).performClick()
-        tap("Deal")
+        compose.dealHere()
         compose.onNodeWithContentDescription("How to play").performClick()
         compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
         tap("Close")

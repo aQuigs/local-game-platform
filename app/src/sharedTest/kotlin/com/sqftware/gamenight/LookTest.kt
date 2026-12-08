@@ -78,7 +78,7 @@ class LookTest : PhonesNearby() {
 
         compose.back()
         tap("War")
-        tap("Deal")
+        compose.dealHere()
         compose.turnACard(Seat(0))
         assertOn(Felt.BURGUNDY)
         shoot("table-burgundy-stripes")

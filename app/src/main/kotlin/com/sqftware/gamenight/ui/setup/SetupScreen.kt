@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -42,28 +41,27 @@ import com.sqftware.gamenight.ui.SwitchRow
 @Composable
 fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
     val game = setup.game
+    val back = { if (setup.sharing) onChange(setup.copy(sharing = false)) else onBack() }
 
-    BackHandler(onBack = onBack)
+    BackHandler(onBack = back)
 
     Page(
         footer = {
-            Caption(stringResource(R.string.setup_nearby_text))
-            if (setup.unopened) {
-                Caption(stringResource(R.string.setup_unopened), error = true)
-            }
-            Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
-
-            if (game.takesTurns) {
-                Caption(stringResource(if (game.hasHands) R.string.setup_pass_text else R.string.setup_here_text), Modifier.padding(top = 8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
-                    Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }
+            if (setup.sharing) {
+                Sharing(setup, onChange, onDeal)
+            } else {
+                Caption(stringResource(R.string.setup_nearby_text))
+                if (setup.unopened) {
+                    Caption(stringResource(R.string.setup_unopened), error = true)
                 }
-                Names(setup, onChange)
-                OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth()) { Text(stringResource(R.string.deal)) }
+                Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
+
+                if (game.takesTurns) {
+                    OutlinedButton(onClick = { onChange(setup.copy(sharing = true)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_share)) }
+                }
             }
 
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+            TextButton(onClick = back) { Text(stringResource(R.string.back)) }
         },
     ) {
         GameTitle(game.name, game.guide(setup.played))
@@ -77,6 +75,20 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
             }
         }
     }
+}
+
+/** Who plays on this phone, asked apart from the house rules to leave those the room. */
+@Composable
+private fun Sharing(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onDeal: () -> Unit) {
+    val game = setup.game
+
+    Caption(stringResource(if (game.hasHands) R.string.setup_pass_text else R.string.setup_here_text))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
+        Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }
+    }
+    Names(setup, onChange)
+    Button(onClick = onDeal, Modifier.fillMaxWidth()) { Text(stringResource(R.string.deal)) }
 }
 
 /** What the player in [seat] goes by on a phone they share. */
@@ -120,7 +132,7 @@ private fun RuleChoice(option: RuleOption<*>, setup: Screen.Setup, onTell: (Stri
 
     is RuleOption.Pick -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val resources = LocalResources.current
-        val limit = { choice: Int -> option.limit(choice, setup.players) }
+        val limit = { choice: Int -> option.limit(choice, setup.players).takeIf { setup.sharing } }
 
         Text(option.label, style = MaterialTheme.typography.titleMedium)
         Choices(option.key, option.choices, setup.played[option], title = { option.said(it) }, isGray = { limit(it) != null }) { choice ->

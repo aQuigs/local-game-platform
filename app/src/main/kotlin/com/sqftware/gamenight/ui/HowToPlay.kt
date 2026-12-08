@@ -1,10 +1,8 @@
 package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -18,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,7 +30,6 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.ui.theme.Cloth
-import com.sqftware.gamenight.ui.theme.insideRail
 
 /** A game's name at the head of a page, and beside it a way to read its [guide], unless that has nothing in it. */
 @Composable
@@ -73,23 +69,19 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
 
     Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Cloth {
-            Column(Modifier.insideRail().readable().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.weight(1f).fadingScroll(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
+            Page(footer = { Button(onClick = onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.how_to_play_close)) } }) {
+                Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
 
-                    for (paragraph in guide.howToPlay) {
-                        Text(wording.of(paragraph), style = MaterialTheme.typography.bodyLarge)
-                    }
-
-                    if (guide.rules.isNotEmpty()) {
-                        Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    }
-                    for (rule in guide.rules) {
-                        RuleRow(rule)
-                    }
+                for (paragraph in guide.howToPlay) {
+                    Text(wording.of(paragraph), style = MaterialTheme.typography.bodyLarge)
                 }
 
-                Button(onClick = onClose, Modifier.align(Alignment.End)) { Text(stringResource(R.string.how_to_play_close)) }
+                if (guide.rules.isNotEmpty()) {
+                    Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                }
+                for (rule in guide.rules) {
+                    RuleRow(rule)
+                }
             }
         }
     }

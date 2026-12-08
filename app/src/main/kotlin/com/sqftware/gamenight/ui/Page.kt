@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui
 
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,12 +65,23 @@ fun Modifier.readable(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(ma
 
 private val Fade = 32.dp
 
-/** Scrolls what does not fit, which fades into the cloth at an edge there is more of it past. */
+/** Scrolls what does not fit, which fades into the cloth at an edge there is more of it past. A bar beside it stays in view, since a fade alone is easy to miss. */
 @Composable
-fun Modifier.fadingScroll(): Modifier {
+private fun Modifier.fadingScroll(): Modifier {
     val scroll = rememberScrollState()
+    val bar = MaterialTheme.colorScheme.onSurfaceVariant
 
-    return graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    return nonInteractiveScrollbar(
+        checkNotNull(scroll.scrollIndicatorState),
+        Orientation.Vertical,
+        thumbColor = bar,
+        trackColor = bar.copy(alpha = 0.2f),
+        isFadeEnabled = false,
+        // Clear of the rail, and of its rounded corners
+        mainAxisTrackInset = 24.dp,
+        crossAxisTrackInset = 4.dp,
+    )
+        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
         .drawWithContent {
             drawContent()
 
