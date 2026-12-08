@@ -53,7 +53,7 @@ PYTHON=<python with playwright> scripts/emulator-lock.sh scripts/hosted-night.sh
 ```text
 platform/                # any game: Game (the rules contract), Match (the one place a move is checked and applied), SeatLink, house-rule options,
                          #   and playing across devices: Room (host), Guest, the messages between them, Connection (the port a transport implements),
-                         #   HostedTable and VisitedTable (a stay at a table, from either end), HouseRules, PlayerName, PlayerStats and CueSettings (what a device remembers), Scores (who has won what),
+                         #   HostedTable and VisitedTable (a stay at a table, from either end), HouseRules, PlayerName, PlayerStats, SavedFavorites and CueSettings (what a device remembers), Scores (who has won what),
                          #   and the ports: Presence (staying at a table out of sight), KeyValueStore, Cues (what a player hears and feels of a game),
                          #   Neighborhood (the devices nearby: open a table, list the open ones, name the one at a typed address, visit one, and whether any device can be reached at all),
                          #   and Internet (open a table to friends elsewhere). Both are a Route (to visit a table by)
