@@ -218,6 +218,29 @@ class ShitheadTest {
     }
 
     @Test
+    fun whereSeatsCannotRaceTheFirstStarterWithTheLowestCardStartsAndEveryoneIsToldWho() {
+        val seats = listOf(seat("9H KS 5D"), seat("4C 4S QD"), seat("4D AS AD"))
+        fun dealt(starters: List<Seat>) = Shithead.deal(seats, rules = plain, starters = starters)
+
+        assertEquals(listOf(b), dealt(listOf(b, c, a)).racing)
+        val start = dealt(listOf(a, c, b))
+        assertEquals(listOf(c), start.racing)
+        assertEquals(plays("4D"), start.offered(c))
+        assertNull(Shithead.prompt(start, Shithead.legalMoves(start, c).first()))
+        assertEquals(List(3) { Notice("starts with a 4", c) }, seats(3).map { Shithead.notice(start, it) })
+
+        assertEquals(a, start.playing(c, "4D").turn)
+    }
+
+    @Test
+    fun whereSeatsCannotRaceAnyOfThoseThatWouldMayBePicked() {
+        val raced = (1L..100L).associateWith { Shithead.start(2, plain, it).racing }.filterValues { it.size > 1 }
+        val picked = raced.keys.map { Shithead.start(2, plain.withoutRaces(), it).racing.single() }
+
+        assertEquals(setOf(a, b), picked.toSet())
+    }
+
+    @Test
     fun aRankAHouseRuleGivesAPowerIsNoLowCardToStartWith() {
         val seats = listOf(seat("2C 10D KS"), seat("7C JD QS"), seat("8C QD AS"))
         fun starters(rules: Rules, dealt: List<Dealt> = seats) = Shithead.deal(dealt, rules = rules).racing

@@ -35,8 +35,10 @@ data class ShitheadState(
     val out: List<Seat>,
     /** What the table is told about where the last move left the game, if anything. */
     val notice: Notice?,
-    /** The seats that are done swapping cards. Once all are, they race to start. */
+    /** The seats that are done swapping cards. Once all are, the game starts. */
     val ready: Set<Seat> = emptySet(),
+    /** Where seats cannot race to start, the first of these with the lowest card does. */
+    val starters: List<Seat>? = null,
     val due: Due? = null,
 )
 
@@ -73,7 +75,7 @@ object Shithead : CardGame<ShitheadState> {
         "Get rid of all your cards. The last player still holding any is the Shithead.",
         "You start with three cards face down that nobody has seen, three face up, and three in your hand." +
             if (rules[chooseFaceUp]) " Before play, you can swap cards between your hand and your face-up cards. You'll play those near the end, so keep good ones there." else "",
-        "The lowest card in anyone's hand, usually a 3, starts. If several players have one, it's a race to play it.",
+        "The lowest card in anyone's hand, usually a 3, starts. If several players have one, it's a race to play it, or on one phone, one of them is picked at random.",
         "On your turn, play a card that matches or beats the top of the pile. Aces are high. " +
             "You can play several cards of the same rank together. Until the deck runs out, you draw back up to three. " +
             "If you can't play, or don't want to, take the whole pile into your hand.",
@@ -113,16 +115,23 @@ object Shithead : CardGame<ShitheadState> {
     val burned = PileId("burned")
 
     override fun start(players: Int, rules: Rules, seed: Long): ShitheadState {
-        val cards = packFor(players, rules).shuffled(Random(seed))
+        val random = Random(seed)
+        val cards = packFor(players, rules).shuffled(random)
         val dealt = cards.chunked(3 * ROW).take(players).map { Dealt(it.take(ROW), it.subList(ROW, 2 * ROW), it.drop(2 * ROW)) }
 
-        return deal(dealt, deck = cards.drop(players * 3 * ROW), rules = rules)
+        return deal(dealt, deck = cards.drop(players * 3 * ROW), rules = rules, starters = seats(players).shuffled(random).takeUnless { rules.races })
     }
 
     internal fun packFor(players: Int, rules: Rules): List<Card> = pack(if (players > MOST_AT_ONE_DECK) 2 else rules[decks], rules[jokers])
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
-    internal fun deal(seats: List<Dealt>, deck: List<Card> = emptyList(), pile: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT): ShitheadState {
+    internal fun deal(
+        seats: List<Dealt>,
+        deck: List<Card> = emptyList(),
+        pile: List<Card> = emptyList(),
+        rules: Rules = Rules.DEFAULT,
+        starters: List<Seat>? = null,
+    ): ShitheadState {
         val piles = buildMap {
             seats.forEachIndexed { index, cards ->
                 // In the order a seat plays them, so that a table lays its hand nearest it
@@ -134,7 +143,7 @@ object Shithead : CardGame<ShitheadState> {
             put(Shithead.pile, Pile(pile, Faces.UP, "Pile", PileLayout.HEAP))
             put(burned, Pile(emptyList(), Faces.DOWN, "Burned", PileLayout.ASIDE))
         }
-        val dealt = ShitheadState(Table(piles), seats.size, rules, turn = null, out = emptyList(), notice = null)
+        val dealt = ShitheadState(Table(piles), seats.size, rules, turn = null, out = emptyList(), notice = null, starters = starters)
 
         return if (rules[chooseFaceUp]) dealt else dealt.started()
     }
@@ -146,13 +155,13 @@ object Shithead : CardGame<ShitheadState> {
     override fun legalMoves(state: ShitheadState, seat: Seat): List<CardMove> = when {
         outcome(state) != null -> emptyList()
         state.isSwapping(seat) -> state.swaps(seat) + ready
-        state.isRacing -> state.starts(seat)
+        state.isStarting -> state.starts(seat)
         seat == state.turn -> state.plays(seat)
         else -> emptyList()
     }
 
     /** To start the game. */
-    override fun prompt(state: ShitheadState, move: CardMove): Any? = state.ready.takeIf { state.isRacing }
+    override fun prompt(state: ShitheadState, move: CardMove): Any? = state.ready.takeIf { state.isStarting && state.starters == null }
 
     override fun play(state: ShitheadState, seat: Seat, move: CardMove): ShitheadState = when (move) {
         is CardMove.Swap -> state.copy(table = state.table.swap(move))
@@ -205,7 +214,7 @@ object Shithead : CardGame<ShitheadState> {
 
     private fun ShitheadState.isSwapping(seat: Seat) = turn == null && seat !in ready
 
-    private val ShitheadState.isRacing get() = turn == null && ready.size == players
+    private val ShitheadState.isStarting get() = turn == null && ready.size == players
 
     private fun ShitheadState.swaps(seat: Seat): List<CardMove> =
         table[hand(seat)].indices.flatMap { held -> table[faceUp(seat)].indices.map { CardMove.Swap(hand(seat), held, faceUp(seat), it) } }
@@ -228,18 +237,35 @@ object Shithead : CardGame<ShitheadState> {
     /** The lowest rank in any hand, which starts the game. A rank with a power is no low card. */
     private val ShitheadState.lowest: Rank? get() = (seats(players).flatMap { table[hand(it)] }.map { it.rank } - powers).minOrNull()
 
-    /** The plays that start the game, which every seat with such a card races to make. */
-    private fun ShitheadState.starts(seat: Seat): List<CardMove> {
+    /** The one seat that may start the game, or null where every seat with the lowest card races to. */
+    private val ShitheadState.starter: Seat? get() {
         val lowest = lowest
 
-        return playsOfOneRank(hand(seat)) { it == lowest }
+        return starters?.firstOrNull { seat -> table[hand(seat)].any { it.rank == lowest } }
     }
 
-    /** Every seat is ready. With no low card to race to play, the first seat starts. */
-    private fun ShitheadState.started(): ShitheadState {
+    /** The plays that start the game. */
+    private fun ShitheadState.starts(seat: Seat): List<CardMove> {
         val lowest = lowest
+        val starter = starter
 
-        return copy(ready = seats(players).toSet(), turn = Seat(0).takeIf { lowest == null }, notice = lowest?.let { Notice("First to play ${it.counted(1)} starts") })
+        return if (starter == null || starter == seat) playsOfOneRank(hand(seat)) { it == lowest } else emptyList()
+    }
+
+    /** Every seat is ready. With no low card to start with, the first seat plays anything. */
+    private fun ShitheadState.started(): ShitheadState {
+        val card = lowest?.counted(1)
+        val starter = starter
+
+        return copy(
+            ready = seats(players).toSet(),
+            turn = Seat(0).takeIf { card == null },
+            notice = when {
+                card == null -> null
+                starter == null -> Notice("First to play $card starts")
+                else -> Notice("starts with $card", starter)
+            },
+        )
     }
 
     private fun ShitheadState.withThePileTakenBy(seat: Seat, said: String) =

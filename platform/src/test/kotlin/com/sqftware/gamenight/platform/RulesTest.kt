@@ -34,6 +34,14 @@ class RulesTest {
     }
 
     @Test
+    fun rulesWithoutRacesStayThatWayAndKeepWhatTheyChose() {
+        val rules = Rules.DEFAULT.with(stake, 1).withoutRaces().with(jokers, true)
+
+        assertEquals(listOf(true, false), listOf(Rules.DEFAULT, rules).map { it.races })
+        assertEquals(1, rules[stake])
+    }
+
+    @Test
     fun anOptionNeverAnswersWithAChoiceItDoesNotOffer() {
         val sameKeyOtherType = RuleOption.Switch("stake", "Stake", default = false)
         val sameKeyOtherChoices = RuleOption.Pick("stake", "Stake", choices = listOf(10, 20), default = 10)

@@ -262,7 +262,7 @@ class GameNightModel(
         check(setup.game.takesTurns) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
-        show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules, seeds()).hosted(pace)))
+        show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules.withoutRaces(), seeds()).hosted(pace)))
     }
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */

@@ -67,9 +67,14 @@ class CatalogTest {
         assertEquals(listOf(Bs, RatScrew, Shithead, Slapjack, Snap, Speed, Spoons), Catalog.filter { it.comesToARace() })
     }
 
-    private fun <S> CardGame<S>.comesToARace(): Boolean {
+    @Test
+    fun noGameOnOnePhoneComesToARace() {
+        assertEquals(emptyList<CardGame<*>>(), Catalog.filter { it.takesTurns && it.comesToARace(Rules.DEFAULT.withoutRaces()) })
+    }
+
+    private fun <S> CardGame<S>.comesToARace(rules: Rules = Rules.DEFAULT): Boolean {
         val random = Random(1)
-        val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { match ->
+        val matches = generateSequence(Match.start(this, players.first, rules, seed = 1)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) }
         }
 

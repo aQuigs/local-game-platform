@@ -3,11 +3,15 @@ package com.sqftware.gamenight
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.cards.spoken
 import com.sqftware.gamenight.ui.table.looker
 import kotlinx.coroutines.flow.first
@@ -32,7 +36,7 @@ class PassAndPlayTest : PhonesNearby() {
 
     private fun isSeen(card: Card?) = compose.onAllNodes(hasContentDescription(card.spoken()), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun deal() {
+    private fun deal(phone: GameNightModel = this.phone) {
         show(phone)
         tap("Shithead")
         tap("Player 1")
@@ -82,6 +86,31 @@ class PassAndPlayTest : PhonesNearby() {
         // Each swaps cards in turn, and then they play
         assertEquals(listOf(Seat(0), Seat(1)), lookers.take(2))
         assertTrue("$lookers", lookers.size > 2)
+    }
+
+    /** Who may start a game of two dealt from [seed], once both are ready. */
+    private fun starters(rules: Rules, seed: Long): List<Seat> {
+        val ready = seats(2).fold(Shithead.start(2, rules, seed)) { state, seat -> Shithead.play(state, seat, CardMove.Say("Ready")) }
+
+        return seats(2).filter { Shithead.legalMoves(ready, it).isNotEmpty() }
+    }
+
+    @Test
+    fun whoStartsIsPickedRatherThanGoingToWhoeverHasThePhone() {
+        val seed = generateSequence(1L) { it + 1 }.first { starters(Rules.DEFAULT, it).size == 2 && starters(Rules.DEFAULT.withoutRaces(), it) == listOf(Seat(0)) }
+        deal(phone("Pixel 8", seed))
+
+        for (name in names) {
+            lift(name)
+            compose.settle()
+            tap("Ready")
+            compose.mainClock.advanceTimeBy(2_000)
+        }
+        shoot("pass-starter")
+
+        compose.waitForIdle()
+        assertTrue(compose.shows("Pass the phone to Ann"))
+        assertTrue(compose.shows(hasText("Ann starts with", substring = true)))
     }
 
     @Test
