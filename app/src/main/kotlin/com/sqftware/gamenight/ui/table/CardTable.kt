@@ -82,7 +82,7 @@ fun CardTable(
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { onMove(seat.seat, it) }, modifier, mark)
+        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { onMove(seat.seat, it) }, { touches.onBid(seat.seat, it) }, modifier, mark)
 
     @Composable
     fun FarSeats(strip: Strip, corner: Dp = 0.dp) {

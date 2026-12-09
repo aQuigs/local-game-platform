@@ -225,6 +225,23 @@ body > svg { position: absolute; width: 0; height: 0; }
 .traditional .corner.word { font-size: .52em; }
 .traditional .corner.turned { inset: auto 4% 2% auto; }
 
+.card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
+.card.die.back { display: grid; place-items: center; border: 1px solid var(--back-ink); background: var(--back); color: var(--back-ink); font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }
+.dot { position: absolute; width: 19%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); translate: -50% -50%; }
+/* One that lay on another would hide its face */
+.dice .slot { flex: none; }
+.dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
+.far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
+.far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }
+.far:has(> :nth-child(2)) .dice .slot { width: var(--card); }
+
+.bidder { display: flex; align-items: center; gap: 8px; --card: 38px; }
+.bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
+.bidder > button:disabled { opacity: .4; cursor: default; }
+.bidder strong { min-width: 1.4em; font-size: 1.5rem; text-align: center; }
+.bidder .card { margin: 0; }
+.bidder .chosen { box-shadow: 0 0 0 4px var(--gold); }
+
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
@@ -238,6 +255,11 @@ button.card.can:hover { transform: translateY(-4px); }
     .corner.turned { display: none; }
     .wheel .corner.turned { display: grid; }
     .far { gap: 8px; }
+    /* Dice are read across the table once a bid is called, so those of many seats take two rows, as in the app */
+    .far:has(> :nth-child(4)):has(.dice) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 9 - 5px)); }
+    .far:has(> :nth-child(4)):has(.dice) .seat { flex-basis: 30%; }
+    .far:has(> :nth-child(4):last-child):has(.dice) .seat { flex-basis: 40%; }
+    .bidder { flex-basis: 100%; justify-content: center; gap: 6px; }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 
     /* Too many to lie in one row with each wide enough to touch */

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.TableView
@@ -37,18 +38,23 @@ sealed interface Touch {
     class Cards(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
 }
 
-/** What each seat played on this device is offered, and how that has the piles answer a touch. */
-class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>)
+/** What each seat played on this device is offered, how that has the piles answer a touch, and how a seat chooses a bid. */
+class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onBid: (Seat, Bid) -> Unit)
 
 @Composable
 fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
     val picked = remember { mutableStateMapOf<Seat, Pick>() }
-    fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat], ui.live[seat].orEmpty())
+    val bids = remember { mutableStateMapOf<Seat, Bid>() }
+    fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat], ui.live[seat].orEmpty(), bids[seat])
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
-    // A pick the table has dropped stays dropped, rather than coming back should its cards be offered again
+    // A pick the table has dropped stays dropped, rather than coming back should its cards be offered again. So does a bid,
+    // but not while its hand is only hidden: its turn is not over
     SideEffect {
-        offers.forEach { (seat, offer) -> if (offer.pick == null) picked.remove(seat) }
+        offers.forEach { (seat, offer) ->
+            if (offer.pick == null) picked.remove(seat)
+            if (offer.bid != bids[seat] && ui.peek?.isOpen != false) bids.remove(seat)
+        }
     }
 
     // Worked out from what is picked as the touch lands: two may land before the table is drawn again
@@ -70,5 +76,5 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
     // A touch on a pile that several seats here may touch, as each may slap it, would not say whose it was
     val piles = bySeat.flatMap { it.toList() }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() }
 
-    return Touches(offers, piles)
+    return Touches(offers, piles) { seat, bid -> bids[seat] = bid }
 }

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.PileId
@@ -356,6 +357,35 @@ class PickingTest {
         assertNull(fromHand.touch(hand, 1))
         assertNull(Offer(view(), swaps).swap(unseen, 0))
         assertEquals(emptyMap<PileId, CardMove>(), fromHand.ready)
+    }
+
+    private fun bidding(vararg bids: Bid) = Offer(view(), listOf(CardMove.Say("Liar!")) + bids.map { CardMove.Say("Bid $it", bid = it) })
+
+    @Test
+    fun bidsAreChosenFromInTheOrderTheyComeAndOnlyOtherWordsAreSaidByAButtonEach() {
+        val offer = bidding(Bid(2, 5), Bid(2, 6), Bid(3, 2))
+
+        assertEquals(listOf(CardMove.Say("Liar!")), offer.says)
+        assertEquals(listOf(Bid(2, 5), Bid(2, 6), Bid(3, 2)), offer.bids.keys.toList())
+        assertEquals(CardMove.Say("Bid ${Bid(3, 2)}", bid = Bid(3, 2)), offer.bids[Bid(3, 2)])
+    }
+
+    @Test
+    fun theBidChosenIsTheFirstThereIsUntilAnotherIsChosenAndAgainOnceThatIsNoLongerOne() {
+        fun chosen(bid: Bid?, of: List<Bid> = listOf(Bid(2, 5), Bid(2, 6), Bid(3, 2))) = Offer(view(), of.map { CardMove.Say("Bid", bid = it) }, chosen = bid).bid
+
+        assertEquals(listOf(Bid(2, 5), Bid(2, 6), Bid(2, 5)), listOf(null, Bid(2, 6), Bid(4, 4)).map { chosen(it) })
+        assertNull(chosen(Bid(2, 6), of = emptyList()))
+    }
+
+    @Test
+    fun aBidOnAnotherFaceIsOfAsManyDiceOrElseOfTheNearestCountThereIs() {
+        val offer = bidding(Bid(2, 5), Bid(2, 6), Bid(3, 2), Bid(3, 5), Bid(4, 2))
+
+        assertEquals(Bid(2, 6), offer.nearest(2, face = 6))
+        assertEquals("no fewer 2s can be bid", Bid(3, 2), offer.nearest(2, face = 2))
+        assertEquals("nor any more 5s", Bid(3, 5), offer.nearest(4, face = 5))
+        assertNull(offer.nearest(2, face = 4))
     }
 
     @Test

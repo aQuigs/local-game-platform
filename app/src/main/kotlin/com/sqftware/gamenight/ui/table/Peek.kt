@@ -36,13 +36,15 @@ fun TableView.seenAlsoBy(others: List<TableView>): TableView =
 /** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */
 class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val onTap: () -> Unit, val onHold: () -> Unit)
 
+/** The look it takes to see what this screen [hides] from the others, if anything. */
 @Composable
-fun rememberPeek(): Peek {
+fun rememberPeek(hides: Boolean): Peek? {
     val presses = remember { MutableInteractionSource() }
     val pressed by presses.collectIsPressedAsState()
-    var kept by remember { mutableStateOf(false) }
+    // One kept open ends once nothing is hidden: by then everyone looks on, and nobody has asked to see there what is dealt next
+    var kept by remember(hides) { mutableStateOf(false) }
 
-    return Peek(isOpen = kept || pressed, presses, onTap = { kept = !kept }, onHold = { kept = false })
+    return Peek(isOpen = kept || pressed, presses, onTap = { kept = !kept }, onHold = { kept = false }).takeIf { hides }
 }
 
 @Composable

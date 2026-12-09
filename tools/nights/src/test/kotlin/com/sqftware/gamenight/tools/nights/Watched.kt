@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.RuleOption
@@ -16,7 +16,7 @@ import kotlin.time.Duration
 internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: CardMove?, val before: Step<S>?)
 
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
-internal class Deal<S>(private val game: CardGame<S>, players: Int) {
+internal class Deal<S>(private val game: TableGame<S>, players: Int) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
     val seats = seats(players)
     val hasHands get() = game.hasHands
@@ -61,7 +61,7 @@ internal class Deal<S>(private val game: CardGame<S>, players: Int) {
 }
 
 /** A game played as it is, with every state it passes through kept. */
-internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, TableView> {
+internal class Watched<S>(val game: TableGame<S>) : Game<Step<S>, CardMove, TableView> {
     /** The game dealt last. */
     @Volatile
     var deal: Deal<S>? = null

@@ -17,13 +17,14 @@ export const covers = (offered, move) => JSON.stringify(offered.most ? { ...offe
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
  * the key `from`, which then held all of `among`, or with no positions the whole of a pile that `lifts`.
+ * `bid` is the bid last chosen, if any.
  */
 export class Offer {
     #cards;
     #plays;
     #swaps;
 
-    constructor(view, moves, picked) {
+    constructor(view, moves, picked, bid) {
         const kind = (type) => moves.filter((move) => move.type === type);
         const flips = kind('flip');
         const takes = kind('take');
@@ -32,7 +33,9 @@ export class Offer {
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.cards)]));
         this.#plays = kind('play');
         this.#swaps = kind('swap');
-        this.says = kind('say');
+        this.says = kind('say').filter((say) => !say.bid);
+        this.bids = kind('say').filter((say) => say.bid);
+        this.bid = this.bids.find((say) => say.bid.count === bid?.count && say.bid.face === bid.face) ?? this.bids[0];
         this.sources = new Set([...this.#plays.map(from), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)])]);
         this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));
 
@@ -58,6 +61,13 @@ export class Offer {
         const touches = [...[...flips, ...(this.pick ? [] : taken)].map((move) => [from(move), move]), ...said];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
         this.touches = new Map([...once, ...this.ready]);
+    }
+
+    /** Of the bids on `face`, the one whose count is nearest to `count`. */
+    nearest(count, face) {
+        const off = (say) => Math.abs(say.bid.count - count);
+
+        return this.bids.filter((say) => say.bid.face === face).sort((a, b) => off(a) - off(b))[0];
     }
 
     isPicked(pile, position) {

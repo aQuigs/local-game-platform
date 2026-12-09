@@ -1,7 +1,9 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
@@ -40,6 +42,11 @@ private fun shown(cards: String = "", mine: Boolean = false, bothMayAct: Boolean
     offeredSince,
     toAct = setOfNotNull(me.takeIf { mine }, other.takeIf { bothMayAct || !mine && !over }),
     outcome = if (over) Outcome(listOf(setOf(me))) else null,
+)
+
+/** A table of dice as [me] is shown it: its own, the other seat's and those bid on, each by its face or null where it is not seen. */
+private fun dice(mine: List<Int?>, theirs: List<Int?> = emptyList(), bid: List<Int?> = emptyList()) = shown().copy(
+    view = TableView(listOf(me to mine, other to theirs, null to bid).map { (seat, faces) -> PileView(PileId("dice", seat), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE) }),
 )
 
 class CueTest {
@@ -91,6 +98,17 @@ class CueTest {
         assertCues(shown(), shown("7H"), Cue.CARD_MOVED)
         assertCues(shown(mine = true), shown("7H"), Cue.CARD_MOVED)
         assertCues(shown(mine = true), shown("7H", mine = true), Cue.CARD_MOVED)
+    }
+
+    @Test
+    fun diceAreHeardWhenTheyAreRolledAndNotWhenTheyAreBidOnOrShown() {
+        val hidden = listOf(null, null)
+        val bid = dice(listOf(2, 5), hidden, bid = listOf(5, 5))
+        val called = dice(listOf(2, 5), listOf(3, 6), bid = listOf(5, 5))
+
+        assertCues(dice(listOf(2, 5), hidden), bid)
+        assertCues(bid, called)
+        assertCues(called, dice(listOf(4), hidden), Cue.DICE_ROLLED)
     }
 
     @Test
@@ -151,6 +169,15 @@ class TableCuesTest {
 
         assertEquals(listOf(Cue.CARD_MOVED, Cue.CARD_MOVED, Cue.YOUR_TURN, Cue.CARD_MOVED, Cue.GAME_OVER), cues.heard)
         assertEquals(listOf(Cue.YOUR_TURN, Cue.GAME_OVER), cues.felt)
+    }
+
+    @Test
+    fun diceRolledAreHeardAndNotFelt() = runTest {
+        val link = WrittenLink(dice(listOf(2, 5)))
+        follow(link)
+        show(link, dice(listOf(4, 4)))
+
+        assertEquals(listOf(listOf(Cue.DICE_ROLLED), emptyList()), listOf(cues.heard, cues.felt))
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
@@ -210,6 +211,31 @@ class TablePlanTest {
         assertTrue(isOverlapping(group(run, run)))
         assertTrue("beside another seat's", isOverlapping(group(run), group(run)))
         assertFalse("joined with all there is", isOverlapping(group(run, run).copy(joined = true)))
+    }
+
+    private fun dice(seat: Seat, count: Int) = PileView(PileId("dice", seat), "", PileLayout.ROW, List(count) { null }, kind = PieceKind.DIE)
+
+    @Test
+    fun manyDiceAtOneOfSeveralSeatsAcrossTheTableLieInTwoRowsWithTheShortOneInTheMiddle() {
+        fun spots(players: Int, count: Int) = plan(*seats(players).map { dice(it, count) }.toTypedArray(), players = players).run { nearTable.groups + farTable.groups }.map { it.spots.single() }
+
+        val (near, far) = spots(players = 3, count = 5)
+        assertEquals(listOf(3, 5), listOf(far.places, near.places))
+        assertEquals(listOf(Offset(0f, 0f), Offset(1f, 0f), Offset(2f, 0f), Offset(0.5f, 1f), Offset(1.5f, 1f)), (0..4).map(far::dieAt))
+        assertEquals(2 + DICE_APART, far.heightInCards, 0.001f)
+        assertEquals("a die is as high as it is wide", 1f, near.heightInCards, 0.001f)
+
+        assertEquals("few enough for one row", 3, spots(players = 3, count = 3).last().places)
+        assertEquals("the only seat across the table", 5, spots(players = 2, count = 5).last().places)
+    }
+
+    @Test
+    fun diceLieClearOfEachOtherHoweverLittleRoomThereIs() {
+        val line = Line(listOf(Spot(dice(ann, 6))), joined = false, clear = false)
+        val die = line.widest(200.dp, overlapping = true)
+
+        assertEquals((die + Gap).value, line.step(200.dp, die).value, 0.01f)
+        assertEquals(200f, (die * 6 + Gap * 5).value, 0.01f)
     }
 
     @Test

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
@@ -141,9 +142,9 @@ private val ButtonMargin = 4.dp..14.dp
 private const val SMALLER = 0.75f
 private val ButtonWidth = 56.dp
 
-/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove]. */
+/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onBid]. */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit, onBid: (Bid) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button
     val controlled = !shared || !offer.onlyTurns
@@ -152,12 +153,14 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Un
         val width = maxWidth
         val narrow = width < Narrow
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
-        val says = offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove, lesser = offer.picks) }
-        val others = presses(seat, ui, offer, onMove)
+        val wording = LocalWording.current
+        val bidding = offer.bids[offer.bid]
+        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = offer.picks || bidding != null) }
+        val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         val inline = !narrow && fits(says + others, line)
 
-        // Seats side by side on one phone say their words over their names, and do so in every hand
-        Column(if (shared) Modifier.keepingHeight() else Modifier, Arrangement.SpaceBetween) {
+        // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round
+        Column(Modifier.keepingHeight(shared || bidding != null), Arrangement.SpaceBetween) {
             if (ui.view.facts.isNotEmpty()) {
                 SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
@@ -168,6 +171,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Un
                     narrow -> says.chunkedFromLast(NARROW_WORDS).forEach { Buttons(it, width, Modifier.fillMaxWidth()) }
                     !inline -> Words(offer, onMove)
                 }
+                BidPicker(offer, width, onBid)
 
                 Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                     ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
@@ -242,14 +246,14 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
 private fun oneOf(names: List<String>): String =
     ListFormatter.getInstance(LocalConfiguration.current.locales[0], ListFormatter.Type.OR, ListFormatter.Width.WIDE).format(names)
 
-/** As tall as it has ever been, so that the cards beside it stay where they are as what it holds comes and goes. */
+/** As tall as it has been at its tallest while that was [kept], so that the cards beside it stay where they are as what it holds comes and goes. */
 @Composable
-private fun Modifier.keepingHeight(): Modifier {
+private fun Modifier.keepingHeight(kept: Boolean): Modifier {
     val tallest = remember { intArrayOf(0) }
 
     return layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minHeight = constraints.constrainHeight(tallest[0])))
-        tallest[0] = placeable.height
+        if (kept) tallest[0] = placeable.height
 
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }

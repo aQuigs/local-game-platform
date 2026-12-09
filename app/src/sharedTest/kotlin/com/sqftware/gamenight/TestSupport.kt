@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -59,6 +61,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.ui.table.bidFaceTag
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.cardTag
 import com.sqftware.gamenight.ui.table.pileTag
@@ -240,7 +243,14 @@ fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
             touchCard(move.with, move.other)
         }
 
-        is CardMove.Say -> onNode(button).performClick()
+        is CardMove.Say -> {
+            // A bid is chosen first: by its face, which starts a turn at the fewest that can be bid of it, and then by more
+            move.bid?.let { bid ->
+                onNodeWithTag(bidFaceTag(bid.face)).performClick()
+                while (!shows(button)) onNodeWithContentDescription("More dice").assertIsEnabled().performClick()
+            }
+            onNode(button).performClick()
+        }
     }
 }
 

@@ -9,7 +9,16 @@ private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
 
 /** Something at the table that a player should know of without looking. */
-enum class Cue { CARD_MOVED, YOUR_TURN, GAME_OVER }
+enum class Cue {
+    CARD_MOVED,
+    DICE_ROLLED,
+    YOUR_TURN,
+    GAME_OVER,
+    ;
+
+    /** Whether it is only the sound of play going on, and nothing for its player to come back to the table for. */
+    val isSoundOfPlay: Boolean get() = this == CARD_MOVED || this == DICE_ROLLED
+}
 
 /** Lets this device's player hear a cue, or feel it. */
 interface Cues {

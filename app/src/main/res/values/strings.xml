@@ -201,6 +201,13 @@
         <item quantity="one">%1$s, %2$d card</item>
         <item quantity="other">%1$s, %2$d cards</item>
     </plurals>
+    <plurals name="dice_described">
+        <item quantity="one">%1$s, %2$d die</item>
+        <item quantity="other">%1$s, %2$d dice</item>
+    </plurals>
+    <string name="dice_count">%1$d ×</string>
+    <string name="bid_fewer">Fewer dice</string>
+    <string name="bid_more">More dice</string>
     <string name="pile_owned">%1$s: %2$s</string>
     <string name="table_aside">%1$s: %2$d</string>
     <string name="table_play">Play</string>
@@ -216,9 +223,9 @@
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>
     <string name="table_tap">Tap where it goes</string>
-    <string name="table_peek">Tap or hold to see your cards</string>
-    <string name="table_show">Show cards</string>
-    <string name="table_hide">Hide cards</string>
+    <string name="table_peek">Tap or hold to see your hand</string>
+    <string name="table_show">Show hand</string>
+    <string name="table_hide">Hide hand</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
     <string name="card_can_be_picked">Can be picked</string>

@@ -5,9 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardWire
+import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.HostedTable
@@ -64,7 +64,7 @@ sealed interface Screen {
      * this set up could not be opened to phones nearby.
      */
     data class Setup(
-        val game: CardGame<*>,
+        val game: TableGame<*>,
         val players: Int,
         val rules: Rules,
         val names: Map<Seat, String> = emptyMap(),
@@ -115,7 +115,7 @@ private val Screen.isTable get() = this is Screen.Playing || this is Screen.Host
 
 /** What a player sets out to do from home. */
 sealed interface Errand {
-    data class SetUp(val game: CardGame<*>) : Errand
+    data class SetUp(val game: TableGame<*>) : Errand
 
     /** Looks for a table, perhaps where a link has [linked] to. */
     data class Join(val linked: String = "") : Errand
@@ -243,7 +243,7 @@ class GameNightModel(
         return interrupted.also { interrupted = null }
     }
 
-    fun favorite(game: CardGame<*>, isFavorite: Boolean) {
+    fun favorite(game: TableGame<*>, isFavorite: Boolean) {
         favorites = if (isFavorite) favorites + game.name else favorites - game.name
         savedFavorites.current = favorites
     }
@@ -272,7 +272,7 @@ class GameNightModel(
         wording = chosen
     }
 
-    fun setUp(game: CardGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
+    fun setUp(game: TableGame<*>, players: Int = game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
         seatNames = names
         show(Screen.Setup(game, players, rules, names, sharing))
     }
@@ -307,7 +307,7 @@ class GameNightModel(
     }
 
     /** A game to play next at a table that is open. */
-    fun next(game: CardGame<*>) = Screen.Setup(game, game.players.first, houseRules[game])
+    fun next(game: TableGame<*>) = Screen.Setup(game, game.players.first, houseRules[game])
 
     /** Plays what [next] says at [hosting]'s table from then on, unless more have sat down there than it takes. */
     fun change(hosting: Screen.Hosting, next: Screen.Setup) {

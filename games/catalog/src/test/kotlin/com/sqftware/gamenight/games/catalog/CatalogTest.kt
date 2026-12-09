@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.games.catalog
 
-import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
@@ -10,6 +10,7 @@ import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.ratscrew.RatScrew
@@ -55,7 +56,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.hasHands }
 
         assertEquals(listOf(Blackjack, Golf, War), open)
-        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, OldMaid, Rummy, Shithead, Spades), passed)
+        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, LiarsDice, OldMaid, Rummy, Shithead, Spades), passed)
     }
 
     @Test
@@ -68,7 +69,7 @@ class CatalogTest {
         assertEquals(listOf(Bs, RatScrew, Fs, Shithead, Slapjack, Snap, Speed, Spoons), Catalog.filter { it.comesToARace() })
     }
 
-    private fun <S> CardGame<S>.comesToARace(): Boolean {
+    private fun <S> TableGame<S>.comesToARace(): Boolean {
         val random = Random(1)
         val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) }
@@ -77,7 +78,7 @@ class CatalogTest {
         return matches.take(LONGEST).any { it.isRace }
     }
 
-    private fun <S> CardGame<S>.ends(players: Int, seed: Long): Boolean {
+    private fun <S> TableGame<S>.ends(players: Int, seed: Long): Boolean {
         val random = Random(seed)
         var match = Match.start(this, players, Rules.DEFAULT, seed)
 

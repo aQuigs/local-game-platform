@@ -91,19 +91,22 @@ data class Pile(
 }
 
 /**
- * A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. [gaps] are
- * the places along a row, counted from 0, that cards have left empty. [chips] are what is bet on it, by what each is worth,
- * from the bottom.
+ * A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. They may be
+ * dice instead, as [kind] says. [gaps] are the places along a row, counted from 0, that cards have left empty. [chips] are
+ * what is bet on it, by what each is worth, from the bottom. [faded] are the positions of those to look past, as dice that
+ * are no part of what was bid.
  */
 @Serializable
 data class PileView(
     val id: PileId,
     val label: String,
     val layout: PileLayout,
-    val cards: List<Card?>,
+    val cards: List<Piece?>,
     val place: PilePlace = PilePlace.AtSeat,
     val gaps: Set<Int> = emptySet(),
     val chips: List<Int> = emptyList(),
+    val kind: PieceKind = PieceKind.CARD,
+    val faded: Set<Int> = emptySet(),
 ) {
     /** The place along a row of each card in turn. */
     val places: List<Int> get() = filledPlaces(cards.size, gaps)
