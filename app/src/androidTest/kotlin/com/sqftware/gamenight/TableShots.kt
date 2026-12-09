@@ -449,6 +449,7 @@ class TableShots {
     fun eachStepOfATurnOfFs() {
         val four = HandTable(4)
         val call = CardMove.Say("FS on the draw")
+        val lays = { now: Snapshot<CardMove, TableView> -> now.moves.any { it is CardMove.Say && it.word.startsWith("Lay down") } }
 
         Fs.shoot(four, "fs-ask") { now -> CardMove.Say("aces") in now.moves && call in now.moves }
         Fs.shoot(four, "fs-whom") { now -> now.moves.any { it is CardMove.Take } }
@@ -456,6 +457,8 @@ class TableShots {
         Fs.shoot(four, "fs-given") { now -> CardMove.Say("Keep") in now.moves }
         Fs.shoot(four, "fs-fish") { now -> now.moves.any { it is CardMove.Flip } }
         Fs.shoot(four, "fs-tell") { now -> CardMove.Say("I didn't") in now.moves }
+        Fs.shoot(four, "fs-lay") { now -> lays(now) && CardMove.Say("I didn't") !in now.moves }
+        Fs.shoot(four, "fs-tell-lay") { now -> lays(now) && CardMove.Say("I didn't") in now.moves }
         Fs.shoot(four, "fs-call") { now -> now.moves == listOf(call) }
         showSetup(Fs)
         compose.shoot("fs-setup")
