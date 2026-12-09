@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -27,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +52,7 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.Tallies
+import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.qr.QrCode
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
@@ -89,13 +95,8 @@ fun HostLobby(
         } else if (!full) {
             Caption(stringResource(R.string.lobby_how_to_join))
 
-            val or = stringResource(R.string.lobby_typed_or)
-            if (typed.isNotEmpty()) {
-                Caption(stringResource(R.string.lobby_typed, typed.joinToString(or)))
-            }
-            if (pages.isNotEmpty()) {
-                Caption(stringResource(R.string.lobby_pages, pages.joinToString(or)))
-            }
+            Addresses(stringResource(R.string.lobby_typed), typed)
+            Addresses(stringResource(R.string.lobby_pages), pages)
             code?.let { JoiningCode(it) }
 
             FriendsElsewhere(invitation, onInvite)
@@ -127,6 +128,26 @@ fun HostLobby(
             onStay = { closing = false },
             onLeave = onClose,
         )
+    }
+}
+
+/** The [addresses] to do with as [words] say, each touched to copy it. */
+@Composable
+private fun Addresses(words: String, addresses: List<String>) {
+    if (addresses.isEmpty()) return
+
+    val context = LocalContext.current
+
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Caption(words)
+
+        for (address in addresses) {
+            AssistChip(
+                onClick = { context.copy(address) },
+                label = { Text(address) },
+                trailingIcon = { Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.copy), Modifier.size(AssistChipDefaults.IconSize)) },
+            )
+        }
     }
 }
 

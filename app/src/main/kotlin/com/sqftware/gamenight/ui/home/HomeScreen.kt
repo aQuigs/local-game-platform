@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.ui.home
 
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -35,6 +33,7 @@ import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.ReadingDialog
+import com.sqftware.gamenight.ui.copiedText
 
 const val INVITE_TAG = "invite"
 
@@ -135,5 +134,3 @@ fun <G : Game<*, *, *>> HomeScreen(
         OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
     }
 }
-
-private fun Context.copiedText(): String = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
