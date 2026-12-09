@@ -50,6 +50,7 @@ object Spades : CardGame<SpadesState> {
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val hasHands = true
+    override val teams = partners
 
     private const val HAND = 13
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -62,9 +64,9 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-/** A seat's name, marked while the table waits on it. */
+/** A seat's name, marked while the table waits on it. A [partner]'s stands out from the others'. */
 @Composable
-fun SeatName(seat: SeatUi) {
+fun SeatName(seat: SeatUi, partner: Boolean = false) {
     Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
         if (seat.toAct) {
             val waiting = waitingWords(listOf(seat))
@@ -74,6 +76,8 @@ fun SeatName(seat: SeatUi) {
 
         Text(
             seat.name,
+            if (partner) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondary).padding(horizontal = 10.dp) else Modifier,
+            color = if (partner) MaterialTheme.colorScheme.onSecondary else Color.Unspecified,
             style = MaterialTheme.typography.seatName,
             fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
@@ -86,10 +90,11 @@ fun SeatName(seat: SeatUi) {
 @Composable
 fun FarSeat(seat: SeatUi, view: TableView, lines: Int, clear: Modifier, modifier: Modifier) {
     val away = stringResource(R.string.table_away).takeIf { seat.away }
+    val partner = stringResource(R.string.table_partner).takeIf { seat.seat in view.partners }
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(clear) { SeatName(seat) }
-        SmallPrint(listOfNotNull(away) + view.factsOf(seat.seat), lines = lines)
+        Box(clear) { SeatName(seat, partner != null) }
+        SmallPrint(listOfNotNull(away, partner) + view.factsOf(seat.seat), lines = lines)
     }
 }
 

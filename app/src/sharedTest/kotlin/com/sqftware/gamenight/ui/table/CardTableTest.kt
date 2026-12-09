@@ -41,6 +41,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.SideScore
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
@@ -114,6 +115,22 @@ class CardTableTest {
         compose.onNodeWithTag(pileTag(deck(ann))).assertContentDescriptionEquals("Ann: Deck, 3 cards")
         compose.onNodeWithTag(pileTag(shown(ann))).assertContentDescriptionEquals("Ann: Played, 2 cards", "seven of hearts", "king of spades")
         compose.onNodeWithTag(cardTag(shown(ann), 0)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPartnerIsCalledOne() {
+        show(view().copy(partners = setOf(bea)))
+
+        compose.onNodeWithText("Partner").assertExists()
+    }
+
+    @Test
+    fun bothSidesScoresAreShownThisSeatsOwnFirst() {
+        val middle = PileView(PileId("middle"), "Middle", PileLayout.STACK, emptyList())
+        show(view().run { copy(piles = piles + middle, scores = listOf(SideScore(setOf(bea), 7), SideScore(setOf(ann), 4))) })
+
+        fun left(words: String) = compose.onNodeWithText(words).fetchSemanticsNode().boundsInRoot.left
+        assertTrue(left("Us 4") < left("Them 7"))
     }
 
     @Test

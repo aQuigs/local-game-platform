@@ -111,6 +111,7 @@ a { color: var(--gold); }
 .name.to-act span { color: var(--gold); font-weight: 700; }
 .name.to-act span::before { content: "● "; font-size: .7em; vertical-align: .15em; }
 .name.away span { opacity: .6; }
+.name.partner span { padding: 0 .6em; border-radius: 99px; background: var(--cream); color: var(--ink); }
 
 .near { padding-bottom: 14px; }
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
@@ -138,6 +139,13 @@ a { color: var(--gold); }
 .group:has(> .heap) .cards { padding-block: calc(var(--card) * .3); }
 .heap .cards { display: grid; padding-inline: calc(var(--card) * .45); }
 .heap .slot { --lean: 0; grid-area: 1 / 1; translate: calc(var(--card) * var(--lean)) calc(var(--card) * var(--lean) * -.8); rotate: calc(var(--lean) * 60deg); }
+
+/* Scores kept on two fives each, on both sides of where this seat plays, which has room for two cards */
+.scored { display: flex; align-items: center; justify-content: center; gap: calc(var(--gap) * 2); max-width: 100%; }
+.score + .group { min-width: calc(var(--card) * 2.2); }
+.score { display: flex; flex: none; flex-direction: column; align-items: center; --card: clamp(32px, calc(var(--base) * .6), 46px); }
+.fives { position: relative; width: calc(var(--card) * 2.15); aspect-ratio: 1; }
+.fives > div { position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--card) * var(--x)) calc(-50% + var(--card) * var(--y)); rotate: calc(var(--turn) * 1deg); }
 
 /* What is bet on a pile, on the corner where its cards show least. The first chip is the lowest */
 .pile:has(> .chips) { position: relative; }

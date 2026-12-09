@@ -14,14 +14,14 @@ fun <S> CardGame<S>.playing(state: S, text: String): S = cards(text).fold(state)
 private fun <S> CardGame<S>.collecting(state: S): S {
     val winner = table(state).ids.mapNotNull { it.seat }.firstOrNull { seat -> legalMoves(state, seat).any { it.collects } }
 
-    return if (winner == null) state else making(state, winner, legalMoves(state, winner).single())
+    return if (winner == null) state else making(state, winner, legalMoves(state, winner).single { it.collects })
 }
 
 val CardMove.collects: Boolean get() = this == (this as? CardMove.Say)?.let { collect(it.at) }
 
-/** The cards of its hand that [seat] is offered to play, one at a time, once any trick that has been won is collected. */
+/** The cards of its hand that [seat] is offered to play, once any trick that has been won is collected. */
 fun <S> CardGame<S>.playable(state: S, seat: Seat): Set<Card> =
-    legalMoves(collecting(state), seat).map { table(state)[Tricks.hand(seat)][(it as CardMove.Play).positions.single()] }.toSet()
+    legalMoves(collecting(state), seat).filterIsInstance<CardMove.Play>().flatMap { it.positions }.map(table(state)[Tricks.hand(seat)]::get).toSet()
 
 /** What [seat] is offered to say, in order. */
 fun <S> CardGame<S>.sayable(state: S, seat: Seat): List<String> = legalMoves(state, seat).map { (it as CardMove.Say).word }
