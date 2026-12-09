@@ -37,7 +37,7 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
     fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
         for (seat in match.seats) {
             val shown = match.snapshot(seat).view.piles
-            val due = game.table(match.state).viewFor(seat).filter { pile -> pile.cards.isNotEmpty() || shown.any { it.id == pile.id } }
+            val due = game.table(match.state).viewFor(seat, game.stakes(match.state)).filter { pile -> pile.cards.isNotEmpty() || shown.any { it.id == pile.id } }
 
             assertEquals("$told, $seat", due, shown)
         }

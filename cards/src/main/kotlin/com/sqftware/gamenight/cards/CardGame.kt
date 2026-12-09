@@ -82,5 +82,8 @@ interface CardGame<S> : Game<S, CardMove, TableView> {
     /** What [seat] is told that no pile shows, which is no more than it may know. */
     fun facts(state: S, seat: Seat): List<Fact> = emptyList()
 
-    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat), notice(state, seat), facts(state, seat))
+    /** What is bet on each pile, which lies on it in chips for everyone to see. */
+    fun stakes(state: S): Map<PileId, Int> = emptyMap()
+
+    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts(state, seat))
 }

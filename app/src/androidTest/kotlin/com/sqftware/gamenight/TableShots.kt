@@ -36,6 +36,7 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
@@ -428,6 +429,8 @@ class TableShots {
             compose.shoot(name)
         }
 
+        shoot("blackjack-bets") { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(5) in now.moves }
+        shoot("blackjack-won") { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
         shoot("blackjack-choices") { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
         shoot("blackjack-insurance") { Blackjack.insure in it.moves }
         shoot("blackjack-split") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }

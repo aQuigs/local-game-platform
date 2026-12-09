@@ -112,6 +112,18 @@ class CardTableTest {
     }
 
     @Test
+    fun whatIsBetLiesOnItsPileInChipsThatAreNotInTheWayOfATouch() {
+        val bet = view().run { copy(piles = piles.map { if (it.id == deck(ann)) it.copy(chips = listOf(25, 5)) else it }) }
+        show(bet, moves = mapOf(ann to listOf(turn(ann))))
+
+        fun chips(id: PileId) = compose.onNodeWithTag(chipsTag(id), useUnmergedTree = true)
+        chips(deck(bea)).assertDoesNotExist()
+        chips(deck(ann)).performTouchInput { click(topCenter) }
+
+        assertEquals(listOf(ann to turn(ann)), played)
+    }
+
+    @Test
     fun aPileBesideAnotherLiesSidewaysAndIsTouchedThere() {
         val deck = PileId("deck")
         fun beside(direction: Direction, vararg cards: Card) = PileView(PileId("$direction"), "", PileLayout.ROW, cards.toList(), PilePlace.Around(deck, direction))
