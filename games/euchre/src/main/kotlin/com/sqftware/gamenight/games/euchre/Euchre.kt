@@ -11,7 +11,6 @@ import com.sqftware.gamenight.cards.Scores
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.adding
-import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.cards.facts
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
@@ -124,7 +123,7 @@ object Euchre : CardGame<EuchreState> {
 
     override fun play(state: EuchreState, seat: Seat, move: CardMove): EuchreState = when (move) {
         is CardMove.Play -> if (state.discarding) state.discarded(move) else state.played(move)
-        collect -> state.copy(tricks = state.tricks.collected())
+        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         nextHand -> state.dealtBy(everyone.inTurnAfter(state.dealer).first())
         pass -> state.passed(seat)
         alone, together -> state.started(isAlone = move == alone)

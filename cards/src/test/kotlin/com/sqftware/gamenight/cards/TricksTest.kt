@@ -76,7 +76,7 @@ class TricksTest {
         val finished = dealt("5C KH", "9C 2H", "3C AS").playing("5C 9C 3C")
 
         assertEquals(b, finished.winner)
-        assertEquals(listOf(emptyList(), listOf(collect), emptyList()), seats(3).map { finished.moves(it, plain) })
+        assertEquals(listOf(emptyList(), listOf(CardMove.Say("Collect", seats(3).map(Tricks::played))), emptyList()), seats(3).map { finished.moves(it, plain) })
         assertEquals(cards("5C"), finished.table[Tricks.played(a)])
         assertEquals(listOf(0, 1, 0), seats(3).map(finished::taken))
 

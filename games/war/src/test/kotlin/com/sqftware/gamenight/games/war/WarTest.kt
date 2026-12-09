@@ -9,7 +9,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.collect
+import com.sqftware.gamenight.cards.collects
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
@@ -25,7 +25,7 @@ class WarContractTest : CardGameContract<WarState>(War) {
 
     @Test
     fun aSeatAskedToTurnACardHasADeck() = everyMatch { match, told ->
-        val turning = match.toAct.filter { War.legalMoves(match.state, it) != listOf(collect) }
+        val turning = match.toAct.filter { seat -> War.legalMoves(match.state, seat).none { it.collects } }
 
         assertEquals(told, emptyList<Seat>(), turning.filter { match.state.table[War.deck(it)].isEmpty() })
     }
@@ -44,9 +44,10 @@ class WarTest {
 
     private fun WarState.collecting(): WarState {
         val winner = checkNotNull(winner)
-        assertEquals("what $winner may do", listOf(collect), War.legalMoves(this, winner))
+        val move = War.legalMoves(this, winner).single()
+        assertTrue("$winner may $move", move.collects)
 
-        return War.play(this, winner, collect)
+        return War.play(this, winner, move)
     }
 
     /** Each seat turns a card, in a war once it has laid its whole stake, and once a battle that has been won is collected. */
@@ -81,6 +82,7 @@ class WarTest {
         won.assertPile("9H", War.faceUp(a))
         won.assertPile("5S", War.faceUp(b))
         won.assertPile("", War.winnings(a))
+        assertEquals(listOf(CardMove.Say("Collect", listOf(War.faceUp(a), War.faceUp(b)))), War.legalMoves(won, a))
         assertEquals("only the winner may go on", emptyList<CardMove>(), War.legalMoves(won, b))
 
         val next = won.collecting()
@@ -311,7 +313,8 @@ class WarTest {
 
         assertEquals(4, allTurned.version)
         // Nor is it once the battle has been collected and every deck is offered again
-        val collected = allTurned.play(checkNotNull(allTurned.state.winner), collect, allTurned.version)!!
+        val winner = checkNotNull(allTurned.state.winner)
+        val collected = allTurned.play(winner, War.legalMoves(allTurned.state, winner).single(), allTurned.version)!!
         for (seat in listOf(a, d)) {
             assertNull(allTurned.play(seat, turn(seat), seen = 0))
             assertNull(collected.play(seat, turn(seat), seen = 0))

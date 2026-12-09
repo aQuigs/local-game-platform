@@ -223,6 +223,15 @@ class PickingTest {
         val words = listOf("Hit", "Stand", "Double").map { CardMove.Say(it) }
 
         assertEquals(words, Offer(view(), words + aboveTheSix).says)
+        assertEquals(emptyMap<PileId, CardMove>(), Offer(view(), words).touches)
+    }
+
+    @Test
+    fun aWordCanBeSaidByTouchingAnyPileItIsSaidAt() {
+        val say = CardMove.Say("Collect", listOf(heap, laid))
+
+        assertEquals(mapOf(heap to say, laid to say), Offer(view(), listOf(say)).touches)
+        assertEquals("not yet", emptyMap<PileId, CardMove>(), Offer(view(), listOf(say), live = emptyList()).touches)
     }
 
     @Test

@@ -16,7 +16,6 @@ import com.sqftware.gamenight.cards.Scores
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.adding
-import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.cards.facts
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
@@ -115,7 +114,7 @@ object Hearts : CardGame<HeartsState> {
 
     override fun play(state: HeartsState, seat: Seat, move: CardMove): HeartsState = when (move) {
         is CardMove.Play -> if (state.passing) state.passed(move) else state.played(move)
-        collect -> state.copy(tricks = state.tricks.collected())
+        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         is CardMove.Say -> state.dealtAgain()
         is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Hearts has no $move")
     }

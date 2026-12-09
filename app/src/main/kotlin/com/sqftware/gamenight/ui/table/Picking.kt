@@ -78,6 +78,7 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
      */
     val touches: Map<PileId, CardMove> = (buildList<Pair<PileId, CardMove>> {
         addAll(turned.toList())
+        said.forEach { say -> say.at.mapTo(this) { it to say } }
         if (pick == null) {
             takes.filterNot { take -> take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
         }

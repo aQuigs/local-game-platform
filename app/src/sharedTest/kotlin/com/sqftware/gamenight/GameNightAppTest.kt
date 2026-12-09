@@ -198,6 +198,18 @@ class GameNightAppTest : PhonesNearby() {
     }
 
     @Test
+    fun cardsThatHaveBeenWonAreCollectedByTouchingAnyOfThem() {
+        dealWar()
+        seats(2).forEach { compose.turnACard(it) }
+        compose.settle()
+
+        compose.touchPile(War.faceUp(Seat(1)))
+
+        compose.onNodeWithText("Collect").assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("Won, 2 cards", substring = true).assertCountEquals(1)
+    }
+
+    @Test
     fun backDuringAGameAsksBeforeLeavingIt() {
         dealWar()
 

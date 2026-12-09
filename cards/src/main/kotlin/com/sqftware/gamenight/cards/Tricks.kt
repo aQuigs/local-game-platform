@@ -30,6 +30,9 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
 
     fun taken(seat: Seat): Int = captured(seat).size / playing.size
 
+    /** What the [winner] of a trick says to take it. */
+    val collecting: CardMove get() = collect(playing.map(::played))
+
     /** A card that is [barred] may be played only by a seat that has no other to play. */
     fun moves(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }): List<CardMove> {
         if (seat != turn) {
@@ -37,7 +40,7 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
         }
 
         if (winner != null) {
-            return listOf(collect)
+            return listOf(collecting)
         }
 
         val held = table[hand(seat)]

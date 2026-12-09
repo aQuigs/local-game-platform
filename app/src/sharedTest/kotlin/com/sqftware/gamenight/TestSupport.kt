@@ -47,7 +47,6 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.war.War
@@ -198,7 +197,7 @@ fun ComposeTestRule.turnACard(seat: Seat): Boolean {
     val deck = hasTestTag(pileTag(War.deck(seat))) and hasClickAction()
 
     settle()
-    val offered = listOf(deck, hasTestTag(buttonTag(collect))).firstOrNull { shows(it) }
+    val offered = listOf(deck, hasText("Collect")).firstOrNull { shows(it) }
     if (offered != null) {
         onNode(offered).performClick()
     }
@@ -246,7 +245,7 @@ fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
 }
 
 /** Touches [pile] near its top, which no pile lying over it hides. */
-private fun ComposeTestRule.touchPile(pile: PileId) {
+fun ComposeTestRule.touchPile(pile: PileId) {
     onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
 }
 

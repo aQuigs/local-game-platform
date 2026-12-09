@@ -12,10 +12,12 @@ fun <S> CardGame<S>.playing(state: S, text: String): S = cards(text).fold(state)
 
 /** [state] once its winner has collected the trick on the table, if it has one. */
 private fun <S> CardGame<S>.collecting(state: S): S {
-    val winner = table(state).ids.mapNotNull { it.seat }.firstOrNull { collect in legalMoves(state, it) }
+    val winner = table(state).ids.mapNotNull { it.seat }.firstOrNull { seat -> legalMoves(state, seat).any { it.collects } }
 
-    return if (winner == null) state else making(state, winner, collect)
+    return if (winner == null) state else making(state, winner, legalMoves(state, winner).single())
 }
+
+val CardMove.collects: Boolean get() = this == (this as? CardMove.Say)?.let { collect(it.at) }
 
 /** The cards of its hand that [seat] is offered to play, one at a time, once any trick that has been won is collected. */
 fun <S> CardGame<S>.playable(state: S, seat: Seat): Set<Card> =

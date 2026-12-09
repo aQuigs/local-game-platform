@@ -138,7 +138,7 @@ object War : CardGame<WarState> {
 
         val mayFlip = when (state.ended) {
             null -> state.toFlip
-            is Ended.WonBy -> return if (seat == state.winner) listOf(collect) else emptyList()
+            is Ended.WonBy -> return if (seat == state.winner) listOf(collect(state.inBattle)) else emptyList()
             // With nobody to collect its cards, anyone still in starts the next battle
             Ended.Abandoned -> state.stillIn
         }
@@ -159,6 +159,8 @@ object War : CardGame<WarState> {
     private val WarState.stillIn: Set<Seat> get() = contenders.stillIn
 
     private fun WarState.cardsLeft(seat: Seat) = table[deck(seat)].size + table[winnings(seat)].size
+
+    private val WarState.inBattle: List<PileId> get() = contenders.seats.flatMap { listOf(faceUp(it), faceDown(it)) }.filter { table[it].isNotEmpty() }
 
     private fun WarState.startingBattle() = copy(toFlip = stillIn, fighting = stillIn, ended = null)
 
