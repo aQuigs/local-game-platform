@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -26,18 +27,21 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Suit
+import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
@@ -81,8 +85,7 @@ fun CardTable(
     @Composable
     fun FarSeats(strip: Strip, corner: Dp = 0.dp) {
         val groups = strip.groups
-        // Among many, a seat has too little width for all there is to say of it
-        val lines = if (ui.view.facts.isNotEmpty() && groups.size > 2) 2 else 1
+        val lines = ui.view.linesOver(strip)
 
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
@@ -126,7 +129,7 @@ fun CardTable(
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
                         Box(Modifier.weight(1f), Alignment.BottomCenter) {
                             if (plan.nearTable in plan.strips) {
-                                AmongTheCards { Band(plan.nearTable, touches.piles, nameHeight(), TableCard, Modifier, Alignment.BottomCenter) }
+                                AmongTheCards { Band(plan.nearTable, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter) }
                             }
                         }
                         NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / 3)
@@ -155,19 +158,32 @@ private fun OrderMark(to: HandOrder, onOrder: (HandOrder) -> Unit) = when (to) {
     HandOrder.SUIT -> Mark(stringResource(R.string.table_by_suit), { onOrder(to) }) { SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp) }
 }
 
+/** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. */
+private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else strip.groups.size / 2 + 1
+
+/** How a seat's name, what is said of it or of the table, and a pile's name are written. */
+internal val Typography.seatName get() = titleMedium.copy(lineHeight = 20.sp)
+internal val Typography.smallPrint get() = seatName
+internal val Typography.pileName get() = labelMedium
+
+/** What a seat can do, of which two lines fit under its name without moving the table. */
+internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
+
+/** Of one line. */
 @Composable
-private fun nameHeight(): Dp = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+private fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
 /** The cards in [strips], with what is said of them, and the [seats] of a second row across the table. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
 private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: Map<PileId, Touch>, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
-    val name = nameHeight()
+    val name = type.pileName.height()
+    val print = type.smallPrint.height()
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (ui.view.facts.isEmpty()) 0 else 1
-        val seated = if (plan.farSecond == null) 0.dp else with(LocalDensity.current) { type.labelLarge.lineHeight.toDp() } + name + Gap
-        val said = with(LocalDensity.current) { type.titleMedium.lineHeight.toDp() } + name * lines + Gap * (strips.size + lines) + seated
+        val seated = plan.farSecond?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
+        val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val middle = plan.middleCard(maxWidth, maxHeight - said, name, strips)
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
@@ -222,7 +238,7 @@ private fun Words(notice: Notice?, seats: List<SeatUi>) {
 /** A count of cards that have left play, whose line is kept before there are any. */
 @Composable
 private fun Aside(pile: PileView) {
-    SmallPrint(if (pile.cards.isEmpty()) "" else stringResource(R.string.table_aside, pile.label, pile.cards.size), Modifier.fillMaxWidth().testTag(pileTag(pile.id)))
+    SmallPrint(if (pile.cards.isEmpty()) emptyList() else listOf(stringResource(R.string.table_aside, pile.label, pile.cards.size)), Modifier.fillMaxWidth().testTag(pileTag(pile.id)))
 }
 
 private val suits = Regex("[${Suit.entries.joinToString("") { "${it.symbol}" }}]")

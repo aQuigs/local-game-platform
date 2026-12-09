@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -38,11 +39,15 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -69,7 +74,7 @@ fun SeatName(seat: SeatUi) {
 
         Text(
             seat.name,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.seatName,
             fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -80,21 +85,21 @@ fun SeatName(seat: SeatUi) {
 /** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines]. */
 @Composable
 fun FarSeat(seat: SeatUi, view: TableView, lines: Int, clear: Modifier, modifier: Modifier) {
-    val away = if (seat.away) stringResource(R.string.table_away) else ""
+    val away = stringResource(R.string.table_away).takeIf { seat.away }
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(clear) { SeatName(seat) }
-        SmallPrint(listOf(away, view.factsOf(seat.seat)).filter { it.isNotEmpty() }.joinToString(" · "), lines = lines)
+        SmallPrint(listOfNotNull(away) + view.factsOf(seat.seat), lines = lines)
     }
 }
 
-/** So many [lines] of it, kept even with nothing to say, so that nothing shifts as that changes. It shrinks before it is cut short. */
+/** So many [lines] of it, kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks before it is cut short. */
 @Composable
-fun SmallPrint(words: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1) {
-    val style = MaterialTheme.typography.labelSmall
+fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1) {
+    val style = MaterialTheme.typography.smallPrint
 
     Text(
-        words,
+        facts.joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
         modifier,
         style = style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -102,8 +107,24 @@ fun SmallPrint(words: String, modifier: Modifier = Modifier, align: TextAlign = 
         minLines = lines,
         maxLines = lines,
         overflow = TextOverflow.Ellipsis,
-        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+        autoSize = WholeFacts(style.fontSize),
     )
+}
+
+/** As large as [largest] while every line ends between facts. Compose's own sizing would sooner break one in two than shrink it. */
+private data class WholeFacts(private val largest: TextUnit) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
+        generateSequence(largest.value) { it - 0.5f }.first { it <= SMALLEST || performLayout(constraints, text, it.sp).isWhole }.sp
+
+    private val TextLayoutResult.isWhole: Boolean get() {
+        val last = lineCount - 1
+
+        return !isLineEllipsized(last) && (0 until last).all { layoutInput.text[getLineEnd(it) - 1] in " \n" }
+    }
+
+    private companion object {
+        const val SMALLEST = 8f
+    }
 }
 
 /** Seats narrower than this have what they can say over their names, so many words to a line. */
@@ -182,7 +203,7 @@ private fun Words(offer: Offer, onMove: (CardMove) -> Unit) {
 /** It shrinks before it takes more than its row has left for it. */
 @Composable
 private fun Hint(words: String) {
-    val style = MaterialTheme.typography.labelMedium
+    val style = MaterialTheme.typography.hint
 
     Text(
         words,

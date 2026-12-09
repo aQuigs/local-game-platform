@@ -152,7 +152,7 @@ class BlackjackTest {
         val over = bust.saying(b, stand)
 
         assertEquals(mapOf(a to -10, b to 10), over.won)
-        assertEquals(listOf("Chips" to "90", "Lost" to "10", "Total" to "26 (bust)"), over.facts(a))
+        assertEquals(listOf("Chips" to "90", "Lost" to "10", "Bust" to "26"), over.facts(a))
         assertEquals(Notice("The dealer has 26 (bust)"), Blackjack.notice(over, a))
     }
 
@@ -184,7 +184,7 @@ class BlackjackTest {
         val over = game("AC 7C KC 7D 10S 6H 7S 5H").saying(a, bet(5)).saying(b, bet(5)).saying(b, hit)
 
         assertEquals(mapOf(a to 7, b to 0), over.won)
-        assertEquals(listOf("Chips" to "107", "Won" to "7", "Total" to "blackjack"), over.facts(a))
+        assertEquals(listOf("Chips" to "107", "Won" to "7", "Blackjack" to ""), over.facts(a))
     }
 
     @Test

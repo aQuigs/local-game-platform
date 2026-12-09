@@ -95,7 +95,7 @@ fun HostLobby(
             }
             code?.let { JoiningCode(it) }
 
-            FriendsElsewhere(game, invitation, onInvite)
+            FriendsElsewhere(invitation, onInvite)
         }
 
         val waitingFor = when {
@@ -142,7 +142,7 @@ private fun JoiningCode(address: String) {
 }
 
 @Composable
-private fun FriendsElsewhere(game: String, invitation: Invitation?, onInvite: (PublicAddress?) -> Unit) {
+private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?) -> Unit) {
     val context = LocalContext.current
     var entering by rememberSaveable { mutableStateOf(false) }
 
@@ -157,11 +157,7 @@ private fun FriendsElsewhere(game: String, invitation: Invitation?, onInvite: (P
 
         Invitation.Opening -> Caption(stringResource(R.string.invite_opening))
 
-        is Invitation.Open -> {
-            val message = stringResource(R.string.invite_message, game, invitation.code)
-
-            OutlinedButton(onClick = { context.share(message) }) { Text(stringResource(R.string.invite_share)) }
-        }
+        is Invitation.Open -> OutlinedButton(onClick = { context.share(invitation.code) }) { Text(stringResource(R.string.invite_share)) }
 
         is Invitation.RouterShut -> {
             val why = if (invitation.noAddress) R.string.invite_no_address else R.string.invite_router_shut

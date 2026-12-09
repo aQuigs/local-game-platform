@@ -212,7 +212,7 @@ object Blackjack : CardGame<BlackjackState> {
                 owner in state.surrendered -> add(Fact("Surrendered", seats = whose))
                 // Across a full table there is no room for more than the numbers
                 state.isSplit(owner) -> add(Fact(hands.joinToString(" and ") { "${state.table[it].total}" }, seats = whose))
-                state.table[hand(owner)].isNotEmpty() -> add(Fact("Total", state.table[hand(owner)].worth(), whose))
+                state.table[hand(owner)].isNotEmpty() -> add(state.table[hand(owner)].worthTo(whose))
             }
         }
     }
@@ -392,6 +392,11 @@ object Blackjack : CardGame<BlackjackState> {
     private val List<Card>.total get() = if (isSoft) low + 10 else low
 
     private val List<Card>.isBlackjack get() = size == 2 && total == BEST
+
+    private fun List<Card>.worthTo(seats: Set<Seat>) = when {
+        isBlackjack -> Fact("Blackjack", seats = seats)
+        else -> Fact(if (total > BEST) "Bust" else "Total", "$total", seats)
+    }
 
     private fun List<Card>.worth() = when {
         isBlackjack -> "blackjack"
