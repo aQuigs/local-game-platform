@@ -55,6 +55,11 @@ class FsTest {
         return making(seat, offer.copy(positions = cards(text).map { table[Fs.hand(seat)].indexOf(it) }))
     }
 
+    private fun FsState.setsToLay(seat: Seat) = Fs.legalMoves(this, seat).filterIsInstance<CardMove.Play>().filter { it.to == Fs.sets(seat) }
+
+    private fun FsState.laying(seat: Seat, text: String) =
+        making(seat, setsToLay(seat).single { lay -> lay.positions.map { table[lay.from][it] }.toSet() == cards(text).toSet() })
+
     /** [a] takes [b]'s word that it has none, and draws. */
     private fun FsState.fishing() = saying(b, "Go fish").saying(a, "Go fish")
 
@@ -230,26 +235,26 @@ class FsTest {
         val held = game("7C 7S 7D 7H KC", "9C")
         assertEquals(listOf("0", "0"), held.points())
 
-        val laid = held.saying(a, "Lay down 7s")
+        val laid = held.laying(a, "7C 7S 7D 7H")
         laid.assertPile("KC", Fs.hand(a))
         assertEquals(listOf("4", "0"), laid.points())
         assertEquals(Notice("lays down a set of 7s", a), Fs.notice(laid, b))
         laid.assertTurn(a)
-        assertFalse("Lay down 7s" in laid.words(a))
+        assertEquals(emptyList<CardMove>(), laid.setsToLay(a))
     }
 
     @Test
     fun aSetIsLaidOnlyOnItsSeatsTurnAndOnceItCannotBeTakenBack() {
         val given = game("7C 7S KC", "7D 7H 9C 9D 9H 9S").saying(a, "7s").giving(b, "7D 7H")
 
-        assertFalse("Lay down 7s" in given.words(a))
-        assertTrue("Lay down 7s" in given.saying(a, "Keep").words(a))
-        assertFalse("Lay down 9s" in given.saying(a, "Keep").words(b))
+        assertEquals(0, given.setsToLay(a).size)
+        assertEquals(1, given.saying(a, "Keep").setsToLay(a).size)
+        assertEquals(0, given.saying(a, "Keep").setsToLay(b).size)
     }
 
     @Test
     fun aSeatThatHasChosenWhatToAskForMayStillLayASet() {
-        val laid = game("7C 7S 7D 7H KC", "9C", "QC").saying(a, "kings").saying(a, "Lay down 7s")
+        val laid = game("7C 7S 7D 7H KC", "9C", "QC").saying(a, "kings").laying(a, "7C 7S 7D 7H")
 
         assertEquals(listOf(askOf(b), askOf(c)), laid.asksOffered())
     }
@@ -257,9 +262,7 @@ class FsTest {
     @Test
     fun aSetMayBeLaidOnceItsSeatHasFished() {
         val fished = game("7C 7S 7D KC", "9C QC", deck = "2C 7H").saying(a, "kings").fishing()
-        assertEquals(listOf("Lay down 7s", "I drew a king", "I didn't"), fished.words(a))
-
-        val laid = fished.saying(a, "Lay down 7s")
+        val laid = fished.laying(a, "7C 7S 7D 7H")
         assertEquals(listOf("4", "0"), laid.points())
         assertEquals(Notice("drew 7♥", a), Fs.notice(laid, a))
         laid.saying(a, "I didn't").assertTurn(b)
@@ -268,7 +271,7 @@ class FsTest {
 
     @Test
     fun aSeatThatHasLaidWhatItFishedForCannotDenyIt() {
-        val laid = game("7C 7S 7D KC", "9C QC", deck = "2C 7H").saying(a, "7s").fishing().saying(a, "Lay down 7s")
+        val laid = game("7C 7S 7D KC", "9C QC", deck = "2C 7H").saying(a, "7s").fishing().laying(a, "7C 7S 7D 7H")
 
         assertEquals(listOf("I drew a 7"), laid.words(a))
         laid.saying(a, "I drew a 7").assertTurn(a)
@@ -276,7 +279,7 @@ class FsTest {
 
     @Test
     fun aSetMayBeLaidWhileItsSeatsDrawCanBeCalled() {
-        val claimed = game("7C 7S 7D 7H KC", "9C QC").saying(a, "kings").fishing().saying(a, "I drew a king").saying(a, "Lay down 7s")
+        val claimed = game("7C 7S 7D 7H KC", "9C QC").saying(a, "kings").fishing().saying(a, "I drew a king").laying(a, "7C 7S 7D 7H")
 
         assertEquals(listOf(b), claimed.mayCall("draw"))
         assertEquals(Notice("says they drew a king", a), Fs.notice(claimed, b))
@@ -285,17 +288,55 @@ class FsTest {
 
     @Test
     fun setsStillHeldAtTheEndScoreNothing() {
-        val over = game("7C 7S 7D KC", "7H").saying(a, "7s").giving(b, "7H").saying(a, "Keep")
+        val over = game("7C 7S 7D 7H KC", "KD").saying(a, "kings").giving(b, "KD").saying(a, "Keep")
 
         assertEquals(listOf("0", "0"), over.points())
         assertEquals(Outcome(listOf(setOf(a, b))), Fs.outcome(over))
     }
 
+    private fun FsState.assertOnlyLayingSevensIsLeft(seat: Seat) {
+        assertNull(Fs.outcome(this))
+        assertEquals(1, seats(players).sumOf { Fs.legalMoves(this, it).size })
+
+        val over = laying(seat, "7C 7S 7D 7H")
+        assertEquals("4", over.points()[seat.index])
+        assertNotNull(Fs.outcome(over))
+    }
+
+    @Test
+    fun aSetMadeWithTheLastOfAnothersCardsIsLaidBeforeTheGameEnds() {
+        val asked = game("7C 7S 7D 9C 9S 9D 9H", "7H", deck = "2C KC").saying(a, "7s")
+
+        asked.giving(b, "7H").saying(a, "Keep").assertOnlyLayingSevensIsLeft(a)
+        asked.saying(b, "Go fish").calling(a, "answer").assertOnlyLayingSevensIsLeft(a)
+    }
+
+    @Test
+    fun aSetMadeWithTheLastCardThatACallWinsIsLaidBeforeTheGameEnds() {
+        val hidden = game("9C 9S 9D 9H", "7C 7S 7D 2D", deck = "2C 7H").saying(a, "7s").fishing().laying(a, "9C 9S 9D 9H").saying(a, "I didn't")
+
+        hidden.calling(b, "draw").assertOnlyLayingSevensIsLeft(b)
+    }
+
+    @Test
+    fun theLastOfAnothersCardsLayNoSetTheyDoNotComplete() {
+        val pairs = Rules.DEFAULT.with(Fs.setOption, 2)
+
+        assertNotNull(Fs.outcome(game("7C 7S KC", "7D", rules = pairs).saying(a, "7s").giving(b, "7D").saying(a, "Keep")))
+
+        val one = game("7C 7S KC", "7D 7H", rules = pairs).saying(a, "7s").giving(b, "7D 7H").saying(a, "Keep").laying(a, "7C 7D")
+        assertNotNull(Fs.outcome(one))
+        assertEquals(listOf("2", "0"), one.points())
+    }
+
     @Test
     fun aTableCanHaveSetsOfTwo() {
-        val pair = game("7C 7S KC", "7D 9C", rules = Rules.DEFAULT.with(Fs.setOption, 2))
+        val three = game("7C 7S 7D KC", "9C", rules = Rules.DEFAULT.with(Fs.setOption, 2))
+        assertEquals(3, three.setsToLay(a).size)
 
-        assertEquals(listOf("2", "0"), pair.saying(a, "Lay down 7s").points())
+        val laid = three.laying(a, "7C 7D")
+        laid.assertPile("7S KC", Fs.hand(a))
+        assertEquals(listOf("2", "0"), laid.points())
     }
 
     @Test
@@ -327,7 +368,7 @@ class FsTest {
 
     @Test
     fun theMostPointsWin() {
-        val won = game("7C 7S 7D", "7H 9C").saying(a, "7s").giving(b, "7H").saying(a, "Keep").saying(a, "Lay down 7s")
+        val won = game("7C 7S 7D", "7H 9C").saying(a, "7s").giving(b, "7H").saying(a, "Keep").laying(a, "7C 7S 7D 7H")
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Fs.outcome(won))
         assertEquals(emptyList<CardMove>(), seats(2).flatMap { Fs.legalMoves(won, it) })

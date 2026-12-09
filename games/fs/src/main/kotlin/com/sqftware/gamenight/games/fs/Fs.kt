@@ -11,9 +11,9 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.placedByHighest
-import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
@@ -39,6 +39,9 @@ sealed interface Step {
 
     /** It has fished [card], and says whether that is of the [rank] it asked for. */
     data class Telling(val rank: Rank, val card: Card) : Step
+
+    /** [seat] took the last of another's cards, and lays the so many [sets] of [rank] that completed. Then the game is over. */
+    data class Closing(val seat: Seat, val rank: Rank, val sets: Int) : Step
 }
 
 /** What [seat] said of the [card] it fished: that it is of [rank], or that it is not. */
@@ -85,7 +88,7 @@ object Fs : CardGame<FsState> {
 
     override fun howToPlay(rules: Rules) = listOf(
         "It's Go Fish, but you can lie. Score the most points by collecting sets: a set is ${if (rules[setOption] == 4) "all four" else "two"} cards of one rank, and each card in it is a point. " +
-            "You can lay a set down at any time on your turn, even just after you go fish. Any you still have at the end score nothing.",
+            "At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
         "On your turn, ask another player for a rank, even one you don't have: choose the rank, then tap the player. You can't ask the same player for the same rank twice in a row.",
         "If you're asked, give all, some or none of your cards of that rank. Or call FS if you think they have none themselves. " +
             "If you're right, you draw two cards and their turn is over. If you're wrong, they draw two and you still have to answer.",
@@ -95,7 +98,7 @@ object Fs : CardGame<FsState> {
         "Anyone else can call FS on that until the next player asks or, if you go again, until you're answered. If you said it was and it wasn't, the caller draws two cards and your turn is over. " +
             "If you said it wasn't and it was, the caller takes it. If you told the truth, you draw two.",
         "Once the deck runs out, each card you would have drawn is half a point instead${if (rules[fishingScores]) "" else ", except when you go fish"}. " +
-            "The game is over when any player's hand is empty.",
+            "The game is over when any player's hand is empty. Any set you haven't laid down scores nothing, except one you complete by taking a player's last card: you lay that down first.",
     )
 
     fun hand(seat: Seat) = PileId("hand", seat)
@@ -141,22 +144,24 @@ object Fs : CardGame<FsState> {
     /** To call a fished card before anyone else does, and before it is too late to. */
     override fun prompt(state: FsState, move: CardMove): Any? = state.claim.takeIf { move == callDraw }
 
-    override fun play(state: FsState, seat: Seat, move: CardMove): FsState {
-        val set = state.lays()[move]
-
-        return when {
-            set != null -> state.laying(set)
-            move == callDraw -> state.drawCalled(caller = seat)
-            else -> state.stepping(move)
-        }
+    override fun play(state: FsState, seat: Seat, move: CardMove): FsState = when {
+        move is CardMove.Play && move.to == sets(seat) -> state.laying(seat, move)
+        move == callDraw -> state.drawCalled(caller = seat)
+        else -> state.stepping(move)
     }
 
     override fun outcome(state: FsState): Outcome? = if (state.isOver) placedByHighest(state.players) { state.halves(it) } else null
 
     /** A seat that has just given its last cards may yet get them back. */
-    private val FsState.isOver get() = step !is Step.Weighing && seats(players).any { table[hand(it)].isEmpty() }
+    private val FsState.isOver get() = step !is Step.Weighing && step !is Step.Closing && anyHandIsEmpty
 
-    private val FsState.toAct get() = (step as? Step.Answering)?.ask?.asked ?: turn
+    private val FsState.anyHandIsEmpty get() = seats(players).any { table[hand(it)].isEmpty() }
+
+    private val FsState.toAct get() = when (step) {
+        is Step.Answering -> step.ask.asked
+        is Step.Closing -> step.seat
+        is Step.Asking, is Step.Weighing, is Step.Telling -> turn
+    }
 
     private fun FsState.halves(seat: Seat) = 2 * table[sets(seat)].size + (undrawn[seat] ?: 0)
 
@@ -171,6 +176,7 @@ object Fs : CardGame<FsState> {
         is Step.Answering -> with(copy(claim = null)) { if (move == callAsk) askCalled(step) else answered(step.ask, (move as? CardMove.Play)?.positions.orEmpty()) }
         is Step.Weighing -> if (move == callAnswer) answerCalled(step) else accepted(step)
         is Step.Telling -> told(step, caught = move != denial)
+        is Step.Closing -> throw IllegalArgumentException("FS has no $move to close with")
     }
 
     private fun FsState.choices(): List<CardMove> = when (step) {
@@ -179,7 +185,7 @@ object Fs : CardGame<FsState> {
 
             asks.filter { it.rank == step.rank }.map { CardMove.Take(hand(it.asked), hand(turn)) } +
                 asks.map { it.rank }.distinct().filter { it != step.rank }.map { CardMove.Say(it.plural) } +
-                lays().keys
+                lays(turn)
         }
         is Step.Answering -> {
             val held = table[hand(step.ask.asked)].positionsOf(step.ask.rank)
@@ -191,18 +197,27 @@ object Fs : CardGame<FsState> {
             // A caller wins a card that was denied, so it must still be in the hand
             val deniable = step.card.rank != step.rank || step.card in table[hand(turn)]
 
-            lays().keys.toList() + listOfNotNull(CardMove.Say("I drew ${step.rank.counted(1)}"), denial.takeIf { deniable })
+            lays(turn) + listOfNotNull(CardMove.Say("I drew ${step.rank.counted(1)}"), denial.takeIf { deniable })
         }
+        is Step.Closing -> lays(step.seat, listOf(step.rank))
     }
 
-    /** The moves that lay down what sets there are in the hand of the seat whose turn it is, and where in it each lies. */
-    private fun FsState.lays(): Map<CardMove, List<Int>> = table[hand(turn)].run { positionsInSets(rules[setOption]).groupBy { CardMove.Say("Lay down ${this[it].rank.plural}") } }
+    private fun FsState.lays(seat: Seat, ranks: List<Rank> = Rank.inSuit): List<CardMove> =
+        ranks.flatMap { table[hand(seat)].positionsOf(it).choose(rules[setOption]) }.map { CardMove.Play(hand(seat), it, sets(seat), word = "Lay down") }
 
     /** What was said of a draw stays on show while it can be called. */
-    private fun FsState.laying(set: List<Int>): FsState {
-        val said = if (claim == null) Notice("lays down a set of ${table[hand(turn)][set.first()].rank.plural}", turn) else notice
+    private fun FsState.laying(seat: Seat, set: CardMove.Play): FsState {
+        val said = if (claim == null) Notice("lays down a set of ${table[set.from][set.positions.first()].rank.plural}", seat) else notice
+        val next = if (step is Step.Closing) step.copy(sets = step.sets - 1).takeIf { it.sets > 0 } ?: Step.Asking() else step
 
-        return copy(table = table.move(hand(turn), set, sets(turn)), notice = said)
+        return copy(table = table.move(set.from, set.positions, set.to), step = next, notice = said)
+    }
+
+    /** Where [seat], which held so many of [rank] [before], has just taken cards. */
+    private fun FsState.taken(seat: Seat, rank: Rank, before: Int): FsState {
+        val completed = held(seat, rank) / rules[setOption] - before / rules[setOption]
+
+        return if (anyHandIsEmpty && completed > 0) copy(step = Step.Closing(seat, rank, completed)) else this
     }
 
     /** What [seat] alone is told, of its own part in the turn. */
@@ -211,6 +226,7 @@ object Fs : CardGame<FsState> {
         step is Step.Asking && step.rank != null -> Notice("Tap the player to ask for ${step.rank.plural}")
         step is Step.Answering && !step.called -> Notice("asks you for ${step.ask.rank.plural}", turn)
         step is Step.Telling -> Notice("drew ${step.card}", turn)
+        step is Step.Closing -> Notice("Lay down your ${step.rank.plural} to end the game")
         else -> null
     }
 
@@ -234,7 +250,7 @@ object Fs : CardGame<FsState> {
     }
 
     private fun FsState.accepted(step: Step.Weighing): FsState = when {
-        step.given > 0 -> turnTo(turn)
+        step.given > 0 -> turnTo(turn).taken(turn, step.ask.rank, before = held(turn, step.ask.rank) - step.given)
         table[deck].isNotEmpty() -> drawing(turn, 1).copy(step = Step.Telling(step.ask.rank, table[deck].last()), notice = Notice("goes fishing", turn))
         else -> drawing(turn, if (rules[fishingScores]) 1 else 0).copy(notice = Notice("has no deck to fish in", turn)).turnTo(next)
     }
@@ -264,7 +280,8 @@ object Fs : CardGame<FsState> {
 
             copy(table = table.move(hand(turn), given, hand(asked)), notice = Notice("kept back no ${rank.plural} and ${prize()}", asked)).drawing(asked, PRIZE).turnTo(next)
         } else {
-            copy(table = table.move(hand(asked), kept, hand(turn)), notice = Notice("is caught keeping back ${rank.counted(kept.size)}", asked)).drawing(turn, kept.size).turnTo(turn)
+            copy(table = table.move(hand(asked), kept, hand(turn)), notice = Notice("is caught keeping back ${rank.counted(kept.size)}", asked))
+                .drawing(turn, kept.size).turnTo(turn).taken(turn, rank, before = held(turn, rank) - step.given)
         }
     }
 
@@ -276,6 +293,7 @@ object Fs : CardGame<FsState> {
             caught == (card.rank == rank) -> called.drawing(seat, PRIZE).copy(notice = Notice("told the truth and ${prize()}", seat))
             caught -> called.drawing(caller, PRIZE).copy(notice = Notice("is caught: it wasn't ${rank.counted(1)}", seat)).turnTo(next)
             else -> called.copy(table = table.move(hand(seat), listOf(table[hand(seat)].indexOf(card)), hand(caller)), notice = Notice("is caught and loses $card", seat))
+                .taken(caller, rank, before = held(caller, rank))
         }
     }
 
@@ -287,6 +305,8 @@ object Fs : CardGame<FsState> {
 
     /** What a seat is about to do that is paid for a call. */
     private fun FsState.prize() = if (table[deck].isEmpty()) "scores a point" else "draws two"
+
+    private fun FsState.held(seat: Seat, rank: Rank) = table[hand(seat)].positionsOf(rank).size
 
     private fun FsState.turnTo(seat: Seat) = copy(turn = seat, step = Step.Asking())
 
