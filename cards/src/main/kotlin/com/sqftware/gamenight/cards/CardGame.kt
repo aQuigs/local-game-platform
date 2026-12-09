@@ -53,15 +53,18 @@ sealed interface CardMove {
 
     /**
      * Says [word], for what no card does: a bid, the suit named trump, a pass, the call to deal the next hand. A table
-     * offers each as a button that reads [word], in the order the game gives them.
+     * offers each as a button that reads [word], in the order the game gives them. A touch on any of the piles [at] says it too.
      */
     @Serializable
     @SerialName("say")
-    data class Say(val word: String) : CardMove
+    data class Say(val word: String, val at: List<PileId> = emptyList()) : CardMove
 }
 
+/** Said by whoever won the cards lying in [piles], to take them: until then they lie there for all to see. */
+fun collect(piles: List<PileId>) = CardMove.Say("Collect", piles)
+
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 8, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 9, CardMove.serializer(), TableView.serializer())
 
 interface CardGame<S> : Game<S, CardMove, TableView> {
     /** Whether a seat ever holds cards the others may not see, which one screen could not show to everyone. */

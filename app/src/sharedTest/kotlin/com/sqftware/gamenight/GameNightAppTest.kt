@@ -3,6 +3,8 @@ package com.sqftware.gamenight
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -170,7 +172,8 @@ class GameNightAppTest : PhonesNearby() {
     }
 
     @Test
-    fun aPileJustOfferedCannotBeTouchedUntilItHasBeenOnScreenAMoment() {
+    fun aMoveJustOfferedCannotBeMadeUntilItHasBeenOnScreenAMoment() {
+        val collect = compose.onNodeWithText("Collect")
         dealWar()
         deck(0).assertHasNoClickAction()
 
@@ -181,13 +184,29 @@ class GameNightAppTest : PhonesNearby() {
         deck(1).assertHasClickAction()
         deck(1).performClick()
 
-        // Both cards are turned, so each deck now starts something new: the next battle, or a war
+        // Both cards are turned, so there is something new: the winner's to collect, and then the next battle
+        collect.assertIsNotEnabled()
+        compose.settle()
+        collect.assertIsEnabled().performClick()
+        collect.assertDoesNotExist()
         deck(0).assertHasNoClickAction()
         deck(1).assertHasNoClickAction()
 
         compose.settle()
         deck(0).assertHasClickAction()
         deck(1).assertHasClickAction()
+    }
+
+    @Test
+    fun cardsThatHaveBeenWonAreCollectedByTouchingAnyOfThem() {
+        dealWar()
+        seats(2).forEach { compose.turnACard(it) }
+        compose.settle()
+
+        compose.touchPile(War.faceUp(Seat(1)))
+
+        compose.onNodeWithText("Collect").assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("Won, 2 cards", substring = true).assertCountEquals(1)
     }
 
     @Test

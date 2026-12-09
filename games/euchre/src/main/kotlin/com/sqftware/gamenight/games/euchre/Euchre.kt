@@ -118,11 +118,12 @@ object Euchre : CardGame<EuchreState> {
         state.maker == null -> if (seat == state.bidder) state.bids() else emptyList()
         state.maker.alone == null -> if (seat == state.maker.seat) listOf(together, alone) else emptyList()
         state.discarding -> if (seat == state.dealer) state.discards() else emptyList()
-        else -> state.tricks.plays(seat, order(state.trump))
+        else -> state.tricks.moves(seat, order(state.trump))
     }
 
     override fun play(state: EuchreState, seat: Seat, move: CardMove): EuchreState = when (move) {
         is CardMove.Play -> if (state.discarding) state.discarded(move) else state.played(move)
+        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         nextHand -> state.dealtBy(everyone.inTurnAfter(state.dealer).first())
         pass -> state.passed(seat)
         alone, together -> state.started(isAlone = move == alone)

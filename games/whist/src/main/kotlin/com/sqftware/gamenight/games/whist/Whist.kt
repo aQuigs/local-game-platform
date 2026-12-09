@@ -84,11 +84,12 @@ object Whist : CardGame<WhistState> {
         outcome(state) != null -> emptyList()
         state.tricks.over -> if (seat in state.contenders.stillIn) listOf(nextHand) else emptyList()
         state.trump == null -> if (seat == state.tricks.leader) suitWords else emptyList()
-        else -> state.tricks.plays(seat, CardOrder(state.trump))
+        else -> state.tricks.moves(seat, CardOrder(state.trump))
     }
 
     override fun play(state: WhistState, seat: Seat, move: CardMove): WhistState = when (move) {
         is CardMove.Play -> state.played(move)
+        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         nextHand -> state.dealt(state.contenders.stillIn.toList(), state.cards - 1, leader = state.best).run { if (rules[winnerNames]) this else withTrumpTurnedUp() }
         is CardMove.Say -> state.copy(trump = Suit.entries[suitWords.indexOf(move)])
         is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Whist has no $move")

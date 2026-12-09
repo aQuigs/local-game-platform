@@ -29,6 +29,7 @@ class CardWireTest {
             CardMove.Take(pile, hand, "Slap") to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1},"word":"Slap"}""",
             CardMove.Swap(hand, 2, pile, 0) to """{"type":"swap","from":{"name":"hand","seat":1},"position":2,"with":{"name":"pile"},"other":0}""",
             CardMove.Say("Pass") to """{"type":"say","word":"Pass"}""",
+            CardMove.Say("Collect", listOf(pile)) to """{"type":"say","word":"Collect","at":[{"name":"pile"}]}""",
         )
 
         for ((move, written) in moves) {
