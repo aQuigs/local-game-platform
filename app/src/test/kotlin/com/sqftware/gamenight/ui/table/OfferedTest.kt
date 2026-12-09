@@ -38,7 +38,7 @@ class OfferedTest {
     fun theSlapAfterOnesOwnFlipStaysLive() = assertEquals(listOf(slap), both.making(flip).then(1, listOf(slap)).live(seen = 0))
 
     @Test
-    fun warsRepeatedFlipIsHeld() {
+    fun aRepeatedFlipIsHeld() {
         val again = Offered().then(0, listOf(flip)).making(flip).then(1, listOf(flip))
 
         assertEquals(emptyList<CardMove>(), again.live(seen = 0))

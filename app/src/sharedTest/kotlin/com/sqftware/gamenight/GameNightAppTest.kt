@@ -1,10 +1,6 @@
 package com.sqftware.gamenight
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -172,29 +168,17 @@ class GameNightAppTest : PhonesNearby() {
     }
 
     @Test
-    fun aMoveJustOfferedCannotBeMadeUntilItHasBeenOnScreenAMoment() {
-        val collect = compose.onNodeWithText("Collect")
+    fun inWarEveryMoveCanBeMadeAsSoonAsItIsOffered() {
         dealWar()
-        deck(0).assertHasNoClickAction()
 
-        compose.settle()
-        deck(0).performClick()
+        repeat(2) {
+            deck(0).performClick()
+            deck(1).performClick()
+            compose.onNodeWithText("Collect").performClick()
+            compose.onNodeWithText("Collect").assertDoesNotExist()
+        }
 
-        // The other seat was already offered its deck, and one seat's card does not take that away
-        deck(1).assertHasClickAction()
-        deck(1).performClick()
-
-        // Both cards are turned, so there is something new: the winner's to collect, and then the next battle
-        collect.assertIsNotEnabled()
-        compose.settle()
-        collect.assertIsEnabled().performClick()
-        collect.assertDoesNotExist()
-        deck(0).assertHasNoClickAction()
-        deck(1).assertHasNoClickAction()
-
-        compose.settle()
-        deck(0).assertHasClickAction()
-        deck(1).assertHasClickAction()
+        compose.onAllNodesWithContentDescription("Deck, 24 cards", substring = true).assertCountEquals(2)
     }
 
     @Test
