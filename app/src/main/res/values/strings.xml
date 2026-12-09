@@ -61,6 +61,7 @@
 
     <string name="sound_title">Sound</string>
     <string name="sound_sounds">Sounds</string>
+    <string name="sound_turn">My turn sound</string>
     <string name="sound_vibration">Vibration</string>
     <string name="sound_reminder">Remind me it\'s my turn after</string>
     <string name="sound_reminder_off">Off</string>
@@ -117,7 +118,6 @@
     <string name="invite">Invite friends elsewhere</string>
     <string name="invite_opening">Asking your router to let friends in…</string>
     <string name="invite_share">Share invite</string>
-    <string name="invite_message">Join my %1$s table in Game Night! Copy this message, then open the app and tap “Join with an invite”.\n\n%2$s</string>
     <string name="invite_router_shut">Your router did not let Game Night open a port for friends elsewhere. You can open it yourself: in your router\'s settings, forward TCP port %1$d to %2$s. Then enter your public address.</string>
     <string name="invite_no_address">Your router has no public address, so friends elsewhere may not be able to reach this phone. The surest fix is for someone else to host. If you know you have a public address, forward TCP port %1$d to %2$s, then enter it.</string>
     <string name="invite_failed">Could not let in friends elsewhere. Check that this phone is online, then try again.</string>

@@ -28,7 +28,7 @@ import org.junit.Test
 class RaceTest {
     /** Each seat buzzes once each time the light goes on, and all are shown the order they did it in. Anyone may wave, for no reason. */
     private object Buzz : Game<Buzz.State, String, List<Int>> {
-        data class State(val lit: Int = 0, val order: List<Seat> = emptyList())
+        data class State(val lit: Int = 0, val order: List<Seat> = emptyList(), val times: List<Duration> = emptyList())
 
         override val name = "Buzz"
         override val players = 2..3
@@ -53,6 +53,13 @@ class RaceTest {
         override fun view(state: State, seat: Seat) = state.order.map { it.index }
 
         override fun outcome(state: State): Outcome? = null
+    }
+
+    /** As [Buzz], except that all are shown how many milliseconds each buzz took. */
+    private object Timed : Game<Buzz.State, String, List<Int>> by Buzz {
+        override fun clocked(state: Buzz.State, seat: Seat, took: Duration) = state.copy(times = state.times + took)
+
+        override fun view(state: Buzz.State, seat: Seat) = state.times.map { it.inWholeMilliseconds.toInt() }
     }
 
     /** The host's end of a line that is slow both ways. */
@@ -189,14 +196,13 @@ class RaceTest {
     // What follows is a host's match alone, with the other seats heard out when a test says so
     private val clock = TestTimeSource()
     private val hearings = mutableListOf<Pair<Set<Seat>, CompletableJob>>()
-    private val match = HostedMatch(
-        Match.start(Buzz, players = 3, Rules.DEFAULT, seed = 0),
-        clock,
-        hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() },
-    )
+    private val match = hosted(Buzz)
     private val ann = match.links[0]
     private val bea = match.links[1]
     private val cy = match.links[2]
+
+    private fun hosted(game: Game<Buzz.State, String, List<Int>>) =
+        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() })
 
     private fun order() = runBlocking { ann.snapshots.first().view }
 
@@ -226,6 +232,19 @@ class RaceTest {
         heardOut(1)
         heardOut(2)
         assertEquals(listOf(1, 0, 2), order())
+    }
+
+    @Test
+    fun theGameIsToldHowLongEachMoveOfARaceTookByItsSeatsOwnClock() {
+        val timed = hosted(Timed)
+        clock += 100.milliseconds
+        timed.play(cy.seat, "buzz", seen = 0, after = -50)
+        timed.links[0].play("wave", seen = 0)
+        clock += 200.milliseconds
+        timed.play(bea.seat, "buzz", seen = 0, after = 250)
+        hearings.forEach { it.second.complete() }
+
+        assertEquals(listOf(0, 250), runBlocking { timed.links[0].snapshots.first().view })
     }
 
     @Test

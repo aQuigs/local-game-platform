@@ -122,7 +122,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
             // On a heap there is no telling where a count would be clear of its cards
             val count = spot.pile.cards.size.takeIf { spot.heaped && it > 1 }
 
-            Text(listOfNotNull(spot.pile.label, count).joinToString(" "), Modifier.wrapContentSize(unbounded = true).readOutWithItsPile(), style = MaterialTheme.typography.labelSmall, softWrap = false)
+            Text(listOfNotNull(spot.pile.label, count).joinToString(" "), Modifier.wrapContentSize(unbounded = true).readOutWithItsPile(), style = MaterialTheme.typography.pileName, softWrap = false)
         }
     }
 }
@@ -141,6 +141,8 @@ fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch
         if (countedIn != null && pile.cards.size > 1) {
             Count(pile.cards.size, Modifier.width(countedIn))
         }
+
+        Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
     }
 }
 
@@ -252,7 +254,7 @@ private fun Count(cards: Int, modifier: Modifier) {
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .padding(horizontal = 6.dp, vertical = 1.dp)
             .readOutWithItsPile(),
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.pileName,
         softWrap = false,
     )
 }

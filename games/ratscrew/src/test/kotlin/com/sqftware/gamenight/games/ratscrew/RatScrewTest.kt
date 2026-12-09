@@ -10,6 +10,7 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -39,7 +40,6 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
 
         turned.assertPile("3C 6C")
         assertEquals(c, turned.slaps.turn)
-        assertEquals(listOf(Fact("Turn", seats = setOf(c))), RatScrew.facts(turned, a))
         assertEquals(setOf(c), turned.waitingOn())
     }
 
@@ -48,12 +48,11 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
         for ((card, chances) in listOf("JC" to 1, "QC" to 2, "KC" to 3, "AC" to 4)) {
             val challenged = game("2C $card", "3C 4D 6C 8C 10C", "5C").flipping(a)
             assertEquals(Challenge(a, chances), challenged.challenge)
-            assertEquals(listOf(Fact("Chances", "$chances", setOf(b))), RatScrew.facts(challenged, c))
+            assertEquals(listOf(Fact("Chances", "$chances", setOf(b))), RatScrew.facts(challenged, c).filter { it.label != "Slap" })
 
             val failed = (1..chances).fold(challenged) { state, _ -> state.flipping(b) }
 
             failed.assertWonBy(a)
-            assertEquals(listOf(Fact("Turn", seats = setOf(a))), RatScrew.facts(failed, c))
             assertEquals("the pile is its to take", setOf(a), failed.waitingOn())
             assertEquals(listOf(slap(b)), RatScrew.legalMoves(failed, b))
         }
@@ -68,6 +67,12 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
         assertEquals(a, taken.slaps.turn)
         assertNull(taken.challenge)
         assertEquals(Notice("takes the pile", a), RatScrew.notice(taken, b))
+    }
+
+    @Test
+    fun onlyASlapIsTimedAndNotTakingAPileThatWasWon() {
+        val taken = game("2C JC", "3C 4D", "5C").flipping(a).flipping(b).slapping(a)
+        assertEquals(setOf("–"), RatScrew.facts(RatScrew.clocked(taken, a, 420.milliseconds), b).map { it.value }.toSet())
     }
 
     @Test

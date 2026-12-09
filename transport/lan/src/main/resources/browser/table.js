@@ -28,6 +28,9 @@ const CLOSE = .45;
 // A hand whose cards are not seen is drawn as at most this many backs
 const FAN = 3;
 
+// At most this many chips of a bet are drawn, as in the app
+const CHIPS = 10;
+
 // How far off its pile's middle each card of a heap lies, in card widths, as in the app's TablePlan, and the room they take
 const LEANS = [.1, -.3, .3, -.1];
 const HEAP = 1.9;
@@ -187,6 +190,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
             h('div', { class: `cards ${pile.cards.length > 1 ? 'deep' : ''}` }, slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, `${pile.label} ${pile.cards.length || ''}`),
+            pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` }))),
         );
     }
 
@@ -253,7 +257,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
             offer.says.map((say) => button(say.word, say, lesser)),
             play?.type === 'play' && !others.length && button(playing(play), play),
-            offer.onlyTurn && button(pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card', offer.onlyTurn),
+            offer.onlyTurn && button(offer.onlyTurn.word ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
         ].flat();
     }
 

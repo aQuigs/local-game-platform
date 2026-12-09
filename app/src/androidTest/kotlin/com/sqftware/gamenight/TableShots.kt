@@ -36,6 +36,7 @@ import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
@@ -223,6 +224,7 @@ class TableShots {
         val seen = mapOf<String, (WarState) -> Boolean>(
             "battle" to { state -> state.toFlip.size == 1 && state.fighting.size == state.contenders.players },
             "won" to { state -> state.winner != null },
+            "stake" to { state -> state.winner == null && state.table[War.faceDown(Seat(0))].size == 2 },
             "war" to { state -> staked(state) > 0 && state.winner == null && state.toFlip.size == 1 },
             "war-over" to { state -> staked(state) > 0 && state.ended != null },
             "two-wars-over" to { state -> staked(state) > War.stakeOption.default && state.ended != null },
@@ -432,10 +434,13 @@ class TableShots {
             compose.shoot(name)
         }
 
+        shoot("blackjack-bets") { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(5) in now.moves }
+        shoot("blackjack-won") { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
         shoot("blackjack-choices") { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
         shoot("blackjack-insurance") { Blackjack.insure in it.moves }
         shoot("blackjack-split") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }
         shoot("blackjack-two-splits") { now -> now.view.piles.count { it.id.name == Blackjack.secondHand(five.me).name } > 1 }
+        shoot("blackjack-discards") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.cards.size > 20 } }
     }
 
     @Test
