@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+import kotlin.time.Duration
+
 /** What one seat is told after every move. */
 data class Snapshot<M, V>(
     val version: Int,
@@ -41,6 +43,8 @@ class Match<S, M, V> private constructor(
         if (unchanged) previous.offeredSince.getValue(seat) else version
     }
 
+    private val lastMoved: Map<Seat, Int> = previous?.lastMoved.orEmpty() + listOfNotNull(mover).associateWith { version }
+
     private class Prompt(val by: Any, val since: Int)
 
     private val prompts: Map<Seat, Map<M, Prompt?>> = moves.mapValues { (seat, offered) ->
@@ -72,15 +76,24 @@ class Match<S, M, V> private constructor(
     /**
      * The match after [seat] makes [move], or null when that is not legal or is stale. A move is stale once its seat has
      * moved, or been offered other moves, since the snapshot numbered [seen], as when a second tap lands after the first
-     * was played. Seats acting at once do not make each other stale, except that a move is stale once what prompted
-     * it has gone, as when the card it slaps has been covered by one its seat had yet to see.
+     * was played. Seats acting at once do not make each other stale. A move they race to make is good for as long as what
+     * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see.
+     * [took] is how long after that the move was made, where it is known.
      */
-    fun play(seat: Seat, move: M, seen: Int): Match<S, M, V>? =
-        if (accepts(seat, move, seen)) Match(game, seats, game.play(state, seat, move), version + 1, previous = this, mover = seat) else null
+    fun play(seat: Seat, move: M, seen: Int, took: Duration? = null): Match<S, M, V>? {
+        if (!accepts(seat, move, seen)) {
+            return null
+        }
+
+        val played = game.play(state, seat, move)
+        val clocked = if (took == null || prompts.getValue(seat)[move] == null) played else game.clocked(played, seat, took)
+
+        return Match(game, seats, clocked, version + 1, previous = this, mover = seat)
+    }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */
     fun accepts(seat: Seat, move: M, seen: Int): Boolean =
-        moves.getValue(seat).any { game.covers(it, move) } && seen in maxOf(offeredSince.getValue(seat), timedFrom(seat, move))..version
+        moves.getValue(seat).any { game.covers(it, move) } && seen in maxOf(lastMoved[seat] ?: 0, timedFrom(seat, move))..version
 
     /** As [Snapshot.timedFrom]. */
     fun timedFrom(seat: Seat, move: M): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)

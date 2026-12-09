@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import kotlin.time.Duration
 import kotlinx.serialization.Serializable
 
 /** A place at the table, counted from 0 in the order the players sit. */
@@ -46,8 +47,8 @@ interface Game<S, M, V> {
     fun prompt(state: S, move: M): Any? = null
 
     /**
-     * Whether being first to make a move with a [prompt] wins anything, as slapping the wrong card does not. While it does,
-     * every move is held until the other devices have been heard from.
+     * Whether it matters who is first to make a move with a [prompt], as it does not while a slap would be wrong. While it
+     * does, every move is held until the other devices have been heard from.
      */
     fun isContested(state: S): Boolean = true
 
@@ -56,6 +57,9 @@ interface Game<S, M, V> {
      * as it was, since a host may still be showing it.
      */
     fun play(state: S, seat: Seat, move: M): S
+
+    /** [state], which [seat] has just moved to, now that it is known how long it [took]. Only a move that answers a [prompt] is clocked. */
+    fun clocked(state: S, seat: Seat, took: Duration): S = state
 
     /**
      * What happens by itself once everyone has had a moment to see [state], as a pile that has been burned is swept away. Null

@@ -14,7 +14,6 @@ import com.sqftware.gamenight.platform.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -92,7 +91,7 @@ class SnapTest {
 
         assertEquals(cards("9C 9D"), Snap.prompt(matched, Snap.call))
         assertEquals(cards("9C 9D"), Snap.prompt(matched.copy(turn = c).flipping(c), Snap.call))
-        assertEquals(cards(""), Snap.prompt(matched.flipping(a), Snap.call))
+        assertEquals("with nothing to call, each card turned is another", cards("3C 9D 8C"), Snap.prompt(matched.flipping(a), Snap.call))
     }
 
     @Test
@@ -105,10 +104,9 @@ class SnapTest {
         val snapped = game("2C 3C | 9C", "4C 5C | 9D").snapping(a)
         assertEquals(snapped, snapped.snapping(b))
 
-        val next = snapped.flipping(a)
+        val next = snapped.flipping(a).snapping(b)
 
-        next.snapping(b).assertPile("4C", Snap.deck(b))
-        assertNotEquals("one made before that is stale", Snap.prompt(snapped, Snap.call), Snap.prompt(next, Snap.call))
+        next.assertPile("4C", Snap.deck(b))
     }
 
     @Test

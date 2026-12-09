@@ -2,7 +2,9 @@ package com.sqftware.gamenight.games.slapjack
 
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapGameTests
 import com.sqftware.gamenight.cards.SlapTable
@@ -13,7 +15,10 @@ import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -141,11 +146,48 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
         assertNull(turned.play(b, flip(b), seen = 1)!!.play(a, slap(a), seen = 1))
     }
 
+    private fun SlapTable.assertTimes(vararg times: String) =
+        assertEquals(times.mapIndexed { seat, time -> Fact("Slap", time, setOf(Seat(seat))) }, Slapjack.facts(this, a))
+
     @Test
-    fun seatsRaceOnlyForACardThatMayBeSlapped() {
+    fun everyoneIsToldHowFastEachSeatSlappedUntilTheNextSlap() {
+        val flips = generateSequence(Match.start(Slapjack, players = 3, Rules.DEFAULT, seed = 1)) { match ->
+            match.state.turn!!.let { match.play(it, flip(it), match.version) }
+        }
+        val jack = flips.first { it.state.pile.lastOrNull()?.rank == Rank.JACK }
+        val next = jack.state.turn!!
+        val (first, idle) = jack.seats - next
+        jack.state.assertTimes("–", "–", "–")
+
+        // Beaten to it, and no longer in turn to flip either, which does not make its slap stale
+        val slapped = jack.play(first, slap(first), jack.version, 420.milliseconds)!!.play(next, slap(next), jack.version, 515.milliseconds)!!
+        val times = mapOf(first to "0.42s", next to "0.52s", idle to "–")
+
+        assertEquals(Notice("slaps the jack in 0.42s", first), Slapjack.notice(slapped.state, a))
+        slapped.state.assertTimes(*jack.seats.map(times::getValue).toTypedArray())
+
+        val again = slapped.play(next, slap(next), slapped.version, 2_000.milliseconds)!!
+        val wrong = again.play(first, flip(first), again.version)!!.run { play(idle, slap(idle), version, 300.milliseconds)!! }
+        assertEquals(slapped.state.times, wrong.state.times)
+    }
+
+    @Test
+    fun aCardThatComesStraightBackUpIsAnotherToSlap() {
+        val jack = game("JC", "4C 5C").flipping(a)
+        val back = jack.slapping(a).flipping(a)
+
+        back.assertPile("JC")
+        assertNotEquals(Slapjack.prompt(jack, slap(b)), Slapjack.prompt(back, slap(b)))
+    }
+
+    @Test
+    fun seatsRaceFromACardThatMayBeSlappedToTheNextTurnedAfterIt() {
         val contested = listOf("", "JC 9C", "9C JC", "9C *H").map { Slapjack.isContested(game("2C", "4C", pile = it)) }
+        val slapped = game("2C 3C", "4C 5C", pile = "JC").slapping(a)
 
         assertEquals(listOf(false, false, true, true), contested)
+        assertTrue("the slaps it beat are timed", Slapjack.isContested(slapped))
+        assertFalse(Slapjack.isContested(slapped.flipping(a)))
     }
 
     @Test

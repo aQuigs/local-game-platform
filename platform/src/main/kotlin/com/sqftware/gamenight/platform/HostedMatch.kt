@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +37,7 @@ internal class HostedMatch<S, M, V>(
     private val pace: Pace = Pace.UNHURRIED,
     private val onOver: (Outcome) -> Unit = {},
 ) {
-    private class Held<M>(val seat: Seat, val move: M, val seen: Int, val made: ComparableTimeMark)
+    private class Held<M>(val seat: Seat, val move: M, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
     private val current = MutableStateFlow(match)
     private val lock = Any()
@@ -73,11 +74,12 @@ internal class HostedMatch<S, M, V>(
     private fun hold(seat: Seat, move: M, seen: Int, after: Long?) {
         val now = clock.markNow()
         val since = current.value.timedFrom(seat, move)
-        val made = if (after == null) now else (shown[since] + after.milliseconds).coerceIn(now - LONGEST_WAIT, now)
+        val made = if (after == null) now else (shown[since] + after.milliseconds).coerceIn(maxOf(now - LONGEST_WAIT, shown[since]), now)
+        val took = made - shown[since]
 
-        val holding = Held(seat, move, seen, made).also { held += it }
+        val holding = Held(seat, move, seen, made, took).also { held += it }
         val rivals = current.value.able - held.map { it.seat }.toSet()
-        val upTo = Moment(since, (made - shown[since]).inWholeMilliseconds)
+        val upTo = Moment(since, took.inWholeMilliseconds)
 
         // It belongs to no one line, and has nothing to do but wait for them
         CoroutineScope(Dispatchers.Unconfined).launch {
@@ -89,12 +91,12 @@ internal class HostedMatch<S, M, V>(
     /** Plays [heard], after whatever turned out to have been made before it. */
     private fun release(heard: Held<M>) = synchronized(lock) {
         if (heard in held) {
-            held.filter { it.made <= heard.made }.sortedBy { it.made }.forEach { make(it.seat, it.move, it.seen) }
+            held.filter { it.made <= heard.made }.sortedBy { it.made }.forEach { make(it.seat, it.move, it.seen, it.took) }
         }
     }
 
-    private fun make(seat: Seat, move: M, seen: Int) {
-        current.value.play(seat, move, seen)?.let(::reach)
+    private fun make(seat: Seat, move: M, seen: Int, took: Duration? = null) {
+        current.value.play(seat, move, seen, took)?.let(::reach)
     }
 
     private fun reach(next: Match<S, M, V>) {

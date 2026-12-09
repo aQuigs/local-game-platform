@@ -10,6 +10,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.seats
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
 
 /** One state of a game being watched, and the move that led to it from the one [before]. */
 internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: CardMove?, val before: Step<S>?)
@@ -89,6 +90,9 @@ internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, Table
 
     override fun play(state: Step<S>, seat: Seat, move: CardMove) =
         Step(state.deal, state.version + 1, game.play(state.state, seat, move), seat, move, before = state)
+
+    override fun clocked(state: Step<S>, seat: Seat, took: Duration) =
+        Step(state.deal, state.version, game.clocked(state.state, seat, took), state.seat, state.move, state.before)
 
     override fun onward(state: Step<S>) =
         game.onward(state.state)?.let { Step(state.deal, state.version + 1, it, seat = null, move = null, before = state) }

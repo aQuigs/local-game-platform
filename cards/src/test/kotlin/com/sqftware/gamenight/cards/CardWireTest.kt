@@ -21,6 +21,7 @@ class CardWireTest {
         val pile = PileId("pile")
         val moves = mapOf(
             CardMove.Flip(PileId("deck", Seat(1)), pile) to """{"type":"flip","from":{"name":"deck","seat":1},"to":{"name":"pile"}}""",
+            CardMove.Flip(pile, hand, "Lay face down") to """{"type":"flip","from":{"name":"pile"},"to":{"name":"hand","seat":1},"word":"Lay face down"}""",
             CardMove.Play(hand, listOf(0, 2), pile) to """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,2],"to":{"name":"pile"}}""",
             CardMove.Play(hand, listOf(0, 1), pile, most = 1, word = "Play as 8s") to
                 """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,1],"to":{"name":"pile"},"most":1,"word":"Play as 8s"}""",
@@ -78,6 +79,15 @@ class CardWireTest {
     fun theGapsInAPileAreWrittenLikeThis() {
         val pile = PileView(PileId("up"), "Up", PileLayout.ROW, listOf(null), gaps = setOf(0, 2))
         val written = """{"id":{"name":"up"},"label":"Up","layout":"ROW","cards":[null],"gaps":[0,2]}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun theChipsOnAPileAreWrittenLikeThis() {
+        val pile = PileView(PileId("hand"), "Hand", PileLayout.ROW, emptyList(), chips = listOf(25, 5))
+        val written = """{"id":{"name":"hand"},"label":"Hand","layout":"ROW","cards":[],"chips":[25,5]}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))

@@ -4,6 +4,8 @@ import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
 
 /** The cards of a [SlapGame], and what its seats do with them. */
 data class SlapTable(
@@ -14,6 +16,10 @@ data class SlapTable(
     val notice: Notice? = null,
     /** How many cards a wrong slap costs. */
     val penalty: Int = 1,
+    /** How many cards have been turned, which tells each from any other, even from itself when it comes up again. */
+    val turned: Int = 0,
+    /** How long each seat took over the last right slap, those beaten to it among them. Null when the pile was last taken some other way. */
+    val times: Map<Seat, Duration>? = null,
 ) {
     val pile: List<Card> get() = table[SlapGame.pile]
 
@@ -23,11 +29,22 @@ data class SlapTable(
     fun hasCards(seat: Seat) = table[SlapGame.deck(seat)].isNotEmpty()
 
     /** Turns a card of [seat]'s onto the pile. The next seat with cards is then in turn, which is [seat] again if no other has any. */
-    fun flipped(seat: Seat): SlapTable = copy(table = table.moveTop(SlapGame.deck(seat), 1, SlapGame.pile), notice = null).passedFrom(seat)
+    fun flipped(seat: Seat): SlapTable = copy(table = table.moveTop(SlapGame.deck(seat), 1, SlapGame.pile), notice = null, turned = turned + 1).passedFrom(seat)
 
     /** [seat] puts the pile under its deck and is in turn. */
-    fun taken(seat: Seat, said: String) =
-        copy(table = table.moveAllUnder(SlapGame.pile, SlapGame.deck(seat)), turn = seat, notice = Notice(said, seat))
+    fun taken(seat: Seat, said: String, bySlap: Boolean) =
+        copy(table = table.moveAllUnder(SlapGame.pile, SlapGame.deck(seat)), turn = seat, notice = Notice(said, seat), times = if (bySlap) emptyMap() else null)
+
+    /** [seat]'s slap [took] so long, which counts if it took the pile or was the seat's first since another did. */
+    fun clocked(seat: Seat, took: Duration): SlapTable {
+        if (times == null || pile.isNotEmpty() || seat in times) {
+            return this
+        }
+
+        val won = notice?.takeIf { times.isEmpty() }
+
+        return copy(times = times + (seat to took), notice = won?.copy(text = "${won.text} in ${took.inSeconds()}") ?: notice)
+    }
 
     /**
      * [seat] slapped what it should not have, and its top cards go under the pile. One with no card to lose is out, or it
@@ -67,6 +84,8 @@ abstract class SlapGame<S> : CardGame<S> {
 
     protected abstract fun slaps(state: S): SlapTable
 
+    protected abstract fun withSlaps(state: S, slaps: SlapTable): S
+
     override fun table(state: S): Table = slaps(state).table
 
     override fun notice(state: S, seat: Seat): Notice? = outcome(state)?.lastWord() ?: slaps(state).notice
@@ -78,10 +97,17 @@ abstract class SlapGame<S> : CardGame<S> {
         else -> listOfNotNull(CardMove.Flip(deck(seat), pile).takeIf { seat == slaps(state).turn }, CardMove.Take(pile, deck(seat), "Slap"))
     }
 
-    /** A slap is at the card on top, which a card lost to a wrong slap goes under. */
-    override fun prompt(state: S, move: CardMove): Any? = if (move is CardMove.Take) slaps(state).pile.lastOrNull() else null
+    /** Every seat has one from the start, so that the table always keeps room for them. */
+    override fun facts(state: S, seat: Seat): List<Fact> =
+        slaps(state).run { contenders.stillIn.map { Fact("Slap", times?.get(it)?.inSeconds() ?: "–", setOf(it)) } }
 
-    final override fun isContested(state: S) = slaps(state).pile.isNotEmpty() && isSlappable(state)
+    /** A slap is at the card turned last, even once another seat has slapped it, so that those it beat are timed too. */
+    override fun prompt(state: S, move: CardMove): Any? = slaps(state).turned.takeIf { move is CardMove.Take && it > 0 }
+
+    override fun clocked(state: S, seat: Seat, took: Duration): S = withSlaps(state, slaps(state).clocked(seat, took))
+
+    /** Once a pile has been slapped, the slaps that were beaten to it are still to be timed. */
+    final override fun isContested(state: S) = slaps(state).run { if (pile.isEmpty()) times != null else isSlappable(state) }
 
     /** Whose move it is, apart from slaps: nobody's in particular while the pile is only there to be slapped. */
     protected open fun inTurn(state: S): Seat? = slaps(state).turn
@@ -118,3 +144,5 @@ abstract class SlapGame<S> : CardGame<S> {
         }
     }
 }
+
+private fun Duration.inSeconds() = toString(DurationUnit.SECONDS, decimals = 2)
