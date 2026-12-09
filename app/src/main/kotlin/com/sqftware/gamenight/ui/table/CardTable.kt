@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -40,6 +41,7 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileView
+import com.sqftware.gamenight.cards.SideScore
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
@@ -185,12 +187,17 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: M
         val seated = plan.farSecond?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val middle = plan.middleCard(maxWidth, maxHeight - said, name, strips)
+        val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
             @Composable
-            fun Across(strip: Strip, alignment: Alignment) {
+            fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
                 if (strip in strips) {
-                    Band(strip, touches, name, middle, Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), alignment)
+                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
+                        ours.forEach { ScoreCards(it, ours = true, name) }
+                        Band(strip, touches, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
+                        theirs.forEach { ScoreCards(it, ours = false, name) }
+                    }
                 }
             }
 
@@ -200,7 +207,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: M
                 Across(it, Alignment.TopCenter)
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
-            Across(plan.shared, Alignment.Center)
+            Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats)
             if (ui.view.facts.isNotEmpty()) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())

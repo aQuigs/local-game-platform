@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.SideScore
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.card
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EuchreContractTest : CardGameContract<EuchreState>(Euchre) {
@@ -189,11 +191,14 @@ class EuchreTest {
         assertEquals(List(4) { listOf(nextHand) }, seats(4).map { Euchre.legalMoves(marched(a), it) })
     }
 
+    /** With hearts trump the first seat takes the first three tricks, and the second the fourth. */
+    private val fair = listOf("JH AH KH 9C 9S", "10C AC 10S KS QD", "JC QC JS QS KD", "KC 10D JD AS 9D")
+    private val three = "JH QD KD JD AH 10S JS 9D KH 10C JC 10D"
+    private val four = "$three 9C AC QC KC"
+
     @Test
     fun makersWhoTakeThreeOrFourScoreOneEvenAlone() {
-        val hands = listOf("JH AH KH 9C 9S", "10C AC 10S KS QD", "JC QC JS QS KD", "KC 10D JD AS 9D")
-        fun over(how: String) = dealt(hands).saying(a, "Order up").saying(a, how).discarding("9H")
-            .playingOut("JH QD KD JD AH 10S JS 9D KH 10C JC 10D 9C AC QC KC KS QS AS 9S")
+        fun over(how: String) = dealt(fair).saying(a, "Order up").saying(a, how).discarding("9H").playingOut("$four KS QS AS 9S")
 
         assertEquals(listOf(1, 0), over("With partner").scores.values.toList())
         assertEquals(listOf(1, 0), over("Alone").scores.values.toList())
@@ -249,5 +254,119 @@ class EuchreTest {
 
         assertEquals(Outcome(partners), Euchre.outcome(five))
         assertNull(Euchre.outcome(five.copy(rules = Rules.DEFAULT)))
+    }
+
+    @Test
+    fun eachSeatIsToldItsPartnerAndBothSidesScores() {
+        val views = seats(4).map { Euchre.view(dealt().scoring(4, 7), it) }
+
+        assertEquals(listOf(c, d, a, b).map(::setOf), views.map { it.partners })
+        // What partners share is said of the one whose view it is
+        assertEquals(listOf(setOf(a), setOf(b, d)), Euchre.view(settling(three), a).facts.filter { it.label == "Tricks" }.map { it.seats })
+        assertEquals(List(4) { listOf(SideScore(setOf(a, c), 4), SideScore(setOf(b, d), 7)) }, views.map { it.scores })
+    }
+
+    private fun EuchreState.leadAtOnce(seat: Seat) = Euchre.legalMoves(this, seat).filterIsInstance<CardMove.Play>().singleOrNull { it.most != null }
+
+    /** The cards of which [seat] may lead any few at once. */
+    private fun EuchreState.atOnce(seat: Seat) = leadAtOnce(seat)?.positions.orEmpty().map(held(seat)::get)
+
+    @Test
+    fun aLeaderMayPlayTheHighestCardsStillUnseenAtOnce() {
+        assertEquals(cards("JH JD"), inHearts("JH JD KH", "9C 10C JC", "9S 10S JS", "AH 10D QD").atOnce(a))
+        assertEquals("the right bower is still out", cards(""), inHearts("JD AH", "JH 10C", "9S 10S", "9D 10D").atOnce(a))
+        assertEquals("only the leader", cards(""), inHearts("9C JH", "JD AH", "9S 10S", "9D 10D").atOnce(b))
+
+        val bowerPlayed = inHearts("9H AC JD AH", "9S 10C 10S JS", "JH 9C JC QC", "9D 10D QD KD").playing("9H 9S JH 9D 9C 10D AC 10C")
+        assertEquals("the trick is yet to be collected", cards(""), bowerPlayed.atOnce(a))
+        assertEquals(cards("JD AH"), Euchre.making(bowerPlayed, a, bowerPlayed.tricks.collecting).atOnce(a))
+    }
+
+    @Test
+    fun aCardOfAnotherSuitIsSureOnlyOnceEveryTrumpIsSeen() {
+        // The kitty may hold any trump that has not been seen
+        val unseen = inHearts("JH AC", "9C 10C", "9S 10S", "9D 10D")
+        assertEquals(cards(""), unseen.atOnce(a))
+
+        val kitty = unseen.tricks.table.moveAll(Tricks.undealt, Tricks.won(b))
+        assertEquals(cards("JH AC"), unseen.copy(tricks = unseen.tricks.copy(table = kitty)).atOnce(a))
+    }
+
+    @Test
+    fun aCardTurnedDownOrDiscardedIsSeen() {
+        val hands = listOf("JH AH 9C 9S 9D", "10C JC QC 10S JS", "KC QS KS 10D QD", "AC AS KD AD 10H")
+        fun topped(passes: Int) = Euchre.deal(hands.map(::cards), kitty = cards("9H QH KH JD"), turnedUp = emptyList()).copy(trump = Suit.HEARTS, maker = Maker(a, alone = false), passes = passes)
+
+        assertEquals(cards(""), topped(passes = 0).atOnce(a))
+        assertEquals(cards("JH AH"), topped(passes = 4).atOnce(a))
+        assertEquals(cards("JH AH"), topped(passes = 0).copy(dealer = a).atOnce(a))
+    }
+
+    @Test
+    fun cardsLedAtOnceEachLeadATrickOfTheirOwn() {
+        val dealt = inHearts("JH JD", "9C 10C", "9S 10S", "9D 10D")
+        val led = Euchre.making(dealt, a, checkNotNull(dealt.leadAtOnce(a)))
+        assertEquals(listOf(cards("JH"), cards("JD")), listOf(Tricks.played(a), Euchre.ahead(a)).map { led.tricks.table[it] })
+
+        val seen = led.playing("9C 9S").let { Euchre.play(it, d, CardMove.Play(Tricks.hand(d), listOf(0), Tricks.played(d))) }
+        assertEquals("the trick is seen before the next", cards("JH"), seen.tricks.table[Tricks.played(a)])
+
+        val next = checkNotNull(Euchre.onward(seen))
+        assertEquals(cards("JD"), next.tricks.table[Tricks.played(a)])
+        assertEquals(b, next.tricks.turn)
+
+        val over = next.playing("10C 10S 10D")
+        assertTrue(over.tricks.over)
+        assertEquals(2, over.tricks.taken(a))
+        assertNull(Euchre.onward(over))
+    }
+
+    @Test
+    fun withoutTheRuleCardsAreLedOneAtATime() {
+        val dealt = inHearts("JH JD", "9C 10C", "9S 10S", "9D 10D")
+
+        assertEquals(cards(""), dealt.copy(rules = Rules.DEFAULT.with(Euchre.sureWinners, false)).atOnce(a))
+    }
+
+    private val quickEnd = CardMove.Say("Quick end")
+
+    private fun EuchreState.enders() = seats(4).filter { quickEnd in Euchre.legalMoves(this, it) }
+
+    private fun settling(text: String, ours: Int = 0) = dealt(fair).scoring(ours, 0).saying(a, "Order up").saying(a, "With partner").discarding("9H").playing(text)
+
+    @Test
+    fun anyoneMayEndAHandOnceTheTricksLeftCannotChangeTheScore() {
+        assertEquals("a march is still on", emptyList<Seat>(), settling(three).enders())
+
+        val settled = settling(four)
+        assertEquals(seats(4), settled.enders())
+        assertEquals(setOf(b), Euchre.waitingOn(settled, seats(4).toSet()))
+
+        val ended = Euchre.making(settled, d, quickEnd)
+        assertEquals(listOf(1, 0), ended.scores.values.toList())
+        assertEquals(Notice("and partner score 1 point", a), Euchre.notice(ended, b))
+        assertEquals(List(4) { listOf(nextHand) }, seats(4).map { Euchre.legalMoves(ended, it) })
+
+        val next = Euchre.making(ended, c, nextHand)
+        assertEquals(List(4) { 5 }, seats(4).map { next.held(it).size })
+        next.assertSays(b, "Order up", "Pass")
+    }
+
+    @Test
+    fun aHandIsSettledOnceTheMakersAreEuchred() {
+        val taking = dealt().passing(1).saying(b, "Order up").saying(b, "With partner").discarding("9H").playing("JH 9C 9S 9D JD 10C 10S 10D")
+        assertEquals(emptyList<Seat>(), taking.enders())
+
+        val ended = Euchre.making(taking.playing("AH JC JS QD"), b, quickEnd)
+        assertEquals(listOf(2, 0), ended.scores.values.toList())
+    }
+
+    @Test
+    fun aHandIsSettledOnceItWinsTheGame() {
+        assertEquals(emptyList<Seat>(), settling(three, ours = 8).enders())
+
+        val settled = settling(three, ours = 9)
+        assertEquals(seats(4), settled.enders())
+        assertEquals(Outcome(partners), Euchre.outcome(Euchre.making(settled, a, quickEnd)))
     }
 }

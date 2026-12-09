@@ -479,6 +479,16 @@ class TableShots {
     }
 
     @Test
+    fun partnersAndScoresInEuchre() {
+        val four = HandTable(4)
+
+        Euchre.shoot(four, "euchre-bid") { now -> CardMove.Say("Order up") in now.moves && now.view.scores.all { it.points in 2..9 } }
+        Euchre.shoot(four, "euchre-sure-winners") { now -> now.moves.any { it is CardMove.Play && it.positions.size > 1 } }
+        Euchre.shoot(four, "euchre-led-at-once") { now -> now.moves.any { it is CardMove.Play } && now.view.piles.any { it.id.name == "ahead" && it.cards.isNotEmpty() } }
+        Euchre.shoot(four, "euchre-quick-end") { now -> CardMove.Say("Quick end") in now.moves && now.toAct == setOf(four.me) }
+    }
+
+    @Test
     fun aHandOfThirteen() {
         val four = HandTable(4)
         val now = Hearts.playedAt(four).first { it.moves.isNotEmpty() }

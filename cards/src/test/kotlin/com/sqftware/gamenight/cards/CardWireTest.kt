@@ -122,6 +122,15 @@ class CardWireTest {
     }
 
     @Test
+    fun partnersAndTheScoresKeptOnCardsAreWrittenLikeThis() {
+        val view = TableView(emptyList(), partners = setOf(Seat(2)), scores = listOf(SideScore(setOf(Seat(0), Seat(2)), 4)))
+        val written = """{"piles":[],"partners":[2],"scores":[{"side":[0,2],"points":4}]}"""
+
+        assertEquals(written, Json.encodeToString(CardWire.view, view))
+        assertEquals(view, Json.decodeFromString(CardWire.view, written))
+    }
+
+    @Test
     fun eachRankIsWrittenLikeThisAndAJokerWithTheSuitThatSaysWhichItIs() {
         val ranks = listOf("TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "JACK", "QUEEN", "KING", "ACE", "JOKER")
 

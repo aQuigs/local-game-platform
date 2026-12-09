@@ -74,7 +74,7 @@ data class Bid(val count: Int, val face: Int) {
 fun collect(piles: List<PileId>) = CardMove.Say("Collect", piles)
 
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 10, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 11, CardMove.serializer(), TableView.serializer())
 
 /** A game that one table screen plays, whether with cards or with dice. */
 interface TableGame<S> : Game<S, CardMove, TableView> {
@@ -86,6 +86,9 @@ interface TableGame<S> : Game<S, CardMove, TableView> {
      * phone cannot be told apart, and no moment is one seat's alone to look at its hand.
      */
     val takesTurns: Boolean get() = true
+
+    /** The seats that win or lose together, where any do. */
+    val teams: List<Set<Seat>> get() = emptyList()
 
     override fun covers(offered: CardMove, move: CardMove): Boolean = offered.covers(move)
 }
@@ -101,5 +104,14 @@ interface CardGame<S> : TableGame<S> {
     /** What is bet on each pile, which lies on it in chips for everyone to see. */
     fun stakes(state: S): Map<PileId, Int> = emptyMap()
 
-    override fun view(state: S, seat: Seat): TableView = TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts(state, seat))
+    /** Scores that the table shows on cards, each as a [SideScore], beside the piles in the middle of it. */
+    fun scoreCards(state: S): Scores = emptyMap()
+
+    override fun view(state: S, seat: Seat): TableView {
+        val partners = teams.firstOrNull { seat in it }.orEmpty() - seat
+        // What a seat shares with its partners is said once, of the seat
+        val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
+
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) })
+    }
 }

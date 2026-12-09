@@ -5,7 +5,10 @@ import com.sqftware.gamenight.platform.inTurnAfter
 import kotlin.random.Random
 
 /** How a game reads the cards of a trick: the suit that beats the others, the suit a card counts as, and how high it stands in it. */
-class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, val height: (Card) -> Int = { it.rank.ordinal })
+class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, val height: (Card) -> Int = { it.rank.ordinal }) {
+    /** Whether [card] would take a trick from [best], which led it or has taken it so far. */
+    fun beats(card: Card, best: Card): Boolean = if (suit(card) == suit(best)) height(card) > height(best) else suit(card) == trump
+}
 
 /**
  * A hand being played for tricks by the seats [playing]: each plays a card of the suit led if it holds one, and the
@@ -16,7 +19,7 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
     /** The card to follow, or null when the next card played leads a trick. */
     val led: Card? get() = if (winner == null) table[played(leader)].firstOrNull() else null
 
-    val over: Boolean get() = winner != null && table[hand(winner)].isEmpty()
+    val over: Boolean get() = winner != null && playing.all { table[hand(it)].isEmpty() }
 
     val turn: Seat? get() = if (over) null else winner ?: (listOf(leader) + playing.inTurnAfter(leader)).first { table[played(it)].isEmpty() }
 
@@ -63,9 +66,9 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
     }
 
     private fun highest(order: CardOrder): Seat {
-        fun suit(seat: Seat) = order.suit(table[played(seat)].single())
+        fun card(seat: Seat) = table[played(seat)].single()
 
-        return playing.maxWith(compareBy({ suit(it) == order.trump }, { suit(it) == suit(leader) }, { order.height(table[played(it)].single()) }))
+        return playing.fold(leader) { best, seat -> if (order.beats(card(seat), card(best))) seat else best }
     }
 
     companion object {
