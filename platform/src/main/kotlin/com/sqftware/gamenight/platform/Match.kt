@@ -12,12 +12,12 @@ data class Snapshot<M, V>(
     /** Every seat the game is waiting on, which a seat offered [moves] need not be. */
     val toAct: Set<Seat>,
     val outcome: Outcome?,
-    /** In a race, the version that prompted each of [moves], which is null for one that nobody races to make. */
+    /** The version that prompted each of [moves], which is null for one that nobody races to make. Empty when no seat has one to race for. */
     val promptedSince: List<Int?> = emptyList(),
 ) {
     val raced: Set<M> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
 
-    /** The version from which the time taken over [move] is counted, or null when this is no race. */
+    /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */
     fun timedFrom(move: M): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOf(move)) ?: offeredSince
 }
 
@@ -53,8 +53,10 @@ class Match<S, M, V> private constructor(
         }
     }
 
-    /** Whether any seat may now make a move that seats race to make, so that the order of all their moves matters. */
-    val isRace: Boolean get() = prompts.values.any { offered -> offered.values.any { it != null } }
+    private val isPrompted: Boolean get() = prompts.values.any { offered -> offered.values.any { it != null } }
+
+    /** Whether seats now race to make a move, so that the order of all their moves matters. */
+    val isRace: Boolean get() = isPrompted && game.isContested(state)
 
     /** The match after what happens next by itself, if anything does. */
     val onward: Match<S, M, V>? get() = next?.let { Match(game, seats, it, version + 1, previous = this, mover = null) }
@@ -66,7 +68,7 @@ class Match<S, M, V> private constructor(
 
     fun snapshot(seat: Seat): Snapshot<M, V> {
         val offered = moves.getValue(seat)
-        val promptedSince = if (isRace) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
+        val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
         return Snapshot(version, game.view(state, seat), offered, offeredSince.getValue(seat), toAct, outcome, promptedSince)
     }
@@ -74,9 +76,9 @@ class Match<S, M, V> private constructor(
     /**
      * The match after [seat] makes [move], or null when that is not legal or is stale. A move is stale once its seat has
      * moved, or been offered other moves, since the snapshot numbered [seen], as when a second tap lands after the first
-     * was played. Seats acting at once do not make each other stale. In a race, a move is good for as long as what prompted it,
-     * and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see. [took] is how
-     * long after that the move was made, where it is known.
+     * was played. Seats acting at once do not make each other stale. A move they race to make is good for as long as what
+     * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see.
+     * [took] is how long after that the move was made, where it is known.
      */
     fun play(seat: Seat, move: M, seen: Int, took: Duration? = null): Match<S, M, V>? {
         if (!accepts(seat, move, seen)) {

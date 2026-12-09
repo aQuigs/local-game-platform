@@ -17,6 +17,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -177,6 +178,16 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
 
         back.assertPile("JC")
         assertNotEquals(Slapjack.prompt(jack, slap(b)), Slapjack.prompt(back, slap(b)))
+    }
+
+    @Test
+    fun seatsRaceFromACardThatMayBeSlappedToTheNextTurnedAfterIt() {
+        val contested = listOf("", "JC 9C", "9C JC", "9C *H").map { Slapjack.isContested(game("2C", "4C", pile = it)) }
+        val slapped = game("2C 3C", "4C 5C", pile = "JC").slapping(a)
+
+        assertEquals(listOf(false, false, true, true), contested)
+        assertTrue("the slaps it beat are timed", Slapjack.isContested(slapped))
+        assertFalse(Slapjack.isContested(slapped.flipping(a)))
     }
 
     @Test

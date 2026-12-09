@@ -102,7 +102,7 @@ class MatchTest {
         val matches = generateSequence(Match.start(race, players = 2, Rules.DEFAULT, seed = 0)) { it.play(Seat(0), Unit, it.version) }
 
         assertEquals(listOf(0, 0, 2, 2, 4), matches.take(5).map { it.snapshot(Seat(1)).promptedSince.single() }.toList())
-        assertEquals("only in a race", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
+        assertEquals("only where a move is raced for", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
     }
 
     @Test

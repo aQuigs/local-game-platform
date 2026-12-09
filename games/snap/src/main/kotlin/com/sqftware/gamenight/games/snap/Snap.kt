@@ -98,6 +98,8 @@ object Snap : CardGame<SnapState> {
     override fun prompt(state: SnapState, move: CardMove): Any? =
         if (move == call) state.matching.ifEmpty { state.contenders.seats }.map { state.table[faceUp(it)].lastOrNull() } else null
 
+    override fun isContested(state: SnapState) = state.matching.isNotEmpty()
+
     override fun play(state: SnapState, seat: Seat, move: CardMove): SnapState = when {
         move is CardMove.Flip -> state.flipped(seat)
         state.matching.isNotEmpty() -> state.snapped(seat)

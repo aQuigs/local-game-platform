@@ -13,6 +13,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,6 +65,12 @@ class SnapTest {
         turned.assertPile("5C", Snap.faceUp(b))
         assertEquals(setOf(c), Snap.waitingOn(turned, able = seats(3).toSet()))
         assertEquals(a, turned.flipping(c).turn)
+    }
+
+    @Test
+    fun seatsRaceOnlyForAMatch() {
+        assertFalse(Snap.isContested(game("2C | 3C", "4C | 9D")))
+        assertTrue(Snap.isContested(game("2C | 9C", "4C | 9D")))
     }
 
     @Test

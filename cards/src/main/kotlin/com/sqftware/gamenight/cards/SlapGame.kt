@@ -106,6 +106,9 @@ abstract class SlapGame<S> : CardGame<S> {
 
     override fun clocked(state: S, seat: Seat, took: Duration): S = withSlaps(state, slaps(state).clocked(seat, took))
 
+    /** Once a pile has been slapped, the slaps that were beaten to it are still to be timed. */
+    final override fun isContested(state: S) = slaps(state).run { if (pile.isEmpty()) times != null else isSlappable(state) }
+
     /** Whose move it is, apart from slaps: nobody's in particular while the pile is only there to be slapped. */
     protected open fun inTurn(state: S): Seat? = slaps(state).turn
 
@@ -117,6 +120,9 @@ abstract class SlapGame<S> : CardGame<S> {
         is CardMove.Take -> if (slaps(state).pile.isEmpty()) state else slapped(state, seat)
         is CardMove.Play, is CardMove.Say, is CardMove.Swap -> throw IllegalArgumentException("$name has no $move")
     }
+
+    /** Whether a slap is right. The pile has cards in it. */
+    protected abstract fun isSlappable(state: S): Boolean
 
     protected abstract fun flipped(state: S, seat: Seat): S
 

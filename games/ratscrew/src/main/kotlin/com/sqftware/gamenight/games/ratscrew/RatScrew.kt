@@ -93,15 +93,15 @@ object RatScrew : SlapGame<RatScrewState>() {
     }
 
     override fun slapped(state: RatScrewState, seat: Seat): RatScrewState = when {
-        state.isSlappable -> state.taken(seat, "slaps the pile", bySlap = true)
+        isSlappable(state) -> state.taken(seat, "slaps the pile", bySlap = true)
         state.slaps.turn == null && seat == state.challenge?.by -> state.taken(seat, "takes the pile", bySlap = false)
         else -> state.slappedWrong(seat)
     }
 
-    private val RatScrewState.isSlappable: Boolean get() {
-        val ranks = slaps.pile.map { it.rank }.reversed()
+    override fun isSlappable(state: RatScrewState): Boolean {
+        val ranks = state.slaps.pile.map { it.rank }.reversed()
 
-        return ranks[0] == ranks.getOrNull(1) || houseSlaps.any { rules[it.option] && it.isOn(ranks) }
+        return ranks[0] == ranks.getOrNull(1) || houseSlaps.any { state.rules[it.option] && it.isOn(ranks) }
     }
 
     private fun RatScrewState.wonIf(unanswered: Boolean) =
@@ -127,5 +127,5 @@ object RatScrew : SlapGame<RatScrewState>() {
     }
 
     /** When every card is in the pile and there is nothing to slap, they all go to [last], who had the last card. */
-    private fun RatScrewState.wonIfSpent(last: Seat) = if (slaps.turn == null && !isSlappable) taken(last, "takes every card", bySlap = false) else this
+    private fun RatScrewState.wonIfSpent(last: Seat) = if (slaps.turn == null && !isSlappable(this)) taken(last, "takes every card", bySlap = false) else this
 }

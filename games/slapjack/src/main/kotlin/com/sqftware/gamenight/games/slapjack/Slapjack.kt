@@ -43,18 +43,18 @@ object Slapjack : SlapGame<SlapTable>() {
     override fun flipped(state: SlapTable, seat: Seat) = state.flipped(seat).wonIfSpent(seat)
 
     override fun slapped(state: SlapTable, seat: Seat): SlapTable {
-        if (!state.isSlappable) {
+        if (!isSlappable(state)) {
             return state.slappedWrong(seat).wonIfSpent(seat)
         }
 
         return state.takenAlone(seat, "slaps the ${if (state.pile.last().isJoker) "joker" else "jack"}", bySlap = true)
     }
 
-    private val SlapTable.isSlappable get() = pile.last().run { rank == Rank.JACK || isJoker }
+    override fun isSlappable(state: SlapTable) = state.pile.last().run { rank == Rank.JACK || isJoker }
 
     /** [seat] takes the pile, and the seats still with no cards are out. */
     private fun SlapTable.takenAlone(seat: Seat, said: String, bySlap: Boolean) = taken(seat, said, bySlap).run { dropping(cardless) }
 
     /** When every card is in the pile and there is nothing to slap, they all go to [last], who had the last card. */
-    private fun SlapTable.wonIfSpent(last: Seat) = if (turn == null && !isSlappable) takenAlone(last, "takes every card", bySlap = false) else this
+    private fun SlapTable.wonIfSpent(last: Seat) = if (turn == null && !isSlappable(this)) takenAlone(last, "takes every card", bySlap = false) else this
 }

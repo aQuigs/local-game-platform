@@ -260,6 +260,18 @@ class RaceTest {
     }
 
     @Test
+    fun whileBeingFirstWinsNothingNobodyIsWaitedFor() {
+        val uncontested = object : Game<Buzz.State, String, List<Int>> by Buzz {
+            override fun isContested(state: Buzz.State) = false
+        }
+        val link = hosted(uncontested).links[0]
+        link.play("wave", seen = 0)
+
+        assertEquals(1, runBlocking { link.snapshots.first().version })
+        assertEquals(0, hearings.size)
+    }
+
+    @Test
     fun aSecondTapBeforeTheFirstIsPlayedIsNothing() {
         ann.play("buzz", seen = 0)
         ann.play("buzz", seen = 0)

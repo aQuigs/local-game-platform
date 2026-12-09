@@ -47,6 +47,12 @@ interface Game<S, M, V> {
     fun prompt(state: S, move: M): Any? = null
 
     /**
+     * Whether it matters who is first to make a move with a [prompt], as it does not while a slap would be wrong. While it
+     * does, every move is held until the other devices have been heard from.
+     */
+    fun isContested(state: S): Boolean = true
+
+    /**
      * The state after [seat] makes [move], which [Match] has checked is legal. It is a new state: the one passed in is left
      * as it was, since a host may still be showing it.
      */
