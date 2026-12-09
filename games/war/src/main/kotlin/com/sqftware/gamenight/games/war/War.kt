@@ -45,7 +45,8 @@ data class WarState(
 
 /**
  * War: everyone turns their top card and the highest takes them all. A tie is a war between the tied seats: each lays
- * cards face down, turns one more, and the highest of those takes everything on the table. The last seat with cards wins.
+ * cards face down, one at a time, and turns one more, and the highest of those takes everything on the table. The last
+ * seat with cards wins.
  */
 object War : CardGame<WarState> {
     val stakeOption = RuleOption.Pick("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
@@ -138,13 +139,14 @@ object War : CardGame<WarState> {
         // when every card it has left lies on the table it is about to collect.
         val mayFlip = if (state.ended != null) state.stillIn else state.toFlip
 
-        return if (seat in mayFlip) listOf(CardMove.Flip(deck(seat), faceUp(seat))) else emptyList()
+        return if (seat in mayFlip) listOf(state.nextCard(seat)) else emptyList()
     }
 
     override fun play(state: WarState, seat: Seat, move: CardMove): WarState {
-        val flipped = state.cleared().flipped(seat)
+        val to = (move as CardMove.Flip).to
+        val drawn = state.cleared().drawn(seat, to)
 
-        return if (flipped.toFlip.isEmpty()) flipped.decided() else flipped
+        return if (to == faceUp(seat)) drawn.turned(seat) else drawn
     }
 
     override fun outcome(state: WarState): Outcome? = state.contenders.outcome
@@ -162,16 +164,18 @@ object War : CardGame<WarState> {
         Ended.Abandoned -> sweptTo(removed).startingBattle()
     }
 
-    /** In a war, a seat first lays its stake face down, or as much of it as leaves one card to turn. */
-    private fun WarState.flipped(seat: Seat): WarState {
-        val atWar = table[faceUp(seat)].isNotEmpty()
-        val staked = if (atWar) minOf(stake, cardsLeft(seat) - 1) else 0
+    /** In a war, a seat first lays its stake face down, a card at a time, or as much of it as leaves one card to turn. */
+    private fun WarState.nextCard(seat: Seat): CardMove {
+        // Each card a seat has turned in this battle tied, so there is a stake to lay for each
+        val owed = if (ended == null) stake * table[faceUp(seat)].size - table[faceDown(seat)].size else 0
 
-        var state = this
-        repeat(staked) { state = state.drawn(seat, faceDown(seat)) }
-        state = state.drawn(seat, faceUp(seat))
+        return if (owed > 0 && cardsLeft(seat) > 1) CardMove.Flip(deck(seat), faceDown(seat), "Lay face down") else CardMove.Flip(deck(seat), faceUp(seat))
+    }
 
-        return state.copy(toFlip = toFlip - seat)
+    private fun WarState.turned(seat: Seat): WarState {
+        val turned = copy(toFlip = toFlip - seat)
+
+        return if (turned.toFlip.isEmpty()) turned.decided() else turned
     }
 
     private fun WarState.drawn(seat: Seat, to: PileId) = copy(table = table.moveTop(deck(seat), 1, to)).restocked(seat)

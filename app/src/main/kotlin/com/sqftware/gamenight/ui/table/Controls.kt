@@ -232,7 +232,7 @@ fun TableUi.destination(play: CardMove.Play, by: Seat): String? {
 
 /** A card turned into a hand is drawn. */
 @Composable
-private fun TableView.turning(turn: CardMove.Flip) = stringResource(if (pile(turn.to)?.layout == PileLayout.SPREAD) R.string.table_draw else R.string.table_turn)
+private fun TableView.turning(turn: CardMove.Flip) = turn.word ?: stringResource(if (pile(turn.to)?.layout == PileLayout.SPREAD) R.string.table_draw else R.string.table_turn)
 
 private fun TableView.pile(id: PileId) = piles.firstOrNull { it.id == id }
 

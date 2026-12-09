@@ -35,12 +35,17 @@ class WarTest {
     private val c = Seat(2)
     private val d = Seat(3)
 
+    private fun turn(seat: Seat) = CardMove.Flip(War.deck(seat), War.faceUp(seat))
+
+    private fun lay(seat: Seat) = CardMove.Flip(War.deck(seat), War.faceDown(seat), "Lay face down")
+
+    /** Each seat turns a card, in a war once it has laid its whole stake. */
     // Not a vararg, which Kotlin does not allow of a value class
     private fun WarState.flip(one: Seat, two: Seat? = null, three: Seat? = null, four: Seat? = null, five: Seat? = null) = listOfNotNull(one, two, three, four, five).fold(this) { state, seat ->
-        val flip = CardMove.Flip(War.deck(seat), War.faceUp(seat))
-        assertEquals("what $seat may do", listOf(flip), War.legalMoves(state, seat))
+        val staked = generateSequence(state) { now -> if (War.legalMoves(now, seat) == listOf(lay(seat))) War.play(now, seat, lay(seat)) else null }.last()
+        assertEquals("what $seat may do", listOf(turn(seat)), War.legalMoves(staked, seat))
 
-        War.play(state, seat, flip)
+        War.play(staked, seat, turn(seat))
     }
 
     private fun WarState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
@@ -93,6 +98,33 @@ class WarTest {
         assertEquals(cards("7H KD 5D 4D 3D 7S QC 5S 4S 3S").toSet(), next.held(a))
         next.assertPile("2C", War.faceUp(a))
         next.assertPile("", War.faceDown(b))
+    }
+
+    @Test
+    fun aStakeIsLaidOneCardAtATimeAndNothingIsTurnedUntilItAllIs() {
+        val tied = War.deal(listOf(cards("2C KD 3D 4D 5D 7H"), cards("2S QC 3S 4S 5S 7S"))).flip(a, b)
+
+        val staked = listOf("5D", "5D 4D", "5D 4D 3D").fold(tied) { state, laid ->
+            assertEquals(listOf(lay(a)), War.legalMoves(state, a))
+
+            War.play(state, a, lay(a)).also {
+                it.assertPile(laid, War.faceDown(a))
+                it.assertPile("7H", War.faceUp(a))
+                assertEquals(Notice("War!"), War.notice(it, a))
+                assertEquals("one seat's stake is not the other's", listOf(lay(b)), War.legalMoves(it, b))
+            }
+        }
+
+        assertEquals(listOf(turn(a)), War.legalMoves(staked, a))
+    }
+
+    @Test
+    fun aWarThatTiesIsAnotherWithAStakeOfItsOwn() {
+        val won = War.deal(listOf(cards("2C KD 3D 8H 4D 7H"), cards("2S QC 3S 8S 4S 7S")), stake = 1).flip(a, b, a, b).flip(a, b)
+
+        assertEquals(a, won.winner)
+        won.assertPile("4D 3D", War.faceDown(a))
+        won.assertPile("7H 8H KD", War.faceUp(a))
     }
 
     @Test
@@ -235,18 +267,17 @@ class WarTest {
     @Test
     fun seatsTurningAtTheSameMomentAreAllPlayedAndASecondTapIsNot() {
         val start = Match.start(War, players = 4, Rules.DEFAULT, seed = 1)
-        fun flip(seat: Seat) = CardMove.Flip(War.deck(seat), War.faceUp(seat))
 
         // Everyone answers the first snapshot, as when four phones are tapped together
         val allTurned = listOf(a, b, c, d).fold(start) { match, seat ->
-            match.play(seat, flip(seat), seen = 0)!!
+            match.play(seat, turn(seat), seen = 0)!!
         }
 
         assertEquals(4, allTurned.version)
         // The battle is decided and every deck is offered again, so a second tap from any seat would clear a result
         // its player has not seen: the first seat's, or the last's, whose own tap decided it
         for (seat in listOf(a, d)) {
-            assertNull(allTurned.play(seat, flip(seat), seen = 0))
+            assertNull(allTurned.play(seat, turn(seat), seen = 0))
         }
     }
 

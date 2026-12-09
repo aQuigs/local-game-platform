@@ -24,7 +24,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOST = ROOT / "tools/host/build/install/host/bin/host"
 SHOTS = ROOT / "screenshots"
 
-# A deal of three-player War that ends in 47 turns
+# A deal of three-player War that ends in 83 cards
 SHORT_WAR = 3121
 LAPTOP = {"width": 1280, "height": 720}
 PHONE = {"width": 390, "height": 780}

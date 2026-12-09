@@ -24,8 +24,8 @@ USUAL_PORT=29452
 CHROME=com.android.chrome
 CHROME_FLAGS=/data/local/tmp/chrome-command-line
 
-# A deal of two-player War that its guest plays out in 29 turns, so that two whole games played by touch take minutes
-# and not half an hour. The app is given twice that before its game is given up on.
+# A deal of two-player War that its guest plays out in under 40 turns, so that two whole games played by touch take minutes
+# and not half an hour. The app is given half as many again before its game is given up on.
 SHORT_GAME=700
 TURNS=60
 
