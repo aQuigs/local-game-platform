@@ -278,12 +278,13 @@ object Blackjack : CardGame<BlackjackState> {
         val affordsAnother = chips.getValue(hand.owner) >= bets.getValue(hand)
         val doubles = rules[doubleOption] == 0 || cards.total in rules[doubleOption]..HIGHEST_DOUBLE
 
+        // Those that come and go are first: a table lines up its buttons from the right, where hit and stand then stay put
         return listOfNotNull(
-            hit,
-            stand,
-            double.takeIf { untouched && affordsAnother && doubles },
-            split.takeIf { rules[splitOption] && whole && affordsAnother && cards[0].rank == cards[1].rank },
             surrender.takeIf { rules[surrenderOption] && whole },
+            split.takeIf { rules[splitOption] && whole && affordsAnother && cards[0].rank == cards[1].rank },
+            double.takeIf { untouched && affordsAnother && doubles },
+            stand,
+            hit,
         )
     }
 

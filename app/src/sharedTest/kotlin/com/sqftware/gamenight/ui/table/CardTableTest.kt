@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -44,6 +46,7 @@ import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.theme.insideRail
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -378,6 +381,53 @@ class CardTableTest {
 
         last = last.copy(away = true)
         compose.onNodeWithText("Offline").assertExists()
+        assertEquals(before, places())
+    }
+
+    @Test
+    fun nothingMovesAsWordsToSayComeAndGoOnASmallPhone() = assertNothingMovesAsWordsComeAndGo(fontScale = 1f, bets + listOf(listOf("Surrender") + choices))
+
+    @Test
+    fun nothingMovesAsWordsToSayComeAndGoOnASmallPhoneInLargeText() = assertNothingMovesAsWordsComeAndGo(fontScale = 2f)
+
+    @Test
+    fun nothingMovesAsWordsToSayComeAndGoOnAPhoneEveryonePlaysAround() = assertNothingMovesAsWordsComeAndGo(fontScale = 1f, shared = true)
+
+    private val choices = listOf("Split", "Double", "Stand", "Hit")
+    private val bets = listOf(listOf("Bet 5", "Bet 10", "Bet 25", "Bet 50", "Bet 100"))
+
+    private fun assertNothingMovesAsWordsComeAndGo(fontScale: Float, more: List<List<String>> = emptyList(), shared: Boolean = false) {
+        val four = HandTable(4)
+        val seats = four.players.map { SeatUi(it.seat, it.name, toAct = true, here = shared || it.seat == ann) }
+        val first = listOf("Bet 5", "Bet 10", "Bet 25")
+        var words by mutableStateOf(first)
+        compose.show {
+            DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(fontScale)) {
+                CardTable(TableUi(four.view(hand = ""), seats, seats.associate { seat -> seat.seat to words.map(CardMove::Say) }), onMove = { _, _ -> }, Modifier.insideRail())
+            }
+        }
+        val piles = four.seats.map(four::up) + four.deck + four.pile
+        fun places() = piles.map { compose.onNodeWithTag(pileTag(it)).fetchSemanticsNode().boundsInRoot }
+        val before = places()
+
+        for (said in choices.indices.map(choices::drop) + listOf(emptyList()) + more + listOf(first)) {
+            words = said
+            assertEquals("$said", before, places())
+            for (button in said.flatMap { compose.onAllNodesWithText(it, useUnmergedTree = true).fetchSemanticsNodes() }) {
+                assertFalse("${button.said} among $said", button.isCutShort)
+            }
+        }
+    }
+
+    @Test
+    fun theLastWordsToSayStayPutAsThoseBeforeThemGo() {
+        var words by mutableStateOf(choices)
+        val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bea", toAct = false, here = false))
+        compose.show { CardTable(TableUi(view(), seats, mapOf(ann to words.map(CardMove::Say))), onMove = { _, _ -> }) }
+        fun places() = listOf("Stand", "Hit").map { compose.onNodeWithTag(buttonTag(CardMove.Say(it))).fetchSemanticsNode().boundsInRoot }
+        val before = places()
+
+        words = listOf("Stand", "Hit")
         assertEquals(before, places())
     }
 
