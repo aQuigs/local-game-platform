@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.fs
 
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.Rank
@@ -68,7 +69,7 @@ class FsTest {
 
     private fun FsState.mayCall(what: String) = seats(players).filter { "FS on the $what" in words(it) }
 
-    private fun FsState.points() = Fs.facts(this, a).map { it.value }
+    private fun FsState.points() = Fs.facts(this, a).filter { it.label == "Points" }.map { it.value }
 
     private fun FsState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
 
@@ -293,6 +294,15 @@ class FsTest {
         assertEquals(listOf("0", "½", "0"), called.points())
 
         assertEquals(listOf("1", "0", "0"), three(deck = "").asking(b, "7s").saying(b, "Go fish").calling(a, "answer").points())
+    }
+
+    @Test
+    fun aBonusIsToldApartFromWhatIsLaid() {
+        val dealt = game("7C 7S 7D 7H KC", "9C QC", deck = "")
+        assertEquals(listOf(Fact("Points", "4", setOf(a)), Fact("Points", "0", setOf(b))), Fs.facts(dealt.saying(a, "kings"), b))
+
+        val fished = dealt.saying(a, "kings").fishing()
+        assertEquals(listOf(Fact("Points", "4½", setOf(a)), Fact("4 + ½ bonus", seats = setOf(a)), Fact("Points", "0", setOf(b))), Fs.facts(fished, b))
     }
 
     @Test

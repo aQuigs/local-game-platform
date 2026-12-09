@@ -457,6 +457,11 @@ class TableShots {
         Fs.shoot(four, "fs-fish") { now -> now.moves.any { it is CardMove.Flip } }
         Fs.shoot(four, "fs-tell") { now -> CardMove.Say("I didn't") in now.moves }
         Fs.shoot(four, "fs-call") { now -> now.moves == listOf(call) }
+        for (table in listOf(HandTable(2), four, HandTable(5))) {
+            Fs.shoot(table, "fs-bonus-${table.seats.size}") { now ->
+                CardMove.Say("kings") in now.moves && now.view.facts.count { '½' in it.value } > 1 && now.view.piles.any { it.id == Fs.sets(table.me) && it.cards.isNotEmpty() }
+            }
+        }
         showSetup(Fs)
         compose.shoot("fs-setup")
     }

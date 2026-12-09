@@ -95,7 +95,7 @@ object Fs : CardGame<FsState> {
         "If you were given any cards, you go again. If not, go fish: draw a card, then say whether it's what you asked for. If you say it is, you go again.",
         "Anyone else can call FS on that until the next player asks or, if you go again, until you're answered. If you said it was and it wasn't, the caller draws two cards and your turn is over. " +
             "If you said it wasn't and it was, the caller takes it. If you told the truth, you draw two.",
-        "Once the deck runs out, each card you would have drawn is half a point instead${if (rules[fishingScores]) "" else ", except when you go fish"}. " +
+        "Once the deck runs out, each card you would have drawn is half a bonus point instead${if (rules[fishingScores]) "" else ", except when you go fish"}. " +
             "The game is over when any player's hand is empty.",
     )
 
@@ -131,7 +131,11 @@ object Fs : CardGame<FsState> {
 
     override fun notice(state: FsState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: state.toldOnly(seat) ?: state.notice
 
-    override fun facts(state: FsState, seat: Seat) = seats(state.players).map { Fact("Points", inPoints(state.halves(it)), setOf(it)) }
+    override fun facts(state: FsState, seat: Seat) = seats(state.players).flatMap { owner ->
+        val sum = "${inPoints(state.laid(owner))} + ${inPoints(state.bonus(owner))} bonus"
+
+        listOfNotNull(Fact("Points", inPoints(state.halves(owner)), setOf(owner)), Fact(sum, seats = setOf(owner)).takeIf { state.bonus(owner) > 0 })
+    }
 
     override fun legalMoves(state: FsState, seat: Seat): List<CardMove> = when {
         outcome(state) != null -> emptyList()
@@ -180,7 +184,12 @@ object Fs : CardGame<FsState> {
 
     private val FsState.toAct get() = (step as? Step.Answering)?.ask?.asked ?: turn
 
-    private fun FsState.halves(seat: Seat) = 2 * table[sets(seat)].size + (undrawn[seat] ?: 0)
+    /** Scores are counted in half points. */
+    private fun FsState.halves(seat: Seat) = laid(seat) + bonus(seat)
+
+    private fun FsState.laid(seat: Seat) = 2 * table[sets(seat)].size
+
+    private fun FsState.bonus(seat: Seat) = undrawn[seat] ?: 0
 
     private fun inPoints(halves: Int) = "${if (halves == 1) "" else halves / 2}${if (halves % 2 == 1) "½" else ""}"
 
@@ -279,7 +288,7 @@ object Fs : CardGame<FsState> {
     private fun FsState.drawing(seat: Seat, count: Int): FsState {
         val drawn = minOf(count, table[deck].size)
 
-        return copy(table = table.moveTop(deck, drawn, hand(seat)), undrawn = undrawn + (seat to (undrawn[seat] ?: 0) + count - drawn))
+        return copy(table = table.moveTop(deck, drawn, hand(seat)), undrawn = undrawn + (seat to bonus(seat) + count - drawn))
     }
 
     /** What a seat is about to do that is paid for a call. */
