@@ -42,10 +42,11 @@ import org.junit.runner.RunWith
 class NearbyPlayTest : PhonesNearby() {
     private fun GameNightModel.gathers() = does { (screen as Screen.Hosting).table.gather() }
 
-    /** Three rounds of War, with the phone that is drawn in [here]. */
-    private fun playAWhile(here: Seat, other: GameNightModel) = repeat(3) {
-        compose.turnACard(here)
-        other.turnsACard()
+    /** A few rounds of War, until the phone that is drawn, in [here], has a card to turn. */
+    private fun playAWhile(here: Seat, other: GameNightModel) {
+        var moves = 0
+
+        compose.playUntil(over = { moves > 5 && compose.shows("Turn a card") }) { playsOn(here, other).also { if (it) moves++ } }
     }
 
     @Test
@@ -68,7 +69,6 @@ class NearbyPlayTest : PhonesNearby() {
         awaitDescribed("Ann: Deck, 26 cards")
 
         playAWhile(here = Seat(0), other = bea)
-        awaitText("Turn a card")
         shoot("host-turn")
         compose.turnACard(Seat(0))
         shoot("host-table")
@@ -291,8 +291,7 @@ class NearbyPlayTest : PhonesNearby() {
         found()
 
         awaitDescribed("Ann: Deck, 25 cards")
-        assertTrue(compose.turnACard(Seat(1)))
-        await("Bea's next card to be turned") { !compose.shows(hasContentDescription("Bea: Deck, 25 cards")) }
+        compose.playUntil(over = { !compose.shows(hasContentDescription("Bea: Deck, 25 cards")) }) { playsOn(Seat(1), ann) }
     }
 
     @Test

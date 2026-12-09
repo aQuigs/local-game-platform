@@ -11,6 +11,7 @@ import com.sqftware.gamenight.cards.Scores
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.adding
+import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.cards.facts
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
@@ -125,11 +126,12 @@ object Spades : CardGame<SpadesState> {
         outcome(state) != null -> emptyList()
         state.tricks.over -> listOf(nextHand)
         state.bidder != null -> if (seat == state.bidder) state.bidsOffered() else emptyList()
-        else -> state.tricks.plays(seat, order) { state.isBarred(it) }
+        else -> state.tricks.moves(seat, order) { state.isBarred(it) }
     }
 
     override fun play(state: SpadesState, seat: Seat, move: CardMove): SpadesState = when (move) {
         is CardMove.Play -> state.played(move)
+        collect -> state.copy(tricks = state.tricks.collected())
         nextHand -> state.dealtBy(everyone.inTurnAfter(state.dealer).first())
         is CardMove.Say -> state.copy(bids = state.bids + (seat to bidWords.indexOf(move.word)))
         is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Spades has no $move")

@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
@@ -95,8 +96,8 @@ class HostedNightTest {
 
         tap("Deal")
         playToTheResult {
-            // Whatever else is said in these games is anyone's to say, and a guest has said it before a finger gets there
-            host.answer(showing())?.takeUnless { it is CardMove.Say && it != CardMove.Say("Ready") }?.let { compose.makeByTouch(it) }
+            // The next hand is anyone's to call for, and a guest has done so before a finger gets there
+            host.answer(showing())?.takeUnless { it == nextHand }?.let { compose.makeByTouch(it) }
         }
     }
 

@@ -18,10 +18,11 @@ class TricksTest {
     private fun dealt(vararg hands: String) = Tricks(Tricks.table(hands.map(::cards), undealt = emptyList(), label = "Left"), seats(hands.size), leader = a)
 
     private fun Tricks.playable(seat: Seat, order: CardOrder = plain, barred: (Card) -> Boolean = { false }) =
-        plays(seat, order, barred).map { table[Tricks.hand(seat)][(it as CardMove.Play).positions.single()] }
+        moves(seat, order, barred).map { table[Tricks.hand(seat)][(it as CardMove.Play).positions.single()] }
 
-    /** The cards written are played in that order, each by whoever's turn it is. */
-    private fun Tricks.playing(text: String, order: CardOrder = plain) = cards(text).fold(this) { tricks, card ->
+    /** The cards written are played in that order, each by whoever's turn it is. A trick is collected before the next is led. */
+    private fun Tricks.playing(text: String, order: CardOrder = plain) = cards(text).fold(this) { before, card ->
+        val tricks = if (before.winner == null) before else before.collected()
         val seat = checkNotNull(tricks.turn)
 
         tricks.played(CardMove.Play(Tricks.hand(seat), listOf(tricks.table[Tricks.hand(seat)].indexOf(card)), Tricks.played(seat)), order)
@@ -71,25 +72,26 @@ class TricksTest {
     }
 
     @Test
-    fun aFinishedTrickLiesOnTheTableUntilItsWinnerLeadsTheNext() {
+    fun aFinishedTrickLiesOnTheTableUntilItsWinnerCollectsItAndThenLeadsTheNext() {
         val finished = dealt("5C KH", "9C 2H", "3C AS").playing("5C 9C 3C")
 
         assertEquals(b, finished.winner)
-        assertEquals(b, finished.turn)
+        assertEquals(listOf(emptyList(), listOf(collect), emptyList()), seats(3).map { finished.moves(it, plain) })
         assertEquals(cards("5C"), finished.table[Tricks.played(a)])
         assertEquals(listOf(0, 1, 0), seats(3).map(finished::taken))
 
-        val next = finished.playing("2H")
+        val next = finished.collected()
 
         assertNull(next.winner)
-        assertEquals(c, next.turn)
+        assertEquals(cards("2H"), next.playable(b))
         assertEquals(cards("5C 9C 3C"), next.table[Tricks.won(b)])
         assertEquals(emptyList<Card>(), next.table[Tricks.played(a)])
         assertEquals(listOf(0, 1, 0), seats(3).map(next::taken))
 
-        val over = next.playing("AS KH")
+        val over = next.playing("2H AS KH")
 
         assertTrue(over.over)
+        assertEquals("the next deal gathers the last trick", emptyList<CardMove>(), seats(3).flatMap { over.moves(it, plain) })
         assertNull(over.turn)
         assertEquals(cards("KH 2H AS"), over.captured(a))
         assertEquals(listOf(1, 1, 0), seats(3).map(over::taken))
@@ -120,7 +122,7 @@ class TricksTest {
         fun dealt(from: Table, seed: Long) = Tricks.dealt(from, seats(3), each = 17, leader = b, Random(seed), without = setOf(card("2D")))
 
         val first = dealt(table, seed = 1)
-        val again = dealt(first.played(first.plays(b, plain).first() as CardMove.Play, plain).table, seed = 2)
+        val again = dealt(first.played(first.moves(b, plain).first() as CardMove.Play, plain).table, seed = 2)
 
         for (hand in listOf(first, again)) {
             assertEquals(listOf(17, 17, 17), seats(3).map { hand.table[Tricks.hand(it)].size })

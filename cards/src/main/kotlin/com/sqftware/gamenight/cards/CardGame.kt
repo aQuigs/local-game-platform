@@ -60,6 +60,9 @@ sealed interface CardMove {
     data class Say(val word: String) : CardMove
 }
 
+/** Said by whoever won the cards lying on the table, to take them: until then they lie there for all to see. */
+val collect = CardMove.Say("Collect")
+
 /** The version is raised with any change that `CardWireTest` shows up. */
 val CardWire = Wire(version = 8, CardMove.serializer(), TableView.serializer())
 

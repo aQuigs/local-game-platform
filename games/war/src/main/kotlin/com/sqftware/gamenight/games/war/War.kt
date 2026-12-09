@@ -11,6 +11,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.platform.Outcome
@@ -37,7 +38,7 @@ data class WarState(
     val toFlip: Set<Seat>,
     /** The seats in the battle on the table: everyone still in the game, or after a tie only the seats fighting the war. */
     val fighting: Set<Seat>,
-    /** How the battle on the table ended, once it has. Its cards lie there for all to see until the next card is turned. */
+    /** How the battle on the table ended, once it has. Its cards lie there until its winner collects them, or with no winner until the next card is turned. */
     val ended: Ended?,
 ) {
     val winner: Seat? get() = (ended as? Ended.WonBy)?.seat
@@ -135,16 +136,20 @@ object War : CardGame<WarState> {
             return emptyList()
         }
 
-        // Once a battle has ended, anyone still in starts the next one by turning a card. A winner's deck may be empty then,
-        // when every card it has left lies on the table it is about to collect.
-        val mayFlip = if (state.ended != null) state.stillIn else state.toFlip
+        val mayFlip = when (state.ended) {
+            null -> state.toFlip
+            is Ended.WonBy -> return if (seat == state.winner) listOf(collect) else emptyList()
+            // With nobody to collect its cards, anyone still in starts the next battle
+            Ended.Abandoned -> state.stillIn
+        }
 
         return if (seat in mayFlip) listOf(state.nextCard(seat)) else emptyList()
     }
 
     override fun play(state: WarState, seat: Seat, move: CardMove): WarState {
-        val to = (move as CardMove.Flip).to
-        val drawn = state.cleared().drawn(seat, to)
+        val cleared = state.cleared()
+        val to = (move as? CardMove.Flip)?.to ?: return cleared
+        val drawn = cleared.drawn(seat, to)
 
         return if (to == faceUp(seat)) drawn.turned(seat) else drawn
     }

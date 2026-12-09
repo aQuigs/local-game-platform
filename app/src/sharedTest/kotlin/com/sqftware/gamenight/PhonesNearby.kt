@@ -187,7 +187,7 @@ abstract class PhonesNearby {
         else -> null
     }
 
-    /** Turns a card on a phone that is not drawn, if its game offers one, and says whether it did. */
+    /** Turns a card on a phone that is not drawn, or collects what it has won, if its game offers that, and says whether it did. */
     protected fun GameNightModel.turnsACard(): Boolean = runBlocking {
         val link = link()
         val showing = link?.snapshots?.first()
@@ -201,7 +201,9 @@ abstract class PhonesNearby {
     }
 
     /** A card the [other] phone turns twice over, before it hears of the first, is refused as any second tap is. */
-    protected fun playToTheEnd(here: Seat, other: GameNightModel) = compose.playUntil { compose.turnACard(here) or other.turnsACard() }
+    protected fun playsOn(here: Seat, other: GameNightModel): Boolean = compose.turnACard(here) or other.turnsACard()
+
+    protected fun playToTheEnd(here: Seat, other: GameNightModel) = compose.playUntil { playsOn(here, other) }
 
     /** What a phone's own seat is shown of the game it is in, as its screen would be. */
     protected fun GameNightModel.showing(): Snapshot<CardMove, TableView>? = runBlocking { link()?.snapshots?.first() }
