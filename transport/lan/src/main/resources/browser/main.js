@@ -11,6 +11,7 @@ const GLIMPSE = 150;
 
 const line = new Line(changed);
 let picked = null;
+let bid = null;
 let reading = false;
 let offered = {};
 let made = null;
@@ -61,6 +62,11 @@ const act = {
         show();
     },
 
+    bid(say) {
+        ({ bid } = say);
+        show();
+    },
+
     sort() {
         localStorage.setItem(`order:${line.state.place.game}`, order() === 'suit' ? 'rank' : 'suit');
         show();
@@ -95,7 +101,7 @@ function changed() {
 function offer() {
     const { showing, returning } = line.state;
 
-    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked);
+    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, bid);
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? 'rank';
@@ -105,6 +111,7 @@ function show() {
     const now = offer();
 
     picked = now?.pick ?? null;
+    bid = now?.bid?.bid ?? null;
     Object.assign(document.documentElement.dataset, place?.look);
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), line.state, now, { reading, order: order() }, act);

@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
-import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -41,7 +41,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Only what a setup screen reads matters here: a name, a range of players and rules to choose. It is never played. */
-private object Snap : CardGame<WarState> by War {
+private object Snap : TableGame<WarState> by War {
     val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
     val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)

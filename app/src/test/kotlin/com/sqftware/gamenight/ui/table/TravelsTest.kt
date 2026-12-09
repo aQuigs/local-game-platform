@@ -1,12 +1,15 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Die
+import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.platform.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -98,6 +101,24 @@ class TravelsTest {
     @Test
     fun aCardDrawnThatIsLikeOneAlreadySeenTravelsFromTheDeck() =
         assertTravels(table("deck" to backs(5), "hand" to listOf(seven)), table("deck" to backs(4), "hand" to listOf(seven, seven)), ("hand" at 1) to ("deck" at 4))
+
+    /** Dice at seat [at], or in the middle, each by its face or null where it is not seen. */
+    private fun dice(at: Int?, vararg faces: Int?) = PileView(PileId("dice", at?.let(::Seat)), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE)
+
+    private fun rolled(before: List<PileView>, vararg now: PileView) = rolled(TableView(before), TableView(now.toList())).map { it.seat?.index }
+
+    @Test
+    fun diceNeverTravelThoughABidLooksLikeTheDiceItIsOn() =
+        assertTravels(TableView(listOf(dice(0, 5, 2), dice(null))), TableView(listOf(dice(0, 5, 2), dice(null, 5, 5))))
+
+    @Test
+    fun aSeatsDiceAreRolledOnceThoseThatWereSeenLieOtherwiseOrAreSeenNoMore() {
+        val shown = listOf(dice(0, 5, 2), dice(1, 3, 3), dice(null, 5, 5))
+
+        assertEquals(listOf(0, 1), rolled(shown, dice(0, 6), dice(1, null, null), dice(null)))
+        assertEquals("a bid is only set down", emptyList<Int?>(), rolled(shown, dice(0, 5, 2), dice(1, 3, 3), dice(null, 6, 6, 6)))
+        assertEquals("dice that come into sight were rolled before", emptyList<Int?>(), rolled(listOf(dice(1, null, null)), dice(1, 3, 3)))
+    }
 
     @Test
     fun aPileTakenWholeTravelsCardByCardFromItsPlace() = assertTravels(

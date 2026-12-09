@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,12 +16,15 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,13 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.CARD_CORNER
-import com.sqftware.gamenight.ui.cards.PlayingCard
-import com.sqftware.gamenight.ui.cards.spoken
+import com.sqftware.gamenight.ui.cards.PieceFace
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How far a picked card stands out of its pile. */
@@ -58,6 +65,10 @@ internal val Lift = 10.dp
 
 /** The ring around what can be touched, drawn twice as heavy around a card that is picked. */
 internal val Ring = 2.dp
+
+/** How far a die turns as it comes to rest, in degrees, and how long the first of them takes. */
+private const val TUMBLE = 540f
+private const val TUMBLE_MILLIS = 400
 
 fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
@@ -81,7 +92,13 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
         val places = pile.places
 
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * CARD_ASPECT), countedIn = showing.takeIf { spot.stacked }, at = { Offset(if (spot.stacked || spot.heaped) 0f else (step * places[it]).toPx(), 0f) })
+        fun Density.at(index: Int) = when {
+            spot.stacked || spot.heaped -> Offset.Zero
+            spot.isDice -> spot.dieAt(index).let { Offset((step * it.x).toPx(), (card * (1 + DICE_APART) * it.y).toPx()) }
+            else -> Offset((step * places[index]).toPx(), 0f)
+        }
+
+        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = showing.takeIf { spot.stacked }, at = { at(it) })
     }
 
     @Composable
@@ -138,8 +155,10 @@ fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch
     Box(modifier.pile(pile, owner, touch, card)) {
         positions.forEachIndexed { index, position -> PileCard(pile, position, card, touch, Modifier.offset { at(index).round() }) }
 
-        if (countedIn != null && pile.cards.size > 1) {
-            Count(pile.cards.size, Modifier.width(countedIn))
+        when {
+            countedIn == null -> Unit
+            pile.kind == PieceKind.DIE -> if (pile.cards.isNotEmpty()) DiceCount(pile.cards.size, Modifier.align(Alignment.CenterStart))
+            pile.cards.size > 1 -> Count(pile.cards.size, Modifier.width(countedIn))
         }
 
         Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
@@ -150,7 +169,7 @@ fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch
 @Composable
 fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modifier {
     // A pile whose game gives it no name is only counted
-    val holds = pluralStringResource(R.plurals.pile_described, pile.cards.size, pile.label, pile.cards.size).removePrefix(", ")
+    val holds = pluralStringResource(if (pile.kind == PieceKind.DIE) R.plurals.dice_described else R.plurals.pile_described, pile.cards.size, pile.label, pile.cards.size).removePrefix(", ")
     val described = if (owner == null) holds else stringResource(R.string.pile_owned, owner.name, holds)
 
     return testTag(pileTag(pile.id))
@@ -196,8 +215,9 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
     val lean = pile.lean(position)
 
-    PlayingCard(
+    PieceFace(
         card,
+        pile.kind,
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
@@ -205,11 +225,24 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
             .testTag(cardTag(pile.id, position))
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier)
             .rotate(lean * 60)
+            .tumbling(pile, position)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
-        said = if (card == null && !playable) null else card.spoken(),
-        dimmed = offer != null && !playable,
+        speaks = card != null || playable,
+        dimmed = position in pile.faded || offer != null && !playable,
     )
+}
+
+/** A die seen once it has been rolled tumbles to rest, every other one the other way and each a little after the last. */
+@Composable
+private fun Modifier.tumbling(pile: PileView, position: Int): Modifier {
+    val flight = LocalFlight.current
+    if (pile.id !in flight.rolled || pile.cards[position] == null) return this
+
+    val turn = remember(flight) { Animatable(if (position % 2 == 0) TUMBLE else -TUMBLE) }
+    LaunchedEffect(turn) { turn.animateTo(0f, tween(TUMBLE_MILLIS + TUMBLE_MILLIS / 4 * position, easing = LinearOutSlowInEasing)) }
+
+    return graphicsLayer { rotationZ = turn.value }
 }
 
 @Composable
@@ -227,7 +260,7 @@ private fun Modifier.picking(cards: Touch.Cards, pile: PileId, position: Int, wi
 }
 
 /** Drawn outside, so that it hides nothing, such as the rank in a card's corner. */
-private fun Modifier.ringed(width: Dp, color: Color, corner: Dp): Modifier = drawBehind {
+internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp): Modifier = drawBehind {
     val stroke = width.toPx()
 
     drawRoundRect(
@@ -241,6 +274,14 @@ private fun Modifier.ringed(width: Dp, color: Color, corner: Dp): Modifier = dra
 
 /** For words on screen that a pile's own description says too. */
 private fun Modifier.readOutWithItsPile() = semantics { hideFromAccessibility() }
+
+/** How many dice one stands for, to the left of it: a die has no corner to spare. */
+@Composable
+private fun DiceCount(dice: Int, modifier: Modifier) {
+    val beside = Modifier.offset(-Gap).width(0.dp).wrapContentWidth(Alignment.End, unbounded = true)
+
+    Text(stringResource(R.string.dice_count, dice), modifier.then(beside).readOutWithItsPile(), style = MaterialTheme.typography.headlineLarge, softWrap = false)
+}
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them. */
 @Composable

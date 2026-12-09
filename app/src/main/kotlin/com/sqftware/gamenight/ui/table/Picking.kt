@@ -1,18 +1,21 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Piece
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.TableView
+import kotlin.math.abs
 
 /** Cards picked out of [from]. [among] is all it then held, since a position names a card only while the pile stays the same. */
-data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Card?>)
+data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>)
 
 /**
- * What one seat can do, worked out from its legal [moves] alone. [picked] may have been picked before they were what they
- * are. Only those that are [live] can be made yet, but what a touch means follows from them all, and so never from its timing.
+ * What one seat can do, worked out from its legal [moves] alone. [picked] may have been picked, and a bid [chosen], before
+ * they were what they are. Only those that are [live] can be made yet, but what a touch means follows from them all, and so
+ * never from its timing.
  */
-class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, private val live: Collection<CardMove> = moves) {
+class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, private val live: Collection<CardMove> = moves, chosen: Bid? = null) {
     private val piles = view.piles.associate { it.id to it.cards }
     private val named = view.piles.filter { it.isNamed }.associate { it.id to it.label }
     private val plays = mutableListOf<CardMove.Play>()
@@ -36,7 +39,13 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
         }
     }
 
-    val says: List<CardMove.Say> get() = said
+    val says: List<CardMove.Say> = said.filter { it.bid == null }
+
+    /** What is said to make each bid, in the order the game gives them. They are chosen from, and only the one chosen has a button. */
+    val bids: Map<Bid, CardMove.Say> = said.mapNotNull { say -> say.bid?.let { it to say } }.toMap()
+
+    /** The one chosen, while it is still one of them. Until then it is the first there is, so each turn starts from the lowest. */
+    val bid: Bid? = chosen.takeIf { it in bids } ?: bids.keys.firstOrNull()
 
     /** The piles whose cards are picked. */
     val sources: Set<PileId> = plays.map { it.from }.toSet() + swaps.flatMap { listOf(it.from, it.with) }
@@ -85,6 +94,9 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues(::isLive)
 
     fun isLive(move: CardMove): Boolean = live.any { it == move || it.covers(move) }
+
+    /** Of the bids there are on [face], the one whose count is nearest to [count]. */
+    fun nearest(count: Int, face: Int): Bid? = bids.keys.filter { it.face == face }.minByOrNull { abs(it.count - count) }
 
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 

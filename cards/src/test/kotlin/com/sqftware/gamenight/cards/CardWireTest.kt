@@ -13,7 +13,7 @@ import org.junit.Test
 
 /** Cards as they cross a line. A change here is a change every app already out there has to follow. */
 class CardWireTest {
-    private fun written(card: Card) = Json.encodeToString(Card.serializer(), card)
+    private fun written(piece: Piece) = Json.encodeToString(Piece.serializer(), piece)
 
     @Test
     fun eachKindOfMoveIsWrittenLikeThis() {
@@ -30,6 +30,7 @@ class CardWireTest {
             CardMove.Swap(hand, 2, pile, 0) to """{"type":"swap","from":{"name":"hand","seat":1},"position":2,"with":{"name":"pile"},"other":0}""",
             CardMove.Say("Pass") to """{"type":"say","word":"Pass"}""",
             CardMove.Say("Collect", listOf(pile)) to """{"type":"say","word":"Collect","at":[{"name":"pile"}]}""",
+            CardMove.Say("Bid four 5s", bid = Bid(4, 5)) to """{"type":"say","word":"Bid four 5s","bid":{"count":4,"face":5}}""",
         )
 
         for ((move, written) in moves) {
@@ -95,6 +96,22 @@ class CardWireTest {
     }
 
     @Test
+    fun aPileOfDiceIsWrittenLikeThis() {
+        val pile = PileView(PileId("dice"), "Dice", PileLayout.ROW, listOf(Die(6), null), kind = PieceKind.DIE, faded = setOf(0))
+        val written = """{"id":{"name":"dice"},"label":"Dice","layout":"ROW","cards":[{"type":"die","face":6},null],"kind":"DIE","faded":[0]}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("6", "7")) }
+    }
+
+    /** A screen draws the face that is bid on, so one it could not draw must not reach it. */
+    @Test
+    fun aBidOnAFaceNoDieHasIsNotRead() {
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(CardMove.serializer(), """{"type":"say","word":"Bid","bid":{"count":4,"face":7}}""") }
+    }
+
+    @Test
     fun whatATableKeepsIsWrittenLikeThisAndOnlyWhereItKeepsAnything() {
         val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))))
         val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]}]}"""
@@ -109,7 +126,7 @@ class CardWireTest {
         val ranks = listOf("TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "JACK", "QUEEN", "KING", "ACE", "JOKER")
 
         assertEquals(ranks, Rank.entries.map { it.name })
-        assertEquals(listOf("HEARTS", "SPADES").map { """{"rank":"JOKER","suit":"$it"}""" }, cards("*H *S").map(::written))
+        assertEquals(listOf("HEARTS", "SPADES").map { """{"type":"card","rank":"JOKER","suit":"$it"}""" }, cards("*H *S").map(::written))
     }
 
     @Test
@@ -125,8 +142,8 @@ class CardWireTest {
         val written = Json.encodeToString(CardWire.view, view)
 
         assertEquals(
-            """{"piles":[{"id":{"name":"hand","seat":0},"label":"Hand","layout":"ROW","cards":[{"rank":"SEVEN","suit":"HEARTS"},""" +
-                """{"rank":"KING","suit":"SPADES"}]},{"id":{"name":"deck"},"label":"Deck","layout":"STACK","cards":[null,null]}],""" +
+            """{"piles":[{"id":{"name":"hand","seat":0},"label":"Hand","layout":"ROW","cards":[{"type":"card","rank":"SEVEN","suit":"HEARTS"},""" +
+                """{"type":"card","rank":"KING","suit":"SPADES"}]},{"id":{"name":"deck"},"label":"Deck","layout":"STACK","cards":[null,null]}],""" +
                 """"notice":{"text":"wins the round","seat":1}}""",
             written,
         )
@@ -147,7 +164,7 @@ class CardWireTest {
 
         // The host's device holds every card, so this is the whole of what a guest's device could ever learn
         assertEquals(2, annsHand.size)
-        assertEquals(emptyList<Card>(), annsHand.filter { written(it) in sentToBea })
+        assertEquals(emptyList<Piece>(), annsHand.filter { written(it) in sentToBea })
         assertEquals("a guest is sent its own hand", beasHand, beasHand.filter { written(it) in sentToBea })
         assertEquals(2, beasHand.size)
         assertEquals("the deal names two cards to a guest, and they are its own hand", 2, Regex(""""rank":""").findAll(bea.hostEnd.sent.last()).count())

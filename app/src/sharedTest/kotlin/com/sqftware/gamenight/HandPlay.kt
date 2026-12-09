@@ -1,7 +1,7 @@
 package com.sqftware.gamenight
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.shithead.Shithead
@@ -37,7 +37,7 @@ class PlayedOut(val moves: List<Pair<Seat, CardMove>>, val said: List<String>)
  * The game [this] deals from [seed], with each seat playing as its player in [players] does, off any screen. Null if it
  * is still going after [atMost] moves.
  */
-fun <S> CardGame<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost: Int): PlayedOut? {
+fun <S> TableGame<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost: Int): PlayedOut? {
     var match = Match.start(this, players.size, Rules.DEFAULT, seed)
     val moves = mutableListOf<Pair<Seat, CardMove>>()
     val said = mutableListOf<String>()

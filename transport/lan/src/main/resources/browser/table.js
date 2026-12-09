@@ -94,8 +94,20 @@ function traditionalFace(card, symbol, corner) {
     ].flat();
 }
 
+/** A die that shows `face`, or with none one whose face is not seen. */
+function drawDie(face, looks = '', onclick = undefined) {
+    const pair = (x, y) => [[x, y], [-x, -y]];
+    const spots = [face % 2 ? [[0, 0]] : [], face >= 2 ? pair(1, -1) : [], face >= 4 ? pair(1, 1) : [], face === 6 ? pair(1, 0) : []].flat();
+
+    return h(onclick ? 'button' : 'div', { class: `card die ${face ? '' : 'back'} ${looks}`, onclick, 'aria-label': face ? `die showing ${face}` : 'hidden die' },
+        face ? spots.map(([x, y]) => h('span', { class: 'dot', style: `left: ${50 + 26 * x}%; top: ${50 + 26 * y}%` })) : '?',
+    );
+}
+
 function drawCard(pile, position, looks = '', onclick = undefined) {
     const card = pile.cards[position];
+    if (pile.kind === 'DIE') return drawDie(card?.face, pile.faded?.includes(position) ? 'dim' : '');
+
     const joker = isJoker(card);
     const traditional = document.documentElement.dataset.faces === 'TRADITIONAL';
     const symbol = card && !joker && SUITS[card.suit];
@@ -187,9 +199,11 @@ export function table({ place, showing, returning }, offer, order, act) {
             upper[place] !== undefined && drawCard(over, upper[place], ...touch(over, upper[place])),
         ));
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
-            h('div', { class: `cards ${pile.cards.length > 1 ? 'deep' : ''}` }, slots),
-            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, `${pile.label} ${pile.cards.length || ''}`),
+        const dice = pile.kind === 'DIE';
+
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${dice ? 'dice' : ''} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
+            h('div', { class: `cards ${pile.cards.length > 1 && !dice ? 'deep' : ''}` }, dice && stacked && pile.cards.length > 0 && h('strong', {}, `${pile.cards.length} ×`), slots),
+            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, dice ? pile.label : `${pile.label} ${pile.cards.length || ''}`),
             pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` }))),
         );
     }
@@ -236,8 +250,24 @@ export function table({ place, showing, returning }, offer, order, act) {
         return [away.length && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');
     }
 
+    /** A choice of one of the bids there are, by its count and by its face. */
+    function bidder() {
+        const { count, face } = offer.bid.bid;
+
+        function step(sign, words, by) {
+            const next = offer.nearest(count + by, face);
+
+            return h('button', { 'aria-label': words, onclick: () => act.bid(next), ...(next === offer.bid && { disabled: '' }) }, sign);
+        }
+
+        return h('div', { class: 'bidder' },
+            step('−', 'Fewer dice', -1), h('strong', { 'aria-live': 'polite' }, `${count}`), step('+', 'More dice', 1),
+            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', () => act.bid(offer.nearest(count, each)))),
+        );
+    }
+
     function buttons() {
-        const lesser = offer.sources.size ? '' : 'main';
+        const lesser = offer.sources.size || offer.bid ? '' : 'main';
         const button = (words, move, looks = 'main') => h('button', { class: looks, onclick: () => act.play(move) }, words);
         const named = (id) => pileAt(id)?.label.toLowerCase() ?? '';
 
@@ -256,6 +286,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         return [
             offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
             offer.says.map((say) => button(say.word, say, lesser)),
+            offer.bid && button(offer.bid.word, offer.bid),
             play?.type === 'play' && !others.length && button(playing(play), play),
             offer.onlyTurn && button(offer.onlyTurn.word ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
         ].flat();
@@ -291,6 +322,7 @@ export function table({ place, showing, returning }, offer, order, act) {
                 seatName(near),
                 hand?.cards.length > 1 && h('button', { class: 'sort', onclick: act.sort }, order === 'suit' ? 'Sort by rank' : 'Sort by suit'),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
+                offer.bid && bidder(),
                 h('div', { class: 'buttons' }, buttons()),
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),

@@ -11,6 +11,7 @@ dependencies {
     api(project(":games:golf"))
     api(project(":games:hearts"))
     api(project(":games:kings"))
+    api(project(":games:liarsdice"))
     api(project(":games:oldmaid"))
     api(project(":games:open"))
     api(project(":games:ratscrew"))

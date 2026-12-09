@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.cards
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 enum class Suit(val symbol: Char) {
@@ -55,7 +56,8 @@ enum class Rank(val symbol: String) {
 }
 
 @Serializable
-data class Card(val rank: Rank, val suit: Suit) {
+@SerialName("card")
+data class Card(val rank: Rank, val suit: Suit) : Piece {
     val isJoker: Boolean get() = rank == Rank.JOKER
 
     override fun toString() = if (isJoker) "${if (suit.isRed) "red" else "black"} joker" else "${rank.symbol}${suit.symbol}"

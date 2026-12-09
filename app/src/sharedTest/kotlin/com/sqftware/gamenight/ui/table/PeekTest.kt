@@ -39,7 +39,7 @@ class PeekTest {
 
     private fun isSeen(card: Card) = compose.onAllNodes(hasContentDescription(card.spoken()), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private val button get() = compose.onNode(hasContentDescription("Show cards") or hasContentDescription("Hide cards"))
+    private val button get() = compose.onNode(hasContentDescription("Show hand") or hasContentDescription("Hide hand"))
 
     private fun play(onlookers: List<WrittenLink> = listOf(bea)) {
         compose.show { TableScreen(table.players, listOf(ann), Role.OnePhone(onPlayAgain = {}, onLeave = {}), onlookers = onlookers) }
@@ -145,14 +145,14 @@ class PeekTest {
     fun aPhoneOfOnesOwnHidesNothing() {
         play(onlookers = emptyList())
         assertShown()
-        assertFalse(compose.shows(hasContentDescription("Hide cards")))
+        assertFalse(compose.shows(hasContentDescription("Hide hand")))
     }
 
     @Test
     fun aTableWithNothingToHideIsPlayedAtOnce() {
         ann.snapshots.value = ann.snapshots.value.copy(view = table.view(hand = "", down = 3), moves = listOf(table.take))
         play()
-        assertFalse(compose.shows(hasContentDescription("Show cards")))
+        assertFalse(compose.shows(hasContentDescription("Show hand")))
         assertTrue(compose.shows(hasTestTag(buttonTag(table.take))))
     }
 }

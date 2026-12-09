@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
@@ -74,7 +75,7 @@ class PickAndPlayTest {
 
     /** A hand too long to fit, and its positions in the order it is laid in. */
     private val long = table.view(hand = HandTable.many(22))
-    private val leftToRight = long.piles.first { it.id == table.hand() }.cards.map { checkNotNull(it) }.let { hand -> hand.indices.sortedWith(compareBy({ hand[it].rank }, { hand[it].suit })) }
+    private val leftToRight = long.piles.first { it.id == table.hand() }.cards.map { it as Card }.let { hand -> hand.indices.sortedWith(compareBy({ hand[it].rank }, { hand[it].suit })) }
 
     /** Either seven, both of them, or the nine: the three beats nothing. */
     private val aboveTheSix = listOf(table.play(1), table.play(2), table.play(1, 2), table.play(3))

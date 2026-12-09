@@ -8,7 +8,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.Direction
+import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
@@ -49,11 +51,23 @@ private val LEANS = listOf(0.1f, -0.3f, 0.3f, -0.1f)
 /** The room a heap takes, in card widths. */
 internal val HeapSize = Size(1.9f, 2f)
 
+/** More dice than this at one of several seats across the table lie in two rows, which are so far apart, in widths of a die. */
+private const val DICE_ABREAST = 3
+internal const val DICE_APART = 0.12f
+
 /** More seats than this across the table take two rows. */
 private const val ABREAST = 4
 
-/** A pile where it lies, under any that lies [over] it and amid those [around] it. A pile [fanned] is a hand whose cards this device may not see. */
-data class Spot(val pile: PileView, val over: PileView? = null, val around: List<Spoke> = emptyList(), val fanned: Boolean = false, private val order: HandOrder = HandOrder.RANK) {
+/** A pile where it lies, under any that lies [over] it and amid those [around] it. A pile [fanned] is a hand whose cards this device may not see. Dice lie in so many [rows]. */
+data class Spot(
+    val pile: PileView,
+    val over: PileView? = null,
+    val around: List<Spoke> = emptyList(),
+    val fanned: Boolean = false,
+    private val order: HandOrder = HandOrder.RANK,
+    private val rows: Int = 1,
+) {
+    val isDice: Boolean get() = pile.kind == PieceKind.DIE
     val held: Boolean get() = pile.isHand
     val stacked: Boolean get() = pile.layout == PileLayout.STACK
     val heaped: Boolean get() = pile.layout == PileLayout.HEAP
@@ -63,12 +77,16 @@ data class Spot(val pile: PileView, val over: PileView? = null, val around: List
         stacked -> pile.cards.indices.toList().takeLast(1)
         heaped -> pile.cards.indices.toList().takeLast(LEANS.size)
         fanned -> pile.cards.indices.take(FAN)
-        held -> pile.cards.indices.sortedWith(compareBy(order.comparator) { pile.cards[it] })
+        held -> pile.cards.indices.sortedWith(compareBy(order.comparator) { pile.cards[it] as? Card })
         else -> pile.cards.indices.toList()
     }
 
     /** How many cards lie side by side in it, or did before they left gaps, of which the first is so wide: a hand lies as one. */
-    val places: Int = if (held || heaped) 1 else maxOf(shown.size + pile.gaps.size, over?.run { cards.size + gaps.size } ?: 0, 1)
+    val places: Int = when {
+        held || heaped -> 1
+        isDice -> ((shown.size + rows - 1) / rows).coerceAtLeast(1)
+        else -> maxOf(shown.size + pile.gaps.size, over?.run { cards.size + gaps.size } ?: 0, 1)
+    }
     val firstInCards: Float = if (held) 1 + OVERLAP.start * (FAN - 1) else 1f
 
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
@@ -83,8 +101,19 @@ data class Spot(val pile: PileView, val over: PileView? = null, val around: List
     val widthInCards: Float get() = maxOf(firstInCards, bounds.width)
     val heightInCards: Float get() = if (over == null) bounds.height else CARD_ASPECT + peek
 
+    /** How high its own row is, in card widths. A die is as high as it is wide. */
+    val high: Float get() = if (isDice) rows + DICE_APART * (rows - 1) else CARD_ASPECT
+
+    /** Where the die at [index] of those shown lies: so many steps across and rows down. A last row that is short lies in the middle. */
+    fun dieAt(index: Int): Offset {
+        val row = index / places
+        val short = ((row + 1) * places - shown.size).coerceAtLeast(0)
+
+        return Offset(index % places + short / 2f, row.toFloat())
+    }
+
     /** The room it takes with those around it, in card widths from its own middle. */
-    val bounds: Rect = around.map { it.bounds }.fold(centered(Offset.Zero, if (heaped) HeapSize else Size(1f, CARD_ASPECT))) { all, each ->
+    val bounds: Rect = around.map { it.bounds }.fold(centered(Offset.Zero, if (heaped) HeapSize else Size(1f, high))) { all, each ->
         Rect(minOf(all.left, each.left), minOf(all.top, each.top), maxOf(all.right, each.right), maxOf(all.bottom, each.bottom))
     }
 }
@@ -125,7 +154,10 @@ internal val Offset.clockwise: Float get() = atan2(x, -y) * 180 / PI.toFloat()
 private fun centered(middle: Offset, size: Size) = Rect(middle - size.center, size)
 
 /** Piles side by side. Those [joined] lie as one row, each as far from the last as the cards within it are, which may lie [clear] of each other. */
-class Line(val spots: List<Spot>, private val joined: Boolean, private val clear: Boolean) {
+class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean) {
+    // A die that lay on another would hide its face
+    private val dice = spots.any { it.isDice }
+    private val clear = clear || dice
     private val laid = spots.filterNot { it.vacant }
     private val places = laid.sumOf { it.places }
     private val steps = maxOf(places - if (joined) 1 else laid.size, 0)
@@ -134,7 +166,7 @@ class Line(val spots: List<Spot>, private val joined: Boolean, private val clear
 
     /** The widest cards that fit [room], either as far apart as they may lie or overlapping as far as they may. */
     fun widest(room: Dp, overlapping: Boolean): Dp = when {
-        overlapping -> (room - Gap * apart) / (fixed + PEEK * steps)
+        overlapping && !dice -> (room - Gap * apart) / (fixed + PEEK * steps)
         clear -> (room - Gap * (apart + steps)) / (fixed + steps)
         else -> (room - Gap * apart) / (fixed + OVERLAP.endInclusive * steps)
     }
@@ -189,7 +221,11 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     private fun farRow(seats: List<SeatUi>) = Strip(seats.map { group(it, PilePlace.AtSeat) }, scale = 1 / NEARER)
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
-        val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot -> spot.copy(fanned = !seat.here && spot.held && spot.pile.cards.all { it == null }) }
+        val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot ->
+            val crowded = spot.isDice && seat != near && far.size > 1 && spot.pile.cards.size > DICE_ABREAST
+
+            spot.copy(fanned = !seat.here && spot.held && spot.pile.cards.all { it == null }, rows = if (crowded) 2 else 1)
+        }
 
         return Group(seat, spots, joined = place == PilePlace.InMiddle, turned = seat.here && seat != near)
     }

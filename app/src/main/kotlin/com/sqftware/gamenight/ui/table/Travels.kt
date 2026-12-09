@@ -1,11 +1,24 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Piece
+import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
 
 /** A card by where it lies. */
 data class CardPlace(val pile: PileId, val position: Int)
+
+/** Only cards move from pile to pile: dice are rolled where they lie. */
+internal val TableView.cardPiles: List<PileView> get() = piles.filter { it.kind == PieceKind.CARD }
+
+/**
+ * The piles whose dice have been rolled: those a seat holds that were all seen, and now lie otherwise or are no longer
+ * seen. Dice in the middle are only set down as they are, as a bid is.
+ */
+fun rolled(before: TableView, now: TableView): Set<PileId> = before.piles.filter { was ->
+    was.kind == PieceKind.DIE && was.id.seat != null && null !in was.cards && now.piles.none { it.id == was.id && it.cards == was.cards }
+}.mapTo(mutableSetOf()) { it.id }
 
 /**
  * Where each card that has come to another pile lay before, by where it lies now. One seen both times is known by its
@@ -14,7 +27,7 @@ data class CardPlace(val pile: PileId, val position: Int)
  */
 fun travels(before: TableView, now: TableView): Map<CardPlace, CardPlace> {
     // In each pile, where there is a gap now comes last, so that cards which may have stayed are found elsewhere first
-    val lay = before.piles.flatMap { pile ->
+    val lay = before.cardPiles.flatMap { pile ->
         val gaps = now.piles.firstOrNull { it.id == pile.id }?.gaps.orEmpty()
         val places = pile.places
 
@@ -41,8 +54,8 @@ private fun paired(now: List<CardPlace>, before: List<CardPlace>): List<Pair<Car
     return stayed + (now - stayed.map { it.first }.toSet()).zip(before - stayed.map { it.second }.toSet())
 }
 
-operator fun TableView.get(place: CardPlace): Card? = piles.firstOrNull { it.id == place.pile }?.cards?.getOrNull(place.position)
+operator fun TableView.get(place: CardPlace): Piece? = piles.firstOrNull { it.id == place.pile }?.cards?.getOrNull(place.position)
 
-private fun TableView.seen(places: List<CardPlace>): Map<Card?, List<CardPlace>> = places.filter { this[it] != null }.groupBy { this[it] }
+private fun TableView.seen(places: List<CardPlace>): Map<Piece?, List<CardPlace>> = places.filter { this[it] != null }.groupBy { this[it] }
 
-private fun TableView.places(): List<CardPlace> = piles.flatMap { pile -> pile.cards.indices.map { CardPlace(pile.id, it) } }
+private fun TableView.places(): List<CardPlace> = cardPiles.flatMap { pile -> pile.cards.indices.map { CardPlace(pile.id, it) } }

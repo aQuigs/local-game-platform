@@ -1,0 +1,177 @@
+package com.sqftware.gamenight.games.liarsdice
+
+import com.sqftware.gamenight.cards.Bid
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Contenders
+import com.sqftware.gamenight.cards.Die
+import com.sqftware.gamenight.cards.Fact
+import com.sqftware.gamenight.cards.Notice
+import com.sqftware.gamenight.cards.PieceKind
+import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
+import com.sqftware.gamenight.cards.PileView
+import com.sqftware.gamenight.cards.TableGame
+import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.inTurnAfter
+import com.sqftware.gamenight.platform.seats
+import kotlin.random.Random
+
+/** The dice are shown once a bid is called: the [losers] lose one each, for the reason [said]. */
+data class Reveal(val losers: Set<Seat>, val said: Notice)
+
+data class LiarsDiceState(
+    val dice: Map<Seat, List<Die>>,
+    val contenders: Contenders,
+    /** Feeds each round's roll and moves on with every use, so a replay rolls the same dice. */
+    val seed: Long,
+    /** Who bids or calls next, or once the dice are shown, who rolls them again. */
+    val turn: Seat,
+    val wild: Boolean,
+    val spotOn: Boolean,
+    /** This round's, each higher than the one before. */
+    val bids: List<Pair<Seat, Bid>> = emptyList(),
+    val reveal: Reveal? = null,
+) {
+    val inPlay: Int get() = dice.values.sumOf { it.size }
+
+    val lastBid: Bid? get() = bids.lastOrNull()?.second
+}
+
+/**
+ * Liar's Dice: everyone rolls in secret, then bids in turn on how many dice of a face there are in all. Each bid is higher
+ * than the last, until someone calls it a lie. Whoever is wrong loses a die, and the last seat with any wins.
+ */
+object LiarsDice : TableGame<LiarsDiceState> {
+    val diceOption = RuleOption.Pick("liarsdice.dice", "Dice each", choices = listOf(3, 4, 5, 6), default = 5)
+    val wildOption = RuleOption.Switch("liarsdice.wild", "1s are wild", default = true)
+    val spotOnOption = RuleOption.Switch("liarsdice.spoton", "Bids can be called spot on", default = false)
+
+    override val name = "Liar's Dice"
+    override val players = 2..6
+    override val options = listOf(diceOption, wildOption, spotOnOption)
+    override val hasHands = true
+
+    internal val liar = CardMove.Say("Liar!")
+    internal val spotOn = CardMove.Say("Spot on")
+    internal val roll = CardMove.Say("Roll the dice")
+
+    private const val WILD = 1
+
+    override fun howToPlay(rules: Rules) = listOfNotNull(
+        "Be the last player with any dice.",
+        "Everyone rolls ${numeral(rules[diceOption])} dice, and you see only your own. Take turns bidding on how many dice of one number there are among everyone's, such as four 5s.",
+        "Each bid has to be higher than the last: more dice of any number, or just as many of a higher number.",
+        "1s are wild: they count as whatever number is bid, so nobody bids on 1s.".takeIf { rules[wildOption] },
+        "If you don't believe the last bid, call its player a liar instead of bidding. Everyone's dice are shown. If there are fewer than were bid, the bidder loses a die. " +
+            "If there are as many or more, you do.",
+        "Or call the bid spot on. If there are exactly as many as were bid, everyone else loses a die. If not, you do.".takeIf { rules[spotOnOption] },
+        "Whoever loses a die rolls everyone's again and bids first.${if (rules[spotOnOption]) " So does whoever was right to call a bid spot on." else ""}",
+    )
+
+    fun dice(seat: Seat) = PileId("dice", seat)
+
+    val bidOn = PileId("bid")
+
+    override fun start(players: Int, rules: Rules, seed: Long): LiarsDiceState {
+        val random = Random(seed)
+        val unrolled = List(players) { List(rules[diceOption]) { Die(Die.faces.first) } }
+
+        return round(unrolled, rules, random.nextLong(), first = seats(players).random(random)).rolled()
+    }
+
+    /** A round from dice as given, for [start] and for tests that need to know every one. */
+    internal fun round(dice: List<List<Die>>, rules: Rules = Rules.DEFAULT, seed: Long = 0, first: Seat = Seat(0)) =
+        LiarsDiceState(seats(dice.size).associateWith { dice[it.index] }, Contenders(dice.size), seed, first, rules[wildOption], rules[spotOnOption])
+
+    override fun legalMoves(state: LiarsDiceState, seat: Seat): List<CardMove> = when {
+        outcome(state) != null || seat != state.turn -> emptyList()
+        state.reveal != null -> listOf(roll)
+        state.lastBid == null -> state.higherBids()
+        else -> listOfNotNull(liar, spotOn.takeIf { state.spotOn }) + state.higherBids()
+    }
+
+    override fun play(state: LiarsDiceState, seat: Seat, move: CardMove): LiarsDiceState {
+        val bid = (move as? CardMove.Say)?.bid
+
+        return when {
+            bid != null -> state.copy(bids = state.bids + (seat to bid), turn = state.contenders.stillIn.inTurnAfter(seat).first())
+            move == roll -> state.rolled()
+            else -> state.called(seat, asSpotOn = move == spotOn)
+        }
+    }
+
+    override fun outcome(state: LiarsDiceState): Outcome? = state.contenders.outcome
+
+    override fun view(state: LiarsDiceState, seat: Seat): TableView {
+        val shown = state.reveal != null
+        val held = state.dice.filterValues { it.isNotEmpty() }.map { (owner, dice) ->
+            val faded = dice.indices.filterTo(mutableSetOf()) { shown && !state.counts(dice[it]) }
+
+            PileView(dice(owner), "", PileLayout.ROW, dice.map { die -> die.takeIf { shown || owner == seat } }, kind = PieceKind.DIE, faded = faded)
+        }
+        val lastBid = PileView(bidOn, "Bid", PileLayout.STACK, state.lastBid?.let { bid -> List(bid.count) { Die(bid.face) } }.orEmpty(), kind = PieceKind.DIE)
+        val facts = listOf(Fact("Dice in play:", "${state.inPlay}")) + state.bids.toMap().map { (bidder, bid) -> Fact(bid.said, seats = setOf(bidder)) }
+
+        // What the last call came to is the last word too: who won shows in how the game ended
+        return TableView(held + lastBid, state.reveal?.said ?: state.said(), facts)
+    }
+
+    private fun LiarsDiceState.said(): Notice = bids.lastOrNull()?.let { (bidder, bid) -> Notice("bids ${bid.said}", bidder) } ?: Notice("bids first", turn)
+
+    internal fun bidding(bid: Bid) = CardMove.Say("Bid ${bid.said}", bid = bid)
+
+    /** From the lowest. */
+    private fun LiarsDiceState.higherBids(): List<CardMove> {
+        val faces = Die.faces.filterNot { wild && it == WILD }
+        val all = (1..inPlay).flatMap { count -> faces.map { Bid(count, it) } }
+
+        return all.drop(all.indexOf(lastBid) + 1).map(::bidding)
+    }
+
+    /** Whether [die] is one of those bid on. */
+    private fun LiarsDiceState.counts(die: Die): Boolean = die.face == lastBid?.face || wild && die.face == WILD
+
+    private fun LiarsDiceState.called(caller: Seat, asSpotOn: Boolean): LiarsDiceState {
+        val (bidder, bid) = bids.last()
+        val there = dice.values.flatten().count { counts(it) }
+        val right = if (asSpotOn) there == bid.count else there < bid.count
+
+        val losers = when {
+            !right -> setOf(caller)
+            asSpotOn -> contenders.stillIn - caller
+            else -> setOf(bidder)
+        }
+        val out = losers.filterTo(mutableSetOf()) { dice.getValue(it).size == 1 }
+        val left = contenders.without(out)
+        val first = if (right && asSpotOn) caller else losers.single()
+
+        val said = when (first) {
+            !in losers -> Notice("is spot on! Everyone else loses a die", first)
+            else -> Notice("${if (first in out) "is out" else "loses a die"}: there ${if (there == 1) "is" else "are"} ${counted(there, bid.face)}", first)
+        }
+
+        return copy(contenders = left, turn = if (first in out) left.stillIn.inTurnAfter(first).first() else first, reveal = Reveal(losers, said))
+    }
+
+    /** A new round, with everyone's dice rolled but for those lost in the last. */
+    private fun LiarsDiceState.rolled(): LiarsDiceState {
+        val random = Random(seed)
+        val lost = reveal?.losers.orEmpty()
+        val rolled = dice.mapValues { (seat, held) -> held.drop(if (seat in lost) 1 else 0).map { Die(Die.faces.random(random)) } }
+
+        return copy(dice = rolled, seed = random.nextLong(), bids = emptyList(), reveal = null)
+    }
+
+    private val Bid.said get() = counted(count, face)
+
+    private fun counted(count: Int, face: Int) = "${numeral(count)} $face${if (count == 1) "" else "s"}"
+
+    private val ones = "no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ")
+
+    /** In words, since beside the number on the dice a figure would be read as part of it. No table has forty dice. */
+    private fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
+}

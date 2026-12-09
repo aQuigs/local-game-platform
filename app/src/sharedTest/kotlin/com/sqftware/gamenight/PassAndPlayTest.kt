@@ -32,7 +32,7 @@ class PassAndPlayTest : PhonesNearby() {
 
     private fun snapshot(seat: Seat) = runBlocking { playing.links[seat.index].snapshots.first() }
 
-    private fun hand(seat: Seat): List<Card?> = snapshot(seat).view.piles.single { it.id == Shithead.hand(seat) }.cards
+    private fun hand(seat: Seat): List<Card?> = snapshot(seat).view.piles.single { it.id == Shithead.hand(seat) }.cards.map { it as Card? }
 
     private fun isSeen(card: Card?) = compose.onAllNodes(hasContentDescription(card.spoken()), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
@@ -73,9 +73,9 @@ class PassAndPlayTest : PhonesNearby() {
                 }
                 await("the table to turn to $seat") { playing.looker == seat }
                 assertTrue("a hand is seen before it is shown", (hand(seat) + hand(other)).none(::isSeen))
-                assertTrue(compose.shows("Tap or hold to see your cards"))
+                assertTrue(compose.shows("Tap or hold to see your hand"))
                 shoot("pass-hidden-$it")
-                press("Show cards")
+                press("Show hand")
                 shoot("pass-shown-$it")
                 lookers += seat
             }
@@ -97,7 +97,7 @@ class PassAndPlayTest : PhonesNearby() {
         deal(phone)
 
         repeat(2) {
-            press("Show cards")
+            press("Show hand")
             compose.settle()
             tap("Ready")
             compose.mainClock.advanceTimeBy(2_000)
@@ -116,7 +116,7 @@ class PassAndPlayTest : PhonesNearby() {
         compose.waitForIdle()
         assertEquals(Seat(0), (phone.screen as Screen.Playing).looker)
         shoot("pass-race-won")
-        press("Show cards")
+        press("Show hand")
         assertTrue(compose.shows("Pick cards"))
     }
 
@@ -131,14 +131,14 @@ class PassAndPlayTest : PhonesNearby() {
     fun aCardPickedIsPutBackWhenItsHandIsHidden() {
         val picked = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Picked")
         deal()
-        press("Show cards")
+        press("Show hand")
         compose.touchCard(Shithead.hand(Seat(0)), 0)
         assertTrue(compose.shows(picked))
 
-        press("Hide cards")
+        press("Hide hand")
         assertTrue(hand(Seat(0)).none(::isSeen))
 
-        press("Show cards")
+        press("Show hand")
         assertTrue(hand(Seat(0)).all(::isSeen))
         assertFalse(compose.shows(picked))
     }

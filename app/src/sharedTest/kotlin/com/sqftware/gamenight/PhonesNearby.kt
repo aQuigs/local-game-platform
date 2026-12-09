@@ -6,8 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
@@ -157,7 +157,7 @@ abstract class PhonesNearby {
 
     protected fun GameNightModel.hostsWar() = hosts(War)
 
-    protected fun GameNightModel.hosts(game: CardGame<*>) = does {
+    protected fun GameNightModel.hosts(game: TableGame<*>) = does {
         setUp(game)
         host(screen as Screen.Setup)
     }

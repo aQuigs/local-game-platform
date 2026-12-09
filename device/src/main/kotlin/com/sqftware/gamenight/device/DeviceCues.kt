@@ -30,7 +30,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
 
     override fun sound(cue: Cue) {
         // Out of sight, the app speaks up only for what its player may want to come back to
-        if (cue == Cue.CARD_MOVED && window.windowVisibility != View.VISIBLE) {
+        if (cue.isSoundOfPlay && window.windowVisibility != View.VISIBLE) {
             return
         }
 
@@ -46,6 +46,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
     private fun recordings(cue: Cue) = when (cue) {
         // Several, since no two cards sound quite alike
         Cue.CARD_MOVED -> listOf(R.raw.card_1, R.raw.card_2, R.raw.card_3, R.raw.card_4, R.raw.card_5)
+        Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3)
         // Each starts with a moment of silence, for the card that brought it about to be heard first
         Cue.YOUR_TURN -> listOf(R.raw.your_turn)
         Cue.GAME_OVER -> listOf(R.raw.game_over)

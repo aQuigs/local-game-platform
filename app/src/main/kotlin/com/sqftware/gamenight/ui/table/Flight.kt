@@ -57,10 +57,10 @@ class Drawn(var view: TableView) {
 class Leg(val face: Card?, val from: Lie?, val to: CardPlace)
 
 /**
- * The cards on their way since the table last changed. It is only a drawing: each lies already where it is going, and can
- * be touched there, but is not seen there until it lands.
+ * The cards on their way since the table last changed, and the piles of dice [rolled]. It is only a drawing: each card
+ * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PileId> = emptySet()) {
     private val arriving = legs.associateBy { it.to }
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
@@ -78,8 +78,9 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
     val drawn = remember { Drawn(view) }
     val flight = remember(view) {
         val travels = if (animated) travels(drawn.view, view) else emptyMap()
+        val rolled = if (animated) rolled(drawn.view, view) else emptySet()
 
-        Flight(drawn, travels.map { (to, from) -> Leg(view[to] ?: drawn.view[from], drawn[from], to) })
+        Flight(drawn, travels.map { (to, from) -> Leg((view[to] ?: drawn.view[from]) as? Card, drawn[from], to) }, rolled)
     }
 
     SideEffect { drawn.view = view }

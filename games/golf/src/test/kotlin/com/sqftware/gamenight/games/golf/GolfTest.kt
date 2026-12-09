@@ -73,7 +73,7 @@ class GolfTest {
         (2..5).fold(game(a, b, deck, rules)) { state, spot -> state.swapping(this.a, spot).discarding(this.b) }
 
     /** Seat a's six cards as [seat] sees them. */
-    private fun GolfState.seen(seat: Seat): List<Card?> = Golf.view(this, seat).piles.filter { it.id in spots(a) }.map { it.cards.single() }
+    private fun GolfState.seen(seat: Seat): List<Card?> = Golf.view(this, seat).piles.filter { it.id in spots(a) }.map { it.cards.single() as Card? }
 
     @Test
     fun eachSeatTurnsOverAnyTwoOfItsCardsAtOnceAndThenPlayBegins() {

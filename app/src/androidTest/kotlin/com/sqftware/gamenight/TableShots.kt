@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Fact
@@ -34,6 +33,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
+import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.nextHand
@@ -43,6 +43,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
@@ -66,6 +67,7 @@ import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
+import com.sqftware.gamenight.ui.table.bidFaceTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import kotlin.random.Random
@@ -96,7 +98,7 @@ class TableShots {
         show(table, listOf(WrittenLink(table.me, view, moves, toAct, outcome)), if (table.me == Seat(0)) host else Role.Guest(table.players.first().name, onLeave = {}))
     }
 
-    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players, game: CardGame<*> = Shithead) {
+    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players, game: TableGame<*> = Shithead) {
         compose.runOnUiThread {
             compose.activity.setContent {
                 GameNightTheme {
@@ -415,7 +417,7 @@ class TableShots {
     }
 
     /** A whole game, as the seat [table] is seen from finds it after each move. */
-    private fun <S> CardGame<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot<CardMove, TableView>> {
+    private fun <S> TableGame<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot<CardMove, TableView>> {
         val random = Random(seed)
         val matches = generateSequence(Match.start(this, table.players.size, rules, seed)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
@@ -425,7 +427,7 @@ class TableShots {
     }
 
     /** The first time in any of many games that this seat has a move and it is as [shown]. */
-    private fun <S> CardGame<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot<CardMove, TableView>) -> Boolean): Snapshot<CardMove, TableView> {
+    private fun <S> TableGame<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot<CardMove, TableView>) -> Boolean): Snapshot<CardMove, TableView> {
         val now = (1L..500).firstNotNullOf { seed -> playedAt(table, seed, rules).firstOrNull { it.moves.isNotEmpty() && shown(it) } }
 
         show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = this)
@@ -486,6 +488,31 @@ class TableShots {
     }
 
     @Test
+    fun aRoundOfLiarsDiceAndItsEnd() {
+        val rules = Rules.DEFAULT.with(LiarsDice.spotOnOption, true)
+        val liar = CardMove.Say("Liar!")
+
+        for (table in listOf(HandTable(2), HandTable(6))) {
+            val players = table.seats.size
+
+            LiarsDice.shoot(table, "dice-$players-first", rules) { now -> now.moves.all { it is CardMove.Say && it.bid != null } }
+            LiarsDice.shoot(table, "dice-$players-turn", rules) { liar in it.moves }
+            compose.onNodeWithContentDescription("More dice").performClick()
+            compose.onNodeWithTag(bidFaceTag(6)).performClick()
+            compose.shoot("dice-$players-chosen")
+            shootTurned("dice-$players-chosen")
+            LiarsDice.shoot(table, "dice-$players-called", rules) { CardMove.Say("Roll the dice") in it.moves }
+        }
+
+        val two = HandTable(2)
+        val over = LiarsDice.playedAt(two).first { it.outcome != null }
+        show(two, listOf(WrittenLink(two.me, over.view, outcome = over.outcome)), host, game = LiarsDice)
+        compose.shoot("dice-over")
+        showSetup(LiarsDice)
+        compose.shoot("dice-setup")
+    }
+
+    @Test
     fun aTrickThatHasBeenWon() {
         Euchre.shoot(HandTable(4), "trick-won") { it.view.notice?.text == "wins the trick" }
     }
@@ -511,11 +538,11 @@ class TableShots {
         val long = three.view(hand = HandTable.many(22), deck = 0, pile = "9C 5H QD")
         val hand = long.piles.first { it.id == three.hand() }.cards
 
-        show(three, long, hand.indices.filter { hand[it]!!.rank >= Rank.QUEEN }.map { three.play(it) })
+        show(three, long, hand.indices.filter { (hand[it] as Card).rank >= Rank.QUEEN }.map { three.play(it) })
         compose.shoot("table-3-far-cards")
     }
 
-    private fun showSetup(game: CardGame<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
+    private fun showSetup(game: TableGame<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
         compose.activity.setContent {
             GameNightTheme {
                 SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {})

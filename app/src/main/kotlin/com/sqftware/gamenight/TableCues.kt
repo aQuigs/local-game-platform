@@ -8,6 +8,8 @@ import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.ui.table.cardPiles
+import com.sqftware.gamenight.ui.table.rolled
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +23,8 @@ import kotlinx.coroutines.launch
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
 fun cues(before: Snapshot<*, TableView>?, now: Snapshot<*, TableView>, seat: Seat?): List<Cue> = listOfNotNull(
-    Cue.CARD_MOVED.takeIf { before != null && now.view.piles != before.view.piles },
+    Cue.CARD_MOVED.takeIf { before != null && now.view.cardPiles != before.view.cardPiles },
+    Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
         seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
@@ -82,8 +85,8 @@ class TableCues(private val settings: () -> CueSettings) {
         if (settings().isHeard(cue)) {
             sound(cue)
         }
-        // Cards move too often to be felt each time
-        if (settings().vibration && cue != Cue.CARD_MOVED) {
+        // Play makes a sound too often to be felt each time
+        if (settings().vibration && !cue.isSoundOfPlay) {
             vibrate(cue)
         }
     }
