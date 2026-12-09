@@ -192,7 +192,7 @@ def pile(name, label, cards, layout="STACK", seat=None, **more):
 
 
 def scripted(browser):
-    """A table made up here, for what neither game has: many words to say, facts, several places to go, a pile moved whole, a column of two piles."""
+    """A table made up here, for what neither game has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles."""
     ranks = "TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE".split()
     hand = [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, ["HEARTS", "SPADES", "DIAMONDS", "CLUBS"] * 4)]
     piles = [pile("hand", "Hand", hand, "SPREAD", 1)]
@@ -235,6 +235,13 @@ def scripted(browser):
             join(page, address, "Bea")
             page.wait_for_timeout(500)
             (line,) = lines
+
+            line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War"}, {"game": "Golf", "votes": [0, 2]}]}))
+            expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
+            shot(page, f"vote-{size}")
+            page.get_by_role("checkbox", name="War").click()
+            page.wait_for_timeout(50)
+            assert sent.pop() == {"type": "vote", "game": "War", "isFor": True}, sent
 
             for message in (seated, showing(1, says)):
                 line.send(json.dumps(message))

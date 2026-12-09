@@ -44,6 +44,10 @@ export class Line {
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
     }
 
+    vote(game, isFor) {
+        this.#send({ type: 'vote', game, isFor });
+    }
+
     leave() {
         this.#hangUp();
         this.#become({});

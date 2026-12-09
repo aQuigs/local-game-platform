@@ -91,7 +91,7 @@
     <string name="access_settings">Open settings</string>
 
     <string name="presence_channel">At a table</string>
-    <string name="presence_hosting">Hosting %1$s</string>
+    <string name="presence_hosting">Hosting a table</string>
     <string name="presence_visiting">At %1$s</string>
 
     <!-- What a table goes by in a sentence, and its host where it has no name to give: TableWords picks between them -->
@@ -141,6 +141,21 @@
     <string name="lobby_tonight">Tonight</string>
     <string name="lobby_clear">Clear</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>
+
+    <string name="change_game">Change game</string>
+    <plurals name="change_too_many">
+        <item quantity="one">The grayed-out games take fewer than %1$d player.</item>
+        <item quantity="other">The grayed-out games take fewer than your %1$d players.</item>
+    </plurals>
+    <string name="next_play">Play this game</string>
+    <string name="vote">Vote on next game</string>
+    <string name="vote_text">Check every game you\'d play.</string>
+    <string name="vote_count">%1$d of %2$d have voted</string>
+    <string name="vote_waiting">Waiting for %1$s to end the vote</string>
+    <string name="vote_cancel">Cancel vote</string>
+    <string name="vote_play">Play %1$s</string>
+    <string name="vote_play_winner">Play the winner</string>
+    <string name="vote_break_tie">Break the tie</string>
 
     <string name="find_title">Join a table</string>
     <string name="find_looking">Looking for tables nearby…</string>

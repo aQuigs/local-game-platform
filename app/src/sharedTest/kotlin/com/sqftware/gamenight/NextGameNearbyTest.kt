@@ -1,0 +1,153 @@
+package com.sqftware.gamenight
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Candidate
+import com.sqftware.gamenight.platform.Seat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** A table of phones nearby going from one game to another without closing. */
+@RunWith(AndroidJUnit4::class)
+class NextGameNearbyTest : PhonesNearby() {
+    private val GameNightModel.hosted get() = (screen as Screen.Hosting).table
+
+    private fun GameNightModel.votes(vararg games: String) = does { games.forEach { (screen as Screen.Visiting).visited.vote(it, isFor = true) } }
+
+    private fun GameNightModel.ballot(): List<Candidate>? = visit().place?.ballot
+
+    @Test
+    fun aHostChangesGamesAndItsHouseRulesWithoutClosingTheTable() {
+        val bea = phone("Bea")
+        show(phone("Ann"))
+        hostByTouch()
+        bea.joins()
+        awaitText("Bea")
+        shoot("host-lobby-two")
+
+        tap("Change game")
+        awaitText("Speed")
+        shoot("change-game")
+        tap("Hearts")
+        awaitText("House rules")
+        shoot("change-game-rules")
+        compose.back()
+        tap("Shithead")
+        compose.onNodeWithTag("shithead.jokers").performScrollTo().assertIsOff()
+        tap("Jokers")
+        tap("Play this game")
+
+        awaitText("Your table")
+        compose.onNodeWithText("Shithead").assertExists()
+        await("Bea to hear of the game") { bea.visit().place?.game == "Shithead" }
+        assertNull(bea.visit().parted)
+        assertEquals("Shithead", theTable().sign?.game)
+
+        tap("Change game")
+        tap("Shithead")
+        compose.onNodeWithTag("shithead.jokers").performScrollTo().assertIsOn()
+        tap("Back")
+        tap("Back")
+
+        tap("Deal")
+        awaitText("Swap cards, then tap Ready")
+    }
+
+    @Test
+    fun aGameTooSmallForTheTableCannotBeChangedTo() {
+        show(phone("Ann"))
+        hostByTouch()
+        phone("Bea").joins()
+        phone("Cy").joins()
+        awaitText("Cy")
+
+        tap("Change game")
+
+        compose.onNodeWithText("The grayed-out games take fewer than your 3 players.").assertExists()
+        compose.onNodeWithText("Speed").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Hearts").performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun aHostTakesAVoteAndPlaysTheWinner() {
+        val bea = phone("Bea")
+        show(phone("Ann"))
+        hostByTouch()
+        compose.onNodeWithText("Vote on next game").performScrollTo().assertIsNotEnabled()
+        bea.joins()
+        awaitText("Bea")
+
+        tap("Vote on next game")
+        awaitText("0 of 2 have voted")
+        compose.onNodeWithText("Play the winner").assertIsNotEnabled()
+        tap("Golf")
+        awaitText("Play Golf")
+        compose.onNodeWithText("Golf").assertIsOn()
+        bea.votes("Rummy")
+        awaitText("Break the tie")
+        bea.votes("Golf")
+        awaitText("Play Golf")
+        compose.onNodeWithText("2 of 2 have voted").assertExists()
+        shoot("host-vote")
+        tap("Play Golf")
+
+        awaitText("Your table")
+        compose.onNodeWithText("Golf").assertExists()
+        await("Bea to hear who won") { bea.visit().place?.run { game == "Golf" && ballot == null } == true }
+        tap("Deal")
+        await("a game of Golf") { bea.link() != null }
+    }
+
+    @Test
+    fun aVoteCanFollowAGameAndBeCalledOff() {
+        val bea = phone("Bea")
+        show(phone("Ann"))
+        hostByTouch()
+        bea.joins()
+        awaitText("Bea")
+        tap("Deal")
+        awaitDescribed("Ann: Deck, 26 cards")
+        playToTheEnd(here = Seat(0), other = bea)
+        shoot("host-over-vote")
+
+        tap("Vote on next game")
+        await("Bea's ballot") { bea.ballot() != null }
+        compose.back()
+
+        awaitText("Your table")
+        await("the vote called off") { bea.ballot() == null }
+        assertEquals(War.name, bea.visit().place?.game)
+    }
+
+    @Test
+    fun aGuestVotes() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        ann.hostsWar()
+        show(bea)
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
+
+        ann.does { hosted.takeVote(Catalog) }
+        awaitText("Waiting for Ann to end the vote")
+        tap("Golf")
+        ann.does { hosted.vote("Golf", isFor = true) }
+        awaitText("2 of 2 have voted")
+        shoot("guest-vote")
+        tap("Golf")
+        awaitText("1 of 2 have voted")
+
+        ann.does { change(screen as Screen.Hosting, next(War)) }
+        awaitText("Waiting for Ann to deal")
+    }
+}

@@ -31,7 +31,7 @@ class TestNeighborhoodTest : NeighborhoodContract() {
     fun aTableCanBeMadeImpossibleToOpen() = nearby {
         neighborhood.cannotOpen = true
 
-        val opening = runCatching { neighborhood.open(sign, room::serve) {} }
+        val opening = runCatching { neighborhood.open(hung, room::serve) {} }
 
         assertTrue("$opening", opening.exceptionOrNull() is IOException)
         assertEquals(emptyList<OpenTable>(), neighborhood.tables.first())

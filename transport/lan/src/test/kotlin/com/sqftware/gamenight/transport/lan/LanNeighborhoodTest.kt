@@ -55,7 +55,7 @@ class LanNeighborhoodTest : NeighborhoodContract() {
 
     @Test
     fun aTableOpenedAgainAsSoonAsItClosedIsTypedTheSame() = nearby {
-        suspend fun typed() = neighborhood.open(sign, room::serve) { typed ->
+        suspend fun typed() = neighborhood.open(hung, room::serve) { typed ->
             neighborhood.visit(found()) { line -> line.send("hello") }
             typed
         }
@@ -71,7 +71,7 @@ class LanNeighborhoodTest : NeighborhoodContract() {
             override val sightings: Flow<Sighting> = flow { throw SecurityException("not allowed") }
         })
 
-        assertTrue(runCatching { refused.open(sign, room::serve) { } }.exceptionOrNull() is IOException)
+        assertTrue(runCatching { refused.open(hung, room::serve) { } }.exceptionOrNull() is IOException)
         assertTrue(runCatching { refused.tables.toList() }.exceptionOrNull() is IOException)
     }
 }

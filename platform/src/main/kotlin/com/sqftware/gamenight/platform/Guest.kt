@@ -127,6 +127,11 @@ class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = 
         waiting.cancel()
     }
 
+    /** Votes for [game] to be played next, or no longer does. */
+    fun vote(game: String, isFor: Boolean) {
+        outbox.trySend(FromGuest.Vote(game, isFor).written())
+    }
+
     private suspend fun untilParted(key: String?, visit: suspend () -> Unit) {
         try {
             visit()
@@ -154,7 +159,7 @@ class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = 
     private fun CoroutineScope.heard(message: FromHost): Boolean {
         when (message) {
             is FromHost.Seated -> {
-                if ((message.away + message.seat).any { it.index !in message.players.indices }) {
+                if ((message.away + message.seat + message.ballot.orEmpty().flatMap { it.votes }).any { it.index !in message.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 }
 
@@ -165,7 +170,7 @@ class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = 
                 val same = before.key == message.key && before.place?.players?.size == players.size
                 link = link?.takeIf { same && it.match == message.match && it.seat == message.seat }
                 val match = message.match?.let { matchName(message.key, it) }
-                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look)
+                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown())
                 standing.value = Visit(place, message.key)
             }
 

@@ -47,6 +47,11 @@ internal sealed interface FromGuest {
     @SerialName("play")
     data class Play(val match: Int, val seen: Int, val move: JsonElement, val after: Long? = null) : FromGuest
 
+    /** Votes for a game to play next, or no longer does. */
+    @Serializable
+    @SerialName("vote")
+    data class Vote(val game: String, val isFor: Boolean) : FromGuest
+
     /** Answers a [FromHost.Call], once every move made up to its moment has been sent. */
     @Serializable
     @SerialName("heard")
@@ -68,6 +73,7 @@ internal sealed interface FromHost {
         val guide: Guide = Guide(),
         val standings: List<Standing> = emptyList(),
         val look: Map<String, String> = emptyMap(),
+        val ballot: List<Candidate>? = null,
     ) : FromHost
 
     @Serializable

@@ -16,6 +16,7 @@ export function draw(page, state, offer, { reading, order }, act) {
 function screen(state, offer, order, act) {
     if (state.parted) return parted(state, act);
     if (state.showing) return table(state, offer, order, act);
+    if (state.place?.ballot) return vote(state, act);
     if (state.place) return lobby(state, act);
     if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'));
     return welcome(act);
@@ -49,6 +50,27 @@ function lobby({ place, returning }, act) {
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
         guide(place),
+    );
+}
+
+function vote({ place, returning }, act) {
+    const { ballot, players, seat } = place;
+    const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
+
+    return h('section', { class: 'sheet' },
+        h('h1', {}, 'Vote on next game'),
+        h('p', { class: 'status' }, "Check every game you'd play."),
+        h('div', { class: 'ballot' }, ballot.map(({ game, votes = [] }) => {
+            const isFor = votes.includes(seat);
+
+            return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
+                h('span', {}, game),
+                h('small', {}, votes.map((voter) => players[voter]).join(', ')),
+                h('strong', {}, votes.length > 0 && `${votes.length}`),
+            );
+        })),
+        h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${players[0]} to end the vote`),
+        h('button', { onclick: act.leave }, 'Leave'),
     );
 }
 

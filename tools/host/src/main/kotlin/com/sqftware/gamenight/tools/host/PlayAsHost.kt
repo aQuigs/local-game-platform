@@ -17,7 +17,7 @@ private const val GAMES = 2
  * as a guest run from the computer plays its own. A result is left on the table for a [rest], so that a guest sees it
  * before the next deal takes it away, and after the second the table is closed. It [say]s each thing that happens.
  */
-internal suspend fun playAsHost(room: Room<*, CardMove, TableView>, players: Int, pause: Duration, rest: Duration, say: (String) -> Unit) {
+internal suspend fun playAsHost(room: Room<CardMove, TableView>, players: Int, pause: Duration, rest: Duration, say: (String) -> Unit) {
     var seated = emptyList<String>()
     val random = Random(0)
 

@@ -45,6 +45,8 @@ const act = {
         line.play(move);
     },
 
+    vote: (game, isFor) => line.vote(game, isFor),
+
     touch(pile, position) {
         const now = offer();
         const swap = now.swap(pile, position);

@@ -12,13 +12,18 @@ import java.net.Inet4Address
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
@@ -54,12 +59,12 @@ class LanNeighborhood(
 
     override val reachable: Flow<Boolean> = reachable(links = network::links)
 
-    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
+    override suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
         var opened = false
 
         try {
             return hostOverLan(serve, port, browsers) { port ->
-                directory.announcing(sign, port) {
+                announcing(sign, port) {
                     val typed = network.links().localAddresses().map { LanAddress(it, port).typed }
 
                     log.info("A table is open on port $port, and reached by typing any of $typed")
@@ -70,6 +75,28 @@ class LanNeighborhood(
         } catch (failure: Exception) {
             throw if (opened || failure is CancellationException) failure else failure.asIOException("The table could not be opened")
         }
+    }
+
+    /** Fails if the table cannot be announced at first. One that cannot be announced under a later sign is only not found. */
+    private suspend fun <T> announcing(sign: StateFlow<Sign>, port: Int, whileAnnounced: suspend () -> T): T = coroutineScope {
+        val announced = CompletableDeferred<Unit>()
+        val announcing = launch {
+            sign.collectLatest { latest ->
+                try {
+                    directory.announcing(latest, port) {
+                        announced.complete(Unit)
+                        awaitCancellation()
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    if (!announced.completeExceptionally(failure)) log.warning("The table is no longer announced: $failure")
+                }
+            }
+        }
+
+        announced.await()
+        whileAnnounced().also { announcing.cancel() }
     }
 
     override val tables: Flow<List<OpenTable>> = channelFlow {

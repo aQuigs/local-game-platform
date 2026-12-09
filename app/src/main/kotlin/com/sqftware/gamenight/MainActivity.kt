@@ -42,8 +42,6 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             // The application's context, since the model outlives any one activity
             initializer {
-                val wordings = SavedWording(Preferences(applicationContext, "wording"))
-
                 GameNightModel(
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardWire, CardPictures.storybook + CardPictures.traditional, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
@@ -52,9 +50,9 @@ class MainActivity : ComponentActivity() {
                     HouseRules(Preferences(applicationContext, "rules")),
                     PlayerStats(Preferences(applicationContext, "stats")),
                     SavedLook(Preferences(applicationContext, "look")),
-                    wordings,
+                    SavedWording(Preferences(applicationContext, "wording")),
                     SavedCueSettings(Preferences(applicationContext, "cues")),
-                    ServicePresence(applicationContext) { applicationContext.tableNotice(it, wordings.current) },
+                    ServicePresence(applicationContext, applicationContext::tableNotice),
                     PlayUpdates(applicationContext),
                     HandOrders(Preferences(applicationContext, "hands")),
                 )

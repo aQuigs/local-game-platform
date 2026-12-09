@@ -33,7 +33,7 @@ class HostedTableTest {
         val hosting = open()
         assertEquals(Sign("Ann", "Countdown"), neighborhood.tables.first().single().sign)
         assertNotNull(neighborhood.tableAt(table.typed.value.single()))
-        assertEquals(listOf(Stay.Hosting("Countdown")), kept.stays)
+        assertEquals(listOf(Stay.Hosting), kept.stays)
 
         table.leave()
         hosting.join()

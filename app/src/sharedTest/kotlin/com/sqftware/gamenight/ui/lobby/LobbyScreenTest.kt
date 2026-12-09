@@ -84,6 +84,8 @@ class LobbyScreenTest {
                 code,
                 invitation,
                 onInvite = { invited += it?.text },
+                onChangeGame = {},
+                onVote = {},
                 onDeal = { dealt++ },
                 onClear = { cleared++ },
                 onClose = { left++ },
@@ -92,7 +94,7 @@ class LobbyScreenTest {
     }
 
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
-        compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, onLeave = { left++ }) }
+        compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, favorites = emptySet(), onVote = { _, _ -> }, onLeave = { left++ }) }
 
     @Test
     fun aHostAloneIsToldHowOthersJoinAndHowManyTheGameNeeds() {
@@ -322,7 +324,7 @@ class LobbyScreenTest {
     @Test
     fun howTheNightStandsIsShownOnceAGameHasBeenPlayed() {
         var standings by mutableStateOf(emptyList<Standing>())
-        compose.show { GuestLobby(lobby("Ann", "Bea", seat = 1, standings = standings), returning = false, onLeave = {}) }
+        compose.show { GuestLobby(lobby("Ann", "Bea", seat = 1, standings = standings), returning = false, favorites = emptySet(), onVote = { _, _ -> }, onLeave = {}) }
         compose.onNodeWithText("Tonight").assertDoesNotExist()
 
         standings = tonight

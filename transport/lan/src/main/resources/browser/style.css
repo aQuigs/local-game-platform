@@ -74,6 +74,12 @@ a { color: var(--gold); }
 .players { display: grid; gap: 8px; }
 .players li { align-items: center; padding: 10px 16px; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
 .players small, .places .you { color: var(--gold); font-weight: 700; }
+.ballot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.ballot button { display: flex; align-items: center; gap: 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
+.ballot button::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }
+.ballot [aria-checked=true]::before { content: "✓"; border-color: var(--gold); background: var(--gold); color: var(--ink); }
+.ballot small { flex: 1; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.ballot strong { color: var(--gold); }
 .places li { justify-content: flex-start; padding: 3px 0; font-size: 1.1rem; }
 .status { color: var(--soft); }
 .standings { border-spacing: 0 6px; }
