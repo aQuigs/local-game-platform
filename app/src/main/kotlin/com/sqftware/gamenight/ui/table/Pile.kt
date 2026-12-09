@@ -1,8 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,7 +30,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
@@ -66,10 +61,6 @@ internal val Lift = 10.dp
 
 /** The ring around what can be touched, drawn twice as heavy around a card that is picked. */
 internal val Ring = 2.dp
-
-/** How far a die turns as it comes to rest, in degrees, and how long the first of them takes. */
-private const val TUMBLE = 540f
-private const val TUMBLE_MILLIS = 400
 
 fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
@@ -215,9 +206,11 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
     val playable = offer?.canPlay(pile.id, position) == true
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
     val lean = pile.lean(position)
+    val tumble = rememberTumble(pile, position)
+    val face = if (tumble != null && card is Die) tumble.faceOf(card) else card
 
     PieceFace(
-        card,
+        face,
         pile.kind,
         width,
         modifier
@@ -226,24 +219,12 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
             .testTag(cardTag(pile.id, position))
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
             .rotate(lean * 60)
-            .tumbling(pile, position)
+            .then(tumble?.motion ?: Modifier)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
-        speaks = card != null || playable,
+        speaks = face == card && (card != null || playable),
         dimmed = position in pile.faded || offer != null && !playable,
     )
-}
-
-/** A die seen once it has been rolled tumbles to rest, every other one the other way and each a little after the last. */
-@Composable
-private fun Modifier.tumbling(pile: PileView, position: Int): Modifier {
-    val flight = LocalFlight.current
-    if (CardPlace(pile.id, position) !in flight.rolled || pile.cards[position] == null) return this
-
-    val turn = remember(flight) { Animatable(if (position % 2 == 0) TUMBLE else -TUMBLE) }
-    LaunchedEffect(turn) { turn.animateTo(0f, tween(TUMBLE_MILLIS + TUMBLE_MILLIS / 4 * position, easing = LinearOutSlowInEasing)) }
-
-    return graphicsLayer { rotationZ = turn.value }
 }
 
 @Composable

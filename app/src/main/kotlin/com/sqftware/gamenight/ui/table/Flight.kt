@@ -44,8 +44,8 @@ data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f) {
     fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180))
 }
 
-/** The table as it was last drawn: what it showed, and how a card would lie in the middle of each pile and each drawn one by one does. */
-class Drawn(var view: TableView) {
+/** The table as it was last drawn, if it has been: what it showed, and how a card would lie in the middle of each pile and each drawn one by one does. */
+class Drawn(var view: TableView? = null) {
     val piles = mutableMapOf<PileId, Lie>()
     val cards = mutableMapOf<CardPlace, Lie>()
 
@@ -62,6 +62,7 @@ class Leg(val face: Card?, val from: Lie?, val to: CardPlace)
  */
 class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<CardPlace> = emptySet()) {
     private val arriving = legs.associateBy { it.to }
+    val tumbles = mutableMapOf<CardPlace, Tumble>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
@@ -71,16 +72,17 @@ class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<CardPlace> =
     fun alphaAt(place: CardPlace): Float = if (arriving[place]?.from == null) progress.value else 0f
 }
 
-val LocalFlight = compositionLocalOf { Flight(Drawn(TableView(emptyList())), emptyList()) }
+val LocalFlight = compositionLocalOf { Flight(Drawn(), emptyList()) }
 
 @Composable
-fun rememberFlight(view: TableView, animated: Boolean): Flight {
-    val drawn = remember { Drawn(view) }
+fun rememberFlight(view: TableView, isDeal: Boolean, animated: Boolean): Flight {
+    val drawn = remember { Drawn() }
     val flight = remember(view) {
-        val travels = if (animated) travels(drawn.view, view) else emptyMap()
-        val rolled = if (animated) rolled(drawn.view, view) else emptySet()
+        val before = drawn.view
+        val travels = if (animated && before != null) travels(before, view) else emptyMap()
+        val rolled = if (animated) rolled(before, view, isDeal) else emptySet()
 
-        Flight(drawn, travels.map { (to, from) -> Leg((view[to] ?: drawn.view[from]) as? Card, drawn[from], to) }, rolled)
+        Flight(drawn, travels.map { (to, from) -> Leg((view[to] ?: before?.get(from)) as? Card, drawn[from], to) }, rolled)
     }
 
     SideEffect { drawn.view = view }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plays the browser's page against a host run from this computer: a whole game of War and some of Shithead and Yahtzee, in two windows.
+"""Plays the browser's page against a host run from this computer: a whole game of War and some of Shithead and two of dice, in two windows.
 
 It clicks whatever the page offers, shows it a made-up table for what no game of them has, and fails if a page shows a
 script error. Needs a Python with Playwright and its Chromium, and first: ./gradlew :tools:host:installDist
@@ -354,6 +354,38 @@ def scripted(browser):
             expect(page.get_by_text("The table is full.")).to_be_visible()
 
 
+# Counts the sounds a page makes and the dice it has tumble
+COUNTING = """
+window.heard = window.tumbled = 0;
+const { start } = AudioBufferSourceNode.prototype;
+AudioBufferSourceNode.prototype.start = function (...given) { heard += 1; return start.apply(this, given); };
+const { animate } = Element.prototype;
+Element.prototype.animate = function (...given) { tumbled += this.matches('.die'); return animate.apply(this, given); };
+"""
+
+
+def dice(browser):
+    """The first round of Liar's Dice and the roll of the second."""
+    with hosting("liar's dice", 1) as (address, _):
+        bea, cy = window(browser), window(browser, PHONE)
+        for page, name in ((bea, "Bea"), (cy, "Cy")):
+            page.add_init_script(COUNTING)
+            join(page, address, name)
+
+        def rolled(times):
+            for page in (bea, cy):
+                page.wait_for_function(f"heard === {times} && tumbled >= {4 * times}")
+            shot(cy, f"roll-{times}")
+            bea.wait_for_timeout(1_500)
+            for page in (bea, cy):
+                lie = page.evaluate("[...document.querySelectorAll('[data-die][data-face]')].map((die) => [Number(die.dataset.face), die.children.length])")
+                assert all(face == spots for face, spots in lie), f"dice show other faces than they were rolled to: {lie}"
+
+        rolled(1)
+        play([bea, cy], lambda: bea.evaluate("heard") > 1, 60)
+        rolled(2)
+
+
 def visit(browser, address):
     """Two guests at a table of War somebody else hosts, who deals, plays along and then closes it."""
     bea, cy = window(browser), window(browser, PHONE)
@@ -372,7 +404,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

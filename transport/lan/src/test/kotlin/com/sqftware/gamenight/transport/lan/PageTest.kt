@@ -62,6 +62,16 @@ class PageTest {
     }
 
     @Test
+    fun aBrowserIsServedTheSoundOfDice() = hosting(browsers) { address ->
+        for (take in 1..6) {
+            val answer = get("$address/dice_$take.ogg")
+
+            assertEquals("audio/ogg", answer.contentType)
+            assertEquals("OggS", String(answer.inputStream.use { it.readBytes() }, 0, 4))
+        }
+    }
+
+    @Test
     fun thePageIsToldTheVersionsItsHostSpeaks() = hosting(browsers(Wire(7, Countdown.wire.move, Countdown.wire.view))) { address ->
         assertEquals("export const versions = { protocol: $PROTOCOL, wire: 7 };", get("$address/versions.js").text().trim())
     }

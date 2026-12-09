@@ -107,6 +107,15 @@ class CueTest {
     }
 
     @Test
+    fun theFirstRollOfAGameIsHeardAndNotOneMadeBeforeComingBackToIt() {
+        val first = dice(2, 5)
+
+        assertCues(before = null, first, Cue.DICE_ROLLED)
+        assertCues(before = null, first.copy(version = 3))
+        assertCues(before = null, shown("7H"))
+    }
+
+    @Test
     fun theEndOfAGameIsHeardOnce() {
         assertCues(shown(), shown("7H", over = true), Cue.CARD_MOVED, Cue.GAME_OVER)
         assertCues(shown("7H", over = true), shown("7H", over = true, said = "wins"))
@@ -172,7 +181,7 @@ class TableCuesTest {
         follow(link)
         show(link, dice(4, 4, times = 2))
 
-        assertEquals(listOf(listOf(Cue.DICE_ROLLED), emptyList()), listOf(cues.heard, cues.felt))
+        assertEquals(listOf(listOf(Cue.DICE_ROLLED, Cue.DICE_ROLLED), emptyList()), listOf(cues.heard, cues.felt))
     }
 
     @Test
