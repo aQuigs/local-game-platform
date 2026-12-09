@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Direction
+import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
@@ -283,6 +285,32 @@ class CardTableTest {
     }
 
     @Test
+    fun whatIsSaidOfEachSeatIsLargeAndBrokenOnlyBetweenFactsAtAFullTableOnASmallPhone() {
+        val five = HandTable(5)
+        val seats = five.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
+        var said by mutableStateOf(listOf("Chips" to "1000"))
+        compose.show {
+            DeviceConfigurationOverride(smallPhone) {
+                val facts = five.seats.flatMap { seat -> said.map { (label, value) -> Fact(label, value, setOf(seat)) } }
+
+                CardTable(TableUi(five.view(hand = "3C").copy(facts = facts), seats, emptyMap()), onMove = { _, _ -> })
+            }
+        }
+
+        fun assertEachHasALine() {
+            val far = compose.onAllNodes(hasText("Chips", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.maxLines > 1 }
+            val wide = with(compose.density) { far.map { (it.getLineRight(0) - it.getLineLeft(0)).toDp() } }
+
+            assertEquals(seats.drop(1).map { said.size }, far.map { it.lineCount })
+            assertTrue("the first is $wide wide", wide.all { it > 60.dp })
+        }
+
+        assertEachHasALine()
+        said += listOf("Bet" to "25", "Total" to "20")
+        assertEachHasALine()
+    }
+
+    @Test
     fun theHandIsLargeEnoughToTouchAtAFullTableOnASmallPhoneWhateverStandsBesideTheName() = assertTheHandIsLargeEnough(fontScale = 1f)
 
     @Test
@@ -451,12 +479,13 @@ class CardTableTest {
         assertFalse(compose.onNodeWithText(name).fetchSemanticsNode().isCutShort)
     }
 
+    private val SemanticsNode.layout get() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
+
     private val SemanticsNode.said get() = config[SemanticsProperties.Text].joinToString()
 
     /** Whether its one line of words is more than the room it was given, give or take the pixel lost to rounding. */
     private val SemanticsNode.isCutShort: Boolean
         get() {
-            val layout = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
             val wide = layout.getLineRight(0) - layout.getLineLeft(0)
             val high = layout.getLineBottom(0) - layout.getLineTop(0)
 
