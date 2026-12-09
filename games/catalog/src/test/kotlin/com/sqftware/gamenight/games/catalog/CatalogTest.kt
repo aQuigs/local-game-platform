@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.hearts.Hearts
@@ -59,12 +60,12 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Bs, RatScrew, Slapjack, Snap, Speed, Spoons, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Bs, RatScrew, Fs, Slapjack, Snap, Speed, Spoons, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Bs, RatScrew, Shithead, Slapjack, Snap, Speed, Spoons), Catalog.filter { it.comesToARace() })
+        assertEquals(listOf(Bs, RatScrew, Fs, Shithead, Slapjack, Snap, Speed, Spoons), Catalog.filter { it.comesToARace() })
     }
 
     private fun <S> CardGame<S>.comesToARace(): Boolean {

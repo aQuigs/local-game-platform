@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.hearts.Hearts
@@ -29,6 +30,7 @@ val Catalog: List<CardGame<*>> = listOf(
     Blackjack,
     Bs,
     Euchre,
+    Fs,
     GoFish,
     Golf,
     Hearts,

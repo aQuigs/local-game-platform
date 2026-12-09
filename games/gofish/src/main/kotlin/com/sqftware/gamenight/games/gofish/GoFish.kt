@@ -14,6 +14,7 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.placedByHighest
 import com.sqftware.gamenight.cards.positionsInSets
+import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
@@ -132,7 +133,7 @@ object GoFish : CardGame<GoFishState> {
     private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / rules[bookOption]
 
     private fun GoFishState.asked(seat: Seat, other: Seat, rank: Rank): GoFishState {
-        val given = table[hand(other)].indices.filter { table[hand(other)][it].rank == rank }
+        val given = table[hand(other)].positionsOf(rank)
 
         return when {
             given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gets ${rank.counted(given.size)}", seat)).turnTo(seat)
