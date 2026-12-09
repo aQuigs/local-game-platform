@@ -98,19 +98,28 @@ function traditionalFace(card, symbol, corner) {
     ].flat();
 }
 
-/** A die that shows `face`, or with none one whose face is not seen. One to choose says whether it is `pressed`. */
-function drawDie(face, looks = '', onclick = undefined, pressed = undefined) {
+export const dieAt = ({ id }, position) => `${keyOf(id)}/${position}`;
+
+export function drawSpots(face) {
     const pair = (x, y) => [[x, y], [-x, -y]];
     const spots = [face % 2 ? [[0, 0]] : [], face >= 2 ? pair(1, -1) : [], face >= 4 ? pair(1, 1) : [], face === 6 ? pair(1, 0) : []].flat();
 
-    return h(onclick ? 'button' : 'div', { class: `card die ${face ? '' : 'back'} ${looks}`, onclick, 'aria-label': face ? `die showing ${face}` : 'hidden die', 'aria-pressed': pressed },
-        face ? spots.map(([x, y]) => h('span', { class: 'dot', style: `left: ${50 + 26 * x}%; top: ${50 + 26 * y}%` })) : '?',
+    return spots.map(([x, y]) => h('span', { class: 'dot', style: `left: ${50 + 26 * x}%; top: ${50 + 26 * y}%` }));
+}
+
+/** A die that shows `face`, or with none one whose face is not seen. One to choose says whether it is `pressed`, and one on the table its `place` there. */
+function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
+    // By which its roll is shown
+    const rolled = { 'data-die': place, 'data-face': place && face };
+
+    return h(onclick ? 'button' : 'div', { class: `card die ${face ? '' : 'back'} ${looks}`, onclick, 'aria-label': face ? `die showing ${face}` : 'hidden die', 'aria-pressed': pressed, ...rolled },
+        face ? drawSpots(face) : '?',
     );
 }
 
 function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.cards[position];
-    if (pile.kind === 'DIE') return drawDie(card?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, onclick, onclick && `${looks === 'picked'}`);
+    if (pile.kind === 'DIE') return drawDie(card?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place: dieAt(pile, position) });
 
     const joker = isJoker(card);
     const traditional = faces === 'TRADITIONAL';
@@ -283,7 +292,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         return h('div', { class: 'bidder' },
             step('−', 'Fewer dice', -1), h('strong', { 'aria-live': 'polite' }, `${count}`), step('+', 'More dice', 1),
-            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', () => act.choose(offer.nearest(count, each)), `${each === face}`)),
+            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', { onclick: () => act.choose(offer.nearest(count, each)), pressed: `${each === face}` })),
         );
     }
 

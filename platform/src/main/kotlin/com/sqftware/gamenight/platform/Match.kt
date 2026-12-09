@@ -15,6 +15,9 @@ data class Snapshot<M, V>(
     /** The version that prompted each of [moves], which is null for one that nobody races to make. Empty when no seat has one to race for. */
     val promptedSince: List<Int?> = emptyList(),
 ) {
+    /** Whether nothing has been played yet. */
+    val isDeal: Boolean get() = version == 0
+
     val raced: Set<M> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
 
     /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */

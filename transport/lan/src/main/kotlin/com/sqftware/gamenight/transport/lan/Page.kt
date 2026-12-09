@@ -9,6 +9,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
@@ -23,8 +24,11 @@ private val FILES = mapOf(
     "dom.js" to ContentType.Text.JavaScript,
     "draw.js" to ContentType.Text.JavaScript,
     "fly.js" to ContentType.Text.JavaScript,
+    "roll.js" to ContentType.Text.JavaScript,
     "table.js" to ContentType.Text.JavaScript,
 )
+
+private val RECORDINGS = (1..6).map { "dice_$it.ogg" }
 
 /**
  * What the browsers at a table play by: the [wire] of card games, the [pictures] on their cards, as SVG, and the Android app they could
@@ -47,7 +51,10 @@ private fun Route.page(browsers: Browsers) {
     fun serve(path: String, type: ContentType, text: ApplicationCall.() -> String) = answer(path) { respondText(text(), type) }
 
     for ((file, type) in FILES) {
-        serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file") }
+        serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readText() }
+    }
+    for (file in RECORDINGS) {
+        answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType.Audio.OGG) }
     }
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: ${browsers.wire.version} };\n" }
@@ -69,4 +76,4 @@ private val ApplicationCall.opensAppsUnasked get() = "Chrome/" in userAgent && "
 private val ApplicationCall.userAgent get() = request.headers[HttpHeaders.UserAgent].orEmpty()
 
 // By its whole path, since a minified app has renamed the packages that a path from a class would start at
-private fun resource(path: String) = checkNotNull(Wire::class.java.classLoader?.getResource(path)) { "$path is not in the app" }.readText()
+private fun resource(path: String) = checkNotNull(Wire::class.java.classLoader?.getResource(path)) { "$path is not in the app" }

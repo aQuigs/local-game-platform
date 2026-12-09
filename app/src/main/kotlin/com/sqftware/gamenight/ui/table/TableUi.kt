@@ -17,7 +17,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
 
 /**
  * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
- * are [live], and the [peek] it takes to see its hand, if any.
+ * are [live], and the [peek] it takes to see its hand, if any. On [isDeal], see [Snapshot][com.sqftware.gamenight.platform.Snapshot.isDeal].
  */
 data class TableUi(
     val view: TableView,
@@ -26,6 +26,7 @@ data class TableUi(
     val holdup: Holdup? = null,
     val live: Map<Seat, List<CardMove>> = moves,
     val peek: Peek? = null,
+    val isDeal: Boolean = false,
 )
 
 /** How a pile answers a touch. */

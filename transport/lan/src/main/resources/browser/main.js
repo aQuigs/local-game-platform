@@ -1,6 +1,7 @@
 import { draw } from './draw.js';
 import { Line } from './line.js';
 import { Offer, covers } from './offer.js';
+import { roll, rolled } from './roll.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once in a game with no choices
@@ -17,6 +18,8 @@ let offered = {};
 let made = null;
 // From when each move offered can be clicked, by how it is written
 let live = new Map();
+// What the host showed last
+let last = null;
 
 const act = {
     join(name) {
@@ -98,7 +101,10 @@ function changed() {
         made = null;
     }
 
+    const dice = rolled(last, showing);
+    last = showing;
     show();
+    roll(document.getElementById('page'), dice);
 }
 
 function offer() {

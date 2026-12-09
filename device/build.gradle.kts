@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "com.sqftware.gamenight.device"
+
+    sourceSets.named("main") { res.srcDir(rootDir.resolve("sounds")) }
 }
 
 dependencies {
