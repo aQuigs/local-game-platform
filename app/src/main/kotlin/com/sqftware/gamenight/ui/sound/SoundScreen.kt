@@ -24,6 +24,7 @@ fun SoundScreen(settings: CueSettings, onChange: (CueSettings) -> Unit, onBack: 
         PageTitle(stringResource(R.string.sound_title))
 
         SwitchRow(stringResource(R.string.sound_sounds), settings.sound, tag = "sound") { onChange(settings.copy(sound = it)) }
+        SwitchRow(stringResource(R.string.sound_turn), settings.turnSound, tag = "turnSound", enabled = settings.sound) { onChange(settings.copy(turnSound = it)) }
         SwitchRow(stringResource(R.string.sound_vibration), settings.vibration, tag = "vibration") { onChange(settings.copy(vibration = it)) }
 
         Text(stringResource(R.string.sound_reminder), style = MaterialTheme.typography.titleMedium)

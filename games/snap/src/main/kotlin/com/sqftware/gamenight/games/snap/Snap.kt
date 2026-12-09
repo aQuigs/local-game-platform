@@ -94,8 +94,9 @@ object Snap : CardGame<SnapState> {
 
     override fun waitingOn(state: SnapState, able: Set<Seat>) = able intersect setOf(state.turn)
 
-    /** A call is at the cards that match, however many others are turned beside them. */
-    override fun prompt(state: SnapState, move: CardMove): Any? = if (move == call) state.matching.map { state.table[faceUp(it)].last() } else null
+    /** A call is at the cards that match, however many others are turned beside them, and where none do, at all there are. */
+    override fun prompt(state: SnapState, move: CardMove): Any? =
+        if (move == call) state.matching.ifEmpty { state.contenders.seats }.map { state.table[faceUp(it)].lastOrNull() } else null
 
     override fun play(state: SnapState, seat: Seat, move: CardMove): SnapState = when {
         move is CardMove.Flip -> state.flipped(seat)

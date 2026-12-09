@@ -37,6 +37,18 @@ class BlackjackContractTest : CardGameContract<BlackjackState>(Blackjack) {
         assertTrue(told, state.chips.values.all { it >= 0 })
         assertTrue(told, match.seats.all { Blackjack.hand(it) in state.bets || state.table[Blackjack.hand(it)].isEmpty() })
     }
+
+    @Test
+    fun theChipsOnTheTableAreWhatEachSeatHasStakedAndThenWhatItGetsBack() = everyMatch { match, told ->
+        val state = match.state
+
+        for (seat in match.seats) {
+            val staked = state.bets.filterKeys { it.seat == seat }.values.sum() + (state.insurance[seat] ?: 0)
+            val lying = Blackjack.stakes(state).filterKeys { it.seat == seat }.values.sum()
+
+            assertEquals("$told, $seat", staked + (state.won?.get(seat) ?: 0), lying)
+        }
+    }
 }
 
 /** Cards are written in the order they are dealt: two around the seats, the dealer's two with the hidden one last, then those drawn. */
@@ -141,6 +153,24 @@ class BlackjackTest {
         assertEquals(mapOf(a to 120, b to 100), over.chips)
         assertEquals(listOf("Chips" to "120", "Won" to "20", "Total" to "21"), over.facts(a))
         assertEquals(listOf("Chips" to "100", "Even" to "", "Total" to "18"), over.facts(b))
+    }
+
+    private fun BlackjackState.chipsOn(seat: Seat) = Blackjack.view(this, a).piles.single { it.id == Blackjack.hand(seat) }.chips
+
+    @Test
+    fun aBetLiesOnItsHandInChipsFromBeforeTheDealUntilTheNextHand() {
+        val bet = game("5C 9C 6D 9D KS 9H 10S").saying(b, bet(25))
+
+        assertEquals(listOf(emptyList(), listOf(25)), listOf(a, b).map { bet.chipsOn(it) })
+
+        val doubled = bet.saying(a, bet(10)).saying(a, double)
+
+        assertEquals(listOf(listOf(5, 5, 5, 5), listOf(25)), listOf(a, b).map { doubled.chipsOn(it) })
+
+        val over = doubled.saying(b, stand)
+
+        assertEquals("a won 20 with its 20, and b lost its 25", listOf(listOf(25, 5, 5, 5), emptyList()), listOf(a, b).map { over.chipsOn(it) })
+        assertEquals(emptyList<Int>(), over.saying(a, nextHand).chipsOn(a))
     }
 
     @Test
@@ -384,17 +414,35 @@ class BlackjackTest {
     }
 
     @Test
-    fun cardsNotShuffledBeforeEveryHandAreShuffledInOnceTheDeckRunsOut() {
-        val over = hand("10C 9C 8D 9D KS 7H 2C 3C 4C 5C", with(Blackjack.shuffleOption, false)).saying(a, stand).saying(b, stand)
-        val next = over.saying(a, nextHand)
+    fun theCardsOfEachHandAreDiscardedForAllToSeeAndDrawnAgainOnceTheDeckRunsOut() {
+        val next = hand("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C 7C").saying(a, stand).saying(b, stand).saying(a, nextHand)
 
-        assertEquals(cards("5C 4C 3C 2C"), next.table[Blackjack.deck])
-        assertEquals(6, next.table[Blackjack.used].size)
+        assertEquals(cards("10C 8D 9C 9D 7H KS").toSet(), Blackjack.view(next, b).piles.single { it.id == Blackjack.discard }.cards.toSet())
 
         val dealt = next.saying(a, bet(5)).saying(b, bet(5))
 
         assertEquals(cards("2C 4C"), dealt.table[Blackjack.hand(a)])
-        assertEquals(0, dealt.table[Blackjack.used].size)
-        assertEquals(4, dealt.table[Blackjack.deck].size)
+        assertEquals(0, dealt.table[Blackjack.deck].size)
+
+        val drawn = dealt.saying(a, hit)
+
+        assertEquals(0, drawn.table[Blackjack.discard].size)
+        assertEquals(5, drawn.table[Blackjack.deck].size)
+    }
+
+    @Test
+    fun theDiscardsAreShuffledInBetweenHandsIfTooFewCardsAreLeftToDealOrThatIsTheRule() {
+        fun assertShuffled(cards: String, rules: Rules = Rules.DEFAULT) {
+            val swept = Blackjack.play(hand(cards, rules).saying(a, stand).saying(b, stand), a, nextHand)
+            val shuffled = checkNotNull(Blackjack.onward(swept))
+
+            assertEquals(6, swept.table[Blackjack.discard].size)
+            assertEquals(Notice("The dealer shuffles"), Blackjack.notice(swept, a))
+            assertEquals(cards(cards).toSet(), shuffled.table[Blackjack.deck].toSet())
+            assertNull(Blackjack.onward(shuffled))
+        }
+
+        assertShuffled("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C")
+        assertShuffled("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C 7C", with(Blackjack.shuffleOption, true))
     }
 }

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.sound
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -32,11 +33,29 @@ class SoundScreenTest {
         compose.shoot("sound")
 
         compose.onNodeWithTag("sound").assertIsOn().performClick()
+        compose.onNodeWithTag("turnSound").assertIsOn().performClick()
         compose.onNodeWithTag("vibration").assertIsOff().performClick()
         compose.onNodeWithText("45 sec").assertIsSelected()
         compose.tap("20 sec")
         compose.tap("Off")
 
-        assertEquals(listOf(settings.copy(sound = false), settings.copy(vibration = true), settings.copy(reminder = 20.seconds), settings.copy(reminder = null)), changes)
+        assertEquals(
+            listOf(
+                settings.copy(sound = false),
+                settings.copy(turnSound = false),
+                settings.copy(vibration = true),
+                settings.copy(reminder = 20.seconds),
+                settings.copy(reminder = null),
+            ),
+            changes,
+        )
+    }
+
+    @Test
+    fun theTurnSoundCannotBeSwitchedWhileAllSoundsAreOff() {
+        compose.show { SoundScreen(settings.copy(sound = false), onChange = {}, onBack = {}) }
+        compose.shoot("sound-off")
+
+        compose.onNodeWithTag("turnSound").assertIsNotEnabled()
     }
 }

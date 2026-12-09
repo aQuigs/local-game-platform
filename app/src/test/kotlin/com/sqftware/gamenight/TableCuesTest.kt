@@ -162,6 +162,20 @@ class TableCuesTest {
     }
 
     @Test
+    fun withTheTurnSoundOffATurnAndItsRemindersAreOnlyFelt() = runTest {
+        settings = CueSettings(turnSound = false, reminder = 20.seconds)
+        val link = WrittenLink()
+        follow(link)
+
+        show(link, shown("7H", mine = true))
+        wait(20)
+        show(link, shown("7H 8H", over = true))
+
+        assertEquals(listOf(Cue.CARD_MOVED, Cue.CARD_MOVED, Cue.GAME_OVER), cues.heard)
+        assertEquals(listOf(Cue.YOUR_TURN, Cue.YOUR_TURN, Cue.GAME_OVER), cues.felt)
+    }
+
+    @Test
     fun withVibrationOffNothingIsFelt() = runTest {
         settings = CueSettings(vibration = false)
         playAGame()

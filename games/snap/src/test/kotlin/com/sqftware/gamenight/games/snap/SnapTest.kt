@@ -84,7 +84,7 @@ class SnapTest {
 
         assertEquals(cards("9C 9D"), Snap.prompt(matched, Snap.call))
         assertEquals(cards("9C 9D"), Snap.prompt(matched.copy(turn = c).flipping(c), Snap.call))
-        assertEquals(cards(""), Snap.prompt(matched.flipping(a), Snap.call))
+        assertEquals("with nothing to call, each card turned is another", cards("3C 9D 8C"), Snap.prompt(matched.flipping(a), Snap.call))
     }
 
     @Test
