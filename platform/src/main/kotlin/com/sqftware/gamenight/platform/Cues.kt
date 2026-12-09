@@ -4,6 +4,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private const val SOUND = "sound"
+private const val TURN_SOUND = "turnSound"
 private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
 
@@ -17,8 +18,13 @@ interface Cues {
     fun vibrate(cue: Cue)
 }
 
-/** Which cues a player wants. One kept waiting on is reminded each time another [reminder] goes by, unless that is null. */
-data class CueSettings(val sound: Boolean = true, val vibration: Boolean = true, val reminder: Duration? = null) {
+/**
+ * Which cues a player wants. Of the sounds, the one for their turn also takes [turnSound].
+ * One kept waiting on is reminded each time another [reminder] goes by, unless that is null.
+ */
+data class CueSettings(val sound: Boolean = true, val turnSound: Boolean = true, val vibration: Boolean = true, val reminder: Duration? = null) {
+    fun isHeard(cue: Cue): Boolean = sound && (turnSound || cue != Cue.YOUR_TURN)
+
     companion object {
         val reminders: List<Duration?> = listOf(null, 20.seconds, 45.seconds)
     }
@@ -29,11 +35,13 @@ class SavedCueSettings(private val store: KeyValueStore) {
     var current: CueSettings
         get() = CueSettings(
             sound = store[SOUND]?.toBooleanStrictOrNull() ?: true,
+            turnSound = store[TURN_SOUND]?.toBooleanStrictOrNull() ?: true,
             vibration = store[VIBRATION]?.toBooleanStrictOrNull() ?: true,
             reminder = store[REMINDER]?.toIntOrNull()?.seconds.takeIf { it in CueSettings.reminders },
         )
         set(chosen) {
             store[SOUND] = chosen.sound.toString()
+            store[TURN_SOUND] = chosen.turnSound.toString()
             store[VIBRATION] = chosen.vibration.toString()
             store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString()
         }

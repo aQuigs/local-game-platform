@@ -14,24 +14,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
+private const val GRAY = 0.38f
+
 /** Something to turn on or off, read out and touched as one thing, however far apart its words and its switch are. */
 @Composable
-fun SwitchRow(label: String, on: Boolean, tag: String, onSwitch: (Boolean) -> Unit) {
+fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, onSwitch: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .testTag(tag)
-            .toggleable(on, role = Role.Switch, onValueChange = onSwitch),
+            .toggleable(on, enabled, Role.Switch, onValueChange = onSwitch),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Switch(on, onCheckedChange = null)
+        Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
+        Switch(on, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -47,7 +50,7 @@ fun <T> Choices(
     onChoose: (T) -> Unit,
 ) {
     val plain = SegmentedButtonDefaults.colors()
-    val gray = plain.copy(inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+    val gray = plain.copy(inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
 
     SingleChoiceSegmentedButtonRow(modifier) {
         choices.forEachIndexed { position, choice ->
