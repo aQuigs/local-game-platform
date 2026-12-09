@@ -109,11 +109,12 @@ object Hearts : CardGame<HeartsState> {
         outcome(state) != null -> emptyList()
         state.tricks.over -> listOf(nextHand)
         state.passing -> if (state.mayPass(seat)) state.passes(seat) else emptyList()
-        else -> state.tricks.plays(seat, order) { state.isBarred(seat, it) }
+        else -> state.tricks.moves(seat, order) { state.isBarred(seat, it) }
     }
 
     override fun play(state: HeartsState, seat: Seat, move: CardMove): HeartsState = when (move) {
         is CardMove.Play -> if (state.passing) state.passed(move) else state.played(move)
+        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         is CardMove.Say -> state.dealtAgain()
         is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Hearts has no $move")
     }

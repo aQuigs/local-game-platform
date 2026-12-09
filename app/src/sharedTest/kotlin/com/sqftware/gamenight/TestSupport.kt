@@ -192,17 +192,17 @@ fun ComposeTestRule.settle() {
     mainClock.advanceTimeBy(1_000)
 }
 
-/** Touches [seat]'s deck of War once it may be touched, and says whether it was offered. */
+/** Touches [seat]'s deck of War, or the button that collects what a seat here has won, once it may be touched, and says whether either was offered. */
 fun ComposeTestRule.turnACard(seat: Seat): Boolean {
     val deck = hasTestTag(pileTag(War.deck(seat))) and hasClickAction()
 
     settle()
-    val offered = shows(deck)
-    if (offered) {
-        onNode(deck).performClick()
+    val offered = listOf(deck, hasText("Collect")).firstOrNull { shows(it) }
+    if (offered != null) {
+        onNode(offered).performClick()
     }
 
-    return offered
+    return offered != null
 }
 
 /**
@@ -245,7 +245,7 @@ fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
 }
 
 /** Touches [pile] near its top, which no pile lying over it hides. */
-private fun ComposeTestRule.touchPile(pile: PileId) {
+fun ComposeTestRule.touchPile(pile: PileId) {
     onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
 }
 

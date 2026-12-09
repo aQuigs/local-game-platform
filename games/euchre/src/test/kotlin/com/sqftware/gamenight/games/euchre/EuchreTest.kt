@@ -278,7 +278,8 @@ class EuchreTest {
         assertEquals("only the leader", cards(""), inHearts("9C JH", "JD AH", "9S 10S", "9D 10D").atOnce(b))
 
         val bowerPlayed = inHearts("9H AC JD AH", "9S 10C 10S JS", "JH 9C JC QC", "9D 10D QD KD").playing("9H 9S JH 9D 9C 10D AC 10C")
-        assertEquals(cards("JD AH"), bowerPlayed.atOnce(a))
+        assertEquals("the trick is yet to be collected", cards(""), bowerPlayed.atOnce(a))
+        assertEquals(cards("JD AH"), Euchre.making(bowerPlayed, a, bowerPlayed.tricks.collecting).atOnce(a))
     }
 
     @Test

@@ -13,7 +13,7 @@ class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, 
 /**
  * A hand being played for tricks by the seats [playing]: each plays a card of the suit led if it holds one, and the
  * highest trump wins, or failing any the highest card of that suit. A finished trick has a [winner], and lies on the table until
- * that seat leads the next.
+ * that seat collects it, and then leads the next. The last of a hand is left for the next deal to gather.
  */
 data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, val winner: Seat? = null) {
     /** The card to follow, or null when the next card played leads a trick. */
@@ -33,10 +33,17 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
 
     fun taken(seat: Seat): Int = captured(seat).size / playing.size
 
+    /** What the [winner] of a trick says to take it. */
+    val collecting: CardMove get() = collect(playing.map(::played))
+
     /** A card that is [barred] may be played only by a seat that has no other to play. */
-    fun plays(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }): List<CardMove> {
+    fun moves(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }): List<CardMove> {
         if (seat != turn) {
             return emptyList()
+        }
+
+        if (winner != null) {
+            return listOf(collecting)
         }
 
         val held = table[hand(seat)]
@@ -47,10 +54,15 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
     }
 
     fun played(move: CardMove.Play, order: CardOrder): Tricks {
-        val cleared = if (winner == null) this else copy(table = playing.fold(table) { table, seat -> table.moveAll(played(seat), won(winner)) }, leader = winner, winner = null)
-        val laid = cleared.copy(table = cleared.table.move(move.from, move.positions, move.to))
+        val laid = copy(table = table.move(move.from, move.positions, move.to))
 
         return if (playing.any { laid.table[played(it)].isEmpty() }) laid else laid.copy(winner = laid.highest(order))
+    }
+
+    fun collected(): Tricks {
+        val by = checkNotNull(winner)
+
+        return copy(table = playing.fold(table) { table, seat -> table.moveAll(played(seat), won(by)) }, leader = by, winner = null)
     }
 
     private fun highest(order: CardOrder): Seat {

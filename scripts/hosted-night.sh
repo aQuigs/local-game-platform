@@ -255,8 +255,11 @@ host_by_touch() {
   open_app && tap_below War && give_name && tap 'Open a table' && ${1:-seat_guests} && await_screen Bea && await_screen Cy
 }
 
+# Collects along the way the cards the app wins
 card_or_result() {
-  showing 'Game over' || spot '*: Deck, *' offered
+  showing 'Game over' || spot '*: Deck, *' offered && return
+  spot Collect && adb shell input tap ${=AT}
+  return 1
 }
 
 # Turns the app's card as often as asked, each once its deck is offered again: in War nothing moves until every seat

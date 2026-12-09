@@ -237,7 +237,7 @@ class TableShots {
 
             for ((name, wanted) in seen) {
                 val state = warAt(players, wanted)
-                fun link(seat: Seat) = WrittenLink(seat, War.view(state, seat), War.legalMoves(state, seat), toAct = state.toFlip)
+                fun link(seat: Seat) = WrittenLink(seat, War.view(state, seat), War.legalMoves(state, seat), toAct = table.seats.filterTo(mutableSetOf()) { War.legalMoves(state, it).isNotEmpty() })
 
                 show(table, listOf(link(table.me)), host)
                 compose.shoot("war-$players-$name")
@@ -467,6 +467,11 @@ class TableShots {
         }
         Fs.shoot(four, "fs-close") { now -> now.moves.singleOrNull()?.let { it == lay(now) } == true }
         Fs.shoot(four, "fs-call") { now -> now.moves == listOf(call) }
+        for (table in listOf(HandTable(2), four, HandTable(5))) {
+            Fs.shoot(table, "fs-bonus-${table.seats.size}") { now ->
+                CardMove.Say("kings") in now.moves && now.view.facts.count { '½' in it.value } > 1 && now.view.piles.any { it.id == Fs.sets(table.me) && it.cards.isNotEmpty() }
+            }
+        }
         showSetup(Fs)
         compose.shoot("fs-setup")
     }
@@ -488,6 +493,11 @@ class TableShots {
 
         show(four, listOf(WrittenLink(four.me, now.view, now.moves, now.toAct)), host, game = Hearts)
         compose.shoot("hand-of-thirteen")
+    }
+
+    @Test
+    fun aTrickThatHasBeenWon() {
+        Euchre.shoot(HandTable(4), "trick-won") { it.view.notice?.text == "wins the trick" }
     }
 
     @Test

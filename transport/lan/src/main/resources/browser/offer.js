@@ -54,7 +54,8 @@ export class Offer {
         this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));
 
         const taken = whole.filter((take) => !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
-        const touches = [...flips, ...(this.pick ? [] : taken)].map((move) => [from(move), move]);
+        const said = this.says.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
+        const touches = [...[...flips, ...(this.pick ? [] : taken)].map((move) => [from(move), move]), ...said];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
         this.touches = new Map([...once, ...this.ready]);
     }

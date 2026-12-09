@@ -135,17 +135,20 @@ object Euchre : CardGame<EuchreState> {
         state.maker.alone == null -> if (seat == state.maker.seat) listOf(together, alone) else emptyList()
         state.discarding -> if (seat == state.dealer) state.discards() else emptyList()
         // A card picked on its own goes by the last play that has it, which just plays it
-        else -> state.leadsAtOnce(seat) + state.tricks.plays(seat, order(state.trump)) + listOfNotNull(quickEnd.takeIf { state.settled })
+        else -> state.leadsAtOnce(seat) + state.tricks.moves(seat, order(state.trump)) + listOfNotNull(quickEnd.takeIf { state.settled })
     }
 
     /** Anyone may call off a hand that is settled, but it is still one seat's turn. */
     override fun waitingOn(state: EuchreState, able: Set<Seat>): Set<Seat> = if (state.settled) able intersect setOfNotNull(state.tricks.turn) else able
 
-    override fun onward(state: EuchreState): EuchreState? =
-        state.tricks.winner?.takeIf { !state.handOver && state.tricks.table[ahead(it)].isNotEmpty() }?.let { state.played(CardMove.Play(ahead(it), listOf(0), Tricks.played(it))) }
+    /** A trick won by a seat with another card to lead is collected for it. */
+    override fun onward(state: EuchreState): EuchreState? = state.tricks.winner?.takeIf { !state.handOver && state.tricks.table[ahead(it)].isNotEmpty() }?.let {
+        state.copy(tricks = state.tricks.collected()).played(CardMove.Play(ahead(it), listOf(0), Tricks.played(it)))
+    }
 
     override fun play(state: EuchreState, seat: Seat, move: CardMove): EuchreState = when (move) {
         is CardMove.Play -> if (state.discarding) state.discarded(move) else state.playedAtOnce(seat, move)
+        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         nextHand -> state.dealtBy(everyone.inTurnAfter(state.dealer).first())
         quickEnd -> state.copy(calledOff = true).scored()
         pass -> state.passed(seat)
@@ -238,7 +241,7 @@ object Euchre : CardGame<EuchreState> {
 
     /** Any few of the cards that no card [seat] has yet to see can beat. */
     private fun EuchreState.leadsAtOnce(seat: Seat): List<CardMove> {
-        if (!rules[sureWinners] || seat != tricks.turn || tricks.led != null) {
+        if (!rules[sureWinners] || seat != tricks.turn || tricks.winner != null || tricks.led != null) {
             return emptyList()
         }
 
