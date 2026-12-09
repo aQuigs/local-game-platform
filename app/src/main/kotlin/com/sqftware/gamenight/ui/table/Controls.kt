@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -24,11 +25,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -38,12 +42,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.CardMove
@@ -120,33 +127,45 @@ private data class WholeFacts(private val largest: TextUnit) : TextAutoSize {
     }
 }
 
-/** More words than this, or any where it is narrower than that, have a band of their own. */
-private const val FEW_WORDS = 3
+/** Seats narrower than this have what they can say over their names, so many words to a line. */
 private val Narrow = 240.dp
+private const val NARROW_WORDS = 2
+
+/** How far in from a button's sides its words are, from where there is little room to where there is enough, and how small words may be drawn for the sake of it. */
+private val ButtonMargin = 4.dp..14.dp
+private const val SMALLER = 0.75f
+private val ButtonWidth = 56.dp
 
 /** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove]. */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) {
+fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+    val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button
-    val controlled = ui.seats.count { it.here } == 1 || !offer.onlyTurns
+    val controlled = !shared || !offer.onlyTurns
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val narrow = maxWidth < Narrow
-        val banded = narrow || offer.says.size > FEW_WORDS
+        val width = maxWidth
+        val narrow = width < Narrow
+        val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
+        val says = offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove, lesser = offer.picks) }
+        val others = presses(seat, ui, offer, onMove)
+        val inline = !narrow && fits(says + others, line)
 
-        Column {
+        // Seats side by side on one phone say their words over their names, and do so in every hand
+        Column(if (shared) Modifier.keepingHeight() else Modifier, Arrangement.SpaceBetween) {
             if (ui.view.facts.isNotEmpty()) {
-                AmongTheCards { SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1) }
+                SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
 
-            // Over the row, whose foot stays where it is: a finger may be holding the button there that brings these up
-            if (banded) {
-                Words(offer, onMove)
-            }
+            Column {
+                // Over the row, whose foot stays where it is: a finger may be holding the button there that brings these up
+                when {
+                    narrow -> says.chunkedFromLast(NARROW_WORDS).forEach { Buttons(it, width, Modifier.fillMaxWidth()) }
+                    !inline -> Words(offer, onMove)
+                }
 
-            Row(Modifier.heightIn(min = 56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
-                ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
-                AmongTheCards {
+                Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+                    ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
                     Column(Modifier.weight(1f)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
                             mark()
@@ -156,18 +175,21 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Un
                             Hint(hint(seat, ui, offer))
                         }
                     }
-                }
-                if (controlled) {
-                    Buttons(seat, ui, offer, if (banded) emptyList() else offer.says, onMove, Modifier.widthIn(max = (this@BoxWithConstraints.maxWidth - if (ui.peek == null) 0.dp else PeekSize) * 3 / 4))
+                    if (controlled) {
+                        Buttons(if (inline) says + others else others, line)
+                    }
                 }
             }
         }
     }
 }
 
+/** In lines of [size], of which only the first may be short. */
+private fun <T> List<T>.chunkedFromLast(size: Int): List<List<T>> = asReversed().chunked(size) { it.reversed() }.asReversed()
+
 /** More words to say than fit beside a name. */
 @Composable
-private fun Words(offer: Offer, onMove: (CardMove) -> Unit) = AmongTheCards {
+private fun Words(offer: Offer, onMove: (CardMove) -> Unit) {
     // Drawn smaller than they can be touched, to take as few lines as they can from the cards
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap, Alignment.CenterHorizontally), Arrangement.spacedBy(Gap)) {
@@ -178,9 +200,18 @@ private fun Words(offer: Offer, onMove: (CardMove) -> Unit) = AmongTheCards {
     }
 }
 
+/** It shrinks before it takes more than its row has left for it. */
 @Composable
 private fun Hint(words: String) {
-    Text(words, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val style = MaterialTheme.typography.hint
+
+    Text(
+        words,
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        style = style.copy(lineHeight = 1.2.em),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+    )
 }
 
 @Composable
@@ -206,27 +237,67 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
 private fun oneOf(names: List<String>): String =
     ListFormatter.getInstance(LocalConfiguration.current.locales[0], ListFormatter.Type.OR, ListFormatter.Width.WIDE).format(names)
 
-/** What a seat can do now. Buttons that do not fit side by side take another line: one out of reach is a move lost. */
+/** As tall as it has ever been, so that the cards beside it stay where they are as what it holds comes and goes. */
 @Composable
-private fun Buttons(seat: SeatUi, ui: TableUi, offer: Offer, says: List<CardMove.Say>, onMove: (CardMove) -> Unit, modifier: Modifier) {
-    @Composable
-    fun Move(move: CardMove, words: String, lesser: Boolean = false) {
-        val tagged = Modifier.testTag(buttonTag(move))
-        val live = offer.isLive(move)
+private fun Modifier.keepingHeight(): Modifier {
+    val tallest = remember { intArrayOf(0) }
 
-        if (lesser) OutlinedButton(onClick = { onMove(move) }, tagged, live) { Text(words) } else Button(onClick = { onMove(move) }, tagged, live) { Text(words) }
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minHeight = constraints.constrainHeight(tallest[0])))
+        tallest[0] = placeable.height
+
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
+}
 
-    FlowRow(modifier, Arrangement.spacedBy(Gap, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
-        // Beside cards to pick, taking a pile or saying a word is the lesser choice. With none, it is all there is to do, and says so
-        offer.pressed.forEach { Move(it, ui.view.taking(it), lesser = offer.picks) }
-        says.forEach { Move(it, LocalWording.current.of(it.word), lesser = offer.picks) }
-        // After the words, so that it stays put when one is gone because another seat said it first. A pick with several places to go is played by touching one of them
-        (offer.ready.values.singleOrNull() as? CardMove.Play)?.let { Move(it, ui.playing(it, seat.seat)) }
-        offer.onlyTurn?.let { Move(it, ui.view.turning(it)) }
+/** A button that does something, which may be the [lesser] choice. */
+private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val onClick: () -> Unit) {
+    constructor(words: String, offer: Offer, move: CardMove, onMove: (CardMove) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), { onMove(move) })
+}
 
-        ui.holdup?.let {
-            OutlinedButton(onClick = it.onWayOut) { Text(it.wayOut) }
+/** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
+@Composable
+private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit): List<Press> = buildList {
+    offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
+    // A pick with several places to go is played by touching one of them
+    (offer.ready.values.singleOrNull() as? CardMove.Play)?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
+    offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }
+    ui.holdup?.let { add(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
+}
+
+@Composable
+private fun widths(presses: List<Press>): List<Dp> {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+
+    return with(LocalDensity.current) { presses.map { measurer.measure(it.words, style).size.width.toDp() } }
+}
+
+private fun between(presses: List<Press>): Dp = Gap * (presses.size - 1)
+
+/** Whether the words of [presses] can be read on one line in so much [room]. */
+@Composable
+private fun fits(presses: List<Press>, room: Dp): Boolean =
+    widths(presses).fold(between(presses)) { sum, words -> sum + words * SMALLER + ButtonMargin.start * 2 } <= room
+
+/** [presses] on one line, so that the cards stay where they are as these change. Short of [room], their margins shrink, and then their words. */
+@Composable
+private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifier) {
+    if (presses.isEmpty()) return
+
+    val widths = widths(presses)
+    val margin = ((room - widths.fold(between(presses), Dp::plus)) / (presses.size * 2)).coerceIn(ButtonMargin)
+    val largest = MaterialTheme.typography.labelLarge.fontSize
+
+    // From the right, so that the last stay put as others come and go
+    Row(modifier.widthIn(max = room), Arrangement.spacedBy(Gap, Alignment.End), Alignment.CenterVertically) {
+        presses.zip(widths) { press, words ->
+            // As much of the line as its words need of it, so that all of them shrink alike
+            val fit = Modifier.testTag(press.tag).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth)
+            val margins = PaddingValues(horizontal = margin)
+            val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
+
+            if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, contentPadding = margins, content = label)
         }
     }
 }

@@ -128,21 +128,21 @@ class BlackjackTest {
     fun seatsPlayInTurnAndDoubleOnlyBeforeTheyTakeACard() {
         val playing = hand("2C 9C 3D 8D KS 8H 4S")
 
-        assertEquals(listOf(hit, stand, double), playing.offered(a))
+        assertEquals(listOf(double, stand, hit), playing.offered(a))
         assertEquals(emptyList<CardMove>(), playing.offered(b))
 
         val hitOnce = playing.saying(a, hit)
 
-        assertEquals(listOf(hit, stand), hitOnce.offered(a))
+        assertEquals(listOf(stand, hit), hitOnce.offered(a))
         assertEquals(listOf("Chips" to "90", "Bet" to "10", "Total" to "9"), hitOnce.facts(a))
-        assertEquals(listOf(hit, stand, double), hitOnce.saying(a, stand).offered(b))
+        assertEquals(listOf(double, stand, hit), hitOnce.saying(a, stand).offered(b))
     }
 
     @Test
     fun aSeatThatCannotCoverItsBetAgainMayNotDouble() {
         val dealt = hand("2C 9C 3D 9D KS 8H")
 
-        assertEquals(listOf(hit, stand), dealt.copy(chips = mapOf(a to 9, b to 90)).offered(a))
+        assertEquals(listOf(stand, hit), dealt.copy(chips = mapOf(a to 9, b to 90)).offered(a))
     }
 
     @Test
@@ -177,7 +177,7 @@ class BlackjackTest {
     fun aSeatThatGoesOverLosesAtOnceEvenIfTheDealerGoesOverToo() {
         val bust = hand("10C 9C 6D 8D KS 6H JS QS").saying(a, hit)
 
-        assertEquals(listOf(hit, stand, double), bust.offered(b))
+        assertEquals(listOf(double, stand, hit), bust.offered(b))
 
         val over = bust.saying(b, stand)
 
@@ -284,7 +284,7 @@ class BlackjackTest {
 
         fun BlackjackState.shows(pile: PileId) = Blackjack.view(this, b).piles.any { it.id == pile }
 
-        assertEquals(listOf(hit, stand, double, split), playing.offered(a))
+        assertEquals(listOf(split, double, stand, hit), playing.offered(a))
         assertFalse(playing.shows(Blackjack.secondHand(a)))
         assertTrue(apart.shows(Blackjack.secondHand(a)))
         assertEquals(cards("8C 3H"), apart.table[Blackjack.hand(a)])
@@ -295,7 +295,7 @@ class BlackjackTest {
         val second = apart.saying(a, double)
 
         assertEquals(Notice("plays the second hand", a), Blackjack.notice(second, b))
-        assertEquals(listOf(hit, stand, double), second.offered(a))
+        assertEquals(listOf(double, stand, hit), second.offered(a))
 
         val over = second.saying(a, stand).saying(b, stand)
 
@@ -351,7 +351,7 @@ class BlackjackTest {
         val playing = game("10C 9C 6D 8H KS 7H 2C", with(Blackjack.surrenderOption, true)).saying(a, bet(5)).saying(b, bet(10))
         val over = playing.saying(a, surrender).saying(b, stand)
 
-        assertEquals(listOf(hit, stand, double, surrender), playing.offered(a))
+        assertEquals(listOf(surrender, double, stand, hit), playing.offered(a))
         assertFalse(surrender in playing.saying(a, hit).offered(a))
         assertEquals(mapOf(a to -3, b to 0), over.won)
         assertEquals(listOf("Chips" to "97", "Lost" to "3", "Surrendered" to ""), over.facts(a))
