@@ -35,7 +35,7 @@ private val Readable = 40.dp
 private const val SHORTEST = 3
 
 /** A space that a line is not broken at. */
-private const val UNBROKEN = '\u00A0'
+internal const val UNBROKEN = '\u00A0'
 
 /** A hand whose cards are not seen is drawn as at most this many backs. */
 private const val FAN = 3
@@ -200,9 +200,9 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 /** Whether the seat played here is drawn beside the table, as on a phone on its side, where under it would leave the table no height. */
 fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
 
-/** What the table keeps that is [seat]'s, or with no seat the whole table's, as words that take a new line only between one fact and the next. */
-fun TableView.factsOf(seat: Seat?): String =
-    facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.joinToString("$UNBROKEN· ") { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
+/** What the table keeps that is [seat]'s, or with no seat the whole table's, each as words that no line is broken within. */
+fun TableView.factsOf(seat: Seat?): List<String> =
+    facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.map { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
 
 /** Whether the table shows what it is called. */
 val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty()

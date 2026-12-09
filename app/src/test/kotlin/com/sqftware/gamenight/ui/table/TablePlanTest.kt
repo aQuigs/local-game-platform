@@ -134,10 +134,10 @@ class TablePlanTest {
         val view = TableView(emptyList(), facts = listOf(Fact("Trump", "spades"), Fact("Score", "45", setOf(ann, Seat(2))), Fact("Bid", "3", setOf(ann)), Fact("Dealer", seats = setOf(bea))))
 
         // A space written _ is one no line is broken at
-        fun said(seat: Seat?) = view.factsOf(seat).replace('\u00A0', '_')
+        fun said(seat: Seat?) = view.factsOf(seat).map { it.replace('\u00A0', '_') }
 
-        assertEquals("Trump_spades", said(seat = null))
-        assertEquals(listOf("Score_45_· Bid_3", "Dealer", "Score_45", ""), seats(4).map(::said))
+        assertEquals(listOf("Trump_spades"), said(seat = null))
+        assertEquals(listOf(listOf("Score_45", "Bid_3"), listOf("Dealer"), listOf("Score_45"), emptyList()), seats(4).map(::said))
     }
 
     @Test
