@@ -85,6 +85,15 @@ class CardWireTest {
     }
 
     @Test
+    fun theChipsOnAPileAreWrittenLikeThis() {
+        val pile = PileView(PileId("hand"), "Hand", PileLayout.ROW, emptyList(), chips = listOf(25, 5))
+        val written = """{"id":{"name":"hand"},"label":"Hand","layout":"ROW","cards":[],"chips":[25,5]}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
     fun whatATableKeepsIsWrittenLikeThisAndOnlyWhereItKeepsAnything() {
         val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))))
         val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]}]}"""

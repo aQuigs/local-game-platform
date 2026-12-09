@@ -92,7 +92,8 @@ data class Pile(
 
 /**
  * A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. [gaps] are
- * the places along a row, counted from 0, that cards have left empty.
+ * the places along a row, counted from 0, that cards have left empty. [chips] are what is bet on it, by what each is worth,
+ * from the bottom.
  */
 @Serializable
 data class PileView(
@@ -102,6 +103,7 @@ data class PileView(
     val cards: List<Card?>,
     val place: PilePlace = PilePlace.AtSeat,
     val gaps: Set<Int> = emptySet(),
+    val chips: List<Int> = emptyList(),
 ) {
     /** The place along a row of each card in turn. */
     val places: List<Int> get() = filledPlaces(cards.size, gaps)
@@ -187,10 +189,11 @@ data class Table(private val piles: Map<PileId, Pile>) {
 
     fun faces(id: PileId): Faces = pile(id).faces
 
-    fun viewFor(seat: Seat): List<PileView> = piles.map { (id, pile) ->
+    /** The piles as [seat] sees them, with so much staked on each. */
+    fun viewFor(seat: Seat, stakes: Map<PileId, Int> = emptyMap()): List<PileView> = piles.map { (id, pile) ->
         val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
 
-        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps)
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, chips(stakes[id] ?: 0))
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

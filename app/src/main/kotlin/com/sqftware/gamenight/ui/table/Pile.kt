@@ -141,6 +141,8 @@ fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch
         if (countedIn != null && pile.cards.size > 1) {
             Count(pile.cards.size, Modifier.width(countedIn))
         }
+
+        Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
     }
 }
 

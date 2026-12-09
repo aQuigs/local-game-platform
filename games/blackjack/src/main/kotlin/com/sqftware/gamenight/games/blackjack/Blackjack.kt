@@ -215,6 +215,9 @@ object Blackjack : CardGame<BlackjackState> {
         }
     }
 
+    /** Once the dealer has played, what each hand gets back. */
+    override fun stakes(state: BlackjackState): Map<PileId, Int> = state.bets.keys.associateWith { if (state.won == null) state.staked(it) else state.returned(it) }
+
     override fun legalMoves(state: BlackjackState, seat: Seat): List<CardMove> = when {
         outcome(state) != null -> emptyList()
         state.won != null -> listOf(nextHand).filter { state.chips.getValue(seat) > 0 }
@@ -364,15 +367,21 @@ object Blackjack : CardGame<BlackjackState> {
     private fun BlackjackState.winsOnFive(hand: PileId) = rules[fiveCardsOption] && table[hand].run { size >= MANY_CARDS && total <= BEST }
 
     private fun BlackjackState.settled(): BlackjackState {
-        val insurancePays = if (table.dealer.isBlackjack) 2 else -1
-        val won = bettors.associateWith { seat -> handsOf(seat).sumOf { winnings(it) } + insurance.getOrDefault(seat, 0) * insurancePays }
+        val won = bettors.associateWith { seat -> handsOf(seat).sumOf { winnings(it) } }
 
-        return won.entries.fold(copy(won = won)) { state, (seat, winnings) -> state.paying(seat, -staked(seat) - winnings) }
+        return bettors.fold(copy(won = won)) { state, seat -> state.paying(seat, -handsOf(seat).sumOf { returned(it) }) }
     }
 
-    private fun BlackjackState.staked(seat: Seat) = handsOf(seat).sumOf(bets::getValue) + insurance.getOrDefault(seat, 0)
+    /** A seat insures its bet before it can split, so its first hand. */
+    private fun BlackjackState.insured(hand: PileId) = if (hand == hand(hand.owner)) insurance.getOrDefault(hand.owner, 0) else 0
 
-    private fun BlackjackState.winnings(hand: PileId): Int {
+    private fun BlackjackState.staked(hand: PileId) = bets.getValue(hand) + insured(hand)
+
+    private fun BlackjackState.returned(hand: PileId) = staked(hand) + winnings(hand)
+
+    private fun BlackjackState.winnings(hand: PileId) = wonOnBet(hand) + insured(hand) * if (table.dealer.isBlackjack) 2 else -1
+
+    private fun BlackjackState.wonOnBet(hand: PileId): Int {
         val bet = bets.getValue(hand)
         val total = table[hand].total
         val dealer = table.dealer
