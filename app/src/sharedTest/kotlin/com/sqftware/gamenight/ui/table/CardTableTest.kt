@@ -142,6 +142,17 @@ class CardTableTest {
     }
 
     @Test
+    fun theControlThatTurnsACardReadsAsTheGameHasIt() {
+        val lay = turn(ann).copy(word = "Lay face down")
+        show(moves = mapOf(ann to listOf(lay)))
+
+        compose.onNodeWithText("Turn a card").assertDoesNotExist()
+        compose.onNodeWithText("Lay face down").performClick()
+
+        assertEquals(listOf(ann to lay), played)
+    }
+
+    @Test
     fun onAPhoneEveryonePlaysAroundACardIsTurnedOnlyByTouchingItsDeck() {
         show(here = setOf(ann, bea), moves = mapOf(ann to listOf(turn(ann)), bea to listOf(turn(bea))))
 

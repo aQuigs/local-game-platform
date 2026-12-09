@@ -73,7 +73,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
 
-/** A deal of two-player War that goes to war and still ends in 44 cards turned. */
+/** A deal of two-player War that goes to war and still ends in 68 cards. */
 const val SHORT_GAME = 700L
 
 /** A player called [name]: one they chose, unless they are still to choose and go by the phone's. */

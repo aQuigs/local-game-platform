@@ -253,7 +253,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
             offer.says.map((say) => button(say.word, say, lesser)),
             play?.type === 'play' && !others.length && button(playing(play), play),
-            offer.onlyTurn && button(pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card', offer.onlyTurn),
+            offer.onlyTurn && button(offer.onlyTurn.word ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
         ].flat();
     }
 

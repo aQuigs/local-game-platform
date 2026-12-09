@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * What a player does with the cards, said the same way in every card game, so that one table screen can offer any game's
- * moves. It is the player's gesture: the rules may move more cards as a result, as War lays a stake before the card it turns.
+ * moves. It is the player's gesture: the rules may move more cards as a result, as Shithead deals a hand back up to three.
  */
 @Serializable
 sealed interface CardMove {
@@ -17,11 +17,11 @@ sealed interface CardMove {
 
     /**
      * Turns a card from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
-     * names no card, since nobody sees the top of a face-down pile.
+     * names no card, since nobody sees the top of a face-down pile. [word] is as for [Take].
      */
     @Serializable
     @SerialName("flip")
-    data class Flip(val from: PileId, val to: PileId) : CardMove
+    data class Flip(val from: PileId, val to: PileId, val word: String? = null) : CardMove
 
     /**
      * [positions] count from the bottom, and rise, so that each choice of cards is one move and not one for every order it
@@ -61,7 +61,7 @@ sealed interface CardMove {
 }
 
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 7, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 8, CardMove.serializer(), TableView.serializer())
 
 interface CardGame<S> : Game<S, CardMove, TableView> {
     /** Whether a seat ever holds cards the others may not see, which one screen could not show to everyone. */
