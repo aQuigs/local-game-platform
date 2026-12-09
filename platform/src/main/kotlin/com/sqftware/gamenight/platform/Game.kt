@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import kotlin.time.Duration
 import kotlinx.serialization.Serializable
 
 /** A place at the table, counted from 0 in the order the players sit. */
@@ -50,6 +51,9 @@ interface Game<S, M, V> {
      * as it was, since a host may still be showing it.
      */
     fun play(state: S, seat: Seat, move: M): S
+
+    /** [state], which [seat] has just moved to, now that it is known how long it [took]. Only a move that answers a [prompt] is clocked. */
+    fun clocked(state: S, seat: Seat, took: Duration): S = state
 
     /**
      * What happens by itself once everyone has had a moment to see [state], as a pile that has been burned is swept away. Null

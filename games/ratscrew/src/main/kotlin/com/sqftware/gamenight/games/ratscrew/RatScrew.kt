@@ -66,14 +66,15 @@ object RatScrew : SlapGame<RatScrewState>() {
 
     override fun slaps(state: RatScrewState) = state.slaps
 
+    override fun withSlaps(state: RatScrewState, slaps: SlapTable) = state.copy(slaps = slaps)
+
     override fun inTurn(state: RatScrewState) = state.slaps.turn ?: state.challenge?.by
 
-    /** A seat with no challenge to meet is told it is its turn, so that the table always keeps room for its chances. */
     override fun facts(state: RatScrewState, seat: Seat): List<Fact> {
-        val turn = inTurn(state)?.takeIf { outcome(state) == null } ?: return emptyList()
-        val challenge = state.challenge?.takeIf { turn == state.slaps.turn }
+        val challenged = state.slaps.turn?.takeIf { outcome(state) == null }
+        val chances = state.challenge?.let { challenge -> challenged?.let { Fact("Chances", challenge.chances.toString(), setOf(it)) } }
 
-        return listOf(Fact(if (challenge == null) "Turn" else "Chances", challenge?.chances?.toString().orEmpty(), setOf(turn)))
+        return listOfNotNull(chances) + super.facts(state, seat)
     }
 
     override fun flipped(state: RatScrewState, seat: Seat): RatScrewState {
@@ -92,8 +93,8 @@ object RatScrew : SlapGame<RatScrewState>() {
     }
 
     override fun slapped(state: RatScrewState, seat: Seat): RatScrewState = when {
-        state.isSlappable -> state.taken(seat, "slaps the pile")
-        state.slaps.turn == null && seat == state.challenge?.by -> state.taken(seat, "takes the pile")
+        state.isSlappable -> state.taken(seat, "slaps the pile", bySlap = true)
+        state.slaps.turn == null && seat == state.challenge?.by -> state.taken(seat, "takes the pile", bySlap = false)
         else -> state.slappedWrong(seat)
     }
 
@@ -106,8 +107,8 @@ object RatScrew : SlapGame<RatScrewState>() {
     private fun RatScrewState.wonIf(unanswered: Boolean) =
         if (unanswered) copy(slaps = slaps.copy(turn = null, notice = Notice("wins the pile", challenge?.by))) else this
 
-    private fun RatScrewState.taken(seat: Seat, said: String): RatScrewState {
-        val taken = slaps.taken(seat, said)
+    private fun RatScrewState.taken(seat: Seat, said: String, bySlap: Boolean): RatScrewState {
+        val taken = slaps.taken(seat, said, bySlap)
         val hasEveryCard = taken.cardless == taken.contenders.stillIn - seat
 
         return copy(slaps = if (hasEveryCard) taken.dropping(taken.cardless) else taken, challenge = null)
@@ -126,5 +127,5 @@ object RatScrew : SlapGame<RatScrewState>() {
     }
 
     /** When every card is in the pile and there is nothing to slap, they all go to [last], who had the last card. */
-    private fun RatScrewState.wonIfSpent(last: Seat) = if (slaps.turn == null && !isSlappable) taken(last, "takes every card") else this
+    private fun RatScrewState.wonIfSpent(last: Seat) = if (slaps.turn == null && !isSlappable) taken(last, "takes every card", bySlap = false) else this
 }
