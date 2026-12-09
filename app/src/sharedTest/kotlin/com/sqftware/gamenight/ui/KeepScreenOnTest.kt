@@ -10,9 +10,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.OpenTable
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.stillTable
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.table.Player

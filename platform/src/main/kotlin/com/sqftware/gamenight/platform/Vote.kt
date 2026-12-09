@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Seat
 import kotlinx.serialization.Serializable
 
 // Several times the games there are, and little enough to scroll through

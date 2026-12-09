@@ -23,22 +23,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Direction
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.play
-import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -51,16 +36,31 @@ import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.Match
-import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.PlayerName
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.table.HandOrders
@@ -100,7 +100,7 @@ class TableShots {
     fun onlyWhenAsked() = assumeTrue("pictures were not asked for", shotsAskedFor)
 
     /** The table as the seat [table] is seen from finds it, with [moves] its own to make. */
-    private fun show(table: HandTable, view: TableView, moves: List<CardMove> = emptyList(), toAct: Set<Seat> = setOf(table.me), outcome: Outcome? = null) {
+    private fun show(table: HandTable, view: TableView, moves: List<Move> = emptyList(), toAct: Set<Seat> = setOf(table.me), outcome: Outcome? = null) {
         show(table, listOf(WrittenLink(table.me, view, moves, toAct, outcome)), if (table.me == Seat(0)) host else Role.Guest(table.players.first().name, onLeave = {}))
     }
 
@@ -147,7 +147,7 @@ class TableShots {
 
     private val host = Role.Host(onPlayAgain = {}, onLobby = {}, onVote = {}, onLeave = {})
 
-    private fun pick(pile: PileId, vararg positions: Int) = positions.forEach { compose.touchCard(pile, it) }
+    private fun pick(pile: PileId, vararg positions: Int) = positions.forEach { compose.touchPiece(pile, it) }
 
     /** A table of [players], seen from a seat in the middle of the order, so that seats come both before and after it. */
     private fun table(players: Int) = HandTable(players, me = Seat(players / 2))
@@ -280,7 +280,7 @@ class TableShots {
         val won = four.seats.map { pile("Won", it) }
         val bids = listOf(Seat(1) to "4", Seat(2) to "nil").map { (seat, bid) -> Fact("Bid", bid, setOf(seat)) }
 
-        show(four, TableView(hands(four, HandTable.many(13)) + won, Notice("What do you bid?"), scores + bids), (0..13).map { CardMove.Say("$it") })
+        show(four, TableView(hands(four, HandTable.many(13)) + won, Notice("What do you bid?"), scores + bids), (0..13).map { Move.Say("$it") })
         compose.shoot("words-bids")
         shootTurned("words-bids")
         compose.onNodeWithContentDescription("Sort by suit").performClick()
@@ -297,7 +297,7 @@ class TableShots {
 
         val rows = five.seats.map { pile("Hand", it, cards("KH 7C"), PileLayout.ROW) } + pile("Deck", cards = List(30) { null }) + pile("Dealer", cards = cards("9H"), layout = PileLayout.ROW)
         val chips = five.seats.flatMap { listOf(Fact("Chips", "90", setOf(it)), Fact("Bet", "10", setOf(it)), Fact("Total", "17", setOf(it))) } + Fact("Dealer", "9")
-        val choices = listOf("Hit", "Stand", "Double").map { CardMove.Say(it) }
+        val choices = listOf("Hit", "Stand", "Double").map { Move.Say(it) }
         show(five, TableView(rows, facts = chips), choices)
         compose.shoot("words-few")
         show(five, five.seats.map { seat -> WrittenLink(seat, TableView(rows, facts = chips), choices.takeIf { seat == Seat(1) }.orEmpty(), setOf(Seat(1))) }, Role.OnePhone(onPlayAgain = {}, onLeave = {}))
@@ -314,7 +314,7 @@ class TableShots {
         }
         val view = TableView(hands(two, "3C 7H 7S 8C QH") + deck + runs)
         val run = runs.map { it.id }
-        val moves = listOf(3, 6).flatMap { to -> listOf(0, 1, 2, 3, 4).map { two.play(it, to = run[to]) } } + two.play(3, to = run[7]) + listOf(3, 6, 4).map { CardMove.Take(run[2], run[it]) } + CardMove.Say("Done")
+        val moves = listOf(3, 6).flatMap { to -> listOf(0, 1, 2, 3, 4).map { two.play(it, to = run[to]) } } + two.play(3, to = run[7]) + listOf(3, 6, 4).map { Move.Take(run[2], run[it]) } + Move.Say("Done")
 
         show(two, view, moves)
         compose.shoot("around")
@@ -354,7 +354,7 @@ class TableShots {
         val view = TableView(columns + pile("Deck", cards = List(20) { null }) + pile("Discard", cards = cards("5H 9C")), facts = five.seats.map { Fact("Score", "12", setOf(it)) })
         val mine = columns.map { it.id }.filter { it.seat == five.me && it.name != "drawn" }
 
-        show(five, view, mine.filter { it.name != "top2" && it.name != "bottom1" }.map { CardMove.Flip(it, it) })
+        show(five, view, mine.filter { it.name != "top2" && it.name != "bottom1" }.map { Move.Flip(it, it) })
         compose.shoot("columns-turn")
         show(five, view, (mine + PileId("discard")).map { five.play(0, from = PileId("drawn", five.me), to = it) })
         pick(PileId("drawn", five.me), 0)
@@ -406,7 +406,7 @@ class TableShots {
             val scores = table.seats.map { Fact("Score", "${it.index * 23}", setOf(it)) }
             val view = TableView(hands(table, "AC 3S 4C 7C 9H 10H JD QH QS KD") + stacks + melds.take(players * 2), Notice("adds the 8♥ to a meld", Seat(1)), scores)
 
-            show(table, view, listOf(deck, discard).map { CardMove.Flip(it, table.hand()) })
+            show(table, view, listOf(deck, discard).map { Move.Flip(it, table.hand()) })
             compose.shoot("melds-$players-draw")
 
             show(table, view, (0..9).map { table.play(it, to = discard) } + listOf(0, 2).map { table.play(4, to = melds[it].id) })
@@ -417,7 +417,7 @@ class TableShots {
 
         val two = HandTable(2)
         val now = (1L..100L).firstNotNullOf { seed ->
-            Rummy.playedAt(two, seed).firstOrNull { now -> now.moves.any { it is CardMove.Play } && now.view.piles.count { it.layout == PileLayout.ROW } > 5 }
+            Rummy.playedAt(two, seed).firstOrNull { now -> now.moves.any { it is Move.Play } && now.view.piles.count { it.layout == PileLayout.ROW } > 5 }
         }
         show(two, listOf(WrittenLink(two.me, now.view, now.moves, now.toAct)), host, game = Rummy)
         compose.shoot("melds-2-played")
@@ -454,23 +454,23 @@ class TableShots {
         Blackjack.shoot(five, "blackjack-insurance", rules) { Blackjack.insure in it.moves }
         Blackjack.shoot(five, "blackjack-split", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }
         Blackjack.shoot(five, "blackjack-two-splits", rules) { now -> now.view.piles.count { it.id.name == Blackjack.secondHand(five.me).name } > 1 }
-        Blackjack.shoot(five, "blackjack-discards", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.cards.size > 20 } }
+        Blackjack.shoot(five, "blackjack-discards", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.pieces.size > 20 } }
     }
 
     @Test
     fun eachStepOfATurnOfFs() {
         val four = HandTable(4)
-        val call = CardMove.Say("FS on the draw")
-        val lay = { now: Snapshot -> now.moves.firstNotNullOfOrNull { move -> (move as? CardMove.Play)?.takeIf { it.to == Fs.sets(four.me) } } }
+        val call = Move.Say("FS on the draw")
+        val lay = { now: Snapshot -> now.moves.firstNotNullOfOrNull { move -> (move as? Move.Play)?.takeIf { it.to == Fs.sets(four.me) } } }
 
-        Fs.shoot(four, "fs-ask") { now -> CardMove.Say("aces") in now.moves && call in now.moves }
-        Fs.shoot(four, "fs-whom") { now -> now.moves.any { it is CardMove.Take } }
-        Fs.shoot(four, "fs-answer") { now -> now.moves.any { it is CardMove.Play && it.to != Fs.sets(four.me) } }
-        Fs.shoot(four, "fs-given") { now -> CardMove.Say("Keep") in now.moves }
-        Fs.shoot(four, "fs-fish") { now -> now.moves.any { it is CardMove.Flip } }
-        Fs.shoot(four, "fs-tell") { now -> CardMove.Say("I didn't") in now.moves }
+        Fs.shoot(four, "fs-ask") { now -> Move.Say("aces") in now.moves && call in now.moves }
+        Fs.shoot(four, "fs-whom") { now -> now.moves.any { it is Move.Take } }
+        Fs.shoot(four, "fs-answer") { now -> now.moves.any { it is Move.Play && it.to != Fs.sets(four.me) } }
+        Fs.shoot(four, "fs-given") { now -> Move.Say("Keep") in now.moves }
+        Fs.shoot(four, "fs-fish") { now -> now.moves.any { it is Move.Flip } }
+        Fs.shoot(four, "fs-tell") { now -> Move.Say("I didn't") in now.moves }
         for ((name, telling) in listOf("fs-lay" to false, "fs-tell-lay" to true)) {
-            val now = Fs.shoot(four, name) { now -> lay(now) != null && telling == CardMove.Say("I didn't") in now.moves }
+            val now = Fs.shoot(four, name) { now -> lay(now) != null && telling == Move.Say("I didn't") in now.moves }
             checkNotNull(lay(now)).run { pick(from, *positions.toIntArray()) }
             compose.shoot("$name-picked")
         }
@@ -478,7 +478,7 @@ class TableShots {
         Fs.shoot(four, "fs-call") { now -> now.moves == listOf(call) }
         for (table in listOf(HandTable(2), four, HandTable(5))) {
             Fs.shoot(table, "fs-bonus-${table.seats.size}") { now ->
-                CardMove.Say("kings") in now.moves && now.view.facts.count { '½' in it.value } > 1 && now.view.piles.any { it.id == Fs.sets(table.me) && it.cards.isNotEmpty() }
+                Move.Say("kings") in now.moves && now.view.facts.count { '½' in it.value } > 1 && now.view.piles.any { it.id == Fs.sets(table.me) && it.pieces.isNotEmpty() }
             }
         }
         showSetup(Fs)
@@ -489,10 +489,10 @@ class TableShots {
     fun partnersAndScoresInEuchre() {
         val four = HandTable(4)
 
-        Euchre.shoot(four, "euchre-bid") { now -> CardMove.Say("Order up") in now.moves && now.view.scores.all { it.points in 2..9 } }
-        Euchre.shoot(four, "euchre-sure-winners") { now -> now.moves.any { it is CardMove.Play && it.positions.size > 1 } }
-        Euchre.shoot(four, "euchre-led-at-once") { now -> now.moves.any { it is CardMove.Play } && now.view.piles.any { it.id.name == "ahead" && it.cards.isNotEmpty() } }
-        Euchre.shoot(four, "euchre-quick-end") { now -> CardMove.Say("Quick end") in now.moves && now.toAct == setOf(four.me) }
+        Euchre.shoot(four, "euchre-bid") { now -> Move.Say("Order up") in now.moves && now.view.scores.all { it.points in 2..9 } }
+        Euchre.shoot(four, "euchre-sure-winners") { now -> now.moves.any { it is Move.Play && it.positions.size > 1 } }
+        Euchre.shoot(four, "euchre-led-at-once") { now -> now.moves.any { it is Move.Play } && now.view.piles.any { it.id.name == "ahead" && it.pieces.isNotEmpty() } }
+        Euchre.shoot(four, "euchre-quick-end") { now -> Move.Say("Quick end") in now.moves && now.toAct == setOf(four.me) }
     }
 
     @Test
@@ -507,24 +507,24 @@ class TableShots {
     @Test
     fun aRoundOfLiarsDiceAndItsEnd() {
         val rules = Rules.DEFAULT.with(LiarsDice.spotOnOption, true)
-        val liar = CardMove.Say("Liar!")
+        val liar = Move.Say("Liar!")
 
         for (table in listOf(HandTable(2), HandTable(6))) {
             val players = table.seats.size
 
-            LiarsDice.shoot(table, "dice-$players-first", rules) { now -> now.moves.all { it is CardMove.Say && it.bid != null } }
+            LiarsDice.shoot(table, "dice-$players-first", rules) { now -> now.moves.all { it is Move.Say && it.bid != null } }
             LiarsDice.shoot(table, "dice-$players-turn", rules) { liar in it.moves }
             compose.onNodeWithContentDescription("More dice").performClick()
             compose.onNodeWithTag(bidFaceTag(6)).performClick()
             compose.shoot("dice-$players-chosen")
             shootTurned("dice-$players-chosen")
-            LiarsDice.shoot(table, "dice-$players-called", rules) { CardMove.Say("Roll the dice") in it.moves }
+            LiarsDice.shoot(table, "dice-$players-called", rules) { Move.Say("Roll the dice") in it.moves }
         }
 
         for (dice in DiceSet.entries) {
             look = Look(dice = dice)
             LiarsDice.shoot(HandTable(3), "dice-of-${dice.name.lowercase()}", rules) { liar in it.moves }
-            LiarsDice.shoot(HandTable(3), "dice-of-${dice.name.lowercase()}-called", rules) { CardMove.Say("Roll the dice") in it.moves }
+            LiarsDice.shoot(HandTable(3), "dice-of-${dice.name.lowercase()}-called", rules) { Move.Say("Roll the dice") in it.moves }
         }
         look = Look()
 
@@ -541,12 +541,12 @@ class TableShots {
         for (table in listOf(HandTable(2), HandTable(6))) {
             val players = table.seats.size
 
-            Yahtzee.shoot(table, "yahtzee-$players-first") { now -> now.moves.single() is CardMove.Roll }
-            val turn = Yahtzee.shoot(table, "yahtzee-$players-turn") { now -> now.moves.size in 5..8 && now.moves.first() is CardMove.Roll && now.moves.any { it is CardMove.Score && it.points >= 25 } }
+            Yahtzee.shoot(table, "yahtzee-$players-first") { now -> now.moves.single() is Move.Roll }
+            val turn = Yahtzee.shoot(table, "yahtzee-$players-turn") { now -> now.moves.size in 5..8 && now.moves.first() is Move.Roll && now.moves.any { it is Move.Score && it.points >= 25 } }
             compose.settle()
-            listOf(1, 3).forEach { compose.touchCard(Yahtzee.dice, it) }
+            listOf(1, 3).forEach { compose.touchPiece(Yahtzee.dice, it) }
             compose.shoot("yahtzee-$players-kept")
-            compose.onNodeWithTag(lineTag(turn.moves.filterIsInstance<CardMove.Score>().maxBy { it.points }.line)).performClick()
+            compose.onNodeWithTag(lineTag(turn.moves.filterIsInstance<Move.Score>().maxBy { it.points }.line)).performClick()
             compose.shoot("yahtzee-$players-chosen")
             shootTurned("yahtzee-$players-chosen")
         }
@@ -581,7 +581,7 @@ class TableShots {
     fun aTurnWhosePlayableCardsAreAtTheFarEndOfALongHand() {
         val three = table(3)
         val long = three.view(hand = HandTable.many(22), deck = 0, pile = "9C 5H QD")
-        val hand = long.piles.first { it.id == three.hand() }.cards
+        val hand = long.piles.first { it.id == three.hand() }.pieces
 
         show(three, long, hand.indices.filter { (hand[it] as Card).rank >= Rank.QUEEN }.map { three.play(it) })
         compose.shoot("table-3-far-cards")
@@ -627,7 +627,7 @@ class TableShots {
 
         val five = HandTable(5)
         val words = listOf("Deal 7 each") + List(30) { "Turn a card" }
-        val now = words.fold(Match.start(OpenPlay, five.players.size, full, seed = 1)) { match, word -> checkNotNull(match.play(five.me, CardMove.Say(word), match.version)) }.snapshot(five.me)
+        val now = words.fold(Match.start(OpenPlay, five.players.size, full, seed = 1)) { match, word -> checkNotNull(match.play(five.me, Move.Say(word), match.version)) }.snapshot(five.me)
         show(five, listOf(WrittenLink(five.me, now.view, now.moves, now.toAct)), host, game = OpenPlay)
         compose.shoot("jokers-open-table")
     }

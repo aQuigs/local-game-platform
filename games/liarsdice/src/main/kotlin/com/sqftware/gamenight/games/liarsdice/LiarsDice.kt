@@ -1,25 +1,25 @@
 package com.sqftware.gamenight.games.liarsdice
 
-import com.sqftware.gamenight.cards.Bid
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Contenders
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Bid
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 /** The dice are shown once a bid is called: the [losers] lose one each, for the reason [said]. */
@@ -58,9 +58,9 @@ object LiarsDice : Game<LiarsDiceState> {
     override val options = listOf(diceOption, wildOption, spotOnOption)
     override val hasHands = true
 
-    internal val liar = CardMove.Say("Liar!")
-    internal val spotOn = CardMove.Say("Spot on")
-    internal val roll = CardMove.Say("Roll the dice")
+    internal val liar = Move.Say("Liar!")
+    internal val spotOn = Move.Say("Spot on")
+    internal val roll = Move.Say("Roll the dice")
 
     private const val WILD = 1
 
@@ -115,7 +115,7 @@ object LiarsDice : Game<LiarsDiceState> {
 
     private fun LiarsDiceState.said(): Notice = bids.lastOrNull()?.let { (bidder, bid) -> Notice("bids ${bid.said}", bidder) } ?: Notice("bids first", turn)
 
-    internal fun bidding(bid: Bid) = CardMove.Say("Bid ${bid.said}", bid = bid)
+    internal fun bidding(bid: Bid) = Move.Say("Bid ${bid.said}", bid = bid)
 
     private fun LiarsDiceState.calls(): List<Choice<LiarsDiceState>> {
         val asLie = liar.then { called(turn, asSpotOn = false) }

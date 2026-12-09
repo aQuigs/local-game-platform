@@ -43,7 +43,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PublicAddress
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn

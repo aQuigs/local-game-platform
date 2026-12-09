@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.Sheet
-import com.sqftware.gamenight.cards.SheetLine
+import com.sqftware.gamenight.table.Sheet
+import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How tall a line is at the most, and how short before the sheet lies in two halves side by side, if it is wide enough. */

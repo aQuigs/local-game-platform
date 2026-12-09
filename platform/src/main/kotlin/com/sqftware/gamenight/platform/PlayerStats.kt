@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Outcome
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest

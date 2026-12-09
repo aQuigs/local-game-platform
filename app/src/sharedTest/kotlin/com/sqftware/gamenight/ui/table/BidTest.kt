@@ -21,19 +21,19 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.Bid
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.makeByTouch
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Bid
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,9 +49,9 @@ class BidTest {
     private val ann = Seat(0)
     private val bea = Seat(1)
     private val players = listOf(Player(ann, "Ann"), Player(bea, "Bea"))
-    private val liar = CardMove.Say("Liar!")
-    private val played = mutableListOf<CardMove>()
-    private var moves by mutableStateOf(emptyList<CardMove>())
+    private val liar = Move.Say("Liar!")
+    private val played = mutableListOf<Move>()
+    private var moves by mutableStateOf(emptyList<Move>())
     private var phone by mutableStateOf(DpSize(400.dp, 800.dp))
 
     /** Dice by their faces, or null where they are not seen. */
@@ -62,18 +62,18 @@ class BidTest {
     private val annsView = TableView(listOf(dice(ann, 2, 5, 5), dice(bea, null, null), bid), facts = listOf(Fact("Dice in play:", "5")))
     private val beasView = TableView(listOf(dice(ann, null, null, null), dice(bea, 3, 6), bid))
 
-    private fun bidding(count: Int, face: Int) = CardMove.Say("Bid $count of $face", bid = Bid(count, face))
+    private fun bidding(count: Int, face: Int) = Move.Say("Bid $count of $face", bid = Bid(count, face))
 
     /** What can be said to two 4s, of five dice whose 1s are wild. */
     private val overTwoFours = listOf(liar) + (2..5).flatMap { count -> (2..6).map { bidding(count, it) } }.drop(3)
 
-    private fun show(offered: List<CardMove> = overTwoFours) {
+    private fun show(offered: List<Move> = overTwoFours) {
         moves = offered
         compose.show {
             val seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat == ann, here = it.seat == ann) }
 
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
-                CardTable(TableUi(annsView, seats, mapOf(ann to moves)), onMove = { _, move -> played += move })
+                GameTable(TableUi(annsView, seats, mapOf(ann to moves)), onMove = { _, move -> played += move })
             }
         }
     }
@@ -83,7 +83,7 @@ class BidTest {
     private fun face(face: Int) = compose.onNodeWithTag(bidFaceTag(face))
 
     /** A die at a seat, which is read out only if its face is seen. */
-    private fun die(seat: Seat, position: Int) = compose.onNodeWithTag(cardTag(PileId("dice", seat), position), useUnmergedTree = true)
+    private fun die(seat: Seat, position: Int) = compose.onNodeWithTag(pieceTag(PileId("dice", seat), position), useUnmergedTree = true)
 
     private val unseen = SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
 

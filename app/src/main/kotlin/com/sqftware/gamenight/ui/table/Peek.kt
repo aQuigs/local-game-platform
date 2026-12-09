@@ -24,15 +24,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.CardPlace
-import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.TableView
 import kotlinx.coroutines.delay
 
 internal val PeekSize = 48.dp
 
 /** What everyone may see: the faces that [others] are shown too. */
 fun TableView.seenAlsoBy(others: List<TableView>): TableView =
-    copy(piles = piles.map { pile -> pile.copy(cards = pile.cards.mapIndexed { position, card -> card.takeIf { others.all { it[CardPlace(pile.id, position)] != null } } }) })
+    copy(piles = piles.map { pile -> pile.copy(pieces = pile.pieces.mapIndexed { position, card -> card.takeIf { others.all { it[PiecePlace(pile.id, position)] != null } } }) })
 
 /** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */
 class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val onTap: () -> Unit, val onHold: () -> Unit)

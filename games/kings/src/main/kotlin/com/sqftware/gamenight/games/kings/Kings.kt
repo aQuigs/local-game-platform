@@ -1,28 +1,28 @@
 package com.sqftware.gamenight.games.kings
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Direction
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.placedByLowest
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.placedByLowest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class KingsState(
@@ -65,7 +65,7 @@ object Kings : CardGame<KingsState> {
         "If the deck runs out and everyone passes in a row, the player with the fewest cards wins.",
     )
 
-    val done = CardMove.Say("Done")
+    val done = Move.Say("Done")
 
     val deck = PileId("deck")
     val sides = (1..4).map { PileId("side$it") }
@@ -113,7 +113,7 @@ object Kings : CardGame<KingsState> {
 
     private fun KingsState.plays(seat: Seat): List<Choice<KingsState>> = table[hand(seat)].flatMapIndexed { position, card ->
         piles.filter { accepts(it, card) || (it in sides && table[it].isEmpty()) }
-            .map { to -> CardMove.Play(hand(seat), listOf(position), to).then { moving(table.move(hand(seat), listOf(position), to), "plays $card") } }
+            .map { to -> Move.Play(hand(seat), listOf(position), to).then { moving(table.move(hand(seat), listOf(position), to), "plays $card") } }
     }
 
     /** Each moves a whole pile, which a gap beside the deck is no place for: it would only leave another. */
@@ -121,7 +121,7 @@ object Kings : CardGame<KingsState> {
         val first = table[from].firstOrNull() ?: return@flatMap emptyList()
 
         // Empty corners are all alike, and touching the pile to move it could not say which was meant
-        (piles - from).filter { accepts(it, first) }.distinctBy { table[it] }.map { to -> CardMove.Take(from, to).then { moving(table.moveAll(from, to), "moves a pile") } }
+        (piles - from).filter { accepts(it, first) }.distinctBy { table[it] }.map { to -> Move.Take(from, to).then { moving(table.moveAll(from, to), "moves a pile") } }
     }
 
     private fun KingsState.accepts(pile: PileId, card: Card): Boolean {

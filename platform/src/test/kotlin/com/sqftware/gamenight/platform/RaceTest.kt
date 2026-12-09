@@ -1,8 +1,16 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
@@ -31,9 +39,9 @@ class RaceTest {
     private object Buzz : Game<Buzz.State> {
         data class State(val lit: Int = 0, val order: List<Seat> = emptyList(), val times: List<Duration> = emptyList())
 
-        val light = CardMove.Say("Light")
-        val wave = CardMove.Say("Wave")
-        val buzz = CardMove.Say("Buzz")
+        val light = Move.Say("Light")
+        val wave = Move.Say("Wave")
+        val buzz = Move.Say("Buzz")
 
         override val name = "Buzz"
         override val players = 2..3

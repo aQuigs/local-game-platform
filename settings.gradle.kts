@@ -17,7 +17,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "local-game-platform"
-include(":app", ":platform", ":cards", ":transport:socket", ":transport:lan", ":transport:internet", ":device", ":tools:guest", ":tools:host", ":tools:nights")
+include(":app", ":platform", ":table", ":transport:socket", ":transport:lan", ":transport:internet", ":device", ":tools:guest", ":tools:host", ":tools:nights")
 
 // Every game is a folder of its own, so that a new one need not be listed
 rootDir.resolve("games").list { games, name -> games.resolve("$name/build.gradle.kts").exists() }?.forEach { include(":games:$it") }

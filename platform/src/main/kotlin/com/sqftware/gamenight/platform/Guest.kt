@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import java.io.IOException
 import java.util.concurrent.ConcurrentSkipListMap
 import kotlin.time.Duration
@@ -50,7 +52,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
 
         override val snapshots: Flow<Snapshot> get() = latest
 
-        override fun play(move: CardMove, seen: Int) {
+        override fun play(move: Move, seen: Int) {
             val after = latest.value.timedFrom(move)?.let(::shownFor)
 
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
@@ -149,7 +151,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
         // Moves meant for a line that went down are sent ahead of asking for a seat, and so come to nothing: the table may
         // have moved on since
         launch { for (message in outbox) line.send(message) }
-        outbox.trySend(FromGuest.Join(PROTOCOL, CARD_WIRE, name, key).written())
+        outbox.trySend(FromGuest.Join(PROTOCOL, TABLE_WIRE, name, key).written())
 
         line.incoming.takeWhile { text -> readFromHost(text)?.let { heard(it) } ?: passedOver(text) }.collect()
         coroutineContext.cancelChildren()

@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
 import java.time.Duration
 import java.time.Instant
 import kotlinx.serialization.Serializable

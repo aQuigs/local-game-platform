@@ -45,16 +45,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.CardPlace
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.ui.cards.CARD_ASPECT
-import com.sqftware.gamenight.ui.cards.CARD_CORNER
-import com.sqftware.gamenight.ui.cards.DIE_CORNER
-import com.sqftware.gamenight.ui.cards.PieceFace
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
+import com.sqftware.gamenight.ui.pieces.CARD_CORNER
+import com.sqftware.gamenight.ui.pieces.DIE_CORNER
+import com.sqftware.gamenight.ui.pieces.PieceFace
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How far a picked card stands out of its pile. */
@@ -65,7 +65,7 @@ internal val Ring = 2.dp
 
 fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
-fun cardTag(id: PileId, position: Int) = "card:${id.name}:${id.seat?.index ?: "table"}:$position"
+fun pieceTag(id: PileId, position: Int) = "piece:${id.name}:${id.seat?.index ?: "table"}:$position"
 
 /** A pile in its place, with any that lie over it or around it, in so much [height], and the name of one that is squared up, of which so much is [showing]. */
 @Composable
@@ -79,7 +79,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     val width = card * spot.firstInCards + step * (spot.places - 1)
     val flight = LocalFlight.current
     // What a squared-up pile shows until the card that is on its way to its top lands
-    val under = if (spot.stacked && flight.isUnderWay) spot.pile.cards.indices.lastOrNull { !flight.isArriving(CardPlace(spot.pile.id, it)) } else null
+    val under = if (spot.stacked && flight.isUnderWay) spot.pile.pieces.indices.lastOrNull { !flight.isArriving(PiecePlace(spot.pile.id, it)) } else null
 
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
@@ -91,7 +91,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
             else -> Offset((step * places[index]).toPx(), 0f)
         }
 
-        PileCards(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = showing.takeIf { spot.stacked }, at = { at(it) })
+        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = showing.takeIf { spot.stacked }, at = { at(it) })
     }
 
     @Composable
@@ -106,7 +106,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
                 // As long as it is, whatever room there would be for it unturned
                 val column = at(spoke.middle).rotate(spoke.turn).requiredSize(card, card * spoke.length).slot(spoke.pile, card)
 
-                PileCards(spoke.pile, spoke.pile.cards.indices.toList(), owner, touches[spoke.pile.id], card, column, countedIn = null, at = { Offset(0f, (card * spoke.start(it)).toPx()) })
+                PilePieces(spoke.pile, spoke.pile.pieces.indices.toList(), owner, touches[spoke.pile.id], card, column, countedIn = null, at = { Offset(0f, (card * spoke.start(it)).toPx()) })
             }
         }
         return
@@ -122,15 +122,15 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
             spot.over?.let { over ->
                 // With no cards of its own it must not lie in the way of those under it
-                val clear = over.cards.isEmpty() && over.id !in touches
+                val clear = over.pieces.isEmpty() && over.id !in touches
 
-                Row(over, over.cards.indices.toList(), Modifier.padding(top = card * if (clear) CARD_ASPECT else spot.peek))
+                Row(over, over.pieces.indices.toList(), Modifier.padding(top = card * if (clear) CARD_ASPECT else spot.peek))
             }
         }
 
         if (spot.named) {
             // On a heap there is no telling where a count would be clear of its cards
-            val count = spot.pile.cards.size.takeIf { spot.heaped && it > 1 }
+            val count = spot.pile.pieces.size.takeIf { spot.heaped && it > 1 }
 
             Text(listOfNotNull(spot.pile.label, count).joinToString(" "), Modifier.wrapContentSize(unbounded = true).readOutWithItsPile(), style = MaterialTheme.typography.pileName, softWrap = false)
         }
@@ -140,18 +140,18 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 /** The outline of a card, where there is none. */
 @Composable
 private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.cards.isEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else this
+    if (pile.pieces.isEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else this
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0, and so on. */
 @Composable
-fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, at: Density.(Int) -> Offset) {
+fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, at: Density.(Int) -> Offset) {
     Box(modifier.pile(pile, owner, touch, card)) {
-        positions.forEachIndexed { index, position -> PileCard(pile, position, card, touch, Modifier.offset { at(index).round() }) }
+        positions.forEachIndexed { index, position -> PilePiece(pile, position, card, touch, Modifier.offset { at(index).round() }) }
 
         when {
             countedIn == null -> Unit
-            pile.kind == PieceKind.DIE -> if (pile.cards.isNotEmpty()) DiceCount(pile.cards.size, Modifier.align(Alignment.CenterStart))
-            pile.cards.size > 1 -> Count(pile.cards.size, Modifier.width(countedIn))
+            pile.kind == PieceKind.DIE -> if (pile.pieces.isNotEmpty()) DiceCount(pile.pieces.size, Modifier.align(Alignment.CenterStart))
+            pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn))
         }
 
         Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
@@ -162,19 +162,19 @@ fun PileCards(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch
 @Composable
 fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modifier {
     // A pile whose game gives it no name is only counted
-    val holds = pluralStringResource(if (pile.kind == PieceKind.DIE) R.plurals.dice_described else R.plurals.pile_described, pile.cards.size, pile.label, pile.cards.size).removePrefix(", ")
+    val holds = pluralStringResource(if (pile.kind == PieceKind.DIE) R.plurals.dice_described else R.plurals.pile_described, pile.pieces.size, pile.label, pile.pieces.size).removePrefix(", ")
     val described = if (owner == null) holds else stringResource(R.string.pile_owned, owner.name, holds)
 
     return testTag(pileTag(pile.id))
         .drawnAs(pile.id)
         // Read out as one thing, with the faces it shows, unless its cards are to be picked one by one
-        .semantics(mergeDescendants = touch !is Touch.Cards) { contentDescription = described }
+        .semantics(mergeDescendants = touch !is Touch.Pieces) { contentDescription = described }
         .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card) else Modifier)
 }
 
 @Composable
 private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
-    val picked = stringResource(R.string.card_picked)
+    val picked = stringResource(R.string.piece_picked)
 
     // A heap can be touched wherever its cards may lie, though it counts as no larger than one
     val touching = if (pile.ringedCard != null) {
@@ -197,18 +197,18 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
 private fun Modifier.ringed(whole: Touch.Whole, card: Dp) = ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * CARD_CORNER)
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way, and no ring goes around it. */
-private val PileView.ringedCard: Int? get() = cards.indices.lastOrNull().takeIf { layout == PileLayout.HEAP }
+private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP }
 
-/** The card at [position] in [pile]. Where cards are picked, one that no play holds is dimmed. */
+/** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed. */
 @Composable
-fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: Modifier = Modifier) {
-    val card = pile.cards[position]
-    val offer = (touch as? Touch.Cards)?.offer
+fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: Modifier = Modifier) {
+    val piece = pile.pieces[position]
+    val offer = (touch as? Touch.Pieces)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
-    val face = if (tumble != null && card is Die) tumble.faceOf(card) else card
+    val face = if (tumble != null && piece is Die) tumble.faceOf(piece) else piece
 
     PieceFace(
         face,
@@ -216,31 +216,31 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
-            .drawnAs(CardPlace(pile.id, position))
-            .testTag(cardTag(pile.id, position))
+            .drawnAs(PiecePlace(pile.id, position))
+            .testTag(pieceTag(pile.id, position))
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: Modifier)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
-        speaks = face == card && (card != null || playable),
+        speaks = face == piece && (piece != null || playable),
         dimmed = position in pile.faded || offer != null && !playable,
     )
 }
 
 @Composable
-private fun Modifier.picking(cards: Touch.Cards, pile: PileView, position: Int, width: Dp): Modifier {
-    val picked = cards.offer.isPicked(pile.id, position)
+private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
+    val picked = pieces.offer.isPicked(pile.id, position)
     val corner = width * if (pile.kind == PieceKind.DIE) DIE_CORNER else CARD_CORNER
-    val state = stringResource(if (picked) R.string.card_picked else R.string.card_can_be_picked)
-    val touching = stringResource(if (picked) R.string.card_put_back else R.string.card_pick)
+    val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
+    val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
     return ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, corner)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)
         }
-        .toggleable(value = picked, role = Role.Checkbox, onValueChange = { cards.onTouch(position) })
+        .toggleable(value = picked, role = Role.Checkbox, onValueChange = { pieces.onTouch(position) })
 }
 
 /** Drawn outside, so that it hides nothing, such as the rank in a card's corner. */

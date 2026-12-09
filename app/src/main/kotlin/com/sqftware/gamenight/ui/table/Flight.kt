@@ -27,17 +27,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardPlace
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.ui.cards.CARD_ASPECT
-import com.sqftware.gamenight.ui.cards.PlayingCard
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
+import com.sqftware.gamenight.ui.pieces.PlayingCard
 
 private const val FLIGHT_MILLIS = 200
 
-fun flightTag(to: CardPlace) = "flight:${cardTag(to.pile, to.position)}"
+fun flightTag(to: PiecePlace) = "flight:${pieceTag(to.pile, to.position)}"
 
 /** Where a card lies on screen: its [middle], how [high] it is from bottom to top, and how far it is turned clockwise, in degrees. */
 data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f) {
@@ -48,29 +48,29 @@ data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f) {
 /** The table as it was last drawn, if it has been: what it showed, and how a card would lie in the middle of each pile and each drawn one by one does. */
 class Drawn(var view: TableView? = null) {
     val piles = mutableMapOf<PileId, Lie>()
-    val cards = mutableMapOf<CardPlace, Lie>()
+    val cards = mutableMapOf<PiecePlace, Lie>()
 
     /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere. */
-    operator fun get(place: CardPlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }
+    operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }
 }
 
 /** A card on its way [from] where it was on screen, if it was, with the [face] it has at either end. */
-class Leg(val face: Card?, val from: Lie?, val to: CardPlace)
+class Leg(val face: Card?, val from: Lie?, val to: PiecePlace)
 
 /**
  * The cards on their way since the table last changed, and the dice [rolled]. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<CardPlace> = emptySet()) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet()) {
     private val arriving = legs.associateBy { it.to }
-    val tumbles = mutableMapOf<CardPlace, Tumble>()
+    val tumbles = mutableMapOf<PiecePlace, Tumble>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
-    fun isArriving(place: CardPlace): Boolean = isUnderWay && place in arriving
+    fun isArriving(place: PiecePlace): Boolean = isUnderWay && place in arriving
 
     /** One that was nowhere on screen fades in. */
-    fun alphaAt(place: CardPlace): Float = if (arriving[place]?.from == null) progress.value else 0f
+    fun alphaAt(place: PiecePlace): Float = if (arriving[place]?.from == null) progress.value else 0f
 }
 
 val LocalFlight = compositionLocalOf { Flight(Drawn(), emptyList()) }
@@ -134,7 +134,7 @@ fun Modifier.drawnAs(pile: PileId): Modifier = drawnIn(LocalFlight.current.drawn
 
 /** A card that is on its way here is not seen here yet. */
 @Composable
-fun Modifier.drawnAs(card: CardPlace): Modifier {
+fun Modifier.drawnAs(card: PiecePlace): Modifier {
     val flight = LocalFlight.current
     val unseen = if (flight.isArriving(card)) graphicsLayer { alpha = flight.alphaAt(card) } else this
 

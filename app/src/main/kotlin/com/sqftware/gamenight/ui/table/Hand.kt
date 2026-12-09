@@ -15,7 +15,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.sqftware.gamenight.ui.cards.CARD_ASPECT
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -42,23 +42,23 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
         }
     }
 
-    val playable = (touch as? Touch.Cards)?.let { cards -> spot.shown.indices.filter { cards.offer.canPlay(spot.pile.id, spot.shown[it]) } }.orEmpty()
+    val playable = (touch as? Touch.Pieces)?.let { pieces -> spot.shown.indices.filter { pieces.offer.canPlay(spot.pile.id, spot.shown[it]) } }.orEmpty()
 
     // Only as these change, so that a player who then scrolls them away is left to
-    LaunchedEffect(spot.pile.cards, playable) {
+    LaunchedEffect(spot.pile.pieces, playable) {
         if (playable.none(::isSpread) && !scroll.isScrollInProgress) {
             playable.firstOrNull()?.let(::bringOut)
         }
     }
 
     // Too little of a packed card shows to be sure it is the one meant, so a touch only brings it out. The last has none over it
-    val picking = (touch as? Touch.Cards)?.let { cards ->
-        Touch.Cards(cards.offer) { position -> spot.shown.indexOf(position).let { if (isSpread(it) || it == spot.shown.lastIndex) cards.onTouch(position) else bringOut(it) } }
+    val picking = (touch as? Touch.Pieces)?.let { pieces ->
+        Touch.Pieces(pieces.offer) { position -> spot.shown.indexOf(position).let { if (isSpread(it) || it == spot.shown.lastIndex) pieces.onTouch(position) else bringOut(it) } }
     }
     val bringing = Modifier.pointerInput(spread) { detectTapGestures { at -> spot.shown.indices.lastOrNull { x(it) <= at.x }?.let(::bringOut) } }
     val scrolls = if (spread.maxScroll > 0) Modifier.horizontalScroll(scroll) else Modifier
     val length = width - margin * 2 + with(density) { spread.maxScroll.toDp() }
     val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * CARD_ASPECT)
 
-    PileCards(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, at = { Offset(x(it), 0f) })
+    PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, at = { Offset(x(it), 0f) })
 }

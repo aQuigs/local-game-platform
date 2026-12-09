@@ -1,25 +1,25 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.catalog.Catalog
-import com.sqftware.gamenight.platform.CARD_WIRE
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
-import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sensibleMove
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -95,7 +95,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     private val lurkers = mutableListOf<Job>()
     private val arriving = AtomicInteger()
     private val deals = mutableListOf<Deal<*>>()
-    private val hostAsked = mutableSetOf<Pair<CardMove, Int>>()
+    private val hostAsked = mutableSetOf<Pair<Move, Int>>()
     private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
@@ -118,7 +118,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** A line from an app of another version. */
     private class OtherVersion(private val line: Connection) : Connection by line {
-        override suspend fun send(message: String) = line.send(message.replace(""""wire":$CARD_WIRE""", """"wire":99"""))
+        override suspend fun send(message: String) = line.send(message.replace(""""wire":$TABLE_WIRE""", """"wire":99"""))
     }
 
     /** One visit of one device to the table. */
@@ -482,7 +482,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         return able.isNotEmpty()
     }
 
-    private fun ask(link: SeatLink, move: CardMove, seen: Int) {
+    private fun ask(link: SeatLink, move: Move, seen: Int) {
         if (link.seat == Seat(0)) hostAsked += move to seen
         link.play(move, seen)
     }
@@ -623,10 +623,10 @@ internal class Night(private val seed: Long, private val world: World, private v
             6 -> """{"type":"play","match":99999999999,"seen":-1,"move":null}"""
             7 -> """{"type":"play","match":$match,"seen":$seen,"move":{"type":"play","from":{"name":"hand","seat":-7},"positions":[3,1],"to":{"name":""}}}"""
             8 -> """{"type":"parted","why":"ENDED"}"""
-            9 -> """{"type":"join","protocol":$PROTOCOL,"wire":$CARD_WIRE,"name":12,"key":{}}"""
+            9 -> """{"type":"join","protocol":$PROTOCOL,"wire":$TABLE_WIRE,"name":12,"key":{}}"""
             10 -> """{"type":"heard","call":${random.nextInt(-1, 9)}}"""
-            11 -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardMove.serializer(), it) }},"after":${random.nextLong()}}"""
-            else -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardMove.serializer(), it) }}}"""
+            11 -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(Move.serializer(), it) }},"after":${random.nextLong()}}"""
+            else -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(Move.serializer(), it) }}}"""
         }
     }
 

@@ -7,15 +7,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.ui.cards.spoken
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.ui.pieces.spoken
 import com.sqftware.gamenight.ui.table.looker
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -34,7 +34,7 @@ class PassAndPlayTest : PhonesNearby() {
 
     private fun snapshot(seat: Seat) = runBlocking { playing.links[seat.index].snapshots.first() }
 
-    private fun hand(seat: Seat): List<Card?> = snapshot(seat).view.piles.single { it.id == Shithead.hand(seat) }.cards.map { it as Card? }
+    private fun hand(seat: Seat): List<Card?> = snapshot(seat).view.piles.single { it.id == Shithead.hand(seat) }.pieces.map { it as Card? }
 
     private fun isSeen(card: Card?) = compose.onAllNodes(hasContentDescription(card.spoken()), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
@@ -144,7 +144,7 @@ class PassAndPlayTest : PhonesNearby() {
 
     /** Who may start a game of two dealt from [seed], once both are ready. */
     private fun starters(seed: Long): List<Seat> {
-        val ready = seats(2).fold(Shithead.start(2, Rules.DEFAULT, seed)) { state, seat -> Shithead.play(state, seat, CardMove.Say("Ready")) }
+        val ready = seats(2).fold(Shithead.start(2, Rules.DEFAULT, seed)) { state, seat -> Shithead.play(state, seat, Move.Say("Ready")) }
 
         return seats(2).filter { Shithead.legalMoves(ready, it).isNotEmpty() }
     }
@@ -154,7 +154,7 @@ class PassAndPlayTest : PhonesNearby() {
         val picked = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Picked")
         deal()
         press("Show hand")
-        compose.touchCard(Shithead.hand(Seat(0)), 0)
+        compose.touchPiece(Shithead.hand(Seat(0)), 0)
         assertTrue(compose.shows(picked))
 
         press("Hide hand")

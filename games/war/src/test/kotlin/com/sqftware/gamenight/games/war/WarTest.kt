@@ -1,22 +1,22 @@
 package com.sqftware.gamenight.games.war
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.collects
-import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.play
-import com.sqftware.gamenight.platform.Match
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -40,9 +40,9 @@ class WarTest {
     private val c = Seat(2)
     private val d = Seat(3)
 
-    private fun turn(seat: Seat) = CardMove.Flip(War.deck(seat), War.faceUp(seat))
+    private fun turn(seat: Seat) = Move.Flip(War.deck(seat), War.faceUp(seat))
 
-    private fun lay(seat: Seat) = CardMove.Flip(War.deck(seat), War.faceDown(seat), "Lay face down")
+    private fun lay(seat: Seat) = Move.Flip(War.deck(seat), War.faceDown(seat), "Lay face down")
 
     private fun WarState.collecting(): WarState {
         val winner = checkNotNull(winner)
@@ -72,7 +72,7 @@ class WarTest {
 
         val afterA = dealt.flip(a)
 
-        assertEquals(emptyList<CardMove>(), War.legalMoves(afterA, a))
+        assertEquals(emptyList<Move>(), War.legalMoves(afterA, a))
         assertEquals(1, War.legalMoves(afterA, b).size)
     }
 
@@ -84,8 +84,8 @@ class WarTest {
         won.assertPile("9H", War.faceUp(a))
         won.assertPile("5S", War.faceUp(b))
         won.assertPile("", War.winnings(a))
-        assertEquals(listOf(CardMove.Say("Collect", listOf(War.faceUp(a), War.faceUp(b)))), War.legalMoves(won, a))
-        assertEquals("only the winner may go on", emptyList<CardMove>(), War.legalMoves(won, b))
+        assertEquals(listOf(Move.Say("Collect", listOf(War.faceUp(a), War.faceUp(b)))), War.legalMoves(won, a))
+        assertEquals("only the winner may go on", emptyList<Move>(), War.legalMoves(won, b))
 
         val next = won.collecting()
 
@@ -202,7 +202,7 @@ class WarTest {
 
         assertEquals(b, over.winner)
         assertEquals(Outcome(listOf(setOf(b), setOf(a))), War.outcome(over))
-        assertEquals(emptyList<CardMove>(), War.legalMoves(over, b))
+        assertEquals(emptyList<Move>(), War.legalMoves(over, b))
     }
 
     @Test
@@ -227,7 +227,7 @@ class WarTest {
     fun theCardsOfAnAbandonedWarLeaveTheGameWhenTheNextCardIsTurned() {
         val abandoned = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"), cards("2D 4D"))).flip(a, b, c, d)
         assertEquals(Ended.Abandoned, abandoned.ended)
-        assertEquals(emptyList<CardMove>(), War.legalMoves(abandoned, a))
+        assertEquals(emptyList<Move>(), War.legalMoves(abandoned, a))
 
         val next = abandoned.flip(c)
 
@@ -263,7 +263,7 @@ class WarTest {
         val state = War.deal(listOf(cards("2C KD 3D 4D 5D 7H"), cards("2S QC 3S 4S 5S 7S"))).flip(a, b, a)
 
         for (seat in listOf(a, b)) {
-            val seen = War.view(state, seat).piles.associate { it.id to it.cards }
+            val seen = War.view(state, seat).piles.associate { it.id to it.pieces }
 
             assertEquals(cards("7H KD"), seen[War.faceUp(a)])
             assertEquals(cards("7S"), seen[War.faceUp(b)])
@@ -281,8 +281,8 @@ class WarTest {
         val secondWar = tied.flip(a, b)
         val won = secondWar.flip(a, b)
 
-        assertEquals(listOf(listOf(null), listOf(null)), secondWar.stakes().map { it.cards })
-        assertEquals(listOf(cards("4D 8H"), cards("4S 8S")), won.stakes().map { it.cards })
+        assertEquals(listOf(listOf(null), listOf(null)), secondWar.stakes().map { it.pieces })
+        assertEquals(listOf(cards("4D 8H"), cards("4S 8S")), won.stakes().map { it.pieces })
         assertTrue(won.stakes().all { it.layout == PileLayout.ROW })
 
         val next = won.flip(a)
@@ -294,7 +294,7 @@ class WarTest {
         val abandoned = War.deal(listOf(cards("9D 4D 7H"), cards("9S 4S 7S"), cards("2C 3C"), cards("2D 5D")), stake = 1).flip(a, b, c, d).flip(a, b)
 
         assertEquals(Ended.Abandoned, abandoned.ended)
-        assertEquals(cards("4D"), War.view(abandoned, c).piles.single { it.id == War.faceDown(a) }.cards)
+        assertEquals(cards("4D"), War.view(abandoned, c).piles.single { it.id == War.faceDown(a) }.pieces)
     }
 
     @Test
@@ -331,7 +331,7 @@ class WarTest {
 
         assertEquals(a, warWon.winner)
         assertEquals(listOf(setOf(c)), warWon.contenders.out)
-        assertEquals(emptyList<CardMove>(), War.legalMoves(warWon, c))
+        assertEquals(emptyList<Move>(), War.legalMoves(warWon, c))
 
         val over = warWon.flip(a, b)
 

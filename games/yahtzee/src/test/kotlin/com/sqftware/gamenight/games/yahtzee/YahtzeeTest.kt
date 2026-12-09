@@ -1,27 +1,27 @@
 package com.sqftware.gamenight.games.yahtzee
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.TableGameContract
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
-import com.sqftware.gamenight.cards.sensibleMove
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
+class YahtzeeTest : GameContract<YahtzeeState>(Yahtzee) {
     private val ann = Seat(0)
     private val bob = Seat(1)
 
     /** One that chose at random would keep every die each time it rolled again. */
-    override fun choose(snapshot: Snapshot, random: Random): CardMove = checkNotNull(snapshot.sensibleMove(random))
+    override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
 
     private fun dice(faces: String) = faces.map { Die(it.digitToInt()) }
 
@@ -34,9 +34,9 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
     private fun turn(faces: String, anns: Scored = Scored(), bobs: Scored = Scored(), rules: Rules = Rules.DEFAULT) =
         Yahtzee.start(2, rules, seed = 1).copy(scored = mapOf(ann to anns, bob to bobs), turn = ann, dice = dice(faces), rollsLeft = 2)
 
-    private fun YahtzeeState.make(seat: Seat, move: CardMove) = Yahtzee.making(this, seat, move)
+    private fun YahtzeeState.make(seat: Seat, move: Move) = Yahtzee.making(this, seat, move)
 
-    private fun YahtzeeState.choices() = Yahtzee.legalMoves(this, ann).filterIsInstance<CardMove.Score>().associate { it.line to it.points }
+    private fun YahtzeeState.choices() = Yahtzee.legalMoves(this, ann).filterIsInstance<Move.Score>().associate { it.line to it.points }
 
     private fun YahtzeeState.written(line: String) = Yahtzee.view(this, bob).sheet!!.lines.single { it.label == line }.marks
 
@@ -72,10 +72,10 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
     @Test
     fun aTurnStartsWithARollOfAllTheDiceAndNothingElse() {
         val start = Yahtzee.start(3, Rules.DEFAULT, seed = 1)
-        assertEquals(listOf(CardMove.Roll(Yahtzee.dice)), Yahtzee.legalMoves(start, start.turn))
+        assertEquals(listOf(Move.Roll(Yahtzee.dice)), Yahtzee.legalMoves(start, start.turn))
         assertEquals((0..4).toSet(), Yahtzee.view(start, ann).piles.single().faded)
 
-        val rolled = start.make(start.turn, CardMove.Roll(Yahtzee.dice))
+        val rolled = start.make(start.turn, Move.Roll(Yahtzee.dice))
         assertEquals(List(5) { 1 }, rolled.rolls)
         assertEquals(emptySet<Int>(), Yahtzee.view(rolled, ann).piles.single().faded)
         assertEquals(Notice("has two rolls left", start.turn), Yahtzee.view(rolled, ann).notice)
@@ -86,7 +86,7 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
 
     @Test
     fun theDiceKeptStayAsTheyAreAndTheRestAreRolled() {
-        val again = (1L..20).map { turn("16263").copy(seed = it).make(ann, CardMove.Roll(Yahtzee.dice, listOf(1, 3))) }
+        val again = (1L..20).map { turn("16263").copy(seed = it).make(ann, Move.Roll(Yahtzee.dice, listOf(1, 3))) }
 
         assertTrue(again.all { it.dice[1].face == 6 && it.dice[3].face == 6 && it.rolls == listOf(1, 0, 1, 0, 1) })
         assertTrue(listOf(0, 2, 4).all { position -> again.map { it.dice[position] }.distinct().size > 1 })
@@ -94,10 +94,10 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
 
     @Test
     fun theDiceAreRolledThreeTimesAtMostAndThenScored() {
-        val last = turn("12345").make(ann, CardMove.Roll(Yahtzee.dice, listOf(0))).make(ann, CardMove.Roll(Yahtzee.dice))
+        val last = turn("12345").make(ann, Move.Roll(Yahtzee.dice, listOf(0))).make(ann, Move.Roll(Yahtzee.dice))
 
         assertEquals(Notice("has no rolls left", ann), Yahtzee.view(last, bob).notice)
-        assertTrue(Yahtzee.legalMoves(last, ann).all { it is CardMove.Score })
+        assertTrue(Yahtzee.legalMoves(last, ann).all { it is Move.Score })
         assertEquals(13, last.choices().size)
     }
 
@@ -106,22 +106,22 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
         val turn = turn("22555", anns = scored(Box.CHANCE to 20))
         assertEquals(12, turn.choices().size)
 
-        val after = turn.make(ann, CardMove.Score("Full house", 25))
+        val after = turn.make(ann, Move.Score("Full house", 25))
         assertEquals(listOf("25", ""), after.written("Full house"))
         assertEquals(listOf("45", "0"), after.written("Total"))
         assertEquals(Notice("scores 25 on Full house", ann), Yahtzee.view(after, bob).notice)
-        assertEquals(listOf(CardMove.Roll(Yahtzee.dice)), Yahtzee.legalMoves(after, bob))
+        assertEquals(listOf(Move.Roll(Yahtzee.dice)), Yahtzee.legalMoves(after, bob))
     }
 
     @Test
-    fun aSeatCannotWriteMoreThanItsDiceAreWorth() = assertTrue(CardMove.Score("Full house", 50) !in Yahtzee.legalMoves(turn("22555"), ann))
+    fun aSeatCannotWriteMoreThanItsDiceAreWorth() = assertTrue(Move.Score("Full house", 50) !in Yahtzee.legalMoves(turn("22555"), ann))
 
     @Test
     fun enoughInTheUpperHalfGetsABonus() {
         val close = turn("11166", anns = scored(Box.SIXES to 30, Box.FIVES to 20, Box.FOURS to 10))
         assertEquals(listOf("60/63", "0/63"), close.written("Bonus"))
 
-        val enough = close.make(ann, CardMove.Score("Ones", 3))
+        val enough = close.make(ann, Move.Score("Ones", 3))
         assertEquals("35", enough.written("Bonus").first())
         assertEquals("98", enough.written("Total").first())
     }
@@ -134,7 +134,7 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
         val turn = turn("44444", anns = scored(Box.YAHTZEE to 50))
         assertEquals(mapOf("Fours" to 20), turn.choices())
 
-        val after = turn.make(ann, CardMove.Score("Fours", 20))
+        val after = turn.make(ann, Move.Score("Fours", 20))
         assertEquals("150", after.written("Yahtzee").first())
         assertEquals("170", after.written("Total").first())
         assertEquals(Notice("scores 20 on Fours, and 100 for another Yahtzee", ann), Yahtzee.view(after, bob).notice)
@@ -152,7 +152,7 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
 
     @Test
     fun aYahtzeeLineUsedForNothingGetsNoBonusForAnother() {
-        val after = turn("44444", anns = scored(Box.YAHTZEE to 0)).make(ann, CardMove.Score("Fours", 20))
+        val after = turn("44444", anns = scored(Box.YAHTZEE to 0)).make(ann, Move.Score("Fours", 20))
 
         assertEquals(listOf("0", "20"), listOf("Yahtzee", "Total").map { after.written(it).first() })
     }
@@ -163,13 +163,13 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
 
         assertEquals(12, turn.choices().size)
         assertEquals(0, turn.choices()["Large straight"])
-        assertEquals("70", turn.make(ann, CardMove.Score("Fours", 20)).written("Total").first())
+        assertEquals("70", turn.make(ann, Move.Score("Fours", 20)).written("Total").first())
     }
 
     @Test
     fun theHighestTotalWinsOnceEveryLineIsUsed() {
         val last = turn("12346", anns = allBut(Box.CHANCE), bobs = allBut().adding(5, Box.ONES))
-        val over = last.make(ann, CardMove.Score("Chance", 16))
+        val over = last.make(ann, Move.Score("Chance", 16))
 
         assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Yahtzee.outcome(over))
         assertEquals(Notice("wins the game", ann), Yahtzee.view(over, bob).notice)

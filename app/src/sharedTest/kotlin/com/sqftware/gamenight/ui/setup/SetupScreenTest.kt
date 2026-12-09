@@ -29,12 +29,12 @@ import com.sqftware.gamenight.back
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.nameField
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

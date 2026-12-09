@@ -11,7 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Candidate
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

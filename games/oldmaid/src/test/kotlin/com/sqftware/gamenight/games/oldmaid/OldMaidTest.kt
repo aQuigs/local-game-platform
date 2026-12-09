@@ -1,17 +1,17 @@
 package com.sqftware.gamenight.games.oldmaid
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.play
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -52,7 +52,7 @@ class OldMaidTest {
 
     /** Once any pair has been laid. */
     private fun OldMaidState.taking(seat: Seat, from: Seat): OldMaidState {
-        val take = CardMove.Flip(OldMaid.hand(from), OldMaid.hand(seat))
+        val take = Move.Flip(OldMaid.hand(from), OldMaid.hand(seat))
         assertEquals("what $seat may do", listOf(take), OldMaid.legalMoves(this, seat))
 
         return generateSequence(OldMaid.play(this, seat, take), OldMaid::onward).last()
@@ -97,7 +97,7 @@ class OldMaidTest {
 
     @Test
     fun theCardThatMakesAPairIsSeenInTheHandFirst() {
-        val taken = OldMaid.play(game("7C QD", "2C 3C", "7D"), a, CardMove.Flip(OldMaid.hand(c), OldMaid.hand(a)))
+        val taken = OldMaid.play(game("7C QD", "2C 3C", "7D"), a, Move.Flip(OldMaid.hand(c), OldMaid.hand(a)))
 
         taken.assertPile("7C QD 7D", OldMaid.hand(a))
         taken.assertTold("takes a card", a)
@@ -120,7 +120,7 @@ class OldMaidTest {
         val over = game("7C", "QD", "", "7D").also { assertNull(OldMaid.outcome(it)) }.taking(a, from = d)
 
         assertEquals(Outcome(listOf(setOf(c), setOf(d), setOf(a), setOf(b))), OldMaid.outcome(over))
-        seats(4).forEach { assertEquals(emptyList<CardMove>(), OldMaid.legalMoves(over, it)) }
+        seats(4).forEach { assertEquals(emptyList<Move>(), OldMaid.legalMoves(over, it)) }
         over.assertTold("is the Old Maid", b)
     }
 

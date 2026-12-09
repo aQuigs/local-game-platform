@@ -29,12 +29,12 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.Bid
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.Offer
-import com.sqftware.gamenight.ui.cards.DIE_CORNER
-import com.sqftware.gamenight.ui.cards.DieFace
+import com.sqftware.gamenight.table.Bid
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.ui.pieces.DIE_CORNER
+import com.sqftware.gamenight.ui.pieces.DieFace
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 private val Touchable = 48.dp
@@ -46,7 +46,7 @@ fun bidFaceTag(face: Int) = "bid:$face"
 
 /** A choice of one of the bids that [offer] holds, if any, by its count and by its face, across [width]. */
 @Composable
-fun BidPicker(offer: Offer, width: Dp, onChoose: (CardMove) -> Unit) {
+fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
     fun onPick(bid: Bid) = onChoose(offer.bids.getValue(bid))
 
     val picked = offer.bid ?: return

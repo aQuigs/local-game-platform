@@ -1,7 +1,10 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -31,8 +34,8 @@ enum class Parting {
 /** Raised with any change to the messages below that an app from before it could not read, such as a new kind of message. */
 const val PROTOCOL = 2
 
-/** As [PROTOCOL], for the moves and views in them: any change that `CardWireTest` shows up. */
-const val CARD_WIRE = 12
+/** As [PROTOCOL], for the moves and views in them: any change that `TableWireTest` shows up. */
+const val TABLE_WIRE = 12
 
 @Serializable
 internal sealed interface FromGuest {
@@ -44,7 +47,7 @@ internal sealed interface FromGuest {
     /** In a race, the move was made [after] so many milliseconds. */
     @Serializable
     @SerialName("play")
-    data class Play(val match: Int, val seen: Int, val move: CardMove, val after: Long? = null) : FromGuest
+    data class Play(val match: Int, val seen: Int, val move: Move, val after: Long? = null) : FromGuest
 
     /** Votes for a game to play next, or no longer does. */
     @Serializable
@@ -84,7 +87,7 @@ internal sealed interface FromHost {
         val toAct: Set<Seat>,
         val places: List<Set<Seat>>?,
         val view: TableView,
-        val moves: List<CardMove>,
+        val moves: List<Move>,
         val promptedSince: List<Int?> = emptyList(),
     ) : FromHost {
         val snapshot get() = Snapshot(version, view, moves, offeredSince, toAct, places?.let(::Outcome), promptedSince)

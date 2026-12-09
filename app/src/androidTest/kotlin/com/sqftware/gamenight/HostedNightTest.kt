@@ -10,10 +10,10 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.device.Preferences
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.ui.lobby.playerTag
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first

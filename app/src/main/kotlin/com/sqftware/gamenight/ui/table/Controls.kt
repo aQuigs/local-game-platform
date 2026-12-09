@@ -55,14 +55,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Offer
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.cards.isNamed
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -145,7 +145,7 @@ private val ButtonWidth = 56.dp
 
 /** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose]. */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit, onChoose: (CardMove) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button
     val controlled = !shared || !offer.onlyTurns
@@ -199,7 +199,7 @@ private fun <T> List<T>.chunkedFromLast(size: Int): List<List<T>> = asReversed()
 
 /** More words to say than fit beside a name. */
 @Composable
-private fun Words(offer: Offer, onMove: (CardMove) -> Unit) {
+private fun Words(offer: Offer, onMove: (Move) -> Unit) {
     // Drawn smaller than they can be touched, to take as few lines as they can from the cards
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap, Alignment.CenterHorizontally), Arrangement.spacedBy(Gap)) {
@@ -264,12 +264,12 @@ private fun Modifier.keepingHeight(kept: Boolean): Modifier {
 
 /** A button that does something, which may be the [lesser] choice. */
 private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val onClick: () -> Unit) {
-    constructor(words: String, offer: Offer, move: CardMove, onMove: (CardMove) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), { onMove(move) })
+    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), { onMove(move) })
 }
 
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable
-private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit): List<Press> = buildList {
+private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit): List<Press> = buildList {
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
     offer.played?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
@@ -315,20 +315,20 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
     }
 }
 
-fun buttonTag(move: CardMove) = "button:$move"
+fun buttonTag(move: Move) = "button:$move"
 
 @Composable
-private fun TableView.taking(take: CardMove.Take) = take.word ?: stringResource(if (take.to.seat == null) R.string.table_move else R.string.table_take, named(take.from)).trim()
+private fun TableView.taking(take: Move.Take) = take.word ?: stringResource(if (take.to.seat == null) R.string.table_move else R.string.table_take, named(take.from)).trim()
 
 @Composable
-private fun TableUi.playing(play: CardMove.Play, by: Seat): String = play.word ?: when {
+private fun TableUi.playing(play: Move.Play, by: Seat): String = play.word ?: when {
     // From one pile of a seat's own to another, cards are laid out rather than played
     play.to.seat == by && play.from.seat == by && view.pile(play.to)?.place != PilePlace.InMiddle -> stringResource(R.string.table_lay, view.named(play.to)).trim()
     else -> destination(play, by)?.let { stringResource(R.string.table_play_to, it) } ?: stringResource(R.string.table_play)
 }
 
 /** What a button calls the pile that cards are played to [by] a seat, if it has anything on screen to call it by. */
-fun TableUi.destination(play: CardMove.Play, by: Seat): String? {
+fun TableUi.destination(play: Move.Play, by: Seat): String? {
     val pile = view.pile(play.to)?.takeIf { it.place != PilePlace.InMiddle }
 
     // Every seat's pile goes by the same name, so another seat's is told by whose it is
@@ -337,7 +337,7 @@ fun TableUi.destination(play: CardMove.Play, by: Seat): String? {
 
 /** A card turned into a hand is drawn. */
 @Composable
-private fun TableView.turning(turn: CardMove.Flip) = turn.word ?: stringResource(if (pile(turn.to)?.layout == PileLayout.SPREAD) R.string.table_draw else R.string.table_turn)
+private fun TableView.turning(turn: Move.Flip) = turn.word ?: stringResource(if (pile(turn.to)?.layout == PileLayout.SPREAD) R.string.table_draw else R.string.table_turn)
 
 private fun TableView.pile(id: PileId) = piles.firstOrNull { it.id == id }
 

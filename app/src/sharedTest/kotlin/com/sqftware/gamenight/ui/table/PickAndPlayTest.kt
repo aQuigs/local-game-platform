@@ -12,8 +12,8 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -38,17 +38,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.pixels
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.roundToInt
@@ -69,13 +69,13 @@ class PickAndPlayTest {
     private val table = HandTable(players = 2)
     private val ann = table.me
     private val bea = Seat(1)
-    private val played = mutableListOf<Pair<Seat, CardMove>>()
+    private val played = mutableListOf<Pair<Seat, Move>>()
     private var view by mutableStateOf(table.view(hand = "3C 7H 7S 9D"))
-    private var moves by mutableStateOf(emptyList<CardMove>())
+    private var moves by mutableStateOf(emptyList<Move>())
 
     /** A hand too long to fit, and its positions in the order it is laid in. */
     private val long = table.view(hand = HandTable.many(22))
-    private val leftToRight = long.piles.first { it.id == table.hand() }.cards.map { it as Card }.let { hand -> hand.indices.sortedWith(compareBy({ hand[it].rank }, { hand[it].suit })) }
+    private val leftToRight = long.piles.first { it.id == table.hand() }.pieces.map { it as Card }.let { hand -> hand.indices.sortedWith(compareBy({ hand[it].rank }, { hand[it].suit })) }
 
     /** Either seven, both of them, or the nine: the three beats nothing. */
     private val aboveTheSix = listOf(table.play(1), table.play(2), table.play(1, 2), table.play(3))
@@ -84,7 +84,7 @@ class PickAndPlayTest {
     private var face = Color.Unspecified
 
     private fun show(
-        offered: List<CardMove>,
+        offered: List<Move>,
         shown: TableView = view,
         toAct: Set<Seat> = setOf(ann),
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
@@ -99,16 +99,16 @@ class PickAndPlayTest {
                 val seats = table.players.map { SeatUi(it.seat, it.name, toAct = it.seat in toAct, here = it.seat == ann) }
 
                 DeviceConfigurationOverride(phone) {
-                    CardTable(TableUi(view, seats, mapOf(ann to moves)), onMove = { seat, move -> played += seat to move })
+                    GameTable(TableUi(view, seats, mapOf(ann to moves)), onMove = { seat, move -> played += seat to move })
                 }
             }
         }
     }
 
     // Unmerged, since the cards of a pile none can be picked from are read out as one with it
-    private fun card(position: Int, pile: PileId = table.hand()) = compose.onNodeWithTag(cardTag(pile, position), useUnmergedTree = true)
+    private fun card(position: Int, pile: PileId = table.hand()) = compose.onNodeWithTag(pieceTag(pile, position), useUnmergedTree = true)
 
-    private fun cardsIn(pile: PileId): Int = (0 until 52).count { compose.onAllNodesWithTag(cardTag(pile, it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun cardsIn(pile: PileId): Int = (0 until 52).count { compose.onAllNodesWithTag(pieceTag(pile, it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
 
     /** The color of the screen halfway down the card at [position], so far from its left edge. */
     private fun colorBeside(position: Int, fromItsLeft: Dp): Color {
@@ -134,7 +134,7 @@ class PickAndPlayTest {
     }
 
     /** The row a hand too long to fit is scrolled in. */
-    private fun row() = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag(cardTag(table.hand(), 0))), useUnmergedTree = true)
+    private fun row() = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag(pieceTag(table.hand(), 0))), useUnmergedTree = true)
 
     @Test
     fun aCardIsPickedByTouchingItAndPlayedByTheControlThatNamesWhereItGoes() {
@@ -228,7 +228,7 @@ class PickAndPlayTest {
 
         compose.onNodeWithTag(pileTag(table.pile)).performTouchInput { click(Offset(width * 1.2f, height * 0.1f)) }
 
-        assertEquals(listOf<Pair<Seat, CardMove>>(ann to table.take), played)
+        assertEquals(listOf<Pair<Seat, Move>>(ann to table.take), played)
     }
 
     @Test
@@ -237,7 +237,7 @@ class PickAndPlayTest {
 
         compose.onNodeWithTag(pileTag(table.pile)).performClick()
 
-        assertEquals(listOf<Pair<Seat, CardMove>>(ann to table.take), played)
+        assertEquals(listOf<Pair<Seat, Move>>(ann to table.take), played)
     }
 
     @Test
@@ -312,7 +312,7 @@ class PickAndPlayTest {
         compose.onNodeWithText("Pick cards").assertDoesNotExist()
         compose.onNodeWithText("Lay face up").performClick()
 
-        assertEquals(listOf<Pair<Seat, CardMove>>(ann to CardMove.Play(table.hand(), listOf(0, 2, 4), table.up())), played)
+        assertEquals(listOf<Pair<Seat, Move>>(ann to Move.Play(table.hand(), listOf(0, 2, 4), table.up())), played)
     }
 
     @Test
@@ -333,7 +333,7 @@ class PickAndPlayTest {
         card(2).performClick()
         compose.onNodeWithTag(pileTag(table.up())).performClick()
 
-        assertEquals(listOf<Pair<Seat, CardMove>>(ann to CardMove.Play(table.hand(), listOf(2), table.up())), played)
+        assertEquals(listOf<Pair<Seat, Move>>(ann to Move.Play(table.hand(), listOf(2), table.up())), played)
     }
 
     @Test
@@ -343,7 +343,7 @@ class PickAndPlayTest {
         compose.onNodeWithText("Pick cards").assertDoesNotExist()
         compose.onNodeWithText("Take pile").performClick()
 
-        assertEquals(listOf<Pair<Seat, CardMove>>(ann to table.take), played)
+        assertEquals(listOf<Pair<Seat, Move>>(ann to table.take), played)
     }
 
     @Test
@@ -455,7 +455,7 @@ class PickAndPlayTest {
         assertFalse(isSpread(far))
 
         // As when another seat plays, which changes nothing this one may do
-        view = long.copy(piles = long.piles.map { if (it.id == table.pile) it.copy(cards = cards("KC")) else it })
+        view = long.copy(piles = long.piles.map { if (it.id == table.pile) it.copy(pieces = cards("KC")) else it })
         compose.waitForIdle()
         assertFalse(isSpread(far))
     }
@@ -551,27 +551,27 @@ class PickAndPlayTest {
     @Test
     fun theTopOfAStackCanBePickedOffIt() {
         val top = 19
-        val draw = CardMove.Play(table.deck, listOf(top), table.hand())
+        val draw = Move.Play(table.deck, listOf(top), table.hand())
         show(listOf(draw))
 
         card(top, table.deck).performClick()
         compose.onNodeWithText("Play").performClick()
 
-        assertEquals(listOf<Pair<Seat, CardMove>>(ann to draw), played)
+        assertEquals(listOf<Pair<Seat, Move>>(ann to draw), played)
     }
 
     @Test
     fun cardsNobodyOwnsArePickedFromHoweverManyLieFaceDown() {
         val market = PileId("market")
         val laidOut = table.view(hand = "3C").let { it.copy(piles = it.piles + PileView(market, "Market", PileLayout.SPREAD, List(5) { null })) }
-        val buy = CardMove.Play(market, listOf(4), table.hand())
+        val buy = Move.Play(market, listOf(4), table.hand())
         show(listOf(buy), laidOut)
 
         assertEquals(5, cardsIn(market))
         card(4, market).performClick()
         compose.onNodeWithText("Play").performClick()
 
-        assertEquals(listOf<Pair<Seat, CardMove>>(ann to buy), played)
+        assertEquals(listOf<Pair<Seat, Move>>(ann to buy), played)
     }
 
     @Test

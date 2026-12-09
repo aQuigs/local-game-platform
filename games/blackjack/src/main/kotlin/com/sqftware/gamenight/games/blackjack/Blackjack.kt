@@ -1,28 +1,28 @@
 package com.sqftware.gamenight.games.blackjack
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.placedByHighest
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.math.sign
 import kotlin.random.Random
 
@@ -115,15 +115,15 @@ object Blackjack : CardGame<BlackjackState> {
         "Five cards that don't go over $BEST win, whatever the dealer has.".takeIf { rules[fiveCardsOption] },
     )
 
-    val hit = CardMove.Say("Hit")
-    val stand = CardMove.Say("Stand")
-    val double = CardMove.Say("Double")
-    val split = CardMove.Say("Split")
-    val surrender = CardMove.Say("Surrender")
-    val insure = CardMove.Say("Insure")
-    val decline = CardMove.Say("No insurance")
+    val hit = Move.Say("Hit")
+    val stand = Move.Say("Stand")
+    val double = Move.Say("Double")
+    val split = Move.Say("Split")
+    val surrender = Move.Say("Surrender")
+    val insure = Move.Say("Insure")
+    val decline = Move.Say("No insurance")
 
-    fun bet(chips: Int) = CardMove.Say("Bet $chips")
+    fun bet(chips: Int) = Move.Say("Bet $chips")
 
     fun hand(seat: Seat) = PileId("hand", seat)
 

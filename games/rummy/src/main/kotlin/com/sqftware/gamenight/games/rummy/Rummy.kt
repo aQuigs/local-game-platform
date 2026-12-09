@@ -1,33 +1,33 @@
 package com.sqftware.gamenight.games.rummy
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Scores
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.cards.adding
 import com.sqftware.gamenight.cards.choose
-import com.sqftware.gamenight.cards.facts
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scores
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class RummyState(
@@ -147,7 +147,7 @@ object Rummy : CardGame<RummyState> {
     override fun choices(state: RummyState, seat: Seat): List<Choice<RummyState>> = when {
         state.turn == null -> listOf(nextHand.then { state.dealtAgain() })
         seat != state.turn -> emptyList()
-        !state.drawn -> listOf(deck, discard).map { from -> CardMove.Flip(from, hand(seat)).then { state.drawing(seat, from) } }
+        !state.drawn -> listOf(deck, discard).map { from -> Move.Flip(from, hand(seat)).then { state.drawing(seat, from) } }
         else -> state.newMelds(seat) + state.layOffs(seat) + state.discards(seat)
     }
 
@@ -221,7 +221,7 @@ object Rummy : CardGame<RummyState> {
 
         val positions = found.flatMap { it.entries }.flatMap { (cards, needed) -> jokers.choose(needed).map { (cards + it).sorted() } }
 
-        return positions.filter { mayLay(seat, it.size) }.map { cards -> CardMove.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }.toList()
+        return positions.filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }.toList()
     }
 
     /** Whether [seat] may be rid of so many cards without a discard. */
@@ -233,7 +233,7 @@ object Rummy : CardGame<RummyState> {
         }
 
         return table[hand(seat)].flatMapIndexed { position, card ->
-            melds.filter { goesOnTop(it, card) || isMeld(listOf(card) + table[it]) }.map { meld -> CardMove.Play(hand(seat), listOf(position), meld).then { adding(seat, position, meld) } }
+            melds.filter { goesOnTop(it, card) || isMeld(listOf(card) + table[it]) }.map { meld -> Move.Play(hand(seat), listOf(position), meld).then { adding(seat, position, meld) } }
         }
     }
 
@@ -243,7 +243,7 @@ object Rummy : CardGame<RummyState> {
     private fun RummyState.discards(seat: Seat): List<Choice<RummyState>> {
         val held = table[hand(seat)]
 
-        return held.indices.filter { held[it] != taken }.ifEmpty { held.indices.toList() }.map { at -> CardMove.Play(hand(seat), listOf(at), discard).then { discarding(seat, at) } }
+        return held.indices.filter { held[it] != taken }.ifEmpty { held.indices.toList() }.map { at -> Move.Play(hand(seat), listOf(at), discard).then { discarding(seat, at) } }
     }
 
     private fun RummyState.drawing(seat: Seat, from: PileId): RummyState {

@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Connection
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -20,7 +20,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** A move that reached the host on one line: the match and the snapshot it says it answers. */
-internal class Asked(val match: Int, val seen: Int, val move: CardMove)
+internal class Asked(val match: Int, val seen: Int, val move: Move)
 
 /** The host's end of a line, listened in on the way a stranger on the network could: as text. */
 internal class HostEnd(private val line: Connection, private val world: World) : Connection {
@@ -59,7 +59,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     fun asked(): List<Asked> = heard.mapNotNull { text ->
         runCatching {
             val play = Json.parseToJsonElement(text).jsonObject
-            Asked(play.int("match"), play.int("seen"), Json.decodeFromJsonElement(CardMove.serializer(), play.getValue("move")))
+            Asked(play.int("match"), play.int("seen"), Json.decodeFromJsonElement(Move.serializer(), play.getValue("move")))
         }.getOrNull()
     }
 
@@ -94,7 +94,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
         val expected = listOf(
             "view" to Json.encodeToJsonElement(TableView.serializer(), real.view),
-            "moves" to Json.parseToJsonElement(real.moves.joinToString(",", "[", "]") { Json.encodeToString(CardMove.serializer(), it) }),
+            "moves" to Json.parseToJsonElement(real.moves.joinToString(",", "[", "]") { Json.encodeToString(Move.serializer(), it) }),
             "offeredSince" to Json.parseToJsonElement("${real.offeredSince}"),
             "promptedSince" to (real.promptedSince.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
             "toAct" to Json.parseToJsonElement(real.toAct.map { it.index }.toString()),

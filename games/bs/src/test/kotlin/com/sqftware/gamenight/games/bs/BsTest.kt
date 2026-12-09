@@ -1,21 +1,21 @@
 package com.sqftware.gamenight.games.bs
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.sensibleMove
-import com.sqftware.gamenight.platform.Match
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
-import com.sqftware.gamenight.platform.inTurnAfter
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -43,14 +43,14 @@ class BsTest {
     private fun game(vararg hands: String) = Bs.deal(hands.map(::cards))
 
     private fun BsState.playing(seat: Seat, text: String): BsState {
-        val offer = Bs.legalMoves(this, seat).filterIsInstance<CardMove.Play>().single()
+        val offer = Bs.legalMoves(this, seat).filterIsInstance<Move.Play>().single()
 
         return Bs.making(this, seat, offer.copy(positions = cards(text).map { table[Bs.hand(seat)].indexOf(it) }))
     }
 
-    private fun BsState.calling(seat: Seat, ranks: String) = Bs.making(this, seat, CardMove.Say("BS on $ranks"))
+    private fun BsState.calling(seat: Seat, ranks: String) = Bs.making(this, seat, Move.Say("BS on $ranks"))
 
-    private fun BsState.calls() = everyone.map { seat -> Bs.legalMoves(this, seat).filterIsInstance<CardMove.Say>().map { it.word } }
+    private fun BsState.calls() = everyone.map { seat -> Bs.legalMoves(this, seat).filterIsInstance<Move.Say>().map { it.word } }
 
     private fun BsState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
 
@@ -71,12 +71,12 @@ class BsTest {
     @Test
     fun aSeatPlaysAnyOneToFourOfItsCards() {
         val start = game("AS 2C 3C 4C 5C 6C", "7C 8C", "9C 10C")
-        val offer = Bs.legalMoves(start, a).single() as CardMove.Play
+        val offer = Bs.legalMoves(start, a).single() as Move.Play
         val played = listOf(emptyList(), listOf(5), listOf(0, 2, 3, 5), listOf(0, 1, 2, 3, 4), listOf(6), listOf(-1)).filter { offer.covers(offer.copy(positions = it)) }
 
         assertEquals(listOf(listOf(5), listOf(0, 2, 3, 5)), played)
         assertEquals("Play as aces", offer.word)
-        assertEquals(emptyList<CardMove>(), Bs.legalMoves(start, b))
+        assertEquals(emptyList<Move>(), Bs.legalMoves(start, b))
     }
 
     @Test
@@ -85,7 +85,7 @@ class BsTest {
 
         played.assertPile("2C 4C", Bs.pile)
         played.assertTold("plays two aces", a)
-        assertEquals(listOf(null, null), Bs.view(played, b).piles.single { it.id == Bs.pile }.cards)
+        assertEquals(listOf(null, null), Bs.view(played, b).piles.single { it.id == Bs.pile }.pieces)
     }
 
     @Test
@@ -119,7 +119,7 @@ class BsTest {
     @Test
     fun aCallThatComesTooLateIsNotOneOnTheNextPlay() {
         fun Match<BsState>.played(): Match<BsState> {
-            val offer = snapshot(state.turn).moves.filterIsInstance<CardMove.Play>().single()
+            val offer = snapshot(state.turn).moves.filterIsInstance<Move.Play>().single()
 
             return checkNotNull(play(state.turn, offer.copy(positions = listOf(0)), version))
         }
@@ -140,7 +140,7 @@ class BsTest {
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Bs.outcome(won))
         won.assertTold("wins the game", a)
-        assertEquals(emptyList<CardMove>(), everyone.flatMap { Bs.legalMoves(won, it) })
+        assertEquals(emptyList<Move>(), everyone.flatMap { Bs.legalMoves(won, it) })
     }
 
     @Test

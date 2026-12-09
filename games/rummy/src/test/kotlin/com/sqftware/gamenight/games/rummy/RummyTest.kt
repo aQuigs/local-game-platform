@@ -1,28 +1,28 @@
 package com.sqftware.gamenight.games.rummy
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
-import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.play
-import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.rummy.Rummy.deck
 import com.sqftware.gamenight.games.rummy.Rummy.discard
 import com.sqftware.gamenight.games.rummy.Rummy.hand
 import com.sqftware.gamenight.games.rummy.Rummy.melds
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -45,10 +45,10 @@ class RummyTest {
     private fun game(a: String, b: String = "KS", deck: String = "2C 3S 4D", discard: String = "8S", laid: List<String> = emptyList(), acesHigh: Boolean = false, rules: Rules = Rules.DEFAULT.with(Rummy.acesHighOption, acesHigh)) =
         Rummy.deal(listOf(cards(a), cards(b)), cards(deck), cards(discard), laid.map(::cards), rules)
 
-    private fun RummyState.drawing(from: PileId = deck) = turn!!.let { Rummy.making(this, it, CardMove.Flip(from, hand(it))) }
+    private fun RummyState.drawing(from: PileId = deck) = turn!!.let { Rummy.making(this, it, Move.Flip(from, hand(it))) }
 
     private fun RummyState.playing(text: String, to: PileId) = turn!!.let { seat ->
-        Rummy.making(this, seat, CardMove.Play(hand(seat), cards(text).map(table[hand(seat)]::indexOf).sorted(), to))
+        Rummy.making(this, seat, Move.Play(hand(seat), cards(text).map(table[hand(seat)]::indexOf).sorted(), to))
     }
 
     private fun RummyState.discarding(text: String) = playing(text, discard)
@@ -57,7 +57,7 @@ class RummyTest {
 
     /** What seat a may play to [to], as the cards of each play. */
     private fun RummyState.plays(to: PileId): Set<Set<Card>> =
-        Rummy.legalMoves(this, a).filterIsInstance<CardMove.Play>().filter { it.to == to }.map { play -> play.positions.map(table[hand(a)]::get).toSet() }.toSet()
+        Rummy.legalMoves(this, a).filterIsInstance<Move.Play>().filter { it.to == to }.map { play -> play.positions.map(table[hand(a)]::get).toSet() }.toSet()
 
     private fun each(vararg plays: String) = plays.map { cards(it).toSet() }.toSet()
 
@@ -83,8 +83,8 @@ class RummyTest {
     fun aTurnStartsWithADrawFromTheDeckOrTheDiscardPile() {
         val dealt = game("5H 9C")
 
-        assertEquals(listOf(CardMove.Flip(deck, hand(a)), CardMove.Flip(discard, hand(a))), Rummy.legalMoves(dealt, a))
-        assertEquals(emptyList<CardMove>(), Rummy.legalMoves(dealt, b))
+        assertEquals(listOf(Move.Flip(deck, hand(a)), Move.Flip(discard, hand(a))), Rummy.legalMoves(dealt, a))
+        assertEquals(emptyList<Move>(), Rummy.legalMoves(dealt, b))
 
         val drawn = dealt.drawing(deck)
         drawn.assertPile("5H 9C 4D", hand(a))
@@ -102,7 +102,7 @@ class RummyTest {
         over.assertPile("8S 5H", discard)
         over.assertTold("discards the 5♥", a)
         assertEquals(b, over.turn)
-        assertEquals(listOf(CardMove.Flip(deck, hand(b)), CardMove.Flip(discard, hand(b))), Rummy.legalMoves(over, b))
+        assertEquals(listOf(Move.Flip(deck, hand(b)), Move.Flip(discard, hand(b))), Rummy.legalMoves(over, b))
     }
 
     @Test
@@ -141,7 +141,7 @@ class RummyTest {
     fun aRunIsOfferedWithNoOtherCardOfARankInIt() {
         assertEquals(each("5H 6H 7H"), meldsIn("5S 5H 6H 7H"))
         assertEquals(each("5H 6H *H"), meldsIn("5H 6H 6S *H") - each("6H 6S *H"))
-        assertEquals(listOf(3, 3), Rummy.legalMoves(game("5H 5H 6H 7H").copy(drawn = true), a).filterIsInstance<CardMove.Play>().filter { it.to == melds[0] }.map { it.positions.size })
+        assertEquals(listOf(3, 3), Rummy.legalMoves(game("5H 5H 6H 7H").copy(drawn = true), a).filterIsInstance<Move.Play>().filter { it.to == melds[0] }.map { it.positions.size })
     }
 
     @Test
@@ -320,7 +320,7 @@ class RummyTest {
 
         val over = last.scoring(90, 95).playing("4C 4H 4D", melds[0])
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Rummy.outcome(over))
-        assertEquals(emptyList<CardMove>(), Rummy.legalMoves(over, a))
+        assertEquals(emptyList<Move>(), Rummy.legalMoves(over, a))
         over.assertTold("wins the game", a)
 
         assertNull(Rummy.outcome(last.scoring(89, 95).playing("4C 4H 4D", melds[0])))

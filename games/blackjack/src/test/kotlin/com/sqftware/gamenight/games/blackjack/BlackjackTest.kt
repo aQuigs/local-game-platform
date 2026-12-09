@@ -1,15 +1,8 @@
 package com.sqftware.gamenight.games.blackjack
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.games.blackjack.Blackjack.bet
 import com.sqftware.gamenight.games.blackjack.Blackjack.decline
 import com.sqftware.gamenight.games.blackjack.Blackjack.double
@@ -18,11 +11,18 @@ import com.sqftware.gamenight.games.blackjack.Blackjack.insure
 import com.sqftware.gamenight.games.blackjack.Blackjack.split
 import com.sqftware.gamenight.games.blackjack.Blackjack.stand
 import com.sqftware.gamenight.games.blackjack.Blackjack.surrender
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -63,7 +63,7 @@ class BlackjackTest {
     /** A hand both seats have bet 10 on. */
     private fun hand(cards: String, rules: Rules = Rules.DEFAULT) = game(cards, rules).saying(a, bet(10)).saying(b, bet(10))
 
-    private fun BlackjackState.saying(seat: Seat, vararg words: CardMove) = words.fold(this) { state, word ->
+    private fun BlackjackState.saying(seat: Seat, vararg words: Move) = words.fold(this) { state, word ->
         assertTrue("$seat may not $word", word in offered(seat))
 
         generateSequence(Blackjack.play(state, seat, word), Blackjack::onward).last()
@@ -80,7 +80,7 @@ class BlackjackTest {
 
         assertEquals(listOf(bet(5), bet(10), bet(25)), dealt.offered(a))
         assertEquals(Notice("Place your bets"), Blackjack.notice(oneBet, a))
-        assertEquals(emptyList<CardMove>(), oneBet.offered(b))
+        assertEquals(emptyList<Move>(), oneBet.offered(b))
         assertEquals(listOf("Chips" to "75", "Bet" to "25"), oneBet.facts(b))
 
         val table = oneBet.saying(a, bet(5)).table
@@ -97,7 +97,7 @@ class BlackjackTest {
 
         assertEquals(listOf(bet(5), bet(10)), offered(chips = 24))
         assertEquals(listOf(bet(3)), offered(chips = 3))
-        assertEquals(emptyList<CardMove>(), offered(chips = 0))
+        assertEquals(emptyList<Move>(), offered(chips = 0))
     }
 
     @Test
@@ -105,7 +105,7 @@ class BlackjackTest {
         val playing = hand("10C 9C 10D 9D KS 8H")
         val shown = playing.saying(a, stand).saying(b, stand)
 
-        fun BlackjackState.hole() = Blackjack.view(this, a).piles.single { it.id == Blackjack.hole }.cards
+        fun BlackjackState.hole() = Blackjack.view(this, a).piles.single { it.id == Blackjack.hole }.pieces
 
         assertEquals(listOf(null), playing.hole())
         assertTrue(Fact("Dealer", "10") in Blackjack.facts(playing, a))
@@ -119,7 +119,7 @@ class BlackjackTest {
         val stood = Blackjack.play(hand("10C 9C 10D 9D 2S 3H 4C 5C 6D").saying(a, stand), b, stand)
         val steps = generateSequence(stood, Blackjack::onward).toList()
 
-        fun BlackjackState.dealt() = Blackjack.view(this, a).piles.filter { it.label == "Dealer" }.sumOf { pile -> pile.cards.count { it != null } }
+        fun BlackjackState.dealt() = Blackjack.view(this, a).piles.filter { it.label == "Dealer" }.sumOf { pile -> pile.pieces.count { it != null } }
 
         assertEquals(listOf(1, 2, 3, 4, 5), steps.map { it.dealt() })
         assertEquals(listOf(null, null, null, null), steps.dropLast(1).map { it.won })
@@ -131,7 +131,7 @@ class BlackjackTest {
         val playing = hand("2C 9C 3D 8D KS 8H 4S")
 
         assertEquals(listOf(double, stand, hit), playing.offered(a))
-        assertEquals(emptyList<CardMove>(), playing.offered(b))
+        assertEquals(emptyList<Move>(), playing.offered(b))
 
         val hitOnce = playing.saying(a, hit)
 
@@ -240,7 +240,7 @@ class BlackjackTest {
         val over = hand("10C 9C 8D 9D KS 7H").saying(a, stand).saying(b, stand)
 
         assertEquals(listOf(nextHand), over.offered(b))
-        assertEquals(emptyList<CardMove>(), over.copy(chips = mapOf(a to 0, b to 110)).offered(a))
+        assertEquals(emptyList<Move>(), over.copy(chips = mapOf(a to 0, b to 110)).offered(a))
 
         val next = over.saying(b, nextHand)
 
@@ -419,7 +419,7 @@ class BlackjackTest {
     fun theCardsOfEachHandAreDiscardedForAllToSeeAndDrawnAgainOnceTheDeckRunsOut() {
         val next = hand("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C 7C").saying(a, stand).saying(b, stand).saying(a, nextHand)
 
-        assertEquals(cards("10C 8D 9C 9D 7H KS").toSet(), Blackjack.view(next, b).piles.single { it.id == Blackjack.discard }.cards.toSet())
+        assertEquals(cards("10C 8D 9C 9D 7H KS").toSet(), Blackjack.view(next, b).piles.single { it.id == Blackjack.discard }.pieces.toSet())
 
         val dealt = next.saying(a, bet(5)).saying(b, bet(5))
 

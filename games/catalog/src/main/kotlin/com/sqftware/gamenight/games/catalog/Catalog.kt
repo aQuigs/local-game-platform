@@ -22,7 +22,7 @@ import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
-import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.table.Game
 
 /**
  * Every game there is, by name, and then the table for any other. A new one is added here and nowhere else: the app offers

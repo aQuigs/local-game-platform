@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.platform.KeyValueStore
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Suit
 
 /** Black and red by turns, so that where one suit ends and the next begins can be seen. */
 private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)

@@ -1,22 +1,22 @@
 package com.sqftware.gamenight.games.slapjack
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapGameTests
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.prompt
-import com.sqftware.gamenight.platform.Match
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.prompt
+import com.sqftware.gamenight.table.seats
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,7 +38,7 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
         val dealt = Slapjack.start(players = 5, Rules.DEFAULT, seed = 1)
 
         assertEquals(listOf(11, 11, 10, 10, 10), seats(5).map { dealt.table[SlapGame.deck(it)].size })
-        assertTrue(seats(5).all { seat -> Slapjack.view(dealt, seat).piles.all { pile -> pile.cards.all { it == null } } })
+        assertTrue(seats(5).all { seat -> Slapjack.view(dealt, seat).piles.all { pile -> pile.pieces.all { it == null } } })
     }
 
     @Test
@@ -105,7 +105,7 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
         val slapped = game("2C JC", "", "6C 7C").flipping(a).slapping(c)
 
         assertEquals(listOf(setOf(b)), slapped.contenders.out)
-        assertEquals(emptyList<CardMove>(), Slapjack.legalMoves(slapped, b))
+        assertEquals(emptyList<Move>(), Slapjack.legalMoves(slapped, b))
         assertNull(Slapjack.outcome(slapped))
     }
 
@@ -123,7 +123,7 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), Slapjack.outcome(over))
         assertEquals(Notice("wins the game", a), Slapjack.notice(over, b))
-        assertEquals(emptyList<CardMove>(), seats(3).flatMap { Slapjack.legalMoves(over, it) })
+        assertEquals(emptyList<Move>(), seats(3).flatMap { Slapjack.legalMoves(over, it) })
         assertEquals(emptySet<Seat>(), over.waitingOn())
     }
 

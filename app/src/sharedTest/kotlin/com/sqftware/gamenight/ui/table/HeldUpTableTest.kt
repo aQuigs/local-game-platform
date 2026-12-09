@@ -16,12 +16,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.platform.Guide
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -45,7 +45,7 @@ class HeldUpTableTest {
         players: Int = 3,
         toAct: Set<Int>,
         away: Set<Int> = emptySet(),
-        moves: HandTable.() -> List<CardMove> = { emptyList() },
+        moves: HandTable.() -> List<Move> = { emptyList() },
         outcome: Outcome? = null,
         guide: Guide = Guide(),
     ): HandTable {
@@ -132,7 +132,7 @@ class HeldUpTableTest {
         val table = show(guest(returning = true), toAct = setOf(0), moves = { listOf(play(0)) })
 
         compose.onNodeWithText("Reconnecting…").assertExists()
-        compose.onNodeWithTag(cardTag(table.hand(), 0), useUnmergedTree = true).assertHasNoClickAction()
+        compose.onNodeWithTag(pieceTag(table.hand(), 0), useUnmergedTree = true).assertHasNoClickAction()
 
         compose.onNodeWithText("Leave").performClick()
         compose.onNodeWithText("Leave Ann's table?").assertExists()
@@ -150,10 +150,10 @@ class HeldUpTableTest {
 
         returning = false
         // A tap on Leave as the line comes back must not land on a move
-        compose.onNodeWithTag(cardTag(table.hand(), 0), useUnmergedTree = true).assertHasNoClickAction()
+        compose.onNodeWithTag(pieceTag(table.hand(), 0), useUnmergedTree = true).assertHasNoClickAction()
         compose.mainClock.advanceTimeBy(1_000)
 
-        compose.onNodeWithTag(cardTag(table.hand(), 0)).assertHasClickAction()
+        compose.onNodeWithTag(pieceTag(table.hand(), 0)).assertHasClickAction()
         compose.onNodeWithText("Reconnecting…").assertDoesNotExist()
     }
 

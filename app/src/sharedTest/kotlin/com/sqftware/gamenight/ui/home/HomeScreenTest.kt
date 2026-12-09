@@ -13,11 +13,11 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
-import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Game
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

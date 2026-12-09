@@ -1,31 +1,31 @@
 package com.sqftware.gamenight.games.spades
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardOrder
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Scores
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
-import com.sqftware.gamenight.cards.adding
-import com.sqftware.gamenight.cards.facts
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.outcome
-import com.sqftware.gamenight.cards.partners
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scores
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.partners
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class SpadesState(
@@ -139,7 +139,7 @@ object Spades : CardGame<SpadesState> {
 
     private val SpadesState.bidder: Seat? get() = if (bids.size == everyone.size) null else (listOf(tricks.leader) + everyone.inTurnAfter(tricks.leader)).first { it !in bids }
 
-    private fun SpadesState.bidding(seat: Seat) = ((if (rules[nilOption]) 0 else 1)..HAND).map { bid -> CardMove.Say(bidWords[bid]).then { copy(bids = bids + (seat to bid)) } }
+    private fun SpadesState.bidding(seat: Seat) = ((if (rules[nilOption]) 0 else 1)..HAND).map { bid -> Move.Say(bidWords[bid]).then { copy(bids = bids + (seat to bid)) } }
 
     private fun isSpade(card: Card) = order.suit(card) == Suit.SPADES
 

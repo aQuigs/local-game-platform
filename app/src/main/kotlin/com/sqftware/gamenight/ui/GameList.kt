@@ -11,7 +11,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.table.Game
 
 /** The [games] to pick from, those named in [favorites] first. One for which [canPick] is false is grayed out. */
 @Composable

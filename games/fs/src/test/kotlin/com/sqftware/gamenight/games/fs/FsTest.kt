@@ -1,20 +1,20 @@
 package com.sqftware.gamenight.games.fs
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
-import com.sqftware.gamenight.cards.sensibleMove
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,25 +38,25 @@ class FsTest {
 
     private fun three(deck: String = "2C 3C 4C 5C") = game("7C KC", "7D 7H 9C", "QC JC", deck = deck)
 
-    private fun FsState.making(seat: Seat, move: CardMove) = Fs.making(this, seat, move)
+    private fun FsState.making(seat: Seat, move: Move) = Fs.making(this, seat, move)
 
-    private fun FsState.saying(seat: Seat, word: String) = making(seat, CardMove.Say(word))
+    private fun FsState.saying(seat: Seat, word: String) = making(seat, Move.Say(word))
 
     /** [what] is the ask, the answer or the draw. */
     private fun FsState.calling(seat: Seat, what: String) = saying(seat, "FS on the $what")
 
-    private fun askOf(other: Seat) = CardMove.Take(Fs.hand(other), Fs.hand(a))
+    private fun askOf(other: Seat) = Move.Take(Fs.hand(other), Fs.hand(a))
 
     /** [a] asks, at a table of three. */
     private fun FsState.asking(other: Seat, ranks: String) = saying(a, ranks).making(a, askOf(other))
 
     private fun FsState.giving(seat: Seat, text: String): FsState {
-        val offer = Fs.legalMoves(this, seat).filterIsInstance<CardMove.Play>().single()
+        val offer = Fs.legalMoves(this, seat).filterIsInstance<Move.Play>().single()
 
         return making(seat, offer.copy(positions = cards(text).map { table[Fs.hand(seat)].indexOf(it) }))
     }
 
-    private fun FsState.setsToLay(seat: Seat) = Fs.legalMoves(this, seat).filterIsInstance<CardMove.Play>().filter { it.to == Fs.sets(seat) }
+    private fun FsState.setsToLay(seat: Seat) = Fs.legalMoves(this, seat).filterIsInstance<Move.Play>().filter { it.to == Fs.sets(seat) }
 
     private fun FsState.laying(seat: Seat, text: String) =
         making(seat, setsToLay(seat).single { lay -> lay.positions.map { table[lay.from][it] }.toSet() == cards(text).toSet() })
@@ -67,9 +67,9 @@ class FsTest {
     /** [a], who has a king, asks [b] for kings in vain and draws. */
     private fun fishedForKings(deck: String = "2C 3C 4C 5C") = three(deck).asking(b, "kings").fishing()
 
-    private fun FsState.asksOffered() = Fs.legalMoves(this, a).filterIsInstance<CardMove.Take>()
+    private fun FsState.asksOffered() = Fs.legalMoves(this, a).filterIsInstance<Move.Take>()
 
-    private fun FsState.words(seat: Seat) = Fs.legalMoves(this, seat).filterIsInstance<CardMove.Say>().map { it.word }
+    private fun FsState.words(seat: Seat) = Fs.legalMoves(this, seat).filterIsInstance<Move.Say>().map { it.word }
 
     private fun FsState.mayCall(what: String) = seats(players).filter { "FS on the $what" in words(it) }
 
@@ -182,7 +182,7 @@ class FsTest {
         denied.assertTurn(b)
         assertEquals(listOf(b, c), denied.saying(b, "9s").mayCall("draw"))
 
-        assertEquals(emptyList<Seat>(), denied.saying(b, "9s").making(b, CardMove.Take(Fs.hand(c), Fs.hand(b))).mayCall("draw"))
+        assertEquals(emptyList<Seat>(), denied.saying(b, "9s").making(b, Move.Take(Fs.hand(c), Fs.hand(b))).mayCall("draw"))
     }
 
     @Test
@@ -241,7 +241,7 @@ class FsTest {
         assertEquals(listOf("4", "0"), laid.points())
         assertEquals(Notice("lays down a set of 7s", a), Fs.notice(laid, b))
         laid.assertTurn(a)
-        assertEquals(emptyList<CardMove>(), laid.setsToLay(a))
+        assertEquals(emptyList<Move>(), laid.setsToLay(a))
     }
 
     @Test
@@ -381,6 +381,6 @@ class FsTest {
         val won = game("7C 7S 7D", "7H 9C").saying(a, "7s").giving(b, "7H").saying(a, "Keep").laying(a, "7C 7S 7D 7H")
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Fs.outcome(won))
-        assertEquals(emptyList<CardMove>(), seats(2).flatMap { Fs.legalMoves(won, it) })
+        assertEquals(emptyList<Move>(), seats(2).flatMap { Fs.legalMoves(won, it) })
     }
 }

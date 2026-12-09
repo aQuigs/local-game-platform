@@ -74,6 +74,6 @@ dependencies {
         // A neighborhood with no network under it, so that two phones at one table can be tested on one device
         screenTest(testFixtures(project(":platform")))
         // Cards as a test writes them
-        screenTest(testFixtures(project(":cards")))
+        screenTest(testFixtures(project(":table")))
     }
 }

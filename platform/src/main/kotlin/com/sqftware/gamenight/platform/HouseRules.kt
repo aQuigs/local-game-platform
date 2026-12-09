@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+
 /** The house rules each game was last started with on this device. */
 class HouseRules(private val store: KeyValueStore) {
     /** The defaults, for a game never yet started and for any rule saved as a choice its game no longer offers. */

@@ -1,22 +1,22 @@
 package com.sqftware.gamenight.games.hearts
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -42,7 +42,7 @@ class HeartsTest {
 
     /** Every seat passes the first three cards of its hand. */
     private fun HeartsState.passing() = tricks.playing.fold(this) { state, seat ->
-        Hearts.making(state, seat, CardMove.Play(Tricks.hand(seat), listOf(0, 1, 2), Hearts.passed(seat)))
+        Hearts.making(state, seat, Move.Play(Tricks.hand(seat), listOf(0, 1, 2), Hearts.passed(seat)))
     }
 
     /** Seat d has already won all of its hand but the first card. */
@@ -93,16 +93,16 @@ class HeartsTest {
     @Test
     fun everySeatPicksAnyThreeCardsAtOnceAndPlayStartsOnceAllHave() {
         val dealt = hand(count = 4, number = 1)
-        val pass = CardMove.Play(Tricks.hand(b), listOf(0, 4, 12), Hearts.passed(b))
+        val pass = Move.Play(Tricks.hand(b), listOf(0, 4, 12), Hearts.passed(b))
 
         assertEquals(List(4) { 286 }, seats(4).map { Hearts.legalMoves(dealt, it).toSet().size })
 
         val picked = Hearts.making(dealt, b, pass)
 
-        assertEquals(emptyList<CardMove>(), Hearts.legalMoves(picked, b))
+        assertEquals(emptyList<Move>(), Hearts.legalMoves(picked, b))
         assertNull(Hearts.notice(picked, b))
-        assertEquals(listOf(0, 4, 12).map(dealt.held(b)::get), Hearts.view(picked, b).piles.single { it.id == Hearts.passed(b) }.cards)
-        assertEquals(listOf(null, null, null), Hearts.view(picked, c).piles.single { it.id == Hearts.passed(b) }.cards)
+        assertEquals(listOf(0, 4, 12).map(dealt.held(b)::get), Hearts.view(picked, b).piles.single { it.id == Hearts.passed(b) }.pieces)
+        assertEquals(listOf(null, null, null), Hearts.view(picked, c).piles.single { it.id == Hearts.passed(b) }.pieces)
 
         val started = dealt.passing()
 
@@ -183,7 +183,7 @@ class HeartsTest {
 
         assertEquals(Outcome(listOf(setOf(a), setOf(c), setOf(b))), Hearts.outcome(over))
         assertEquals(Notice("wins the game", a), Hearts.notice(over, b))
-        assertEquals(emptyList<CardMove>(), Hearts.legalMoves(over, a))
+        assertEquals(emptyList<Move>(), Hearts.legalMoves(over, a))
         assertNull(Hearts.outcome(last.copy(rules = Rules.DEFAULT).playing("2C 3C 4H")))
     }
 

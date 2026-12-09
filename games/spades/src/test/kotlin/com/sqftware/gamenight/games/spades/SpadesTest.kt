@@ -1,24 +1,24 @@
 package com.sqftware.gamenight.games.spades
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.partners
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
 import com.sqftware.gamenight.cards.sayable
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.partners
+import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,8 +28,8 @@ class SpadesContractTest : CardGameContract<SpadesState>(Spades) {
     override fun pack(players: Int, rules: Rules) = Spades.packFor(rules)
 
     /** Bids left to chance come to twice the tricks there are, so that both sides would lose points forever. */
-    override fun choose(snapshot: Snapshot, random: Random): CardMove {
-        val modest = snapshot.moves.filter { it == CardMove.Say("2") || it == CardMove.Say("3") }
+    override fun choose(snapshot: Snapshot, random: Random): Move {
+        val modest = snapshot.moves.filter { it == Move.Say("2") || it == Move.Say("3") }
 
         return (if (modest.isEmpty() || random.nextInt(50) == 0) snapshot.moves else modest).random(random)
     }
@@ -47,7 +47,7 @@ class SpadesTest {
     private fun dealt(hands: List<String> = twoTricks, rules: Rules = Rules.DEFAULT) =
         hands.map(::cards).let { Spades.deal(it, standardDeck() - it.flatten().toSet(), rules) }
 
-    private fun SpadesState.bidding(vararg words: String) = words.foldIndexed(this) { index, state, word -> Spades.making(state, Seat(index), CardMove.Say(word)) }
+    private fun SpadesState.bidding(vararg words: String) = words.foldIndexed(this) { index, state, word -> Spades.making(state, Seat(index), Move.Say(word)) }
 
     private fun SpadesState.playing(text: String) = Spades.playing(this, text)
 
@@ -66,7 +66,7 @@ class SpadesTest {
         assertEquals(List(4) { 13 }, seats(4).map { start.tricks.table[Tricks.hand(it)].size })
         assertEquals(listOf("Nil") + (1..13).map { "$it" }, Spades.sayable(start, b))
         assertEquals(Notice("How many tricks will you take?"), Spades.notice(start, b))
-        assertEquals(listOf(emptyList<CardMove>(), emptyList()), listOf(a, c).map { Spades.legalMoves(start, it) })
+        assertEquals(listOf(emptyList<Move>(), emptyList()), listOf(a, c).map { Spades.legalMoves(start, it) })
         assertNull(Spades.notice(start, a))
     }
 
@@ -161,7 +161,7 @@ class SpadesTest {
         assertEquals(Outcome(listOf(setOf(b, d), setOf(a, c))), Spades.outcome(over(400, 420)))
         assertEquals(Notice("and partner win the game", b), Spades.notice(over(400, 420), a))
         assertEquals(Outcome(listOf(setOf(a, c), setOf(b, d))), Spades.outcome(over(200, 0, target = 300)))
-        assertEquals(emptyList<CardMove>(), Spades.legalMoves(over(400, 420), a))
+        assertEquals(emptyList<Move>(), Spades.legalMoves(over(400, 420), a))
     }
 
     @Test
@@ -169,7 +169,7 @@ class SpadesTest {
         val start = Spades.start(players = 4, Rules.DEFAULT.with(Spades.nilOption, false), seed = 1)
 
         assertEquals((1..13).map { "$it" }, Spades.sayable(start, b))
-        assertEquals(1, Spades.making(start, b, CardMove.Say("1")).bids[b])
+        assertEquals(1, Spades.making(start, b, Move.Say("1")).bids[b])
     }
 
     @Test

@@ -1,27 +1,27 @@
 package com.sqftware.gamenight.games.spoons
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Contenders
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class SpoonsState(
@@ -58,8 +58,8 @@ object Spoons : CardGame<SpoonsState> {
     override val hasHands = true
     override val takesTurns = false
 
-    internal val grab = CardMove.Say("Grab a spoon")
-    internal val nextRound = CardMove.Say("Next round")
+    internal val grab = Move.Say("Grab a spoon")
+    internal val nextRound = Move.Say("Next round")
 
     private const val HAND = 4
 
@@ -139,9 +139,9 @@ object Spoons : CardGame<SpoonsState> {
         val source = if (seat == dealer) deck else passed(seat)
 
         return when {
-            cards.size > HAND -> cards.indices.map { at -> CardMove.Play(hand(seat), listOf(at), passesTo(seat)).then { moving(hand(seat), at, passesTo(seat)) } }
+            cards.size > HAND -> cards.indices.map { at -> Move.Play(hand(seat), listOf(at), passesTo(seat)).then { moving(hand(seat), at, passesTo(seat)) } }
             // The bottom card is the one passed first, so no card lies under newer ones for good
-            table[source].isNotEmpty() -> listOf(CardMove.Flip(source, hand(seat)).then { moving(source, 0, hand(seat)) })
+            table[source].isNotEmpty() -> listOf(Move.Flip(source, hand(seat)).then { moving(source, 0, hand(seat)) })
             else -> emptyList()
         }
     }

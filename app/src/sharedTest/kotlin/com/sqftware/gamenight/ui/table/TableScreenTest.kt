@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.inDialog
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.stillTable
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -103,7 +103,7 @@ class TableScreenTest {
         val table = HandTable(players = 2)
         val moves = listOf(table.play(1), table.play(2), table.play(1, 2))
         val link = WrittenLink(ann, table.view(hand = "3C 7H 7S"), moves)
-        val picked = compose.onNodeWithTag(cardTag(table.hand(), 1), useUnmergedTree = true)
+        val picked = compose.onNodeWithTag(pieceTag(table.hand(), 1), useUnmergedTree = true)
 
         compose.setContent {
             GameNightTheme {

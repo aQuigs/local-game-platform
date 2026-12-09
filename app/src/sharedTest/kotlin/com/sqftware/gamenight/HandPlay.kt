@@ -1,13 +1,13 @@
 package com.sqftware.gamenight
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.Match
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 
 /** A player of one game that makes each [sensibleMove] once, however often a test asks it. */
@@ -16,7 +16,7 @@ class SensiblePlayer(seed: Long) {
     private var answered: Int? = null
 
     /** The move it makes of what [snapshot] offers its seat, or null when that is nothing it has not answered already. */
-    fun answer(snapshot: Snapshot?): CardMove? {
+    fun answer(snapshot: Snapshot?): Move? {
         if (snapshot == null || snapshot.outcome != null || snapshot.moves.isEmpty() || snapshot.offeredSince == answered) {
             return null
         }
@@ -30,7 +30,7 @@ class SensiblePlayer(seed: Long) {
 fun sensiblePlayers(seats: Int) = List(seats) { SensiblePlayer(seed = it.toLong()) }
 
 /** Every move of a game, and everything the game said after one. */
-class PlayedOut(val moves: List<Pair<Seat, CardMove>>, val said: List<String>)
+class PlayedOut(val moves: List<Pair<Seat, Move>>, val said: List<String>)
 
 /**
  * The game [this] deals from [seed], with each seat playing as its player in [players] does, off any screen. Null if it
@@ -38,7 +38,7 @@ class PlayedOut(val moves: List<Pair<Seat, CardMove>>, val said: List<String>)
  */
 fun <S> Game<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost: Int): PlayedOut? {
     var match = Match.start(this, players.size, Rules.DEFAULT, seed)
-    val moves = mutableListOf<Pair<Seat, CardMove>>()
+    val moves = mutableListOf<Pair<Seat, Move>>()
     val said = mutableListOf<String>()
 
     while (match.outcome == null) {
@@ -73,7 +73,7 @@ fun aShuffleThatShowsEverything(seat: Seat): Long = (1L..1_000L).first { seed ->
     val game = Shithead.playedOut(seed, sensiblePlayers(2), atMost = 120) ?: return@first false
     val mine = game.moves.filter { it.first == seat }.map { it.second }
 
-    mine.any { it is CardMove.Take } &&
-        mine.any { it is CardMove.Play && it.from == Shithead.blind(seat) } &&
+    mine.any { it is Move.Take } &&
+        mine.any { it is Move.Play && it.from == Shithead.blind(seat) } &&
         game.said.any { "burns the pile" in it }
 }

@@ -5,5 +5,5 @@ plugins {
 dependencies {
     for (game in parent!!.childProjects.keys - name) api(project(":games:$game"))
 
-    testImplementation(testFixtures(project(":cards")))
+    testImplementation(testFixtures(project(":table")))
 }

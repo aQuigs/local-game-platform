@@ -16,9 +16,9 @@ import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Place
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.home.HomeScreen

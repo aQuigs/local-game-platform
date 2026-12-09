@@ -1,29 +1,29 @@
 package com.sqftware.gamenight.games.bs
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.dealtOut
-import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.placedByLowest
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.placedByLowest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 /** The top [count] cards of the pile, which [seat] says are of [rank]. */
@@ -104,12 +104,12 @@ object Bs : CardGame<BsState> {
         return if (0 in held) placedByLowest(state.players) { held[it.index] } else null
     }
 
-    private fun BsState.playing(seat: Seat) = CardMove.Play(hand(seat), table[hand(seat)].indices.toList(), pile, most, "Play as ${rank.plural}").then { played(seat, it) }
+    private fun BsState.playing(seat: Seat) = Move.Play(hand(seat), table[hand(seat)].indices.toList(), pile, most, "Play as ${rank.plural}").then { played(seat, it) }
 
     /** To be made before anyone else does, and before the next play. It names the rank, so that one which comes after that is stale and not a call on it. */
-    private fun BsState.calling(seat: Seat, claim: Claim) = CardMove.Say("BS on ${claim.rank.plural}").then(prompt = claim) { turnedOver(caller = seat) }
+    private fun BsState.calling(seat: Seat, claim: Claim) = Move.Say("BS on ${claim.rank.plural}").then(prompt = claim) { turnedOver(caller = seat) }
 
-    private fun BsState.played(seat: Seat, move: CardMove.Play): BsState {
+    private fun BsState.played(seat: Seat, move: Move.Play): BsState {
         val count = move.positions.size
         val next = copy(
             table = table.move(move.from, move.positions, move.to),

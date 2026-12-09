@@ -1,24 +1,24 @@
 package com.sqftware.gamenight.games.kings
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Direction
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.games.kings.Kings.corners
 import com.sqftware.gamenight.games.kings.Kings.done
 import com.sqftware.gamenight.games.kings.Kings.sides
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,15 +44,15 @@ class KingsTest {
 
     private fun game(a: String, around: String, b: String = "2C 2D", deck: String = "") = Kings.deal(listOf(cards(a), cards(b)), cards(around), cards(deck))
 
-    private fun KingsState.making(move: CardMove) = Kings.making(this, turn, move)
+    private fun KingsState.making(move: Move) = Kings.making(this, turn, move)
 
-    private fun KingsState.playing(text: String, to: PileId) = Kings.hand(turn).let { making(CardMove.Play(it, listOf(table[it].indexOf(card(text))), to)) }
+    private fun KingsState.playing(text: String, to: PileId) = Kings.hand(turn).let { making(Move.Play(it, listOf(table[it].indexOf(card(text))), to)) }
 
     /** Where seat a may play each of its cards that it may play at all. */
     private fun KingsState.plays(): Map<Card, List<PileId>> =
-        Kings.legalMoves(this, a).filterIsInstance<CardMove.Play>().groupBy({ table[it.from][it.positions.single()] }, { it.to })
+        Kings.legalMoves(this, a).filterIsInstance<Move.Play>().groupBy({ table[it.from][it.positions.single()] }, { it.to })
 
-    private fun KingsState.shifts() = Kings.legalMoves(this, a).filterIsInstance<CardMove.Take>()
+    private fun KingsState.shifts() = Kings.legalMoves(this, a).filterIsInstance<Move.Take>()
 
     @Test
     fun eachSeatIsDealtSevenCardsAndTheFirstDrawsOneAsItsTurnBegins() {
@@ -104,21 +104,21 @@ class KingsTest {
     fun aWholePileMovesOntoAnotherItsFirstCardFits() {
         val game = game(a = "5H 3S", around = "6S 7D 9C JC").playing("5H", sides[0])
 
-        assertEquals(listOf(CardMove.Take(sides[0], sides[1])), game.shifts())
+        assertEquals(listOf(Move.Take(sides[0], sides[1])), game.shifts())
 
-        val moved = game.making(CardMove.Take(sides[0], sides[1]))
+        val moved = game.making(Move.Take(sides[0], sides[1]))
 
         assertEquals(cards("7D 6S 5H"), moved.table[sides[1]])
         assertEquals(mapOf(card("3S") to listOf(sides[0])), moved.plays())
-        assertEquals("a pile never moves to a gap", emptyList<CardMove>(), moved.shifts())
+        assertEquals("a pile never moves to a gap", emptyList<Move>(), moved.shifts())
     }
 
     @Test
     fun aPileThatStartsWithAKingMovesToTheFirstEmptyCorner() {
         val game = game(a = "2H", around = "KS 7D 9C JC")
 
-        assertEquals(listOf(CardMove.Take(sides[0], corners[0])), game.shifts())
-        assertEquals("a corner stays where it is", emptyList<CardMove>(), game.making(CardMove.Take(sides[0], corners[0])).shifts())
+        assertEquals(listOf(Move.Take(sides[0], corners[0])), game.shifts())
+        assertEquals("a corner stays where it is", emptyList<Move>(), game.making(Move.Take(sides[0], corners[0])).shifts())
     }
 
     @Test
@@ -126,7 +126,7 @@ class KingsTest {
         val start = game(a = "6H 4S", around = "7S 5D 9C JC", deck = "8S 10D")
         val end = start.playing("6H", sides[0]).playing("4S", sides[1]).making(done)
 
-        assertEquals(emptyList<CardMove>(), Kings.legalMoves(start, b))
+        assertEquals(emptyList<Move>(), Kings.legalMoves(start, b))
         assertEquals(b, end.turn)
         assertEquals(cards("10D"), end.table[Kings.hand(a)])
         assertEquals(cards("2C 2D 8S"), end.table[Kings.hand(b)])
@@ -139,7 +139,7 @@ class KingsTest {
 
         assertNull(Kings.notice(start, b))
         assertEquals(Notice("plays 6♥", a), Kings.notice(played, b))
-        assertEquals(Notice("moves a pile", a), Kings.notice(played.making(CardMove.Take(sides[0], sides[1])), b))
+        assertEquals(Notice("moves a pile", a), Kings.notice(played.making(Move.Take(sides[0], sides[1])), b))
         assertEquals(Notice("is done", a), Kings.notice(played.making(done), b))
         assertEquals(Notice("passes", a), Kings.notice(start.making(done), b))
     }
@@ -151,7 +151,7 @@ class KingsTest {
 
         assertEquals(Outcome(listOf(setOf(a), setOf(Seat(3)), setOf(b, c))), Kings.outcome(won))
         assertEquals(Notice("wins the game", a), Kings.notice(won, b))
-        assertEquals(emptyList<CardMove>(), Kings.legalMoves(won, a))
+        assertEquals(emptyList<Move>(), Kings.legalMoves(won, a))
     }
 
     @Test
@@ -174,7 +174,7 @@ class KingsTest {
 
     @Test
     fun aSeatSeesOnlyItsOwnHand() {
-        val seen = Kings.view(game(a = "6H 4S", around = "7S 8D 9C JC"), b).piles.associate { it.id to it.cards }
+        val seen = Kings.view(game(a = "6H 4S", around = "7S 8D 9C JC"), b).piles.associate { it.id to it.pieces }
 
         assertEquals(listOf(null, null), seen[Kings.hand(a)])
         assertEquals(cards("2C 2D"), seen[Kings.hand(b)])

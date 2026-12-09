@@ -2,9 +2,9 @@ package com.sqftware.gamenight
 
 import androidx.compose.ui.test.hasText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -18,10 +18,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ShitheadNearbyTest : PhonesNearby() {
     /** What there is to picture of a game once [move]'s cards are picked. */
-    private fun pictured(move: CardMove) = when {
-        move is CardMove.Take -> "take"
-        move is CardMove.Swap -> "swap"
-        move !is CardMove.Play -> "pick"
+    private fun pictured(move: Move) = when {
+        move is Move.Take -> "take"
+        move is Move.Swap -> "swap"
+        move !is Move.Play -> "pick"
         move.from.name == Shithead.blind(HOST).name -> "blind"
         move.positions.size > 1 -> "pick-several"
         else -> "pick"
@@ -31,7 +31,7 @@ class ShitheadNearbyTest : PhonesNearby() {
     private fun swapsThereAndBack(here: GameNightModel) {
         fun piles() = here.showing()?.view?.piles
         val dealt = piles()
-        val swap = here.showing()?.moves?.first { it is CardMove.Swap }!!
+        val swap = here.showing()?.moves?.first { it is Move.Swap }!!
 
         compose.makeByTouch(swap)
         await("the cards to be swapped") { piles() != dealt }
@@ -70,8 +70,8 @@ class ShitheadNearbyTest : PhonesNearby() {
             },
         )
 
-        assertTrue("it took the pile", touched.any { it is CardMove.Take })
-        assertTrue("it played a card it could not see", touched.any { it is CardMove.Play && it.from == Shithead.blind(seat) })
+        assertTrue("it took the pile", touched.any { it is Move.Take })
+        assertTrue("it played a card it could not see", touched.any { it is Move.Play && it.from == Shithead.blind(seat) })
         assertTrue("it saw the pile burned", burned)
 
         assertTrue(compose.shows(hasText("is the Shithead", substring = true)))

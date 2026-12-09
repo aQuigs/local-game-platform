@@ -11,7 +11,7 @@ const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.e
 
 const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
-/** Whether a seat offered `offered` may make `move`, as the app's `CardMove.covers` has it. */
+/** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
 export const covers = (offered, move) => (offered.type === 'roll' ? coversRoll : coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));

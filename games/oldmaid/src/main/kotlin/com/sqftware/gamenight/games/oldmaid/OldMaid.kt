@@ -1,28 +1,28 @@
 package com.sqftware.gamenight.games.oldmaid
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class OldMaidState(
@@ -93,7 +93,7 @@ object OldMaid : CardGame<OldMaidState> {
     override fun notice(state: OldMaidState, seat: Seat) = outcome(state)?.let { Notice("is the Old Maid", it.places.last().single()) } ?: state.notice
 
     override fun choices(state: OldMaidState, seat: Seat): List<Choice<OldMaidState>> =
-        if (seat == state.turn) listOf(CardMove.Flip(hand(state.before(seat)), hand(seat)).then { state.taking(it) }) else emptyList()
+        if (seat == state.turn) listOf(Move.Flip(hand(state.before(seat)), hand(seat)).then { state.taking(it) }) else emptyList()
 
     /** A pair is laid once its seat has seen the card that makes it. */
     override fun onward(state: OldMaidState): OldMaidState? {
@@ -109,7 +109,7 @@ object OldMaid : CardGame<OldMaidState> {
         return if (holding.size > 1 || state.hasPair) null else Outcome(state.out + listOf(holding))
     }
 
-    private fun OldMaidState.taking(flip: CardMove.Flip): OldMaidState {
+    private fun OldMaidState.taking(flip: Move.Flip): OldMaidState {
         val random = Random(seed)
         val position = table[flip.from].indices.random(random)
         val taken = copy(table = table.move(flip.from, listOf(position), flip.to), seed = random.nextLong(), notice = Notice("takes a card", turn)).withEmptyHandsOut()

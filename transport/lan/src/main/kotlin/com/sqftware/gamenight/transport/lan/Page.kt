@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.transport.lan
 
-import com.sqftware.gamenight.platform.CARD_WIRE
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
+import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -57,7 +57,7 @@ private fun Route.page(browsers: Browsers) {
         answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType.Audio.OGG) }
     }
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
-    serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $CARD_WIRE };\n" }
+    serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/app.js", ContentType.Text.JavaScript) { "export const appLink = '${linkToApp(browsers).orEmpty()}';\n" }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }

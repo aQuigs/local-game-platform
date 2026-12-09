@@ -1,26 +1,26 @@
 package com.sqftware.gamenight.games.euchre
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.SideScore
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.partners
-import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
 import com.sqftware.gamenight.cards.sayable
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.SideScore
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.partners
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,12 +49,12 @@ class EuchreTest {
         return Euchre.deal(held, Euchre.packFor(rules) - held.flatten().toSet() - card(turnedUp), cards(turnedUp), rules)
     }
 
-    private fun EuchreState.saying(seat: Seat, word: String) = Euchre.making(this, seat, CardMove.Say(word))
+    private fun EuchreState.saying(seat: Seat, word: String) = Euchre.making(this, seat, Move.Say(word))
 
     private fun EuchreState.passing(times: Int) = (0..<times).fold(this) { state, pass -> state.saying(Seat(pass % 4), "Pass") }
 
     private fun EuchreState.discarding(text: String) =
-        Euchre.making(this, dealer, CardMove.Play(Tricks.hand(dealer), listOf(held(dealer).indexOf(card(text))), Tricks.undealt))
+        Euchre.making(this, dealer, Move.Play(Tricks.hand(dealer), listOf(held(dealer).indexOf(card(text))), Tricks.undealt))
 
     private fun EuchreState.playing(text: String) = Euchre.playing(this, text)
 
@@ -224,7 +224,7 @@ class EuchreTest {
 
         assertEquals(Outcome(listOf(setOf(a, c), setOf(b, d))), Euchre.outcome(over))
         assertEquals(Notice("and partner win the game", a), Euchre.notice(over, b))
-        assertEquals(emptyList<CardMove>(), Euchre.legalMoves(over, a))
+        assertEquals(emptyList<Move>(), Euchre.legalMoves(over, a))
         assertNull(Euchre.outcome(marched(a, before = dealt().scoring(7, 9))))
     }
 
@@ -271,7 +271,7 @@ class EuchreTest {
         assertEquals(List(4) { listOf(SideScore(setOf(a, c), 4), SideScore(setOf(b, d), 7)) }, views.map { it.scores })
     }
 
-    private fun EuchreState.leadAtOnce(seat: Seat) = Euchre.legalMoves(this, seat).filterIsInstance<CardMove.Play>().singleOrNull { it.most != null }
+    private fun EuchreState.leadAtOnce(seat: Seat) = Euchre.legalMoves(this, seat).filterIsInstance<Move.Play>().singleOrNull { it.most != null }
 
     /** The cards of which [seat] may lead any few at once. */
     private fun EuchreState.atOnce(seat: Seat) = leadAtOnce(seat)?.positions.orEmpty().map(held(seat)::get)
@@ -313,7 +313,7 @@ class EuchreTest {
         val led = Euchre.making(dealt, a, checkNotNull(dealt.leadAtOnce(a)))
         assertEquals(listOf(cards("JH"), cards("JD")), listOf(Tricks.played(a), Euchre.ahead(a)).map { led.tricks.table[it] })
 
-        val seen = led.playing("9C 9S").let { Euchre.play(it, d, CardMove.Play(Tricks.hand(d), listOf(0), Tricks.played(d))) }
+        val seen = led.playing("9C 9S").let { Euchre.play(it, d, Move.Play(Tricks.hand(d), listOf(0), Tricks.played(d))) }
         assertEquals("the trick is seen before the next", cards("JH"), seen.tricks.table[Tricks.played(a)])
 
         val next = checkNotNull(Euchre.onward(seen))
@@ -333,7 +333,7 @@ class EuchreTest {
         assertEquals(cards(""), dealt.copy(rules = Rules.DEFAULT.with(Euchre.sureWinners, false)).atOnce(a))
     }
 
-    private val quickEnd = CardMove.Say("Quick end")
+    private val quickEnd = Move.Say("Quick end")
 
     private fun EuchreState.enders() = seats(4).filter { quickEnd in Euchre.legalMoves(this, it) }
 

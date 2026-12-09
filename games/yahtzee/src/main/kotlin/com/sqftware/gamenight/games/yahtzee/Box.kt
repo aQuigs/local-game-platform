@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.games.yahtzee
 
-import com.sqftware.gamenight.cards.Die
+import com.sqftware.gamenight.table.Die
 
 /** A line of the sheet that a seat scores on once, for what its dice show. One in the upper half counts only dice that show its [face]. */
 enum class Box(val label: String, val face: Int? = null) {

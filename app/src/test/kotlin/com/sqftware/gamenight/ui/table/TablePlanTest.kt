@@ -2,24 +2,24 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.Direction
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Suit
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.twoJokers
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.TestStore
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Wording
-import com.sqftware.gamenight.ui.cards.CARD_ASPECT
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -104,7 +104,7 @@ class TablePlanTest {
         val nine = seven.copy(rank = Rank.NINE)
 
         assertEquals(listOf(1, 3, 2, 0), plan(hand(ann, nine, seven.copy(suit = Suit.CLUBS), seven.copy(suit = Suit.SPADES), seven)).hand?.shown)
-        assertEquals("cards nobody owns stay as they were laid", listOf(0, 1), plan(hand(ann).copy(id = PileId("run"), cards = listOf(nine, seven))).shared.groups.single().spots.single().shown)
+        assertEquals("cards nobody owns stay as they were laid", listOf(0, 1), plan(hand(ann).copy(id = PileId("run"), pieces = listOf(nine, seven))).shared.groups.single().spots.single().shown)
     }
 
     @Test
@@ -249,7 +249,7 @@ class TablePlanTest {
     @Test
     fun aWarBetweenFourIsFoughtWithCardsAsLargeAsABattle() {
         val stake = stack("stake", bea).copy(place = PilePlace.InMiddle)
-        fun fit(staked: Int, turned: Int) = plan(stake.copy(cards = List(staked) { null }), played(bea, turned), players = 4).farMiddle.fit(387.dp, 130.dp, name = 16.dp, TableCard)
+        fun fit(staked: Int, turned: Int) = plan(stake.copy(pieces = List(staked) { null }), played(bea, turned), players = 4).farMiddle.fit(387.dp, 130.dp, name = 16.dp, TableCard)
 
         assertEquals(Fit(lines = 1, TableCard), fit(staked = 0, turned = 1))
         assertEquals(fit(staked = 0, turned = 1), fit(staked = 3, turned = 2))
@@ -385,8 +385,8 @@ class TablePlanTest {
     @Test
     fun columnsOfTwoPilesFitAtFiveSeats() {
         val columns = seats(5).flatMap { seat ->
-            (1..3).flatMap { listOf(stack("top$it", seat).copy(label = "", cards = listOf(null)), stack("bottom$it", seat).copy(label = "", cards = listOf(null), place = PilePlace.Over(PileId("top$it", seat)))) } +
-                stack("drawn", seat).copy(label = "", cards = emptyList())
+            (1..3).flatMap { listOf(stack("top$it", seat).copy(label = "", pieces = listOf(null)), stack("bottom$it", seat).copy(label = "", pieces = listOf(null), place = PilePlace.Over(PileId("top$it", seat)))) } +
+                stack("drawn", seat).copy(label = "", pieces = emptyList())
         }
         val plan = plan(*columns.toTypedArray(), stack("deck"), stack("discard"), players = 5)
         val middle = plan.middleCard(336.dp, 400.dp, 16.dp)

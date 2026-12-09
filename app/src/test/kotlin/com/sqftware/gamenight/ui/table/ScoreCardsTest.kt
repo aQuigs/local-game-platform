@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.ui.cards.CARD_ASPECT
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

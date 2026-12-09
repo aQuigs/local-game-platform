@@ -1,15 +1,15 @@
 package com.sqftware.gamenight.games.ratscrew
 
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import kotlin.random.Random
 
 /** [by] turned a face card or an ace, and the seat in turn has [chances] cards left to turn another. */

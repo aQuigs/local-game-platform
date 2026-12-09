@@ -1,20 +1,20 @@
 package com.sqftware.gamenight.games.speed
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.play
-import com.sqftware.gamenight.cards.prompt
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.prompt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -38,11 +38,11 @@ class SpeedTest {
 
     private fun twoPiles(text: String): Pair<List<Card>, List<Card>> = cards(text.substringBefore("|").trim()) to cards(text.substringAfter("|", "").trim())
 
-    private fun play(seat: Seat, position: Int, to: PileId) = CardMove.Play(Speed.hand(seat), listOf(position), to)
+    private fun play(seat: Seat, position: Int, to: PileId) = Move.Play(Speed.hand(seat), listOf(position), to)
 
-    private fun draw(seat: Seat) = CardMove.Flip(Speed.stock(seat), Speed.hand(seat))
+    private fun draw(seat: Seat) = Move.Flip(Speed.stock(seat), Speed.hand(seat))
 
-    private fun SpeedState.making(seat: Seat, move: CardMove) = Speed.making(this, seat, move)
+    private fun SpeedState.making(seat: Seat, move: Move) = Speed.making(this, seat, move)
 
     private fun SpeedState.offered(seat: Seat) = Speed.legalMoves(this, seat)
 
@@ -61,7 +61,7 @@ class SpeedTest {
 
     @Test
     fun aSeatSeesItsHandAndTheMiddleAndOnlyTheBacksOfTheRest() {
-        val seen = Speed.view(game("2C | 3C", "4C | 5C"), a).piles.filter { pile -> pile.cards.any { it != null } }.map { it.id }
+        val seen = Speed.view(game("2C | 3C", "4C | 5C"), a).piles.filter { pile -> pile.pieces.any { it != null } }.map { it.id }
 
         assertEquals(setOf(Speed.hand(a), Speed.left, Speed.right), seen.toSet())
     }
@@ -115,7 +115,7 @@ class SpeedTest {
 
         val asked = stuck.making(b, Speed.ask)
         asked.assertPile("7H", Speed.left)
-        assertEquals(emptyList<CardMove>(), asked.offered(b))
+        assertEquals(emptyList<Move>(), asked.offered(b))
 
         val turned = asked.making(a, Speed.ask)
         turned.assertPile("7H 5D", Speed.left)
@@ -128,7 +128,7 @@ class SpeedTest {
     fun aSeatThatCannotPlayWaitsWhileTheOtherCan() {
         val state = game("2C", "8C 9C")
 
-        assertEquals(emptyList<CardMove>(), state.useful(a))
+        assertEquals(emptyList<Move>(), state.useful(a))
         assertTrue(Speed.ask !in state.offered(a))
         assertNull(Speed.notice(state, a))
     }
@@ -160,7 +160,7 @@ class SpeedTest {
 
         assertEquals(Outcome(listOf(setOf(b), setOf(a))), Speed.outcome(over))
         assertEquals(Notice("wins the game", b), Speed.notice(over, a))
-        assertEquals(emptyList<CardMove>(), over.offered(a))
+        assertEquals(emptyList<Move>(), over.offered(a))
     }
 
     @Test

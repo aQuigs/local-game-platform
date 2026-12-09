@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.SideScore
-import com.sqftware.gamenight.cards.Suit
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.ui.cards.PlayingCard
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.SideScore
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.ui.pieces.PlayingCard
 import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 

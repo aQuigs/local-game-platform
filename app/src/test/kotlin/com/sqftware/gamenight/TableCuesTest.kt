@@ -1,21 +1,21 @@
 package com.sqftware.gamenight
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestCues
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +38,7 @@ private fun shown(cards: String = "", mine: Boolean = false, bothMayAct: Boolean
         listOf(PileView(pile, "Pile", PileLayout.STACK, cards(cards))) + listOf(me, other).map { PileView(PileId("hand", it), "Hand", PileLayout.SPREAD, emptyList()) },
         said?.let { Notice(it) },
     ),
-    moves = if (mine) listOf<CardMove>(CardMove.Take(pile, PileId("hand", me))) else emptyList(),
+    moves = if (mine) listOf<Move>(Move.Take(pile, PileId("hand", me))) else emptyList(),
     offeredSince,
     toAct = setOfNotNull(me.takeIf { mine }, other.takeIf { bothMayAct || !mine && !over }),
     outcome = if (over) Outcome(listOf(setOf(me))) else null,
@@ -136,7 +136,7 @@ class TableCuesTest {
         override val seat = me
         override val snapshots = MutableStateFlow(now)
 
-        override fun play(move: CardMove, seen: Int) = Unit
+        override fun play(move: Move, seen: Int) = Unit
     }
 
     private val cues = TestCues()
