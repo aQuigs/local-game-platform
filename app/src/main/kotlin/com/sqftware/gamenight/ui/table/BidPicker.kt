@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.Bid
+import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.ui.cards.DIE_CORNER
 import com.sqftware.gamenight.ui.cards.DieFace
@@ -44,7 +45,9 @@ fun bidFaceTag(face: Int) = "bid:$face"
 
 /** A choice of one of the bids that [offer] holds, if any, by its count and by its face, across [width]. */
 @Composable
-fun BidPicker(offer: Offer, width: Dp, onPick: (Bid) -> Unit) {
+fun BidPicker(offer: Offer, width: Dp, onChoose: (CardMove) -> Unit) {
+    fun onPick(bid: Bid) = onChoose(offer.bids.getValue(bid))
+
     val picked = offer.bid ?: return
     val faces = offer.bids.keys.map { it.face }.distinct().sorted()
     val beside = (width - Touchable * 2 - CountWidth - Gap) / faces.size
@@ -56,7 +59,7 @@ fun BidPicker(offer: Offer, width: Dp, onPick: (Bid) -> Unit) {
     fun Step(sign: String, words: String, by: Int) {
         val next = offer.nearest(picked.count + by, picked.face)?.takeIf { it != picked }
 
-        FilledTonalIconButton({ next?.let(onPick) }, Modifier.semantics { contentDescription = words }, enabled = next != null) {
+        FilledTonalIconButton({ next?.let(::onPick) }, Modifier.semantics { contentDescription = words }, enabled = next != null) {
             Text(sign, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
         }
     }
@@ -72,7 +75,7 @@ fun BidPicker(offer: Offer, width: Dp, onPick: (Bid) -> Unit) {
             for (face in faces) {
                 val selected = face == picked.face
                 val ring = if (selected) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, die * DIE_CORNER) else Modifier
-                val choice = Modifier.selectable(selected, role = Role.RadioButton) { offer.nearest(picked.count, face)?.let(onPick) }
+                val choice = Modifier.selectable(selected, role = Role.RadioButton) { offer.nearest(picked.count, face)?.let(::onPick) }
 
                 Box(Modifier.size(min(Touchable, across), Touchable).testTag(bidFaceTag(face)).then(choice), Alignment.Center) {
                     DieFace(Die(face), die, ring)

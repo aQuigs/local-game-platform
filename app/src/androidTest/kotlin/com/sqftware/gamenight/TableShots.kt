@@ -49,6 +49,7 @@ import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
+import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.PlayerName
@@ -68,6 +69,7 @@ import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.bidFaceTag
+import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -530,6 +532,27 @@ class TableShots {
         compose.shoot("dice-over")
         showSetup(LiarsDice)
         compose.shoot("dice-setup")
+    }
+
+    @Test
+    fun aTurnOfYahtzeeAndItsEnd() {
+        for (table in listOf(HandTable(2), HandTable(6))) {
+            val players = table.seats.size
+
+            Yahtzee.shoot(table, "yahtzee-$players-first") { now -> now.moves.single() is CardMove.Roll }
+            val turn = Yahtzee.shoot(table, "yahtzee-$players-turn") { now -> now.moves.size in 5..8 && now.moves.first() is CardMove.Roll && now.moves.any { it is CardMove.Score && it.points >= 25 } }
+            compose.settle()
+            listOf(1, 3).forEach { compose.touchCard(Yahtzee.dice, it) }
+            compose.shoot("yahtzee-$players-kept")
+            compose.onNodeWithTag(lineTag(turn.moves.filterIsInstance<CardMove.Score>().maxBy { it.points }.line)).performClick()
+            compose.shoot("yahtzee-$players-chosen")
+            shootTurned("yahtzee-$players-chosen")
+        }
+
+        val two = HandTable(2)
+        val over = Yahtzee.playedAt(two).first { it.outcome != null }
+        show(two, listOf(WrittenLink(two.me, over.view, outcome = over.outcome)), host, game = Yahtzee)
+        compose.shoot("yahtzee-over")
     }
 
     @Test

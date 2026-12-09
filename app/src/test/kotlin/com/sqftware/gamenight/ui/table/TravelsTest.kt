@@ -105,19 +105,19 @@ class TravelsTest {
     /** Dice at seat [at], or in the middle, each by its face or null where it is not seen. */
     private fun dice(at: Int?, vararg faces: Int?) = PileView(PileId("dice", at?.let(::Seat)), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE)
 
-    private fun rolled(before: List<PileView>, vararg now: PileView) = rolled(TableView(before), TableView(now.toList())).map { it.seat?.index }
-
     @Test
     fun diceNeverTravelThoughABidLooksLikeTheDiceItIsOn() =
         assertTravels(TableView(listOf(dice(0, 5, 2), dice(null))), TableView(listOf(dice(0, 5, 2), dice(null, 5, 5))))
 
     @Test
-    fun aSeatsDiceAreRolledOnceThoseThatWereSeenLieOtherwiseOrAreSeenNoMore() {
-        val shown = listOf(dice(0, 5, 2), dice(1, 3, 3), dice(null, 5, 5))
+    fun diceAreRolledWhereTheyHaveBeenMoreOftenThanBeforeWhateverTheyShow() {
+        fun rolled(before: PileView?, now: PileView) = rolled(TableView(listOfNotNull(before)), TableView(listOf(now))).map { it.position }
+        val once = dice(0, 5, 2, 3).copy(rolls = listOf(1, 1, 1))
 
-        assertEquals(listOf(0, 1), rolled(shown, dice(0, 6), dice(1, null, null), dice(null)))
-        assertEquals("a bid is only set down", emptyList<Int?>(), rolled(shown, dice(0, 5, 2), dice(1, 3, 3), dice(null, 6, 6, 6)))
-        assertEquals("dice that come into sight were rolled before", emptyList<Int?>(), rolled(listOf(dice(1, null, null)), dice(1, 3, 3)))
+        assertEquals("one kept, and one that fell as it lay", listOf(1, 2), rolled(once, dice(0, 5, 2, 6).copy(rolls = listOf(1, 2, 2))))
+        assertEquals("hidden, and one fewer", listOf(0, 1), rolled(once, dice(0, null, null).copy(rolls = listOf(2, 2))))
+        assertEquals("a bid is only set down", emptyList<Int>(), rolled(dice(null, 5), dice(null, 6, 6)))
+        assertEquals("rolled before they were first seen", emptyList<Int>(), rolled(null, once))
     }
 
     @Test

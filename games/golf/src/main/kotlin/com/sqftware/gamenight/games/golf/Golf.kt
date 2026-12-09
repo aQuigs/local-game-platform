@@ -136,7 +136,7 @@ object Golf : CardGame<GolfState> {
         is CardMove.Say -> state.copy(hole = state.hole + 1).shuffled().dealt()
         is CardMove.Flip -> if (move.from == move.to) state.turning(move.from) else state.drawing(move)
         is CardMove.Play -> state.placing(seat, move.to)
-        is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Golf has no $move")
+        else -> throw IllegalArgumentException("Golf has no $move")
     }
 
     override fun outcome(state: GolfState): Outcome? =

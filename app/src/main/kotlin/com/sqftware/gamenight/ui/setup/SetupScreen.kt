@@ -103,7 +103,7 @@ private fun HouseRulesPage(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit
 private fun Sharing(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onDeal: () -> Unit) {
     val game = setup.game
 
-    Caption(stringResource(if (game.hasHands) R.string.setup_pass_text else R.string.setup_here_text))
+    Caption(stringResource(if (game.isPassedAround) R.string.setup_pass_text else R.string.setup_here_text))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
         Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }

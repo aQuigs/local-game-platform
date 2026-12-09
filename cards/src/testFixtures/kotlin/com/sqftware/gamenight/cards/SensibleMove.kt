@@ -10,7 +10,8 @@ import kotlin.random.Random
  * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. On dice it bids low too, or
  * says something else, as to call the last bid. Before any of that, it mostly lays what it can, as many cards at once as it
  * can, in the rows in the middle of the table. Where its cards are said to be of a rank, they mostly are, if it has any. It
- * swaps cards about half as often as it could, so as to be done with it.
+ * swaps cards about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
+ * any but all of them.
  */
 fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
     val bids = moves.mapNotNull { (it as? CardMove.Say)?.word?.toIntOrNull() }.sorted().take(3)
@@ -21,6 +22,11 @@ fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
     val (onDice, others) = moves.partition { it is CardMove.Say && it.bid != null }
     if (onDice.isNotEmpty()) {
         return (onDice.take(3) + others).random(random)
+    }
+
+    val roll = moves.firstNotNullOfOrNull { it as? CardMove.Roll }
+    if (roll != null && (moves.size == 1 || random.nextInt(4) > 0)) {
+        return roll.copy(kept = roll.kept.shuffled(random).drop(1).filter { random.nextBoolean() }.sorted())
     }
 
     val settled = moves.filterNot { it is CardMove.Swap }

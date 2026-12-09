@@ -116,7 +116,7 @@ object Hearts : CardGame<HeartsState> {
         is CardMove.Play -> if (state.passing) state.passed(move) else state.played(move)
         state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         is CardMove.Say -> state.dealtAgain()
-        is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Hearts has no $move")
+        else -> throw IllegalArgumentException("Hearts has no $move")
     }
 
     override fun outcome(state: HeartsState): Outcome? =

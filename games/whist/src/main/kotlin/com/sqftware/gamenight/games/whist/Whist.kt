@@ -92,7 +92,7 @@ object Whist : CardGame<WhistState> {
         state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
         nextHand -> state.dealt(state.contenders.stillIn.toList(), state.cards - 1, leader = state.best).run { if (rules[winnerNames]) this else withTrumpTurnedUp() }
         is CardMove.Say -> state.copy(trump = Suit.entries[suitWords.indexOf(move)])
-        is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Whist has no $move")
+        else -> throw IllegalArgumentException("Whist has no $move")
     }
 
     override fun outcome(state: WhistState): Outcome? = state.contenders.outcome

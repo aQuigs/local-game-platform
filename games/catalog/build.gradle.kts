@@ -24,6 +24,7 @@ dependencies {
     api(project(":games:spoons"))
     api(project(":games:war"))
     api(project(":games:whist"))
+    api(project(":games:yahtzee"))
 
     testImplementation(testFixtures(project(":cards")))
 }

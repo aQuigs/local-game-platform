@@ -44,9 +44,9 @@ private fun shown(cards: String = "", mine: Boolean = false, bothMayAct: Boolean
     outcome = if (over) Outcome(listOf(setOf(me))) else null,
 )
 
-/** A table of dice as [me] is shown it: its own, the other seat's and those bid on, each by its face or null where it is not seen. */
-private fun dice(mine: List<Int?>, theirs: List<Int?> = emptyList(), bid: List<Int?> = emptyList()) = shown().copy(
-    view = TableView(listOf(me to mine, other to theirs, null to bid).map { (seat, faces) -> PileView(PileId("dice", seat), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE) }),
+/** A table of dice that show [faces], once they have been rolled so many [times]. */
+private fun dice(vararg faces: Int?, times: Int = 1) = shown().copy(
+    view = TableView(listOf(PileView(PileId("dice", me), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE, rolls = faces.map { times }))),
 )
 
 class CueTest {
@@ -101,14 +101,9 @@ class CueTest {
     }
 
     @Test
-    fun diceAreHeardWhenTheyAreRolledAndNotWhenTheyAreBidOnOrShown() {
-        val hidden = listOf(null, null)
-        val bid = dice(listOf(2, 5), hidden, bid = listOf(5, 5))
-        val called = dice(listOf(2, 5), listOf(3, 6), bid = listOf(5, 5))
-
-        assertCues(dice(listOf(2, 5), hidden), bid)
-        assertCues(bid, called)
-        assertCues(called, dice(listOf(4), hidden), Cue.DICE_ROLLED)
+    fun diceAreHeardWhenTheyAreRolledAndNotWhenTheyAreShown() {
+        assertCues(dice(null, null), dice(2, 5))
+        assertCues(dice(2, 5), dice(2, 5, times = 2), Cue.DICE_ROLLED)
     }
 
     @Test
@@ -173,9 +168,9 @@ class TableCuesTest {
 
     @Test
     fun diceRolledAreHeardAndNotFelt() = runTest {
-        val link = WrittenLink(dice(listOf(2, 5)))
+        val link = WrittenLink(dice(2, 5))
         follow(link)
-        show(link, dice(listOf(4, 4)))
+        show(link, dice(4, 4, times = 2))
 
         assertEquals(listOf(listOf(Cue.DICE_ROLLED), emptyList()), listOf(cues.heard, cues.felt))
     }

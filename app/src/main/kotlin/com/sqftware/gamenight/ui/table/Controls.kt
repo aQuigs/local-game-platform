@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
@@ -142,9 +141,9 @@ private val ButtonMargin = 4.dp..14.dp
 private const val SMALLER = 0.75f
 private val ButtonWidth = 56.dp
 
-/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onBid]. */
+/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose]. */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit, onBid: (Bid) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit, onChoose: (CardMove) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button
     val controlled = !shared || !offer.onlyTurns
@@ -171,7 +170,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Un
                     narrow -> says.chunkedFromLast(NARROW_WORDS).forEach { Buttons(it, width, Modifier.fillMaxWidth()) }
                     !inline -> Words(offer, onMove)
                 }
-                BidPicker(offer, width, onBid)
+                BidPicker(offer, width, onChoose)
 
                 Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                     ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
@@ -232,6 +231,8 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         ui.holdup?.words != null -> ui.holdup.words
         seat.toAct && ui.peek?.isOpen == false -> stringResource(R.string.table_peek)
         offer.ready.size > 1 -> stringResource(R.string.table_tap)
+        offer.score != null -> ""
+        seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
         offer.picks -> if (offer.ready.isEmpty()) stringResource(if (touchesPiles) R.string.table_pick_or_tap_pile else R.string.table_pick) else ""
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
@@ -270,6 +271,8 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) 
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
     // A pick with several places to go is played by touching one of them
     (offer.ready.values.singleOrNull() as? CardMove.Play)?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
+    offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
+    offer.score?.let { add(Press(stringResource(R.string.table_score, it.points), offer, it, onMove)) }
     offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }
     ui.holdup?.let { add(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
 }

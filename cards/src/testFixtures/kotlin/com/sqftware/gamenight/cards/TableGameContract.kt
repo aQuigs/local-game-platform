@@ -71,6 +71,8 @@ abstract class TableGameContract<S>(private val game: TableGame<S>) : GameContra
                     is CardMove.Take -> move.from in shown && move.to in shown
                     is CardMove.Swap -> move.from.holds(listOf(move.position)) && move.with.holds(listOf(move.other))
                     is CardMove.Say -> true
+                    is CardMove.Roll -> move.pile.holds(move.kept)
+                    is CardMove.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
                 }
             }
             assertEquals(told, emptyList<CardMove>(), amiss)

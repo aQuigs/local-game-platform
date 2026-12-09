@@ -57,6 +57,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import com.sqftware.gamenight.ui.cards.CARD_CORNER
+import com.sqftware.gamenight.ui.cards.DIE_CORNER
 import com.sqftware.gamenight.ui.cards.PieceFace
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -223,7 +224,7 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
             .offset(width * lean, width * lean * -0.8f - lift)
             .drawnAs(CardPlace(pile.id, position))
             .testTag(cardTag(pile.id, position))
-            .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile.id, position, width) else Modifier)
+            .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
             .rotate(lean * 60)
             .tumbling(pile, position)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, width) else Modifier),
@@ -237,7 +238,7 @@ fun PileCard(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: 
 @Composable
 private fun Modifier.tumbling(pile: PileView, position: Int): Modifier {
     val flight = LocalFlight.current
-    if (pile.id !in flight.rolled || pile.cards[position] == null) return this
+    if (CardPlace(pile.id, position) !in flight.rolled || pile.cards[position] == null) return this
 
     val turn = remember(flight) { Animatable(if (position % 2 == 0) TUMBLE else -TUMBLE) }
     LaunchedEffect(turn) { turn.animateTo(0f, tween(TUMBLE_MILLIS + TUMBLE_MILLIS / 4 * position, easing = LinearOutSlowInEasing)) }
@@ -246,12 +247,13 @@ private fun Modifier.tumbling(pile: PileView, position: Int): Modifier {
 }
 
 @Composable
-private fun Modifier.picking(cards: Touch.Cards, pile: PileId, position: Int, width: Dp): Modifier {
-    val picked = cards.offer.isPicked(pile, position)
+private fun Modifier.picking(cards: Touch.Cards, pile: PileView, position: Int, width: Dp): Modifier {
+    val picked = cards.offer.isPicked(pile.id, position)
+    val corner = width * if (pile.kind == PieceKind.DIE) DIE_CORNER else CARD_CORNER
     val state = stringResource(if (picked) R.string.card_picked else R.string.card_can_be_picked)
     val touching = stringResource(if (picked) R.string.card_put_back else R.string.card_pick)
 
-    return ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * CARD_CORNER)
+    return ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, corner)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)

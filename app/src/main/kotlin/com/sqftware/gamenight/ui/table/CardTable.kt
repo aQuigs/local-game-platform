@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -63,6 +65,9 @@ private val Corner = 26.dp
 private val Widest = 640.dp
 private val Tallest = 960.dp
 
+/** The height a sheet of scores leaves the dice. */
+private val SheetDice = 76.dp
+
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
 
@@ -82,10 +87,15 @@ fun CardTable(
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { onMove(seat.seat, it) }, { touches.onBid(seat.seat, it) }, modifier, mark)
+        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, modifier, mark)
 
     @Composable
     fun FarSeats(strip: Strip, corner: Dp = 0.dp) {
+        if (ui.isSeatedBySheet) {
+            Spacer(Modifier.height(corner))
+            return
+        }
+
         val groups = strip.groups
         val lines = ui.view.linesOver(strip)
 
@@ -125,7 +135,7 @@ fun CardTable(
                     Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
                             FarSeats(plan.farTable)
-                            Strips(plan, plan.strips - plan.nearTable, ui, touches.piles, Modifier.weight(1f)) { FarSeats(it) }
+                            Strips(plan, plan.strips - plan.nearTable, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                         }
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
@@ -141,7 +151,7 @@ fun CardTable(
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards {
                         FarSeats(plan.farTable, Corner)
-                        Strips(plan, plan.strips, ui, touches.piles, Modifier.weight(1f)) { FarSeats(it) }
+                        Strips(plan, plan.strips, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.maxHeight / 5)
                 }
@@ -160,6 +170,9 @@ private fun OrderMark(to: HandOrder, onOrder: (HandOrder) -> Unit) = when (to) {
     HandOrder.SUIT -> Mark(stringResource(R.string.table_by_suit), { onOrder(to) }) { SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp) }
 }
 
+/** Whether only a sheet of scores says who is at the table, since it does anyway and takes all the room there is. */
+private val TableUi.isSeatedBySheet get() = view.sheet != null && seats.count { it.here } == 1
+
 /** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. */
 private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else strip.groups.size / 2 + 1
 
@@ -177,16 +190,17 @@ private fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toD
 
 /** The cards in [strips], with what is said of them, and the [seats] of a second row across the table. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
-private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: Map<PileId, Touch>, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: Touches, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val print = type.smallPrint.height()
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (ui.view.facts.isEmpty()) 0 else 1
-        val seated = plan.farSecond?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
+        val seated = plan.farSecond?.takeUnless { ui.isSeatedBySheet }?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
-        val middle = plan.middleCard(maxWidth, maxHeight - said, name, strips)
+        val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, maxHeight - said - SheetDice) + Gap } ?: 0.dp
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
@@ -195,12 +209,13 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: M
                 if (strip in strips) {
                     Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
-                        Band(strip, touches, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
+                        Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
                         theirs.forEach { ScoreCards(it, ours = false, name) }
                     }
                 }
             }
 
+            ui.view.sheet?.let { ScoreSheet(it, plan.seats, touches, Modifier.height(sheet - Gap)) }
             Across(plan.farTable, Alignment.TopCenter)
             plan.farSecond?.let {
                 seats(it)

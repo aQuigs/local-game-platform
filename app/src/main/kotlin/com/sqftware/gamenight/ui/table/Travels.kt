@@ -12,13 +12,14 @@ data class CardPlace(val pile: PileId, val position: Int)
 /** Only cards move from pile to pile: dice are rolled where they lie. */
 internal val TableView.cardPiles: List<PileView> get() = piles.filter { it.kind == PieceKind.CARD }
 
-/**
- * The piles whose dice have been rolled: those a seat holds that were all seen, and now lie otherwise or are no longer
- * seen. Dice in the middle are only set down as they are, as a bid is.
- */
-fun rolled(before: TableView, now: TableView): Set<PileId> = before.piles.filter { was ->
-    was.kind == PieceKind.DIE && was.id.seat != null && null !in was.cards && now.piles.none { it.id == was.id && it.cards == was.cards }
-}.mapTo(mutableSetOf()) { it.id }
+/** The dice that have been rolled. */
+fun rolled(before: TableView, now: TableView): Set<CardPlace> {
+    val were = before.piles.associate { it.id to it.rolls }
+
+    return now.piles.filter { it.id in were }.flatMapTo(mutableSetOf()) { pile ->
+        pile.rolls.indices.filter { pile.rolls[it] != were.getValue(pile.id).getOrNull(it) }.map { CardPlace(pile.id, it) }
+    }
+}
 
 /**
  * Where each card that has come to another pile lay before, by where it lies now. One seen both times is known by its

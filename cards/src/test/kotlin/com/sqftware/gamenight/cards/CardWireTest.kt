@@ -31,6 +31,9 @@ class CardWireTest {
             CardMove.Say("Pass") to """{"type":"say","word":"Pass"}""",
             CardMove.Say("Collect", listOf(pile)) to """{"type":"say","word":"Collect","at":[{"name":"pile"}]}""",
             CardMove.Say("Bid four 5s", bid = Bid(4, 5)) to """{"type":"say","word":"Bid four 5s","bid":{"count":4,"face":5}}""",
+            CardMove.Roll(PileId("dice")) to """{"type":"roll","pile":{"name":"dice"}}""",
+            CardMove.Roll(PileId("dice"), listOf(0, 3)) to """{"type":"roll","pile":{"name":"dice"},"kept":[0,3]}""",
+            CardMove.Score("Full house", 25) to """{"type":"score","line":"Full house","points":25}""",
         )
 
         for ((move, written) in moves) {
@@ -46,6 +49,7 @@ class CardWireTest {
 
         assertThrows(IllegalArgumentException::class.java) { CardMove.Play(hand, listOf(2, 0), pile) }
         assertThrows(IllegalArgumentException::class.java) { CardMove.Play(hand, listOf(1, 1), pile) }
+        assertThrows(IllegalArgumentException::class.java) { CardMove.Roll(pile, listOf(2, 0)) }
         assertThrows(IllegalArgumentException::class.java) {
             Json.decodeFromString(CardWire.move, """{"type":"play","from":{"name":"hand","seat":1},"positions":[2,0],"to":{"name":"pile"}}""")
         }
@@ -97,8 +101,8 @@ class CardWireTest {
 
     @Test
     fun aPileOfDiceIsWrittenLikeThis() {
-        val pile = PileView(PileId("dice"), "Dice", PileLayout.ROW, listOf(Die(6), null), kind = PieceKind.DIE, faded = setOf(0))
-        val written = """{"id":{"name":"dice"},"label":"Dice","layout":"ROW","cards":[{"type":"die","face":6},null],"kind":"DIE","faded":[0]}"""
+        val pile = PileView(PileId("dice"), "Dice", PileLayout.ROW, listOf(Die(6), null), kind = PieceKind.DIE, faded = setOf(0), rolls = listOf(3, 1))
+        val written = """{"id":{"name":"dice"},"label":"Dice","layout":"ROW","cards":[{"type":"die","face":6},null],"kind":"DIE","faded":[0],"rolls":[3,1]}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
@@ -128,6 +132,22 @@ class CardWireTest {
 
         assertEquals(written, Json.encodeToString(CardWire.view, view))
         assertEquals(view, Json.decodeFromString(CardWire.view, written))
+    }
+
+    @Test
+    fun aSheetOfScoresIsWrittenLikeThis() {
+        val view = TableView(emptyList(), sheet = Sheet(listOf(SheetLine("Sixes", listOf("18", "")), SheetLine("Total", listOf("18", "0"), sum = true))))
+        val written = """{"piles":[],"sheet":{"lines":[{"label":"Sixes","marks":["18",""]},{"label":"Total","marks":["18","0"],"sum":true}]}}"""
+
+        assertEquals(written, Json.encodeToString(CardWire.view, view))
+        assertEquals(view, Json.decodeFromString(CardWire.view, written))
+    }
+
+    @Test
+    fun aRollMayKeepAnyOfTheDiceItIsOfferedWith() {
+        val offered = CardMove.Roll(PileId("dice"), listOf(0, 1, 2))
+
+        assertEquals(listOf(true, true, false), listOf(listOf(), listOf(0, 2), listOf(0, 3)).map { offered.covers(CardMove.Roll(PileId("dice"), it)) })
     }
 
     @Test

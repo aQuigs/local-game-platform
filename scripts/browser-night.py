@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Plays the browser's page against a host run from this computer: a whole game of War and some of Shithead, in two windows.
+"""Plays the browser's page against a host run from this computer: a whole game of War and some of Shithead and Yahtzee, in two windows.
 
-It clicks whatever the page offers, shows it a made-up table for what neither game has, and fails if a page shows a
+It clicks whatever the page offers, shows it a made-up table for what no game of them has, and fails if a page shows a
 script error. Needs a Python with Playwright and its Chromium, and first: ./gradlew :tools:host:installDist
     <python> scripts/browser-night.py
 Given the page of a table hosted elsewhere, it only plays there until its host closes it, as scripts/hosted-night.sh has it do.
@@ -88,7 +88,7 @@ def move(page, *ways):
     return False
 
 
-BUTTON, CARD, PILE = ".buttons button", "button.card.can:not(.whole)", "button.card.whole"
+BUTTON, CARD, PILE, LINE = ".buttons button", "button.card.can:not(.whole)", "button.card.whole", ".scores .can"
 
 
 def play(pages, done, seconds):
@@ -98,7 +98,7 @@ def play(pages, done, seconds):
 
     while not done():
         assert time.monotonic() < deadline, "the game is taking too long"
-        moved = [move(page, *ways) for page, ways in zip(pages, [(PILE, CARD, BUTTON), (PILE, BUTTON, CARD)])]
+        moved = [move(page, *ways) for page, ways in zip(pages, [(PILE, CARD, BUTTON, LINE), (PILE, BUTTON, CARD, LINE)])]
         made = [count + more for count, more in zip(made, moved)]
         if not any(moved):
             pages[0].wait_for_timeout(50)
@@ -187,12 +187,49 @@ def shithead(browser):
         expect(bea.get_by_text("You are at this table in another window.")).to_be_visible()
 
 
+def yahtzee(browser):
+    with hosting("yahtzee", 1) as (address, _):
+        bea, cy = window(browser), window(browser, PHONE)
+        join(bea, address, "Bea")
+        join(cy, address, "Cy")
+        expect(bea.locator(".scores")).to_be_visible()
+
+        roll = bea.get_by_role("button", name="Roll", exact=True)
+        play([cy], roll.count, 60)
+        settle(bea)
+        roll.click()
+        settle(bea)
+
+        die = bea.locator(".dice .card").nth(1)
+        face = die.get_attribute("aria-label")
+        die.click()
+        shot(bea, "yahtzee-kept")
+        roll.click()
+        expect(bea.locator(".notice")).to_have_text("Bea has one roll left")
+        expect(die).to_have_attribute("aria-pressed", "true")
+        expect(die).to_have_attribute("aria-label", face)
+
+        line = bea.locator(".scores tr", has_text="Chance")
+        worth = line.locator("td").first.inner_text()
+        settle(bea)
+        line.click()
+        shot(bea, "yahtzee-chosen")
+        bea.get_by_role("button", name=f"Score {worth}").click()
+        expect(roll).to_have_count(0)
+        expect(line.locator("td").first).to_have_text(worth)
+        expect(line.get_by_role("button")).to_have_count(0)
+
+        rounds = iter(range(150))
+        play([bea, cy], lambda: next(rounds, None) is None, 120)
+        shot(cy, "yahtzee-phone")
+
+
 def pile(name, label, cards, layout="STACK", seat=None, **more):
     return {"id": {"name": name, **({} if seat is None else {"seat": seat})}, "label": label, "layout": layout, "cards": cards, **more}
 
 
 def scripted(browser):
-    """A table made up here, for what neither game has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles."""
+    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles."""
     ranks = "TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE".split()
     hand = [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, ["HEARTS", "SPADES", "DIAMONDS", "CLUBS"] * 4)]
     piles = [pile("hand", "Hand", hand, "SPREAD", 1)]
@@ -335,7 +372,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, shithead, war):
+        for scenario in (visit,) if address else (scripted, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

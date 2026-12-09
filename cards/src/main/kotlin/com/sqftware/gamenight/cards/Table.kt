@@ -94,7 +94,8 @@ data class Pile(
  * A pile as one seat sees it: a card it may not see is null, so a view holds no more than its seat should know. They may be
  * dice instead, as [kind] says. [gaps] are the places along a row, counted from 0, that cards have left empty. [chips] are
  * what is bet on it, by what each is worth, from the bottom. [faded] are the positions of those to look past, as dice that
- * are no part of what was bid.
+ * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
+ * that was kept, whatever they show.
  */
 @Serializable
 data class PileView(
@@ -107,6 +108,7 @@ data class PileView(
     val chips: List<Int> = emptyList(),
     val kind: PieceKind = PieceKind.CARD,
     val faded: Set<Int> = emptySet(),
+    val rolls: List<Int> = emptyList(),
 ) {
     /** The place along a row of each card in turn. */
     val places: List<Int> get() = filledPlaces(cards.size, gaps)
@@ -130,6 +132,14 @@ data class Fact(val label: String, val value: String = "", val seats: Set<Seat> 
 @Serializable
 data class SideScore(val side: Set<Seat>, val points: Int)
 
+/** A line of a [Sheet]: what is written on it in each seat's column in turn, where a [sum] is worked out from other lines. */
+@Serializable
+data class SheetLine(val label: String, val marks: List<String>, val sum: Boolean = false)
+
+/** The scores a table keeps in writing, where a seat chooses which line to score on. No two lines have the same label. */
+@Serializable
+data class Sheet(val lines: List<SheetLine>)
+
 /** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [CardGame]. */
 @Serializable
 data class TableView(
@@ -139,6 +149,7 @@ data class TableView(
     val partners: Set<Seat> = emptySet(),
     val scores: List<SideScore> = emptyList(),
     val hasChoices: Boolean = true,
+    val sheet: Sheet? = null,
 )
 
 /**
