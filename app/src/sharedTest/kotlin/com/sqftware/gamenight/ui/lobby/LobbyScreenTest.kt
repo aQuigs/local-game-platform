@@ -113,7 +113,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Join a table nearby", substring = true).assertExists()
         compose.onNodeWithText("War needs at least 2 players.").assertExists()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
-        compose.onNodeWithText("They enter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
     }
 
@@ -121,7 +121,7 @@ class LobbyScreenTest {
     fun aHostCanCopyAnythingAFriendCanTypeWhosePhoneDoesNotFindTheTable() {
         host("Ann", typed = listOf("192.168.1.23", "10.0.0.5:4000"))
 
-        compose.onNodeWithText("They enter", substring = true).assertExists()
+        compose.onNodeWithText("Table not showing up", substring = true).assertExists()
         assertCopies("192.168.1.23")
         assertCopies("10.0.0.5:4000")
     }
@@ -167,7 +167,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("The table is full.").assertExists()
         compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("They enter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
@@ -178,7 +178,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("This phone is not on Wi-Fi, so nobody can join. Connect it to Wi-Fi or turn on its hotspot.").assertExists()
         compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("They enter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
 
