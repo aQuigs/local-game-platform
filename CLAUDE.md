@@ -82,13 +82,13 @@ app/.../ui/              # home (name, join, host a game), look (the felt, card 
                          #   table (any game of cards or dice, told whether this phone is the host, a guest or holds every seat; PassedAround shows it to one seat at a time; TablePlan works out which pile goes where, Picking what can be touched, BidPicker how a bid is chosen, ScoreSheet what a sheet of scores looks like), access (asks for the local network permission), cards (and dice), qr (an address as a code to scan), theme
 app/src/sharedTest/      # the screen tests and their helpers: each runs on the JVM, under Robolectric, and on the emulator
 app/src/androidTest/     # only what needs a real device: its adapters, the app as launched, a hosted night and every picture
-build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module), and every Android one (gamenight.android-module)
+build-logic/             # the Gradle setup every plain Kotlin module applies (gamenight.kotlin-module), every game (gamenight.game) and every Android module (gamenight.android-module)
 scripts/                 # emulator, run, screenshot helpers (zsh)
 ```
 
 Dependencies point one way, `games/* → cards ← platform ← transport/*`, and none of them knows Android; `device` implements their ports on it, and `app` wires the two together. `tools/*` are for development only: the app never depends on them. A game and a transport never know each other. They answer to `testDebugUnitTest` too, so the shared CI and pre-commit commands run their JVM tests.
 
-A new card game is a module under `games/` that implements `CardGame` and whose tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A game of dice implements `Game` and makes its own views, and its tests extend `TableGameContract`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `Offer` (in `ui/table/Picking.kt`, plain Kotlin tested on the JVM) then fails to compile until it says how that move is offered. The app and the tests over every game learn of a new one from `Catalog`. A new transport is a `Neighborhood` whose tests extend `NeighborhoodContract`.
+A new card game is a folder under `games/`, with the same one-line build file as the others, and a line in `Catalog`, from which the app and the tests over every game learn of it; `CatalogTest` lists which games take turns or race. It implements `CardGame`, and its tests extend `CardGameContract`, which plays it at random at every table size and house-rule choice. Rule tests deal known cards, written bottom first with `cards("7H KS")`. A game of dice implements `Game` and makes its own views, and its tests extend `TableGameContract`. A move the table screen cannot yet offer is a new case of `CardMove`, in `cards`; `Offer` (in `ui/table/Picking.kt`, plain Kotlin tested on the JVM) then fails to compile until it says how that move is offered. A new transport is a `Neighborhood` whose tests extend `NeighborhoodContract`.
 
 ## How we work
 

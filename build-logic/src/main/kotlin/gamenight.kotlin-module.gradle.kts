@@ -1,7 +1,7 @@
 import java.time.Duration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// A module of plain Kotlin with no Android in it: the platform, a family of games, or one game's rules.
+// A module of plain Kotlin with no Android in it: the platform, what rules are written in, or a transport.
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
