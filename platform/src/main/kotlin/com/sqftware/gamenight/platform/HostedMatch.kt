@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.CardMove
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -22,7 +23,7 @@ internal val LONGEST_WAIT = 300.milliseconds
 internal data class Moment(val since: Int, val after: Long)
 
 /** Runs this match on this device, and answers with a link to each of its seats. [onOver] is told once how it ends. */
-fun <S, M, V> Match<S, M, V>.hosted(pace: Pace = Pace.UNHURRIED, onOver: (Outcome) -> Unit = {}): List<SeatLink<M, V>> =
+fun Match<*>.hosted(pace: Pace = Pace.UNHURRIED, onOver: (Outcome) -> Unit = {}): List<SeatLink> =
     HostedMatch(this, pace = pace, onOver = onOver).links
 
 /**
@@ -30,28 +31,28 @@ fun <S, M, V> Match<S, M, V>.hosted(pace: Pace = Pace.UNHURRIED, onOver: (Outcom
  * here in: each is held until [hearOut] has heard from its rivals on anything they did up to that [Moment]. [onOver] is told
  * once how the match ends.
  */
-internal class HostedMatch<S, M, V>(
-    match: Match<S, M, V>,
+internal class HostedMatch(
+    match: Match<*>,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val hearOut: suspend (rivals: Set<Seat>, upTo: Moment) -> Unit = { _, _ -> },
     private val pace: Pace = Pace.UNHURRIED,
     private val onOver: (Outcome) -> Unit = {},
 ) {
-    private class Held<M>(val seat: Seat, val move: M, val seen: Int, val made: ComparableTimeMark, val took: Duration)
+    private class Held(val seat: Seat, val move: CardMove, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
     private val current = MutableStateFlow(match)
     private val lock = Any()
 
     // Both only under the lock: when each version was first shown, and the moves of a race yet to be played
     private val shown = mutableListOf(clock.markNow())
-    private val held = mutableListOf<Held<M>>()
+    private val held = mutableListOf<Held>()
 
-    val links: List<SeatLink<M, V>> = match.seats.map { seat ->
-        object : SeatLink<M, V> {
+    val links: List<SeatLink> = match.seats.map { seat ->
+        object : SeatLink {
             override val seat = seat
             override val snapshots = current.map { it.snapshot(seat) }
 
-            override fun play(move: M, seen: Int) = play(seat, move, seen, after = null)
+            override fun play(move: CardMove, seen: Int) = play(seat, move, seen, after = null)
         }
     }
 
@@ -60,7 +61,7 @@ internal class HostedMatch<S, M, V>(
     }
 
     /** As [SeatLink.play], for a move that another device says took [after] milliseconds. One it says nothing of is made as it gets here. */
-    fun play(seat: Seat, move: M, seen: Int, after: Long?) = synchronized(lock) {
+    fun play(seat: Seat, move: CardMove, seen: Int, after: Long?) = synchronized(lock) {
         val match = current.value
 
         when {
@@ -71,7 +72,7 @@ internal class HostedMatch<S, M, V>(
         }
     }
 
-    private fun hold(seat: Seat, move: M, seen: Int, after: Long?) {
+    private fun hold(seat: Seat, move: CardMove, seen: Int, after: Long?) {
         val now = clock.markNow()
         val since = current.value.timedFrom(seat, move)
         val made = if (after == null) now else (shown[since] + after.milliseconds).coerceIn(maxOf(now - LONGEST_WAIT, shown[since]), now)
@@ -89,17 +90,17 @@ internal class HostedMatch<S, M, V>(
     }
 
     /** Plays [heard], after whatever turned out to have been made before it. */
-    private fun release(heard: Held<M>) = synchronized(lock) {
+    private fun release(heard: Held) = synchronized(lock) {
         if (heard in held) {
             held.filter { it.made <= heard.made }.sortedBy { it.made }.forEach { make(it.seat, it.move, it.seen, it.took) }
         }
     }
 
-    private fun make(seat: Seat, move: M, seen: Int, took: Duration? = null) {
+    private fun make(seat: Seat, move: CardMove, seen: Int, took: Duration? = null) {
         current.value.play(seat, move, seen, took)?.let(::reach)
     }
 
-    private fun reach(next: Match<S, M, V>) {
+    private fun reach(next: Match<*>) {
         shown += clock.markNow()
         current.value = next
         // The move just made, and any that it made stale, which are not to keep their seats from moving

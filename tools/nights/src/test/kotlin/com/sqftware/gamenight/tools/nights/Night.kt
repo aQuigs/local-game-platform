@@ -1,10 +1,9 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.CardWire
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.CARD_WIRE
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.OpenTable
@@ -20,7 +19,6 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
-import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.guide
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -28,7 +26,6 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +68,7 @@ internal data class Tally(
 }
 
 /** What a screen following a game has on it. */
-private class Screen(val link: SeatLink<CardMove, TableView>, val now: Snapshot<CardMove, TableView>)
+private class Screen(val link: SeatLink, val now: Snapshot)
 
 /**
  * A night at one table, from its opening to its closing, with everything in it picked by [seed]: who comes, what is
@@ -81,7 +78,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     // By twos, since odd nights go wrong more often than even ones
     private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
     private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
-    private val room = game.room(rules, world.clock)
+    private val room = Room(game, host = "Host", rules, clock = world.clock, pace = { it() })
     private val faults = ConcurrentLinkedQueue<String>()
     private val scope = CoroutineScope(world.context + SupervisorJob() + CoroutineExceptionHandler { _, thrown -> faults += thrown.stackTraceToString() })
     private val log = ArrayDeque<String>()
@@ -99,7 +96,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     private val arriving = AtomicInteger()
     private val deals = mutableListOf<Deal<*>>()
     private val hostAsked = mutableSetOf<Pair<CardMove, Int>>()
-    private val oldLinks = mutableListOf<SeatLink<CardMove, TableView>>()
+    private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
     private val named = ConcurrentHashMap<String, String>()
@@ -119,13 +116,18 @@ internal class Night(private val seed: Long, private val world: World, private v
     /** The host closed the table in the middle of things. */
     private class Over : Exception()
 
+    /** A line from an app of another version. */
+    private class OtherVersion(private val line: Connection) : Connection by line {
+        override suspend fun send(message: String) = line.send(message.replace(""""wire":$CARD_WIRE""", """"wire":99"""))
+    }
+
     /** One visit of one device to the table. */
-    private inner class Sitting(val id: String, val key: String?, wire: Wire<CardMove, TableView>, name: String) {
+    private inner class Sitting(val id: String, val key: String?, name: String, through: (Connection) -> Connection) {
         @Volatile
         var line: Connection? = null
 
         @Volatile
-        var visit = Visit<CardMove, TableView>()
+        var visit = Visit()
 
         @Volatile
         var screen: Screen? = null
@@ -136,7 +138,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val job: Job = scope.launch {
             try {
                 world.neighborhood.visit(table!!) { reached ->
-                    val guest = Guest(wire, world.clock)
+                    val guest = Guest(world.clock)
                     line = reached
 
                     coroutineScope {
@@ -148,7 +150,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                         }
 
                         try {
-                            guest.join(reached, name, key)
+                            guest.join(through(reached), name, key)
                         } finally {
                             withContext(NonCancellable) { watching.cancelAndJoin() }
                             seen(guest.visit.value)
@@ -162,7 +164,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
         val live get() = job.isActive
 
-        private fun seen(now: Visit<CardMove, TableView>) {
+        private fun seen(now: Visit) {
             val at = now.place
             val given = now.key
             visit = now
@@ -335,12 +337,12 @@ internal class Night(private val seed: Long, private val world: World, private v
         return null
     }
 
-    private fun arrive(key: String? = null, wire: Wire<CardMove, TableView> = CardWire): Sitting {
+    private fun arrive(key: String? = null, through: (Connection) -> Connection = { it }): Sitting {
         val id = "n${++arrivals}."
         val name = id + listOf("", "x".repeat(100), "\n\u0000\u2028 tail", "😀".repeat(30), " ".repeat(40) + "z", "\uD83D").random(random)
         say("$id arrives${if (key != null) " with the key of ${named[key]}" else ""}")
 
-        return Sitting(id, key, wire, name).also { sittings += it }
+        return Sitting(id, key, name, through).also { sittings += it }
     }
 
     /** Has someone arrive while nothing else is happening, when what the host should answer is known. */
@@ -480,7 +482,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         return able.isNotEmpty()
     }
 
-    private fun ask(link: SeatLink<CardMove, TableView>, move: CardMove, seen: Int) {
+    private fun ask(link: SeatLink, move: CardMove, seen: Int) {
         if (link.seat == Seat(0)) hostAsked += move to seen
         link.play(move, seen)
     }
@@ -519,7 +521,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             8 -> arrive("made up", alone)
             9 -> repeat(random.nextInt(1, 7)) { arrive() }
             10 -> {
-                val other = arrive(wire = Wire(99, CardWire.move, CardWire.view))
+                val other = arrive(through = ::OtherVersion)
                 settled()
                 if (other.visit.parted != Parting.OTHER_VERSION) throw AssertionError("$other of another version got ${other.visit}")
             }
@@ -621,10 +623,10 @@ internal class Night(private val seed: Long, private val world: World, private v
             6 -> """{"type":"play","match":99999999999,"seen":-1,"move":null}"""
             7 -> """{"type":"play","match":$match,"seen":$seen,"move":{"type":"play","from":{"name":"hand","seat":-7},"positions":[3,1],"to":{"name":""}}}"""
             8 -> """{"type":"parted","why":"ENDED"}"""
-            9 -> """{"type":"join","protocol":$PROTOCOL,"wire":${CardWire.version},"name":12,"key":{}}"""
+            9 -> """{"type":"join","protocol":$PROTOCOL,"wire":$CARD_WIRE,"name":12,"key":{}}"""
             10 -> """{"type":"heard","call":${random.nextInt(-1, 9)}}"""
-            11 -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardWire.move, it) }},"after":${random.nextLong()}}"""
-            else -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardWire.move, it) }}}"""
+            11 -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardMove.serializer(), it) }},"after":${random.nextLong()}}"""
+            else -> """{"type":"play","match":$match,"seen":$seen,"move":${move?.let { Json.encodeToString(CardMove.serializer(), it) }}}"""
         }
     }
 
@@ -652,6 +654,3 @@ internal class Night(private val seed: Long, private val world: World, private v
         const val TOO_LONG = 300_000
     }
 }
-
-private fun <S> Watched<S>.room(rules: Rules, clock: TimeSource.WithComparableMarks): Room<CardMove, TableView> =
-    Room(this, CardWire, host = "Host", rules, clock = clock, pace = { it() })

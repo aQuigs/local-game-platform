@@ -9,10 +9,10 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Sheet
 import com.sqftware.gamenight.cards.SheetLine
-import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.placedByHighest
+import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -64,7 +64,7 @@ data class YahtzeeState(
  * Yahtzee: in turn, each seat rolls five dice up to three times, keeping any it likes, and scores them in one of its boxes,
  * each of which is used once. The highest total once every box is used wins.
  */
-object Yahtzee : TableGame<YahtzeeState> {
+object Yahtzee : Game<YahtzeeState> {
     val extrasOption = RuleOption.Switch("yahtzee.extras", "Bonus for extra Yahtzees", default = true)
 
     override val name = "Yahtzee"

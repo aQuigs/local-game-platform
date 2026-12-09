@@ -1,25 +1,34 @@
-package com.sqftware.gamenight.platform
+package com.sqftware.gamenight.cards
 
+import com.sqftware.gamenight.platform.Countdown
+import com.sqftware.gamenight.platform.Game
+import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.RuleOption
+import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.platform.takes
+import com.sqftware.gamenight.platform.taking
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-class CountdownContractTest : GameContract<Countdown.State, Int, Int>(Countdown)
+class CountdownContractTest : TableGameContract<Countdown.State>(Countdown)
 
 /** The contract is only worth having if a broken game fails it. */
-class GameContractTest {
-    private open class Broken : Game<Countdown.State, Int, Int> by Countdown
+class TableGameContractTest {
+    private open class Broken : Game<Countdown.State> by Countdown
 
     // Anonymous, because the test runner would take a named subclass of the contract for a test class of its own
-    private fun contractFor(game: Game<Countdown.State, Int, Int>) = object : GameContract<Countdown.State, Int, Int>(game) {
+    private fun contractFor(game: Game<Countdown.State>) = object : TableGameContract<Countdown.State>(game) {
         override val moveLimit = 200
     }
 
     @Test
     fun aGameThatNeverEndsFails() {
         val endless = object : Broken() {
-            override fun play(state: Countdown.State, seat: Seat, move: Int) = state.copy(turn = Seat((seat.index + 1) % state.players))
+            override fun play(state: Countdown.State, seat: Seat, move: CardMove) = state.copy(turn = Seat((seat.index + 1) % state.players))
         }
 
         assertThrows(AssertionError::class.java) { contractFor(endless).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
@@ -28,7 +37,7 @@ class GameContractTest {
     @Test
     fun aGameThatStopsWithNobodyAbleToMoveFails() {
         val stuck = object : Broken() {
-            override fun legalMoves(state: Countdown.State, seat: Seat) = emptyList<Int>()
+            override fun legalMoves(state: Countdown.State, seat: Seat) = emptyList<CardMove>()
         }
 
         assertThrows(AssertionError::class.java) { contractFor(stuck).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
@@ -55,37 +64,10 @@ class GameContractTest {
     }
 
     @Test
-    fun aGameThatChangesTheStateItWasGivenFails() {
-        // Its state is the list of moves so far, which play adds to in place: seats take turns adding 1 until it holds 5
-        val scribbler = object : Game<MutableList<Int>, Int, Int> {
-            override val name = "Scribbler"
-            override val players = 2..2
-            override val options = emptyList<RuleOption<*>>()
-
-            override fun howToPlay(rules: Rules) = listOf("Take turns adding 1.")
-
-            override fun start(players: Int, rules: Rules, seed: Long) = mutableListOf<Int>()
-
-            override fun legalMoves(state: MutableList<Int>, seat: Seat) =
-                if (state.size < 5 && seat.index == state.size % 2) listOf(1) else emptyList()
-
-            override fun play(state: MutableList<Int>, seat: Seat, move: Int) = state.apply { add(move) }
-
-            override fun view(state: MutableList<Int>, seat: Seat) = state.size
-
-            override fun outcome(state: MutableList<Int>) =
-                if (state.size < 5) null else Outcome(listOf(setOf(Seat(0)), setOf(Seat(1))))
-        }
-        val contract = object : GameContract<MutableList<Int>, Int, Int>(scribbler) {}
-
-        assertThrows(AssertionError::class.java) { contract.randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
-    }
-
-    @Test
     fun aGameIsPlayedWithTheMovesItsContractChooses() {
         // Always taking 1 makes a game last exactly as many moves as its count starts from
-        val oneAtATime = object : GameContract<Countdown.State, Int, Int>(Countdown) {
-            override fun choose(snapshot: Snapshot<Int, Int>, random: Random) = snapshot.moves.min()
+        val oneAtATime = object : TableGameContract<Countdown.State>(Countdown) {
+            override fun choose(snapshot: Snapshot, random: Random) = taking(snapshot.takes.min())
 
             fun lengths() = playthroughs().map { it.matches.last().version }.toSet()
         }

@@ -1,14 +1,15 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.CardMove
 import kotlinx.coroutines.flow.Flow
 
 /** One seat's line to a game in progress, the same whether the match runs on this device or on a host across the room. */
-interface SeatLink<M, V> {
+interface SeatLink {
     val seat: Seat
 
     /** The snapshot now showing, then the latest each time it changes. */
-    val snapshots: Flow<Snapshot<M, V>>
+    val snapshots: Flow<Snapshot>
 
     /** Asks to make [move] against the snapshot numbered [seen]. A move that is refused changes nothing. */
-    fun play(move: M, seen: Int)
+    fun play(move: CardMove, seen: Int)
 }

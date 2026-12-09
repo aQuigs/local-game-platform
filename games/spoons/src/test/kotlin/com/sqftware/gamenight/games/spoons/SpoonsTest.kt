@@ -6,7 +6,6 @@ import com.sqftware.gamenight.cards.Contenders
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
@@ -25,7 +24,7 @@ import org.junit.Test
 
 class SpoonsContractTest : CardGameContract<SpoonsState>(Spoons) {
     /** Passing cards at random all but never makes four of a kind. */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
     override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Spoons.jokers])
 

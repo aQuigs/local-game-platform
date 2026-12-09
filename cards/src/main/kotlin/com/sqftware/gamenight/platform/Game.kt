@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
 import kotlin.time.Duration
 import kotlinx.serialization.Serializable
 
@@ -16,11 +18,29 @@ fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }
 /** How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. */
 data class Outcome(val places: List<Set<Seat>>)
 
-/** The rules of one game, as pure functions over a state [S]. [M] is a move a seat makes, and [V] is what one seat may see. */
-interface Game<S, M, V> {
+/** The rules of one game, as pure functions over a state [S]. */
+interface Game<S> {
     val name: String
     val players: IntRange
     val options: List<RuleOption<*>>
+
+    /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
+    val hasHands: Boolean
+
+    /**
+     * Whether seats act in turn, or all at once a round at a time. Where they act whenever they like, two of them at one
+     * phone cannot be told apart, and no moment is one seat's alone to look at its hand.
+     */
+    val takesTurns: Boolean get() = true
+
+    /** Whether one phone that everyone plays on is passed to each seat in turn, rather than lying between them. */
+    val isPassedAround: Boolean get() = hasHands
+
+    /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
+    val hasChoices: Boolean get() = true
+
+    /** The seats that win or lose together, where any do. */
+    val teams: List<Set<Seat>> get() = emptyList()
 
     /** For someone who has never played, a short paragraph at a time. Every house rule shows in it. */
     fun howToPlay(rules: Rules): List<String>
@@ -32,10 +52,7 @@ interface Game<S, M, V> {
     fun start(players: Int, rules: Rules, seed: Long): S
 
     /** Every move [seat] may make now: none when there is nothing it can do, and none for anyone once the game is over. */
-    fun legalMoves(state: S, seat: Seat): List<M>
-
-    /** Whether a seat offered the legal move [offered] may make [move]: only that one, unless it stands for many. */
-    fun covers(offered: M, move: M): Boolean = offered == move
+    fun legalMoves(state: S, seat: Seat): List<CardMove>
 
     /** The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn. */
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
@@ -44,7 +61,7 @@ interface Game<S, M, V> {
      * What [move] answers, such as the card that a slap is at, where seats race to be the first to make it, and null where they
      * do not. The time a seat took is counted from when this last changed, so a change to anything else does not start it again.
      */
-    fun prompt(state: S, move: M): Any? = null
+    fun prompt(state: S, move: CardMove): Any? = null
 
     /**
      * Whether it matters who is first to make a move with a [prompt], as it does not while a slap would be wrong. While it
@@ -56,7 +73,7 @@ interface Game<S, M, V> {
      * The state after [seat] makes [move], which [Match] has checked is legal. It is a new state: the one passed in is left
      * as it was, since a host may still be showing it.
      */
-    fun play(state: S, seat: Seat, move: M): S
+    fun play(state: S, seat: Seat, move: CardMove): S
 
     /** [state], which [seat] has just moved to, now that it is known how long it [took]. Only a move that answers a [prompt] is clocked. */
     fun clocked(state: S, seat: Seat, took: Duration): S = state
@@ -68,7 +85,7 @@ interface Game<S, M, V> {
     fun onward(state: S): S? = null
 
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
-    fun view(state: S, seat: Seat): V
+    fun view(state: S, seat: Seat): TableView
 
     /** Null while the game is still being played. */
     fun outcome(state: S): Outcome?

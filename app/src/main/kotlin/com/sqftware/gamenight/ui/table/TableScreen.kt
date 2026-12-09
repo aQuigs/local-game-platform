@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Seat
@@ -83,12 +82,12 @@ private const val LAST_PLAY_MILLIS = 1_000L
 @Composable
 fun TableScreen(
     players: List<Player>,
-    links: List<SeatLink<CardMove, TableView>>,
+    links: List<SeatLink>,
     role: Role,
     game: String = "",
     guide: Guide = Guide(),
     orders: HandOrders? = null,
-    onlookers: List<SeatLink<CardMove, TableView>> = emptyList(),
+    onlookers: List<SeatLink> = emptyList(),
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
@@ -97,7 +96,7 @@ fun TableScreen(
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, TableView>>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink<CardMove, TableView>>) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>) {
     val snapshots = links.associate { it.seat to it.snapshots.collectAsState(initial = null).value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
@@ -234,7 +233,7 @@ private class Settled(val moves: List<CardMove>, val live: List<CardMove>, val o
 
 /** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once in a game with no choices. */
 @Composable
-private fun settled(snapshot: Snapshot<CardMove, TableView>?): Settled {
+private fun settled(snapshot: Snapshot?): Settled {
     val scope = rememberCoroutineScope()
     var offered by remember(snapshot == null) { mutableStateOf(Offered()) }
     var seen by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }

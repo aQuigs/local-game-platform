@@ -7,10 +7,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableGame
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
@@ -157,7 +156,7 @@ abstract class PhonesNearby {
 
     protected fun GameNightModel.hostsWar() = hosts(War)
 
-    protected fun GameNightModel.hosts(game: TableGame<*>) = does {
+    protected fun GameNightModel.hosts(game: Game<*>) = does {
         setUp(game)
         host(screen as Screen.Setup)
     }
@@ -172,7 +171,7 @@ abstract class PhonesNearby {
         return table.typed.value.single()
     }
 
-    protected fun GameNightModel.visit(): Visit<CardMove, TableView> = (screen as Screen.Visiting).visited.visit.value
+    protected fun GameNightModel.visit(): Visit = (screen as Screen.Visiting).visited.visit.value
 
     protected fun GameNightModel.joins() {
         val table = theTable()
@@ -181,7 +180,7 @@ abstract class PhonesNearby {
         await("a seat for $name") { visit().place != null }
     }
 
-    protected fun GameNightModel.link(): SeatLink<CardMove, TableView>? = when (val on = screen) {
+    protected fun GameNightModel.link(): SeatLink? = when (val on = screen) {
         is Screen.Hosting -> runBlocking { on.table.place.first().link }
         is Screen.Visiting -> visit().place?.link
         else -> null
@@ -206,7 +205,7 @@ abstract class PhonesNearby {
     protected fun playToTheEnd(here: Seat, other: GameNightModel) = compose.playUntil { playsOn(here, other) }
 
     /** What a phone's own seat is shown of the game it is in, as its screen would be. */
-    protected fun GameNightModel.showing(): Snapshot<CardMove, TableView>? = runBlocking { link()?.snapshots?.first() }
+    protected fun GameNightModel.showing(): Snapshot? = runBlocking { link()?.snapshots?.first() }
 
     /** Makes, on a phone that is not drawn, the move [player] would of what its seat is offered, and answers it. */
     protected fun GameNightModel.plays(player: SensiblePlayer): CardMove? {

@@ -10,8 +10,8 @@ import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
@@ -46,7 +46,7 @@ data class LiarsDiceState(
  * Liar's Dice: everyone rolls in secret, then bids in turn on how many dice of a face there are in all. Each bid is higher
  * than the last, until someone calls it a lie. Whoever is wrong loses a die, and the last seat with any wins.
  */
-object LiarsDice : TableGame<LiarsDiceState> {
+object LiarsDice : Game<LiarsDiceState> {
     val diceOption = RuleOption.Pick("liarsdice.dice", "Dice each", choices = listOf(3, 4, 5, 6), default = 5)
     val wildOption = RuleOption.Switch("liarsdice.wild", "1s are wild", default = true)
     val spotOnOption = RuleOption.Switch("liarsdice.spoton", "Bids can be called spot on", default = false)

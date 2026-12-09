@@ -1,16 +1,12 @@
 package com.sqftware.gamenight.platform
 
-import kotlinx.serialization.KSerializer
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-
-/**
- * How one family of games writes its moves and views to cross a [Connection]. [version] is raised with any change that
- * an app from before it could not read, such as a new kind of move.
- */
-class Wire<M, V>(val version: Int, val move: KSerializer<M>, val view: KSerializer<V>)
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** Why a guest is not, or is no longer, at a table. */
 @Serializable
@@ -32,8 +28,11 @@ enum class Parting {
     UNREACHABLE,
 }
 
-/** As [Wire.version], for the messages below. */
+/** Raised with any change to the messages below that an app from before it could not read, such as a new kind of message. */
 const val PROTOCOL = 2
+
+/** As [PROTOCOL], for the moves and views in them: any change that `CardWireTest` shows up. */
+const val CARD_WIRE = 12
 
 @Serializable
 internal sealed interface FromGuest {
@@ -45,7 +44,7 @@ internal sealed interface FromGuest {
     /** In a race, the move was made [after] so many milliseconds. */
     @Serializable
     @SerialName("play")
-    data class Play(val match: Int, val seen: Int, val move: JsonElement, val after: Long? = null) : FromGuest
+    data class Play(val match: Int, val seen: Int, val move: CardMove, val after: Long? = null) : FromGuest
 
     /** Votes for a game to play next, or no longer does. */
     @Serializable
@@ -84,10 +83,12 @@ internal sealed interface FromHost {
         val offeredSince: Int,
         val toAct: Set<Seat>,
         val places: List<Set<Seat>>?,
-        val view: JsonElement,
-        val moves: List<JsonElement>,
+        val view: TableView,
+        val moves: List<CardMove>,
         val promptedSince: List<Int?> = emptyList(),
-    ) : FromHost
+    ) : FromHost {
+        val snapshot get() = Snapshot(version, view, moves, offeredSince, toAct, places?.let(::Outcome), promptedSince)
+    }
 
     /** Asks a guest to say [FromGuest.Heard] once it is past a moment of a race. */
     @Serializable
@@ -111,29 +112,7 @@ internal fun readFromGuest(text: String): FromGuest? = runCatching { format.deco
 
 internal fun readFromHost(text: String): FromHost? = runCatching { format.decodeFromString(FromHost.serializer(), text) }.getOrNull()
 
-internal fun <M> Wire<M, *>.written(move: M): JsonElement = format.encodeToJsonElement(this.move, move)
+/** Whether [text] shows a game, even to an app that cannot read it. */
+internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
-internal fun <M> Wire<M, *>.readMove(written: JsonElement): M? = runCatching { format.decodeFromJsonElement(move, written) }.getOrNull()
-
-internal fun <M, V> Wire<M, V>.showing(match: Int, snapshot: Snapshot<M, V>) = FromHost.Showing(
-    match,
-    snapshot.version,
-    snapshot.offeredSince,
-    snapshot.toAct,
-    snapshot.outcome?.places,
-    format.encodeToJsonElement(view, snapshot.view),
-    snapshot.moves.map { written(it) },
-    snapshot.promptedSince,
-)
-
-internal fun <M, V> Wire<M, V>.readSnapshot(showing: FromHost.Showing): Snapshot<M, V>? = runCatching {
-    Snapshot(
-        showing.version,
-        format.decodeFromJsonElement(view, showing.view),
-        showing.moves.map { format.decodeFromJsonElement(move, it) },
-        showing.offeredSince,
-        showing.toAct,
-        showing.places?.let(::Outcome),
-        showing.promptedSince,
-    )
-}.getOrNull()
+internal fun Snapshot.showing(match: Int) = FromHost.Showing(match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince)

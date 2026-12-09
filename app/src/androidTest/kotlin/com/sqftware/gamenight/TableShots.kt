@@ -33,7 +33,6 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.nextHand
@@ -50,6 +49,7 @@ import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
+import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.PlayerName
@@ -102,7 +102,7 @@ class TableShots {
         show(table, listOf(WrittenLink(table.me, view, moves, toAct, outcome)), if (table.me == Seat(0)) host else Role.Guest(table.players.first().name, onLeave = {}))
     }
 
-    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players, game: TableGame<*> = Shithead) {
+    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players, game: Game<*> = Shithead) {
         compose.runOnUiThread {
             compose.activity.setContent {
                 GameNightTheme(look) {
@@ -422,7 +422,7 @@ class TableShots {
     }
 
     /** A whole game, as the seat [table] is seen from finds it after each move. */
-    private fun <S> TableGame<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot<CardMove, TableView>> {
+    private fun <S> Game<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot> {
         val random = Random(seed)
         val matches = generateSequence(Match.start(this, table.players.size, rules, seed)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
@@ -432,7 +432,7 @@ class TableShots {
     }
 
     /** The first time in any of many games that this seat has a move and it is as [shown]. */
-    private fun <S> TableGame<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot<CardMove, TableView>) -> Boolean): Snapshot<CardMove, TableView> {
+    private fun <S> Game<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot) -> Boolean): Snapshot {
         val now = (1L..500).firstNotNullOf { seed -> playedAt(table, seed, rules).firstOrNull { it.moves.isNotEmpty() && shown(it) } }
 
         show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = this)
@@ -459,7 +459,7 @@ class TableShots {
     fun eachStepOfATurnOfFs() {
         val four = HandTable(4)
         val call = CardMove.Say("FS on the draw")
-        val lay = { now: Snapshot<CardMove, TableView> -> now.moves.firstNotNullOfOrNull { move -> (move as? CardMove.Play)?.takeIf { it.to == Fs.sets(four.me) } } }
+        val lay = { now: Snapshot -> now.moves.firstNotNullOfOrNull { move -> (move as? CardMove.Play)?.takeIf { it.to == Fs.sets(four.me) } } }
 
         Fs.shoot(four, "fs-ask") { now -> CardMove.Say("aces") in now.moves && call in now.moves }
         Fs.shoot(four, "fs-whom") { now -> now.moves.any { it is CardMove.Take } }
@@ -585,7 +585,7 @@ class TableShots {
         compose.shoot("table-3-far-cards")
     }
 
-    private fun showSetup(game: TableGame<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
+    private fun showSetup(game: Game<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
         compose.activity.setContent {
             GameNightTheme {
                 SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {})

@@ -12,8 +12,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Cues
@@ -152,7 +150,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val game = setup.game
     val players = screen.links.map { Player(it.seat, setup.nameOf(it.seat)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
-    val table = @Composable { links: List<SeatLink<CardMove, TableView>>, onlookers: List<SeatLink<CardMove, TableView>> ->
+    val table = @Composable { links: List<SeatLink>, onlookers: List<SeatLink> ->
         TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers)
     }
 
@@ -248,4 +246,4 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
     }
 }
 
-private fun Place<*, *>.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }
+private fun Place.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }

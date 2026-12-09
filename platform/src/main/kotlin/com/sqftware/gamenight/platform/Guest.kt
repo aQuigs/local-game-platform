@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.CardMove
 import java.io.IOException
 import java.util.concurrent.ConcurrentSkipListMap
 import kotlin.time.Duration
@@ -29,8 +30,8 @@ private val ANSWERED_WITHIN = 5.seconds
  * How a guest stands with a host's table, with the [key] to get its seat back should its line drop. A guest that is
  * [returning] has lost its line and is asking for its seat back: [place] is then as it last was.
  */
-data class Visit<M, V>(
-    val place: Place<M, V>? = null,
+data class Visit(
+    val place: Place? = null,
     val key: String? = null,
     val parted: Parting? = null,
     val returning: Boolean = false,
@@ -42,20 +43,20 @@ data class Visit<M, V>(
  * A player on a device that is not the host's. It trusts the host with the game, not with its own screen: what it reads
  * out is cut to fit, and a table that names a seat nobody has is one it cannot read.
  */
-class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = TimeSource.Monotonic) {
-    private inner class Link(val match: Int, override val seat: Seat, first: Snapshot<M, V>) : SeatLink<M, V> {
+class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
+    private inner class Link(val match: Int, override val seat: Seat, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
         private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
 
-        override val snapshots: Flow<Snapshot<M, V>> get() = latest
+        override val snapshots: Flow<Snapshot> get() = latest
 
-        override fun play(move: M, seen: Int) {
+        override fun play(move: CardMove, seen: Int) {
             val after = latest.value.timedFrom(move)?.let(::shownFor)
 
-            outbox.trySend(FromGuest.Play(match, seen, wire.written(move), after?.inWholeMilliseconds).written())
+            outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
         }
 
-        fun show(snapshot: Snapshot<M, V>) {
+        fun show(snapshot: Snapshot) {
             shown.putIfAbsent(snapshot.version, clock.markNow())
             latest.value = snapshot
         }
@@ -79,10 +80,10 @@ class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = 
 
     // A move is made from a screen, which cannot wait on the line, so it is queued for the one coroutine that sends
     private val outbox = Channel<String>(Channel.UNLIMITED)
-    private val standing = MutableStateFlow(Visit<M, V>())
+    private val standing = MutableStateFlow(Visit())
     private var link: Link? = null
 
-    val visit: StateFlow<Visit<M, V>> = standing.asStateFlow()
+    val visit: StateFlow<Visit> = standing.asStateFlow()
 
     /**
      * Asks over [line] for a seat, or with [key] for the seat it had, then follows the table until the host says goodbye or
@@ -148,12 +149,17 @@ class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = 
         // Moves meant for a line that went down are sent ahead of asking for a seat, and so come to nothing: the table may
         // have moved on since
         launch { for (message in outbox) line.send(message) }
-        outbox.trySend(FromGuest.Join(PROTOCOL, wire.version, name, key).written())
+        outbox.trySend(FromGuest.Join(PROTOCOL, CARD_WIRE, name, key).written())
 
-        // What cannot be read is passed over: a later host may say things this app has yet to learn
-        line.incoming.takeWhile { text -> readFromHost(text)?.let { heard(it) } ?: true }.collect()
+        line.incoming.takeWhile { text -> readFromHost(text)?.let { heard(it) } ?: passedOver(text) }.collect()
         coroutineContext.cancelChildren()
     }
+
+    /**
+     * As [heard], for what cannot be read: a later host may say things this app has yet to learn, but a game it cannot show
+     * is no use to its player.
+     */
+    private fun passedOver(text: String): Boolean = standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION)
 
     /** Answers whether there is any more to listen for. */
     private fun CoroutineScope.heard(message: FromHost): Boolean {
@@ -176,15 +182,13 @@ class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = 
 
             is FromHost.Showing -> standing.value.place?.let { place ->
                 val showing = link?.takeIf { it.match == message.match }
-                val snapshot = wire.readSnapshot(message)?.takeIf { it.seats.all { seat -> seat.index in place.players.indices } }
 
-                if (snapshot == null) {
-                    // A table this app cannot draw is no use to its player
+                if ((message.toAct + message.places.orEmpty().flatten()).any { it.index !in place.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
-                    showing.show(snapshot)
+                    showing.show(message.snapshot)
                 } else {
-                    link = Link(message.match, place.seat, snapshot)
+                    link = Link(message.match, place.seat, message.snapshot)
                     standing.update { it.copy(place = place.copy(link = link)) }
                 }
             }
@@ -211,5 +215,3 @@ class Guest<M, V>(private val wire: Wire<M, V>, private val clock: TimeSource = 
         return false
     }
 }
-
-private val Snapshot<*, *>.seats get() = toAct + outcome?.places.orEmpty().flatten()

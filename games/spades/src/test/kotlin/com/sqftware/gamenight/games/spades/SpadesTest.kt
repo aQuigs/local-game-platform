@@ -4,7 +4,6 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
@@ -28,7 +27,7 @@ class SpadesContractTest : CardGameContract<SpadesState>(Spades) {
     override fun pack(players: Int, rules: Rules) = Spades.packFor(rules)
 
     /** Bids left to chance come to twice the tricks there are, so that both sides would lose points forever. */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random): CardMove {
+    override fun choose(snapshot: Snapshot, random: Random): CardMove {
         val modest = snapshot.moves.filter { it == CardMove.Say("2") || it == CardMove.Say("3") }
 
         return (if (modest.isEmpty() || random.nextInt(50) == 0) snapshot.moves else modest).random(random)

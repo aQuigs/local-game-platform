@@ -2,7 +2,6 @@ package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Wire
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -89,33 +88,7 @@ data class Bid(val count: Int, val face: Int) {
 /** Said by whoever won the cards lying in [piles], to take them: until then they lie there for all to see. */
 fun collect(piles: List<PileId>) = CardMove.Say("Collect", piles)
 
-/** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 12, CardMove.serializer(), TableView.serializer())
-
-/** A game that one table screen plays, whether with cards or with dice. */
-interface TableGame<S> : Game<S, CardMove, TableView> {
-    /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
-    val hasHands: Boolean
-
-    /**
-     * Whether seats act in turn, or all at once a round at a time. Where they act whenever they like, two of them at one
-     * phone cannot be told apart, and no moment is one seat's alone to look at its hand.
-     */
-    val takesTurns: Boolean get() = true
-
-    /** Whether one phone that everyone plays on is passed to each seat in turn, rather than lying between them. */
-    val isPassedAround: Boolean get() = hasHands
-
-    /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
-    val hasChoices: Boolean get() = true
-
-    /** The seats that win or lose together, where any do. */
-    val teams: List<Set<Seat>> get() = emptyList()
-
-    override fun covers(offered: CardMove, move: CardMove): Boolean = offered.covers(move)
-}
-
-interface CardGame<S> : TableGame<S> {
+interface CardGame<S> : Game<S> {
     fun table(state: S): Table
 
     fun notice(state: S, seat: Seat): Notice? = null

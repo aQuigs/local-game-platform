@@ -1,10 +1,9 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableGame
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -17,7 +16,7 @@ class SensiblePlayer(seed: Long) {
     private var answered: Int? = null
 
     /** The move it makes of what [snapshot] offers its seat, or null when that is nothing it has not answered already. */
-    fun answer(snapshot: Snapshot<CardMove, TableView>?): CardMove? {
+    fun answer(snapshot: Snapshot?): CardMove? {
         if (snapshot == null || snapshot.outcome != null || snapshot.moves.isEmpty() || snapshot.offeredSince == answered) {
             return null
         }
@@ -37,7 +36,7 @@ class PlayedOut(val moves: List<Pair<Seat, CardMove>>, val said: List<String>)
  * The game [this] deals from [seed], with each seat playing as its player in [players] does, off any screen. Null if it
  * is still going after [atMost] moves.
  */
-fun <S> TableGame<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost: Int): PlayedOut? {
+fun <S> Game<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost: Int): PlayedOut? {
     var match = Match.start(this, players.size, Rules.DEFAULT, seed)
     val moves = mutableListOf<Pair<Seat, CardMove>>()
     val said = mutableListOf<String>()

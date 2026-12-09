@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.tools.guest
 
-import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.connectedLines
@@ -18,12 +17,12 @@ class PlayAsGuestTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aGuestPlaysOnWhenAnotherDropsOut() = runTest {
-        val room = Room(War, CardWire, host = "Ann", seeds = { 4 })
+        val room = Room(War, host = "Ann", seeds = { 4 })
         val (hostEnd, guestEnd) = connectedLines()
         val said = mutableListOf<String>()
         backgroundScope.launch { room.serve(hostEnd) }
         backgroundScope.launch { playAsGuest(guestEnd, "Bea", Duration.ZERO, said::add) }
-        val cy = backgroundScope.join(room, CardWire, "Cy")
+        val cy = backgroundScope.join(room, "Cy")
         room.place.first { it.players.size == 3 }
         room.deal()
         cy.link()

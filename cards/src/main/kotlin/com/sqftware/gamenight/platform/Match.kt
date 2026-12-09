@@ -1,12 +1,14 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
 import kotlin.time.Duration
 
 /** What one seat is told after every move. */
-data class Snapshot<M, V>(
+data class Snapshot(
     val version: Int,
-    val view: V,
-    val moves: List<M>,
+    val view: TableView,
+    val moves: List<CardMove>,
     /** The version at which this seat was first offered [moves]: a move answers any snapshot from then on. */
     val offeredSince: Int,
     /** Every seat the game is waiting on, which a seat offered [moves] need not be. */
@@ -18,26 +20,26 @@ data class Snapshot<M, V>(
     /** Whether nothing has been played yet. */
     val isDeal: Boolean get() = version == 0
 
-    val raced: Set<M> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
+    val raced: Set<CardMove> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
 
     /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */
-    fun timedFrom(move: M): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOf(move)) ?: offeredSince
+    fun timedFrom(move: CardMove): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOf(move)) ?: offeredSince
 }
 
 /** One game being played, as a value. This is the only place a move is checked and applied, whoever sends it. */
-class Match<S, M, V> private constructor(
-    private val game: Game<S, M, V>,
+class Match<S> private constructor(
+    private val game: Game<S>,
     val seats: List<Seat>,
     val state: S,
     val version: Int,
-    previous: Match<S, M, V>?,
+    previous: Match<S>?,
     mover: Seat?,
 ) {
     val outcome: Outcome? = game.outcome(state)
 
     private val next: S? = if (outcome == null) game.onward(state) else null
 
-    private val moves: Map<Seat, List<M>> = seats.associateWith { if (next == null) game.legalMoves(state, it) else emptyList() }
+    private val moves: Map<Seat, List<CardMove>> = seats.associateWith { if (next == null) game.legalMoves(state, it) else emptyList() }
 
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
         // The mover is offered its moves afresh even when they read the same, since its own move changed what they would do
@@ -50,7 +52,7 @@ class Match<S, M, V> private constructor(
 
     private class Prompt(val by: Any, val since: Int)
 
-    private val prompts: Map<Seat, Map<M, Prompt?>> = moves.mapValues { (seat, offered) ->
+    private val prompts: Map<Seat, Map<CardMove, Prompt?>> = moves.mapValues { (seat, offered) ->
         offered.associateWith { move ->
             game.prompt(state, move)?.let { by -> previous?.prompts?.get(seat)?.get(move)?.takeIf { it.by == by } ?: Prompt(by, version) }
         }
@@ -62,14 +64,14 @@ class Match<S, M, V> private constructor(
     val isRace: Boolean get() = isPrompted && game.isContested(state)
 
     /** The match after what happens next by itself, if anything does. */
-    val onward: Match<S, M, V>? get() = next?.let { Match(game, seats, it, version + 1, previous = this, mover = null) }
+    val onward: Match<S>? get() = next?.let { Match(game, seats, it, version + 1, previous = this, mover = null) }
 
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
 
     val toAct: Set<Seat> get() = game.waitingOn(state, able)
 
-    fun snapshot(seat: Seat): Snapshot<M, V> {
+    fun snapshot(seat: Seat): Snapshot {
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
@@ -83,7 +85,7 @@ class Match<S, M, V> private constructor(
      * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see.
      * [took] is how long after that the move was made, where it is known.
      */
-    fun play(seat: Seat, move: M, seen: Int, took: Duration? = null): Match<S, M, V>? {
+    fun play(seat: Seat, move: CardMove, seen: Int, took: Duration? = null): Match<S>? {
         if (!accepts(seat, move, seen)) {
             return null
         }
@@ -95,14 +97,14 @@ class Match<S, M, V> private constructor(
     }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */
-    fun accepts(seat: Seat, move: M, seen: Int): Boolean =
-        moves.getValue(seat).any { game.covers(it, move) } && seen in maxOf(lastMoved[seat] ?: 0, timedFrom(seat, move))..version
+    fun accepts(seat: Seat, move: CardMove, seen: Int): Boolean =
+        moves.getValue(seat).any { it.covers(move) } && seen in maxOf(lastMoved[seat] ?: 0, timedFrom(seat, move))..version
 
     /** As [Snapshot.timedFrom]. */
-    fun timedFrom(seat: Seat, move: M): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)
+    fun timedFrom(seat: Seat, move: CardMove): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)
 
     companion object {
-        fun <S, M, V> start(game: Game<S, M, V>, players: Int, rules: Rules, seed: Long): Match<S, M, V> {
+        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
             return Match(game, seats(players), game.start(players, rules, seed), version = 0, previous = null, mover = null)

@@ -8,7 +8,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.games.war.War
@@ -44,7 +43,7 @@ class LinkedActivityTest {
 
     @Test
     fun aLinkOpensTheAppInTheTablesLobbyWhereTheNextLinkLeavesIt() = runBlocking {
-        val room = Room(War, CardWire, host = "Ann")
+        val room = Room(War, host = "Ann")
 
         LanNeighborhood(NsdDirectory(phone), DeviceNetwork(phone)).open(MutableStateFlow(Sign("Ann", War.name)), room::serve) { typed ->
             ActivityScenario.launch<MainActivity>(link(typed.first())).use { opened ->

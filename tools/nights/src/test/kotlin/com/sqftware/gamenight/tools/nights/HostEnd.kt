@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.CardWire
+import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Seat
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -59,7 +59,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     fun asked(): List<Asked> = heard.mapNotNull { text ->
         runCatching {
             val play = Json.parseToJsonElement(text).jsonObject
-            Asked(play.int("match"), play.int("seen"), Json.decodeFromJsonElement(CardWire.move, play.getValue("move")))
+            Asked(play.int("match"), play.int("seen"), Json.decodeFromJsonElement(CardMove.serializer(), play.getValue("move")))
         }.getOrNull()
     }
 
@@ -93,8 +93,8 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         hidden(showing.getValue("view"), seat, deal.hasHands)?.let { return "$told is shown $it" }
 
         val expected = listOf(
-            "view" to Json.encodeToJsonElement(CardWire.view, real.view),
-            "moves" to Json.parseToJsonElement(real.moves.joinToString(",", "[", "]") { Json.encodeToString(CardWire.move, it) }),
+            "view" to Json.encodeToJsonElement(TableView.serializer(), real.view),
+            "moves" to Json.parseToJsonElement(real.moves.joinToString(",", "[", "]") { Json.encodeToString(CardMove.serializer(), it) }),
             "offeredSince" to Json.parseToJsonElement("${real.offeredSince}"),
             "promptedSince" to (real.promptedSince.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
             "toAct" to Json.parseToJsonElement(real.toAct.map { it.index }.toString()),

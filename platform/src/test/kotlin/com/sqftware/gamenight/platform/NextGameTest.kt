@@ -15,18 +15,18 @@ import org.junit.Test
 /** A table going from one game to another, by its host's choice or by a vote. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NextGameTest {
-    private class Named(override val name: String, override val players: IntRange) : Game<Countdown.State, Int, Int> by Countdown
+    private class Named(override val name: String, override val players: IntRange) : Game<Countdown.State> by Countdown
 
     private val duel = Named("Duel", 2..2)
     private val crowd = Named("Crowd", 3..8)
     private val games = listOf(Countdown, duel, crowd)
-    private val room = Room(Countdown, Countdown.wire, host = "Ann", seeds = { 0 })
+    private val room = Room(Countdown, host = "Ann", seeds = { 0 })
 
-    private suspend fun TestScope.seated(name: String) = backgroundScope.join(room, Countdown.wire, name).also { it.place() }
+    private suspend fun TestScope.seated(name: String) = backgroundScope.join(room, name).also { it.place() }
 
     private suspend fun ballot() = room.place.first().ballot?.associate { it.game to it.votes.map(Seat::index) }
 
-    private suspend fun winOneGame(guest: SeatLink<Int, Int>) {
+    private suspend fun winOneGame(guest: SeatLink) {
         val links = listOf(room.hostLink(), guest)
 
         while (true) {
@@ -54,7 +54,7 @@ class NextGameTest {
 
         val cy = seated("Cy")
         assertTrue(room.deal())
-        assertEquals(21, cy.link().snapshots.first().view)
+        assertEquals(21, cy.link().snapshots.first().left)
     }
 
     @Test
@@ -62,15 +62,15 @@ class NextGameTest {
         val bea = seated("Bea")
         room.deal()
         val before = bea.link()
-        room.hostLink().let { it.play(1, it.snapshots.first().version) }
+        room.hostLink().let { it.take(1, it.snapshots.first().version) }
         before.snapshots.first { it.version == 1 }
 
         room.change(duel, Rules.DEFAULT)
         room.deal()
-        before.play(1, 1)
+        before.take(1, 1)
         runCurrent()
 
-        assertEquals(10, room.hostLink().snapshots.first().view)
+        assertEquals(10, room.hostLink().snapshots.first().left)
     }
 
     @Test
@@ -86,7 +86,7 @@ class NextGameTest {
     fun theGameChangedToSaysHowManyMaySit() = runTest {
         seated("Bea")
         room.change(duel, Rules.DEFAULT)
-        assertEquals(Parting.FULL, backgroundScope.join(room, Countdown.wire, "Cy").parted())
+        assertEquals(Parting.FULL, backgroundScope.join(room, "Cy").parted())
 
         room.change(crowd, Rules.DEFAULT)
         assertEquals(3, seated("Cy").place().players.size)
@@ -183,7 +183,7 @@ class NextGameTest {
     @Test
     fun aTableIsFoundByTheGameItChangedTo() = runTest {
         val neighborhood = TestNeighborhood()
-        val table = HostedTable(Countdown, Countdown.wire, "Ann", Rules.DEFAULT, seeds = { 0 })
+        val table = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
         backgroundScope.launch { table.stay(neighborhood, TestPresence()) }
         runCurrent()
 

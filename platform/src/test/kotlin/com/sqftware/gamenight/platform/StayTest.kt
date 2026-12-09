@@ -24,8 +24,8 @@ import org.junit.Test
 class StayTest {
     // Countdown gives the first turn to the seat its seed names
     private var firstTurn = Seat(0)
-    private val room = Room(Countdown, Countdown.wire, host = "Ann", seeds = { firstTurn.index.toLong() })
-    private val guest = Guest(Countdown.wire)
+    private val room = Room(Countdown, host = "Ann", seeds = { firstTurn.index.toLong() })
+    private val guest = Guest()
     private val now get() = guest.visit.value
 
     // When each line was asked for, and the ends of those there were
@@ -58,7 +58,7 @@ class StayTest {
         runCurrent()
     }
 
-    private suspend fun dealt(): SeatLink<Int, Int> {
+    private suspend fun dealt(): SeatLink {
         room.deal()
 
         return guest.link()
@@ -72,14 +72,14 @@ class StayTest {
 
         dropTheLine()
         assertEquals(before.copy(returning = true), now)
-        room.hostLink().play(2, seen = 0)
+        room.hostLink().take(2, seen = 0)
 
         advanceTimeBy(2.seconds + 1.seconds)
 
         assertEquals(listOf(0L, 2_000L), asked)
         assertEquals(before, now)
         assertSame(link, now.place?.link)
-        assertEquals(listOf(1, 2), link.snapshots.first { it.view == 8 }.moves)
+        assertEquals(listOf(1, 2), link.snapshots.first { it.left == 8 }.takes)
     }
 
     @Test
@@ -87,13 +87,13 @@ class StayTest {
         stay()
         val link = dealt()
         dropTheLine()
-        room.hostLink().play(2, seen = 0)
+        room.hostLink().take(2, seen = 0)
         advanceTimeBy(3.seconds)
 
-        link.play(1, seen = 1)
+        link.take(1, seen = 1)
         runCurrent()
 
-        assertEquals(7, room.hostLink().snapshots.first().view)
+        assertEquals(7, room.hostLink().snapshots.first().left)
     }
 
     @Test
@@ -103,7 +103,7 @@ class StayTest {
         val link = dealt()
         dropTheLine()
 
-        link.play(1, seen = 0)
+        link.take(1, seen = 0)
         advanceTimeBy(3.seconds)
 
         assertFalse(now.returning)
@@ -198,7 +198,7 @@ class StayTest {
     fun aGuestTurnedAwayAsItComesBackIsToldWhyAtOnce() = runTest {
         val staying = stay()
         dropTheLine()
-        backgroundScope.join(room, Countdown.wire, "Cy").place()
+        backgroundScope.join(room, "Cy").place()
         room.deal()
 
         staying.join()
@@ -211,7 +211,7 @@ class StayTest {
     fun aGuestThatDropsOutOfTheLobbyIsSeatedThereAgain() = runTest {
         stay()
         dropTheLine()
-        backgroundScope.join(room, Countdown.wire, "Cy").place()
+        backgroundScope.join(room, "Cy").place()
 
         advanceTimeBy(3.seconds)
 
@@ -225,7 +225,7 @@ class StayTest {
 
         staying.join()
 
-        assertEquals(Visit<Int, Int>(parted = Parting.UNREACHABLE), now)
+        assertEquals(Visit(parted = Parting.UNREACHABLE), now)
         assertEquals(1, asked.size)
     }
 

@@ -50,7 +50,7 @@ private fun dice(vararg faces: Int?, times: Int = 1) = shown().copy(
 )
 
 class CueTest {
-    private fun assertCues(before: Snapshot<CardMove, TableView>?, now: Snapshot<CardMove, TableView>, vararg expected: Cue) =
+    private fun assertCues(before: Snapshot?, now: Snapshot, vararg expected: Cue) =
         assertEquals(expected.toList(), cues(before, now, me))
 
     @Test
@@ -80,7 +80,7 @@ class CueTest {
     @Test
     fun aSeatThatIsOutOfCardsIsNotOneTheOthersCouldBeWaitingFor() {
         fun hand(seat: Seat, cards: String) = PileView(PileId("hand", seat), "Hand", PileLayout.SPREAD, cards(cards))
-        fun withOneOut(now: Snapshot<CardMove, TableView>) = now.copy(view = TableView(listOf(hand(me, "7H"), hand(other, "8H"), hand(Seat(2), ""))))
+        fun withOneOut(now: Snapshot) = now.copy(view = TableView(listOf(hand(me, "7H"), hand(other, "8H"), hand(Seat(2), ""))))
 
         assertCues(before = null, withOneOut(shown(mine = true, bothMayAct = true)))
         assertCues(before = null, withOneOut(shown(mine = true)), Cue.YOUR_TURN)
@@ -132,7 +132,7 @@ class CueTest {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TableCuesTest {
-    private class WrittenLink(now: Snapshot<CardMove, TableView> = shown()) : SeatLink<CardMove, TableView> {
+    private class WrittenLink(now: Snapshot = shown()) : SeatLink {
         override val seat = me
         override val snapshots = MutableStateFlow(now)
 
@@ -142,15 +142,15 @@ class TableCuesTest {
     private val cues = TestCues()
     private var settings = CueSettings()
     private val tableCues = TableCues { settings }
-    private val games = MutableStateFlow(emptyList<SeatLink<CardMove, TableView>>())
+    private val games = MutableStateFlow(emptyList<SeatLink>())
 
-    private fun TestScope.follow(vararg links: SeatLink<CardMove, TableView>) {
+    private fun TestScope.follow(vararg links: SeatLink) {
         games.value = links.toList()
         backgroundScope.launch { tableCues.follow(games, cues) }
         runCurrent()
     }
 
-    private fun TestScope.show(link: WrittenLink, now: Snapshot<CardMove, TableView>) {
+    private fun TestScope.show(link: WrittenLink, now: Snapshot) {
         link.snapshots.value = now
         runCurrent()
     }

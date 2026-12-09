@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.catalog
 
-import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
@@ -24,6 +23,7 @@ import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
+import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Rules
 import kotlin.random.Random
@@ -70,7 +70,7 @@ class CatalogTest {
         assertEquals(listOf(Bs, RatScrew, Fs, Shithead, Slapjack, Snap, Speed, Spoons), Catalog.filter { it.comesToARace() })
     }
 
-    private fun <S> TableGame<S>.comesToARace(): Boolean {
+    private fun <S> Game<S>.comesToARace(): Boolean {
         val random = Random(1)
         val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) }
@@ -79,7 +79,7 @@ class CatalogTest {
         return matches.take(LONGEST).any { it.isRace }
     }
 
-    private fun <S> TableGame<S>.ends(players: Int, seed: Long): Boolean {
+    private fun <S> Game<S>.ends(players: Int, seed: Long): Boolean {
         val random = Random(seed)
         var match = Match.start(this, players, Rules.DEFAULT, seed)
 

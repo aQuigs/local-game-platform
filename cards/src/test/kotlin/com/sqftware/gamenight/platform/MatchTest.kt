@@ -1,0 +1,112 @@
+package com.sqftware.gamenight.platform
+
+import com.sqftware.gamenight.cards.CardMove
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class MatchTest {
+    // Seed 0 gives seat 0 the first turn
+    private val start = Match.start(Countdown, players = 2, Rules.DEFAULT, seed = 0)
+
+    private fun Match<Countdown.State>.afterPlaying(seat: Int, take: Int) =
+        checkNotNull(play(Seat(seat), taking(take), version))
+
+    @Test
+    fun aSnapshotGivesASeatItsViewItsMovesAndWhoTheGameWaitsOn() {
+        assertEquals(Snapshot(version = 0, Countdown.view(start.state, Seat(0)), moves = listOf(taking(1), taking(2)), offeredSince = 0, toAct = setOf(Seat(0)), outcome = null), start.snapshot(Seat(0)))
+        assertEquals(emptyList<Int>(), start.snapshot(Seat(1)).takes)
+        assertEquals(10, start.snapshot(Seat(1)).left)
+    }
+
+    @Test
+    fun anAcceptedMoveGivesTheNextMatchAndLeavesThisOneAsItWas() {
+        val next = start.afterPlaying(seat = 0, take = 2)
+
+        assertEquals(Snapshot(version = 1, Countdown.view(next.state, Seat(1)), moves = listOf(taking(1), taking(2)), offeredSince = 1, toAct = setOf(Seat(1)), outcome = null), next.snapshot(Seat(1)))
+        assertEquals(10, start.state.left)
+    }
+
+    @Test
+    fun aMoveIsRefusedOutOfTurnOrWhenTheRulesDoNotAllowIt() {
+        assertNull(start.play(Seat(1), taking(1), start.version))
+        assertNull(start.play(Seat(0), taking(3), start.version))
+    }
+
+    @Test
+    fun aMoveIsStaleOnceWhatItsSeatMayDoHasChangedSinceTheSnapshotItAnswers() {
+        val twoMovesOn = start.afterPlaying(seat = 0, take = 1).afterPlaying(seat = 1, take = 1)
+
+        // Seat 0 is offered the same moves as at the start, but its turn came round again in between
+        assertNull(twoMovesOn.play(Seat(0), taking(1), seen = 0))
+        assertNull(twoMovesOn.play(Seat(0), taking(1), seen = 3))
+    }
+
+    @Test
+    fun seatsActingAtOnceDoNotMakeEachOtherStaleButASecondTapIs() {
+        val taken = Match.start(Scramble, players = 2, Rules.DEFAULT, seed = 0).play(Seat(0), taking(1), seen = 0)!!
+
+        assertNull("though it is offered the same again", taken.play(Seat(0), taking(1), seen = 0))
+        assertEquals(8, taken.play(Seat(0), taking(1), seen = 1)?.state?.left)
+        assertEquals(8, taken.play(Seat(1), taking(1), seen = 0)?.state?.left)
+    }
+
+    @Test
+    fun whereSeatsActAtOnceTheGameWaitsOnlyOnThoseYetToAct() {
+        // Each seat acts once, and here in order
+        val once = object : Game<Countdown.State> by Scramble {
+            override fun legalMoves(state: Countdown.State, seat: Seat) = Scramble.legalMoves(state, seat).filter { seat.index >= 10 - state.left }
+        }
+        val matches = seats(2).runningFold(Match.start(once, players = 3, Rules.DEFAULT, seed = 0)) { match, seat -> match.play(seat, taking(1), seen = 0)!! }
+
+        assertEquals(List(3) { acted -> seats(3).drop(acted).toSet() }, matches.map { it.toAct })
+    }
+
+    @Test
+    fun aSeatTheGameDoesNotWaitOnMayStillMove() {
+        val waitingOnOne = object : Game<Countdown.State> by Scramble {
+            override fun waitingOn(state: Countdown.State, able: Set<Seat>) = setOf(Seat(1))
+        }
+        val match = Match.start(waitingOnOne, players = 2, Rules.DEFAULT, seed = 0)
+
+        assertEquals(setOf(Seat(1)), match.toAct)
+        assertEquals(match.seats.toSet(), match.able)
+        assertEquals(setOf(Seat(1)), match.snapshot(Seat(0)).toAct)
+        assertEquals(9, match.play(Seat(0), taking(1), seen = 0)?.state?.left)
+    }
+
+    @Test
+    fun inARaceAMoveIsTimedFromWhatPromptedItWhateverElseHasHappenedSince() {
+        val race = object : Game<Countdown.State> by Scramble {
+            override fun prompt(state: Countdown.State, move: CardMove) = (10 - state.left) / 2
+        }
+        val matches = generateSequence(Match.start(race, players = 2, Rules.DEFAULT, seed = 0)) { it.play(Seat(0), taking(1), it.version) }
+
+        assertEquals(listOf(0, 0, 2, 2, 4), matches.take(5).map { it.snapshot(Seat(1)).promptedSince.first() }.toList())
+        assertEquals("only where a move is raced for", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
+    }
+
+    @Test
+    fun theOutcomeAppearsWhenTheGameEndsAndNobodyMayMoveAfter() {
+        val rules = Rules.DEFAULT.with(Countdown.startOption, 5)
+        val oneLeft = Match.start(Countdown, players = 2, rules, seed = 0).afterPlaying(0, 2).afterPlaying(1, 2)
+        assertNull(oneLeft.outcome)
+
+        val over = oneLeft.afterPlaying(seat = 0, take = 1)
+
+        assertEquals(Outcome(listOf(setOf(Seat(0)), setOf(Seat(1)))), over.outcome)
+        assertEquals(emptySet<Seat>(), over.toAct)
+    }
+
+    @Test
+    fun aGameCannotStartWithMoreOrFewerPlayersThanItTakes() {
+        assertThrows(IllegalArgumentException::class.java) { Match.start(Countdown, players = 4, Rules.DEFAULT, seed = 0) }
+    }
+
+    @Test
+    fun seatsInTurnAfterOneGoAroundTheTableBackToItPassingOverThoseNotAmongThem() {
+        assertEquals(listOf(2, 3, 0, 1).map(::Seat), seats(4).inTurnAfter(Seat(1)))
+        assertEquals(listOf(3, 0).map(::Seat), setOf(Seat(3), Seat(0)).inTurnAfter(Seat(1)))
+    }
+}

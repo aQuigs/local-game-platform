@@ -28,7 +28,7 @@ sealed interface HouseRule {
     data class Pick(override val label: String, val choice: String) : HouseRule
 }
 
-fun Game<*, *, *>.guide(rules: Rules) = Guide(
+fun Game<*>.guide(rules: Rules) = Guide(
     howToPlay(rules),
     options.map { option ->
         when (option) {

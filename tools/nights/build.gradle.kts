@@ -5,7 +5,8 @@ plugins {
 dependencies {
     testImplementation(project(":games:catalog"))
     testImplementation(testFixtures(project(":transport:lan")))
-    testImplementation(testFixtures(project(":cards")))
+    testImplementation(testFixtures(project(":platform")))
+    testImplementation(libs.kotlinx.serialization.json)
 }
 
 tasks.withType<Test>().configureEach {

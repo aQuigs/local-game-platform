@@ -22,7 +22,7 @@ class PlayerStats(private val store: KeyValueStore) {
         get() = store[GAMES]?.let { runCatching { Json.decodeFromString(format, it) }.getOrNull() }.orEmpty()
 
     /** Counts each game that ends for this device's player, whose [places] these are, for as long as they are [atTheTable]. */
-    suspend fun <T> during(places: Flow<Place<*, *>?>, atTheTable: suspend () -> T): T = coroutineScope {
+    suspend fun <T> during(places: Flow<Place?>, atTheTable: suspend () -> T): T = coroutineScope {
         val counting = launch {
             places.collectLatest { place -> place?.link?.snapshots?.collect { shown -> shown.outcome?.let { count(place, it) } } }
         }
@@ -34,7 +34,7 @@ class PlayerStats(private val store: KeyValueStore) {
         }
     }
 
-    private fun count(place: Place<*, *>, outcome: Outcome) {
+    private fun count(place: Place, outcome: Outcome) {
         if (place.match != null && counted.add(place.match)) {
             val before = tallies
 

@@ -29,7 +29,7 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private val names = mutableListOf<String>()
-    private val picked = mutableListOf<Game<*, *, *>>()
+    private val picked = mutableListOf<Game<*>>()
     private var joins = 0
     private var stats = 0
     private var looks = 0
@@ -94,7 +94,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Look").performClick()
         compose.onNodeWithText("Sound").performClick()
 
-        assertEquals(listOf<Game<*, *, *>>(War), picked)
+        assertEquals(listOf<Game<*>>(War), picked)
         assertEquals(1, joins)
         assertEquals(1, stats)
         assertEquals(1, looks)

@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.tools.host
 
-import com.sqftware.gamenight.cards.CardWire
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
@@ -25,7 +24,7 @@ import org.junit.Test
 
 /** A host and its guests, all of them run from the computer. */
 class WholeNightTest {
-    private val room = Room(War, CardWire, host = "Ann", seeds = { 4 })
+    private val room = Room(War, host = "Ann", seeds = { 4 })
 
     /** What each player said, but for the moves they made. */
     private val said = listOf("Ann", "Bea", "Cy", "Dee").associateWith { MutableStateFlow(emptyList<String>()) }
