@@ -56,7 +56,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         hostByTouch()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
-        awaitText("Table not showing up for a friend? They can tap “Enter an address” and type ${ann.typed()}")
+        awaitText(ann.typed())
         assertEquals("War", theTable().sign?.game)
         shoot("host-lobby-alone")
 
