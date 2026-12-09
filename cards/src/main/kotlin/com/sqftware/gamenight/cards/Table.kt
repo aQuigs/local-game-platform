@@ -130,7 +130,7 @@ data class Fact(val label: String, val value: String = "", val seats: Set<Seat> 
 @Serializable
 data class SideScore(val side: Set<Seat>, val points: Int)
 
-/** [partners] are the other seats on the side of the one whose view it is. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [CardGame]. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -138,6 +138,7 @@ data class TableView(
     val facts: List<Fact> = emptyList(),
     val partners: Set<Seat> = emptySet(),
     val scores: List<SideScore> = emptyList(),
+    val hasChoices: Boolean = true,
 )
 
 /**

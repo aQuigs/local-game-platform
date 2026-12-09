@@ -15,6 +15,13 @@ abstract class TableGameContract<S>(private val game: TableGame<S>) : GameContra
     }
 
     @Test
+    fun aGameWithNoChoicesNeverOffersASeatTwoMoves() {
+        if (game.hasChoices) return
+
+        everyMatch { match, told -> match.seats.forEach { assertTrue("$told, $it", match.snapshot(it).moves.size <= 1) } }
+    }
+
+    @Test
     fun seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns() {
         if (game.hasHands || !game.takesTurns) return
 

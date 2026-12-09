@@ -131,6 +131,15 @@ class CardWireTest {
     }
 
     @Test
+    fun aGameWithNoChoicesIsWrittenLikeThis() {
+        val view = TableView(emptyList(), hasChoices = false)
+        val written = """{"piles":[],"hasChoices":false}"""
+
+        assertEquals(written, Json.encodeToString(CardWire.view, view))
+        assertEquals(view, Json.decodeFromString(CardWire.view, written))
+    }
+
+    @Test
     fun eachRankIsWrittenLikeThisAndAJokerWithTheSuitThatSaysWhichItIs() {
         val ranks = listOf("TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "JACK", "QUEEN", "KING", "ACE", "JOKER")
 

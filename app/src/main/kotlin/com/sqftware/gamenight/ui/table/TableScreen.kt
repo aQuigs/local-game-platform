@@ -231,7 +231,7 @@ internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
 /** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */
 private class Settled(val moves: List<CardMove>, val live: List<CardMove>, val onMove: (CardMove) -> Unit)
 
-/** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing. */
+/** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once in a game with no choices. */
 @Composable
 private fun settled(snapshot: Snapshot<CardMove, TableView>?): Settled {
     val scope = rememberCoroutineScope()
@@ -252,7 +252,9 @@ private fun settled(snapshot: Snapshot<CardMove, TableView>?): Settled {
         }
     }
 
-    return Settled(now.moves, now.live(seen) { glimpsed }, onMove = { offered = offered.making(it) })
+    val live = if (snapshot?.view?.hasChoices == false) now.moves else now.live(seen) { glimpsed }
+
+    return Settled(now.moves, live, onMove = { offered = offered.making(it) })
 }
 
 /** How the game ended. What it [said] comes first, since only the game knows what its result means. */
