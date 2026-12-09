@@ -76,6 +76,9 @@ interface CardGame<S> : Game<S, CardMove, TableView> {
      */
     val takesTurns: Boolean get() = true
 
+    /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
+    val hasChoices: Boolean get() = true
+
     /** The seats that win or lose together, where any do. */
     val teams: List<Set<Seat>> get() = emptyList()
 
@@ -99,6 +102,6 @@ interface CardGame<S> : Game<S, CardMove, TableView> {
         // What a seat shares with its partners is said once, of the seat
         val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
 
-        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) })
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices)
     }
 }

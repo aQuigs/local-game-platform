@@ -57,6 +57,7 @@ object War : CardGame<WarState> {
     override val players = 2..4
     override val options = listOf(stakeOption, jokers)
     override val hasHands = false
+    override val hasChoices = false
 
     override fun howToPlay(rules: Rules): List<String> {
         val stake = when (rules[stakeOption]) {

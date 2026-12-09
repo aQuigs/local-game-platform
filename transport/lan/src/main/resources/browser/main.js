@@ -3,7 +3,7 @@ import { Line } from './line.js';
 import { Offer, covers } from './offer.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
-// way lands on nothing
+// way lands on nothing, or at once in a game with no choices
 const SETTLE = 400;
 
 // For a move that seats race to make: less than anyone takes to see it and click
@@ -74,16 +74,17 @@ const act = {
 
 function changed() {
     const { showing, returning } = line.state;
-    const { match, offeredSince, moves, promptedSince = [] } = showing && !returning ? showing : { moves: [] };
+    const { match, offeredSince, moves, promptedSince = [], view } = showing && !returning ? showing : { moves: [] };
 
     if (match !== offered.match || offeredSince !== offered.offeredSince) {
         const before = match === offered.match ? live : new Map();
         const now = performance.now();
+        const settle = view?.hasChoices === false ? 0 : SETTLE;
 
         live = new Map(moves.map((move, index) => {
             const written = JSON.stringify(move);
 
-            return [written, made && covers(move, made) ? now + SETTLE : (before.get(written) ?? now + (promptedSince[index] == null ? SETTLE : GLIMPSE))];
+            return [written, made && covers(move, made) ? now + settle : (before.get(written) ?? now + (promptedSince[index] == null ? settle : GLIMPSE))];
         }));
         offered = { match, offeredSince };
         made = null;
