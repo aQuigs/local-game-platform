@@ -249,6 +249,20 @@ body > svg { position: absolute; width: 0; height: 0; }
 .bidder .card { margin: 0; }
 .bidder .chosen { box-shadow: 0 0 0 4px var(--gold); }
 
+/* Scores kept in writing, as tall as the dice and buttons under them leave room for */
+.scores { width: min(100%, 640px); margin: 0 auto; border-radius: 6px; border-collapse: collapse; overflow: hidden; background: var(--cream); color: var(--ink); table-layout: fixed; --line: clamp(20px, calc((100dvh - 300px) / var(--lines)), 36px); font-size: min(1rem, calc(var(--line) * .62)); }
+.scores tr { height: var(--line); border-bottom: 1px solid #b9b2a0; }
+.scores tr:first-child { border-color: var(--ink); }
+.scores :is(th, td) { padding: 0 4px; overflow: hidden; line-height: 1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.scores th { width: 122px; padding-left: 8px; font-weight: 400; text-align: left; }
+.scores tr:not(:first-child) td, .scores .to-act, .scores :is(.sum, .chosen) th { font-weight: 700; }
+.scores button { padding: 0; border: 0; background: none; line-height: inherit; }
+.scores .can { background: #e6b95c38; cursor: pointer; }
+.scores .can:hover { background: #e6b95c70; }
+.scores .chosen { background: var(--gold); cursor: pointer; }
+.scores tr:not(.chosen) .penciled { font-weight: 400; opacity: .55; }
+.scores .sum { background: #b9b2a059; }
+
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }

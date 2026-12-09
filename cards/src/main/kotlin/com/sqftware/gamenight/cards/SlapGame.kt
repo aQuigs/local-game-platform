@@ -118,7 +118,7 @@ abstract class SlapGame<S> : CardGame<S> {
         is CardMove.Flip -> flipped(state, seat)
         // Nothing lies there for a moment after a right slap, so the slaps it beat cost nothing
         is CardMove.Take -> if (slaps(state).pile.isEmpty()) state else slapped(state, seat)
-        is CardMove.Play, is CardMove.Say, is CardMove.Swap -> throw IllegalArgumentException("$name has no $move")
+        else -> throw IllegalArgumentException("$name has no $move")
     }
 
     /** Whether a slap is right. The pile has cards in it. */

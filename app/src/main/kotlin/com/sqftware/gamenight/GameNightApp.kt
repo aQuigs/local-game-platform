@@ -156,7 +156,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
         TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers)
     }
 
-    if (game.hasHands) {
+    if (game.isPassedAround) {
         PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), onlookers) }
     } else {
         table(screen.links, emptyList())

@@ -180,7 +180,7 @@ object Fs : CardGame<FsState> {
         is Step.Asking -> when (move) {
             is CardMove.Say -> settlingOn(Rank.inSuit.first { it.plural == move.word })
             is CardMove.Take -> asking(Ask(checkNotNull(move.from.seat), checkNotNull(step.rank)))
-            is CardMove.Play, is CardMove.Flip, is CardMove.Swap -> throw IllegalArgumentException("FS has no $move to ask with")
+            else -> throw IllegalArgumentException("FS has no $move to ask with")
         }
         is Step.Answering -> with(copy(claim = null)) { if (move == callAsk) askCalled(step) else answered(step.ask, (move as? CardMove.Play)?.positions.orEmpty()) }
         is Step.Weighing -> if (move == callAnswer) answerCalled(step) else accepted(step)

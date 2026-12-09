@@ -110,7 +110,7 @@ function drawDie(face, looks = '', onclick = undefined, pressed = undefined) {
 
 function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.cards[position];
-    if (pile.kind === 'DIE') return drawDie(card?.face, pile.faded?.includes(position) ? 'dim' : '');
+    if (pile.kind === 'DIE') return drawDie(card?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, onclick, onclick && `${looks === 'picked'}`);
 
     const joker = isJoker(card);
     const traditional = faces === 'TRADITIONAL';
@@ -263,6 +263,8 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         if (returning) return 'Reconnecting…';
         if (offer.ready.size > 1) return 'Click where it goes';
+        if (offer.score) return '';
+        if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
         if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : 'Pick cards';
         if (near.toAct && offer.turns.length) return offer.turns.every(Boolean) ? `Click ${listed(offer.turns, 'disjunction')}` : 'Click a pile';
         if (near.toAct) return touchesPiles ? 'Click a pile' : 'Your turn';
@@ -276,12 +278,32 @@ export function table({ place, showing, returning }, offer, order, act) {
         function step(sign, words, by) {
             const next = offer.nearest(count + by, face);
 
-            return h('button', { 'aria-label': words, onclick: () => act.bid(next), ...(next === offer.bid && { disabled: '' }) }, sign);
+            return h('button', { 'aria-label': words, onclick: () => act.choose(next), ...(next === offer.bid && { disabled: '' }) }, sign);
         }
 
         return h('div', { class: 'bidder' },
             step('−', 'Fewer dice', -1), h('strong', { 'aria-live': 'polite' }, `${count}`), step('+', 'More dice', 1),
-            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', () => act.bid(offer.nearest(count, each)), `${each === face}`)),
+            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', () => act.choose(offer.nearest(count, each)), `${each === face}`)),
+        );
+    }
+
+    /** What every seat has scored, with what each line would be worth to this one penciled in. */
+    function scoreSheet() {
+        const columns = [near, ...far];
+
+        function line({ label, marks, sum }) {
+            const score = offer.scores.get(label);
+            const chosen = score && score === offer.score;
+            const cells = columns.map(({ seat }) => (score && seat === near.seat ? h('td', { class: 'penciled' }, `${score.points}`) : h('td', {}, marks[seat])));
+
+            return h('tr', { class: `${sum ? 'sum' : ''} ${chosen ? 'chosen' : score ? 'can' : ''}`, onclick: score && (() => act.choose(chosen ? null : score)) },
+                // A click on it is one on its line
+                h('th', {}, score ? h('button', { 'aria-pressed': `${Boolean(chosen)}` }, label) : label), cells);
+        }
+
+        return h('table', { class: 'scores', style: `--lines: ${view.sheet.lines.length + 1}` },
+            h('tr', {}, h('th', {}), columns.map(({ name, toAct, away }) => h('td', { class: `${toAct ? 'to-act' : ''} ${away ? 'penciled' : ''}` }, name))),
+            view.sheet.lines.map(line),
         );
     }
 
@@ -307,6 +329,8 @@ export function table({ place, showing, returning }, offer, order, act) {
             offer.says.map((say) => button(say.word, say, lesser)),
             offer.bid && button(offer.bid.word, offer.bid),
             play?.type === 'play' && !others.length && button(playing(play), play),
+            offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
+            offer.score && button(`Score ${offer.score.points}`, offer.score),
             offer.onlyTurn && button(offer.onlyTurn.word ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
         ].flat();
     }
@@ -333,7 +357,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     return h('div', { class: 'table' },
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
-        h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
+        view.sheet ? scoreSheet() : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },

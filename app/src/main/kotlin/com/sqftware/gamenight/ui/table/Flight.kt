@@ -57,10 +57,10 @@ class Drawn(var view: TableView) {
 class Leg(val face: Card?, val from: Lie?, val to: CardPlace)
 
 /**
- * The cards on their way since the table last changed, and the piles of dice [rolled]. It is only a drawing: each card
+ * The cards on their way since the table last changed, and the dice [rolled]. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PileId> = emptySet()) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<CardPlace> = emptySet()) {
     private val arriving = legs.associateBy { it.to }
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }

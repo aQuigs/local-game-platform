@@ -223,6 +223,11 @@
     <string name="table_lay">Lay %1$s</string>
     <string name="table_turn">Turn a card</string>
     <string name="table_draw">Draw a card</string>
+    <string name="table_roll">Roll</string>
+    <string name="table_score">Score %1$d</string>
+    <string name="sheet_penciled">%1$s could score %2$d</string>
+    <string name="table_keep_or_score">Tap dice to keep, or a line to score on</string>
+    <string name="table_score_hint">Tap a line to score on</string>
     <string name="table_your_turn">Your turn</string>
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>

@@ -35,6 +35,7 @@ data class LiarsDiceState(
     /** This round's, each higher than the one before. */
     val bids: List<Pair<Seat, Bid>> = emptyList(),
     val reveal: Reveal? = null,
+    val rounds: Int = 0,
 ) {
     val inPlay: Int get() = dice.values.sumOf { it.size }
 
@@ -111,7 +112,7 @@ object LiarsDice : TableGame<LiarsDiceState> {
         val held = state.dice.filterValues { it.isNotEmpty() }.map { (owner, dice) ->
             val faded = dice.indices.filterTo(mutableSetOf()) { shown && !state.counts(dice[it]) }
 
-            PileView(dice(owner), "", PileLayout.ROW, dice.map { die -> die.takeIf { shown || owner == seat } }, kind = PieceKind.DIE, faded = faded)
+            PileView(dice(owner), "", PileLayout.ROW, dice.map { die -> die.takeIf { shown || owner == seat } }, kind = PieceKind.DIE, faded = faded, rolls = dice.map { state.rounds })
         }
         val lastBid = PileView(bidOn, "Bid", PileLayout.STACK, state.lastBid?.let { bid -> List(bid.count) { Die(bid.face) } }.orEmpty(), kind = PieceKind.DIE)
         val facts = listOf(Fact("Dice in play:", "${state.inPlay}")) + state.bids.toMap().map { (bidder, bid) -> Fact(bid.said, seats = setOf(bidder)) }
@@ -163,7 +164,7 @@ object LiarsDice : TableGame<LiarsDiceState> {
         val lost = reveal?.losers.orEmpty()
         val rolled = dice.mapValues { (seat, held) -> held.drop(if (seat in lost) 1 else 0).map { Die(Die.faces.random(random)) } }
 
-        return copy(dice = rolled, seed = random.nextLong(), bids = emptyList(), reveal = null)
+        return copy(dice = rolled, seed = random.nextLong(), bids = emptyList(), reveal = null, rounds = rounds + 1)
     }
 
     private val Bid.said get() = counted(count, face)

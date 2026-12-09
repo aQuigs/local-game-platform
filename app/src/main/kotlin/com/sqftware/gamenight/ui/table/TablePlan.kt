@@ -199,6 +199,9 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
 
+    /** In turn from the one that is near. */
+    val seats: List<SeatUi> = listOf(near) + far
+
     val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order) }
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat

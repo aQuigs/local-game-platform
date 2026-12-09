@@ -155,7 +155,7 @@ object Euchre : CardGame<EuchreState> {
         alone, together -> state.started(isAlone = move == alone)
         orderUp -> state.made(seat, checkNotNull(state.turnedUp).suit, "orders it up")
         is CardMove.Say -> Suit.entries.first { it.word == move.word }.let { state.made(seat, it, "names ${it.word.lowercase()}") }
-        is CardMove.Flip, is CardMove.Take, is CardMove.Swap -> throw IllegalArgumentException("Euchre has no $move")
+        else -> throw IllegalArgumentException("Euchre has no $move")
     }
 
     override fun outcome(state: EuchreState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null

@@ -109,7 +109,7 @@ object GoFish : CardGame<GoFishState> {
     override fun play(state: GoFishState, seat: Seat, move: CardMove): GoFishState = when (move) {
         is CardMove.Play -> state.asked(seat, checkNotNull(move.to.seat), state.table[move.from][move.positions.single()].rank)
         is CardMove.Flip -> state.fished(seat)
-        is CardMove.Take, is CardMove.Say, is CardMove.Swap -> throw IllegalArgumentException("Go Fish has no $move")
+        else -> throw IllegalArgumentException("Go Fish has no $move")
     }
 
     /** A book is laid once its seat has seen the cards that make it. */

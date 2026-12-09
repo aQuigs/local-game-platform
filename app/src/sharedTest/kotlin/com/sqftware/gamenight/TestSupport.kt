@@ -64,6 +64,7 @@ import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.ui.table.bidFaceTag
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.cardTag
+import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
@@ -241,6 +242,21 @@ fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
             touchCard(move.from, move.position)
             picked()
             touchCard(move.with, move.other)
+        }
+
+        is CardMove.Roll -> {
+            fun die(position: Int) = hasTestTag(cardTag(move.pile, position))
+
+            // Those kept from the last roll are picked already
+            generateSequence(0) { it + 1 }.takeWhile { shows(die(it)) }
+                .filter { shows(die(it) and hasStateDescription("Picked")) != it in move.kept }
+                .forEach { touchCard(move.pile, it) }
+            press {}
+        }
+
+        is CardMove.Score -> {
+            onNodeWithTag(lineTag(move.line)).performClick()
+            press {}
         }
 
         is CardMove.Say -> {

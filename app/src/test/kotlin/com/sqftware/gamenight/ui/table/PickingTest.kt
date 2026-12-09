@@ -3,6 +3,8 @@ package com.sqftware.gamenight.ui.table
 import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Die
+import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
@@ -372,7 +374,7 @@ class PickingTest {
 
     @Test
     fun theBidChosenIsTheFirstThereIsUntilAnotherIsChosenAndAgainOnceThatIsNoLongerOne() {
-        fun chosen(bid: Bid?, of: List<Bid> = listOf(Bid(2, 5), Bid(2, 6), Bid(3, 2))) = Offer(view(), of.map { CardMove.Say("Bid", bid = it) }, chosen = bid).bid
+        fun chosen(bid: Bid?, of: List<Bid> = listOf(Bid(2, 5), Bid(2, 6), Bid(3, 2))) = Offer(view(), of.map { CardMove.Say("Bid", bid = it) }, chosen = bid?.let { CardMove.Say("Bid", bid = it) }).bid
 
         assertEquals(listOf(Bid(2, 5), Bid(2, 6), Bid(2, 5)), listOf(null, Bid(2, 6), Bid(4, 4)).map { chosen(it) })
         assertNull(chosen(Bid(2, 6), of = emptyList()))
@@ -386,6 +388,53 @@ class PickingTest {
         assertEquals("no fewer 2s can be bid", Bid(3, 2), offer.nearest(2, face = 2))
         assertEquals("nor any more 5s", Bid(3, 5), offer.nearest(4, face = 5))
         assertNull(offer.nearest(2, face = 4))
+    }
+
+    private val dice = PileId("dice")
+    private val rollAgain = CardMove.Roll(dice, listOf(0, 1, 2))
+    private val inPencil = listOf(CardMove.Score("Ones", 1), CardMove.Score("Sixes", 12))
+
+    /** Three dice of [faces]. */
+    private fun rolled(vararg faces: Int) = TableView(listOf(PileView(dice, "", PileLayout.ROW, faces.map(::Die), kind = PieceKind.DIE)))
+
+    @Test
+    fun allTheDiceAreRolledButThosePicked() {
+        val view = rolled(6, 1, 6)
+        fun rolling(vararg kept: Int) = touching(listOf(rollAgain), *kept, pile = dice, view = view).rolling?.kept
+
+        assertEquals(emptyList<Int>(), rolling())
+        assertEquals(listOf(0, 2), rolling(2, 0))
+        assertEquals("one touched again is put back", listOf(0), rolling(2, 0, 2))
+        assertNull("there are none left to roll", rolling(0, 1, 2))
+        assertFalse("none may be kept from a first roll", Offer(view, listOf(CardMove.Roll(dice))).canTouch(dice, 0))
+    }
+
+    @Test
+    fun diceKeptStayPickedFromRollToRollEvenBeforeTheyCanBeRolledAgain() {
+        val kept = touching(listOf(rollAgain), 0, 2, pile = dice, view = rolled(6, 1, 6)).pick
+        fun pickedOf(view: TableView, vararg moves: CardMove) = Offer(view, moves.toList(), kept, live = emptyList()).pick?.positions
+
+        assertEquals(setOf(0, 2), pickedOf(rolled(6, 4, 6), rollAgain))
+        assertEquals("one was rolled after all", setOf(0), pickedOf(rolled(6, 4, 5), rollAgain))
+        assertNull("there are no rolls left", pickedOf(rolled(6, 4, 6), inPencil.first()))
+    }
+
+    @Test
+    fun aDieRolledSinceOthersWerePickedCanJoinThem() {
+        val kept = touching(listOf(rollAgain), 0, pile = dice, view = rolled(6, 1, 2)).pick
+        val joined = Offer(rolled(6, 6, 3), listOf(rollAgain), kept).touch(dice, 1)
+
+        assertEquals(listOf(0, 1), Offer(rolled(6, 6, 3), listOf(rollAgain), joined).rolling?.kept)
+    }
+
+    @Test
+    fun aLineIsScoredOnOnlyOnceItHasBeenChosenAndWhileItIsStillWorthThat() {
+        fun chosen(score: CardMove.Score?) = Offer(rolled(6, 1, 6), inPencil, chosen = score).score
+
+        assertEquals(inPencil.associateBy { it.line }, Offer(rolled(6, 1, 6), inPencil).scores)
+        assertNull(chosen(null))
+        assertEquals(inPencil[1], chosen(inPencil[1]))
+        assertNull(chosen(CardMove.Score("Sixes", 18)))
     }
 
     @Test

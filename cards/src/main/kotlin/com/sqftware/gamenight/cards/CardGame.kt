@@ -60,6 +60,22 @@ sealed interface CardMove {
     @Serializable
     @SerialName("say")
     data class Say(val word: String, val at: List<PileId> = emptyList(), val bid: Bid? = null) : CardMove
+
+    /** Rolls the dice of [pile] but for those [kept], whose positions rise. It is offered with every one that may be, and made with any of them. */
+    @Serializable
+    @SerialName("roll")
+    data class Roll(val pile: PileId, val kept: List<Int> = emptyList()) : CardMove {
+        init {
+            require(kept.zipWithNext().all { (lower, higher) -> lower < higher }) { "$kept do not rise" }
+        }
+
+        override fun covers(move: CardMove): Boolean = move is Roll && pile == move.pile && kept.containsAll(move.kept)
+    }
+
+    /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
+    @Serializable
+    @SerialName("score")
+    data class Score(val line: String, val points: Int) : CardMove
 }
 
 /** That at least [count] dice show [face]. */
@@ -74,7 +90,7 @@ data class Bid(val count: Int, val face: Int) {
 fun collect(piles: List<PileId>) = CardMove.Say("Collect", piles)
 
 /** The version is raised with any change that `CardWireTest` shows up. */
-val CardWire = Wire(version = 11, CardMove.serializer(), TableView.serializer())
+val CardWire = Wire(version = 12, CardMove.serializer(), TableView.serializer())
 
 /** A game that one table screen plays, whether with cards or with dice. */
 interface TableGame<S> : Game<S, CardMove, TableView> {
@@ -86,6 +102,9 @@ interface TableGame<S> : Game<S, CardMove, TableView> {
      * phone cannot be told apart, and no moment is one seat's alone to look at its hand.
      */
     val takesTurns: Boolean get() = true
+
+    /** Whether one phone that everyone plays on is passed to each seat in turn, rather than lying between them. */
+    val isPassedAround: Boolean get() = hasHands
 
     /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
     val hasChoices: Boolean get() = true

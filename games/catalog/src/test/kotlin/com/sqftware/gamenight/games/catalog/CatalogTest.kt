@@ -23,6 +23,7 @@ import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
+import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Rules
 import kotlin.random.Random
@@ -52,11 +53,11 @@ class CatalogTest {
     }
 
     @Test
-    fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecrets() {
-        val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.hasHands }
+    fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecretsOrASheetToWriteOn() {
+        val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(Blackjack, Golf, War), open)
-        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, LiarsDice, OldMaid, Rummy, Shithead, Spades), passed)
+        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, LiarsDice, OldMaid, Rummy, Shithead, Spades, Yahtzee), passed)
     }
 
     @Test

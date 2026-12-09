@@ -23,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A game with hands on one phone, passed between its two players and played by touch. */
+/** A game on one phone, passed between its two players and played by touch. */
 @RunWith(AndroidJUnit4::class)
 class PassAndPlayTest : PhonesNearby() {
     private val phone by lazy { phone("Pixel 8") }
@@ -89,6 +89,26 @@ class PassAndPlayTest : PhonesNearby() {
         // Each swaps cards in turn, and then they play
         assertEquals(listOf(Seat(0), Seat(1)), lookers.take(2))
         assertTrue("$lookers", lookers.size > 2)
+    }
+
+    @Test
+    fun aGameWithNothingToHideIsPassedAroundWhereEachSeatWritesOnItsSheet() {
+        val players = sensiblePlayers(2)
+        show(phone)
+        tap("Yahtzee")
+        tap("Share this phone")
+        tap("Deal")
+        compose.waitForIdle()
+
+        val first = snapshot(Seat(0)).toAct.single()
+        while (first in snapshot(first).toAct) {
+            compose.makeByTouch(checkNotNull(players[first.index].answer(snapshot(first))))
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+
+        await("the table to turn to the next seat") { playing.looker == Seat(1 - first.index) }
+        assertTrue(compose.shows("Roll"))
+        assertFalse(compose.shows(hasContentDescription("Show hand")))
     }
 
     @Test

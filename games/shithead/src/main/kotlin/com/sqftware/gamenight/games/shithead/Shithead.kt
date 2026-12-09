@@ -162,7 +162,7 @@ object Shithead : CardGame<ShitheadState> {
         is CardMove.Say -> state.copy(ready = state.ready + seat).let { if (it.ready.size == it.players) it.started() else it }
         is CardMove.Play -> if (move.from == blind(seat)) state.turnedOver(seat, move) else state.played(seat, move)
         is CardMove.Take -> state.withThePileTakenBy(seat, "takes the pile")
-        is CardMove.Flip -> throw IllegalArgumentException("Shithead has no $move")
+        else -> throw IllegalArgumentException("Shithead has no $move")
     }
 
     override fun onward(state: ShitheadState): ShitheadState? = when (state.due) {

@@ -124,8 +124,8 @@ object OpenPlay : CardGame<OpenState> {
             turn -> state.copy(table = state.table.moveTop(deck, 1, middle))
             gather -> state.gathered()
             end -> state.copy(ended = true)
-            is CardMove.Swap -> throw IllegalArgumentException("Open Table has no $move")
             is CardMove.Say -> state.dealt(by = seat, each = deals.getValue(move))
+            else -> throw IllegalArgumentException("Open Table has no $move")
         }
 
         return done.copy(notice = Notice(state.told(move), seat))
@@ -160,11 +160,11 @@ object OpenPlay : CardGame<OpenState> {
             }
         }
         is CardMove.Take -> "takes the table"
-        is CardMove.Swap -> error("Open Table has no $move")
         keep -> "keeps the table"
         turn -> "turns ${table[deck].last()}"
         gather -> "gathers and shuffles"
         end -> "ends the game"
         is CardMove.Say -> move.word.replaceFirst("Deal", "deals")
+        else -> error("Open Table has no $move")
     }
 }

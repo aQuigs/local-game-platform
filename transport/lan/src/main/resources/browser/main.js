@@ -11,7 +11,7 @@ const GLIMPSE = 150;
 
 const line = new Line(changed);
 let picked = null;
-let bid = null;
+let chosen = null;
 let reading = false;
 let offered = {};
 let made = null;
@@ -43,6 +43,8 @@ const act = {
         if (!(live.get(JSON.stringify(from)) <= performance.now())) return;
 
         made = move;
+        // A score was chosen for the dice as they lay
+        if (move.type === 'roll') chosen = null;
         line.play(move);
     },
 
@@ -62,8 +64,8 @@ const act = {
         show();
     },
 
-    bid(say) {
-        ({ bid } = say);
+    choose(move) {
+        chosen = move;
         show();
     },
 
@@ -102,7 +104,7 @@ function changed() {
 function offer() {
     const { showing, returning } = line.state;
 
-    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, bid);
+    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, chosen);
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? 'rank';
@@ -112,7 +114,7 @@ function show() {
     const now = offer();
 
     picked = now?.pick ?? null;
-    bid = now?.bid?.bid ?? null;
+    chosen = now?.score ?? now?.bid ?? null;
     Object.assign(document.documentElement.dataset, place?.look);
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), line.state, now, { reading, order: order() }, act);

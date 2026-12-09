@@ -28,7 +28,7 @@ fun looker(last: Seat?, toAct: Set<Seat>): Seat? = when {
 }
 
 /**
- * A phone passed between the seats of a game with hands. Each in turn has the [table] turned to them, with the other seats
+ * A phone passed between the seats of a game. Each in turn has the [table] turned to them, with the other seats
  * looking on. It is turned a moment after the [last] one's move, time to see what came of it, or where several seats race to
  * move, to whoever wins a [Race].
  */
