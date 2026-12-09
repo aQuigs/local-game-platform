@@ -43,9 +43,9 @@ internal class Deal<S>(private val game: CardGame<S>, players: Int) {
 
     private fun promptedSince(version: Int, seat: Seat): List<Int?> {
         fun prompt(version: Int, move: CardMove) = game.prompt(steps.getValue(version).state, move)
-        val isRace = seats.any { other -> offered(version, other).any { prompt(version, it) != null } }
+        val isPrompted = seats.any { other -> offered(version, other).any { prompt(version, it) != null } }
 
-        return offered(version, seat).filter { isRace }.map { move ->
+        return offered(version, seat).filter { isPrompted }.map { move ->
             prompt(version, move)?.let { by -> (version downTo 1).firstOrNull { move !in offered(it - 1, seat) || prompt(it - 1, move) != by } ?: 0 }
         }
     }
@@ -82,6 +82,8 @@ internal class Watched<S>(val game: CardGame<S>) : Game<Step<S>, CardMove, Table
     override fun covers(offered: CardMove, move: CardMove) = game.covers(offered, move)
 
     override fun prompt(state: Step<S>, move: CardMove) = game.prompt(state.state, move)
+
+    override fun isContested(state: Step<S>) = game.isContested(state.state)
 
     override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able)
 

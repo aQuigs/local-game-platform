@@ -142,6 +142,13 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
     }
 
     @Test
+    fun seatsRaceOnlyForACardThatMayBeSlapped() {
+        val contested = listOf("", "JC 9C", "9C JC", "9C *H").map { Slapjack.isContested(game("2C", "4C", pile = it)) }
+
+        assertEquals(listOf(false, false, true, true), contested)
+    }
+
+    @Test
     fun aJokerIsSlappedToo() {
         val slapped = game("2C *H", "4C 5C").flipping(a).slapping(b)
 

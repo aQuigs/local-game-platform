@@ -189,14 +189,16 @@ class RaceTest {
     // What follows is a host's match alone, with the other seats heard out when a test says so
     private val clock = TestTimeSource()
     private val hearings = mutableListOf<Pair<Set<Seat>, CompletableJob>>()
-    private val match = HostedMatch(
-        Match.start(Buzz, players = 3, Rules.DEFAULT, seed = 0),
-        clock,
-        hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() },
-    )
+    private val match = hosted(Buzz)
     private val ann = match.links[0]
     private val bea = match.links[1]
     private val cy = match.links[2]
+
+    private fun hosted(game: Game<Buzz.State, String, List<Int>>) = HostedMatch(
+        Match.start(game, players = 3, Rules.DEFAULT, seed = 0),
+        clock,
+        hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() },
+    )
 
     private fun order() = runBlocking { ann.snapshots.first().view }
 
@@ -238,6 +240,18 @@ class RaceTest {
 
         heardOut(2)
         assertEquals(listOf(0, 1, 2), order())
+    }
+
+    @Test
+    fun whileBeingFirstWinsNothingNobodyIsWaitedFor() {
+        val uncontested = object : Game<Buzz.State, String, List<Int>> by Buzz {
+            override fun isContested(state: Buzz.State) = false
+        }
+        val link = hosted(uncontested).links[0]
+        link.play("wave", seen = 0)
+
+        assertEquals(1, runBlocking { link.snapshots.first().version })
+        assertEquals(0, hearings.size)
     }
 
     @Test

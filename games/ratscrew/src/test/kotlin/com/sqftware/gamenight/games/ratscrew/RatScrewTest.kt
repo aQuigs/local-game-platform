@@ -27,8 +27,10 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
     }
 
     private fun assertTaken(pile: String, taken: Boolean, rules: Rules = Rules.DEFAULT) {
-        val slapped = game("2C 3C", "4C 5C", pile = pile, rules = rules).slapping(b)
+        val turned = game("2C 3C", "4C 5C", pile = pile, rules = rules)
+        val slapped = turned.slapping(b)
 
+        assertEquals("seats race only for a pile that may be slapped", taken, RatScrew.isContested(turned))
         slapped.assertPile(if (taken) "" else "5C $pile")
         assertEquals(if (taken) b else a, slapped.slaps.turn)
     }

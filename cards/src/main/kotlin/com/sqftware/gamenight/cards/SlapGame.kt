@@ -81,6 +81,8 @@ abstract class SlapGame<S> : CardGame<S> {
     /** A slap is at the card on top, which a card lost to a wrong slap goes under. */
     override fun prompt(state: S, move: CardMove): Any? = if (move is CardMove.Take) slaps(state).pile.lastOrNull() else null
 
+    final override fun isContested(state: S) = slaps(state).pile.isNotEmpty() && isSlappable(state)
+
     /** Whose move it is, apart from slaps: nobody's in particular while the pile is only there to be slapped. */
     protected open fun inTurn(state: S): Seat? = slaps(state).turn
 
@@ -92,6 +94,9 @@ abstract class SlapGame<S> : CardGame<S> {
         is CardMove.Take -> if (slaps(state).pile.isEmpty()) state else slapped(state, seat)
         is CardMove.Play, is CardMove.Say, is CardMove.Swap -> throw IllegalArgumentException("$name has no $move")
     }
+
+    /** Whether a slap is right. The pile has cards in it. */
+    protected abstract fun isSlappable(state: S): Boolean
 
     protected abstract fun flipped(state: S, seat: Seat): S
 
