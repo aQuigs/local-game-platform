@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.cards.CardPlace
 import com.sqftware.gamenight.cards.TableView
 import kotlinx.coroutines.delay
 

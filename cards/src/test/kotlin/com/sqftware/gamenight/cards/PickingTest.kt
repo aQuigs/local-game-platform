@@ -1,16 +1,5 @@
-package com.sqftware.gamenight.ui.table
+package com.sqftware.gamenight.cards
 
-import com.sqftware.gamenight.cards.Bid
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Suit
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

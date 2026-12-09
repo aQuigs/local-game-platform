@@ -5,6 +5,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Offer
+import com.sqftware.gamenight.cards.Pick
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
@@ -63,11 +65,10 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
     }
 
     val bySeat = offers.map { (seat, offer) ->
-        // Where a pick can go is touched for that alone, even before it can go there
-        val picks = (offer.sources - offer.ready.keys).map { pile ->
+        val picks = offer.picking.map { pile ->
             pile to Touch.Cards(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } }
         }
-        val lifts = (offer.lifts - offer.ready.keys).map { pile -> pile to Touch.Whole(lifted = offer.pick?.from == pile) { pick(seat) { lift(pile) } } }
+        val lifts = offer.lifting.map { pile -> pile to Touch.Whole(lifted = offer.pick?.from == pile) { pick(seat) { lift(pile) } } }
         val wholes = offer.touches.map { (pile, move) -> pile to Touch.Whole { onMove(seat, move) } }
 
         (picks + lifts + wholes).toMap()

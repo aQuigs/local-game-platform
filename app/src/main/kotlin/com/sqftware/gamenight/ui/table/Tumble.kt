@@ -9,6 +9,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import com.sqftware.gamenight.cards.CardPlace
 import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.cards.PileView
 import kotlin.math.PI

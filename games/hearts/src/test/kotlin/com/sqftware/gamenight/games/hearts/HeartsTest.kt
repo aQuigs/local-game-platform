@@ -23,7 +23,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class HeartsContractTest : CardGameContract<HeartsState>(Hearts)
+class HeartsContractTest : CardGameContract<HeartsState>(Hearts) {
+    /** Nobody shoots the moon by chance. */
+    override val beyondRandomPlay = setOf("hearts.moonTakesOff=true")
+}
 
 class HeartsTest {
     private val a = Seat(0)

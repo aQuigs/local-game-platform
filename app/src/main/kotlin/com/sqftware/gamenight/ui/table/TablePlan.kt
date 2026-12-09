@@ -15,6 +15,7 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.isNamed
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.cards.CARD_ASPECT
 import kotlin.math.PI
@@ -242,9 +243,6 @@ fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
 /** What the table keeps that is [seat]'s, or with no seat the whole table's, each as words that no line is broken within. */
 fun TableView.factsOf(seat: Seat?): List<String> =
     facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.map { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
-
-/** Whether the table shows what it is called. */
-val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty()
 
 /** How far the card at [position] lies to the right of its place, in card widths, and so how far up, and how far turned clockwise. */
 fun PileView.lean(position: Int): Float = if (layout == PileLayout.HEAP) LEANS[position % LEANS.size] else 0f

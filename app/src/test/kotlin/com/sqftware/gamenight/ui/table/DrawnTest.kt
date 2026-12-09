@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
+import com.sqftware.gamenight.cards.CardPlace
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.TableView
 import org.junit.Assert.assertEquals

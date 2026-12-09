@@ -32,6 +32,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Die
+import com.sqftware.gamenight.cards.Offer
 import com.sqftware.gamenight.ui.cards.DIE_CORNER
 import com.sqftware.gamenight.ui.cards.DieFace
 import com.sqftware.gamenight.ui.theme.LocalTableColors

@@ -1,13 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
+import com.sqftware.gamenight.cards.CardPlace
 import com.sqftware.gamenight.cards.Piece
 import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
-
-/** A card by where it lies. */
-data class CardPlace(val pile: PileId, val position: Int)
 
 /** Only cards move from pile to pile: dice are rolled where they lie. */
 internal val TableView.cardPiles: List<PileView> get() = piles.filter { it.kind == PieceKind.CARD }
