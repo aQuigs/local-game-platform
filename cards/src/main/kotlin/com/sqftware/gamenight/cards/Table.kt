@@ -123,8 +123,19 @@ data class Notice(val text: String, val seat: Seat? = null)
 @Serializable
 data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet())
 
+/** The [points] of one [side] of two, kept as is customary in Euchre: by how many marks show of two fives, one lying on the other. */
 @Serializable
-data class TableView(val piles: List<PileView>, val notice: Notice? = null, val facts: List<Fact> = emptyList())
+data class SideScore(val side: Set<Seat>, val points: Int)
+
+/** [partners] are the other seats on the side of the one whose view it is. */
+@Serializable
+data class TableView(
+    val piles: List<PileView>,
+    val notice: Notice? = null,
+    val facts: List<Fact> = emptyList(),
+    val partners: Set<Seat> = emptySet(),
+    val scores: List<SideScore> = emptyList(),
+)
 
 /**
  * Every card in a game and where it lies. A game lays out the piles once; after that cards only move between them or are

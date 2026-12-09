@@ -31,6 +31,10 @@ const FAN = 3;
 // At most this many chips of a bet are drawn, as in the app
 const CHIPS = 10;
 
+// How the upper of two fives lies on the lower by how many marks of it show, as the app's ScoreCards has it: so far right and down, and turned
+const COVERS = [[0, 0, 0], [.225, .135, 30], [0, .26, 90], [0, .74, 90], [.7, .74, 90], [.8, 0, 0]];
+const FIVE = 5;
+
 // How far off its pile's middle each card of a heap lies, in card widths, as in the app's TablePlan, and the room they take
 const LEANS = [.1, -.3, .3, -.1];
 const HEAP = 1.9;
@@ -94,10 +98,10 @@ function traditionalFace(card, symbol, corner) {
     ].flat();
 }
 
-function drawCard(pile, position, looks = '', onclick = undefined) {
+function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.cards[position];
     const joker = isJoker(card);
-    const traditional = document.documentElement.dataset.faces === 'TRADITIONAL';
+    const traditional = faces === 'TRADITIONAL';
     const symbol = card && !joker && SUITS[card.suit];
     const corner = (turned) => h('span', { class: `corner ${turned}` }, RANKS[card.rank], symbol && h('i', {}, symbol));
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
@@ -109,6 +113,18 @@ function drawCard(pile, position, looks = '', onclick = undefined) {
     return h(onclick ? 'button' : 'div', { class: `card ${color} ${traditional ? 'traditional' : ''} ${looks}`, onclick, 'aria-label': name, ...followed },
         card && (traditional ? traditionalFace : storybookFace)(card, symbol, corner),
     );
+}
+
+/** A side's points, on two fives, over what it is called. */
+function scoreCards({ side, points }, called) {
+    const shown = Math.min(Math.max(points, 0), 2 * FIVE);
+    const [right, down, turn] = COVERS[shown > FIVE ? shown - FIVE : shown];
+    const [under, over] = (side.includes(0) ? ['DIAMONDS', 'HEARTS'] : ['CLUBS', 'SPADES']).map((suit) => ({ rank: 'FIVE', suit }));
+    const pile = { id: { name: `score ${called}` }, cards: [under, shown > FIVE ? over : null] };
+    const five = (position, part, turned) =>
+        h('div', { style: `--x: ${right * part}; --y: ${down * part}; --turn: ${turned}` }, drawCard(pile, position, '', undefined, 'TRADITIONAL'));
+
+    return h('div', { class: 'score' }, h('div', { class: 'fives', 'aria-hidden': 'true' }, five(0, -.5, 0), five(1, .5, turn)), h('small', {}, `${called} ${points}`));
 }
 
 const emptyPlace = (looks = '', onclick = undefined) => h(onclick ? 'button' : 'div', { class: `card empty ${looks}`, onclick, 'aria-label': 'empty place' });
@@ -219,7 +235,10 @@ export function table({ place, showing, returning }, offer, order, act) {
     function seatName({ seat, name, toAct, away }) {
         const facts = factsOf(seat);
 
-        return h('div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''}` }, h('span', {}, name), away && h('small', {}, 'Offline'), facts && h('small', {}, facts));
+        const partner = view.partners?.includes(seat);
+
+        return h('div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}` },
+            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', {}, facts));
     }
 
     function hint() {
@@ -277,6 +296,8 @@ export function table({ place, showing, returning }, offer, order, act) {
     const shared = pilesOf(undefined, ['seat', 'middle']);
     const across = ({ layout, cards }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(cards.length - 1, 0));
     const length = shared.reduce((sum, pile) => sum + across(pile), 0);
+    const played = group(pilesOf(near.seat, ['middle']), 'middle');
+    const scores = (ours) => (view.scores ?? []).filter(({ side }) => side.includes(near.seat) === ours).map((score) => scoreCards(score, ours ? 'Us' : 'Them'));
     const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.cards.length).map((pile) => `${pile.label}: ${pile.cards.length}`);
 
     return h('div', { class: 'table' },
@@ -285,7 +306,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
-            group(pilesOf(near.seat, ['middle']), 'middle'),
+            view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),
             h('div', { class: 'controls' },
                 seatName(near),

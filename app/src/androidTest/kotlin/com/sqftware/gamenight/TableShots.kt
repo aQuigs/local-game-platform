@@ -40,6 +40,7 @@ import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.open.OpenPlay
@@ -468,6 +469,16 @@ class TableShots {
         Fs.shoot(four, "fs-call") { now -> now.moves == listOf(call) }
         showSetup(Fs)
         compose.shoot("fs-setup")
+    }
+
+    @Test
+    fun partnersAndScoresInEuchre() {
+        val four = HandTable(4)
+
+        Euchre.shoot(four, "euchre-bid") { now -> CardMove.Say("Order up") in now.moves && now.view.scores.all { it.points in 2..9 } }
+        Euchre.shoot(four, "euchre-sure-winners") { now -> now.moves.any { it is CardMove.Play && it.positions.size > 1 } }
+        Euchre.shoot(four, "euchre-led-at-once") { now -> now.moves.any { it is CardMove.Play } && now.view.piles.any { it.id.name == "ahead" && it.cards.isNotEmpty() } }
+        Euchre.shoot(four, "euchre-quick-end") { now -> CardMove.Say("Quick end") in now.moves && now.toAct == setOf(four.me) }
     }
 
     @Test
