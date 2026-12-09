@@ -46,6 +46,7 @@
     <string name="look_felt">Felt</string>
     <string name="look_faces">Card faces</string>
     <string name="look_back">Card back</string>
+    <string name="look_dice">Dice</string>
     <string name="look_censored">Censored mode</string>
     <string name="look_censored_text">Cleans up rude game names, like Poophead for Sh*thead, on this phone only.</string>
     <string name="felt_green">Green</string>
@@ -59,6 +60,11 @@
     <string name="back_diamonds">Diamonds</string>
     <string name="back_stripes">Stripes</string>
     <string name="back_dots">Dots</string>
+    <string name="dice_ivory">Ivory</string>
+    <string name="dice_ruby">Ruby</string>
+    <string name="dice_sapphire">Sapphire</string>
+    <string name="dice_onyx">Onyx</string>
+    <string name="dice_wood">Wood</string>
 
     <string name="sound_title">Sound</string>
     <string name="sound_sounds">Sounds</string>

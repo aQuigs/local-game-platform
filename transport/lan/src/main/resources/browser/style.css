@@ -24,6 +24,12 @@
 [data-back=STRIPES] { --back: #1f1f27; --back-ink: #b08d45; --pattern: var(--rising); }
 [data-back=DOTS] { --back: #0f5c66; --back-ink: #6db7bf; --pattern: 0 0 / 9px 9px radial-gradient(var(--back-ink) 2px, transparent 2.5px); }
 
+:root, [data-dice=IVORY] { --die-light: #fbf7ec; --die-dark: #fbf7ec; --die-edge: #b9b2a0; --die-spot: #1e1b16; }
+[data-dice=RUBY] { --die-light: #e0454a; --die-dark: #a3121f; --die-edge: #f08a8a; --die-spot: #fff4ea; }
+[data-dice=SAPPHIRE] { --die-light: #4a86e0; --die-dark: #1b469f; --die-edge: #93bbf5; --die-spot: #f4f8ff; }
+[data-dice=ONYX] { --die-light: #45454d; --die-dark: #17171b; --die-edge: #b08d45; --die-spot: #e6b95c; }
+[data-dice=WOOD] { --die-light: #dba871; --die-dark: #a86b38; --die-edge: #ebc79a; --die-spot: #3a1f0c; }
+
 * { box-sizing: border-box; }
 
 body {
@@ -196,7 +202,7 @@ a { color: var(--gold); }
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
 }
-button.card:not(.back, .empty):hover { background: #fff; }
+button.card:not(.back, .empty, .die):hover { background: #fff; }
 .card.red { color: var(--red); }
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
@@ -226,8 +232,9 @@ body > svg { position: absolute; width: 0; height: 0; }
 .traditional .corner.turned { inset: auto 4% 2% auto; }
 
 .card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
-.card.die.back { display: grid; place-items: center; border: 1px solid var(--back-ink); background: var(--back); color: var(--back-ink); font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }
-.dot { position: absolute; width: 19%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); translate: -50% -50%; }
+.card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
+.card.die.back { display: grid; place-items: center; font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }
+.dot { position: absolute; width: 19%; aspect-ratio: 1; border-radius: 50%; background: currentColor; translate: -50% -50%; }
 /* One that lay on another would hide its face */
 .dice .slot { flex: none; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }

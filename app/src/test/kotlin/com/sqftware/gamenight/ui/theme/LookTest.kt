@@ -13,11 +13,12 @@ class LookTest {
     @Test
     fun theLookChosenIsTheOneKept() {
         val store = TestStore()
-        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK), SavedLook(store).current)
+        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY)
+        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK, DiceSet.IVORY), SavedLook(store).current)
 
-        SavedLook(store).current = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL)
+        SavedLook(store).current = chosen
 
-        assertEquals(Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL), SavedLook(store).current)
+        assertEquals(chosen, SavedLook(store).current)
     }
 
     @Test
@@ -28,7 +29,7 @@ class LookTest {
     @Test
     fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
         val own = Look(Felt.PURPLE, CardBack.DOTS)
-        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX)
 
         assertEquals(hosts, own.with(hosts.written::get))
         assertEquals(hosts.copy(felt = Felt.PURPLE), own.with((hosts.written + ("felt" to "PLAID"))::get))
@@ -44,8 +45,9 @@ class LookTest {
             with(it) { "[data-felt=$name] { --felt: ${cloth.css()}; --felt-raised: ${raised.css()}; --felt-highest: ${highest.css()}; --outline: ${outline.css()}; --soft: ${soft.css()}; }" }
         }
         val backs = CardBack.entries.map { "[data-back=${it.name}] { --back: ${it.color.css()}; --back-ink: ${it.ink.css()}; --pattern: " }
+        val dice = DiceSet.entries.map { "[data-dice=${it.name}] { --die-light: ${it.light.css()}; --die-dark: ${it.dark.css()}; --die-edge: ${it.edge.css()}; --die-spot: ${it.spot.css()}; }" }
 
-        for (rule in felts + backs) {
+        for (rule in felts + backs + dice) {
             assertTrue("$rule is not in the browser's stylesheet", rule in style)
         }
     }
@@ -70,10 +72,21 @@ class LookTest {
         }
     }
 
-    /** As the accessibility guidelines (WCAG) ask of text of ordinary size. */
-    private fun assertReadable(felt: Felt, words: Color, under: Color) {
-        val contrast = (maxOf(words.luminance(), under.luminance()) + 0.05f) / (minOf(words.luminance(), under.luminance()) + 0.05f)
+    @Test
+    fun everyDiesSpotsStandOut() {
+        for (dice in DiceSet.entries) {
+            // As WCAG asks of shapes
+            assertStandsOut(dice, dice.spot, dice.light, least = 3f)
+            assertStandsOut(dice, dice.spot, dice.dark, least = 3f)
+        }
+    }
 
-        assertTrue("$felt: $words on $under is $contrast to 1", contrast >= 4.5f)
+    /** As the accessibility guidelines (WCAG) ask of text of ordinary size. */
+    private fun assertReadable(felt: Felt, words: Color, under: Color) = assertStandsOut(felt, words, under, least = 4.5f)
+
+    private fun assertStandsOut(choice: Enum<*>, ink: Color, under: Color, least: Float) {
+        val contrast = (maxOf(ink.luminance(), under.luminance()) + 0.05f) / (minOf(ink.luminance(), under.luminance()) + 0.05f)
+
+        assertTrue("$choice: $ink on $under is $contrast to 1", contrast >= least)
     }
 }

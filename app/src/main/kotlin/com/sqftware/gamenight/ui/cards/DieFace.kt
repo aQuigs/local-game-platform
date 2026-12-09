@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,21 +37,22 @@ fun Die?.spoken(): String = if (this == null) "Hidden die" else "Die showing $fa
 @Composable
 fun DieFace(die: Die?, width: Dp, modifier: Modifier = Modifier, said: String? = die.spoken(), dimmed: Boolean = false) {
     val colors = LocalTableColors.current
+    val dice = colors.dice
     val shape = RoundedCornerShape(width * DIE_CORNER)
 
     Box(
         modifier
             .size(width)
             .clip(shape)
-            .background(if (die == null) colors.cardBack.color else colors.cardFace)
-            .border(width * 0.03f, if (die == null) colors.cardBack.ink else colors.cardEdge, shape)
-            .drawBehind { die?.spots?.forEach { drawCircle(colors.cardInk, size.width * SPOT, center + it * (size.width * SPREAD)) } }
+            .background(Brush.linearGradient(listOf(dice.light, dice.dark)))
+            .border(width * 0.03f, dice.edge, shape)
+            .drawBehind { die?.spots?.forEach { drawCircle(dice.spot, size.width * SPOT, center + it * (size.width * SPREAD)) } }
             .clearAndSetSemantics { if (said != null) contentDescription = said },
         Alignment.Center,
     ) {
         if (die == null) {
             // Sized from the die, as a card's rank is from the card
-            Text("?", style = with(LocalDensity.current) { TextStyle(color = colors.cardBack.ink, fontWeight = FontWeight.Bold, fontSize = (width * 0.6f).toSp()) })
+            Text("?", style = with(LocalDensity.current) { TextStyle(color = dice.spot, fontWeight = FontWeight.Bold, fontSize = (width * 0.6f).toSp()) })
         }
         if (dimmed) {
             Box(Modifier.fillMaxSize().background(colors.dimmed))
