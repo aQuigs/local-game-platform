@@ -3,8 +3,10 @@ package com.sqftware.gamenight.games.war
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
@@ -255,6 +257,29 @@ class WarTest {
             }
             assertEquals(3, seen.getValue(War.faceDown(a)).size)
         }
+    }
+
+    @Test
+    fun theStakesOfAWarAreTurnedUpOnceItEndsAndTheNextAreFaceDownAgain() {
+        fun WarState.stakes() = War.view(this, a).piles.filter { it.id in listOf(War.faceDown(a), War.faceDown(b)) }
+        val tied = War.deal(listOf(cards("2C KH 8H 9D 4D 7H"), cards("2S QS 8S 9S 4S 7S")), stake = 1).flip(a, b)
+        val secondWar = tied.flip(a, b)
+        val won = secondWar.flip(a, b)
+
+        assertEquals(listOf(listOf(null), listOf(null)), secondWar.stakes().map { it.cards })
+        assertEquals(listOf(cards("4D 8H"), cards("4S 8S")), won.stakes().map { it.cards })
+        assertTrue(won.stakes().all { it.layout == PileLayout.ROW })
+
+        val next = won.flip(a)
+        assertEquals(listOf(Faces.DOWN, Faces.DOWN), next.stakes().map { next.table.faces(it.id) })
+    }
+
+    @Test
+    fun theStakesOfAnAbandonedWarAreTurnedUpToo() {
+        val abandoned = War.deal(listOf(cards("9D 4D 7H"), cards("9S 4S 7S"), cards("2C 3C"), cards("2D 5D")), stake = 1).flip(a, b, c, d).flip(a, b)
+
+        assertEquals(Ended.Abandoned, abandoned.ended)
+        assertEquals(cards("4D"), War.view(abandoned, c).piles.single { it.id == War.faceDown(a) }.cards)
     }
 
     @Test

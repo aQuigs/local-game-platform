@@ -110,7 +110,7 @@ object War : CardGame<WarState> {
             for (seat in everyone) {
                 put(deck(seat), Pile(decks[seat.index], Faces.DOWN, "Deck"))
                 put(winnings(seat), Pile(emptyList(), Faces.UP, "Won", PileLayout.HEAP))
-                put(faceDown(seat), Pile(emptyList(), Faces.DOWN, "Stake", place = PilePlace.InMiddle))
+                put(faceDown(seat), Pile(emptyList(), Faces.DOWN, "Stake", PileLayout.ROW, PilePlace.InMiddle))
                 put(faceUp(seat), Pile(emptyList(), Faces.UP, "Played", PileLayout.ROW, PilePlace.InMiddle))
             }
             put(removed, Pile(leftOver, Faces.DOWN, "Out of play", PileLayout.ASIDE))
@@ -206,13 +206,16 @@ object War : CardGame<WarState> {
     }
 
     private fun WarState.ended(how: Ended): WarState {
-        val over = copy(ended = how, fighting = emptySet())
+        val revealed = contenders.seats.fold(table) { table, seat -> table.turned(faceDown(seat), Faces.UP) }
+        val over = copy(table = revealed, ended = how, fighting = emptySet())
 
         return over.droppingSeatsWithoutCards(except = over.winner)
     }
 
     private fun WarState.sweptTo(pile: PileId): WarState {
-        val swept = contenders.seats.fold(table) { table, seat -> table.moveAll(faceUp(seat), pile).moveAll(faceDown(seat), pile) }
+        val swept = contenders.seats.fold(table) { table, seat ->
+            table.moveAll(faceUp(seat), pile).moveAll(faceDown(seat), pile).turned(faceDown(seat), Faces.DOWN)
+        }
 
         return copy(table = swept)
     }
