@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.transport.socket
 
+import com.sqftware.gamenight.platform.CARD_WIRE
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Guest
@@ -11,8 +12,10 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.platform.hostLink
+import com.sqftware.gamenight.platform.left
 import com.sqftware.gamenight.platform.link
 import com.sqftware.gamenight.platform.parted
+import com.sqftware.gamenight.platform.take
 import java.io.DataInputStream
 import java.io.IOException
 import java.net.ServerSocket
@@ -45,12 +48,12 @@ class SocketsTest {
     val deadline = hardDeadline()
 
     /** What the app's guest says first, for a device a test drives by hand. */
-    private val JOIN = """{"type":"join","protocol":$PROTOCOL,"wire":1,"name":"Bea"}"""
+    private val JOIN = """{"type":"join","protocol":$PROTOCOL,"wire":$CARD_WIRE,"name":"Bea"}"""
 
     // Countdown gives the first turn to the seat its seed names: the host
-    private val room = Room(Countdown, Countdown.wire, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })
+    private val room = Room(Countdown, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })
 
-    private class Visitor(val guest: Guest<Int, Int>, val visiting: Job)
+    private class Visitor(val guest: Guest, val visiting: Job)
 
     // On any free port, never the one the app asks for: a table open on this machine must not change what is tested
     private fun onTheNetwork(test: suspend CoroutineScope.(port: Int) -> Unit) = runBlocking(Dispatchers.Default) {
@@ -59,14 +62,14 @@ class SocketsTest {
 
     /** A guest on a device of its own, once the host has seated it. */
     private suspend fun CoroutineScope.visit(port: Int, name: String, key: String? = null): Visitor {
-        val guest = Guest(Countdown.wire)
+        val guest = Guest()
         val visiting = launch { visitOverSocket("127.0.0.1", port) { line -> guest.join(line, name, key) } }
         guest.visit.first { it.place != null || it.parted != null }
 
         return Visitor(guest, visiting)
     }
 
-    private suspend fun SeatLink<Int, Int>.showing(view: Int) = snapshots.first { it.view == view }
+    private suspend fun SeatLink.showing(left: Int) = snapshots.first { it.left == left }
 
     @Test
     fun aGameIsPlayedToItsEndBetweenDevices() = onTheNetwork { port ->
@@ -77,9 +80,9 @@ class SocketsTest {
         val ann = room.hostLink()
         val beas = bea.guest.link()
 
-        ann.play(2, seen = ann.showing(5).version)
-        beas.play(2, seen = beas.showing(3).version)
-        ann.play(1, seen = ann.showing(1).version)
+        ann.take(2, seen = ann.showing(5).version)
+        beas.take(2, seen = beas.showing(3).version)
+        ann.take(1, seen = ann.showing(1).version)
 
         val over = Outcome(listOf(setOf(Seat(0)), setOf(Seat(1))))
         assertEquals(over, beas.snapshots.first { it.outcome != null }.outcome)
@@ -98,11 +101,11 @@ class SocketsTest {
         bea.guest.link()
 
         bea.visiting.cancelAndJoin()
-        ann.play(2, seen = 0)
+        ann.take(2, seen = 0)
         val back = visit(port, "Bea", key)
 
         assertEquals(Seat(1), back.guest.visit.value.place?.seat)
-        back.guest.link().play(1, seen = back.guest.link().showing(3).version)
+        back.guest.link().take(1, seen = back.guest.link().showing(3).version)
         assertEquals(setOf(Seat(0)), ann.showing(2).toAct)
 
         room.close()
@@ -150,7 +153,7 @@ class SocketsTest {
     @Test
     fun aGuestNoticesAHostThatHasGoneSilent() = runBlocking(Dispatchers.Default) {
         silentHost().use { door ->
-            val guest = Guest(Countdown.wire)
+            val guest = Guest()
 
             withTimeout(30_000) {
                 // The call must first be taken within twice this, which a busy machine does not manage in a fraction of a second
@@ -222,7 +225,7 @@ class SocketsTest {
         }
 
         room.deal()
-        assertEquals(5, bea.guest.link().snapshots.first().view)
+        assertEquals(5, bea.guest.link().snapshots.first().left)
         room.close()
     }
 
@@ -284,7 +287,7 @@ class SocketsTest {
             hostOverSocket(room::serve, port = asked) { first ->
                 assertEquals(asked, first)
 
-                hostOverSocket(Room(Countdown, Countdown.wire, host = "Zed")::serve, port = asked) { second ->
+                hostOverSocket(Room(Countdown, host = "Zed")::serve, port = asked) { second ->
                     assertNotEquals(asked, second)
 
                     coroutineScope {

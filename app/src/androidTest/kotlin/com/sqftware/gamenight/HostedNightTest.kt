@@ -10,8 +10,6 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.platform.Seat
@@ -69,7 +67,7 @@ class HostedNightTest {
         .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() }
 
     /** What the host's own seat is shown of its game: the cards a player looks at before touching one. */
-    private fun showing(): Snapshot<CardMove, TableView>? = runBlocking {
+    private fun showing(): Snapshot? = runBlocking {
         val model = ViewModelProvider(compose.activity)[GameNightModel::class.java]
 
         (model.screen as? Screen.Hosting)?.table?.place?.first()?.link?.snapshots?.first()

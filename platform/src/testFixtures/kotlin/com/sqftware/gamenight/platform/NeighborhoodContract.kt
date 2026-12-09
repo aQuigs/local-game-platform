@@ -34,7 +34,7 @@ abstract class NeighborhoodContract {
 
     protected open val callFrom: CoroutineContext = Dispatchers.Default
 
-    protected val room = Room(Countdown, Countdown.wire, host = "Ann")
+    protected val room = Room(Countdown, host = "Ann")
 
     // Shared with no other table: a network can go on finding one for a moment after it has closed, an earlier run's among them
     protected val sign = Sign("Ann 🂡 ${UUID.randomUUID().toString().take(8)}", Countdown.name)
@@ -59,7 +59,7 @@ abstract class NeighborhoodContract {
 
     protected suspend fun found(): OpenTable = neighborhood.tables.first { tables -> tables.any { it.sign == sign } }.first { it.sign == sign }
 
-    protected fun CoroutineScope.visiting(table: OpenTable, name: String = "Bea") = visit(neighborhood, table, Countdown.wire, name)
+    protected fun CoroutineScope.visiting(table: OpenTable, name: String = "Bea") = visit(neighborhood, table, name)
 
     protected suspend fun assertUnreachable(table: OpenTable) {
         val reached = runCatching { neighborhood.visit(table) { } }

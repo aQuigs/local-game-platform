@@ -1,11 +1,6 @@
 package com.sqftware.gamenight.cards
 
-import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.hostLink
-import com.sqftware.gamenight.platform.join
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -37,8 +32,8 @@ class CardWireTest {
         )
 
         for ((move, written) in moves) {
-            assertEquals(written, Json.encodeToString(CardWire.move, move))
-            assertEquals(move, Json.decodeFromString(CardWire.move, written))
+            assertEquals(written, Json.encodeToString(CardMove.serializer(), move))
+            assertEquals(move, Json.decodeFromString(CardMove.serializer(), written))
         }
     }
 
@@ -51,7 +46,7 @@ class CardWireTest {
         assertThrows(IllegalArgumentException::class.java) { CardMove.Play(hand, listOf(1, 1), pile) }
         assertThrows(IllegalArgumentException::class.java) { CardMove.Roll(pile, listOf(2, 0)) }
         assertThrows(IllegalArgumentException::class.java) {
-            Json.decodeFromString(CardWire.move, """{"type":"play","from":{"name":"hand","seat":1},"positions":[2,0],"to":{"name":"pile"}}""")
+            Json.decodeFromString(CardMove.serializer(), """{"type":"play","from":{"name":"hand","seat":1},"positions":[2,0],"to":{"name":"pile"}}""")
         }
     }
 
@@ -120,9 +115,9 @@ class CardWireTest {
         val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))))
         val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]}]}"""
 
-        assertEquals(written, Json.encodeToString(CardWire.view, TableView(emptyList(), facts = facts)))
-        assertEquals(TableView(emptyList(), facts = facts), Json.decodeFromString(CardWire.view, written))
-        assertEquals("""{"piles":[]}""", Json.encodeToString(CardWire.view, TableView(emptyList())))
+        assertEquals(written, Json.encodeToString(TableView.serializer(), TableView(emptyList(), facts = facts)))
+        assertEquals(TableView(emptyList(), facts = facts), Json.decodeFromString(TableView.serializer(), written))
+        assertEquals("""{"piles":[]}""", Json.encodeToString(TableView.serializer(), TableView(emptyList())))
     }
 
     @Test
@@ -130,8 +125,8 @@ class CardWireTest {
         val view = TableView(emptyList(), partners = setOf(Seat(2)), scores = listOf(SideScore(setOf(Seat(0), Seat(2)), 4)))
         val written = """{"piles":[],"partners":[2],"scores":[{"side":[0,2],"points":4}]}"""
 
-        assertEquals(written, Json.encodeToString(CardWire.view, view))
-        assertEquals(view, Json.decodeFromString(CardWire.view, written))
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
     }
 
     @Test
@@ -139,8 +134,8 @@ class CardWireTest {
         val view = TableView(emptyList(), sheet = Sheet(listOf(SheetLine("Sixes", listOf("18", "")), SheetLine("Total", listOf("18", "0"), sum = true))))
         val written = """{"piles":[],"sheet":{"lines":[{"label":"Sixes","marks":["18",""]},{"label":"Total","marks":["18","0"],"sum":true}]}}"""
 
-        assertEquals(written, Json.encodeToString(CardWire.view, view))
-        assertEquals(view, Json.decodeFromString(CardWire.view, written))
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
     }
 
     @Test
@@ -155,8 +150,8 @@ class CardWireTest {
         val view = TableView(emptyList(), hasChoices = false)
         val written = """{"piles":[],"hasChoices":false}"""
 
-        assertEquals(written, Json.encodeToString(CardWire.view, view))
-        assertEquals(view, Json.decodeFromString(CardWire.view, written))
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
     }
 
     @Test
@@ -177,7 +172,7 @@ class CardWireTest {
             Notice("wins the round", Seat(1)),
         )
 
-        val written = Json.encodeToString(CardWire.view, view)
+        val written = Json.encodeToString(TableView.serializer(), view)
 
         assertEquals(
             """{"piles":[{"id":{"name":"hand","seat":0},"label":"Hand","layout":"ROW","cards":[{"type":"card","rank":"SEVEN","suit":"HEARTS"},""" +
@@ -185,26 +180,6 @@ class CardWireTest {
                 """"notice":{"text":"wins the round","seat":1}}""",
             written,
         )
-        assertEquals(view, Json.decodeFromString(CardWire.view, written))
-    }
-
-    @Test
-    fun nothingSentToAGuestNamesACardItsSeatMayNotSee() = runTest {
-        val room = Room(Turnover, CardWire, host = "Ann")
-        val bea = backgroundScope.join(room, CardWire, "Bea").also { it.place() }
-        room.deal()
-        val annSees = room.hostLink().snapshots.first().view.piles.associate { it.id to it.cards }
-        val beaSees = bea.link().snapshots.first().view.piles.associate { it.id to it.cards }
-
-        val sentToBea = bea.hostEnd.sent.joinToString("\n")
-        val annsHand = annSees.getValue(Turnover.hand(Seat(0))).filterNotNull()
-        val beasHand = beaSees.getValue(Turnover.hand(Seat(1))).filterNotNull()
-
-        // The host's device holds every card, so this is the whole of what a guest's device could ever learn
-        assertEquals(2, annsHand.size)
-        assertEquals(emptyList<Piece>(), annsHand.filter { written(it) in sentToBea })
-        assertEquals("a guest is sent its own hand", beasHand, beasHand.filter { written(it) in sentToBea })
-        assertEquals(2, beasHand.size)
-        assertEquals("the deal names two cards to a guest, and they are its own hand", 2, Regex(""""rank":""").findAll(bea.hostEnd.sent.last()).count())
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
     }
 }

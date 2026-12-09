@@ -4,7 +4,6 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.TableGameContract
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Outcome
@@ -21,7 +20,7 @@ class YahtzeeTest : TableGameContract<YahtzeeState>(Yahtzee) {
     private val bob = Seat(1)
 
     /** One that chose at random would keep every die each time it rolled again. */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random): CardMove = checkNotNull(snapshot.sensibleMove(random))
+    override fun choose(snapshot: Snapshot, random: Random): CardMove = checkNotNull(snapshot.sensibleMove(random))
 
     private fun dice(faces: String) = faces.map { Die(it.digitToInt()) }
 

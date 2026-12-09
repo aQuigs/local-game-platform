@@ -30,7 +30,7 @@ class InternetTest {
     @get:Rule
     val deadline = hardDeadline()
 
-    private val room = Room(Countdown, Countdown.wire, host = "Ann")
+    private val room = Room(Countdown, host = "Ann")
     private val sign = Sign("Ann", Countdown.name)
 
     private val toThisDevice = object : Router {
@@ -45,7 +45,7 @@ class InternetTest {
         val internet = DirectInternet(toThisDevice)
 
         internet.open(sign, address = null, room::serve) { invite ->
-            val (bea) = visit(internet, internet.tableAt(invite)!!, Countdown.wire, "Bea")
+            val (bea) = visit(internet, internet.tableAt(invite)!!, "Bea")
 
             assertEquals(listOf("Ann", "Bea"), bea.place().players)
             coroutineContext.cancelChildren()

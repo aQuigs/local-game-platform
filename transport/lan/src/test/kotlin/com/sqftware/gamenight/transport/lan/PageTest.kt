@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.transport.lan
 
+import com.sqftware.gamenight.platform.CARD_WIRE
 import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.transport.socket.freePort
 import java.net.HttpURLConnection
@@ -22,12 +22,10 @@ class PageTest {
     @get:Rule
     val deadline = hardDeadline()
 
-    private val browsers = browsers(Countdown.wire)
-
-    private fun browsers(wire: Wire<*, *>) = Browsers(wire, pictures = "<svg/>", appId = "com.example.cards", scheme = "cards")
+    private val browsers = Browsers(pictures = "<svg/>", appId = "com.example.cards", scheme = "cards")
 
     private fun hosting(browsers: Browsers?, test: (address: String) -> Unit) = runBlocking(Dispatchers.Default) {
-        hostOverLan(Room(Countdown, Countdown.wire, host = "Ann")::serve, freePort(), browsers) { port -> test(LanAddress("127.0.0.1", port).page) }
+        hostOverLan(Room(Countdown, host = "Ann")::serve, freePort(), browsers) { port -> test(LanAddress("127.0.0.1", port).page) }
     }
 
     private fun get(address: String) = URI(address).toURL().openConnection() as HttpURLConnection
@@ -72,12 +70,12 @@ class PageTest {
     }
 
     @Test
-    fun thePageIsToldTheVersionsItsHostSpeaks() = hosting(browsers(Wire(7, Countdown.wire.move, Countdown.wire.view))) { address ->
-        assertEquals("export const versions = { protocol: $PROTOCOL, wire: 7 };", get("$address/versions.js").text().trim())
+    fun thePageIsToldTheVersionsItsHostSpeaks() = hosting(browsers) { address ->
+        assertEquals("export const versions = { protocol: $PROTOCOL, wire: $CARD_WIRE };", get("$address/versions.js").text().trim())
     }
 
     @Test
-    fun aHostWithNoWireForBrowsersHasNoPage() {
+    fun aHostWithNothingForBrowsersHasNoPage() {
         hosting(browsers = null) { address -> assertEquals(404, get(address).responseCode) }
 
         assertNull(thisMachine().pageAt("192.168.1.20"))

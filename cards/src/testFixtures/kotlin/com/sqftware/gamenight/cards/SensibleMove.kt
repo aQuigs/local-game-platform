@@ -13,7 +13,7 @@ import kotlin.random.Random
  * swaps cards about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them.
  */
-fun Snapshot<CardMove, TableView>.sensibleMove(random: Random): CardMove? {
+fun Snapshot.sensibleMove(random: Random): CardMove? {
     val bids = moves.mapNotNull { (it as? CardMove.Say)?.word?.toIntOrNull() }.sorted().take(3)
     if (bids.isNotEmpty()) {
         return CardMove.Say("${bids.random(random)}")

@@ -21,12 +21,12 @@ import org.junit.Test
 class HostedTableTest {
     private val neighborhood = TestNeighborhood()
     private val kept = TestPresence()
-    private val table = HostedTable(Countdown, Countdown.wire, "Ann", Rules.DEFAULT, seeds = { 0 })
+    private val table = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
 
     private fun TestScope.open(): Job = backgroundScope.launch { table.stay(neighborhood, kept) }.also { runCurrent() }
 
     private suspend fun TestScope.seated() =
-        backgroundScope.visit(neighborhood, neighborhood.tables.first().single(), Countdown.wire, "Bea").also { (bea) -> bea.place() }
+        backgroundScope.visit(neighborhood, neighborhood.tables.first().single(), "Bea").also { (bea) -> bea.place() }
 
     @Test
     fun aTableIsOpenAndItsHostKeptAtItUntilTheyLeave() = runTest {
@@ -76,7 +76,7 @@ class HostedTableTest {
         val inviting = backgroundScope.launch { table.invite(internet) }
         val code = table.invitation.filterIsInstance<Invitation.Open>().first().code
 
-        val (cy) = backgroundScope.visit(internet, internet.tableAt(code)!!, Countdown.wire, "Cy")
+        val (cy) = backgroundScope.visit(internet, internet.tableAt(code)!!, "Cy")
         assertEquals(listOf("Ann", "Bea", "Cy"), cy.place().players)
 
         table.leave()

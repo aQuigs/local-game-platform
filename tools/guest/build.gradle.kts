@@ -4,12 +4,13 @@ plugins {
 }
 
 dependencies {
-    // Not only used here: the host run from the computer plays its seat through this module, in the cards' own types
-    api(project(":cards"))
+    // Not only used here: the host run from the computer plays its seat through this module
+    api(project(":platform"))
     implementation(project(":transport:lan"))
     // It plays as the players in tests do
     implementation(testFixtures(project(":cards")))
 
+    testImplementation(testFixtures(project(":platform")))
     testImplementation(project(":games:war"))
 }
 

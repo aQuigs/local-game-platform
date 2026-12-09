@@ -22,10 +22,10 @@ import org.junit.Test
 class VisitedTableTest {
     private val neighborhood = TestNeighborhood()
     private val kept = TestPresence()
-    private val ann = HostedTable(Countdown, Countdown.wire, "Ann", Rules.DEFAULT, seeds = { 0 })
-    private val visits = Visits(Countdown.wire)
+    private val ann = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
+    private val visits = Visits()
 
-    private class Visiting(val table: VisitedTable<Int, Int>, val job: Job) {
+    private class Visiting(val table: VisitedTable, val job: Job) {
         val now get() = table.visit.value
     }
 
@@ -50,7 +50,7 @@ class VisitedTableTest {
 
     /** Someone else at the table, so that a game goes on being dealt when Bea is not there. */
     private suspend fun TestScope.seatCy() {
-        backgroundScope.visit(neighborhood, found(), Countdown.wire, "Cy").first.place()
+        backgroundScope.visit(neighborhood, found(), "Cy").first.place()
     }
 
     private suspend fun TestScope.goOutOfRange() {

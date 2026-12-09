@@ -40,8 +40,8 @@ import com.sqftware.gamenight.ui.PageTitle
 
 /** The [games] a host can have its table of so many [seated] play next. */
 @Composable
-fun <G : Game<*, *, *>> ChangeGameScreen(games: List<G>, favorites: Set<String>, seated: Int, onPick: (G) -> Unit, onFavorite: (G, Boolean) -> Unit, onBack: () -> Unit) {
-    val fits = { game: G -> seated <= game.players.last }
+fun ChangeGameScreen(games: List<Game<*>>, favorites: Set<String>, seated: Int, onPick: (Game<*>) -> Unit, onFavorite: (Game<*>, Boolean) -> Unit, onBack: () -> Unit) {
+    val fits = { game: Game<*> -> seated <= game.players.last }
 
     BackHandler(onBack = onBack)
     KeepScreenOn()
@@ -57,7 +57,7 @@ fun <G : Game<*, *, *>> ChangeGameScreen(games: List<G>, favorites: Set<String>,
 
 /** A vote on the next game, which the host ends by playing the winner: [onPlay] is told its name. */
 @Composable
-fun HostVote(place: Place<*, *>, ballot: List<Candidate>, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onPlay: (String) -> Unit, onCancel: () -> Unit) {
+fun HostVote(place: Place, ballot: List<Candidate>, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onPlay: (String) -> Unit, onCancel: () -> Unit) {
     val leaders = ballot.leaders
     val play = when (leaders.size) {
         0 -> stringResource(R.string.vote_play_winner)
@@ -76,7 +76,7 @@ fun HostVote(place: Place<*, *>, ballot: List<Candidate>, favorites: Set<String>
 /** The [ballot], with what else can be done about the vote under it. */
 @Composable
 internal fun Vote(
-    place: Place<*, *>,
+    place: Place,
     ballot: List<Candidate>,
     favorites: Set<String>,
     onVote: (String, Boolean) -> Unit,

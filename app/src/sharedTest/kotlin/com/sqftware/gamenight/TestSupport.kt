@@ -136,10 +136,10 @@ private fun allow(permission: String) {
  * [seat]'s link to a table where each of [seats] has a deck and nobody is offered a move: one that is over if it is
  * given an [outcome]. For a screen that needs a table to show and nothing to happen at it.
  */
-fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: Notice? = null): SeatLink<CardMove, TableView> {
+fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: Notice? = null): SeatLink {
     val view = TableView(seats.map { PileView(PileId("deck", it), "Deck", PileLayout.STACK, listOf(null)) }, notice)
 
-    return object : SeatLink<CardMove, TableView> {
+    return object : SeatLink {
         override val seat = seat
         override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves = emptyList<CardMove>(), offeredSince = 0, toAct = emptySet(), outcome))
 
@@ -149,7 +149,7 @@ fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: 
 
 /** A seat in the lobby of a table of War. */
 fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide(), standings: List<Standing> = emptyList()) =
-    Place<CardMove, TableView>("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide, standings)
+    Place("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide, standings)
 
 /** Shows [screen] as the app does. */
 fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme(content = screen) }

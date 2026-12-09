@@ -23,7 +23,7 @@ class HouseRulesTest {
     @Test
     fun rulesAreReadBackAsPhonesHaveAlwaysSavedThem() {
         val jokers = RuleOption.Switch("jokers", "Jokers", default = false)
-        val game = object : Game<Countdown.State, Int, Int> by Countdown {
+        val game = object : Game<Countdown.State> by Countdown {
             override val options = listOf(jokers, start)
         }
 

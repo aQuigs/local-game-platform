@@ -1,6 +1,5 @@
 package com.sqftware.gamenight
 
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
@@ -22,7 +21,7 @@ import kotlinx.coroutines.launch
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
-fun cues(before: Snapshot<*, TableView>?, now: Snapshot<*, TableView>, seat: Seat?): List<Cue> = listOfNotNull(
+fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
     Cue.CARD_MOVED.takeIf { before != null && now.view.cardPiles != before.view.cardPiles },
     Cue.DICE_ROLLED.takeIf { rolled(before?.view, now.view, now.isDeal).isNotEmpty() },
     when {
@@ -36,22 +35,22 @@ fun cues(before: Snapshot<*, TableView>?, now: Snapshot<*, TableView>, seat: Sea
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.
  * Where every seat is, as to turn a card each, nobody is kept waiting.
  */
-private fun Snapshot<*, TableView>.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithCards.any { it !in toAct })
+private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithCards.any { it !in toAct })
 
 private val TableView.seatsWithCards: List<Seat> get() = piles.filter { it.cards.isNotEmpty() }.mapNotNull { it.id.seat }
 
 /** Gives a player the cues of the games played on this phone, as their [settings] have it. */
 class TableCues(private val settings: () -> CueSettings) {
     // Kept between one follow and the next, since a line that is back or a screen that is rebuilt goes on with the same game
-    private var last: Pair<SeatLink<*, *>, Snapshot<*, TableView>>? = null
+    private var last: Pair<SeatLink, Snapshot>? = null
 
     /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues]. */
-    suspend fun follow(games: Flow<List<SeatLink<CardMove, TableView>>>, cues: Cues) = games.distinctUntilChanged().collectLatest { links ->
+    suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues) = games.distinctUntilChanged().collectLatest { links ->
         // Any of several seats will do: what the others do shows in its view too
         links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1) }
     }
 
-    private suspend fun follow(link: SeatLink<CardMove, TableView>, cues: Cues, shared: Boolean) = coroutineScope {
+    private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean) = coroutineScope {
         launch {
             link.snapshots.collect { now ->
                 val before = last?.takeIf { it.first === link }?.second
@@ -67,7 +66,7 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    private suspend fun remind(link: SeatLink<CardMove, TableView>, cues: Cues) {
+    private suspend fun remind(link: SeatLink, cues: Cues) {
         // The wait starts again when the seat is offered moves afresh, and not whenever another seat moves
         val waitedOnSince = link.snapshots.map { now -> now.offeredSince.takeIf { now.isTurnOf(link.seat) } }.distinctUntilChanged()
 

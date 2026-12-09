@@ -65,7 +65,7 @@ const val PUBLIC_ADDRESS_TAG = "public address"
  */
 @Composable
 fun HostLobby(
-    place: Place<*, *>,
+    place: Place,
     takes: IntRange,
     reachable: Boolean,
     typed: List<String>,
@@ -218,7 +218,7 @@ private fun Context.share(text: String) = startActivity(Intent.createChooser(Int
 
 /** While [returning], the guest has no line to its host. In a vote on the next game, it is shown those in [favorites] first. */
 @Composable
-fun GuestLobby(place: Place<*, *>, returning: Boolean, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onLeave: () -> Unit) {
+fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onLeave: () -> Unit) {
     val host = place.host
     val ballot = place.ballot
     var leaving by rememberSaveable { mutableStateOf(false) }
@@ -252,7 +252,7 @@ fun GuestLobby(place: Place<*, *>, returning: Boolean, favorites: Set<String>, o
 }
 
 @Composable
-private fun Lobby(place: Place<*, *>, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
     KeepScreenOn()
 

@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.TableView
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -17,15 +19,15 @@ import org.junit.Test
 class PlayerStatsTest {
     private val store = TestStore()
     private val stats = PlayerStats(store)
-    private val places = MutableStateFlow<Place<Int, Int>?>(null)
+    private val places = MutableStateFlow<Place?>(null)
 
     private val won = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0))))
 
-    private fun link(outcome: Outcome?) = object : SeatLink<Int, Int> {
+    private fun link(outcome: Outcome?) = object : SeatLink {
         override val seat = Seat(1)
-        override val snapshots = MutableStateFlow(Snapshot(version = 0, view = 0, moves = emptyList<Int>(), offeredSince = 0, toAct = emptySet(), outcome))
+        override val snapshots = MutableStateFlow(Snapshot(version = 0, TableView(emptyList()), moves = emptyList(), offeredSince = 0, toAct = emptySet(), outcome))
 
-        override fun play(move: Int, seen: Int) = Unit
+        override fun play(move: CardMove, seen: Int) = Unit
     }
 
     /** Puts this device in seat 1 of the game called [match]. */

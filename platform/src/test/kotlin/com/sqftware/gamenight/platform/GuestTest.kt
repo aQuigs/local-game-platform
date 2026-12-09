@@ -1,12 +1,11 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.TableView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -15,22 +14,22 @@ import org.junit.Test
 class GuestTest {
     private val lines = connectedLines()
     private val host = lines.first
-    private val guest = Guest(Countdown.wire)
+    private val guest = Guest()
     private val seated = FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1)
 
     private fun place(players: List<String>, seat: Seat, match: String? = "k 1") =
-        Place<Int, Int>("Countdown", players, seat, link = null, away = emptySet(), Guide(), match = match)
+        Place("Countdown", players, seat, link = null, away = emptySet(), Guide(), match = match)
 
     private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join(lines.second, "Bea") }
 
-    private fun showing(toAct: Set<Seat> = emptySet(), places: List<Set<Seat>>? = null, view: JsonElement = JsonPrimitive(5)) =
-        FromHost.Showing(match = 1, version = 0, offeredSince = 0, toAct, places, view, emptyList())
+    private fun showing(toAct: Set<Seat> = emptySet(), places: List<Set<Seat>>? = null) =
+        FromHost.Showing(match = 1, version = 0, offeredSince = 0, toAct, places, TableView(emptyList()), listOf(taking(1)))
 
     /** A host that has [said] this leaves the guest with a table it cannot read, which to its player is an app to update. */
-    private fun cannotRead(vararg said: FromHost) = runTest {
+    private fun cannotRead(vararg said: FromHost, asSent: (String) -> String = { it }) = runTest {
         val visiting = visiting()
 
-        said.forEach { host.send(it.written()) }
+        said.forEach { host.send(asSent(it.written())) }
         visiting.join()
 
         assertEquals(Parting.OTHER_VERSION, guest.visit.value.parted)
@@ -47,7 +46,10 @@ class GuestTest {
     }
 
     @Test
-    fun aDealItHasNeverHeardOfIsOneItCannotRead() = cannotRead(seated, showing(view = JsonPrimitive("a card")))
+    fun aViewItHasNeverHeardOfIsOneItCannotRead() = cannotRead(seated, showing()) { it.replace("piles", "boards") }
+
+    @Test
+    fun aMoveItHasNeverHeardOfIsOneItCannotRead() = cannotRead(seated, showing()) { it.replace("say", "sing") }
 
     @Test
     fun aTableWithNobodyAtItIsOneItCannotRead() = cannotRead(seated.copy(players = emptyList()))
@@ -145,10 +147,13 @@ class GuestTest {
     fun whatALaterHostSaysThatItHasNotLearnedIsPassedOver() = runTest {
         visiting()
 
-        host.send("""{"type":"dealing soon"}""")
-        host.send(seated.written())
+        host.send(showing().written().replace("piles", "boards"))
+        for (seated in listOf(seated, seated.copy(seat = Seat(0)))) {
+            host.send("""{"type":"dealing soon"}""")
+            host.send(seated.written())
 
-        assertEquals(Seat(1), guest.visit.first { it.place != null }.place?.seat)
+            assertNull(guest.visit.first { it.parted != null || it.place?.seat == seated.seat }.parted)
+        }
     }
 
     @Test

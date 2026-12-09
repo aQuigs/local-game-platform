@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.transport.lan
 
+import com.sqftware.gamenight.platform.CARD_WIRE
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
-import com.sqftware.gamenight.platform.Wire
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -31,10 +31,10 @@ private val FILES = mapOf(
 private val RECORDINGS = (1..6).map { "dice_$it.ogg" }
 
 /**
- * What the browsers at a table play by: the [wire] of card games, the [pictures] on their cards, as SVG, and the Android app they could
- * have instead, its [appId] and the [scheme] of links to it.
+ * What the browsers at a table are given: the [pictures] on their cards, as SVG, and the Android app they could have instead, its
+ * [appId] and the [scheme] of links to it.
  */
-class Browsers(val wire: Wire<*, *>, val pictures: String, val appId: String, val scheme: String)
+class Browsers(val pictures: String, val appId: String, val scheme: String)
 
 /** As [hostOverSocket]. Where it takes [browsers], they are served a page to play on. */
 suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, port: Int, browsers: Browsers? = null, whileOpen: suspend (port: Int) -> T): T =
@@ -57,7 +57,7 @@ private fun Route.page(browsers: Browsers) {
         answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType.Audio.OGG) }
     }
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
-    serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: ${browsers.wire.version} };\n" }
+    serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $CARD_WIRE };\n" }
     serve("/app.js", ContentType.Text.JavaScript) { "export const appLink = '${linkToApp(browsers).orEmpty()}';\n" }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
@@ -76,4 +76,4 @@ private val ApplicationCall.opensAppsUnasked get() = "Chrome/" in userAgent && "
 private val ApplicationCall.userAgent get() = request.headers[HttpHeaders.UserAgent].orEmpty()
 
 // By its whole path, since a minified app has renamed the packages that a path from a class would start at
-private fun resource(path: String) = checkNotNull(Wire::class.java.classLoader?.getResource(path)) { "$path is not in the app" }
+private fun resource(path: String) = checkNotNull(Browsers::class.java.classLoader?.getResource(path)) { "$path is not in the app" }

@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -32,8 +31,8 @@ class RoomThreadsTest {
 
     @Test
     fun guestsArrivingAtTheSameMomentEachGetASeatOfTheirOwnOrAreToldTheTableIsFull() = manyTimesOnThreads { lines ->
-        val room = Room(Countdown, Countdown.wire, host = "Ann")
-        val guests = List(6) { lines.join(room, Countdown.wire, "Guest $it") }
+        val room = Room(Countdown, host = "Ann")
+        val guests = List(6) { lines.join(room, "Guest $it") }
 
         val table = room.place.first { it.players.size == 3 }.players
         val answers = guests.map { guest -> guest.guest.visit.first { it.parted != null || it.place?.players == table } }
@@ -47,25 +46,24 @@ class RoomThreadsTest {
 
     @Test
     fun aGuestComingBackJustAsItsOldLineDropsAlwaysEndsUpInItsSeat() = manyTimesOnThreads { lines ->
-        val room = Room(Countdown, Countdown.wire, host = "Ann", seeds = { 0 })
-        val bea = lines.join(room, Countdown.wire, "Bea")
+        val room = Room(Countdown, host = "Ann", seeds = { 0 })
+        val bea = lines.join(room, "Bea")
         val key = bea.guest.visit.first { it.key != null }.key
         room.deal()
         bea.link()
 
         lines.launch { bea.guestEnd.close() }
-        val back = lines.join(room, Countdown.wire, "Bea", key)
-        room.hostLink().play(2, seen = 0)
+        val back = lines.join(room, "Bea", key)
+        room.hostLink().take(2, seen = 0)
 
-        assertEquals(listOf(1, 2), back.link().snapshots.first { it.view == 8 }.moves)
+        assertEquals(listOf(1, 2), back.link().snapshots.first { it.left == 8 }.takes)
         assertEquals(Seat(1), back.place().seat)
     }
 
     @Test
     fun guestsArrivingJustAsTheHostDealsAreEachDealtInOrToldAGameIsUnderWay() = manyTimesOnThreads { lines ->
-        val wire = Wire(version = 1, Unit.serializer(), Int.serializer())
-        val room = Room(AllReady, wire, host = "Ann")
-        val guests = List(7) { lines.join(room, wire, "Guest $it") }
+        val room = Room(Scramble, host = "Ann")
+        val guests = List(7) { lines.join(room, "Guest $it") }
 
         // The host deals as soon as it may, so that the deal lands among the guests still arriving
         room.place.first { it.players.size >= 2 }

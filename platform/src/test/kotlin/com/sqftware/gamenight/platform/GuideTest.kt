@@ -5,7 +5,7 @@ import org.junit.Test
 
 class GuideTest {
     private val jokers = RuleOption.Switch("jokers", "Jokers", default = false)
-    private val game = object : Game<Countdown.State, Int, Int> by Countdown {
+    private val game = object : Game<Countdown.State> by Countdown {
         override val options = listOf(jokers, Countdown.startOption)
     }
 

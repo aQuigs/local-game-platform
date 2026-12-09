@@ -7,8 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.inTurnAfter
@@ -35,11 +33,11 @@ fun looker(last: Seat?, toAct: Set<Seat>): Seat? = when {
 @Composable
 fun PassedAround(
     players: List<Player>,
-    links: List<SeatLink<CardMove, TableView>>,
+    links: List<SeatLink>,
     role: Role,
     last: Seat?,
     onLook: (Seat) -> Unit,
-    table: @Composable (link: SeatLink<CardMove, TableView>, onlookers: List<SeatLink<CardMove, TableView>>) -> Unit,
+    table: @Composable (link: SeatLink, onlookers: List<SeatLink>) -> Unit,
 ) {
     val snapshots = links.associateWith { it.snapshots.collectAsState(initial = null).value ?: return }
     val link = links.firstOrNull { it.seat == last } ?: links.first()

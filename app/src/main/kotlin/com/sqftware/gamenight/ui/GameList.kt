@@ -15,7 +15,7 @@ import com.sqftware.gamenight.platform.Game
 
 /** The [games] to pick from, those named in [favorites] first. One for which [canPick] is false is grayed out. */
 @Composable
-fun <G : Game<*, *, *>> GameList(games: List<G>, favorites: Set<String>, onPick: (G) -> Unit, onFavorite: (G, Boolean) -> Unit, canPick: (G) -> Boolean = { true }) {
+fun GameList(games: List<Game<*>>, favorites: Set<String>, onPick: (Game<*>) -> Unit, onFavorite: (Game<*>, Boolean) -> Unit, canPick: (Game<*>) -> Boolean = { true }) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (game in games.sortedByDescending { it.name in favorites }) {
             key(game.name) {

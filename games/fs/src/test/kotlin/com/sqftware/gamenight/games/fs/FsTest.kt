@@ -6,7 +6,6 @@ import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.sensibleMove
@@ -25,7 +24,7 @@ import org.junit.Test
 
 class FsContractTest : CardGameContract<FsState>(Fs) {
     /** One that plays at random gives all it is asked for or nothing, where this one also gives some. */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 }
 
 class FsTest {

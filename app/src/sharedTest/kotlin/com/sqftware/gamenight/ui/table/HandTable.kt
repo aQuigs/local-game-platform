@@ -111,7 +111,7 @@ class WrittenLink(
     moves: List<CardMove> = emptyList(),
     toAct: Set<Seat> = if (moves.isEmpty()) emptySet() else setOf(seat),
     outcome: Outcome? = null,
-) : SeatLink<CardMove, TableView> {
+) : SeatLink {
     override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves, offeredSince = 0, toAct, outcome))
     val played = mutableListOf<CardMove>()
 

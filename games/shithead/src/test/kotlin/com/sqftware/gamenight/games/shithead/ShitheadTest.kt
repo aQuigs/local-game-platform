@@ -7,7 +7,6 @@ import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
@@ -30,7 +29,7 @@ class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
     override fun pack(players: Int, rules: Rules) = Shithead.packFor(players, rules)
 
     /** Left to chance alone, a seat plays a king as readily as a 3, and about 1% of games run past the contract's bound. */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
     /** There are more tables to try than in any other game, and two decks take long to play out. */
     override val seeds = 1L..2L

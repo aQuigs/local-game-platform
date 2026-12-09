@@ -1,8 +1,5 @@
 package com.sqftware.gamenight.tools.guest
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.CardWire
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
@@ -25,7 +22,7 @@ import kotlinx.coroutines.launch
  * leaves to chance is seeded by its name, so that two runs differ only where the table does.
  */
 suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (String) -> Unit): Parting = coroutineScope {
-    val guest = Guest(CardWire)
+    val guest = Guest()
     val random = Random(name.hashCode())
     launch { guest.join(line, name) }
 
@@ -62,7 +59,7 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
  * Plays this seat's game to its end, each move a [pause] after it is offered. It [say]s each
  * move it makes and then the result, naming the [players] by their seats.
  */
-suspend fun SeatLink<CardMove, TableView>.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
+suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
     // Other seats' moves bring new snapshots of the same offer, which is to be answered only once
     val untilOver = snapshots.distinctUntilChangedBy { it.offeredSince to it.outcome }.transformWhile {
         emit(it)

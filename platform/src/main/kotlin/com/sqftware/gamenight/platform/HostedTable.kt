@@ -13,9 +13,8 @@ import kotlinx.coroutines.launch
  * A table this device hosts for those nearby, and for friends elsewhere once they are [invite]d. It is open while [stay]
  * runs, until the host [leave]s.
  */
-class HostedTable<M, V>(
-    game: Game<*, M, V>,
-    wire: Wire<M, V>,
+class HostedTable(
+    game: Game<*>,
     private val host: String,
     rules: Rules,
     seeds: () -> Long,
@@ -23,14 +22,14 @@ class HostedTable<M, V>(
     look: Map<String, String> = emptyMap(),
     pace: Pace = Pace.UNHURRIED,
 ) {
-    private val room = Room(game, wire, host, rules, seeds, night, look, pace = pace)
+    private val room = Room(game, host, rules, seeds, night, look, pace = pace)
     private val left = Job()
     private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())
     private val inviting = MutableStateFlow<Invitation?>(null)
 
     /** Where the host's own player stands. */
-    val place: Flow<Place<M, V>> get() = room.place
+    val place: Flow<Place> get() = room.place
 
     val night: Night get() = room.night
 
@@ -91,11 +90,11 @@ class HostedTable<M, V>(
     fun gather() = room.gather()
 
     /** Plays [game] from then on, or answers false when it takes fewer than are at the table. */
-    fun change(game: Game<*, M, V>, rules: Rules): Boolean = room.change(game, rules).also { changed ->
+    fun change(game: Game<*>, rules: Rules): Boolean = room.change(game, rules).also { changed ->
         if (changed) sign.value = Sign(host, game.name)
     }
 
-    fun takeVote(games: List<Game<*, M, V>>) = room.takeVote(games)
+    fun takeVote(games: List<Game<*>>) = room.takeVote(games)
 
     fun callOffVote() = room.callOffVote()
 

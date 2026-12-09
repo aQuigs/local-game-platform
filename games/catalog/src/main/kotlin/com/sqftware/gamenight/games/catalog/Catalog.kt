@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.catalog
 
-import com.sqftware.gamenight.cards.TableGame
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -23,12 +22,13 @@ import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
+import com.sqftware.gamenight.platform.Game
 
 /**
  * Every game there is, by name, and then the table for any other. A new one is added here and nowhere else: the app offers
  * it, and the tests over all games play it.
  */
-val Catalog: List<TableGame<*>> = listOf(
+val Catalog: List<Game<*>> = listOf(
     Blackjack,
     Bs,
     Euchre,

@@ -39,15 +39,15 @@ const val INVITE_TAG = "invite"
 
 /** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those named in [favorites] first. */
 @Composable
-fun <G : Game<*, *, *>> HomeScreen(
-    games: List<G>,
+fun HomeScreen(
+    games: List<Game<*>>,
     favorites: Set<String>,
     player: PlayerName,
     asksName: Boolean,
     offersUpdate: Boolean,
     onRename: (String) -> Unit,
-    onPick: (G) -> Unit,
-    onFavorite: (G, Boolean) -> Unit,
+    onPick: (Game<*>) -> Unit,
+    onFavorite: (Game<*>, Boolean) -> Unit,
     onJoin: () -> Unit,
     invitedTo: (String) -> OpenTable?,
     onAccept: (OpenTable) -> Unit,

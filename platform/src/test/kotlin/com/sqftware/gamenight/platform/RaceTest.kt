@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Fact
+import com.sqftware.gamenight.cards.TableView
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
@@ -18,8 +21,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,39 +28,46 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RaceTest {
     /** Each seat buzzes once each time the light goes on, and all are shown the order they did it in. Anyone may wave, for no reason. */
-    private object Buzz : Game<Buzz.State, String, List<Int>> {
+    private object Buzz : Game<Buzz.State> {
         data class State(val lit: Int = 0, val order: List<Seat> = emptyList(), val times: List<Duration> = emptyList())
+
+        val light = CardMove.Say("Light")
+        val wave = CardMove.Say("Wave")
+        val buzz = CardMove.Say("Buzz")
 
         override val name = "Buzz"
         override val players = 2..3
         override val options = emptyList<RuleOption<*>>()
-
-        val wire = Wire(version = 1, String.serializer(), ListSerializer(Int.serializer()))
+        override val hasHands = false
 
         override fun howToPlay(rules: Rules) = listOf("Buzz first.")
 
         override fun start(players: Int, rules: Rules, seed: Long) = State()
 
-        override fun legalMoves(state: State, seat: Seat) = listOf("light", "wave", "buzz").filter { it != "buzz" || seat !in state.order }
+        override fun legalMoves(state: State, seat: Seat) = listOfNotNull(light, wave, buzz.takeIf { seat !in state.order })
 
-        override fun prompt(state: State, move: String) = if (move == "buzz") state.lit else null
+        override fun prompt(state: State, move: CardMove) = state.lit.takeIf { move == buzz }
 
-        override fun play(state: State, seat: Seat, move: String) = when (move) {
-            "light" -> State(state.lit + 1)
-            "wave" -> state
+        override fun play(state: State, seat: Seat, move: CardMove) = when (move) {
+            light -> State(state.lit + 1)
+            wave -> state
             else -> state.copy(order = state.order + seat)
         }
 
-        override fun view(state: State, seat: Seat) = state.order.map { it.index }
+        override fun view(state: State, seat: Seat) = showing(state.order.map { it.index })
 
         override fun outcome(state: State): Outcome? = null
+
+        fun showing(numbers: List<Int>) = TableView(emptyList(), facts = numbers.map { Fact("$it") })
     }
 
+    private val Snapshot.shown: List<Int> get() = view.facts.map { it.label.toInt() }
+
     /** As [Buzz], except that all are shown how many milliseconds each buzz took. */
-    private object Timed : Game<Buzz.State, String, List<Int>> by Buzz {
+    private object Timed : Game<Buzz.State> by Buzz {
         override fun clocked(state: Buzz.State, seat: Seat, took: Duration) = state.copy(times = state.times + took)
 
-        override fun view(state: Buzz.State, seat: Seat) = state.times.map { it.inWholeMilliseconds.toInt() }
+        override fun view(state: Buzz.State, seat: Seat) = Buzz.showing(state.times.map { it.inWholeMilliseconds.toInt() })
     }
 
     /** The host's end of a line that is slow both ways. */
@@ -77,16 +85,16 @@ class RaceTest {
         override val incoming: Flow<String> = line.incoming.filterNot { "heard" in it }
     }
 
-    private fun TestScope.room() = Room(Buzz, Buzz.wire, host = "Ann", clock = testTimeSource)
+    private fun TestScope.room() = Room(Buzz, host = "Ann", clock = testTimeSource)
 
-    private suspend fun TestScope.seated(room: Room<String, List<Int>>, name: String, through: (Connection) -> Connection) =
-        backgroundScope.join(room, Buzz.wire, name, through = through, clock = testTimeSource).also { it.place() }
+    private suspend fun TestScope.seated(room: Room, name: String, through: (Connection) -> Connection) =
+        backgroundScope.join(room, name, through = through, clock = testTimeSource).also { it.place() }
 
     /** Buzzes [after] being shown the game, at [version] of it or later. */
-    private suspend fun SeatLink<String, List<Int>>.buzz(after: Duration, version: Int = 0) {
+    private suspend fun SeatLink.buzz(after: Duration, version: Int = 0) {
         snapshots.first { it.version >= version }
         delay(after)
-        play("buzz", snapshots.first().version)
+        play(Buzz.buzz, snapshots.first().version)
     }
 
     /** Ann hosts, and buzzes 300 ms after being shown the game. Bea, on a line with such a [lag], is a little quicker, and then in another game a little slower. */
@@ -99,7 +107,7 @@ class RaceTest {
                 launch { room.hostLink().buzz(300.milliseconds) }
                 launch { guest.link().buzz(bea.milliseconds) }
 
-                assertEquals(first, room.hostLink().snapshots.first { it.view.size == 2 }.view.first())
+                assertEquals(first, room.hostLink().snapshots.first { it.shown.size == 2 }.shown.first())
             }
         }
     }
@@ -134,11 +142,11 @@ class RaceTest {
                 launch { links[1].buzz(bea.milliseconds, version = 1) }
                 launch {
                     links[2].snapshots.first { it.version == 1 }
-                    links[2].play("wave", seen = 1)
+                    links[2].play(Buzz.wave, seen = 1)
                 }
-                links[0].play("light", seen = 0)
+                links[0].play(Buzz.light, seen = 0)
 
-                assertEquals(first, links[0].snapshots.first { it.view.size == 2 }.view.first())
+                assertEquals(first, links[0].snapshots.first { it.shown.size == 2 }.shown.first())
             }
         }
     }
@@ -152,15 +160,15 @@ class RaceTest {
         val ann = room.hostLink()
         bea.guestEnd.close()
         bea.parted()
-        ann.play("light", seen = 0)
+        ann.play(Buzz.light, seen = 0)
         delay(1_000.milliseconds)
 
-        val back = backgroundScope.join(room, Buzz.wire, "Bea", bea.guest.visit.value.key, clock = testTimeSource).link()
+        val back = backgroundScope.join(room, "Bea", bea.guest.visit.value.key, clock = testTimeSource).link()
         delay(200.milliseconds)
-        ann.play("buzz", seen = 1)
+        ann.play(Buzz.buzz, seen = 1)
         back.buzz(after = 20.milliseconds)
 
-        assertEquals(listOf(0, 1), ann.snapshots.first { it.view.size == 2 }.view)
+        assertEquals(listOf(0, 1), ann.snapshots.first { it.shown.size == 2 }.shown)
     }
 
     @Test
@@ -168,13 +176,13 @@ class RaceTest {
         val room = room()
         seated(room, "Bea", ::NeverAnswers).also { room.deal() }.link()
         val ann = room.hostLink()
-        ann.play("buzz", seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
 
         advanceTimeBy(LONGEST_WAIT)
-        assertEquals(emptyList<Int>(), ann.snapshots.first().view)
+        assertEquals(emptyList<Int>(), ann.snapshots.first().shown)
 
         runCurrent()
-        assertEquals(listOf(0), ann.snapshots.first().view)
+        assertEquals(listOf(0), ann.snapshots.first().shown)
     }
 
     @Test
@@ -184,13 +192,13 @@ class RaceTest {
         room.deal()
         bea.link()
         val ann = room.hostLink()
-        ann.play("buzz", seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
         runCurrent()
 
         bea.guestEnd.close()
         runCurrent()
 
-        assertEquals(listOf(0), ann.snapshots.first().view)
+        assertEquals(listOf(0), ann.snapshots.first().shown)
     }
 
     // What follows is a host's match alone, with the other seats heard out when a test says so
@@ -201,19 +209,19 @@ class RaceTest {
     private val bea = match.links[1]
     private val cy = match.links[2]
 
-    private fun hosted(game: Game<Buzz.State, String, List<Int>>) =
+    private fun hosted(game: Game<Buzz.State>) =
         HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() })
 
-    private fun order() = runBlocking { ann.snapshots.first().view }
+    private fun order() = runBlocking { ann.snapshots.first().shown }
 
-    private fun hears(seat: Seat, after: Long) = match.play(seat, "buzz", seen = 0, after)
+    private fun hears(seat: Seat, after: Long) = match.play(seat, Buzz.buzz, seen = 0, after)
 
     private fun heardOut(hearing: Int) = hearings[hearing].second.complete()
 
     @Test
     fun onlyASeatThatCouldHaveMovedAndHasNotBeenHeardFromIsHeardOut() {
-        ann.play("buzz", seen = 0)
-        bea.play("buzz", seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
+        bea.play(Buzz.buzz, seen = 0)
 
         assertEquals(listOf(setOf(bea.seat, cy.seat), setOf(cy.seat)), hearings.map { it.first })
     }
@@ -221,7 +229,7 @@ class RaceTest {
     @Test
     fun movesArePlayedInTheOrderTheyWereMadeAndNotHeardOf() {
         clock += 300.milliseconds
-        ann.play("buzz", seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
         clock += 100.milliseconds
         hears(bea.seat, after = 290)
         hears(cy.seat, after = 310)
@@ -238,19 +246,19 @@ class RaceTest {
     fun theGameIsToldHowLongEachMoveOfARaceTookByItsSeatsOwnClock() {
         val timed = hosted(Timed)
         clock += 100.milliseconds
-        timed.play(cy.seat, "buzz", seen = 0, after = -50)
-        timed.links[0].play("wave", seen = 0)
+        timed.play(cy.seat, Buzz.buzz, seen = 0, after = -50)
+        timed.links[0].play(Buzz.wave, seen = 0)
         clock += 200.milliseconds
-        timed.play(bea.seat, "buzz", seen = 0, after = 250)
+        timed.play(bea.seat, Buzz.buzz, seen = 0, after = 250)
         hearings.forEach { it.second.complete() }
 
-        assertEquals(listOf(0, 250), runBlocking { timed.links[0].snapshots.first().view })
+        assertEquals(listOf(0, 250), runBlocking { timed.links[0].snapshots.first().shown })
     }
 
     @Test
     fun aMoveCannotBeSaidToHaveBeenMadeLongAgoOrInTimeToCome() {
         clock += 1_000.milliseconds
-        ann.play("buzz", seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
         clock += LONGEST_WAIT + 1.milliseconds
         hears(bea.seat, after = Long.MIN_VALUE)
         hears(cy.seat, after = Long.MAX_VALUE)
@@ -261,11 +269,11 @@ class RaceTest {
 
     @Test
     fun whileBeingFirstWinsNothingNobodyIsWaitedFor() {
-        val uncontested = object : Game<Buzz.State, String, List<Int>> by Buzz {
+        val uncontested = object : Game<Buzz.State> by Buzz {
             override fun isContested(state: Buzz.State) = false
         }
         val link = hosted(uncontested).links[0]
-        link.play("wave", seen = 0)
+        link.play(Buzz.wave, seen = 0)
 
         assertEquals(1, runBlocking { link.snapshots.first().version })
         assertEquals(0, hearings.size)
@@ -273,20 +281,20 @@ class RaceTest {
 
     @Test
     fun aSecondTapBeforeTheFirstIsPlayedIsNothing() {
-        ann.play("buzz", seen = 0)
-        ann.play("buzz", seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
 
         assertEquals(1, hearings.size)
     }
 
     @Test
     fun aHeldMoveThatHasGoneStaleNeitherCountsNorKeepsItsSeatFromMoving() {
-        bea.play("light", seen = 0)
+        bea.play(Buzz.light, seen = 0)
         clock += 10.milliseconds
-        ann.play("buzz", seen = 0)
+        ann.play(Buzz.buzz, seen = 0)
         heardOut(0)
 
-        ann.play("buzz", seen = 1)
+        ann.play(Buzz.buzz, seen = 1)
         heardOut(1)
         assertEquals("at the light before", emptyList<Int>(), order())
 

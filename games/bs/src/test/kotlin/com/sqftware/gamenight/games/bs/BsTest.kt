@@ -5,7 +5,6 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
@@ -24,7 +23,7 @@ import org.junit.Test
 
 class BsContractTest : CardGameContract<BsState>(Bs) {
     /** Cards played at random are almost never what they are said to be, and a hand's last ones have to be. */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
     override fun pack(players: Int, rules: Rules) = pack(rules[Bs.decks], rules[Bs.jokers])
 
@@ -72,7 +71,7 @@ class BsTest {
     fun aSeatPlaysAnyOneToFourOfItsCards() {
         val start = game("AS 2C 3C 4C 5C 6C", "7C 8C", "9C 10C")
         val offer = Bs.legalMoves(start, a).single() as CardMove.Play
-        val played = listOf(emptyList(), listOf(5), listOf(0, 2, 3, 5), listOf(0, 1, 2, 3, 4), listOf(6), listOf(-1)).filter { Bs.covers(offer, offer.copy(positions = it)) }
+        val played = listOf(emptyList(), listOf(5), listOf(0, 2, 3, 5), listOf(0, 1, 2, 3, 4), listOf(6), listOf(-1)).filter { offer.covers(offer.copy(positions = it)) }
 
         assertEquals(listOf(listOf(5), listOf(0, 2, 3, 5)), played)
         assertEquals("Play as aces", offer.word)
@@ -118,7 +117,7 @@ class BsTest {
 
     @Test
     fun aCallThatComesTooLateIsNotOneOnTheNextPlay() {
-        fun Match<BsState, CardMove, TableView>.played(): Match<BsState, CardMove, TableView> {
+        fun Match<BsState>.played(): Match<BsState> {
             val offer = snapshot(state.turn).moves.filterIsInstance<CardMove.Play>().single()
 
             return checkNotNull(play(state.turn, offer.copy(positions = listOf(0)), version))

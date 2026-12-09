@@ -43,37 +43,36 @@ fun connectedLines(): Pair<TestLine, TestLine> {
  * A guest on a device of its own, with both ends of its line to the host for a test to cut or listen in on. [serving] is
  * the host looking after its line, and [visiting] the guest following the table.
  */
-class TestGuest<M, V>(val guest: Guest<M, V>, val hostEnd: TestLine, val guestEnd: TestLine, val serving: Job, val visiting: Job) {
+class TestGuest(val guest: Guest, val hostEnd: TestLine, val guestEnd: TestLine, val serving: Job, val visiting: Job) {
     suspend fun place() = guest.place()
 
-    suspend fun link(fits: (SeatLink<M, V>) -> Boolean = { true }) = guest.link(fits)
+    suspend fun link(fits: (SeatLink) -> Boolean = { true }) = guest.link(fits)
 
     suspend fun parted() = guest.parted()
 }
 
-suspend fun <M, V> Guest<M, V>.place(): Place<M, V> = visit.first { it.place != null }.place!!
+suspend fun Guest.place(): Place = visit.first { it.place != null }.place!!
 
 /** This guest's line to a game, once one is dealt that [fits]. */
-suspend fun <M, V> Guest<M, V>.link(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
+suspend fun Guest.link(fits: (SeatLink) -> Boolean = { true }): SeatLink =
     visit.first { visit -> visit.place?.link?.let(fits) == true }.place!!.link!!
 
-suspend fun Guest<*, *>.parted(): Parting = visit.first { it.parted != null }.parted!!
+suspend fun Guest.parted(): Parting = visit.first { it.parted != null }.parted!!
 
 /**
  * Connects a guest to [room] and has it ask for a seat. Both ends run in this scope, until it ends or the line is cut,
  * and each end is closed when the code it was handed to returns, as an adapter closes it. The host reaches its end
  * [through] whatever a test puts in the way.
  */
-fun <M, V> CoroutineScope.join(
-    room: Room<M, V>,
-    wire: Wire<M, V>,
+fun CoroutineScope.join(
+    room: Room,
     name: String,
     key: String? = null,
     through: (Connection) -> Connection = { it },
     clock: TimeSource = TimeSource.Monotonic,
-): TestGuest<M, V> {
+): TestGuest {
     val (hostEnd, guestEnd) = connectedLines()
-    val guest = Guest(wire, clock)
+    val guest = Guest(clock)
 
     val serving = launch {
         try {
@@ -94,12 +93,15 @@ fun <M, V> CoroutineScope.join(
 }
 
 /** The host's own line to a game, once one is dealt that [fits]. */
-suspend fun <M, V> Room<M, V>.hostLink(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
+suspend fun Room.hostLink(fits: (SeatLink) -> Boolean = { true }): SeatLink =
     place.first { it.link?.let(fits) == true }.link!!
 
+/** In [Countdown], takes so many. */
+fun SeatLink.take(count: Int, seen: Int) = play(taking(count), seen)
+
 /** A guest asking for a seat at [table], and its visit, which runs in this scope. */
-fun <M, V> CoroutineScope.visit(route: Route, table: OpenTable, wire: Wire<M, V>, name: String): Pair<Guest<M, V>, Job> {
-    val guest = Guest(wire)
+fun CoroutineScope.visit(route: Route, table: OpenTable, name: String): Pair<Guest, Job> {
+    val guest = Guest()
 
     return guest to launch { route.visit(table) { line -> guest.join(line, name) } }
 }

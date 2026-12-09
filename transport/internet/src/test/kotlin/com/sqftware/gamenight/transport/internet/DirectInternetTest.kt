@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.transport.internet
 
+import com.sqftware.gamenight.platform.CARD_WIRE
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Parting
@@ -36,7 +37,7 @@ class DirectInternetTest {
     }
     private val port = freePort()
     private val internet = DirectInternet(router, port)
-    private val room = Room(Countdown, Countdown.wire, host = "Ann")
+    private val room = Room(Countdown, host = "Ann")
     private val sign = Sign("Ann", Countdown.name)
 
     private fun invited(test: suspend CoroutineScope.(invite: String) -> Unit) = runBlocking(Dispatchers.Default) {
@@ -52,7 +53,7 @@ class DirectInternetTest {
         assertEquals(sign, table.sign)
         assertTrue(table.far)
 
-        val (bea, visiting) = visit(internet, table, Countdown.wire, "Bea")
+        val (bea, visiting) = visit(internet, table, "Bea")
         assertEquals(listOf("Ann", "Bea"), bea.place().players)
 
         room.close()
@@ -68,7 +69,7 @@ class DirectInternetTest {
         assertTrue(runCatching { internet.visit(forged) { } }.exceptionOrNull() is IOException)
 
         val heard = visitOverSocket("127.0.0.1", port) { line ->
-            line.send("""{"type":"join","protocol":$PROTOCOL,"wire":1,"name":"Bea"}""")
+            line.send("""{"type":"join","protocol":$PROTOCOL,"wire":$CARD_WIRE,"name":"Bea"}""")
             line.incoming.toList()
         }
         assertEquals("a hello, and the line is cut", 1, heard.size)

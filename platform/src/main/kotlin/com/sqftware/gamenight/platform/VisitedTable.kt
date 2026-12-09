@@ -4,10 +4,10 @@ import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
 
 /** A visit to a table hosted on another device: [asked] for as it was then known, with the [held] key to a seat there if there was one. */
-class VisitedTable<M, V> internal constructor(internal val asked: OpenTable, wire: Wire<M, V>, private val held: String?) {
-    private val guest = Guest(wire)
+class VisitedTable internal constructor(internal val asked: OpenTable, private val held: String?) {
+    private val guest = Guest()
 
-    val visit: StateFlow<Visit<M, V>> get() = guest.visit
+    val visit: StateFlow<Visit> get() = guest.visit
 
     /** The table, under the sign its host has given it since. */
     val table: OpenTable get() = asked.copy(sign = visit.value.sign ?: asked.sign)
@@ -22,15 +22,15 @@ class VisitedTable<M, V> internal constructor(internal val asked: OpenTable, wir
 }
 
 /** This device's visits for as long as the app runs, so that however it comes back to a table it asks for the seat it had there. */
-class Visits<M, V>(private val wire: Wire<M, V>) {
+class Visits {
     // A key that no longer opens a seat is harmless: a host seats its bearer as a newcomer
-    private val last = mutableMapOf<String, VisitedTable<M, V>>()
+    private val last = mutableMapOf<String, VisitedTable>()
 
-    fun to(table: OpenTable): VisitedTable<M, V> {
+    fun to(table: OpenTable): VisitedTable {
         // A table found again may have moved, as when its host changes networks
         val before = last.values.lastOrNull { it.asked.at == table.at || it.asked.id == table.id }
 
         last -= table.id
-        return VisitedTable(table, wire, before?.key).also { last[table.id] = it }
+        return VisitedTable(table, before?.key).also { last[table.id] = it }
     }
 }

@@ -6,7 +6,6 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.nextHand
@@ -30,7 +29,7 @@ import org.junit.Test
 
 class RummyContractTest : CardGameContract<RummyState>(Rummy) {
     /** Cards drawn and discarded at random seldom come to a meld, and nobody would get anywhere near the points to win. */
-    override fun choose(snapshot: Snapshot<CardMove, TableView>, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
     override fun pack(players: Int, rules: Rules) = pack(if (rules[Rummy.twoPacksOption]) 2 else 1, rules[Rummy.jokersOption])
 }
