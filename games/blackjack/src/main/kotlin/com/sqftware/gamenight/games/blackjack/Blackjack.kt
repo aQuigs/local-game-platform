@@ -16,11 +16,13 @@ import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.placedByHighest
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.math.sign
 import kotlin.random.Random
 
@@ -218,25 +220,12 @@ object Blackjack : CardGame<BlackjackState> {
     /** Once the dealer has played, what each hand gets back. */
     override fun stakes(state: BlackjackState): Map<PileId, Int> = state.bets.keys.associateWith { if (state.won == null) state.staked(it) else state.returned(it) }
 
-    override fun legalMoves(state: BlackjackState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.won != null -> listOf(nextHand).filter { state.chips.getValue(seat) > 0 }
-        state.toInsure.isNotEmpty() -> if (seat in state.toInsure) listOf(insure, decline) else emptyList()
-        state.toPlay.isEmpty() -> if (seat in state.toBet) state.affordable(seat).map(::bet) else emptyList()
-        seat == state.playing.owner -> state.choices(state.playing)
+    override fun choices(state: BlackjackState, seat: Seat): List<Choice<BlackjackState>> = when {
+        state.won != null -> listOf(nextHand.then { state.cleared() }).filter { state.chips.getValue(seat) > 0 }
+        state.toInsure.isNotEmpty() -> if (seat in state.toInsure) state.answers(seat) else emptyList()
+        state.toPlay.isEmpty() -> if (seat in state.toBet) state.wagers(seat) else emptyList()
+        seat == state.playing.owner -> state.plays(state.playing)
         else -> emptyList()
-    }
-
-    override fun play(state: BlackjackState, seat: Seat, move: CardMove): BlackjackState = when (move) {
-        hit -> state.drawing(state.playing).run { if (mayHit(playing)) this else finished() }
-        stand -> state.finished()
-        double -> state.betting(state.playing, state.bets.getValue(state.playing)).drawing(state.playing).finished()
-        split -> state.splitting(seat)
-        surrender -> state.copy(surrendered = state.surrendered + seat).finished()
-        insure -> state.insuring(seat).answered(seat)
-        decline -> state.answered(seat)
-        nextHand -> state.copy(hand = state.hand + 1, bets = emptyMap(), insurance = emptyMap(), surrendered = emptySet(), won = null).cleared()
-        else -> state.betting(hand(seat), state.affordable(seat).first { bet(it) == move }).run { if (toBet.isEmpty()) dealt() else this }
     }
 
     override fun onward(state: BlackjackState): BlackjackState? = when {
@@ -271,7 +260,11 @@ object Blackjack : CardGame<BlackjackState> {
         return usualBets.filter { it <= minOf(chips, rules[biggestBetOption]) }.ifEmpty { listOf(chips) }
     }
 
-    private fun BlackjackState.choices(hand: PileId): List<CardMove> {
+    private fun BlackjackState.wagers(seat: Seat) = affordable(seat).map { chips -> bet(chips).then { betting(hand(seat), chips).run { if (toBet.isEmpty()) dealt() else this } } }
+
+    private fun BlackjackState.answers(seat: Seat) = listOf(insure.then { insuring(seat).answered(seat) }, decline.then { answered(seat) })
+
+    private fun BlackjackState.plays(hand: PileId): List<Choice<BlackjackState>> {
         val cards = table[hand]
         val untouched = cards.size == 2
         val whole = untouched && !isSplit(hand.owner)
@@ -280,11 +273,11 @@ object Blackjack : CardGame<BlackjackState> {
 
         // Those that come and go are first: a table lines up its buttons from the right, where hit and stand then stay put
         return listOfNotNull(
-            surrender.takeIf { rules[surrenderOption] && whole },
-            split.takeIf { rules[splitOption] && whole && affordsAnother && cards[0].rank == cards[1].rank },
-            double.takeIf { untouched && affordsAnother && doubles },
-            stand,
-            hit,
+            surrender.then { copy(surrendered = surrendered + hand.owner).finished() }.takeIf { rules[surrenderOption] && whole },
+            split.then { splitting(hand.owner) }.takeIf { rules[splitOption] && whole && affordsAnother && cards[0].rank == cards[1].rank },
+            double.then { betting(hand, bets.getValue(hand)).drawing(hand).finished() }.takeIf { untouched && affordsAnother && doubles },
+            stand.then { finished() },
+            hit.then { drawing(hand).run { if (mayHit(hand)) this else finished() } },
         )
     }
 
@@ -311,7 +304,11 @@ object Blackjack : CardGame<BlackjackState> {
 
     private fun BlackjackState.restocked() = copy(table = table.moveAll(discard, deck)).shuffled()
 
-    private fun BlackjackState.cleared() = copy(table = (table.ids - deck - discard).fold(table) { left, id -> left.moveAll(id, discard) }.turned(hole, Faces.DOWN))
+    private fun BlackjackState.cleared(): BlackjackState {
+        val swept = (table.ids - deck - discard).fold(table) { left, id -> left.moveAll(id, discard) }.turned(hole, Faces.DOWN)
+
+        return copy(table = swept, hand = hand + 1, bets = emptyMap(), insurance = emptyMap(), surrendered = emptySet(), won = null)
+    }
 
     private fun BlackjackState.dealt(): BlackjackState {
         val hands = bettors.map(::hand)

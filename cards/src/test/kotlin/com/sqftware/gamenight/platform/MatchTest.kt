@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.PileId
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -56,7 +59,7 @@ class MatchTest {
     fun whereSeatsActAtOnceTheGameWaitsOnlyOnThoseYetToAct() {
         // Each seat acts once, and here in order
         val once = object : Game<Countdown.State> by Scramble {
-            override fun legalMoves(state: Countdown.State, seat: Seat) = Scramble.legalMoves(state, seat).filter { seat.index >= 10 - state.left }
+            override fun choices(state: Countdown.State, seat: Seat) = Scramble.choices(state, seat).filter { seat.index >= 10 - state.left }
         }
         val matches = seats(2).runningFold(Match.start(once, players = 3, Rules.DEFAULT, seed = 0)) { match, seat -> match.play(seat, taking(1), seen = 0)!! }
 
@@ -79,12 +82,44 @@ class MatchTest {
     @Test
     fun inARaceAMoveIsTimedFromWhatPromptedItWhateverElseHasHappenedSince() {
         val race = object : Game<Countdown.State> by Scramble {
-            override fun prompt(state: Countdown.State, move: CardMove) = (10 - state.left) / 2
+            override fun choices(state: Countdown.State, seat: Seat) = Scramble.choices(state, seat).map { it.move.then(prompt = (10 - state.left) / 2, it.effect) }
         }
         val matches = generateSequence(Match.start(race, players = 2, Rules.DEFAULT, seed = 0)) { it.play(Seat(0), taking(1), it.version) }
 
         assertEquals(listOf(0, 0, 2, 2, 4), matches.take(5).map { it.snapshot(Seat(1)).promptedSince.first() }.toList())
         assertEquals("only where a move is raced for", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
+    }
+
+    // Not how it should be, since such a play is in the race too: but a host and a guest have to agree
+    @Test
+    fun aPlayOfOnlySomeOfTheCardsOfferedIsTimedAlikeByTheHostAndTheGuest() {
+        val offered = CardMove.Play(PileId("hand"), listOf(0, 1), PileId("pile"), most = 2)
+        val race = object : Game<Countdown.State> by Scramble {
+            override fun choices(state: Countdown.State, seat: Seat) = listOf(offered.then(prompt = "start") { made -> state.copy(left = made.positions.size) })
+
+            override fun clocked(state: Countdown.State, seat: Seat, took: Duration) = state.copy(left = 0)
+        }
+        val match = Match.start(race, players = 2, Rules.DEFAULT, seed = 0).play(Seat(0), offered, seen = 0)!!
+        val some = offered.copy(positions = listOf(1))
+
+        assertEquals(listOf(0, 1), listOf(offered, some).map { match.timedFrom(Seat(0), it) })
+        assertEquals(listOf(0, 1), listOf(offered, some).map { match.snapshot(Seat(0)).timedFrom(it) })
+        assertEquals("only the play as offered is clocked", listOf(0, 1), listOf(offered, some).map { match.play(Seat(0), it, seen = 1, took = 1.seconds)?.state?.left })
+    }
+
+    @Test
+    fun nobodyIsAskedWhatToDoOnceTheGameIsOverOrWhileSomethingIsToHappenByItself() {
+        val asked = mutableListOf<Int>()
+        val falling = object : Game<Countdown.State> by Countdown {
+            override fun choices(state: Countdown.State, seat: Seat) = Countdown.choices(state, seat).also { asked += state.left }
+
+            override fun onward(state: Countdown.State) = if (state.left == 4) state.copy(left = 1) else null
+        }
+        val four = Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).afterPlaying(seat = 0, take = 1)
+        val over = checkNotNull(four.onward).afterPlaying(seat = 1, take = 1)
+
+        assertEquals(listOf(emptySet<Seat>(), emptySet()), listOf(four.able, over.able))
+        assertEquals(setOf(5, 1), asked.toSet())
     }
 
     @Test

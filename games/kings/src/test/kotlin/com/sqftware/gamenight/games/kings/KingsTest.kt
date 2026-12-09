@@ -10,6 +10,7 @@ import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.games.kings.Kings.corners
 import com.sqftware.gamenight.games.kings.Kings.done

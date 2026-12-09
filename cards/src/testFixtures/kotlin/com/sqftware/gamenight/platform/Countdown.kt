@@ -22,13 +22,10 @@ object Countdown : Game<Countdown.State> {
 
     override fun start(players: Int, rules: Rules, seed: Long) = State(rules[startOption], Seat(seed.mod(players)), players)
 
-    override fun legalMoves(state: State, seat: Seat) =
-        if (seat == state.turn && state.winner == null) listOf(1, 2).filter { it <= state.left }.map(::taking) else emptyList()
+    override fun choices(state: State, seat: Seat) = if (seat == state.turn) takes(state, seat) else emptyList()
 
-    override fun play(state: State, seat: Seat, move: CardMove): State {
-        val left = state.left - move.taken
-
-        return state.copy(left = left, turn = Seat((seat.index + 1) % state.players), winner = seat.takeIf { left == 0 })
+    fun takes(state: State, seat: Seat): List<Choice<State>> = listOf(1, 2).filter { it <= state.left }.map { count ->
+        taking(count).then { state.copy(left = state.left - count, turn = Seat((seat.index + 1) % state.players), winner = seat.takeIf { count == state.left }) }
     }
 
     override fun view(state: State, seat: Seat) = TableView(emptyList(), Notice("${state.left}"))
@@ -40,7 +37,7 @@ object Countdown : Game<Countdown.State> {
 object Scramble : Game<Countdown.State> by Countdown {
     override val players = 2..8
 
-    override fun legalMoves(state: Countdown.State, seat: Seat) = Countdown.legalMoves(state, state.turn)
+    override fun choices(state: Countdown.State, seat: Seat) = Countdown.takes(state, seat)
 }
 
 fun taking(count: Int): CardMove = CardMove.Say("$count")

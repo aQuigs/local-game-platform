@@ -132,24 +132,33 @@ abstract class TableGameContract<S>(private val game: Game<S>) {
     }
 
     @Test
-    fun everyMoveOfferedNamesPilesAndCardsOnTheTable() = everyMatch { match, told ->
-        for (seen in match.seats.map(match::snapshot)) {
-            val shown = seen.view.piles.associate { it.id to it.cards }
+    fun everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() {
+        // Most are offered again and again, and to tell many apart takes long
+        val toldApart = mutableSetOf<List<CardMove>>()
 
-            fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true
+        everyMatch { match, told ->
+            for (seen in match.seats.map(match::snapshot)) {
+                val shown = seen.view.piles.associate { it.id to it.cards }
 
-            val amiss = seen.moves.filterNot { move ->
-                when (move) {
-                    is CardMove.Flip -> move.from in shown && move.to in shown
-                    is CardMove.Play -> move.from.holds(move.positions) && move.to in shown
-                    is CardMove.Take -> move.from in shown && move.to in shown
-                    is CardMove.Swap -> move.from.holds(listOf(move.position)) && move.with.holds(listOf(move.other))
-                    is CardMove.Say -> true
-                    is CardMove.Roll -> move.pile.holds(move.kept)
-                    is CardMove.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
+                fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true
+
+                val amiss = seen.moves.filterNot { move ->
+                    when (move) {
+                        is CardMove.Flip -> move.from in shown && move.to in shown
+                        is CardMove.Play -> move.from.holds(move.positions) && move.to in shown
+                        is CardMove.Take -> move.from in shown && move.to in shown
+                        is CardMove.Swap -> move.from.holds(listOf(move.position)) && move.with.holds(listOf(move.other))
+                        is CardMove.Say -> true
+                        is CardMove.Roll -> move.pile.holds(move.kept)
+                        is CardMove.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
+                    }
+                }
+                assertEquals(told, emptyList<CardMove>(), amiss)
+
+                if (toldApart.add(seen.moves)) {
+                    assertEquals("$told: more than one choice covers", emptyList<CardMove>(), seen.moves.filter { move -> seen.moves.count { it == move || it.covers(move) } > 1 })
                 }
             }
-            assertEquals(told, emptyList<CardMove>(), amiss)
         }
     }
 

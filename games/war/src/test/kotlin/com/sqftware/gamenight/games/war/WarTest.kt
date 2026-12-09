@@ -10,7 +10,9 @@ import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.collects
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules

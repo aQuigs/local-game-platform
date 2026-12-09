@@ -16,12 +16,14 @@ import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.placedByLowest
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 /** The top [count] cards of the pile, which [seat] says are of [rank]. */
@@ -90,28 +92,10 @@ object Bs : CardGame<BsState> {
 
     override fun facts(state: BsState, seat: Seat) = listOf(Fact("Next:", state.rank.plural))
 
-    override fun legalMoves(state: BsState, seat: Seat): List<CardMove> {
-        if (outcome(state) != null) {
-            return emptyList()
-        }
-
-        val play = CardMove.Play(hand(seat), state.table[hand(seat)].indices.toList(), pile, state.most, "Play as ${state.rank.plural}")
-        // It names the rank, so that a call which comes after the next play is stale and not a call on that one
-        val call = state.claim?.takeIf { it.seat != seat }?.let { CardMove.Say("BS on ${it.rank.plural}") }
-
-        return listOfNotNull(play.takeIf { seat == state.turn }, call)
-    }
+    override fun choices(state: BsState, seat: Seat): List<Choice<BsState>> =
+        listOfNotNull(state.playing(seat).takeIf { seat == state.turn }, state.claim?.takeIf { it.seat != seat }?.let { state.calling(seat, it) })
 
     override fun waitingOn(state: BsState, able: Set<Seat>) = able.filterTo(mutableSetOf()) { it == state.turn }
-
-    /** To call BS before anyone else does, and before the next play. */
-    override fun prompt(state: BsState, move: CardMove): Any? = state.claim.takeIf { move is CardMove.Say }
-
-    override fun play(state: BsState, seat: Seat, move: CardMove): BsState = when (move) {
-        is CardMove.Play -> state.played(seat, move)
-        is CardMove.Say -> state.turnedOver(caller = seat)
-        else -> throw IllegalArgumentException("BS has no $move")
-    }
 
     /** A seat that lied about its last cards has taken the pile, so one with no cards has won. */
     override fun outcome(state: BsState): Outcome? {
@@ -119,6 +103,11 @@ object Bs : CardGame<BsState> {
 
         return if (0 in held) placedByLowest(state.players) { held[it.index] } else null
     }
+
+    private fun BsState.playing(seat: Seat) = CardMove.Play(hand(seat), table[hand(seat)].indices.toList(), pile, most, "Play as ${rank.plural}").then { played(seat, it) }
+
+    /** To be made before anyone else does, and before the next play. It names the rank, so that one which comes after that is stale and not a call on it. */
+    private fun BsState.calling(seat: Seat, claim: Claim) = CardMove.Say("BS on ${claim.rank.plural}").then(prompt = claim) { turnedOver(caller = seat) }
 
     private fun BsState.played(seat: Seat, move: CardMove.Play): BsState {
         val count = move.positions.size

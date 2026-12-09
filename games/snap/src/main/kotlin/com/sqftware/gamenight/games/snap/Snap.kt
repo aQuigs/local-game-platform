@@ -13,11 +13,13 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class SnapState(
@@ -87,30 +89,30 @@ object Snap : CardGame<SnapState> {
     override fun outcome(state: SnapState): Outcome? = state.contenders.outcome
 
     /** The call is always offered, so that a seat's moves stay the same, and its call good, whatever the others do. */
-    override fun legalMoves(state: SnapState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null || seat !in state.contenders.stillIn -> emptyList()
-        else -> listOfNotNull(CardMove.Flip(deck(seat), faceUp(seat)).takeIf { seat == state.turn }, call)
+    override fun choices(state: SnapState, seat: Seat): List<Choice<SnapState>> {
+        val flip = CardMove.Flip(deck(seat), faceUp(seat)).then { state.flipped(seat) }
+        val snap = call.then(prompt = state.calledAt) { state.called(seat) }
+
+        return if (seat in state.contenders.stillIn) listOfNotNull(flip.takeIf { seat == state.turn }, snap) else emptyList()
     }
 
     override fun waitingOn(state: SnapState, able: Set<Seat>) = able intersect setOf(state.turn)
 
-    /** A call is at the cards that match, however many others are turned beside them, and where none do, at all there are. */
-    override fun prompt(state: SnapState, move: CardMove): Any? =
-        if (move == call) state.matching.ifEmpty { state.contenders.seats }.map { state.table[faceUp(it)].lastOrNull() } else null
-
     override fun isContested(state: SnapState) = state.matching.isNotEmpty()
-
-    override fun play(state: SnapState, seat: Seat, move: CardMove): SnapState = when {
-        move is CardMove.Flip -> state.flipped(seat)
-        state.matching.isNotEmpty() -> state.snapped(seat)
-        // Beaten to a match that has just been taken away, which is no mistake
-        state.called -> state
-        else -> state.snappedWrong(seat)
-    }
 
     /** The seats whose top cards match another's. */
     private val SnapState.matching: List<Seat>
         get() = contenders.seats.filter { table[faceUp(it)].isNotEmpty() }.groupBy { table[faceUp(it)].last().rank }.values.filter { it.size > 1 }.flatten()
+
+    /** The cards that match, however many others are turned beside them, and where none do, all there are. */
+    private val SnapState.calledAt get() = matching.ifEmpty { contenders.seats }.map { table[faceUp(it)].lastOrNull() }
+
+    private fun SnapState.called(seat: Seat): SnapState = when {
+        matching.isNotEmpty() -> snapped(seat)
+        // Beaten to a match that has just been taken away, which is no mistake
+        called -> this
+        else -> snappedWrong(seat)
+    }
 
     private fun SnapState.flipped(seat: Seat): SnapState {
         val ready = restocked(seat)

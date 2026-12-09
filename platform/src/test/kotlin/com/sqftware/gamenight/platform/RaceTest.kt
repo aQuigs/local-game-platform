@@ -44,15 +44,11 @@ class RaceTest {
 
         override fun start(players: Int, rules: Rules, seed: Long) = State()
 
-        override fun legalMoves(state: State, seat: Seat) = listOfNotNull(light, wave, buzz.takeIf { seat !in state.order })
-
-        override fun prompt(state: State, move: CardMove) = state.lit.takeIf { move == buzz }
-
-        override fun play(state: State, seat: Seat, move: CardMove) = when (move) {
-            light -> State(state.lit + 1)
-            wave -> state
-            else -> state.copy(order = state.order + seat)
-        }
+        override fun choices(state: State, seat: Seat) = listOfNotNull(
+            light.then { State(state.lit + 1) },
+            wave.then { state },
+            buzz.then(prompt = state.lit) { state.copy(order = state.order + seat) }.takeIf { seat !in state.order },
+        )
 
         override fun view(state: State, seat: Seat) = showing(state.order.map { it.index })
 

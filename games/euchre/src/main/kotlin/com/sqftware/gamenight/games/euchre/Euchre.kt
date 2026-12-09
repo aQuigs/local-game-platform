@@ -22,12 +22,14 @@ import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.partners
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 /** Who named the trump suit, and whether they play without their partner, once they have said. */
@@ -67,12 +69,6 @@ object Euchre : CardGame<EuchreState> {
     private const val HAND = 5
 
     private val everyone = seats(4)
-    private val orderUp = CardMove.Say("Order up")
-    private val pass = CardMove.Say("Pass")
-    private val alone = CardMove.Say("Alone")
-    private val together = CardMove.Say("With partner")
-    private val quickEnd = CardMove.Say("Quick end")
-
     private val joker = twoJokers.single { it.suit == Suit.SPADES }
 
     /** The cards a seat has led along with the one in the trick, each to lead a trick of its own. */
@@ -128,14 +124,13 @@ object Euchre : CardGame<EuchreState> {
 
     override fun scoreCards(state: EuchreState) = state.scores
 
-    override fun legalMoves(state: EuchreState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.handOver || state.passedOut -> listOf(nextHand)
+    override fun choices(state: EuchreState, seat: Seat): List<Choice<EuchreState>> = when {
+        state.handOver || state.passedOut -> listOf(nextHand.then { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
         state.maker == null -> if (seat == state.bidder) state.bids() else emptyList()
-        state.maker.alone == null -> if (seat == state.maker.seat) listOf(together, alone) else emptyList()
+        state.maker.alone == null -> if (seat == state.maker.seat) state.waysToPlay() else emptyList()
         state.discarding -> if (seat == state.dealer) state.discards() else emptyList()
         // A card picked on its own goes by the last play that has it, which just plays it
-        else -> state.leadsAtOnce(seat) + state.tricks.moves(seat, order(state.trump)) + listOfNotNull(quickEnd.takeIf { state.settled })
+        else -> state.leadsAtOnce(seat) + state.tricks.choices(seat, order(state.trump)) { state.after(it) } + state.quickEnds()
     }
 
     /** Anyone may call off a hand that is settled, but it is still one seat's turn. */
@@ -143,19 +138,7 @@ object Euchre : CardGame<EuchreState> {
 
     /** A trick won by a seat with another card to lead is collected for it. */
     override fun onward(state: EuchreState): EuchreState? = state.tricks.winner?.takeIf { !state.handOver && state.tricks.table[ahead(it)].isNotEmpty() }?.let {
-        state.copy(tricks = state.tricks.collected()).played(CardMove.Play(ahead(it), listOf(0), Tricks.played(it)))
-    }
-
-    override fun play(state: EuchreState, seat: Seat, move: CardMove): EuchreState = when (move) {
-        is CardMove.Play -> if (state.discarding) state.discarded(move) else state.playedAtOnce(seat, move)
-        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
-        nextHand -> state.dealtBy(everyone.inTurnAfter(state.dealer).first())
-        quickEnd -> state.copy(calledOff = true).scored()
-        pass -> state.passed(seat)
-        alone, together -> state.started(isAlone = move == alone)
-        orderUp -> state.made(seat, checkNotNull(state.turnedUp).suit, "orders it up")
-        is CardMove.Say -> Suit.entries.first { it.word == move.word }.let { state.made(seat, it, "names ${it.word.lowercase()}") }
-        else -> throw IllegalArgumentException("Euchre has no $move")
+        state.after(state.tricks.collected().played(CardMove.Play(ahead(it), listOf(0), Tricks.played(it)), order(state.trump)))
     }
 
     override fun outcome(state: EuchreState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
@@ -191,17 +174,24 @@ object Euchre : CardGame<EuchreState> {
 
     private val EuchreState.turnedUp: Card? get() = tricks.table[Tricks.turnedUp].singleOrNull()
 
-    private fun EuchreState.bids(): List<CardMove> {
-        if (turnedUp != null) {
-            return listOf(orderUp, pass)
+    private fun EuchreState.bids(): List<Choice<EuchreState>> {
+        val seat = bidder
+        val pass = CardMove.Say("Pass").then { passed(seat) }
+
+        turnedUp?.let { card ->
+            return listOf(CardMove.Say("Order up").then { made(seat, card.suit, "orders it up") }, pass)
         }
 
-        val suits = (Suit.entries - tricks.table[Tricks.undealt].last().suit).map { CardMove.Say(it.word) }
+        val suits = (Suit.entries - tricks.table[Tricks.undealt].last().suit).map { suit -> CardMove.Say(suit.word).then { made(seat, suit, "names ${suit.word.lowercase()}") } }
 
-        return if (rules[stickTheDealer] && bidder == dealer) suits else suits + pass
+        return if (rules[stickTheDealer] && seat == dealer) suits else suits + pass
     }
 
-    private fun EuchreState.discards(): List<CardMove> = tricks.table[Tricks.hand(dealer)].indices.map { CardMove.Play(Tricks.hand(dealer), listOf(it), Tricks.undealt) }
+    private fun EuchreState.waysToPlay() = listOf(CardMove.Say("With partner").then { started(isAlone = false) }, CardMove.Say("Alone").then { started(isAlone = true) })
+
+    private fun EuchreState.discards() = tricks.table[Tricks.hand(dealer)].indices.map { at -> CardMove.Play(Tricks.hand(dealer), listOf(at), Tricks.undealt).then { discarded(at) } }
+
+    private fun EuchreState.quickEnds() = listOf(CardMove.Say("Quick end").then { copy(calledOff = true).scored() }).filter { settled }
 
     private fun EuchreState.dealtBy(dealer: Seat): EuchreState {
         val random = Random(seed)
@@ -237,10 +227,10 @@ object Euchre : CardGame<EuchreState> {
         )
     }
 
-    private fun EuchreState.discarded(move: CardMove.Play) = copy(tricks = tricks.copy(table = tricks.table.move(move.from, move.positions, move.to)))
+    private fun EuchreState.discarded(position: Int) = copy(tricks = tricks.copy(table = tricks.table.move(Tricks.hand(dealer), listOf(position), Tricks.undealt)))
 
     /** Any few of the cards that no card [seat] has yet to see can beat. */
-    private fun EuchreState.leadsAtOnce(seat: Seat): List<CardMove> {
+    private fun EuchreState.leadsAtOnce(seat: Seat): List<Choice<EuchreState>> {
         if (!rules[sureWinners] || seat != tricks.turn || tricks.winner != null || tricks.led != null) {
             return emptyList()
         }
@@ -249,7 +239,9 @@ object Euchre : CardGame<EuchreState> {
         val unseen = unseenBy(seat)
         val sure = held.indices.filter { at -> unseen.none { order(trump).beats(it, held[at]) } }
 
-        return if (sure.size > 1) listOf(CardMove.Play(Tricks.hand(seat), sure, Tricks.played(seat), most = sure.size, word = "Play together")) else emptyList()
+        val play = CardMove.Play(Tricks.hand(seat), sure, Tricks.played(seat), most = sure.size, word = "Play together").then { playedAtOnce(seat, it) }
+
+        return if (sure.size > 1) listOf(play) else emptyList()
     }
 
     /** The others' hands and the kitty, but for a card on top of it that was turned down, or that [seat] discarded as the dealer. */
@@ -264,14 +256,10 @@ object Euchre : CardGame<EuchreState> {
     private fun EuchreState.playedAtOnce(seat: Seat, move: CardMove.Play): EuchreState {
         val table = tricks.table.move(move.from, move.positions.drop(1), ahead(seat))
 
-        return copy(tricks = tricks.copy(table = table)).played(move.copy(positions = move.positions.take(1)))
+        return after(tricks.copy(table = table).played(move.copy(positions = move.positions.take(1)), order(trump)))
     }
 
-    private fun EuchreState.played(move: CardMove.Play): EuchreState {
-        val played = copy(tricks = tricks.played(move, order(trump)), said = null)
-
-        return if (played.tricks.over) played.scored() else played
-    }
+    private fun EuchreState.after(tricks: Tricks) = copy(tricks = tricks, said = null).run { if (tricks.over) scored() else this }
 
     private val EuchreState.handOver get() = tricks.over || calledOff
 

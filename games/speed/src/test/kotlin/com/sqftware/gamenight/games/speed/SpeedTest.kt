@@ -7,8 +7,11 @@ import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.cards.play
+import com.sqftware.gamenight.cards.prompt
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -80,11 +83,11 @@ class SpeedTest {
 
     @Test
     fun aPlayIsTimedFromTheCardItGoesOnWhateverIsPlayedOnTheOther() {
-        val before = game("8C 2C", "KC QC")
+        val before = game("8C 2C", "KC 6C")
         val after = before.making(a, play(a, 0, Speed.left))
 
-        assertEquals(Speed.prompt(before, play(b, 0, Speed.right)), Speed.prompt(after, play(b, 0, Speed.right)))
-        assertEquals(card("8C"), Speed.prompt(after, play(b, 0, Speed.left)))
+        assertEquals(Speed.prompt(before, b, play(b, 0, Speed.right)), Speed.prompt(after, b, play(b, 0, Speed.right)))
+        assertEquals(card("8C"), Speed.prompt(after, b, play(b, 0, Speed.left)))
     }
 
     @Test

@@ -6,8 +6,10 @@ import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.nextHand
+import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
 import com.sqftware.gamenight.cards.standardDeck
@@ -47,7 +49,14 @@ class HeartsTest {
     private fun HeartsState.held(seat: Seat) = tricks.table[Tricks.hand(seat)]
 
     /** The hand of [count] players' game dealt [number]th, before any card of it is passed. */
-    private fun hand(count: Int, number: Int) = (2..number).fold(Hearts.start(count, Rules.DEFAULT, seed = 1)) { state, _ -> Hearts.play(state, a, nextHand) }
+    private fun hand(count: Int, number: Int) = (2..number).fold(Hearts.start(count, Rules.DEFAULT, seed = 1)) { state, _ -> Hearts.play(state.playedOut(), a, nextHand) }
+
+    /** Seat a has won every card. */
+    private fun HeartsState.playedOut(): HeartsState {
+        val won = tricks.playing.fold(tricks.table) { table, seat -> table.moveAll(Tricks.hand(seat), Tricks.won(a)) }
+
+        return copy(tricks = tricks.copy(table = won, winner = a))
+    }
 
     @Test
     fun thePackIsDealtOutEvenlyLessTheTwosThatWouldBeLeftOver() {

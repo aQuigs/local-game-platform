@@ -5,8 +5,10 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.cards.prompt
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
@@ -89,9 +91,9 @@ class SnapTest {
     fun aSnapIsTimedFromTheMatchWhateverIsTurnedBesideIt() {
         val matched = game("2C 3C | 9C", "4C | 9D", "6C 7C | 8C")
 
-        assertEquals(cards("9C 9D"), Snap.prompt(matched, Snap.call))
-        assertEquals(cards("9C 9D"), Snap.prompt(matched.copy(turn = c).flipping(c), Snap.call))
-        assertEquals("with nothing to call, each card turned is another", cards("3C 9D 8C"), Snap.prompt(matched.flipping(a), Snap.call))
+        assertEquals(cards("9C 9D"), Snap.prompt(matched, a, Snap.call))
+        assertEquals(cards("9C 9D"), Snap.prompt(matched.copy(turn = c).flipping(c), a, Snap.call))
+        assertEquals("with nothing to call, each card turned is another", cards("3C 9D 8C"), Snap.prompt(matched.flipping(a), a, Snap.call))
     }
 
     @Test

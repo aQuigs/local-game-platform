@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.playable

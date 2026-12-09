@@ -12,11 +12,13 @@ import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -112,37 +114,30 @@ object Speed : CardGame<SpeedState> {
 
     override fun outcome(state: SpeedState): Outcome? = state.winner?.let { winner -> Outcome(listOf(setOf(winner), everyone.toSet() - winner)) }
 
-    override fun legalMoves(state: SpeedState, seat: Seat): List<CardMove> = when {
-        state.winner != null -> emptyList()
-        state.isStuck -> if (seat in state.asked) emptyList() else listOf(ask)
-        else -> state.offered(seat)
-    }
-
-    /** A card is played on the one that lies where it goes, whatever goes on beside it. */
-    override fun prompt(state: SpeedState, move: CardMove): Any? = if (move is CardMove.Play) state.table[move.to].last() else null
-
-    override fun play(state: SpeedState, seat: Seat, move: CardMove): SpeedState = when (move) {
-        is CardMove.Play -> if (state.fits(move)) state.copy(table = state.table.move(move.from, move.positions, move.to)) else state
-        is CardMove.Flip -> state.copy(table = state.table.moveTop(move.from, 1, move.to))
-        is CardMove.Say -> if (state.asked.isEmpty()) state.copy(asked = setOf(seat)) else state.withNewMiddleCards()
-        else -> throw IllegalArgumentException("Speed has no $move")
+    override fun choices(state: SpeedState, seat: Seat): List<Choice<SpeedState>> = when {
+        state.isStuck -> listOf(ask.then { state.asking(seat) }).filter { seat !in state.asked }
+        else -> state.plays(seat).map { state.trying(it) } + state.draws(seat)
     }
 
     private val SpeedState.winner: Seat? get() = everyone.firstOrNull { table[hand(it)].isEmpty() && table[stock(it)].isEmpty() }
 
-    private val SpeedState.isStuck get() = everyone.none { seat -> offered(seat).any { it !is CardMove.Play || fits(it) } }
+    private fun SpeedState.draws(seat: Seat) = listOf(CardMove.Flip(stock(seat), hand(seat)).then { copy(table = table.moveTop(stock(seat), 1, hand(seat))) }).filter { mayDraw(seat) }
+
+    private val SpeedState.isStuck get() = everyone.none { seat -> mayDraw(seat) || plays(seat).any { fits(it) } }
+
+    private fun SpeedState.mayDraw(seat: Seat) = table[hand(seat)].size < HAND && table[stock(seat)].isNotEmpty()
 
     /**
      * Any card may be tried on either pile. Were only those that fit offered, every card one seat played would change what
      * the other is offered, and so refuse a play already on its way.
      */
-    private fun SpeedState.offered(seat: Seat): List<CardMove> {
-        val hand = table[hand(seat)]
-        val plays = hand.indices.flatMap { position -> reserves.keys.map { CardMove.Play(hand(seat), listOf(position), it) } }
-        val mayDraw = hand.size < HAND && table[stock(seat)].isNotEmpty()
+    private fun SpeedState.plays(seat: Seat) = table[hand(seat)].indices.flatMap { position -> reserves.keys.map { CardMove.Play(hand(seat), listOf(position), it) } }
 
-        return if (mayDraw) plays + CardMove.Flip(stock(seat), hand(seat)) else plays
-    }
+    /** A card is played on the one that lies where it goes, whatever goes on beside it. */
+    private fun SpeedState.trying(play: CardMove.Play) =
+        play.then(prompt = table[play.to].last()) { if (fits(play)) copy(table = table.move(play.from, play.positions, play.to)) else this }
+
+    private fun SpeedState.asking(seat: Seat) = if (asked.isEmpty()) copy(asked = setOf(seat)) else withNewMiddleCards()
 
     private fun SpeedState.fits(play: CardMove.Play) = areNeighbors(table[play.from][play.positions.single()].rank, table[play.to].last().rank)
 

@@ -21,11 +21,13 @@ import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class HeartsState(
@@ -105,18 +107,10 @@ object Hearts : CardGame<HeartsState> {
 
     override fun facts(state: HeartsState, seat: Seat) = state.scores.facts() + state.tricks.playing.map { Fact("This hand", "${state.points(it)}", setOf(it)) }
 
-    override fun legalMoves(state: HeartsState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.tricks.over -> listOf(nextHand)
+    override fun choices(state: HeartsState, seat: Seat): List<Choice<HeartsState>> = when {
+        state.tricks.over -> listOf(nextHand.then { state.dealtAgain() })
         state.passing -> if (state.mayPass(seat)) state.passes(seat) else emptyList()
-        else -> state.tricks.moves(seat, order) { state.isBarred(seat, it) }
-    }
-
-    override fun play(state: HeartsState, seat: Seat, move: CardMove): HeartsState = when (move) {
-        is CardMove.Play -> if (state.passing) state.passed(move) else state.played(move)
-        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
-        is CardMove.Say -> state.dealtAgain()
-        else -> throw IllegalArgumentException("Hearts has no $move")
+        else -> state.tricks.choices(seat, order, { state.isBarred(seat, it) }) { state.after(it) }
     }
 
     override fun outcome(state: HeartsState): Outcome? =
@@ -165,15 +159,15 @@ object Hearts : CardGame<HeartsState> {
 
     private fun HeartsState.mayPass(seat: Seat) = passing && tricks.table[passed(seat)].isEmpty()
 
-    private fun HeartsState.passes(seat: Seat): List<CardMove> {
+    private fun HeartsState.passes(seat: Seat): List<Choice<HeartsState>> {
         val held = tricks.table[Tricks.hand(seat)].indices
         val picks = held.flatMap { low -> held.filter { it > low }.flatMap { middle -> held.filter { it > middle }.map { listOf(low, middle, it) } } }
 
-        return picks.map { CardMove.Play(Tricks.hand(seat), it, passed(seat)) }
+        return picks.map { cards -> CardMove.Play(Tricks.hand(seat), cards, passed(seat)).then { passed(seat, cards) } }
     }
 
-    private fun HeartsState.passed(move: CardMove.Play): HeartsState {
-        val picked = copy(tricks = tricks.copy(table = tricks.table.move(move.from, move.positions, move.to)))
+    private fun HeartsState.passed(seat: Seat, cards: List<Int>): HeartsState {
+        val picked = copy(tricks = tricks.copy(table = tricks.table.move(Tricks.hand(seat), cards, passed(seat))))
 
         if (tricks.playing.any { picked.mayPass(it) }) {
             return picked
@@ -195,10 +189,10 @@ object Hearts : CardGame<HeartsState> {
         else -> card.suit == Suit.HEARTS && !tricks.isBroken { it.suit == Suit.HEARTS || rules[queenBreaks] && it == queenOfSpades }
     }
 
-    private fun HeartsState.played(move: CardMove.Play): HeartsState {
-        val played = copy(tricks = tricks.played(move, order))
+    private fun HeartsState.after(tricks: Tricks): HeartsState {
+        val played = copy(tricks = tricks)
 
-        return if (played.tricks.over) played.copy(scores = scores.adding { played.scored(it.single()) }) else played
+        return if (tricks.over) played.copy(scores = scores.adding { played.scored(it.single()) }) else played
     }
 
     private fun HeartsState.scored(seat: Seat): Int {

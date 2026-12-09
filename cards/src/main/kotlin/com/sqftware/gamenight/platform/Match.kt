@@ -39,7 +39,9 @@ class Match<S> private constructor(
 
     private val next: S? = if (outcome == null) game.onward(state) else null
 
-    private val moves: Map<Seat, List<CardMove>> = seats.associateWith { if (next == null) game.legalMoves(state, it) else emptyList() }
+    private val choices: Map<Seat, List<Choice<S>>> = seats.associateWith { if (outcome == null && next == null) game.choices(state, it) else emptyList() }
+
+    private val moves: Map<Seat, List<CardMove>> = choices.mapValues { (_, offered) -> offered.map { it.move } }
 
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
         // The mover is offered its moves afresh even when they read the same, since its own move changed what they would do
@@ -52,9 +54,9 @@ class Match<S> private constructor(
 
     private class Prompt(val by: Any, val since: Int)
 
-    private val prompts: Map<Seat, Map<CardMove, Prompt?>> = moves.mapValues { (seat, offered) ->
-        offered.associateWith { move ->
-            game.prompt(state, move)?.let { by -> previous?.prompts?.get(seat)?.get(move)?.takeIf { it.by == by } ?: Prompt(by, version) }
+    private val prompts: Map<Seat, Map<CardMove, Prompt?>> = choices.mapValues { (seat, offered) ->
+        offered.associate { choice ->
+            choice.move to choice.prompt?.let { by -> previous?.prompts?.get(seat)?.get(choice.move)?.takeIf { it.by == by } ?: Prompt(by, version) }
         }
     }
 
@@ -90,7 +92,7 @@ class Match<S> private constructor(
             return null
         }
 
-        val played = game.play(state, seat, move)
+        val played = choices.getValue(seat).first { it.move.covers(move) }.effect(move)
         val clocked = if (took == null || prompts.getValue(seat)[move] == null) played else game.clocked(played, seat, took)
 
         return Match(game, seats, clocked, version + 1, previous = this, mover = seat)

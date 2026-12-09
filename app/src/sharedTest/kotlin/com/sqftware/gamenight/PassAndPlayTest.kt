@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.legalMoves
+import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat

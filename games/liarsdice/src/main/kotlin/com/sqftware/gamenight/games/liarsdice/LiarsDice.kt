@@ -11,6 +11,7 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PileView
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
@@ -18,6 +19,7 @@ import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 /** The dice are shown once a bid is called: the [losers] lose one each, for the reason [said]. */
@@ -88,21 +90,11 @@ object LiarsDice : Game<LiarsDiceState> {
     internal fun round(dice: List<List<Die>>, rules: Rules = Rules.DEFAULT, seed: Long = 0, first: Seat = Seat(0)) =
         LiarsDiceState(seats(dice.size).associateWith { dice[it.index] }, Contenders(dice.size), seed, first, rules[wildOption], rules[spotOnOption])
 
-    override fun legalMoves(state: LiarsDiceState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null || seat != state.turn -> emptyList()
-        state.reveal != null -> listOf(roll)
+    override fun choices(state: LiarsDiceState, seat: Seat): List<Choice<LiarsDiceState>> = when {
+        seat != state.turn -> emptyList()
+        state.reveal != null -> listOf(roll.then { state.rolled() })
         state.lastBid == null -> state.higherBids()
-        else -> listOfNotNull(liar, spotOn.takeIf { state.spotOn }) + state.higherBids()
-    }
-
-    override fun play(state: LiarsDiceState, seat: Seat, move: CardMove): LiarsDiceState {
-        val bid = (move as? CardMove.Say)?.bid
-
-        return when {
-            bid != null -> state.copy(bids = state.bids + (seat to bid), turn = state.contenders.stillIn.inTurnAfter(seat).first())
-            move == roll -> state.rolled()
-            else -> state.called(seat, asSpotOn = move == spotOn)
-        }
+        else -> state.calls() + state.higherBids()
     }
 
     override fun outcome(state: LiarsDiceState): Outcome? = state.contenders.outcome
@@ -125,12 +117,21 @@ object LiarsDice : Game<LiarsDiceState> {
 
     internal fun bidding(bid: Bid) = CardMove.Say("Bid ${bid.said}", bid = bid)
 
+    private fun LiarsDiceState.calls(): List<Choice<LiarsDiceState>> {
+        val asLie = liar.then { called(turn, asSpotOn = false) }
+        val asSpotOn = LiarsDice.spotOn.then { called(turn, asSpotOn = true) }
+
+        return listOfNotNull(asLie, asSpotOn.takeIf { spotOn })
+    }
+
     /** From the lowest. */
-    private fun LiarsDiceState.higherBids(): List<CardMove> {
+    private fun LiarsDiceState.higherBids(): List<Choice<LiarsDiceState>> {
         val faces = Die.faces.filterNot { wild && it == WILD }
         val all = (1..inPlay).flatMap { count -> faces.map { Bid(count, it) } }
 
-        return all.drop(all.indexOf(lastBid) + 1).map(::bidding)
+        return all.drop(all.indexOf(lastBid) + 1).map { bid ->
+            bidding(bid).then { copy(bids = bids + (turn to bid), turn = contenders.stillIn.inTurnAfter(turn).first()) }
+        }
     }
 
     /** Whether [die] is one of those bid on. */

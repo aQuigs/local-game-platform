@@ -14,12 +14,14 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.placedByLowest
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class GolfState(
@@ -123,20 +125,12 @@ object Golf : CardGame<GolfState> {
         }
     }
 
-    override fun legalMoves(state: GolfState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.isHoleOver -> listOf(nextHole)
-        state.hasToTurn(seat) -> state.faceDown(seat).map { CardMove.Flip(it, it) }
+    override fun choices(state: GolfState, seat: Seat): List<Choice<GolfState>> = when {
+        state.isHoleOver -> listOf(nextHole.then { state.copy(hole = state.hole + 1).shuffled().dealt() })
+        state.hasToTurn(seat) -> state.faceDown(seat).map { spot -> CardMove.Flip(spot, spot).then { state.turning(spot) } }
         seat != state.turn -> emptyList()
-        state.table[drawn(seat)].isEmpty() -> listOf(deck, discard).map { CardMove.Flip(it, drawn(seat)) }
-        else -> (spots(seat, state.rules) + listOf(discard).filter { state.fromDeck }).map { CardMove.Play(drawn(seat), listOf(0), it) }
-    }
-
-    override fun play(state: GolfState, seat: Seat, move: CardMove): GolfState = when (move) {
-        is CardMove.Say -> state.copy(hole = state.hole + 1).shuffled().dealt()
-        is CardMove.Flip -> if (move.from == move.to) state.turning(move.from) else state.drawing(move)
-        is CardMove.Play -> state.placing(seat, move.to)
-        else -> throw IllegalArgumentException("Golf has no $move")
+        state.table[drawn(seat)].isEmpty() -> listOf(deck, discard).map { from -> CardMove.Flip(from, drawn(seat)).then { state.drawing(seat, from) } }
+        else -> state.swaps(seat) + state.discards(seat)
     }
 
     override fun outcome(state: GolfState): Outcome? =
@@ -172,10 +166,17 @@ object Golf : CardGame<GolfState> {
         return if (scores.keys.any { turned.hasToTurn(it) }) turned else turned.copy(turn = Seat((hole - 1) % players))
     }
 
-    private fun GolfState.drawing(move: CardMove.Flip) = copy(table = table.moveTop(move.from, 1, move.to), fromDeck = move.from == deck)
+    private fun GolfState.drawing(seat: Seat, from: PileId) = copy(table = table.moveTop(from, 1, drawn(seat)), fromDeck = from == deck)
 
-    private fun GolfState.placing(seat: Seat, to: PileId): GolfState {
-        val placed = if (to == discard) table.moveAll(drawn(seat), discard) else table.moveAll(to, discard).moveAll(drawn(seat), to).turned(to, Faces.UP)
+    private fun GolfState.swaps(seat: Seat) = spots(seat, rules).map { spot ->
+        CardMove.Play(drawn(seat), listOf(0), spot).then { placed(seat, table.moveAll(spot, discard).moveAll(drawn(seat), spot).turned(spot, Faces.UP)) }
+    }
+
+    private fun GolfState.discards(seat: Seat) =
+        listOf(CardMove.Play(drawn(seat), listOf(0), discard).then { placed(seat, table.moveAll(drawn(seat), discard)) }).filter { fromDeck }
+
+    /** [seat] has put the card it drew somewhere, which leaves the table as [placed]. */
+    private fun GolfState.placed(seat: Seat, placed: Table): GolfState {
         val after = copy(table = placed)
         val out = out ?: seat.takeIf { after.faceDown(it).isEmpty() }
         val next = scores.keys.inTurnAfter(seat).first().takeIf { it != out }
