@@ -14,6 +14,7 @@ import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.adding
+import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.cards.facts
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
@@ -226,9 +227,6 @@ object Rummy : CardGame<RummyState> {
 
         return found.flatMap { it.entries }.flatMap { (cards, needed) -> jokers.choose(needed).map { CardMove.Play(hand(seat), (cards + it).sorted(), place) } }.toList()
     }
-
-    private fun <T> List<T>.choose(count: Int): List<List<T>> =
-        if (count == 0) listOf(emptyList()) else indices.flatMap { first -> drop(first + 1).choose(count - 1).map { listOf(this[first]) + it } }
 
     private fun RummyState.mayLay(seat: Seat, play: CardMove.Play): Boolean {
         val leavesADiscard = play.positions.size < table[hand(seat)].size
