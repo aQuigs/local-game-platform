@@ -69,7 +69,9 @@ import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.bidFaceTag
 import com.sqftware.gamenight.ui.table.pileTag
+import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import com.sqftware.gamenight.ui.theme.Look
 import kotlin.random.Random
 import org.junit.Assert.assertSame
 import org.junit.Assume.assumeTrue
@@ -101,7 +103,7 @@ class TableShots {
     private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players, game: TableGame<*> = Shithead) {
         compose.runOnUiThread {
             compose.activity.setContent {
-                GameNightTheme {
+                GameNightTheme(look) {
                     DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) } ?: DeviceConfigurationOverride { it() }) {
                         // Each table shown is a new one, with nothing kept from the one before it
                         key(links) { TableScreen(players, links, role, game.name, game.guide(Rules.DEFAULT), HandOrders(TestStore())) }
@@ -115,6 +117,7 @@ class TableShots {
     }
 
     private var window by mutableStateOf<DpSize?>(null)
+    private var look by mutableStateOf(Look())
 
     /** Pictures of what is on screen now on a phone turned on its side, with what is picked still picked, and on a tablet. */
     private fun shootTurned(name: String) {
@@ -513,6 +516,13 @@ class TableShots {
             shootTurned("dice-$players-chosen")
             LiarsDice.shoot(table, "dice-$players-called", rules) { CardMove.Say("Roll the dice") in it.moves }
         }
+
+        for (dice in DiceSet.entries) {
+            look = Look(dice = dice)
+            LiarsDice.shoot(HandTable(3), "dice-of-${dice.name.lowercase()}", rules) { liar in it.moves }
+            LiarsDice.shoot(HandTable(3), "dice-of-${dice.name.lowercase()}-called", rules) { CardMove.Say("Roll the dice") in it.moves }
+        }
+        look = Look()
 
         val two = HandTable(2)
         val over = LiarsDice.playedAt(two).first { it.outcome != null }

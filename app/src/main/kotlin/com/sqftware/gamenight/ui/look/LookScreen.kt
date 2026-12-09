@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.ui.Caption
@@ -37,8 +38,10 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.Wording
+import com.sqftware.gamenight.ui.cards.DieFace
 import com.sqftware.gamenight.ui.cards.PlayingCard
 import com.sqftware.gamenight.ui.theme.CardBack
+import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -47,7 +50,7 @@ import com.sqftware.gamenight.ui.theme.felt
 
 private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
 
-/** The felt, card faces, card back and wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
+/** The felt, card faces, card back, dice and wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
 @Composable
 fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword: (Wording) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -74,6 +77,12 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
         Choices(R.string.look_back, CardBack.entries, look.back, CardBack::title, onChoose = { onChange(look.copy(back = it)) }) { back ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(cardBack = back)) {
                 PlayingCard(card = null, width = 48.dp, said = null)
+            }
+        }
+
+        Choices(R.string.look_dice, DiceSet.entries, look.dice, DiceSet::title, onChoose = { onChange(look.copy(dice = it)) }) { dice ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(dice = dice)) {
+                DieFace(Die(5), width = 48.dp, said = null)
             }
         }
 

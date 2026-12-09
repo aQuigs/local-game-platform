@@ -8,17 +8,19 @@ import com.sqftware.gamenight.platform.KeyValueStore
 private const val FELT = "felt"
 private const val BACK = "back"
 private const val FACES = "faces"
+private const val DICE = "dice"
 
 /** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
-data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE, val faces: FaceStyle = FaceStyle.STORYBOOK) {
+data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE, val faces: FaceStyle = FaceStyle.STORYBOOK, val dice: DiceSet = DiceSet.IVORY) {
     /** As it is kept, and sent to guests. */
-    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name)
+    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name, DICE to dice.name)
 
     /** This look, but for each [written] choice of another that this app offers. */
     fun with(written: (String) -> String?) = Look(
         Felt.entries.find { it.name == written(FELT) } ?: felt,
         CardBack.entries.find { it.name == written(BACK) } ?: back,
         FaceStyle.entries.find { it.name == written(FACES) } ?: faces,
+        DiceSet.entries.find { it.name == written(DICE) } ?: dice,
     )
 }
 
@@ -50,6 +52,15 @@ enum class CardBack(@get:StringRes val title: Int, val color: Color, val ink: Co
 enum class FaceStyle(@get:StringRes val title: Int) {
     STORYBOOK(R.string.faces_storybook),
     TRADITIONAL(R.string.faces_traditional),
+}
+
+/** Dice shaded from [light] at one corner to [dark] at the other. The [edge] sets them off from any felt. */
+enum class DiceSet(@get:StringRes val title: Int, val light: Color, val dark: Color, val edge: Color, val spot: Color) {
+    IVORY(R.string.dice_ivory, Color(0xFFFBF7EC), Color(0xFFFBF7EC), Color(0xFFB9B2A0), Color(0xFF1E1B16)),
+    RUBY(R.string.dice_ruby, Color(0xFFE0454A), Color(0xFFA3121F), Color(0xFFF08A8A), Color(0xFFFFF4EA)),
+    SAPPHIRE(R.string.dice_sapphire, Color(0xFF4A86E0), Color(0xFF1B469F), Color(0xFF93BBF5), Color(0xFFF4F8FF)),
+    ONYX(R.string.dice_onyx, Color(0xFF45454D), Color(0xFF17171B), Color(0xFFB08D45), Color(0xFFE6B95C)),
+    WOOD(R.string.dice_wood, Color(0xFFDBA871), Color(0xFFA86B38), Color(0xFFEBC79A), Color(0xFF3A1F0C)),
 }
 
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */
