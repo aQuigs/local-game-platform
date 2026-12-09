@@ -6,6 +6,7 @@ dependencies {
     api(project(":games:blackjack"))
     api(project(":games:bs"))
     api(project(":games:euchre"))
+    api(project(":games:fs"))
     api(project(":games:gofish"))
     api(project(":games:golf"))
     api(project(":games:hearts"))

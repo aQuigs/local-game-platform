@@ -40,6 +40,7 @@ import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.rummy.Rummy
@@ -418,25 +419,42 @@ class TableShots {
         return matches.map { it.snapshot(table.me) }
     }
 
+    /** The first time in any of many games that this seat has a move and it is as [shown]. */
+    private fun <S> CardGame<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot<CardMove, TableView>) -> Boolean) {
+        val now = (1L..500).firstNotNullOf { seed -> playedAt(table, seed, rules).firstOrNull { it.moves.isNotEmpty() && shown(it) } }
+
+        show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = this)
+        compose.shoot(name)
+    }
+
     @Test
     fun blackjackWithEveryMoveThereIs() {
         val rules = listOf(Blackjack.surrenderOption, Blackjack.insuranceOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
         val five = HandTable(5)
 
-        fun shoot(name: String, shown: (Snapshot<CardMove, TableView>) -> Boolean) {
-            val now = (1L..500).firstNotNullOf { seed -> Blackjack.playedAt(five, seed, rules).firstOrNull { it.moves.isNotEmpty() && shown(it) } }
+        Blackjack.shoot(five, "blackjack-bets", rules) { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(5) in now.moves }
+        Blackjack.shoot(five, "blackjack-won", rules) { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
+        Blackjack.shoot(five, "blackjack-choices", rules) { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
+        Blackjack.shoot(five, "blackjack-insurance", rules) { Blackjack.insure in it.moves }
+        Blackjack.shoot(five, "blackjack-split", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }
+        Blackjack.shoot(five, "blackjack-two-splits", rules) { now -> now.view.piles.count { it.id.name == Blackjack.secondHand(five.me).name } > 1 }
+        Blackjack.shoot(five, "blackjack-discards", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.cards.size > 20 } }
+    }
 
-            show(five, listOf(WrittenLink(five.me, now.view, now.moves, now.toAct)), host, game = Blackjack)
-            compose.shoot(name)
-        }
+    @Test
+    fun eachStepOfATurnOfFs() {
+        val four = HandTable(4)
+        val call = CardMove.Say("FS on the draw")
 
-        shoot("blackjack-bets") { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(5) in now.moves }
-        shoot("blackjack-won") { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
-        shoot("blackjack-choices") { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
-        shoot("blackjack-insurance") { Blackjack.insure in it.moves }
-        shoot("blackjack-split") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }
-        shoot("blackjack-two-splits") { now -> now.view.piles.count { it.id.name == Blackjack.secondHand(five.me).name } > 1 }
-        shoot("blackjack-discards") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.cards.size > 20 } }
+        Fs.shoot(four, "fs-ask") { now -> CardMove.Say("aces") in now.moves && call in now.moves }
+        Fs.shoot(four, "fs-whom") { now -> now.moves.any { it is CardMove.Take } }
+        Fs.shoot(four, "fs-answer") { now -> now.moves.any { it is CardMove.Play } }
+        Fs.shoot(four, "fs-given") { now -> CardMove.Say("Keep") in now.moves }
+        Fs.shoot(four, "fs-fish") { now -> now.moves.any { it is CardMove.Flip } }
+        Fs.shoot(four, "fs-tell") { now -> CardMove.Say("I didn't") in now.moves }
+        Fs.shoot(four, "fs-call") { now -> now.moves == listOf(call) }
+        showSetup(Fs)
+        compose.shoot("fs-setup")
     }
 
     @Test
