@@ -1,10 +1,12 @@
 package com.sqftware.gamenight.cards
 
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 /**
@@ -37,11 +39,10 @@ object Turnover : CardGame<Turnover.State> {
 
     override fun table(state: State) = state.table
 
-    override fun legalMoves(state: State, seat: Seat): List<CardMove> =
-        if (seat == state.turn && state.table[hand(seat)].isNotEmpty()) listOf(CardMove.Flip(hand(seat), pile)) else emptyList()
+    override fun choices(state: State, seat: Seat): List<Choice<State>> =
+        if (seat == state.turn && state.table[hand(seat)].isNotEmpty()) listOf(CardMove.Flip(hand(seat), pile).then { state.turning(seat) }) else emptyList()
 
-    override fun play(state: State, seat: Seat, move: CardMove) =
-        state.copy(table = state.table.moveTop(hand(seat), 1, pile), turn = Seat((seat.index + 1) % state.players))
+    private fun State.turning(seat: Seat) = copy(table = table.moveTop(hand(seat), 1, pile), turn = Seat((seat.index + 1) % players))
 
     override fun outcome(state: State): Outcome? {
         val everyone = seats(state.players)

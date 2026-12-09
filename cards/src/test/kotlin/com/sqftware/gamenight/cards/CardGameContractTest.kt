@@ -2,6 +2,7 @@ package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.platform.then
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -17,11 +18,13 @@ class CardGameContractTest {
     @Test
     fun aGameThatLosesACardFails() {
         val lossy = object : Broken() {
-            override fun play(state: Turnover.State, seat: Seat, move: CardMove): Turnover.State {
-                val played = Turnover.play(state, seat, move).table
-                val withoutThePile = played.ids.associateWith { Pile(if (it == Turnover.pile) emptyList() else played[it], Faces.UP, "Pile") }
+            override fun choices(state: Turnover.State, seat: Seat) = Turnover.choices(state, seat).map { choice ->
+                choice.move.then { move ->
+                    val played = choice.effect(move).table
+                    val withoutThePile = played.ids.associateWith { Pile(if (it == Turnover.pile) emptyList() else played[it], Faces.UP, "Pile") }
 
-                return state.copy(table = Table(withoutThePile), turn = Seat((seat.index + 1) % state.players))
+                    state.copy(table = Table(withoutThePile), turn = Seat((seat.index + 1) % state.players))
+                }
             }
         }
 
@@ -32,8 +35,9 @@ class CardGameContractTest {
     fun aGameThatChangesTheStateItWasGivenFails() {
         val scribbler = object : Broken() {
             // A pile that has been moved to is a list that can be written to
-            override fun play(state: Turnover.State, seat: Seat, move: CardMove) =
-                Turnover.play(state, seat, move).also { (state.table[Turnover.pile] as? ArrayList<Card>)?.clear() }
+            override fun choices(state: Turnover.State, seat: Seat) = Turnover.choices(state, seat).map { choice ->
+                choice.move.then { move -> choice.effect(move).also { (state.table[Turnover.pile] as? ArrayList<Card>)?.clear() } }
+            }
         }
 
         assertThrows(AssertionError::class.java) { contractFor(scribbler).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
@@ -94,20 +98,29 @@ class CardGameContractTest {
     @Test
     fun aGameThatOffersAMoveFromAPileThatIsNotThereFails() {
         val lost = object : Broken() {
-            override fun legalMoves(state: Turnover.State, seat: Seat) =
-                Turnover.legalMoves(state, seat).map { CardMove.Flip(PileId("nowhere"), Turnover.pile) }
+            override fun choices(state: Turnover.State, seat: Seat) =
+                Turnover.choices(state, seat).map { CardMove.Flip(PileId("nowhere"), Turnover.pile).then(effect = it.effect) }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(lost).everyMoveOfferedNamesPilesAndCardsOnTheTable() }
+        assertThrows(AssertionError::class.java) { contractFor(lost).everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() }
     }
 
     @Test
     fun aGameThatOffersAPlayOfACardThatIsNotThereFails() {
         val short = object : Broken() {
-            override fun legalMoves(state: Turnover.State, seat: Seat) =
-                Turnover.legalMoves(state, seat).map { CardMove.Play(Turnover.hand(seat), listOf(2), Turnover.pile) }
+            override fun choices(state: Turnover.State, seat: Seat) =
+                Turnover.choices(state, seat).map { CardMove.Play(Turnover.hand(seat), listOf(2), Turnover.pile).then { state } }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(short).everyMoveOfferedNamesPilesAndCardsOnTheTable() }
+        assertThrows(AssertionError::class.java) { contractFor(short).everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() }
+    }
+
+    @Test
+    fun aGameThatOffersOneMoveAsTwoChoicesFails() {
+        val ambiguous = object : Broken() {
+            override fun choices(state: Turnover.State, seat: Seat) = Turnover.choices(state, seat).flatMap { listOf(it, it) }
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(ambiguous).everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() }
     }
 }

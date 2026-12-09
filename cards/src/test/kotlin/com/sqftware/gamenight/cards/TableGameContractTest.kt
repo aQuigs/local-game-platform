@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.cards
 
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
@@ -9,6 +10,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.takes
 import com.sqftware.gamenight.platform.taking
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -28,7 +30,7 @@ class TableGameContractTest {
     @Test
     fun aGameThatNeverEndsFails() {
         val endless = object : Broken() {
-            override fun play(state: Countdown.State, seat: Seat, move: CardMove) = state.copy(turn = Seat((seat.index + 1) % state.players))
+            override fun choices(state: Countdown.State, seat: Seat) = Countdown.choices(state, seat).map { it.move.then { state.copy(turn = Seat((seat.index + 1) % state.players)) } }
         }
 
         assertThrows(AssertionError::class.java) { contractFor(endless).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
@@ -37,7 +39,7 @@ class TableGameContractTest {
     @Test
     fun aGameThatStopsWithNobodyAbleToMoveFails() {
         val stuck = object : Broken() {
-            override fun legalMoves(state: Countdown.State, seat: Seat) = emptyList<CardMove>()
+            override fun choices(state: Countdown.State, seat: Seat) = emptyList<Choice<Countdown.State>>()
         }
 
         assertThrows(AssertionError::class.java) { contractFor(stuck).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }

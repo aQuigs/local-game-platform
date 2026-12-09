@@ -8,6 +8,7 @@ import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.sensibleMove

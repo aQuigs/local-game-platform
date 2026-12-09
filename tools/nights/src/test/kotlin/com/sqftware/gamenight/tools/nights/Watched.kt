@@ -2,12 +2,15 @@ package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.legalMoves
+import com.sqftware.gamenight.cards.offered
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 
@@ -33,7 +36,7 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     /** Who made the move to [version], and the move. */
     fun moveTo(version: Int): Pair<Seat, CardMove>? = steps[version]?.let { step -> step.seat?.let { it to step.move!! } }
 
-    fun offered(version: Int, seat: Seat): List<CardMove> = steps.getValue(version).state.let { if (game.onward(it) == null) game.legalMoves(it, seat) else emptyList() }
+    fun offered(version: Int, seat: Seat): List<CardMove> = game.legalMoves(steps.getValue(version).state, seat)
 
     fun snapshot(version: Int, seat: Seat): Snapshot? = steps[version]?.let { step ->
         val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { offered(version, it).isNotEmpty() })
@@ -42,12 +45,13 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     }
 
     private fun promptedSince(version: Int, seat: Seat): List<Int?> {
-        fun prompt(version: Int, move: CardMove) = game.prompt(steps.getValue(version).state, move)
-        val isPrompted = seats.any { other -> offered(version, other).any { prompt(version, it) != null } }
+        fun prompts(version: Int, seat: Seat) = game.offered(steps.getValue(version).state, seat).associate { it.move to it.prompt }
 
-        return offered(version, seat).filter { isPrompted }.map { move ->
-            prompt(version, move)?.let { by -> (version downTo 1).firstOrNull { move !in offered(it - 1, seat) || prompt(it - 1, move) != by } ?: 0 }
+        if (seats.all { other -> prompts(version, other).values.all { it == null } }) {
+            return emptyList()
         }
+
+        return prompts(version, seat).map { (move, by) -> by?.let { (version downTo 1).firstOrNull { prompts(it - 1, seat)[move] != by } ?: 0 } }
     }
 
     private fun offeredSince(version: Int, seat: Seat): Int {
@@ -78,16 +82,13 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
         return Step(deal, version = 0, game.start(players, rules, seed), seat = null, move = null, before = null).also(deal::reached)
     }
 
-    override fun legalMoves(state: Step<S>, seat: Seat) = game.legalMoves(state.state, seat)
-
-    override fun prompt(state: Step<S>, move: CardMove) = game.prompt(state.state, move)
+    override fun choices(state: Step<S>, seat: Seat) = game.choices(state.state, seat).map { choice ->
+        choice.move.then(choice.prompt) { made -> Step(state.deal, state.version + 1, choice.effect(made), seat, made, before = state) }
+    }
 
     override fun isContested(state: Step<S>) = game.isContested(state.state)
 
     override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able)
-
-    override fun play(state: Step<S>, seat: Seat, move: CardMove) =
-        Step(state.deal, state.version + 1, game.play(state.state, seat, move), seat, move, before = state)
 
     override fun clocked(state: Step<S>, seat: Seat, took: Duration) =
         Step(state.deal, state.version, game.clocked(state.state, seat, took), state.seat, state.move, state.before)

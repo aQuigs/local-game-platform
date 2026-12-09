@@ -12,12 +12,14 @@ import com.sqftware.gamenight.cards.SheetLine
 import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.placedByHighest
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 /** What one seat has scored, by the box it is in. Each Yahtzee after the first adds its bonus to the first one's box. */
@@ -101,17 +103,15 @@ object Yahtzee : Game<YahtzeeState> {
         return YahtzeeState(seats(players).associateWith { Scored() }, first, random.nextLong(), unrolled, positions.map { 0 }, rules[extrasOption], Notice("rolls first", first))
     }
 
-    override fun legalMoves(state: YahtzeeState, seat: Seat): List<CardMove> = when {
-        seat != state.turn || outcome(state) != null -> emptyList()
-        !state.isRolled -> listOf(CardMove.Roll(dice))
-        state.rollsLeft > 0 -> listOf(CardMove.Roll(dice, positions)) + state.choices()
-        else -> state.choices()
-    }
+    override fun choices(state: YahtzeeState, seat: Seat): List<Choice<YahtzeeState>> {
+        fun roll(keepable: List<Int>) = CardMove.Roll(dice, keepable).then { state.rolled(it.kept) }
 
-    override fun play(state: YahtzeeState, seat: Seat, move: CardMove): YahtzeeState = when (move) {
-        is CardMove.Roll -> state.rolled(move.kept)
-        is CardMove.Score -> state.scoring(Box.entries.first { it.label == move.line }, move.points)
-        else -> throw IllegalArgumentException("Yahtzee has no $move")
+        return when {
+            seat != state.turn -> emptyList()
+            !state.isRolled -> listOf(roll(keepable = emptyList()))
+            state.rollsLeft > 0 -> listOf(roll(keepable = positions)) + state.scorings()
+            else -> state.scorings()
+        }
     }
 
     override fun outcome(state: YahtzeeState): Outcome? =
@@ -140,11 +140,11 @@ object Yahtzee : Game<YahtzeeState> {
     private val YahtzeeState.isJoker get() = extras && isYahtzee && Box.YAHTZEE !in scored.getValue(turn).open
 
     /** What the dice may be scored as. A joker goes in its own number's box, or else the lower half, or else anywhere. */
-    private fun YahtzeeState.choices(): List<CardMove.Score> {
+    private fun YahtzeeState.scorings(): List<Choice<YahtzeeState>> {
         val open = scored.getValue(turn).open
         val boxes = if (isJoker) open.filter { it.face == dice.first().face }.ifEmpty { open.filter { it.face == null } }.ifEmpty { open } else open
 
-        return boxes.map { CardMove.Score(it.label, it.points(dice, isJoker)) }
+        return boxes.map { box -> CardMove.Score(box.label, box.points(dice, isJoker)).then { scoring(box, it.points) } }
     }
 
     private fun YahtzeeState.rolled(kept: List<Int>): YahtzeeState {

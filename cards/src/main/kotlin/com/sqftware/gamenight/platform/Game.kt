@@ -18,6 +18,17 @@ fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }
 /** How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. */
 data class Outcome(val places: List<Set<Seat>>)
 
+/**
+ * A [move] that a seat may make, with its [effect]: the state once it is made, which is a new one, since a host may still be
+ * showing the one before. It is given the move as made, which where [move] stands for many is the one chosen of those it covers.
+ *
+ * [prompt] is what the move answers, such as the card that a slap is at, where seats race to be the first to make it, and null
+ * where they do not. The time a seat took is counted from when this last changed, so a change to anything else does not start it again.
+ */
+class Choice<S> @PublishedApi internal constructor(val move: CardMove, val prompt: Any?, val effect: (made: CardMove) -> S)
+
+inline fun <reified M : CardMove, S> M.then(prompt: Any? = null, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt) { effect(it as M) }
+
 /** The rules of one game, as pure functions over a state [S]. */
 interface Game<S> {
     val name: String
@@ -51,31 +62,19 @@ interface Game<S> {
      */
     fun start(players: Int, rules: Rules, seed: Long): S
 
-    /** Every move [seat] may make now: none when there is nothing it can do, and none for anyone once the game is over. */
-    fun legalMoves(state: S, seat: Seat): List<CardMove>
+    /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself. */
+    fun choices(state: S, seat: Seat): List<Choice<S>>
 
     /** The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn. */
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 
     /**
-     * What [move] answers, such as the card that a slap is at, where seats race to be the first to make it, and null where they
-     * do not. The time a seat took is counted from when this last changed, so a change to anything else does not start it again.
-     */
-    fun prompt(state: S, move: CardMove): Any? = null
-
-    /**
-     * Whether it matters who is first to make a move with a [prompt], as it does not while a slap would be wrong. While it
+     * Whether it matters who is first to make a move with a [Choice.prompt], as it does not while a slap would be wrong. While it
      * does, every move is held until the other devices have been heard from.
      */
     fun isContested(state: S): Boolean = true
 
-    /**
-     * The state after [seat] makes [move], which [Match] has checked is legal. It is a new state: the one passed in is left
-     * as it was, since a host may still be showing it.
-     */
-    fun play(state: S, seat: Seat, move: CardMove): S
-
-    /** [state], which [seat] has just moved to, now that it is known how long it [took]. Only a move that answers a [prompt] is clocked. */
+    /** [state], which [seat] has just moved to, now that it is known how long it [took]. Only a move that answers a [Choice.prompt] is clocked. */
     fun clocked(state: S, seat: Seat, took: Duration): S = state
 
     /**

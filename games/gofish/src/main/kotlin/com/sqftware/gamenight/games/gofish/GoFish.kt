@@ -16,12 +16,14 @@ import com.sqftware.gamenight.cards.placedByHighest
 import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class GoFishState(
@@ -91,25 +93,15 @@ object GoFish : CardGame<GoFishState> {
 
     override fun facts(state: GoFishState, seat: Seat) = seats(state.players).map { Fact("Books", state.bookCount(it).toString(), setOf(it)) }
 
-    override fun legalMoves(state: GoFishState, seat: Seat): List<CardMove> {
-        if (seat != state.turn || outcome(state) != null) {
-            return emptyList()
-        }
-
+    override fun choices(state: GoFishState, seat: Seat): List<Choice<GoFishState>> {
         val toAsk = (seats(state.players) - seat).inTurnAfter(seat).filter { state.table[hand(it)].isNotEmpty() }
 
-        // With nobody to ask, there is only the deck
-        return if (state.fishingFor != null || toAsk.isEmpty()) {
-            listOf(CardMove.Flip(deck, hand(seat)))
-        } else {
-            toAsk.flatMap { asked -> state.table[hand(seat)].indices.map { CardMove.Play(hand(seat), listOf(it), hand(asked)) } }
+        return when {
+            seat != state.turn -> emptyList()
+            // With nobody to ask, there is only the deck
+            state.fishingFor != null || toAsk.isEmpty() -> listOf(CardMove.Flip(deck, hand(seat)).then { state.fished(seat) })
+            else -> toAsk.flatMap { state.asks(seat, it) }
         }
-    }
-
-    override fun play(state: GoFishState, seat: Seat, move: CardMove): GoFishState = when (move) {
-        is CardMove.Play -> state.asked(seat, checkNotNull(move.to.seat), state.table[move.from][move.positions.single()].rank)
-        is CardMove.Flip -> state.fished(seat)
-        else -> throw IllegalArgumentException("Go Fish has no $move")
     }
 
     /** A book is laid once its seat has seen the cards that make it. */
@@ -131,6 +123,9 @@ object GoFish : CardGame<GoFishState> {
     }
 
     private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / rules[bookOption]
+
+    private fun GoFishState.asks(seat: Seat, other: Seat) =
+        table[hand(seat)].mapIndexed { position, card -> CardMove.Play(hand(seat), listOf(position), hand(other)).then { asked(seat, other, card.rank) } }
 
     private fun GoFishState.asked(seat: Seat, other: Seat, rank: Rank): GoFishState {
         val given = table[hand(other)].positionsOf(rank)

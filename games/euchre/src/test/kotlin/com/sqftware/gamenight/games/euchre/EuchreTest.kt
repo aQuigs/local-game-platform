@@ -9,9 +9,11 @@ import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.partners
+import com.sqftware.gamenight.cards.play
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
 import com.sqftware.gamenight.cards.sayable

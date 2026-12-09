@@ -15,12 +15,14 @@ import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class OldMaidState(
@@ -90,18 +92,8 @@ object OldMaid : CardGame<OldMaidState> {
 
     override fun notice(state: OldMaidState, seat: Seat) = outcome(state)?.let { Notice("is the Old Maid", it.places.last().single()) } ?: state.notice
 
-    override fun legalMoves(state: OldMaidState, seat: Seat): List<CardMove> =
-        if (seat == state.turn && outcome(state) == null) listOf(CardMove.Flip(hand(state.before(seat)), hand(seat))) else emptyList()
-
-    override fun play(state: OldMaidState, seat: Seat, move: CardMove): OldMaidState {
-        val from = hand(state.before(seat))
-        val random = Random(state.seed)
-        val position = state.table[from].indices.random(random)
-
-        val taken = state.copy(table = state.table.move(from, listOf(position), hand(seat)), seed = random.nextLong(), notice = Notice("takes a card", seat)).withEmptyHandsOut()
-
-        return if (taken.hasPair) taken else taken.turnPassed()
-    }
+    override fun choices(state: OldMaidState, seat: Seat): List<Choice<OldMaidState>> =
+        if (seat == state.turn) listOf(CardMove.Flip(hand(state.before(seat)), hand(seat)).then { state.taking(it) }) else emptyList()
 
     /** A pair is laid once its seat has seen the card that makes it. */
     override fun onward(state: OldMaidState): OldMaidState? {
@@ -115,6 +107,14 @@ object OldMaid : CardGame<OldMaidState> {
         val holding = state.holding
 
         return if (holding.size > 1 || state.hasPair) null else Outcome(state.out + listOf(holding))
+    }
+
+    private fun OldMaidState.taking(flip: CardMove.Flip): OldMaidState {
+        val random = Random(seed)
+        val position = table[flip.from].indices.random(random)
+        val taken = copy(table = table.move(flip.from, listOf(position), flip.to), seed = random.nextLong(), notice = Notice("takes a card", turn)).withEmptyHandsOut()
+
+        return if (taken.hasPair) taken else taken.turnPassed()
     }
 
     private val OldMaidState.hasPair get() = table.withPairsLaid(turn, rules) != table

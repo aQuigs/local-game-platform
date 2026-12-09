@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.cards
 
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 /** How a game reads the cards of a trick: the suit that beats the others, the suit a card counts as, and how high it stands in it. */
@@ -36,21 +38,22 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
     /** What the [winner] of a trick says to take it. */
     val collecting: CardMove get() = collect(playing.map(::played))
 
-    /** A card that is [barred] may be played only by a seat that has no other to play. */
-    fun moves(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }): List<CardMove> {
+    /** A card that is [barred] may be played only by a seat that has no other to play. [after] is the game's state once its tricks stand as given. */
+    fun <S> choices(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }, after: (Tricks) -> S): List<Choice<S>> {
         if (seat != turn) {
             return emptyList()
         }
 
         if (winner != null) {
-            return listOf(collecting)
+            // Never the last trick, so [after] sees a hand end only as its last card is played
+            return listOf(collecting.then { after(collected()) })
         }
 
         val held = table[hand(seat)]
         val following = led?.let { led -> held.indices.filter { order.suit(held[it]) == order.suit(led) } }.orEmpty()
         val allowed = following.ifEmpty { held.indices.toList() }
 
-        return allowed.filterNot { barred(held[it]) }.ifEmpty { allowed }.map { CardMove.Play(hand(seat), listOf(it), played(seat)) }
+        return allowed.filterNot { barred(held[it]) }.ifEmpty { allowed }.map { CardMove.Play(hand(seat), listOf(it), played(seat)).then { play -> after(played(play, order)) } }
     }
 
     fun played(move: CardMove.Play, order: CardOrder): Tricks {

@@ -10,11 +10,13 @@ import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class OpenState(
@@ -37,13 +39,6 @@ object OpenPlay : CardGame<OpenState> {
     override val options = listOf(decks, jokers)
     override val hasHands = true
     override val takesTurns = false
-
-    // A word, since a pile taken to two places would be offered twice by the one name
-    private val keep = CardMove.Say("Keep table")
-    private val turn = CardMove.Say("Turn a card")
-    private val deals = listOf(1, 5, 7).associateBy { CardMove.Say("Deal $it each") }
-    private val gather = CardMove.Say("Gather and shuffle")
-    private val end = CardMove.Say("End game")
 
     override fun howToPlay(rules: Rules) = listOf(
         "Play any card game you know, with ${listOf("a deck", "two decks", "three decks")[rules[decks] - 1]}${if (rules[jokers]) " and the jokers" else ""}. " +
@@ -92,43 +87,37 @@ object OpenPlay : CardGame<OpenState> {
 
     override fun notice(state: OpenState, seat: Seat) = state.notice
 
-    override fun legalMoves(state: OpenState, seat: Seat): List<CardMove> = if (state.ended) emptyList() else buildList {
-        val hand = hand(seat)
-        val others = seats(state.players) - seat
+    /** What is told of a card names it only where everyone sees it. */
+    override fun choices(state: OpenState, seat: Seat): List<Choice<OpenState>> = buildList {
+        val table = state.table
+        val held = hand(seat)
 
-        fun plays(from: PileId, to: PileId) = state.table[from].indices.mapTo(this) { CardMove.Play(from, listOf(it), to) }
+        fun doing(told: String, to: Table) = state.copy(table = to, notice = Notice(told, seat))
 
-        (listOf(middle, laid(seat), kept(seat), deck) + others.map(::hand)).forEach { plays(hand, it) }
-        listOf(middle, laid(seat)).forEach { plays(it, hand) }
-
-        if (state.table[middle].isNotEmpty()) {
-            add(CardMove.Take(middle, hand))
-            add(keep)
+        fun plays(from: PileId, to: PileId, told: (Card) -> String) = table[from].mapIndexedTo(this) { position, card ->
+            CardMove.Play(from, listOf(position), to).then { doing(told(card), table.move(from, listOf(position), to)) }
         }
 
-        if (state.table[deck].isNotEmpty()) {
-            add(CardMove.Flip(deck, hand))
-            add(turn)
-            addAll(deals.keys)
-        }
-        add(gather)
-        add(end)
-    }
+        plays(held, middle) { "plays $it" }
+        plays(held, laid(seat)) { "lays $it" }
+        plays(held, kept(seat)) { "keeps a card" }
+        plays(held, deck) { "puts a card on the deck" }
+        (seats(state.players) - seat).forEach { other -> plays(held, hand(other)) { "gives a card away" } }
+        listOf(middle, laid(seat)).forEach { from -> plays(from, held) { "picks up $it" } }
 
-    override fun play(state: OpenState, seat: Seat, move: CardMove): OpenState {
-        val done = when (move) {
-            is CardMove.Flip -> state.copy(table = state.table.moveTop(move.from, 1, move.to))
-            is CardMove.Play -> state.copy(table = state.table.move(move.from, move.positions, move.to))
-            is CardMove.Take -> state.copy(table = state.table.moveAll(move.from, move.to))
-            keep -> state.copy(table = state.table.moveAll(middle, kept(seat)))
-            turn -> state.copy(table = state.table.moveTop(deck, 1, middle))
-            gather -> state.gathered()
-            end -> state.copy(ended = true)
-            is CardMove.Say -> state.dealt(by = seat, each = deals.getValue(move))
-            else -> throw IllegalArgumentException("Open Table has no $move")
+        if (table[middle].isNotEmpty()) {
+            add(CardMove.Take(middle, held).then { doing("takes the table", table.moveAll(middle, held)) })
+            // A word, since a pile taken to two places would be offered twice by the one name
+            add(CardMove.Say("Keep table").then { doing("keeps the table", table.moveAll(middle, kept(seat))) })
         }
 
-        return done.copy(notice = Notice(state.told(move), seat))
+        if (table[deck].isNotEmpty()) {
+            add(CardMove.Flip(deck, held).then { doing("draws a card", table.moveTop(deck, 1, held)) })
+            add(CardMove.Say("Turn a card").then { doing("turns ${table[deck].last()}", table.moveTop(deck, 1, middle)) })
+            listOf(1, 5, 7).mapTo(this) { each -> CardMove.Say("Deal $each each").then { doing("deals $each each", state.dealt(by = seat, each)) } }
+        }
+        add(CardMove.Say("Gather and shuffle").then { state.gathered().copy(notice = Notice("gathers and shuffles", seat)) })
+        add(CardMove.Say("End game").then { state.copy(ended = true, notice = Notice("ends the game", seat)) })
     }
 
     override fun outcome(state: OpenState): Outcome? = if (state.ended) Outcome(listOf(seats(state.players).toSet())) else null
@@ -140,31 +129,9 @@ object OpenPlay : CardGame<OpenState> {
     }
 
     /** One card at a time, starting after the seat that deals, until everyone has [each] or the deck runs out. */
-    private fun OpenState.dealt(by: Seat, each: Int): OpenState {
+    private fun OpenState.dealt(by: Seat, each: Int): Table {
         val cards = 1..minOf(each * players, table[deck].size)
 
-        return copy(table = cards.fold(table) { dealt, card -> dealt.moveTop(deck, 1, hand(Seat((by.index + card) % players))) })
-    }
-
-    /** What a seat does by [move], which names a card only where everyone sees it. */
-    private fun OpenState.told(move: CardMove): String = when (move) {
-        is CardMove.Flip -> "draws a card"
-        is CardMove.Play -> table[move.from][move.positions.single()].let { card ->
-            when {
-                move.to == middle -> "plays $card"
-                move.to.name == "laid" -> "lays $card"
-                move.to.name == "kept" -> "keeps a card"
-                move.to == deck -> "puts a card on the deck"
-                move.from.name == "hand" -> "gives a card away"
-                else -> "picks up $card"
-            }
-        }
-        is CardMove.Take -> "takes the table"
-        keep -> "keeps the table"
-        turn -> "turns ${table[deck].last()}"
-        gather -> "gathers and shuffles"
-        end -> "ends the game"
-        is CardMove.Say -> move.word.replaceFirst("Deal", "deals")
-        else -> error("Open Table has no $move")
+        return cards.fold(table) { dealt, card -> dealt.moveTop(deck, 1, hand(Seat((by.index + card) % players))) }
     }
 }

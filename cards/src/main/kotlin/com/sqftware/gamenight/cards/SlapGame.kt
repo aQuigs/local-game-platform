@@ -1,9 +1,11 @@
 package com.sqftware.gamenight.cards
 
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
+import com.sqftware.gamenight.platform.then
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
@@ -92,17 +94,23 @@ abstract class SlapGame<S> : CardGame<S> {
 
     override fun outcome(state: S): Outcome? = slaps(state).contenders.outcome
 
-    override fun legalMoves(state: S, seat: Seat): List<CardMove> = when {
-        outcome(state) != null || seat !in slaps(state).contenders.stillIn -> emptyList()
-        else -> listOfNotNull(CardMove.Flip(deck(seat), pile).takeIf { seat == slaps(state).turn }, CardMove.Take(pile, deck(seat), "Slap"))
+    override fun choices(state: S, seat: Seat): List<Choice<S>> {
+        val slaps = slaps(state)
+
+        if (seat !in slaps.contenders.stillIn) {
+            return emptyList()
+        }
+
+        val flip = CardMove.Flip(deck(seat), pile).then { flipped(state, seat) }
+        // It is at the card turned last, even once another seat has slapped that: those it beat are timed too, and cost nothing
+        val slap = CardMove.Take(pile, deck(seat), "Slap").then(prompt = slaps.turned.takeIf { it > 0 }) { if (slaps.pile.isEmpty()) state else slapped(state, seat) }
+
+        return listOfNotNull(flip.takeIf { seat == slaps.turn }, slap)
     }
 
     /** Every seat has one from the start, so that the table always keeps room for them. */
     override fun facts(state: S, seat: Seat): List<Fact> =
         slaps(state).run { contenders.stillIn.map { Fact("Slap", times?.get(it)?.inSeconds() ?: "–", setOf(it)) } }
-
-    /** A slap is at the card turned last, even once another seat has slapped it, so that those it beat are timed too. */
-    override fun prompt(state: S, move: CardMove): Any? = slaps(state).turned.takeIf { move is CardMove.Take && it > 0 }
 
     override fun clocked(state: S, seat: Seat, took: Duration): S = withSlaps(state, slaps(state).clocked(seat, took))
 
@@ -113,13 +121,6 @@ abstract class SlapGame<S> : CardGame<S> {
     protected open fun inTurn(state: S): Seat? = slaps(state).turn
 
     override fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able.filterTo(mutableSetOf()) { it == inTurn(state) }.ifEmpty { able }
-
-    override fun play(state: S, seat: Seat, move: CardMove): S = when (move) {
-        is CardMove.Flip -> flipped(state, seat)
-        // Nothing lies there for a moment after a right slap, so the slaps it beat cost nothing
-        is CardMove.Take -> if (slaps(state).pile.isEmpty()) state else slapped(state, seat)
-        else -> throw IllegalArgumentException("$name has no $move")
-    }
 
     /** Whether a slap is right. The pile has cards in it. */
     protected abstract fun isSlappable(state: S): Boolean

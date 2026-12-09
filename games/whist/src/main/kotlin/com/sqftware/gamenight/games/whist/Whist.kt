@@ -12,11 +12,13 @@ import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class WhistState(
@@ -40,8 +42,6 @@ object Whist : CardGame<WhistState> {
     override val players = 2..5
     override val options = listOf(cardsOption, winnerNames)
     override val hasHands = true
-
-    private val suitWords = Suit.entries.map { CardMove.Say(it.word) }
 
     override fun howToPlay(rules: Rules) = listOf(
         "Don't get knocked out. Take at least one trick in every hand, or you're out of the game.",
@@ -80,25 +80,20 @@ object Whist : CardGame<WhistState> {
         state.tricks.playing.map { Fact("Tricks", "${state.tricks.taken(it)}", setOf(it)) } +
         state.contenders.out.flatten().map { Fact("Out", seats = setOf(it)) }
 
-    override fun legalMoves(state: WhistState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.tricks.over -> if (seat in state.contenders.stillIn) listOf(nextHand) else emptyList()
-        state.trump == null -> if (seat == state.tricks.leader) suitWords else emptyList()
-        else -> state.tricks.moves(seat, CardOrder(state.trump))
-    }
-
-    override fun play(state: WhistState, seat: Seat, move: CardMove): WhistState = when (move) {
-        is CardMove.Play -> state.played(move)
-        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
-        nextHand -> state.dealt(state.contenders.stillIn.toList(), state.cards - 1, leader = state.best).run { if (rules[winnerNames]) this else withTrumpTurnedUp() }
-        is CardMove.Say -> state.copy(trump = Suit.entries[suitWords.indexOf(move)])
-        else -> throw IllegalArgumentException("Whist has no $move")
+    override fun choices(state: WhistState, seat: Seat): List<Choice<WhistState>> = when {
+        state.tricks.over -> if (seat in state.contenders.stillIn) listOf(nextHand.then { state.dealtNext() }) else emptyList()
+        state.trump == null -> if (seat == state.tricks.leader) state.trumps() else emptyList()
+        else -> state.tricks.choices(seat, CardOrder(state.trump)) { state.after(it) }
     }
 
     override fun outcome(state: WhistState): Outcome? = state.contenders.outcome
 
     /** The seat that took the most tricks of a hand that is over. */
     private val WhistState.best: Seat get() = tricks.playing.groupBy { tricks.taken(it) }.maxBy { it.key }.value.random(Random(seed))
+
+    private fun WhistState.trumps() = Suit.entries.map { suit -> CardMove.Say(suit.word).then { copy(trump = suit) } }
+
+    private fun WhistState.dealtNext() = dealt(contenders.stillIn.toList(), cards - 1, leader = best).run { if (rules[winnerNames]) this else withTrumpTurnedUp() }
 
     private fun WhistState.dealt(to: List<Seat>, cards: Int, leader: Seat): WhistState {
         val random = Random(seed)
@@ -112,10 +107,9 @@ object Whist : CardGame<WhistState> {
         return copy(tricks = tricks.copy(table = table), trump = table[Tricks.turnedUp].single().suit)
     }
 
-    private fun WhistState.played(move: CardMove.Play): WhistState {
-        val played = copy(tricks = tricks.played(move, CardOrder(trump)))
-        val tookNone = tricks.playing.filterTo(mutableSetOf()) { played.tricks.taken(it) == 0 }
+    private fun WhistState.after(tricks: Tricks): WhistState {
+        val tookNone = tricks.playing.filterTo(mutableSetOf()) { tricks.taken(it) == 0 }
 
-        return if (played.tricks.over) played.copy(contenders = contenders.without(tookNone)) else played
+        return copy(tricks = tricks, contenders = if (tricks.over) contenders.without(tookNone) else contenders)
     }
 }

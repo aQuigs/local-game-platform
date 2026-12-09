@@ -15,12 +15,14 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.placedByLowest
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class KingsState(
@@ -99,15 +101,8 @@ object Kings : CardGame<KingsState> {
 
     override fun notice(state: KingsState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
 
-    override fun legalMoves(state: KingsState, seat: Seat): List<CardMove> =
-        if (seat != state.turn || outcome(state) != null) emptyList() else state.plays(seat) + state.shifts() + done
-
-    override fun play(state: KingsState, seat: Seat, move: CardMove): KingsState = when (move) {
-        is CardMove.Play -> state.moving(state.table.move(move.from, move.positions, move.to), "plays ${state.table[move.from][move.positions.single()]}")
-        is CardMove.Take -> state.moving(state.table.moveAll(move.from, move.to), "moves a pile")
-        is CardMove.Say -> state.ending()
-        else -> throw IllegalArgumentException("Kings in the Corner has no $move")
-    }
+    override fun choices(state: KingsState, seat: Seat): List<Choice<KingsState>> =
+        if (seat == state.turn) state.plays(seat) + state.shifts() + done.then { state.ending() } else emptyList()
 
     /** A seat out of cards wins. Failing one, the game is stuck once every seat has passed with no card left to draw. */
     override fun outcome(state: KingsState): Outcome? {
@@ -116,16 +111,17 @@ object Kings : CardGame<KingsState> {
         return if (0 in left.values || state.idle == state.players) placedByLowest(state.players, left::getValue) else null
     }
 
-    private fun KingsState.plays(seat: Seat): List<CardMove> = table[hand(seat)].flatMapIndexed { position, card ->
-        piles.filter { accepts(it, card) || (it in sides && table[it].isEmpty()) }.map { CardMove.Play(hand(seat), listOf(position), it) }
+    private fun KingsState.plays(seat: Seat): List<Choice<KingsState>> = table[hand(seat)].flatMapIndexed { position, card ->
+        piles.filter { accepts(it, card) || (it in sides && table[it].isEmpty()) }
+            .map { to -> CardMove.Play(hand(seat), listOf(position), to).then { moving(table.move(hand(seat), listOf(position), to), "plays $card") } }
     }
 
     /** Each moves a whole pile, which a gap beside the deck is no place for: it would only leave another. */
-    private fun KingsState.shifts(): List<CardMove> = sides.flatMap { from ->
+    private fun KingsState.shifts(): List<Choice<KingsState>> = sides.flatMap { from ->
         val first = table[from].firstOrNull() ?: return@flatMap emptyList()
 
         // Empty corners are all alike, and touching the pile to move it could not say which was meant
-        (piles - from).filter { accepts(it, first) }.distinctBy { table[it] }.map { CardMove.Take(from, it) }
+        (piles - from).filter { accepts(it, first) }.distinctBy { table[it] }.map { to -> CardMove.Take(from, to).then { moving(table.moveAll(from, to), "moves a pile") } }
     }
 
     private fun KingsState.accepts(pile: PileId, card: Card): Boolean {

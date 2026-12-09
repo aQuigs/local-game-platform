@@ -17,6 +17,8 @@ class TricksTest {
 
     private fun dealt(vararg hands: String) = Tricks(Tricks.table(hands.map(::cards), undealt = emptyList(), label = "Left"), seats(hands.size), leader = a)
 
+    private fun Tricks.moves(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }) = choices(seat, order, barred) { it }.map { it.move }
+
     private fun Tricks.playable(seat: Seat, order: CardOrder = plain, barred: (Card) -> Boolean = { false }) =
         moves(seat, order, barred).map { table[Tricks.hand(seat)][(it as CardMove.Play).positions.single()] }
 

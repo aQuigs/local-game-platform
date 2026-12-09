@@ -20,12 +20,14 @@ import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class RummyState(
@@ -142,19 +144,11 @@ object Rummy : CardGame<RummyState> {
         return whole.copy(piles = whole.piles.filter { it.id !in spare })
     }
 
-    override fun legalMoves(state: RummyState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.turn == null -> listOf(nextHand)
+    override fun choices(state: RummyState, seat: Seat): List<Choice<RummyState>> = when {
+        state.turn == null -> listOf(nextHand.then { state.dealtAgain() })
         seat != state.turn -> emptyList()
-        !state.drawn -> listOf(deck, discard).map { CardMove.Flip(it, hand(seat)) }
-        else -> (state.newMelds(seat) + state.layOffs(seat)).filter { state.mayLay(seat, it) } + state.discards(seat)
-    }
-
-    override fun play(state: RummyState, seat: Seat, move: CardMove): RummyState = when (move) {
-        is CardMove.Flip -> state.drawing(move)
-        is CardMove.Play -> state.playing(seat, move)
-        is CardMove.Say -> state.dealtAgain()
-        else -> throw IllegalArgumentException("Rummy has no $move")
+        !state.drawn -> listOf(deck, discard).map { from -> CardMove.Flip(from, hand(seat)).then { state.drawing(seat, from) } }
+        else -> state.newMelds(seat) + state.layOffs(seat) + state.discards(seat)
     }
 
     override fun outcome(state: RummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
@@ -211,7 +205,7 @@ object Rummy : CardGame<RummyState> {
     }
 
     /** With no more jokers than each meld needs, since any more can be added to it afterwards. */
-    private fun RummyState.newMelds(seat: Seat): List<CardMove.Play> {
+    private fun RummyState.newMelds(seat: Seat): List<Choice<RummyState>> {
         val held = table[hand(seat)]
         val place = melds.first { table[it].isEmpty() }
         val (jokers, real) = held.indices.partition { held[it].isJoker }
@@ -225,55 +219,67 @@ object Rummy : CardGame<RummyState> {
         }
         val found = sequenceOf(real.choose(REAL).melding()) + longer.takeWhile { it.isNotEmpty() }
 
-        return found.flatMap { it.entries }.flatMap { (cards, needed) -> jokers.choose(needed).map { CardMove.Play(hand(seat), (cards + it).sorted(), place) } }.toList()
+        val positions = found.flatMap { it.entries }.flatMap { (cards, needed) -> jokers.choose(needed).map { (cards + it).sorted() } }
+
+        return positions.filter { mayLay(seat, it.size) }.map { cards -> CardMove.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }.toList()
     }
 
-    private fun RummyState.mayLay(seat: Seat, play: CardMove.Play): Boolean {
-        val leavesADiscard = play.positions.size < table[hand(seat)].size
-        val isNewMeld = table[play.to].isEmpty()
+    /** Whether [seat] may be rid of so many cards without a discard. */
+    private fun RummyState.mayLay(seat: Seat, count: Int) = !rules[discardLast] || count < table[hand(seat)].size
 
-        return (leavesADiscard || !rules[discardLast]) && (isNewMeld || seat in melded || !rules[meldFirst])
+    private fun RummyState.layOffs(seat: Seat): List<Choice<RummyState>> {
+        if (!mayLay(seat, 1) || rules[meldFirst] && seat !in melded) {
+            return emptyList()
+        }
+
+        return table[hand(seat)].flatMapIndexed { position, card ->
+            melds.filter { goesOnTop(it, card) || isMeld(listOf(card) + table[it]) }.map { meld -> CardMove.Play(hand(seat), listOf(position), meld).then { adding(seat, position, meld) } }
+        }
     }
 
-    private fun RummyState.layOffs(seat: Seat): List<CardMove.Play> = table[hand(seat)].flatMapIndexed { position, card ->
-        melds.filter { isMeld(table[it] + card) || isMeld(listOf(card) + table[it]) }.map { CardMove.Play(hand(seat), listOf(position), it) }
-    }
+    private fun RummyState.goesOnTop(meld: PileId, card: Card) = isMeld(table[meld] + card)
 
     /** The card it took is not put straight back, unless it is all a seat has left: it would be stuck with it. */
-    private fun RummyState.discards(seat: Seat): List<CardMove> {
+    private fun RummyState.discards(seat: Seat): List<Choice<RummyState>> {
         val held = table[hand(seat)]
 
-        return held.indices.filter { held[it] != taken }.ifEmpty { held.indices.toList() }.map { CardMove.Play(hand(seat), listOf(it), discard) }
+        return held.indices.filter { held[it] != taken }.ifEmpty { held.indices.toList() }.map { at -> CardMove.Play(hand(seat), listOf(at), discard).then { discarding(seat, at) } }
     }
 
-    private fun RummyState.drawing(move: CardMove.Flip): RummyState {
-        val card = table[move.from].last().takeIf { move.from == discard }
+    private fun RummyState.drawing(seat: Seat, from: PileId): RummyState {
+        val card = table[from].last().takeIf { from == discard }
 
-        return copy(table = table.moveTop(move.from, 1, move.to), drawn = true, taken = card, notice = Notice(card?.let { "takes the $it" } ?: "draws a card", turn))
+        return copy(table = table.moveTop(from, 1, hand(seat)), drawn = true, taken = card, notice = Notice(card?.let { "takes the $it" } ?: "draws a card", seat))
     }
 
-    private fun RummyState.playing(seat: Seat, move: CardMove.Play): RummyState {
-        val card = table[move.from][move.positions.first()]
-        val on = table[move.to]
-        val (laid, did) = when {
-            move.to == discard -> table.move(move.from, move.positions, discard) to "discards the $card"
-            on.isEmpty() -> table.move(move.from, checkNotNull(asMeld(table[move.from], move.positions)), move.to).let { it to "lays ${it[move.to].joinToString()}" }
-            isMeld(on + card) -> table.move(move.from, move.positions, move.to) to "adds the $card to a meld"
-            else -> table.moveUnder(move.from, move.positions, move.to) to "adds the $card to a meld"
-        }
+    private fun RummyState.laying(seat: Seat, positions: List<Int>, place: PileId): RummyState {
+        val laid = table.move(hand(seat), checkNotNull(asMeld(table[hand(seat)], positions)), place)
+
+        return copy(melded = melded + seat).played(seat, positions, laid, "lays ${laid[place].joinToString()}")
+    }
+
+    private fun RummyState.adding(seat: Seat, position: Int, meld: PileId): RummyState {
+        val card = table[hand(seat)][position]
+        val added = listOf(position)
+        val laid = if (goesOnTop(meld, card)) table.move(hand(seat), added, meld) else table.moveUnder(hand(seat), added, meld)
+
+        return copy(melded = melded + seat).played(seat, added, laid, "adds the $card to a meld")
+    }
+
+    private fun RummyState.discarding(seat: Seat, position: Int): RummyState {
+        val laid = table.move(hand(seat), listOf(position), discard)
+        val played = played(seat, listOf(position), laid, "discards the ${laid[discard].last()}")
+
+        return if (played.turn == null) played else played.turnPassed(seat)
+    }
+
+    /** [seat] has played the cards at [positions] in its hand, which leaves the table as [laid]. */
+    private fun RummyState.played(seat: Seat, positions: List<Int>, laid: Table, did: String): RummyState {
         // Once it is laid, another just like it is free to go
-        val played = copy(
-            table = laid,
-            taken = taken.takeIf { move.positions.none { at -> table[move.from][at] == it } },
-            melded = if (move.to == discard) melded else melded + seat,
-            notice = Notice(did, seat),
-        )
+        val kept = taken.takeIf { positions.none { at -> table[hand(seat)][at] == it } }
+        val played = copy(table = laid, taken = kept, notice = Notice(did, seat))
 
-        return when {
-            laid[move.from].isEmpty() -> played.wonBy(seat)
-            move.to == discard -> played.turnPassed(seat)
-            else -> played
-        }
+        return if (laid[hand(seat)].isEmpty()) played.wonBy(seat) else played
     }
 
     private fun RummyState.wonBy(seat: Seat): RummyState {

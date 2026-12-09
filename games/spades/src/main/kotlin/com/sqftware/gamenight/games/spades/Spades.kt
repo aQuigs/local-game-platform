@@ -18,12 +18,14 @@ import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.partners
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class SpadesState(
@@ -122,19 +124,10 @@ object Spades : CardGame<SpadesState> {
         }
     }
 
-    override fun legalMoves(state: SpadesState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.tricks.over -> listOf(nextHand)
-        state.bidder != null -> if (seat == state.bidder) state.bidsOffered() else emptyList()
-        else -> state.tricks.moves(seat, order) { state.isBarred(it) }
-    }
-
-    override fun play(state: SpadesState, seat: Seat, move: CardMove): SpadesState = when (move) {
-        is CardMove.Play -> state.played(move)
-        state.tricks.collecting -> state.copy(tricks = state.tricks.collected())
-        nextHand -> state.dealtBy(everyone.inTurnAfter(state.dealer).first())
-        is CardMove.Say -> state.copy(bids = state.bids + (seat to bidWords.indexOf(move.word)))
-        else -> throw IllegalArgumentException("Spades has no $move")
+    override fun choices(state: SpadesState, seat: Seat): List<Choice<SpadesState>> = when {
+        state.tricks.over -> listOf(nextHand.then { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
+        state.bidder != null -> if (seat == state.bidder) state.bidding(seat) else emptyList()
+        else -> state.tricks.choices(seat, order, { state.isBarred(it) }) { state.after(it) }
     }
 
     override fun outcome(state: SpadesState): Outcome? {
@@ -146,7 +139,7 @@ object Spades : CardGame<SpadesState> {
 
     private val SpadesState.bidder: Seat? get() = if (bids.size == everyone.size) null else (listOf(tricks.leader) + everyone.inTurnAfter(tricks.leader)).first { it !in bids }
 
-    private fun SpadesState.bidsOffered() = bidWords.drop(if (rules[nilOption]) 0 else 1).map(CardMove::Say)
+    private fun SpadesState.bidding(seat: Seat) = ((if (rules[nilOption]) 0 else 1)..HAND).map { bid -> CardMove.Say(bidWords[bid]).then { copy(bids = bids + (seat to bid)) } }
 
     private fun isSpade(card: Card) = order.suit(card) == Suit.SPADES
 
@@ -159,11 +152,7 @@ object Spades : CardGame<SpadesState> {
         return copy(tricks = dealt, seed = random.nextLong(), dealer = dealer, bids = emptyMap())
     }
 
-    private fun SpadesState.played(move: CardMove.Play): SpadesState {
-        val played = copy(tricks = tricks.played(move, order))
-
-        return if (played.tricks.over) played.scored() else played
-    }
+    private fun SpadesState.after(tricks: Tricks) = copy(tricks = tricks).run { if (tricks.over) scored() else this }
 
     private fun SpadesState.bid(side: Set<Seat>) = side.sumOf { bids.getValue(it) }
 

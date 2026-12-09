@@ -9,7 +9,9 @@ import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapGameTests
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.cards.prompt
 import com.sqftware.gamenight.platform.Match
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Rules
@@ -177,7 +179,7 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
         val back = jack.slapping(a).flipping(a)
 
         back.assertPile("JC")
-        assertNotEquals(Slapjack.prompt(jack, slap(b)), Slapjack.prompt(back, slap(b)))
+        assertNotEquals(Slapjack.prompt(jack, b, slap(b)), Slapjack.prompt(back, b, slap(b)))
     }
 
     @Test

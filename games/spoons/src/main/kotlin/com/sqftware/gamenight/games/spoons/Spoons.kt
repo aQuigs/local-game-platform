@@ -14,12 +14,14 @@ import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 data class SpoonsState(
@@ -114,23 +116,13 @@ object Spoons : CardGame<SpoonsState> {
         return listOf(Fact("Spoons left", left.toString()), Fact("Dealer", seats = setOf(state.dealer))) + state.spooned.map { Fact("Spoon", seats = setOf(it)) } + lost
     }
 
-    override fun legalMoves(state: SpoonsState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null || seat !in state.stillIn -> emptyList()
-        state.roundOver -> listOf(nextRound)
+    override fun choices(state: SpoonsState, seat: Seat): List<Choice<SpoonsState>> = when {
+        seat !in state.stillIn -> emptyList()
+        state.roundOver -> listOf(nextRound.then { state.withNextRoundDealt() })
         seat in state.spooned -> emptyList()
         // And nothing else, so that whatever other seats do meanwhile, its grab is never stale
-        state.spooned.isNotEmpty() || state.hasFourOfAKind(seat) -> listOf(grab)
+        state.spooned.isNotEmpty() || state.hasFourOfAKind(seat) -> listOf(grab.then(prompt = grab) { state.withSpoonGrabbedBy(seat) })
         else -> state.cardMoves(seat)
-    }
-
-    override fun prompt(state: SpoonsState, move: CardMove): Any? = move.takeIf { it == grab }
-
-    override fun play(state: SpoonsState, seat: Seat, move: CardMove): SpoonsState = when (move) {
-        is CardMove.Say -> if (move == grab) state.withSpoonGrabbedBy(seat) else state.withNextRoundDealt()
-        // The bottom card is the one passed first, so no card lies under newer ones for good
-        is CardMove.Flip -> state.copy(table = state.table.move(move.from, listOf(0), move.to)).restocked()
-        is CardMove.Play -> state.copy(table = state.table.move(move.from, move.positions, move.to)).restocked()
-        else -> throw IllegalArgumentException("Spoons has no $move")
     }
 
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome
@@ -142,13 +134,14 @@ object Spoons : CardGame<SpoonsState> {
     }
 
     /** Other seats' moves change these only for a seat that had none, so they never make its tap stale. */
-    private fun SpoonsState.cardMoves(seat: Seat): List<CardMove> {
+    private fun SpoonsState.cardMoves(seat: Seat): List<Choice<SpoonsState>> {
         val cards = table[hand(seat)]
         val source = if (seat == dealer) deck else passed(seat)
 
         return when {
-            cards.size > HAND -> cards.indices.map { CardMove.Play(hand(seat), listOf(it), passesTo(seat)) }
-            table[source].isNotEmpty() -> listOf(CardMove.Flip(source, hand(seat)))
+            cards.size > HAND -> cards.indices.map { at -> CardMove.Play(hand(seat), listOf(at), passesTo(seat)).then { moving(hand(seat), at, passesTo(seat)) } }
+            // The bottom card is the one passed first, so no card lies under newer ones for good
+            table[source].isNotEmpty() -> listOf(CardMove.Flip(source, hand(seat)).then { moving(source, 0, hand(seat)) })
             else -> emptyList()
         }
     }
@@ -157,7 +150,12 @@ object Spoons : CardGame<SpoonsState> {
 
     private fun SpoonsState.passesTo(seat: Seat): PileId = following(seat).let { if (it == dealer) discards else passed(it) }
 
-    private fun SpoonsState.restocked() = if (table[deck].isEmpty()) copy(table = table.moveAll(discards, deck)) else this
+    /** A deck that runs out is made again of the discards. */
+    private fun SpoonsState.moving(from: PileId, position: Int, to: PileId): SpoonsState {
+        val moved = table.move(from, listOf(position), to)
+
+        return copy(table = if (moved[deck].isEmpty()) moved.moveAll(discards, deck) else moved)
+    }
 
     private fun SpoonsState.withSpoonGrabbedBy(seat: Seat): SpoonsState {
         val grabbed = copy(spooned = spooned + seat)

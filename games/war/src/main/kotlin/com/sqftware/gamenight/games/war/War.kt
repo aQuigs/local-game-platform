@@ -14,11 +14,13 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 sealed interface Ended {
@@ -132,27 +134,15 @@ object War : CardGame<WarState> {
         null -> if (state.toFlip.any { state.table[faceUp(it)].isNotEmpty() }) Notice("War!") else null
     }
 
-    override fun legalMoves(state: WarState, seat: Seat): List<CardMove> {
-        if (outcome(state) != null) {
-            return emptyList()
-        }
-
+    override fun choices(state: WarState, seat: Seat): List<Choice<WarState>> {
         val mayFlip = when (state.ended) {
             null -> state.toFlip
-            is Ended.WonBy -> return if (seat == state.winner) listOf(collect(state.inBattle)) else emptyList()
+            is Ended.WonBy -> return if (seat == state.winner) listOf(collect(state.inBattle).then { state.cleared() }) else emptyList()
             // With nobody to collect its cards, anyone still in starts the next battle
             Ended.Abandoned -> state.stillIn
         }
 
         return if (seat in mayFlip) listOf(state.nextCard(seat)) else emptyList()
-    }
-
-    override fun play(state: WarState, seat: Seat, move: CardMove): WarState {
-        val cleared = state.cleared()
-        val to = (move as? CardMove.Flip)?.to ?: return cleared
-        val drawn = cleared.drawn(seat, to)
-
-        return if (to == faceUp(seat)) drawn.turned(seat) else drawn
     }
 
     override fun outcome(state: WarState): Outcome? = state.contenders.outcome
@@ -173,11 +163,15 @@ object War : CardGame<WarState> {
     }
 
     /** In a war, a seat first lays its stake face down, a card at a time, or as much of it as leaves one card to turn. */
-    private fun WarState.nextCard(seat: Seat): CardMove {
+    private fun WarState.nextCard(seat: Seat): Choice<WarState> {
         // Each card a seat has turned in this battle tied, so there is a stake to lay for each
         val owed = if (ended == null) stake * table[faceUp(seat)].size - table[faceDown(seat)].size else 0
 
-        return if (owed > 0 && cardsLeft(seat) > 1) CardMove.Flip(deck(seat), faceDown(seat), "Lay face down") else CardMove.Flip(deck(seat), faceUp(seat))
+        return if (owed > 0 && cardsLeft(seat) > 1) {
+            CardMove.Flip(deck(seat), faceDown(seat), "Lay face down").then { drawn(seat, faceDown(seat)) }
+        } else {
+            CardMove.Flip(deck(seat), faceUp(seat)).then { cleared().drawn(seat, faceUp(seat)).turned(seat) }
+        }
     }
 
     private fun WarState.turned(seat: Seat): WarState {

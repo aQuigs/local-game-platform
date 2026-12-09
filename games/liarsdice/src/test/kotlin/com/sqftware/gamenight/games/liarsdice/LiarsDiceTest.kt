@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.TableGameContract
+import com.sqftware.gamenight.cards.legalMoves
 import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.games.liarsdice.LiarsDice.bidding
 import com.sqftware.gamenight.games.liarsdice.LiarsDice.liar

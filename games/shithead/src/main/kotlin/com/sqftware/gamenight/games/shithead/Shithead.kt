@@ -12,12 +12,14 @@ import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.platform.Choice
 import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.RuleOption
 import com.sqftware.gamenight.platform.Rules
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.inTurnAfter
 import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.platform.then
 import kotlin.random.Random
 
 internal data class Dealt(val blind: List<Card>, val faceUp: List<Card>, val hand: List<Card>)
@@ -66,8 +68,6 @@ object Shithead : CardGame<ShitheadState> {
 
     /** As many as one deck deals to. */
     private const val MOST_AT_ONE_DECK = 5
-
-    private val ready = CardMove.Say("Ready")
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Get rid of all your cards. The last player still holding any is the Shithead.",
@@ -146,23 +146,11 @@ object Shithead : CardGame<ShitheadState> {
 
     override fun notice(state: ShitheadState, seat: Seat) = if (state.isSwapping(seat)) Notice("Swap cards, then tap Ready") else state.notice
 
-    override fun legalMoves(state: ShitheadState, seat: Seat): List<CardMove> = when {
-        outcome(state) != null -> emptyList()
-        state.isSwapping(seat) -> state.swaps(seat) + ready
+    override fun choices(state: ShitheadState, seat: Seat): List<Choice<ShitheadState>> = when {
+        state.isSwapping(seat) -> state.swaps(seat) + CardMove.Say("Ready").then { state.readied(seat) }
         state.isRacing -> state.starts(seat)
         seat == state.turn -> state.plays(seat)
         else -> emptyList()
-    }
-
-    /** To start the game. */
-    override fun prompt(state: ShitheadState, move: CardMove): Any? = state.ready.takeIf { state.isRacing }
-
-    override fun play(state: ShitheadState, seat: Seat, move: CardMove): ShitheadState = when (move) {
-        is CardMove.Swap -> state.copy(table = state.table.swap(move))
-        is CardMove.Say -> state.copy(ready = state.ready + seat).let { if (it.ready.size == it.players) it.started() else it }
-        is CardMove.Play -> if (move.from == blind(seat)) state.turnedOver(seat, move) else state.played(seat, move)
-        is CardMove.Take -> state.withThePileTakenBy(seat, "takes the pile")
-        else -> throw IllegalArgumentException("Shithead has no $move")
     }
 
     override fun onward(state: ShitheadState): ShitheadState? = when (state.due) {
@@ -210,38 +198,45 @@ object Shithead : CardGame<ShitheadState> {
 
     private val ShitheadState.isRacing get() = turn == null && ready.size == players
 
-    private fun ShitheadState.swaps(seat: Seat): List<CardMove> =
-        table[hand(seat)].indices.flatMap { held -> table[faceUp(seat)].indices.map { CardMove.Swap(hand(seat), held, faceUp(seat), it) } }
+    private fun ShitheadState.swaps(seat: Seat): List<Choice<ShitheadState>> = table[hand(seat)].indices.flatMap { held ->
+        table[faceUp(seat)].indices.map { CardMove.Swap(hand(seat), held, faceUp(seat), it).then { swap -> copy(table = table.swap(swap)) } }
+    }
+
+    private fun ShitheadState.readied(seat: Seat) = copy(ready = ready + seat).run { if (ready.size == players) started() else this }
 
     /**
      * Every play the seat whose turn it is may make, and taking the pile, which may be the better choice. Cards before it
      * go one at a time, a blind one whatever it is.
      */
-    private fun ShitheadState.plays(seat: Seat): List<CardMove> {
+    private fun ShitheadState.plays(seat: Seat): List<Choice<ShitheadState>> {
         val from = source(seat) ?: return emptyList()
         val plays = when (from) {
             hand(seat) -> playsFromHand(seat) { accepts(it) }
-            else -> table[from].indices.filter { from == blind(seat) || accepts(table[from][it].rank) }.map { CardMove.Play(from, listOf(it), pile) }
+            blind(seat) -> table[from].indices.map { at -> CardMove.Play(from, listOf(at), pile).then { turnedOver(seat, at) } }
+            else -> table[from].indices.filter { accepts(table[from][it].rank) }.map { at -> CardMove.Play(from, listOf(at), pile).then { played(seat, from, listOf(at)) } }
         }
+        val take = CardMove.Take(pile, hand(seat)).then { withThePileTakenBy(seat, "takes the pile") }
 
-        return plays + listOfNotNull(CardMove.Take(pile, hand(seat)).takeIf { table[pile].isNotEmpty() })
+        return plays + listOf(take).filter { table[pile].isNotEmpty() }
     }
 
     /** One or more cards of one rank. Four decks have 16 of each, too many to list every choice of them. */
-    private fun ShitheadState.playsFromHand(seat: Seat, allowed: (Rank) -> Boolean): List<CardMove> {
+    private fun ShitheadState.playsFromHand(seat: Seat, prompt: Any? = null, allowed: (Rank) -> Boolean): List<Choice<ShitheadState>> {
         val held = table[hand(seat)]
 
-        return held.indices.groupBy { held[it].rank }.filterKeys(allowed).values.map { CardMove.Play(hand(seat), it, pile, most = it.size) }
+        return held.indices.groupBy { held[it].rank }.filterKeys(allowed).values.map { cards ->
+            CardMove.Play(hand(seat), cards, pile, most = cards.size).then(prompt) { played(seat, it.from, it.positions) }
+        }
     }
 
     /** The lowest rank in any hand, which starts the game. A rank with a power is no low card. */
     private val ShitheadState.lowest: Rank? get() = (seats(players).flatMap { table[hand(it)] }.map { it.rank } - powers).minOrNull()
 
     /** The plays that start the game, which every seat with such a card races to make. */
-    private fun ShitheadState.starts(seat: Seat): List<CardMove> {
+    private fun ShitheadState.starts(seat: Seat): List<Choice<ShitheadState>> {
         val lowest = lowest
 
-        return playsFromHand(seat) { it == lowest }
+        return playsFromHand(seat, prompt = ready) { it == lowest }
     }
 
     /** Every seat is ready. With no low card to race to play, the first seat starts. */
@@ -255,8 +250,8 @@ object Shithead : CardGame<ShitheadState> {
         copy(table = table.moveAll(pile, hand(seat)), turn = following(seat), notice = Notice(said, seat))
 
     /** A blind card lies on the pile for all to see before anything comes of it. */
-    private fun ShitheadState.turnedOver(seat: Seat, move: CardMove.Play): ShitheadState {
-        val laid = table.move(move.from, move.positions, pile)
+    private fun ShitheadState.turnedOver(seat: Seat, position: Int): ShitheadState {
+        val laid = table.move(blind(seat), listOf(position), pile)
 
         return copy(table = laid, notice = Notice("turns over ${laid[pile].last()}", seat), due = Due.BLIND_CARD)
     }
@@ -267,11 +262,11 @@ object Shithead : CardGame<ShitheadState> {
         return if (accepts(card.rank, on = table[pile].dropLast(1))) followed(seat, "turns over", "$card") else withThePileTakenBy(seat, "turns over $card and takes the pile")
     }
 
-    private fun ShitheadState.played(seat: Seat, move: CardMove.Play): ShitheadState {
-        val laid = table.move(move.from, move.positions, pile)
+    private fun ShitheadState.played(seat: Seat, from: PileId, positions: List<Int>): ShitheadState {
+        val laid = table.move(from, positions, pile)
         val refilled = laid.moveTop(deck, (ROW - laid[hand(seat)].size).coerceIn(0, laid[deck].size), hand(seat))
 
-        return copy(table = refilled).followed(seat, "plays", laid[pile].last().rank.counted(move.positions.size))
+        return copy(table = refilled).followed(seat, "plays", laid[pile].last().rank.counted(positions.size))
     }
 
     /** What comes of the [cards] of one rank that [seat] has laid on the pile. */
@@ -283,7 +278,7 @@ object Shithead : CardGame<ShitheadState> {
         val next = after.following(seat)
         val pastNext = after.following(next)
         // Skipping the only other seat is another turn: a seat that cannot follow its own 8 would only take it back, and two such seats forever
-        val skips = rank == Rank.EIGHT && rules[eightSkips] && (pastNext != seat || after.plays(seat).any { it is CardMove.Play })
+        val skips = rank == Rank.EIGHT && rules[eightSkips] && (pastNext != seat || after.plays(seat).any { it.move is CardMove.Play })
 
         val top = table[pile].top
         // A joker hides the card the next play goes on
