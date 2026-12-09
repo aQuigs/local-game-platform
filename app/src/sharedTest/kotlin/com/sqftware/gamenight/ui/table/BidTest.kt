@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,10 +19,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.Bid
 import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Die
+import com.sqftware.gamenight.cards.Fact
 import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
@@ -32,6 +35,7 @@ import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,7 +58,8 @@ class BidTest {
     private fun dice(seat: Seat, vararg faces: Int?) = PileView(PileId("dice", seat), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE)
 
     private val bid = PileView(PileId("bid"), "Bid", PileLayout.STACK, List(2) { Die(4) }, kind = PieceKind.DIE)
-    private val annsView = TableView(listOf(dice(ann, 2, 5, 5), dice(bea, null, null), bid))
+    // As the game says how many dice are in play: a seat's row keeps its foot where it is under a line of small print
+    private val annsView = TableView(listOf(dice(ann, 2, 5, 5), dice(bea, null, null), bid), facts = listOf(Fact("Dice in play:", "5")))
     private val beasView = TableView(listOf(dice(ann, null, null, null), dice(bea, 3, 6), bid))
 
     private fun bidding(count: Int, face: Int) = CardMove.Say("Bid $count of $face", bid = Bid(count, face))
@@ -145,6 +150,20 @@ class BidTest {
     }
 
     @Test
+    fun theFacesAreWideEnoughToTouchBesideATableWithLittleRoom() {
+        show()
+
+        for ((window, touched) in mapOf(DpSize(640.dp, 360.dp) to 6, DpSize(460.dp, 400.dp) to 3)) {
+            phone = window
+            compose.waitForIdle()
+
+            assertTrue("$window", (2..6).all { face(it).getUnclippedBoundsInRoot().width >= 32.dp })
+            face(touched).performClick()
+            face(touched).assertIsSelected()
+        }
+    }
+
+    @Test
     fun aWholeBidIsMadeAsAPlayerWould() {
         show()
         compose.makeByTouch(bidding(4, 3))
@@ -165,7 +184,7 @@ class BidTest {
     }
 
     @Test
-    fun onAPhonePassedAroundDiceAreSeenAndBidOnOnlyWhileTheirPlayerLooks() {
+    fun onAPhonePassedAroundDiceAreSeenAndBidOnOnlyWhileTheirPlayerLooksAndABidChosenLastsTheTurn() {
         compose.show { TableScreen(players, listOf(WrittenLink(ann, annsView, overTwoFours)), Role.OnePhone(onPlayAgain = {}, onLeave = {}), onlookers = listOf(WrittenLink(bea, beasView))) }
         compose.settle()
         die(ann, 1).assert(unseen)
@@ -174,6 +193,11 @@ class BidTest {
         step("Show hand").performClick()
         compose.settle()
         die(ann, 1).assertContentDescriptionEquals("Die showing 5")
-        step("More dice").assertExists()
+        face(6).performClick()
+
+        step("Hide hand").performClick()
+        step("More dice").assertDoesNotExist()
+        step("Show hand").performClick()
+        face(6).assertIsSelected()
     }
 }

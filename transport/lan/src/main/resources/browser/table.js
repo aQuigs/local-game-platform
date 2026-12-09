@@ -98,12 +98,12 @@ function traditionalFace(card, symbol, corner) {
     ].flat();
 }
 
-/** A die that shows `face`, or with none one whose face is not seen. */
-function drawDie(face, looks = '', onclick = undefined) {
+/** A die that shows `face`, or with none one whose face is not seen. One to choose says whether it is `pressed`. */
+function drawDie(face, looks = '', onclick = undefined, pressed = undefined) {
     const pair = (x, y) => [[x, y], [-x, -y]];
     const spots = [face % 2 ? [[0, 0]] : [], face >= 2 ? pair(1, -1) : [], face >= 4 ? pair(1, 1) : [], face === 6 ? pair(1, 0) : []].flat();
 
-    return h(onclick ? 'button' : 'div', { class: `card die ${face ? '' : 'back'} ${looks}`, onclick, 'aria-label': face ? `die showing ${face}` : 'hidden die' },
+    return h(onclick ? 'button' : 'div', { class: `card die ${face ? '' : 'back'} ${looks}`, onclick, 'aria-label': face ? `die showing ${face}` : 'hidden die', 'aria-pressed': pressed },
         face ? spots.map(([x, y]) => h('span', { class: 'dot', style: `left: ${50 + 26 * x}%; top: ${50 + 26 * y}%` })) : '?',
     );
 }
@@ -281,7 +281,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         return h('div', { class: 'bidder' },
             step('−', 'Fewer dice', -1), h('strong', { 'aria-live': 'polite' }, `${count}`), step('+', 'More dice', 1),
-            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', () => act.bid(offer.nearest(count, each)))),
+            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', () => act.bid(offer.nearest(count, each)), `${each === face}`)),
         );
     }
 

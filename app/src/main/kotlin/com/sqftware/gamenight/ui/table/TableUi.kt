@@ -48,11 +48,12 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
     fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat], ui.live[seat].orEmpty(), bids[seat])
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
-    // A pick the table has dropped stays dropped, rather than coming back should its cards be offered again, and so does a bid
+    // A pick the table has dropped stays dropped, rather than coming back should its cards be offered again. So does a bid,
+    // but not while its hand is only hidden: its turn is not over
     SideEffect {
         offers.forEach { (seat, offer) ->
             if (offer.pick == null) picked.remove(seat)
-            if (offer.bid != bids[seat]) bids.remove(seat)
+            if (offer.bid != bids[seat] && ui.peek?.isOpen != false) bids.remove(seat)
         }
     }
 

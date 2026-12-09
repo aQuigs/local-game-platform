@@ -225,7 +225,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .traditional .corner.word { font-size: .52em; }
 .traditional .corner.turned { inset: auto 4% 2% auto; }
 
-.card.die { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
+.card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die.back { display: grid; place-items: center; border: 1px solid var(--back-ink); background: var(--back); color: var(--back-ink); font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }
 .dot { position: absolute; width: 19%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); translate: -50% -50%; }
 /* One that lay on another would hide its face */
@@ -255,6 +255,10 @@ button.card.can:hover { transform: translateY(-4px); }
     .corner.turned { display: none; }
     .wheel .corner.turned { display: grid; }
     .far { gap: 8px; }
+    /* Dice are read across the table once a bid is called, so those of many seats take two rows, as in the app */
+    .far:has(> :nth-child(4)):has(.dice) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 9 - 5px)); }
+    .far:has(> :nth-child(4)):has(.dice) .seat { flex-basis: 30%; }
+    .far:has(> :nth-child(4):last-child):has(.dice) .seat { flex-basis: 40%; }
     .bidder { flex-basis: 100%; justify-content: center; gap: 6px; }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 

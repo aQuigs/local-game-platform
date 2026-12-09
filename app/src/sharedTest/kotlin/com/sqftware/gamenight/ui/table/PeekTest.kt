@@ -110,6 +110,20 @@ class PeekTest {
         assertHidden()
     }
 
+    /** By then everyone looks at the screen, and whoever is then dealt a hand has not asked to see it there. */
+    @Test
+    fun aLookKeptOpenEndsOnceNothingIsHiddenSoWhatIsDealtNextLiesFaceDown() {
+        val dealt = ann.snapshots.value
+        play()
+        button.performClick()
+        assertShown()
+
+        ann.snapshots.value = dealt.copy(version = 1, view = table.view(hand = ""))
+        compose.waitForIdle()
+        ann.snapshots.value = dealt.copy(version = 2)
+        assertHidden()
+    }
+
     @Test
     fun nothingCanBePlayedFromAHiddenHand() {
         play()

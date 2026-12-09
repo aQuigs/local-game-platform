@@ -106,7 +106,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink<CardMove, Ta
     val shown = snapshots[links.first().seat]
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
-    val peek = rememberPeek().takeIf { open != shown?.view }
+    val peek = rememberPeek(hides = open != shown?.view)
     val hidden = peek?.isOpen == false
     val over = shown?.outcome != null
     val resultDue by produceState(initialValue = false, over) {
