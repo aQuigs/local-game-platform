@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -10,8 +11,11 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
@@ -30,9 +34,10 @@ private const val TYPED = "10.0.0."
  * A neighborhood with no network under it: whatever shares one instance is nearby. A table opened on it is found and
  * reached by anything else holding it, over lines a test can cut, and a test can have it fail the ways a network does.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class TestNeighborhood : Neighborhood {
     /** A table, what a guest types to reach it, and the scope whose children are the lines it is [serving]. */
-    private class Opened(val table: OpenTable, val typed: String, val serve: suspend (Connection) -> Unit, val serving: CoroutineScope) {
+    private class Opened(val id: String, val sign: StateFlow<Sign>, val typed: String, val serve: suspend (Connection) -> Unit, val serving: CoroutineScope) {
         val lines = mutableListOf<TestLine>()
         var closed = false
     }
@@ -51,9 +56,12 @@ class TestNeighborhood : Neighborhood {
     /** A test sets it to false for a device that is on no network. Tables are opened and reached regardless. */
     override val reachable = MutableStateFlow(true)
 
-    override val tables: Flow<List<OpenTable>> = open.map { now -> now.map { it.table } }.distinctUntilChanged()
+    override val tables: Flow<List<OpenTable>> = open.flatMapLatest { now ->
+        // Over no tables at all, combining them would never answer
+        combine(now.map { it.sign } + flowOf(null)) { signs -> now.mapIndexed { index, it -> OpenTable(it.id, signs[index], at = it.typed) } }
+    }.distinctUntilChanged()
 
-    override suspend fun <T> open(sign: Sign, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
+    override suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
         // No network opens a table at once, so whoever asks for one can be cancelled before it is open
         yield()
 
@@ -65,7 +73,7 @@ class TestNeighborhood : Neighborhood {
         // moment even when it is cancelled. And a line that fails takes only itself down, never the lines beside it.
         val serving = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
         val number = opened.incrementAndGet()
-        val table = Opened(OpenTable("table-$number", sign, at = "$TYPED$number"), "$TYPED$number", serve, serving)
+        val table = Opened("table-$number", sign, "$TYPED$number", serve, serving)
         open.update { it + table }
 
         try {
@@ -97,7 +105,7 @@ class TestNeighborhood : Neighborhood {
         // Nor is a table reached at once
         yield()
 
-        val reached = open.value.firstOrNull { it.table == table || it.typed == table.id }?.takeUnless { cannotReach }
+        val reached = open.value.firstOrNull { it.id == table.id || it.typed == table.id }?.takeUnless { cannotReach }
         val (hostEnd, guestEnd) = connectedLines()
 
         // Held against the table closing, so that every line it is handed is one its closing drops

@@ -65,7 +65,7 @@ suspend fun Guest<*, *>.parted(): Parting = visit.first { it.parted != null }.pa
  * [through] whatever a test puts in the way.
  */
 fun <M, V> CoroutineScope.join(
-    room: Room<*, M, V>,
+    room: Room<M, V>,
     wire: Wire<M, V>,
     name: String,
     key: String? = null,
@@ -94,7 +94,7 @@ fun <M, V> CoroutineScope.join(
 }
 
 /** The host's own line to a game, once one is dealt that [fits]. */
-suspend fun <M, V> Room<*, M, V>.hostLink(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
+suspend fun <M, V> Room<M, V>.hostLink(fits: (SeatLink<M, V>) -> Boolean = { true }): SeatLink<M, V> =
     place.first { it.link?.let(fits) == true }.link!!
 
 /** A guest asking for a seat at [table], and its visit, which runs in this scope. */

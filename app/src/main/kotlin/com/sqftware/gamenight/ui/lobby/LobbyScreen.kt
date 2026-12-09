@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -66,6 +67,8 @@ fun HostLobby(
     code: String?,
     invitation: Invitation?,
     onInvite: (PublicAddress?) -> Unit,
+    onChangeGame: () -> Unit,
+    onVote: () -> Unit,
     onDeal: () -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
@@ -105,6 +108,10 @@ fun HostLobby(
         }
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
+            OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.vote)) }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
             OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }
             Button(onClick = onDeal, enabled = dealable) { Text(stringResource(R.string.deal)) }
@@ -188,18 +195,27 @@ private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?)
 
 private fun Context.share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
-/** While [returning], the guest has no line to its host. */
+/** While [returning], the guest has no line to its host. In a vote on the next game, it is shown those in [favorites] first. */
 @Composable
-fun GuestLobby(place: Place<*, *>, returning: Boolean, onLeave: () -> Unit) {
+fun GuestLobby(place: Place<*, *>, returning: Boolean, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onLeave: () -> Unit) {
     val host = place.host
+    val ballot = place.ballot
     var leaving by rememberSaveable { mutableStateOf(false) }
+    val leave = { leaving = true }
 
-    Lobby(place, stringResource(R.string.table_of, host), onBack = { leaving = true }) {
-        Text(if (returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, host), style = MaterialTheme.typography.bodyLarge)
+    @Composable
+    fun Waiting(words: Int) {
+        Text(if (returning) stringResource(R.string.reconnecting) else stringResource(words, host), style = MaterialTheme.typography.bodyLarge)
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            OutlinedButton(onClick = { leaving = true }) { Text(stringResource(R.string.leave)) }
+            OutlinedButton(onClick = leave) { Text(stringResource(R.string.leave)) }
         }
+    }
+
+    if (ballot == null) {
+        Lobby(place, stringResource(R.string.table_of, host), onBack = leave) { Waiting(R.string.lobby_waiting) }
+    } else {
+        Vote(place, ballot, favorites, onVote, onBack = leave) { Waiting(R.string.vote_waiting) }
     }
 
     if (leaving) {

@@ -50,6 +50,15 @@ class WireTest {
     }
 
     @Test
+    fun aVoteIsTakenLikeThis() {
+        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, ballot = listOf(Candidate("War"), Candidate("Golf", setOf(Seat(0), Seat(1)))))
+
+        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"ballot":[{"game":"War"},{"game":"Golf","votes":[0,1]}]}""", seated.written())
+        assertEquals(seated, readFromHost(seated.written()))
+        assertEquals("""{"type":"vote","game":"Golf","isFor":true}""", FromGuest.Vote("Golf", isFor = true).written())
+    }
+
+    @Test
     fun aSnapshotCrossesWithEverythingItHolds() {
         val playing = Snapshot(version = 4, view = 10, moves = listOf(1, 2), offeredSince = 3, toAct = setOf(Seat(0)), outcome = null)
         val over = playing.copy(moves = emptyList(), toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0), Seat(2)))))

@@ -15,6 +15,7 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -45,7 +46,7 @@ class LinkedActivityTest {
     fun aLinkOpensTheAppInTheTablesLobbyWhereTheNextLinkLeavesIt() = runBlocking {
         val room = Room(War, CardWire, host = "Ann")
 
-        LanNeighborhood(NsdDirectory(phone), DeviceNetwork(phone)).open(Sign("Ann", War.name), room::serve) { typed ->
+        LanNeighborhood(NsdDirectory(phone), DeviceNetwork(phone)).open(MutableStateFlow(Sign("Ann", War.name)), room::serve) { typed ->
             ActivityScenario.launch<MainActivity>(link(typed.first())).use { opened ->
                 compose.waitUntil("a seat at Ann's table", 10_000) { compose.shows("Waiting for Ann to deal") }
 

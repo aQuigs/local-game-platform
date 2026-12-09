@@ -13,10 +13,10 @@ import kotlinx.coroutines.launch
  * A table this device hosts for those nearby, and for friends elsewhere once they are [invite]d. It is open while [stay]
  * runs, until the host [leave]s.
  */
-class HostedTable<S, M, V>(
-    private val game: Game<S, M, V>,
+class HostedTable<M, V>(
+    game: Game<*, M, V>,
     wire: Wire<M, V>,
-    host: String,
+    private val host: String,
     rules: Rules,
     seeds: () -> Long,
     night: Night = Night(),
@@ -25,7 +25,7 @@ class HostedTable<S, M, V>(
 ) {
     private val room = Room(game, wire, host, rules, seeds, night, look, pace = pace)
     private val left = Job()
-    private val sign = Sign(host, game.name)
+    private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())
     private val inviting = MutableStateFlow<Invitation?>(null)
 
@@ -41,7 +41,7 @@ class HostedTable<S, M, V>(
     val invitation: StateFlow<Invitation?> get() = inviting
 
     /** Fails with a [java.io.IOException] if the table cannot be opened. */
-    suspend fun stay(neighborhood: Neighborhood, presence: Presence) = presence.during(Stay.Hosting(game.name)) {
+    suspend fun stay(neighborhood: Neighborhood, presence: Presence) = presence.during(Stay.Hosting) {
         neighborhood.open(sign, room::serve) { typed ->
             reachedBy.value = typed
 
@@ -60,7 +60,7 @@ class HostedTable<S, M, V>(
 
         val letting = launch {
             try {
-                internet.open(sign, address, room::serve) { code ->
+                internet.open(sign.value, address, room::serve) { code ->
                     inviting.value = Invitation.Open(code)
                     awaitCancellation()
                 }
@@ -89,6 +89,17 @@ class HostedTable<S, M, V>(
 
     /** Puts the game away, finished or not, and goes back to the lobby. */
     fun gather() = room.gather()
+
+    /** Plays [game] from then on, or answers false when it takes fewer than are at the table. */
+    fun change(game: Game<*, M, V>, rules: Rules): Boolean = room.change(game, rules).also { changed ->
+        if (changed) sign.value = Sign(host, game.name)
+    }
+
+    fun takeVote(games: List<Game<*, M, V>>) = room.takeVote(games)
+
+    fun callOffVote() = room.callOffVote()
+
+    fun vote(game: String, isFor: Boolean) = room.vote(game, isFor)
 
     fun clearBoard() = room.clearBoard()
 }

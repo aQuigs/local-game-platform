@@ -81,7 +81,14 @@ sealed interface Screen {
         var looker: Seat? by mutableStateOf(null)
     }
 
-    class Hosting(val setup: Setup, val table: HostedTable<*, CardMove, TableView>) : Screen
+    /** A table hosted on this phone, where what [setup] says is played. */
+    class Hosting(setup: Setup, val table: HostedTable<CardMove, TableView>) : Screen {
+        var setup: Setup by mutableStateOf(setup)
+
+        /** Whether the host is picking another game, which is [next] once it is picked and has yet to be set up. */
+        var changing: Boolean by mutableStateOf(false)
+        var next: Setup? by mutableStateOf(null)
+    }
 
     /** [linked] is where a link says a table is, for the player to say whether to join it. */
     class Finding(val tables: Flow<List<OpenTable>>, linked: String) : Screen {
@@ -297,6 +304,19 @@ class GameNightModel(
                 if (screen === hosting) show(setup.copy(unopened = true))
             }
         }
+    }
+
+    /** A game to play next at a table that is open. */
+    fun next(game: CardGame<*>) = Screen.Setup(game, game.players.first, houseRules[game])
+
+    /** Plays what [next] says at [hosting]'s table from then on, unless more have sat down there than it takes. */
+    fun change(hosting: Screen.Hosting, next: Screen.Setup) {
+        if (hosting.table.change(next.game, next.rules)) {
+            houseRules[next.game] = next.rules
+            hosting.setup = next
+            hosting.changing = false
+        }
+        hosting.next = null
     }
 
     /** Lets in friends who are not nearby. [address] is the router's, when the player has opened it by hand. */

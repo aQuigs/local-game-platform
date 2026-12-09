@@ -38,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -97,7 +98,7 @@ abstract class PhonesNearby {
 
     /** A table whose host answers whoever reaches it only as [serve] does, for what no real host can be made to say. */
     protected fun openTable(host: String, serve: suspend (Connection) -> Unit) {
-        strangers.launch { neighborhood.open(Sign(host, "War"), serve) { awaitCancellation() } }
+        strangers.launch { neighborhood.open(MutableStateFlow(Sign(host, "War")), serve) { awaitCancellation() } }
     }
 
     @After

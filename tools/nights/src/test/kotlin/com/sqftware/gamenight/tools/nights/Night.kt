@@ -38,6 +38,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -199,7 +200,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     private fun open() {
         scope.launch {
-            world.neighborhood.open(Sign("Host", game.name), ::serve) {
+            world.neighborhood.open(MutableStateFlow(Sign("Host", game.name)), ::serve) {
                 try {
                     left.join()
                 } finally {
@@ -652,5 +653,5 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 }
 
-private fun <S> Watched<S>.room(rules: Rules, clock: TimeSource.WithComparableMarks): Room<Step<S>, CardMove, TableView> =
+private fun <S> Watched<S>.room(rules: Rules, clock: TimeSource.WithComparableMarks): Room<CardMove, TableView> =
     Room(this, CardWire, host = "Host", rules, clock = clock, pace = { it() })

@@ -24,9 +24,12 @@ import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.home.HomeScreen
+import com.sqftware.gamenight.ui.lobby.ChangeGameScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
+import com.sqftware.gamenight.ui.lobby.HostVote
 import com.sqftware.gamenight.ui.look.LookScreen
+import com.sqftware.gamenight.ui.setup.NextSetupScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
@@ -59,6 +62,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
     LaunchedEffect(model, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.lookForUpdate() }
     }
+
+    val tell = { words: String -> Toast.makeText(context, words, Toast.LENGTH_LONG).show() }
 
     when (val screen = model.screen) {
         Screen.Home -> {
@@ -107,13 +112,13 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
             onInvite = { nearby { noticed { model.host(screen) } } },
             onDeal = { model.deal(screen) },
             onBack = model::home,
-            onTell = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
+            onTell = tell,
         )
 
         // What each of these last collected belongs to its own table, and must not show for a moment at the next one
         is Screen.Playing -> key(screen) { OnThisPhone(screen, model) }
 
-        is Screen.Hosting -> key(screen) { Hosted(screen, model) }
+        is Screen.Hosting -> key(screen) { Hosted(screen, model, onTell = tell) }
 
         is Screen.Finding -> key(screen) {
             // Looking keeps the radio busy, so it stops while the app is out of sight
@@ -159,32 +164,62 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 }
 
 @Composable
-private fun Hosted(screen: Screen.Hosting, model: GameNightModel) {
-    val place = screen.table.place.collectAsState(initial = null).value ?: return
-    val typed by screen.table.typed.collectAsState()
-    val invitation by screen.table.invitation.collectAsState()
+private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (String) -> Unit) {
+    val table = screen.table
+    val place = table.place.collectAsState(initial = null).value ?: return
     val link = place.link
+    val ballot = place.ballot
+    val next = screen.next
+    val takeVote = { table.takeVote(Catalog) }
 
-    if (link == null) {
-        val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
+    when {
+        link != null -> {
+            val role = Role.Host(onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
-        HostLobby(
+            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+        }
+
+        ballot != null -> HostVote(
             place,
-            takes = screen.setup.game.players,
-            reachable,
-            typed,
-            pages = typed.mapNotNull(model::pageAt),
-            code = typed.firstNotNullOfOrNull(model::codeAt),
-            invitation,
-            onInvite = { model.invite(screen, it) },
-            onDeal = screen.table::deal,
-            onClear = screen.table::clearBoard,
-            onClose = model::home,
+            ballot,
+            model.favorites,
+            onVote = table::vote,
+            onPlay = { winner -> model.change(screen, model.next(Catalog.first { it.name == winner })) },
+            onCancel = table::callOffVote,
         )
-    } else {
-        val role = Role.Host(onPlayAgain = screen.table::deal, onLobby = screen.table::gather, onLeave = model::home)
 
-        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+        next != null -> NextSetupScreen(next, onChange = { screen.next = it }, onPlay = { model.change(screen, next) }, onBack = { screen.next = null }, onTell)
+
+        screen.changing -> ChangeGameScreen(
+            Catalog,
+            model.favorites,
+            seated = place.players.size,
+            onPick = { screen.next = model.next(it) },
+            onFavorite = model::favorite,
+            onBack = { screen.changing = false },
+        )
+
+        else -> {
+            val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
+            val typed by table.typed.collectAsState()
+            val invitation by table.invitation.collectAsState()
+
+            HostLobby(
+                place,
+                takes = screen.setup.game.players,
+                reachable,
+                typed,
+                pages = typed.mapNotNull(model::pageAt),
+                code = typed.firstNotNullOfOrNull(model::codeAt),
+                invitation,
+                onInvite = { model.invite(screen, it) },
+                onChangeGame = { screen.changing = true },
+                onVote = takeVote,
+                onDeal = table::deal,
+                onClear = table::clearBoard,
+                onClose = model::home,
+            )
+        }
     }
 }
 
@@ -202,7 +237,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
 
             place == null -> JoiningScreen(table, onLeave = model::home)
 
-            link == null -> GuestLobby(place, visit.returning, onLeave = model::home)
+            link == null -> GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
 
             else -> {
                 val role = Role.Guest(place.host, visit.returning, onLeave = model::home)

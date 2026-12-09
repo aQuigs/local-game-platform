@@ -79,7 +79,7 @@ class RaceTest {
 
     private fun TestScope.room() = Room(Buzz, Buzz.wire, host = "Ann", clock = testTimeSource)
 
-    private suspend fun TestScope.seated(room: Room<*, String, List<Int>>, name: String, through: (Connection) -> Connection) =
+    private suspend fun TestScope.seated(room: Room<String, List<Int>>, name: String, through: (Connection) -> Connection) =
         backgroundScope.join(room, Buzz.wire, name, through = through, clock = testTimeSource).also { it.place() }
 
     /** Buzzes [after] being shown the game, at [version] of it or later. */

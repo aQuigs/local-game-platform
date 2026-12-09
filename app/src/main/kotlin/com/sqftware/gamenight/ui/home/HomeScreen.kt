@@ -3,21 +3,17 @@ package com.sqftware.gamenight.ui.home
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,8 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,12 +29,11 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
-import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
-import com.sqftware.gamenight.ui.Pick
 import com.sqftware.gamenight.ui.ReadingDialog
 
 const val INVITE_TAG = "invite"
@@ -93,17 +86,7 @@ fun <G : Game<*, *, *>> HomeScreen(
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (game in games.sortedByDescending { it.name in favorites }) {
-                key(game.name) {
-                    val name = LocalWording.current.of(game.name)
-
-                    Pick(name, playersOf(game.players), onPick = { onPick(game) }) {
-                        Star(name, game.name in favorites) { onFavorite(game, it) }
-                    }
-                }
-            }
-        }
+        GameList(games, favorites, onPick, onFavorite)
     }
 
     if (renaming) {
@@ -153,15 +136,4 @@ fun <G : Game<*, *, *>> HomeScreen(
     }
 }
 
-@Composable
-private fun Star(game: String, isFavorite: Boolean, onFavorite: (Boolean) -> Unit) {
-    IconToggleButton(isFavorite, onFavorite) {
-        Icon(painterResource(if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline), stringResource(R.string.home_favorite, game))
-    }
-}
-
 private fun Context.copiedText(): String = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
-
-@Composable
-private fun playersOf(range: IntRange) =
-    if (range.first == range.last) pluralStringResource(R.plurals.home_players_just, range.last, range.last) else pluralStringResource(R.plurals.home_players, range.last, range.first, range.last)

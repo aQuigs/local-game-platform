@@ -62,8 +62,8 @@ sealed interface Role {
 
     class OnePhone(val onPlayAgain: () -> Unit, override val onLeave: () -> Unit) : Role
 
-    /** [onLobby] puts the game away and keeps the table; leaving closes it for everyone. */
-    class Host(val onPlayAgain: () -> Unit, val onLobby: () -> Unit, override val onLeave: () -> Unit) : Role
+    /** [onLobby] puts the game away and keeps the table, as does [onVote], for a vote on the next; leaving closes it for everyone. */
+    class Host(val onPlayAgain: () -> Unit, val onLobby: () -> Unit, val onVote: () -> Unit, override val onLeave: () -> Unit) : Role
 
     /** While [returning], it has no line to its [host]. */
     class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
@@ -295,8 +295,8 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
 @Composable
 private fun WhatNext(role: Role, onLeave: () -> Unit) {
     when (role) {
-        is Role.OnePhone -> Choices(R.string.over_done, role.onLeave, R.string.over_again, role.onPlayAgain)
-        is Role.Host -> Choices(R.string.over_lobby, role.onLobby, R.string.over_again, role.onPlayAgain)
+        is Role.OnePhone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_done to role.onLeave)
+        is Role.Host -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby, R.string.vote to role.onVote)
 
         is Role.Guest -> {
             Text(if (role.returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -306,10 +306,12 @@ private fun WhatNext(role: Role, onLeave: () -> Unit) {
 }
 
 @Composable
-private fun Choices(other: Int, onOther: () -> Unit, main: Int, onMain: () -> Unit) {
-    // On its own line when both do not fit on one, as on a narrow phone set to large text
+private fun Choices(main: Int, onMain: () -> Unit, vararg others: Pair<Int, () -> Unit>) {
+    // On lines of their own where they do not fit on one, as on a narrow phone
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedButton(onClick = onOther) { Text(stringResource(other)) }
+        for ((other, onOther) in others) {
+            OutlinedButton(onClick = onOther) { Text(stringResource(other)) }
+        }
         Button(onClick = onMain) { Text(stringResource(main)) }
     }
 }

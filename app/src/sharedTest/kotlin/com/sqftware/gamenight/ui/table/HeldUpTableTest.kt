@@ -35,7 +35,7 @@ class HeldUpTableTest {
     val compose = createComposeRule()
 
     private val done = mutableListOf<String>()
-    private val host = Role.Host(onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onLeave = { done += "leave" })
+    private val host = Role.Host(onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
 
     private fun guest(returning: Boolean) = Role.Guest("Ann", returning, onLeave = { done += "leave" })
 

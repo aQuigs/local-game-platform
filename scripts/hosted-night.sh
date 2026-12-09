@@ -328,7 +328,7 @@ smoke() {
 
   host_by_touch || return
   $LIMIT $ADB_WAIT scripts/screenshot.sh hosted-night-lobby > /dev/null
-  tap Deal && turn_cards $turns || return
+  tap_below Deal && turn_cards $turns || return
   $LIMIT $ADB_WAIT scripts/screenshot.sh hosted-night-game > /dev/null
   close_table || return
 
@@ -349,7 +349,7 @@ seat_browsers() {
 
 # Two guests without the app, on the page it serves, until the table closes under them
 browser() {
-  host_by_touch seat_browsers && tap Deal && turn_cards 15 && close_table || return
+  host_by_touch seat_browsers && tap_below Deal && turn_cards 15 && close_table || return
 
   within $LEAVE_WAIT exited $RUNNING || fail "the browsers were still at the table $LEAVE_WAIT s after it closed" || return
   wait $RUNNING || fail "the browsers' game went wrong: $(tail -1 $LOGS/browser-guests.log)" || return
@@ -359,7 +359,7 @@ browser() {
 # A guest that says nothing is cut off by the host, which shows it as away. The guest shows it too: had the host kept
 # its line, it would wake and carry on playing
 silent() {
-  host_by_touch && tap Deal && turn_cards 3 || return
+  host_by_touch && tap_below Deal && turn_cards 3 || return
 
   kill -STOP $GUESTS[Cy]
   sleep $SILENCE
@@ -376,7 +376,7 @@ silent() {
 away() {
   local action
 
-  host_by_touch && tap Deal && turn_cards 3 || return
+  host_by_touch && tap_below Deal && turn_cards 3 || return
 
   # Two other apps, since Android spares the app before the one on screen for its first minute
   adb shell input keyevent KEYCODE_HOME

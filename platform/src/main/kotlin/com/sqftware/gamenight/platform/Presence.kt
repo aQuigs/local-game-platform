@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.platform
 
-/** What keeps this device at a table: hosting a game, or sitting at a table hosted elsewhere. */
+/** What keeps this device at a table: hosting one, or sitting at a table hosted elsewhere. */
 sealed interface Stay {
-    data class Hosting(val game: String) : Stay
+    data object Hosting : Stay
 
     data class Visiting(val table: OpenTable) : Stay
 }

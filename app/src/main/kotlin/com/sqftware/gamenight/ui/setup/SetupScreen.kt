@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -33,35 +34,55 @@ import com.sqftware.gamenight.platform.seats
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GameTitle
+import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.SwitchRow
 
-/** The house rules, whatever the game declares, and where its players sit. [onTell] tells the player something in passing. */
+/** A game's house rules, and where its players sit. [onTell] tells the player something in passing. */
 @Composable
 fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
     val game = setup.game
     val back = { if (setup.sharing) onChange(setup.copy(sharing = false)) else onBack() }
 
-    BackHandler(onBack = back)
+    HouseRulesPage(setup, onChange, back, onTell) {
+        if (setup.sharing) {
+            Sharing(setup, onChange, onDeal)
+        } else {
+            Caption(stringResource(R.string.setup_nearby_text))
+            if (setup.unopened) {
+                Caption(stringResource(R.string.setup_unopened), error = true)
+            }
+            Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
+
+            if (game.takesTurns) {
+                OutlinedButton(onClick = { onChange(setup.copy(sharing = true)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_share)) }
+            }
+        }
+    }
+}
+
+/** As [SetupScreen], for the next game at a table that is already open. */
+@Composable
+fun NextSetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onPlay: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
+    KeepScreenOn()
+
+    HouseRulesPage(setup, onChange, onBack, onTell) {
+        Button(onClick = onPlay, Modifier.fillMaxWidth()) { Text(stringResource(R.string.next_play)) }
+    }
+}
+
+/** The house rules, whatever the game declares, over what can be done [next]. */
+@Composable
+private fun HouseRulesPage(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onBack: () -> Unit, onTell: (String) -> Unit, next: @Composable ColumnScope.() -> Unit) {
+    val game = setup.game
+
+    BackHandler(onBack = onBack)
 
     Page(
         footer = {
-            if (setup.sharing) {
-                Sharing(setup, onChange, onDeal)
-            } else {
-                Caption(stringResource(R.string.setup_nearby_text))
-                if (setup.unopened) {
-                    Caption(stringResource(R.string.setup_unopened), error = true)
-                }
-                Button(onClick = onInvite, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_invite)) }
-
-                if (game.takesTurns) {
-                    OutlinedButton(onClick = { onChange(setup.copy(sharing = true)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_share)) }
-                }
-            }
-
-            TextButton(onClick = back) { Text(stringResource(R.string.back)) }
+            next()
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         },
     ) {
         GameTitle(game.name, game.guide(setup.played))
