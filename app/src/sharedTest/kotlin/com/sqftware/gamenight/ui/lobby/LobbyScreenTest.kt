@@ -1,8 +1,13 @@
 package com.sqftware.gamenight.ui.lobby
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -20,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
@@ -51,6 +57,13 @@ class LobbyScreenTest {
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
     private val invited = mutableListOf<String?>()
+    private val opened = mutableListOf<Intent>()
+
+    private fun opening(context: Context) = object : ContextWrapper(context) {
+        override fun startActivity(intent: Intent) {
+            opened += intent
+        }
+    }
 
     private fun host(
         vararg players: String,
@@ -61,19 +74,21 @@ class LobbyScreenTest {
         invitation: Invitation? = null,
         standings: List<Standing> = emptyList(),
     ) = compose.show {
-        HostLobby(
-            lobby(*players, guide = guide, standings = standings),
-            takes = 2..4,
-            reachable,
-            typed,
-            pages,
-            code,
-            invitation,
-            onInvite = { invited += it?.text },
-            onDeal = { dealt++ },
-            onClear = { cleared++ },
-            onClose = { left++ },
-        )
+        CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
+            HostLobby(
+                lobby(*players, guide = guide, standings = standings),
+                takes = 2..4,
+                reachable,
+                typed,
+                pages,
+                code,
+                invitation,
+                onInvite = { invited += it?.text },
+                onDeal = { dealt++ },
+                onClear = { cleared++ },
+                onClose = { left++ },
+            )
+        }
     }
 
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
@@ -165,6 +180,16 @@ class LobbyScreenTest {
         compose.onNodeWithText("Invite friends elsewhere").performClick()
 
         assertEquals(listOf<String?>(null), invited)
+    }
+
+    @Test
+    fun aHostSharesAnInviteAsNothingButItsCode() {
+        host("Ann", invitation = Invitation.Open("gamenight:AbC"))
+
+        compose.onNodeWithText("Share invite").performClick()
+
+        val sent = IntentCompat.getParcelableExtra(opened.single(), Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals("gamenight:AbC", sent?.getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test
