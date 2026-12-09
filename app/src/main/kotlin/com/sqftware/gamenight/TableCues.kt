@@ -79,7 +79,7 @@ class TableCues(private val settings: () -> CueSettings) {
     }
 
     private fun Cues.give(cue: Cue) {
-        if (settings().sound) {
+        if (settings().isHeard(cue)) {
             sound(cue)
         }
         // Cards move too often to be felt each time
