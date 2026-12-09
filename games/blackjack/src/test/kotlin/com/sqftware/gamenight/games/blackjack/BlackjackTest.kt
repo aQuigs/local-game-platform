@@ -384,17 +384,35 @@ class BlackjackTest {
     }
 
     @Test
-    fun cardsNotShuffledBeforeEveryHandAreShuffledInOnceTheDeckRunsOut() {
-        val over = hand("10C 9C 8D 9D KS 7H 2C 3C 4C 5C", with(Blackjack.shuffleOption, false)).saying(a, stand).saying(b, stand)
-        val next = over.saying(a, nextHand)
+    fun theCardsOfEachHandAreDiscardedForAllToSeeAndDrawnAgainOnceTheDeckRunsOut() {
+        val next = hand("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C 7C").saying(a, stand).saying(b, stand).saying(a, nextHand)
 
-        assertEquals(cards("5C 4C 3C 2C"), next.table[Blackjack.deck])
-        assertEquals(6, next.table[Blackjack.used].size)
+        assertEquals(cards("10C 8D 9C 9D 7H KS").toSet(), Blackjack.view(next, b).piles.single { it.id == Blackjack.discard }.cards.toSet())
 
         val dealt = next.saying(a, bet(5)).saying(b, bet(5))
 
         assertEquals(cards("2C 4C"), dealt.table[Blackjack.hand(a)])
-        assertEquals(0, dealt.table[Blackjack.used].size)
-        assertEquals(4, dealt.table[Blackjack.deck].size)
+        assertEquals(0, dealt.table[Blackjack.deck].size)
+
+        val drawn = dealt.saying(a, hit)
+
+        assertEquals(0, drawn.table[Blackjack.discard].size)
+        assertEquals(5, drawn.table[Blackjack.deck].size)
+    }
+
+    @Test
+    fun theDiscardsAreShuffledInBetweenHandsIfTooFewCardsAreLeftToDealOrThatIsTheRule() {
+        fun assertShuffled(cards: String, rules: Rules = Rules.DEFAULT) {
+            val swept = Blackjack.play(hand(cards, rules).saying(a, stand).saying(b, stand), a, nextHand)
+            val shuffled = checkNotNull(Blackjack.onward(swept))
+
+            assertEquals(6, swept.table[Blackjack.discard].size)
+            assertEquals(Notice("The dealer shuffles"), Blackjack.notice(swept, a))
+            assertEquals(cards(cards).toSet(), shuffled.table[Blackjack.deck].toSet())
+            assertNull(Blackjack.onward(shuffled))
+        }
+
+        assertShuffled("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C")
+        assertShuffled("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C 7C", with(Blackjack.shuffleOption, true))
     }
 }

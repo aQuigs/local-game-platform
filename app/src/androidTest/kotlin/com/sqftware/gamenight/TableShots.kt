@@ -432,6 +432,7 @@ class TableShots {
         shoot("blackjack-insurance") { Blackjack.insure in it.moves }
         shoot("blackjack-split") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }
         shoot("blackjack-two-splits") { now -> now.view.piles.count { it.id.name == Blackjack.secondHand(five.me).name } > 1 }
+        shoot("blackjack-discards") { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.cards.size > 20 } }
     }
 
     @Test
