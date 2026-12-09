@@ -31,8 +31,8 @@ fun Match<*>.hosted(pace: Pace = Pace.UNHURRIED, onOver: (Outcome) -> Unit = {})
 
 /**
  * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get
- * here in: each is held until [hearOut] has heard from its rivals on anything they did up to that [Moment]. [onOver] is told
- * once how the match ends.
+ * here in, or whoever hosts would win: each is held until [hearOut] has heard from its rivals on anything they did up to that
+ * [Moment]. A guest is taken at its word for when, since players are friends. [onOver] is told once how the match ends.
  */
 internal class HostedMatch(
     match: Match<*>,

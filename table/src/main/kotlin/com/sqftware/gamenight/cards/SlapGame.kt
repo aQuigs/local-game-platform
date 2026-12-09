@@ -80,7 +80,7 @@ data class SlapTable(
 
 /**
  * A game in which seats turn cards in turn from decks they may not look at onto one pile, which any seat may slap at any
- * moment: the first slap to arrive counts. A slap is [Move.Take], and is always offered, so that a seat's moves stay
+ * moment: the first slap made counts. A slap is [Move.Take], and is always offered, so that a seat's moves stay
  * the same, and its slap good, whatever the others do. What makes a slap right is each game's own.
  */
 abstract class SlapGame<S> : CardGame<S> {

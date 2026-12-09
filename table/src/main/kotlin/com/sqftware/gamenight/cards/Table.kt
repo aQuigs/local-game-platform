@@ -41,7 +41,8 @@ data class Pile(
 }
 
 /**
- * Every card in a game and where it lies. A game lays out the piles once; after that cards only move between them or are
+ * Every card in a game and where it lies. A game lays out the piles once, with spares for any it starts in play, as Rummy
+ * does melds, which its view leaves out while they are empty. After that cards only move between them or are
  * turned over where they lie, so none can be made or lost, and what a seat sees follows from each pile's [Faces] alone.
  */
 data class Table(private val piles: Map<PileId, Pile>) {

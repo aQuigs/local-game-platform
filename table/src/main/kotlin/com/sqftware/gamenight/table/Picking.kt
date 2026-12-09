@@ -14,7 +14,7 @@ data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece
 /**
  * What one seat can do, worked out from its legal [moves] alone. [picked] may have been picked, and a bid or a score [chosen],
  * before they were what they are. Only those that are [live] can be made yet, but what a touch means follows from them all, and so
- * never from its timing.
+ * never from its timing. The browser's page works out the same in `offer.js`.
  */
 class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private val live: Collection<Move> = moves, chosen: Move? = null) {
     private val piles = view.piles.associate { it.id to it.pieces }
