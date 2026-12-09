@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
@@ -38,6 +40,7 @@ import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.ui.copiedText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -96,6 +99,12 @@ class LobbyScreenTest {
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
         compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, favorites = emptySet(), onVote = { _, _ -> }, onLeave = { left++ }) }
 
+    private fun assertCopies(address: String) {
+        compose.onNodeWithText(address).assertContentDescriptionContains("Copy").performClick()
+
+        assertEquals(address, compose.runOnIdle { ApplicationProvider.getApplicationContext<Context>().copiedText() })
+    }
+
     @Test
     fun aHostAloneIsToldHowOthersJoinAndHowManyTheGameNeeds() {
         host("Ann")
@@ -104,28 +113,33 @@ class LobbyScreenTest {
         compose.onNodeWithText("Join a table nearby", substring = true).assertExists()
         compose.onNodeWithText("War needs at least 2 players.").assertExists()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
-        compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
     }
 
     @Test
-    fun aHostIsToldEverythingAFriendCanTypeWhosePhoneDoesNotFindTheTable() {
+    fun aHostCanCopyAnythingAFriendCanTypeWhosePhoneDoesNotFindTheTable() {
         host("Ann", typed = listOf("192.168.1.23", "10.0.0.5:4000"))
 
-        compose.onNodeWithText("Not on a friend's list? They can enter 192.168.1.23 or 10.0.0.5:4000").assertExists()
+        compose.onNodeWithText("Table not showing up", substring = true).assertExists()
+        assertCopies("192.168.1.23")
+        assertCopies("10.0.0.5:4000")
     }
 
     @Test
-    fun aHostIsToldWhatAFriendWithoutTheAppOpensAndCanShowACodeToScan() {
+    fun aHostCanCopyWhatAFriendWithoutTheAppOpensOrShowACodeToScan() {
         host("Ann", pages = listOf("http://192.168.1.23:29452", "http://10.0.0.5:29452"), code = "http://192.168.1.23:29452/join")
 
-        compose.onNodeWithText("No app? Open http://192.168.1.23:29452 or http://10.0.0.5:29452 in a browser").assertExists()
+        compose.onNodeWithText("No app?", substring = true).assertExists()
         compose.onNodeWithText("Show code").performClick()
         compose.onNodeWithContentDescription("QR code for http://192.168.1.23:29452/join").assertIsDisplayed().assertWidthIsAtLeast(200.dp).assertHeightIsAtLeast(200.dp)
         compose.shoot("host-lobby-code")
 
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithContentDescription("QR code", substring = true).assertDoesNotExist()
+
+        assertCopies("http://192.168.1.23:29452")
+        assertCopies("http://10.0.0.5:29452")
     }
 
     @Test
@@ -153,7 +167,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("The table is full.").assertExists()
         compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
@@ -164,7 +178,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("This phone is not on Wi-Fi, so nobody can join. Connect it to Wi-Fi or turn on its hotspot.").assertExists()
         compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("They can enter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
 

@@ -424,11 +424,13 @@ class TableShots {
     }
 
     /** The first time in any of many games that this seat has a move and it is as [shown]. */
-    private fun <S> CardGame<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot<CardMove, TableView>) -> Boolean) {
+    private fun <S> CardGame<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot<CardMove, TableView>) -> Boolean): Snapshot<CardMove, TableView> {
         val now = (1L..500).firstNotNullOf { seed -> playedAt(table, seed, rules).firstOrNull { it.moves.isNotEmpty() && shown(it) } }
 
         show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = this)
         compose.shoot(name)
+
+        return now
     }
 
     @Test
@@ -449,13 +451,20 @@ class TableShots {
     fun eachStepOfATurnOfFs() {
         val four = HandTable(4)
         val call = CardMove.Say("FS on the draw")
+        val lay = { now: Snapshot<CardMove, TableView> -> now.moves.firstNotNullOfOrNull { move -> (move as? CardMove.Play)?.takeIf { it.to == Fs.sets(four.me) } } }
 
         Fs.shoot(four, "fs-ask") { now -> CardMove.Say("aces") in now.moves && call in now.moves }
         Fs.shoot(four, "fs-whom") { now -> now.moves.any { it is CardMove.Take } }
-        Fs.shoot(four, "fs-answer") { now -> now.moves.any { it is CardMove.Play } }
+        Fs.shoot(four, "fs-answer") { now -> now.moves.any { it is CardMove.Play && it.to != Fs.sets(four.me) } }
         Fs.shoot(four, "fs-given") { now -> CardMove.Say("Keep") in now.moves }
         Fs.shoot(four, "fs-fish") { now -> now.moves.any { it is CardMove.Flip } }
         Fs.shoot(four, "fs-tell") { now -> CardMove.Say("I didn't") in now.moves }
+        for ((name, telling) in listOf("fs-lay" to false, "fs-tell-lay" to true)) {
+            val now = Fs.shoot(four, name) { now -> lay(now) != null && telling == CardMove.Say("I didn't") in now.moves }
+            checkNotNull(lay(now)).run { pick(from, *positions.toIntArray()) }
+            compose.shoot("$name-picked")
+        }
+        Fs.shoot(four, "fs-close") { now -> now.moves.singleOrNull()?.let { it == lay(now) } == true }
         Fs.shoot(four, "fs-call") { now -> now.moves == listOf(call) }
         for (table in listOf(HandTable(2), four, HandTable(5))) {
             Fs.shoot(table, "fs-bonus-${table.seats.size}") { now ->

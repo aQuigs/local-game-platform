@@ -73,5 +73,9 @@ fun List<Card>.positionsInSets(size: Int, by: (Card) -> Any = Card::rank): List<
 
 fun List<Card>.positionsOf(rank: Rank): List<Int> = indices.filter { this[it].rank == rank }
 
+/** Every choice of [count] of these, each in the order they are in. */
+fun <T> List<T>.choose(count: Int): List<List<T>> =
+    if (count == 0) listOf(emptyList()) else indices.flatMap { first -> drop(first + 1).choose(count - 1).map { listOf(this[first]) + it } }
+
 /** Shares out every card among [hands], one at a time and in turn, so that the first few may get one more than the rest. */
 fun List<Card>.dealtOut(hands: Int): List<List<Card>> = List(hands) { hand -> filterIndexed { position, _ -> position % hands == hand } }
