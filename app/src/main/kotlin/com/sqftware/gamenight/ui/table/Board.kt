@@ -132,7 +132,8 @@ class Board(val cells: Map<PilePlace.Cell, PileView>) {
     private val aspect = cells.values.maxOf { it.kind.look.aspect }
 
     val isUpright = cells.keys.any { it.isUpright }
-    val edge: Color = cells.keys.firstNotNullOfOrNull { it.shade.plastic } ?: if (isUpright) Front.last() else Ridge
+    val plastic: Color? = cells.keys.firstNotNullOfOrNull { it.shade.plastic }
+    val edge: Color = plastic ?: if (isUpright) Front.last() else Ridge
 
     fun isFar(cell: PilePlace.Cell): Boolean = cell.row + cell.rows <= rows / 2
 
@@ -181,7 +182,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                 if (pile.layout == PileLayout.ROW) DpSize(whole.width, whole.height - size.height * cell.row) else DpSize(size.width * cell.columns, size.height * cell.rows)
             fun at(cell: PilePlace.Cell, pile: PileView) = Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(size(cell, pile))
 
-            Box(Modifier.background(board.edge, RoundedCornerShape(Gap)).padding(Frame).size(whole).walnut().dragging(drag, board, size, touches), AbsoluteAlignment.TopLeft) {
+            Box(Modifier.background(board.edge, RoundedCornerShape(Gap)).padding(Frame).size(whole).then(if (board.plastic == null) Modifier.walnut() else Modifier).dragging(drag, board, size, touches), AbsoluteAlignment.TopLeft) {
                 // All of them first, since a ring around one pile goes over the cells beside it
                 for ((cell, pile) in board.cells) {
                     Box(at(cell, pile).then(if (pile.layout == PileLayout.ROW) Modifier.lined() else Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))))
@@ -195,9 +196,12 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                     if (pile.layout == PileLayout.ROW) {
                         BoardRow(pile, owner, touches[pile.id], min(size.height * THROWN, TableCard), at(cell, pile))
                     } else {
-                        val lifted = if (drag.pile == pile.id) Modifier.zIndex(1f) else Modifier
+                        val why = glow(cell, pile)
+                        val lifted = if (drag.pile == pile.id || why == Glow.WON) Modifier.zIndex(1f) else Modifier
+                        // In a tray, a piece hides all of the cell behind it
+                        val ring = if (why == Glow.WON && cell.shade.plastic != null) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, size.width * pile.kind.look.corner, inset = Ring) else Modifier
 
-                        BoardCell(pile, owner, touches[pile.id], size(cell, pile), board.isFar(cell), drag, at(cell, pile).then(lifted).hopping(glow(cell, pile), cell.column))
+                        BoardCell(pile, owner, touches[pile.id], size(cell, pile), board.isFar(cell), drag, at(cell, pile).then(lifted).hopping(why, cell.column).then(ring))
                     }
                 }
                 // Over what is behind it
@@ -355,7 +359,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.DARK -> if (isSquare) DarkSquare else DarkMark
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
-        Shade.RED_TRAY, Shade.BLUE_TRAY -> return background(shade.plastic ?: Ridge).padding(Frame).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(Frame))
+        Shade.RED_TRAY, Shade.BLUE_TRAY -> return padding(Frame).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(Frame))
     }
     if (isSquare) {
         return background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.06f), lerp(color, Color.Black, 0.08f))), alpha = if (shade == Shade.FELT) 1f else INLAID)
