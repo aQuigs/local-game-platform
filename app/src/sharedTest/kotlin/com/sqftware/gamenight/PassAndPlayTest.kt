@@ -114,6 +114,17 @@ class PassAndPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aGameThatStartsByItselfIsPassedToWhoeverMovesFirst() {
+        show(phone)
+        tap("Liar's Dice")
+        tap("Share this phone")
+        tap("Deal")
+
+        await("the dice to be rolled and the table to turn") { playing.looker in snapshot(Seat(0)).toAct }
+        assertTrue(compose.shows(hasContentDescription("Show hand")))
+    }
+
+    @Test
     fun playersWhoCouldBothStartRaceToAndTheFirstToTapTheirNameDoes() {
         val phone = phone("Pixel 8", seed = generateSequence(1L) { it + 1 }.first { starters(it).size == 2 })
         deal(phone)

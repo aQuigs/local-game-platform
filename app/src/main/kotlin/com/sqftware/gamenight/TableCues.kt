@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
     Cue.CARD_MOVED.takeIf { before != null && now.view.cardPiles != before.view.cardPiles },
-    Cue.DICE_ROLLED.takeIf { rolled(before?.view, now.view, now.isDeal).isNotEmpty() },
+    Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
         seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN

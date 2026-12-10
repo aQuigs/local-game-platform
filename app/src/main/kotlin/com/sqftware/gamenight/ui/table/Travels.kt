@@ -9,11 +9,9 @@ import com.sqftware.gamenight.table.TableView
 /** Only cards move from pile to pile: dice are rolled where they lie. */
 internal val TableView.cardPiles: List<PileView> get() = piles.filter { it.kind == PieceKind.CARD }
 
-/** The dice that have been rolled since [before], or with nothing seen before it, in a deal. */
-fun rolled(before: TableView?, now: TableView, isDeal: Boolean): Set<PiecePlace> {
-    if (before == null && !isDeal) return emptySet()
-
-    val were = before?.piles.orEmpty().associate { it.id to it.rolls }
+/** The dice that have been rolled since [before]. */
+fun rolled(before: TableView, now: TableView): Set<PiecePlace> {
+    val were = before.piles.associate { it.id to it.rolls }
 
     return now.piles.flatMapTo(mutableSetOf()) { pile ->
         pile.rolls.indices.filter { pile.rolls[it] != (were[pile.id]?.getOrNull(it) ?: 0) }.map { PiecePlace(pile.id, it) }

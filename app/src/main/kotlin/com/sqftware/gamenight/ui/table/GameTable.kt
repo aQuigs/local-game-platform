@@ -81,7 +81,7 @@ fun GameTable(
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, ui.isDeal, animated)) {
+) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated)) {
     val plan = TablePlan(ui.view, ui.seats, order)
     val touches = rememberTouches(ui, onMove)
 
