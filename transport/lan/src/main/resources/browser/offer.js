@@ -1,3 +1,5 @@
+// What a seat can do, worked out as the app's `Offer` does: a change to one is a change to both
+
 export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
 
 /** Whether the table shows what a pile is called. */
