@@ -9,7 +9,9 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
@@ -61,6 +63,9 @@ internal val HeapSize = Size(1.9f, 2f)
 private const val MOST_IN_ROW = 3
 internal const val ROWS_APART = 0.12f
 
+/** Cards can lie in more: on the foot of those in the row above, of which so much shows, in widths of one. */
+private const val HEAD = 0.95f
+
 /** How wide what lies at a seat is beside a board, for the width of a card in the middle: it has only been taken off that, or is yet to go on it. */
 private const val BESIDE_BOARD = 0.4f
 
@@ -81,8 +86,13 @@ data class Spot(
     private val acesLow: Boolean = false,
     val rows: Int = 1,
     val owner: SeatUi? = null,
+    private val deck: Deck = Deck.PLAYING,
 ) {
     val look: PieceLook get() = pile.kind.look
+    private val isAllFaceCards get() = pile.kind == PieceKind.CARD && deck.isAllFace
+
+    /** Whether no piece of it can lie on another beside it. */
+    val isAllFace: Boolean get() = look.isAllFace || isAllFaceCards
     val held: Boolean get() = pile.isHand
     val stacked: Boolean get() = pile.layout == PileLayout.STACK
     val heaped: Boolean get() = pile.layout == PileLayout.HEAP
@@ -119,7 +129,13 @@ data class Spot(
     val heightInCards: Float get() = if (over == null) bounds.height else look.aspect + peek
 
     /** How high its own rows are, in card widths. */
-    val high: Float get() = look.aspect * rows + ROWS_APART * (rows - 1)
+    val high: Float get() = look.aspect + rowStep * (rows - 1)
+
+    /** How far it is from row to row, in card widths. */
+    val rowStep: Float get() = if (isAllFaceCards) HEAD else look.aspect + ROWS_APART
+
+    /** As it lies at one of several seats across the table. */
+    fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards) (shown.size + MOST_IN_ROW - 1) / MOST_IN_ROW else 2)
 
     /** Where the piece at [index] of those shown lies in several rows: so many steps across and rows down. A last row that is short lies in the middle. */
     fun inRows(index: Int): Offset {
@@ -176,7 +192,7 @@ internal fun Rect.around(other: Rect) = Rect(minOf(left, other.left), minOf(top,
  * Where it is [roomy], rows give way to the names of squared-up piles.
  */
 class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean, roomy: Boolean = false) {
-    private val allFace = spots.any { it.look.isAllFace }
+    private val allFace = spots.any { it.isAllFace }
     private val clear = clear || allFace
     private val laid = spots.filterNot { it.vacant }
     private val places = laid.sumOf { it.places }
@@ -213,17 +229,24 @@ internal val List<Spot>.byOwner: List<List<Spot>> get() = groupBy { it.owner ?: 
 data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean = false, val turned: Boolean = false) {
     fun squeezed(most: Int) = copy(spots = spots.map { spot -> spot.copy(around = spot.around.map { it.copy(most = most) }) })
 
-    /** On so many lines, with those of one owner on the same, unless there are chains among them: those lie on one of their own, so that nothing moves aside as they grow. */
+    /**
+     * On so many lines, with those of one owner on the same, unless there are chains among them: those lie on one of their own, so that
+     * nothing moves aside as they grow. So does each of several rows of pieces that lie clear of each other, which would look like one.
+     */
     fun inLines(count: Int, clear: Boolean): List<Line> {
         val (chained, others) = spots.partition { it.chains.isNotEmpty() }
-        val lines = if (chained.isEmpty()) spots.byOwner.run { chunked(maxOf(ceil(size / count.toFloat()).toInt(), 1)) }.map { it.flatten() } else listOf(chained, others).filter { it.isNotEmpty() }
+        val lines = when {
+            chained.isNotEmpty() -> listOf(chained, others).filter { it.isNotEmpty() }
+            spots.all { it.isAllFace && it.pile.layout == PileLayout.ROW } -> spots.map(::listOf)
+            else -> spots.byOwner.run { chunked(maxOf(ceil(size / count.toFloat()).toInt(), 1)) }.map { it.flatten() }
+        }
 
         return lines.map { Line(it, joined, clear, roomy = seat == null) }
     }
 }
 
 /** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
-class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
 
@@ -283,9 +306,8 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     private fun group(seat: SeatUi, place: PilePlace): Group {
         val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot ->
             val fanned = isFanned(seat, spot.pile)
-            val crowded = !fanned && spot.look.isAllFace && seat != near && far.size > 1 && spot.pile.pieces.size > MOST_IN_ROW
 
-            spot.copy(fanned = fanned, rows = if (crowded) 2 else 1)
+            if (fanned || seat == near || far.size == 1) spot.copy(fanned = fanned) else spot.crowded()
         }
 
         return Group(seat, spots, joined = place == PilePlace.InMiddle, turned = seat.here && seat != near)
@@ -296,7 +318,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 
         val owner = (pile.place as? PilePlace.Owned)?.let { place -> seats.firstOrNull { it.seat == place.seat } }
 
-        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) }, owner = owner)
+        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) }, owner = owner, deck = view.deck)
     }
 }
 

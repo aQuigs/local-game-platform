@@ -75,14 +75,14 @@ fun BoxScope.Tally(tally: String, above: Boolean) {
     )
 }
 
-/** What cards come to, on the corner of the last of them, since they may take all the width there is. */
+/** What cards come to, at their foot, since they may take all the width there is. */
 @Composable
-fun CornerTally(tally: String, card: Dp, modifier: Modifier) {
+fun FootTally(tally: String, card: Dp, modifier: Modifier) {
     if (tally.isEmpty()) return
 
     Text(
         tally,
-        modifier.offset(Gap, -Gap).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite }.background(LocalTableColors.current.playable, CircleShape).padding(horizontal = Gap),
+        modifier.offset(y = Gap).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite }.background(LocalTableColors.current.playable, CircleShape).padding(horizontal = Gap),
         color = MaterialTheme.colorScheme.onPrimary,
         fontSize = with(LocalDensity.current) { max(card * ON_CARD, Legible).toSp() },
         lineHeight = 1.35.em,
