@@ -309,13 +309,16 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* A picture has room in it for a shadow */
 .card.pig { flex: none; height: var(--card); border: 0; background: none; box-shadow: none; }
 .card.pig.dim { filter: brightness(.75); }
-.pig i { position: absolute; inset: -17.5%; background: url(pigs.webp) 0 0 / 600% 400%; }
+/* Fetched before there are any, which would be blank until it came */
+body::before { content: ""; position: absolute; }
+body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
+.pig i { position: absolute; inset: -17.5%; }
 .pig.touching i { translate: 15%; }
 .pig.touching.turned i { translate: -15%; }
 /* One that lay on another would hide its face */
 .dice .slot { flex: none; }
 /* With nothing else on the table, a die or two can be as large as they are dramatic */
-.shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.9), min(33vw, 140px)); }
+.shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(33vw, 20dvh, 140px)); }
 .cards[data-tally] { position: relative; }
 .cards[data-tally]::after { content: attr(data-tally); position: absolute; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); font-weight: 700; }
 /* Two large dice leave it no room at their side */

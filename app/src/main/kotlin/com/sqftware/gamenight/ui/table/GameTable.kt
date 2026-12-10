@@ -206,7 +206,9 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         val board = plan.board?.let { it.height(maxWidth, room) + Gap } ?: 0.dp
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - board - lanes, name, strips)
+        // In the middle of their strip, so there is as much under them
+        val tally = if (plan.isOnlyDice) TallyRoom * 2 else 0.dp
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - board - lanes - tally, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {

@@ -10,8 +10,8 @@ const FACE = 70;
 const clatter = sound('dice', 6);
 const patter = sound('pigs', 3);
 
-// The last two rows of a pig's pictures
-const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: pictureAt(step % 6, 2 + Math.floor(step / 6)), easing: 'step-end' }));
+// The last two rows of a pig's pictures, with one that will touch another not there yet
+const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: pictureAt(step % 6, 2 + Math.floor(step / 6)), translate: '0', easing: 'step-end' }));
 
 /** Where the dice lie that have been rolled since the host showed `before`, as the app's `rolled` has it. */
 export function rolled(before, now) {

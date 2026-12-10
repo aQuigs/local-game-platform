@@ -23,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
+/** The height it takes over a pile. */
+internal val TallyRoom = 76.dp
+
 /** How much larger it is for a moment as it changes. */
 private const val BUMP = 1.5f
 

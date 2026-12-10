@@ -15,9 +15,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.table.Pig
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.Pig
 import com.sqftware.gamenight.table.PigPose
 import kotlin.math.roundToInt
 
@@ -38,20 +39,12 @@ fun Pig.spoken(): String = "Pig: ${pose.word}"
 internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R.plurals.pigs_described) {
     override val isAllFace get() = true
 
-    // Every pig is seen
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) {
-        (piece as? Pig)?.let { Picture(it, it.pose.ordinal + if (it.isTurned) COLUMNS else 0, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
-    }
-
-    @Composable
-    override fun Rolling(piece: Piece, step: Int, width: Dp, modifier: Modifier, dimmed: Boolean) =
-        Picture(piece as Pig, COLUMNS * HEADINGS + step % TUMBLING, width, modifier, said = null, dimmed)
-
-    @Composable
-    private fun Picture(pig: Pig, index: Int, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean) {
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        // Every pig is seen
+        val pig = piece as? Pig ?: return
         val sheet = sheet(LocalResources.current)
-        val nearer = if (!pig.isTouching) 0f else if (pig.isTurned) -NEARER else NEARER
+        val index = if (step > 0) COLUMNS * HEADINGS + step % TUMBLING else pig.pose.ordinal + if (pig.isTurned) COLUMNS else 0
 
         Box(
             modifier
@@ -60,6 +53,8 @@ internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R
                     val picture = sheet.width / COLUMNS
                     val side = size.width * ROOM
                     val edge = (size.width - side) / 2
+                    // Not before it is at rest, which would give it away
+                    val nearer = if (!pig.isTouching || step > 0) 0f else if (pig.isTurned == (layoutDirection == LayoutDirection.Ltr)) -NEARER else NEARER
 
                     drawImage(
                         sheet,
@@ -71,7 +66,7 @@ internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R
                         filterQuality = FilterQuality.Medium,
                     )
                 }
-                .clearAndSetSemantics { if (said != null) contentDescription = said },
+                .clearAndSetSemantics { if (speaks) contentDescription = pig.spoken() },
         )
     }
 

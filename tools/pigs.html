@@ -1,0 +1,255 @@
+<!doctype html>
+<!--
+Draws the pigs of Pass the Pigs, after the real ones. Save the picture it shows as pictures/drawable-nodpi/pigs.webp:
+a row of poses for each way a pig heads, in the order of PigPose, and then two rows of one tumbling.
+-->
+<body style="margin: 0; background: #1d5c3f">
+<canvas id="c" hidden></canvas>
+<script type="module">
+const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 size; uniform mat3 rot; uniform float lift; uniform int mode; uniform float zoom; uniform float elevation;
+out vec4 color;
+
+float ell(vec3 p, vec3 r) { float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / b; }
+float cap(vec3 p, vec3 a, vec3 b, float r) { vec3 q = p - a, l = b - a; return length(q - l * clamp(dot(q, l) / dot(l, l), 0., 1.)) - r; }
+float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+vec2 turn(vec2 p, float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)) * p; }
+
+// Round pads that stick out to the sides of its head, hollow in front
+float ears(vec3 s) {
+    vec3 e = s - vec3(.80, .52, .30);
+    e.yz = turn(e.yz, 1.0);
+    e.xy = turn(e.xy, .22);
+    float d = ell(e - vec3(0., .27, 0.), vec3(.085, .34, .25));
+    return smax(d, -ell(e - vec3(.125, .29, 0.), vec3(.085, .25, .17)), .05);
+}
+
+// The distance to the pig, and what it is made of there: skin, snout, eye or hoof
+vec2 pig(vec3 p) {
+    vec3 s = vec3(p.xy, abs(p.z));
+    float d = ell(p - vec3(-.05, .02, 0.), vec3(.92, .46, .43));
+    d = smin(d, ell(p - vec3(-.52, .08, 0.), vec3(.50, .48, .45)), .2);
+    d = smin(d, ell(p - vec3(.42, .05, 0.), vec3(.42, .46, .42)), .2);
+
+    // Its head, with a brow, cheeks and a chin
+    d = smin(d, ell(p - vec3(.92, .28, 0.), vec3(.42, .41, .38)), .16);
+    d = smin(d, ell(s - vec3(1.04, .10, .17), vec3(.25, .22, .2)), .12);
+
+    // Legs that stand wide apart, on cloven feet
+    d = smin(d, ell(s - vec3(.50, -.12, .26), vec3(.27, .36, .22)), .12);
+    d = smin(d, cap(s, vec3(.52, -.25, .30), vec3(.66, -.90, .43), .16), .14);
+    d = smin(d, ell(s - vec3(-.58, -.06, .26), vec3(.33, .42, .25)), .14);
+    d = smin(d, cap(s, vec3(-.62, -.28, .31), vec3(-.80, -.90, .43), .16), .14);
+    d = smax(d, -(p.y + 1.03), .04);
+    d = smax(d, -cap(s, vec3(.82, -1.06, .43), vec3(.80, -.86, .43), .03), .03);
+    d = smax(d, -cap(s, vec3(-.66, -1.06, .43), vec3(-.66, -.86, .43), .03), .03);
+
+    d = smin(d, ears(s), .06);
+
+    vec3 n = p - vec3(1.36, .13, 0.);
+    n.xy = turn(n.xy, -.12);
+    vec2 w = vec2(length(n.yz * vec2(1.12, .92)) - .155, abs(n.x) - .17);
+    float nose = min(max(w.x, w.y), 0.) + length(max(w, 0.)) - .05;
+    d = smin(d, nose, .12);
+    d = smax(d, -ell(s - vec3(1.585, .16, .075), vec3(.06, .055, .034)), .025);
+
+    // The line of its mouth
+    d = smax(d, -cap(s, vec3(1.40, -.08, .0), vec3(1.14, -.01, .33), .02), .045);
+
+    // A stub of a tail, curled over
+    d = smin(d, cap(p, vec3(-.96, .30, 0.), vec3(-1.10, .52, .02), .07), .09);
+    d = smin(d, cap(p, vec3(-1.10, .52, .02), vec3(-1.17, .36, .09), .065), .05);
+
+    float eye = length(s - vec3(1.19, .42, .255)) - .05;
+    float kind = p.x > 1.47 ? 1. : p.y < -.90 ? 3. : 0.;
+
+    return eye < d ? vec2(eye, 2.) : vec2(d, kind);
+}
+
+vec2 world(vec3 p) { return pig(transpose(rot) * (p - vec3(0., lift, 0.))); }
+vec3 normal(vec3 p) {
+    vec2 e = vec2(.0015, -.0015);
+    return normalize(e.xyy * world(p + e.xyy).x + e.yyx * world(p + e.yyx).x + e.yxy * world(p + e.yxy).x + e.xxx * world(p + e.xxx).x);
+}
+float shade(vec3 p, vec3 l) {
+    float r = 1., t = .04;
+    for (int i = 0; i < 40; i++) { float d = world(p + l * t).x; r = min(r, 7. * d / t); t += clamp(d, .02, .2); if (r < .005 || t > 4.) break; }
+    return smoothstep(0., 1., r);
+}
+float open(vec3 p, vec3 n) {
+    float o = 0., w = 1.;
+    for (int i = 1; i < 6; i++) { float h = .07 * float(i); o += (h - world(p + n * h).x) * w; w *= .72; }
+    return clamp(1. - 1.5 * o, 0., 1.);
+}
+
+vec3 skin(vec3 p, vec3 q, vec3 n, vec3 v, float kind) {
+    vec3 base = vec3(.86, .50, .42);
+    if (kind == 1.) base = vec3(.78, .20, .34);
+    if (kind == 3.) base = vec3(.78, .20, .34);
+    if (kind == 2.) base = vec3(.012);
+    // Inside its ears
+    if (kind == 0. && ears(vec3(q.xy, abs(q.z))) < .012 && abs(q.z) > .46 && dot(transpose(rot) * n, vec3(1., 0., 0.)) > .35) base = vec3(.80, .40, .36);
+    // The dot on one side of it
+    if (kind == 0. && q.z > .2) base = mix(vec3(.02), base, smoothstep(.19, .205, length((q.xy - vec2(-.12, .08)) * vec2(1.15, .9))));
+
+    vec3 l = normalize(vec3(-.32, .95, .30)), f = normalize(vec3(.8, .35, .5));
+    float lit = max(dot(n, l), 0.) * shade(p + n * .01, l), o = open(p, n);
+    float wrap = max(dot(n, l) * .5 + .5, 0.);
+    vec3 c = base * (vec3(1., .96, .9) * (lit * 1.25 + wrap * wrap * .28) + vec3(.34, .37, .40) * (.5 + .5 * n.y) * o + vec3(.35, .28, .25) * max(dot(n, f), 0.) * .35 * o);
+    // Light that comes through, as it does through rubber
+    c += base * vec3(.5, .12, .10) * pow(1. - max(dot(n, v), 0.), 2.5) * .5 * o;
+    // Off the table's cloth
+    c += base * vec3(.05, .16, .10) * max(-n.y, 0.) * .8;
+    vec3 half_ = normalize(l + v);
+    c += (kind == 2. ? 1.4 : .34) * pow(max(dot(n, half_), 0.), kind == 2. ? 60. : 42.) * (.35 + .65 * lit);
+    c *= mix(.55, 1., o);
+
+    return c;
+}
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy * 2. - size) / size.y * zoom;
+
+    if (mode == 1) {
+        // How high it is off the ground, seen from below
+        vec3 p = vec3(uv.x, -4., uv.y);
+        color = vec4(1.);
+        for (int i = 0; i < 160; i++) {
+            float d = world(p).x;
+            if (d < .0008) { float h = (p.y + 4.) / 8.; color = vec4(floor(h * 255.) / 255., fract(h * 255.), 0., 1.); return; }
+            p.y += d * .9;
+            if (p.y > 4.) return;
+        }
+        return;
+    }
+
+    // Room for its shadow
+    uv += vec2(.15, .12);
+    vec3 v = vec3(0., sin(elevation), cos(elevation)), up = vec3(0., cos(elevation), -sin(elevation));
+    vec3 ro = vec3(uv.x, 0., 0.) + up * uv.y + v * 6. + vec3(0., .5, 0.), p = ro;
+    float t = 0.;
+    for (int i = 0; i < 160; i++) {
+        p = ro - v * t;
+        vec2 d = world(p);
+        if (d.x < .001) {
+            vec3 q = transpose(rot) * (p - vec3(0., lift, 0.)), n = normal(p);
+            vec3 c = skin(p, q, n, v, d.y);
+            color = vec4(pow(c / (1. + c * .12), vec3(1. / 2.2)), 1.);
+            return;
+        }
+        t += d.x * .85;
+        if (t > 14.) break;
+    }
+
+    // What it shades of the table
+    float g = ro.y / v.y;
+    vec3 floor_ = ro - v * g;
+    float dark = mode == 2 ? 0. : 1. - (.35 + .65 * shade(floor_, normalize(vec3(-.32, .95, .30)))) * mix(.35, 1., open(floor_, vec3(0., 1., 0.)));
+    color = vec4(0., 0., 0., clamp(dark * .72, 0., 1.));
+}`;
+
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+const program = gl.createProgram();
+for (const [type, source] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }'], [gl.FRAGMENT_SHADER, FRAG]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+}
+gl.linkProgram(program);
+gl.useProgram(program);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(gl.getAttribLocation(program, 'at'), 2, gl.FLOAT, false, 0, 0);
+const at = (name) => gl.getUniformLocation(program, name);
+
+// Vectors and rotations, by rows
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const minus = (a, b) => a.map((x, i) => x - b[i]);
+const unit = (a) => a.map((x) => x / Math.hypot(...a));
+const times = (a, b) => a.map((row) => [0, 1, 2].map((i) => row[0] * b[0][i] + row[1] * b[1][i] + row[2] * b[2][i]));
+const about = ([x, y, z], a) => {
+    const c = Math.cos(a), s = Math.sin(a), k = 1 - c;
+    return [[c + x * x * k, x * y * k - z * s, x * z * k + y * s], [y * x * k + z * s, c + y * y * k, y * z * k - x * s], [z * x * k - y * s, z * y * k + x * s, c + z * z * k]];
+};
+
+/** Lying on three points of it, then turned about where it lies, in degrees. */
+function on(a, b, c, degrees) {
+    let down = unit(cross(minus(b, a), minus(c, a)));
+    if (dot(down, a) < 0) down = down.map((x) => -x);
+    const axis = cross(down, [0, -1, 0]);
+    const lain = Math.hypot(...axis) < 1e-6 ? (down[1] < 0 ? about([1, 0, 0], 0) : about([1, 0, 0], Math.PI)) : about(unit(axis), Math.acos(Math.max(-1, Math.min(1, -down[1]))));
+    return times(about([0, 1, 0], degrees * Math.PI / 180), lain);
+}
+
+function set(rot, lift, mode, width, height, zoom, elevation) {
+    canvas.width = width;
+    canvas.height = height;
+    gl.viewport(0, 0, width, height);
+    gl.uniform2f(at('size'), width, height);
+    gl.uniformMatrix3fv(at('rot'), true, rot.flat());
+    gl.uniform1f(at('lift'), lift);
+    gl.uniform1i(at('mode'), mode);
+    gl.uniform1f(at('zoom'), zoom);
+    gl.uniform1f(at('elevation'), elevation * Math.PI / 180);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/** How far its middle is off the table once it lies on it. */
+function resting(rot) {
+    set(rot, 0, 1, 256, 256, 2, 0);
+    const seen = new Uint8Array(256 * 256 * 4);
+    gl.readPixels(0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, seen);
+    let low = 4;
+    for (let i = 0; i < seen.length; i += 4) if (seen[i + 2] === 0) low = Math.min(low, (seen[i] + seen[i + 1] / 255) / 255 * 8 - 4);
+    return -low;
+}
+
+const ear = [.80, .80, .82], foot = [.66, -1.03, .50], snout = [1.56, .03, .12];
+const POSES = {
+    dot: on([.80, .72, -.84], [.66, -1.03, -.53], [-.80, -1.03, -.53], 25),
+    plain: on([.80, .72, .84], [.66, -1.03, .53], [-.80, -1.03, .53], 155),
+    razorback: on([-1.1, .62, 0], [.82, .80, .7], [.82, .80, -.7], -28),
+    trotter: on([.66, -1.03, .43], [.66, -1.03, -.43], [-.80, -1.03, .43], -28),
+    snouter: on([1.56, -.02, 0], [.72, -1.03, .43], [.72, -1.03, -.43], -32),
+    jowler: on(snout, ear, foot, -60),
+};
+
+// Which way a pig heads in each row, in degrees from how it is above
+const HEADINGS = { dot: [-10, 24], plain: [10, -28], razorback: [0, 56], trotter: [0, -100], snouter: [20, -112], jowler: [0, -35] };
+const CELL = 288, SHARP = CELL * 3, ZOOM = 1.95, ELEVATION = 44, TUMBLING = 12;
+
+const turned = (rot, degrees) => times(about([0, 1, 0], degrees * Math.PI / 180), rot);
+const sheet = Object.assign(document.createElement('canvas'), { width: CELL * 6, height: CELL * 4 });
+const g = sheet.getContext('2d');
+g.imageSmoothingQuality = 'high';
+
+async function keep(column, row) {
+    // Smoothed only as a picture, not straight from the other canvas
+    const image = Object.assign(new Image(), { src: canvas.toDataURL() });
+    await image.decode();
+    g.drawImage(image, column * CELL, row * CELL, CELL, CELL);
+}
+
+for (const [column, [pose, rot]] of Object.entries(POSES).entries()) {
+    for (const [row, degrees] of HEADINGS[pose].entries()) {
+        const lying = turned(rot, degrees);
+        set(lying, resting(lying), 0, SHARP, SHARP, ZOOM, ELEVATION);
+        await keep(column, row);
+    }
+}
+for (let step = 0; step < TUMBLING; step++) {
+    set(times(about(unit([.35, .45, 1]), step * 2 * Math.PI / TUMBLING), turned(POSES.trotter, -20)), .5, 2, SHARP, SHARP, ZOOM, ELEVATION);
+    await keep(step % 6, 2 + Math.floor(step / 6));
+}
+
+document.body.append(Object.assign(new Image(), { src: sheet.toDataURL('image/webp', .9) }));
+</script>
