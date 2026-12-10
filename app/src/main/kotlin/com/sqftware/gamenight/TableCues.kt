@@ -50,6 +50,13 @@ class TableCues(private val settings: () -> CueSettings) {
         links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1) }
     }
 
+    /** Has [cues] stand by through each game of [games], if they are to be heard. */
+    suspend fun standBy(games: Flow<List<SeatLink>>, cues: Cues) = games.map { it.isNotEmpty() && settings().sound }.distinctUntilChanged().collectLatest { heard ->
+        if (heard) {
+            cues.standBy()
+        }
+    }
+
     private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean) = coroutineScope {
         launch {
             link.snapshots.collect { now ->

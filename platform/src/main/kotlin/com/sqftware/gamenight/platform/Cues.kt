@@ -25,6 +25,9 @@ interface Cues {
     fun sound(cue: Cue)
 
     fun vibrate(cue: Cue)
+
+    /** Has every sound start at once, rather than after the device has woken to make it, until this is canceled. */
+    suspend fun standBy(): Nothing
 }
 
 /**
