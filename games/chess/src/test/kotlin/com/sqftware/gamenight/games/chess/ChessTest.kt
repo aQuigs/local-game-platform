@@ -18,6 +18,8 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.playingOn
+import com.sqftware.gamenight.table.square
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,11 +30,7 @@ class ChessTest : GameContract<ChessState>(Chess) {
     private val ann = Seat(0)
     private val bob = Seat(1)
 
-    /** Left to chance, most games would end in a few turns by someone resigning. */
-    override fun choose(snapshot: Snapshot, random: Random): Move =
-        (snapshot.moves.filterNot { it is Move.Say }.takeIf { it.isNotEmpty() && random.nextInt(50) > 0 } ?: snapshot.moves).random(random)
-
-    private fun square(name: String) = Square(name[0] - 'a', name[1].digitToInt() - 1)
+    override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.playingOn(random, oneIn = 50)
 
     /** A position in the notation that chess players write it in: each rank from the last, whose turn it is, who may castle where, and where a pawn has passed. */
     private fun position(written: String): Position {

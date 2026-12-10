@@ -9,11 +9,18 @@ private const val FELT = "felt"
 private const val BACK = "back"
 private const val FACES = "faces"
 private const val DICE = "dice"
+private const val BLOCKS = "blocks"
 
 /** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
-data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTICE, val faces: FaceStyle = FaceStyle.STORYBOOK, val dice: DiceSet = DiceSet.IVORY) {
+data class Look(
+    val felt: Felt = Felt.GREEN,
+    val back: CardBack = CardBack.LATTICE,
+    val faces: FaceStyle = FaceStyle.STORYBOOK,
+    val dice: DiceSet = DiceSet.IVORY,
+    val blocks: BlockSet = BlockSet.WHITE,
+) {
     /** As it is kept, and sent to guests. */
-    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name, DICE to dice.name)
+    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name, DICE to dice.name, BLOCKS to blocks.name)
 
     /** This look, but for each [written] choice of another that this app offers. */
     fun with(written: (String) -> String?) = Look(
@@ -21,6 +28,7 @@ data class Look(val felt: Felt = Felt.GREEN, val back: CardBack = CardBack.LATTI
         CardBack.entries.find { it.name == written(BACK) } ?: back,
         FaceStyle.entries.find { it.name == written(FACES) } ?: faces,
         DiceSet.entries.find { it.name == written(DICE) } ?: dice,
+        BlockSet.entries.find { it.name == written(BLOCKS) } ?: blocks,
     )
 }
 
@@ -61,6 +69,14 @@ enum class DiceSet(@get:StringRes val title: Int, val light: Color, val dark: Co
     SAPPHIRE(R.string.dice_sapphire, Color(0xFF4A86E0), Color(0xFF1B469F), Color(0xFF93BBF5), Color(0xFFF4F8FF)),
     ONYX(R.string.dice_onyx, Color(0xFF45454D), Color(0xFF17171B), Color(0xFFB08D45), Color(0xFFE6B95C)),
     WOOD(R.string.dice_wood, Color(0xFFDBA871), Color(0xFFA86B38), Color(0xFFEBC79A), Color(0xFF3A1F0C)),
+}
+
+/** The blocks of two seats, by those of the first, in the order of their pictures. */
+enum class BlockSet(@get:StringRes val title: Int) {
+    WHITE(R.string.blocks_white),
+    MAPLE(R.string.blocks_maple),
+    RUBY(R.string.blocks_ruby),
+    GOLD(R.string.blocks_gold),
 }
 
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */

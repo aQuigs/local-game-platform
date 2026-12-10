@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.square
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -19,8 +20,6 @@ import org.junit.Test
 class ReversiTest : GameContract<ReversiState>(Reversi) {
     private val ann = Seat(0)
     private val bob = Seat(1)
-
-    private fun square(name: String) = Square(name[0] - 'a', name[1].digitToInt() - 1)
 
     private fun squares(names: String) = names.split(' ').filter { it.isNotEmpty() }.map(::square)
 

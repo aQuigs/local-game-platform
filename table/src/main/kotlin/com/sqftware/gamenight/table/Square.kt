@@ -14,17 +14,20 @@ data class Square(val column: Int, val row: Int) {
     fun line(across: Int, up: Int): Sequence<Square> = generateSequence(toward(across, up)) { it.toward(across, up) }
 
     /** As a pile at [place] on a board, with one [piece] on it at most. */
-    fun holding(piece: Piece?, kind: PieceKind, place: PilePlace.Cell, glow: Glow? = null) =
-        PileView(pile, name, PileLayout.STACK, listOfNotNull(piece), place, kind = kind, glow = listOfNotNull(glow).associateBy { 0 })
+    fun holding(piece: Piece?, kind: PieceKind, place: PilePlace.Cell, glow: Glow? = null) = holding(listOfNotNull(piece), kind, place, glow)
+
+    /** As a pile at [place] on a board, with these [pieces] on it, the lowest first. */
+    fun holding(pieces: List<Piece>, kind: PieceKind, place: PilePlace.Cell, glow: Glow? = null) =
+        PileView(pile, name, PileLayout.STACK, pieces, place, kind = kind, glow = listOfNotNull(glow).associateBy { 0 })
 }
 
 /** A board of so many squares each way, with a seat at either end of it. */
-class SquareBoard(private val size: Int) {
-    val squares: List<Square> = (0 until size).flatMap { row -> (0 until size).map { Square(it, row) } }
+class SquareBoard(private val columns: Int, private val rows: Int = columns) {
+    val squares: List<Square> = (0 until rows).flatMap { row -> (0 until columns).map { Square(it, row) } }
 
-    operator fun contains(square: Square): Boolean = square.column in 0 until size && square.row in 0 until size
+    operator fun contains(square: Square): Boolean = square.column in 0 until columns && square.row in 0 until rows
 
     /** Where [square] lies in front of a seat, to which the board [isTurned] if it sits at the far end. */
     fun cell(square: Square, isTurned: Boolean, shade: Shade = if (square.isDark) Shade.DARK else Shade.LIGHT): PilePlace.Cell =
-        if (isTurned) PilePlace.Cell(size - 1 - square.column, square.row, shade) else PilePlace.Cell(square.column, size - 1 - square.row, shade)
+        if (isTurned) PilePlace.Cell(columns - 1 - square.column, square.row, shade) else PilePlace.Cell(square.column, rows - 1 - square.row, shade)
 }

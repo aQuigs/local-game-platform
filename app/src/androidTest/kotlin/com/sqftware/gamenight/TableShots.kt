@@ -36,6 +36,7 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
+import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
@@ -464,6 +465,7 @@ class TableShots {
             Reversi to { now -> now.view.pieces > 20 && now.moves.any { it is Move.Flip } },
             UltimateTicTacToe to { now -> now.view.pieces > 30 },
             Chess to { now -> now.view.piles.filter { it.id.name == "taken" }.all { it.pieces.size > 2 } },
+            NoccaNocca to { now -> now.view.piles.any { it.pieces.size == 3 } && now.view.piles.count { it.pieces.size == 2 } > 1 },
         )
 
         for ((game, shown) in mid) {
