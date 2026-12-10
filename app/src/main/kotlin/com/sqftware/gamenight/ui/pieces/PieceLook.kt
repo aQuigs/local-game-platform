@@ -1,12 +1,14 @@
 package com.sqftware.gamenight.ui.pieces
 
 import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 
@@ -15,8 +17,12 @@ import com.sqftware.gamenight.table.PieceKind
  * how a pile of so many is [described].
  */
 abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
-    /** Whether its face takes up all of it, so that neither another piece nor a count can lie on it. */
+    /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
+
+    /** How a player is told to pick some. */
+    @get:StringRes
+    open val pick: Int get() = R.string.table_pick
 
     /** One [piece], or with none one that is not seen. It is read aloud if it [speaks]. */
     @Composable
@@ -26,6 +32,7 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
 val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CARD -> CardLook
     PieceKind.DIE -> DieLook
+    PieceKind.DOMINO -> DominoLook
 }
 
 private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
@@ -40,4 +47,13 @@ private object DieLook : PieceLook(aspect = 1f, DIE_CORNER, R.plurals.dice_descr
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
         (piece as? Die).let { DieFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+}
+
+private object DominoLook : PieceLook(aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
+    override val isAllFace get() = true
+    override val pick get() = R.string.table_pick_tile
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
+        (piece as? Domino).let { DominoFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
 }

@@ -54,7 +54,7 @@ class TableWireTest {
     fun eachWayAPileLiesIsWrittenLikeThis() {
         val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
 
-        assertEquals(listOf("STACK", "HEAP", "ROW", "SPREAD", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","cards":[]}""" }, written)
+        assertEquals(listOf("STACK", "HEAP", "ROW", "SPREAD", "CHAIN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
     }
 
     @Test
@@ -69,7 +69,7 @@ class TableWireTest {
 
         for ((place, written) in places) {
             val pile = PileView(PileId("up", Seat(1)), "Up", PileLayout.ROW, emptyList(), place)
-            val whole = """{"id":{"name":"up","seat":1},"label":"Up","layout":"ROW","cards":[]$written}"""
+            val whole = """{"id":{"name":"up","seat":1},"label":"Up","layout":"ROW","pieces":[]$written}"""
 
             assertEquals(whole, Json.encodeToString(PileView.serializer(), pile))
             assertEquals(pile, Json.decodeFromString(PileView.serializer(), whole))
@@ -79,7 +79,7 @@ class TableWireTest {
     @Test
     fun theGapsInAPileAreWrittenLikeThis() {
         val pile = PileView(PileId("up"), "Up", PileLayout.ROW, listOf(null), gaps = setOf(0, 2))
-        val written = """{"id":{"name":"up"},"label":"Up","layout":"ROW","cards":[null],"gaps":[0,2]}"""
+        val written = """{"id":{"name":"up"},"label":"Up","layout":"ROW","pieces":[null],"gaps":[0,2]}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
@@ -88,7 +88,7 @@ class TableWireTest {
     @Test
     fun theChipsOnAPileAreWrittenLikeThis() {
         val pile = PileView(PileId("hand"), "Hand", PileLayout.ROW, emptyList(), chips = listOf(25, 5))
-        val written = """{"id":{"name":"hand"},"label":"Hand","layout":"ROW","cards":[],"chips":[25,5]}"""
+        val written = """{"id":{"name":"hand"},"label":"Hand","layout":"ROW","pieces":[],"chips":[25,5]}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
@@ -97,7 +97,17 @@ class TableWireTest {
     @Test
     fun aPileOfDiceIsWrittenLikeThis() {
         val pile = PileView(PileId("dice"), "Dice", PileLayout.ROW, listOf(Die(6), null), kind = PieceKind.DIE, faded = setOf(0), rolls = listOf(3, 1))
-        val written = """{"id":{"name":"dice"},"label":"Dice","layout":"ROW","cards":[{"type":"die","face":6},null],"kind":"DIE","faded":[0],"rolls":[3,1]}"""
+        val written = """{"id":{"name":"dice"},"label":"Dice","layout":"ROW","pieces":[{"type":"die","face":6},null],"kind":"DIE","faded":[0],"rolls":[3,1]}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("6", "7")) }
+    }
+
+    @Test
+    fun aPileOfDominoesIsWrittenLikeThis() {
+        val pile = PileView(PileId("left"), "", PileLayout.CHAIN, listOf(Domino(6, 4), null), kind = PieceKind.DOMINO)
+        val written = """{"id":{"name":"left"},"label":"","layout":"CHAIN","pieces":[{"type":"domino","first":6,"second":4},null],"kind":"DOMINO"}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
@@ -175,8 +185,8 @@ class TableWireTest {
         val written = Json.encodeToString(TableView.serializer(), view)
 
         assertEquals(
-            """{"piles":[{"id":{"name":"hand","seat":0},"label":"Hand","layout":"ROW","cards":[{"type":"card","rank":"SEVEN","suit":"HEARTS"},""" +
-                """{"type":"card","rank":"KING","suit":"SPADES"}]},{"id":{"name":"deck"},"label":"Deck","layout":"STACK","cards":[null,null]}],""" +
+            """{"piles":[{"id":{"name":"hand","seat":0},"label":"Hand","layout":"ROW","pieces":[{"type":"card","rank":"SEVEN","suit":"HEARTS"},""" +
+                """{"type":"card","rank":"KING","suit":"SPADES"}]},{"id":{"name":"deck"},"label":"Deck","layout":"STACK","pieces":[null,null]}],""" +
                 """"notice":{"text":"wins the round","seat":1}}""",
             written,
         )

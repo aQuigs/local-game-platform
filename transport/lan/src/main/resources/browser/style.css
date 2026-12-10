@@ -202,7 +202,7 @@ a { color: var(--gold); }
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
 }
-button.card:not(.back, .empty, .die):hover { background: #fff; }
+button.card:not(.back, .empty, .die, .domino):hover { background: #fff; }
 .card.red { color: var(--red); }
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
@@ -234,13 +234,30 @@ body > svg { position: absolute; width: 0; height: 0; }
 .card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
 .card.die.back { display: grid; place-items: center; font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }
-.dot { position: absolute; width: 19%; aspect-ratio: 1; border-radius: 50%; background: currentColor; translate: -50% -50%; }
+.spots { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
 /* One that lay on another would hide its face */
 .dice .slot { flex: none; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }
 .far:has(> :nth-child(2)) .dice .slot { width: var(--card); }
+
+.card.domino, .dominoes .card.empty { height: calc(var(--card) * 2); border-radius: calc(var(--card) * .14); }
+.card.domino { flex: none; border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
+/* Not to be taken for a blank */
+.card.domino.back { background: color-mix(in srgb, var(--die-dark), #000 40%); }
+.half { position: relative; display: block; height: 50%; }
+.half + .half::before { content: ""; position: absolute; inset: -1px 12% auto; border-top: max(1px, calc(var(--card) * .04)) solid; opacity: .6; }
+.dominoes:not(.fanned) .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+.dominoes:not(.fanned) .slot, .hand .dominoes .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: var(--card); }
+.hand:has(.dominoes) { --card: min(calc(var(--base) * .9), 50px); }
+.far .dominoes, .group > .dominoes.stack { --card: calc(var(--base) * .5); }
+.hand .dominoes .cards:has(> :nth-child(7)) { row-gap: var(--gap); padding-right: 0; }
+/* Dominoes of a chain are turned themselves, and not what they lie in, so that they fly straight */
+.chains { --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(24px, calc((71vh - 230px) / (var(--up) + var(--down))))); }
+.chains { margin-bottom: calc(var(--card) * .4); }
+.chains > div { transform: translate(-50%, -50%); }
+.chains .card { rotate: calc(var(--turn) * 1deg); }
 
 .bidder { display: flex; align-items: center; gap: 8px; --card: 38px; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
@@ -265,7 +282,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can, .chains .card.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }

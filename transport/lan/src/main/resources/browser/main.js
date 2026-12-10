@@ -2,6 +2,7 @@ import { draw } from './draw.js';
 import { Line } from './line.js';
 import { Offer, covers } from './offer.js';
 import { roll, rolled } from './roll.js';
+import { sound } from './sound.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once in a game with no choices
@@ -9,6 +10,8 @@ const SETTLE = 400;
 
 // For a move that seats race to make: less than anyone takes to see it and click
 const GLIMPSE = 150;
+
+const clack = sound('tile', 4);
 
 const line = new Line(changed);
 let picked = null;
@@ -102,10 +105,14 @@ function changed() {
     }
 
     const dice = rolled(last, showing);
+    if (showing && last?.match === showing.match && tiles(last) !== tiles(showing)) clack();
     last = showing;
     show();
     roll(document.getElementById('page'), dice);
 }
+
+/** Where every domino lies, to tell whether one has moved. */
+const tiles = ({ view }) => JSON.stringify(view.piles.filter(({ kind }) => kind === 'DOMINO'));
 
 function offer() {
     const { showing, returning } = line.state;

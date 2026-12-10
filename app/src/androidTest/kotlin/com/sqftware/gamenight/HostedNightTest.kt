@@ -163,6 +163,17 @@ class HostedNightTest {
         closesTheTable()
     }
 
+    /** Pieces that are no cards, and piles that are touched by any of theirs. */
+    @Test
+    fun aHostPlaysAGameOfDominoesToItsEndWithItsGuests() {
+        val players = opensATableOf("Dominoes", "50")
+
+        playsByTouch()
+        assertTheResultNames(players)
+
+        closesTheTable()
+    }
+
     private companion object {
         const val OPEN_MILLIS = 15_000L
         const val JOIN_MILLIS = 60_000L

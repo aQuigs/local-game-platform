@@ -11,8 +11,8 @@ const offered = () => new Offer(shown.view, shown.moves, picked, chosen);
 
 function told(offer) {
     const { sources, lifts, says, pressed, bid, scores, score, keeps, touchesPiles, pick, ready, rolling, onlyTurn, turns, touches } = offer;
-    const piles = shown.view.piles.map(({ id, cards }) => [keyOf(id), cards]).filter(([pile]) => sources.has(pile));
-    const ofEach = (member) => Object.fromEntries(piles.map(([pile, cards]) => [pile, cards.map((_, position) => offer[member](pile, position))]));
+    const piles = shown.view.piles.map(({ id, pieces }) => [keyOf(id), pieces]).filter(([pile]) => sources.has(pile));
+    const ofEach = (member) => Object.fromEntries(piles.map(([pile, pieces]) => [pile, pieces.map((_, position) => offer[member](pile, position))]));
 
     return {
         sources: [...sources].sort(), lifts: [...lifts].sort(), says, pressed, bid, scores: [...scores.values()], score, keeps, touchesPiles, rolling, onlyTurn, turns,

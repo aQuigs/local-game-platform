@@ -64,7 +64,8 @@ export function drawSpots(face) {
     const pair = (x, y) => [[x, y], [-x, -y]];
     const spots = [face % 2 ? [[0, 0]] : [], face >= 2 ? pair(1, -1) : [], face >= 4 ? pair(1, 1) : [], face === 6 ? pair(1, 0) : []].flat();
 
-    return spots.map(([x, y]) => h('span', { class: 'dot', style: `left: ${50 + 26 * x}%; top: ${50 + 26 * y}%` }));
+    // Not elements of their own, which a browser would make a whole number of pixels, and no longer round
+    return [h('svg', { class: 'spots', viewBox: '-50 -50 100 100' }, spots.map(([x, y]) => h('circle', { cx: 26 * x, cy: 26 * y, r: 9.5 })))];
 }
 
 /** A die that shows `face`, or with none one whose face is not seen. One to choose says whether it is `pressed`, and one on the table its `place` there. */
@@ -77,8 +78,11 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
     );
 }
 
+/** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
+const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined });
+
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
-    const card = pile.cards[position];
+    const card = pile.pieces[position];
     const joker = isJoker(card);
     const traditional = faces === 'TRADITIONAL';
     const symbol = card && !joker && SUITS[card.suit];
@@ -86,19 +90,29 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
     const name = !card ? 'face-down card' : joker ? `${color || 'black'} joker` : `${card.rank} of ${card.suit}`.toLowerCase();
 
-    // By which its flight from pile to pile is followed
-    const followed = { 'data-pile': keyOf(pile.id), 'data-count': pile.cards.length, 'data-face': card ? name : undefined };
-
-    return h(onclick ? 'button' : 'div', { class: `card ${color} ${traditional ? 'traditional' : ''} ${looks}`, onclick, 'aria-label': name, ...followed },
+    return h(onclick ? 'button' : 'div', { class: `card ${color} ${traditional ? 'traditional' : ''} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
         card && (traditional ? traditionalFace : storybookFace)(card, symbol, corner),
     );
 }
 
 const drawTableDie = (pile, position, looks = '', onclick = undefined) =>
-    drawDie(pile.cards[position]?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place: dieAt(pile, position) });
+    drawDie(pile.pieces[position]?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place: dieAt(pile, position) });
+
+function drawDomino(pile, position, looks = '', onclick = undefined) {
+    const tile = pile.pieces[position];
+    const halves = tile && [tile.first, tile.second];
+
+    return h(onclick ? 'button' : 'div', { class: `card domino ${tile ? '' : 'back'} ${looks}`, onclick, 'aria-label': tile ? `domino with ${halves.join(' and ')}` : 'hidden domino', ...followed(pile, tile && [...halves].sort().join('-')) },
+        halves?.map((half) => h('span', { class: 'half' }, drawSpots(half))),
+    );
+}
 
 // All a table needs to know of each kind of piece, as the app's `PieceLook` has it, and how style.css knows a pile of them
-const LOOKS = { CARD: { draw: drawCard, pile: '' }, DIE: { draw: drawTableDie, pile: 'dice', isAllFace: true } };
+const LOOKS = {
+    CARD: { draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
+    DIE: { draw: drawTableDie, pile: 'dice', isRolled: true },
+    DOMINO: { draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
+};
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];
 
