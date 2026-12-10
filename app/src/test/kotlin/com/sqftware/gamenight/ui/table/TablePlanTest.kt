@@ -289,6 +289,15 @@ class TablePlanTest {
         }
     }
 
+    @Test
+    fun pilesInTheMiddleOfOneOwnerLieOnOneLine() {
+        val rows = listOf(ann, bea, bea, Seat(2)).mapIndexed { index, seat -> PileView(PileId("row$index"), "", PileLayout.ROW, List(3) { seven }, PilePlace.Owned(seat)) }
+        val strip = plan(stack("deck"), *rows.toTypedArray(), players = 3).shared
+
+        assertEquals(listOf(listOf("deck", "row0"), listOf("row1", "row2", "row3")), strip.lines(strip.groups.single(), count = 2).map { line -> line.spots.map { it.pile.id.name } })
+        assertEquals(listOf(null, "P0", "P1", "P2"), strip.groups.single().spots.byOwner.map { it.first().owner?.name })
+    }
+
     /** What a phone of 360 by 640 leaves of its height for the cards on the table, under five names and over a hand. */
     @Test
     fun cardsInTheMiddleAreTheLargestOnTheTableHoweverSmallThePhone() {

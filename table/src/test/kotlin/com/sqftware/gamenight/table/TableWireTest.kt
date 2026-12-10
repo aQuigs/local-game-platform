@@ -63,6 +63,7 @@ class TableWireTest {
         val places = mapOf(
             PilePlace.AtSeat to "",
             PilePlace.InMiddle to ""","place":{"type":"middle"}""",
+            PilePlace.Owned(Seat(1)) to ""","place":{"type":"owned","seat":1}""",
             PilePlace.Over(PileId("down", Seat(1))) to ""","place":{"type":"over","pile":{"name":"down","seat":1}}""",
             PilePlace.Cell(3, 1) to ""","place":{"type":"cell","column":3,"row":1}""",
             PilePlace.Cell(0, 0, Shade.LIGHT) to ""","place":{"type":"cell","column":0,"row":0,"shade":"LIGHT"}""",

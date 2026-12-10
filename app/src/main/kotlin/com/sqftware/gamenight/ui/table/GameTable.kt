@@ -105,6 +105,8 @@ fun GameTable(
 
         val groups = strip.groups
         val lines = ui.view.linesOver(strip)
+        // No wider than over the first row, which has more seats, so that what is said over both is as large
+        val share = groups.size / plan.farTable.groups.size.toFloat()
 
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
@@ -112,7 +114,7 @@ fun GameTable(
                 // Clear of the corner, and a name alone still in the middle
                 val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, clear, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, Modifier.weight(1f))
             }
         }
     }

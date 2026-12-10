@@ -56,6 +56,11 @@ sealed interface PilePlace {
     @SerialName("middle")
     data object InMiddle : PilePlace
 
+    /** For a pile everyone plays to, so one whose id has no seat: in the middle of the table, over the name of the [seat] whose it is. */
+    @Serializable
+    @SerialName("owned")
+    data class Owned(val seat: Seat) : PilePlace
+
     /** On [pile], which is the same seat's, place for place: its first piece on that pile's first, and so on. */
     @Serializable
     @SerialName("over")

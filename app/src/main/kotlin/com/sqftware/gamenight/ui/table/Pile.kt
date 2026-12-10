@@ -75,7 +75,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         return
     }
 
-    val width = card * spot.firstInCards + step * (spot.places - 1)
+    val width = spot.width(card, step)
     val flight = LocalFlight.current
     // What a squared-up pile shows until the card that is on its way to its top lands
     val under = if (spot.stacked && flight.isUnderWay) spot.pile.pieces.indices.lastOrNull { !flight.isArriving(PiecePlace(spot.pile.id, it)) } else null
@@ -315,7 +315,7 @@ internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.
 }
 
 /** For words on screen that a pile's own description says too. */
-private fun Modifier.readOutWithItsPile() = semantics { hideFromAccessibility() }
+internal fun Modifier.readOutWithItsPile() = semantics { hideFromAccessibility() }
 
 /** How many pieces one stands for, to the left of it. */
 @Composable
