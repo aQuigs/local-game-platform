@@ -33,18 +33,18 @@ class VengeanceTest : Flip7Tests(vengeful) {
 
     @Test
     fun oneOfTheSevensIsUnluckyAndOneOfTheThirteensLucky() {
-        val pack = Flip7.pack(vengeful)
+        val pack = packFor(vengeful)
 
         assertEquals(108, pack.size)
         assertEquals((1..13).associateWith { it } + (0 to 1) + (7 to 6) + (13 to 12), pack.filter { it.sign == CardSign.NUMBER }.groupingBy { it.number }.eachCount())
-        assertEquals(cards("lucky unlucky -2 -4 -6 -8 -10 /2 more more flip4 flip4 swap swap steal steal discard discard").toSet(), pack.filter { it.sign != CardSign.NUMBER }.toSet())
+        assertEquals(cards("lucky13 unlucky7 −2 −4 −6 −8 −10 ÷2 justonemore justonemore flip4 flip4 swap swap steal steal discard discard").toSet(), pack.filter { it.sign != CardSign.NUMBER }.toSet())
         assertEquals(18, pack.count { it.sign != CardSign.NUMBER })
-        assertEquals(Flip7.pack(Rules.DEFAULT), Flip7.pack(Rules.DEFAULT.with(Flip7.brutal, true)))
+        assertEquals(packFor(Rules.DEFAULT), packFor(Rules.DEFAULT.with(Flip7.brutal, true)))
     }
 
     @Test
     fun withAZeroThereIsNoStayingAndNoScoreButForSeven() {
-        val zeroed = game("5", "8", "0 9", next = "more 2 1").stays(a).stays(b)
+        val zeroed = game("5", "8", "0 9", next = "justonemore 2 1").stays(a).stays(b)
         assertEquals(listOf(hit), zeroed.moves(c))
 
         zeroed.hits(c).gives(c, to = c).flips(c, 1).assertScores(5, 8, 0)
@@ -53,62 +53,59 @@ class VengeanceTest : Flip7Tests(vengeful) {
 
     @Test
     fun theUnluckySevenCostsAllElseButNeverBusts() {
-        val landed = Flip7.play(game("5 7 -4", "8", "9", next = "unlucky 1"), a, hit)
-        landed.assertTold("flips the Unlucky 7", a)
-
-        val struck = landed.onward
-        struck.assertTold("loses all other cards", a)
-        struck.assertCards("unlucky", a)
-        struck.assertPile("7 5 -4", discard)
-        assertEquals(Standing.BUST, game("unlucky", "8", "9", next = "7 1").hits(a).standings[a])
+        val landed = Flip7.play(game("5 7 −4", "8", "9", next = "unlucky7 1"), a, hit)
+        landed.assertTold("flips the Unlucky 7 and loses all else", a)
+        landed.assertCards("unlucky7", a)
+        landed.assertPile("7 5 −4", discard)
+        assertEquals(Standing.BUST, game("unlucky7", "8", "9", next = "7 1").hits(a).standings[a])
     }
 
     @Test
     fun theUnluckySevenInAFlipFourCostsOnlyWhatCameBeforeIt() {
-        game("5", "8", "9", next = "flip4 1 unlucky 2 3 4").hits(a).gives(a, to = c).flips(c, 4, 3, 2, 1).assertCards("unlucky 2 3", c)
+        game("5", "8", "9", next = "flip4 1 unlucky7 2 3 4").hits(a).gives(a, to = c).flips(c, 4, 3, 2, 1).assertCards("unlucky7 2 3 flip4", c)
     }
 
     @Test
     fun theUnluckySevenInAFlipFourCostsWhatWasPutAsideToo() {
-        val done = game("5", "8", "9", next = "flip4 -10 steal unlucky 3 1").hits(a).gives(a, to = c).flips(c, 4, 3, 2, 1)
+        val done = game("5", "8", "9", next = "flip4 −10 steal unlucky7 3 1").hits(a).gives(a, to = c).flips(c, 4, 3, 2, 1)
 
-        done.assertCards("unlucky 3", c)
-        done.assertPile("9 -10 steal flip4", discard)
+        done.assertCards("unlucky7 3 flip4", c)
+        done.assertPile("9 −10 steal", discard)
         assertEquals(listOf(stay, hit), done.moves(b))
     }
 
     @Test
     fun theUnluckySevenStrikesWhoeverStealsIt() {
-        game("5", "8 unlucky", "9", next = "steal 1").hits(a).making(a, stealing(b, 1, by = a)).assertCards("unlucky", a)
+        game("5", "8 unlucky7", "9", next = "steal 1").hits(a).making(a, stealing(b, 1, by = a)).assertCards("unlucky7", a)
     }
 
     @Test
     fun theUnluckySevenSparesWhatComesAfterIt() {
-        game("unlucky", "8", "9", next = "1 2 -4 3").hits(a).hits(b).hits(c).gives(c, to = a).assertCards("unlucky 1 -4", a)
+        game("unlucky7", "8", "9", next = "1 2 −4 3").hits(a).hits(b).hits(c).gives(c, to = a).assertCards("unlucky7 1 −4", a)
     }
 
     @Test
     fun theLuckyThirteenGoesWithOneOther() {
-        val two = game("13", "8", "9", next = "lucky 1 2 13 4").hits(a)
-        two.assertCards("13 lucky", a)
+        val two = game("13", "8", "9", next = "lucky13 1 2 13 4").hits(a)
+        two.assertCards("13 lucky13", a)
         assertEquals(Standing.IN, two.standings[a])
         assertEquals(Standing.BUST, two.hits(b).hits(c).hits(a).standings[a])
 
-        game("lucky 1 2 3 4 5", "8", "9", next = "13 1").hits(a).assertScores(41 + 15, 8, 9)
+        game("lucky13 1 2 3 4 5", "8", "9", next = "13 1").hits(a).assertScores(41 + 15, 8, 9)
     }
 
     @Test
     fun aThirteenTooManyBustsOnceTheLuckyOneIsGone() {
-        val swapped = game("13 lucky", "13", "9", next = "swap 3").hits(a).making(a, swapping(a, 1, b, 0))
+        val swapped = game("13 lucky13", "13", "9", next = "swap 3").hits(a).making(a, swapping(a, 1, b, 0))
 
         assertEquals(listOf(Standing.BUST, Standing.IN), listOf(a, b).map(swapped.standings::get))
     }
 
     @Test
     fun noCardsAreSafeUntilTheirSeatHasBust() {
-        val turned = game("5", "8 1", "9 2", next = "1 steal 4").stays(a).hits(b).hits(c)
+        val turned = game("5 3", "8 1", "9 2", next = "1 steal 4").stays(a).hits(b).hits(c)
         turned.assertTold("flips a Steal", c)
-        assertEquals(listOf<Move>(stealing(a, 0, by = c)), turned.moves(c))
+        assertEquals(listOf<Move>(stealing(a, 0, by = c), stealing(a, 1, by = c)), turned.moves(c))
 
         val stolen = turned.making(c, stealing(a, 0, by = c))
         stolen.assertTold("steals the 5", c)
@@ -131,10 +128,10 @@ class VengeanceTest : Flip7Tests(vengeful) {
 
     @Test
     fun aNumberCanBeSwappedForAPenalty() {
-        val swapped = game("5", "8", "9 -4", next = "swap 4").hits(a).making(a, Move.Swap(line(b), 0, above(c), 0))
+        val swapped = game("5", "8", "9 −4", next = "swap 4").hits(a).making(a, Move.Swap(line(b), 0, above(c), 0))
 
         swapped.assertTold("swaps the 8 and the −4", a)
-        swapped.assertCards("-4", b)
+        swapped.assertCards("−4", b)
         swapped.assertCards("9 8", c)
     }
 
@@ -159,20 +156,19 @@ class VengeanceTest : Flip7Tests(vengeful) {
 
     @Test
     fun justOneMoreIsFlippedAndThenStayedOn() {
-        val given = game("5", "8", "9", next = "more 4 1").hits(a)
+        val given = game("5", "8", "9", next = "justonemore 4 1").hits(a)
         assertEquals(listOf(giving(b), giving(c), giving(a)), given.moves(a))
 
         val stayed = given.gives(a, to = c).flips(c, 1)
-        stayed.assertCards("9 4", c)
-        stayed.assertPile("more", discard)
+        stayed.assertCards("9 4 justonemore", c)
         assertEquals(Standing.STAYED, stayed.standings[c])
     }
 
     @Test
     fun oneWhoStaysDuringTheDealIsDealtNothingMore() {
-        val dealt = dealing("more 12 12 5").onward.gives(a, to = b).flips(b, 1)
+        val dealt = dealing("justonemore 12 12 5").onward.gives(a, to = b).flips(b, 1)
 
-        dealt.assertCards("12", b)
+        dealt.assertCards("12 justonemore", b)
         dealt.assertCards("12", c)
         assertEquals(Standing.STAYED, dealt.standings[b])
         assertEquals(listOf(hit), dealt.moves(a))
@@ -184,38 +180,38 @@ class VengeanceTest : Flip7Tests(vengeful) {
 
         assertEquals(Standing.STAYED, flipped.standings[a])
         assertEquals(listOf(stay, hit), flipped.moves(c))
-        assertEquals(Standing.BUST, game("5", "8", "9", next = "more 5 1").stays(a).hits(b).gives(b, to = a).flips(a, 1).standings[a])
+        assertEquals(Standing.BUST, game("5", "8", "9", next = "justonemore 5 1").stays(a).hits(b).gives(b, to = a).flips(a, 1).standings[a])
     }
 
     @Test
     fun whatAFlipFourTurnsUpIsDealtWithInOrderAfterward() {
-        val done = game("5", "8", "9", next = "flip4 -4 1 discard 2 3").hits(a).gives(a, to = c).flips(c, 4, 3, 2, 1)
-        done.assertPile("-4 discard", acting)
+        val done = game("5", "8", "9", next = "flip4 −4 1 discard 2 3").hits(a).gives(a, to = c).flips(c, 4, 3, 2, 1)
+        done.assertPile("−4 discard", acting)
         done.assertTold("flips a 2", c)
         assertEquals(listOf(giving(a), giving(b), giving(c)), done.moves(c))
 
         val given = done.gives(c, to = b)
-        given.assertCards("8 -4", b)
+        given.assertCards("8 −4", b)
         assertTrue(discarding(a, 0) in given.moves(c))
     }
 
     @Test
     fun theOnlySeatNotBustKeepsWhatItFlips() {
-        val alone = game("5", "", "", next = "-4 1").run { copy(standings = standings + (b to Standing.BUST) + (c to Standing.BUST)) }
+        val alone = game("5", "", "", next = "−4 1").run { copy(standings = standings + (b to Standing.BUST) + (c to Standing.BUST)) }
 
-        alone.hits(a).assertCards("5 -4", a)
+        alone.hits(a).assertCards("5 −4", a)
     }
 
     @Test
     fun numbersAreHalvedThenLessenedButNotBelowZeroBeforeTheBonus() {
-        game("5 6 /2 -2", "8 -10", "9").allStay().assertScores(3, 0, 9)
-        game("1 2 3 4 5 6 /2 -8", "8", "9", next = "0 1").hits(a).assertScores(2 + 15, 8, 9)
-        game("1 2 3 4 5 6 /2 -10 -8", "8", "9", next = "0 1").hits(a).assertScores(15, 8, 9)
+        game("5 6 ÷2 −2", "8 −10", "9").allStay().assertScores(3, 0, 9)
+        game("1 2 3 4 5 6 ÷2 −8", "8", "9", next = "0 1").hits(a).assertScores(2 + 15, 8, 9)
+        game("1 2 3 4 5 6 ÷2 −10 −8", "8", "9", next = "0 1").hits(a).assertScores(15, 8, 9)
     }
 
     @Test
     fun aBrutalRoundCanCostPoints() {
-        val over = game("5", "8 -10", "9", rules = brutal).allStay()
+        val over = game("5", "8 −10", "9", rules = brutal).allStay()
 
         over.assertScores(5, -2, 9)
         assertTrue(Fact("−2", seats = setOf(b)) in Flip7.facts(over, a))
@@ -223,11 +219,11 @@ class VengeanceTest : Flip7Tests(vengeful) {
 
     @Test
     fun brutallyThoseWhoBustCanBeGivenPenaltiesToo() {
-        val turned = game("5", "8", "9", next = "8 -4 3", rules = brutal).stays(a).hits(b).hits(c)
+        val turned = game("5", "8", "9", next = "8 −4 3", rules = brutal).stays(a).hits(b).hits(c)
         assertEquals(listOf(giving(a), giving(b, pile = lost(b)), giving(c)), turned.moves(c))
 
         val given = turned.making(c, giving(b, pile = lost(b)))
-        given.assertCards("-4", b)
+        given.assertCards("−4", b)
         given.allStay().assertScores(5, -4, 9)
     }
 

@@ -8,8 +8,6 @@ import com.sqftware.gamenight.games.flip7.Flip7.flip
 import com.sqftware.gamenight.games.flip7.Flip7.hit
 import com.sqftware.gamenight.games.flip7.Flip7.line
 import com.sqftware.gamenight.games.flip7.Flip7.lost
-import com.sqftware.gamenight.games.flip7.Flip7.nextRound
-import com.sqftware.gamenight.games.flip7.Flip7.number
 import com.sqftware.gamenight.games.flip7.Flip7.stay
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
@@ -20,6 +18,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -28,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Flip7ContractTest : DeckGameContract<Flip7State, ColorCard>(Flip7) {
-    override fun pack(players: Int, rules: Rules) = Flip7.pack(rules)
+    override fun pack(players: Int, rules: Rules) = packFor(rules)
 
     override fun alongside(option: RuleOption<*>) = if (option == Flip7.brutal) Rules.DEFAULT.with(Flip7.vengeance, true) else Rules.DEFAULT
 }
@@ -36,12 +35,12 @@ class Flip7ContractTest : DeckGameContract<Flip7State, ColorCard>(Flip7) {
 class Flip7Test : Flip7Tests(Rules.DEFAULT) {
     @Test
     fun thereAreAsManyOfEachNumberAsItSaysAndOneZero() {
-        val pack = Flip7.pack(Rules.DEFAULT)
+        val pack = packFor(Rules.DEFAULT)
 
         assertEquals(94, pack.size)
         assertEquals((1..12).associateWith { it } + (0 to 1), pack.filter { it.sign == CardSign.NUMBER }.groupingBy { it.number }.eachCount())
         assertEquals(cards("+2 +4 +6 +8 +10"), pack.filter { it.sign == CardSign.PLUS })
-        assertEquals(mapOf("x2" to 1, "freeze" to 3, "flip" to 3, "chance" to 3), special.mapValues { (_, card) -> pack.count { it == card } })
+        assertEquals(listOf(1, 3, 3, 3), cards("×2 freeze flip3 secondchance").map { card -> pack.count { it == card } })
     }
 
     @Test
@@ -61,14 +60,6 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
     }
 
     @Test
-    fun theDealStartsLeftOfTheDealer() {
-        val start = Flip7.start(3, Rules.DEFAULT, seed = 1)
-
-        start.assertTold("deals", c)
-        assertEquals(seats(3), start.tasks.map { it.seat })
-    }
-
-    @Test
     fun aTurnIsToFlipACardOrStay() {
         val hit = game("5", "8", "9", next = "12 1").hits(a)
         hit.assertCards("5 12", a)
@@ -84,7 +75,7 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun everyoneSeesWhatEachSeatsCardsComeTo() {
-        val shown = Flip7.view(game("5 x2 +4", "", "9"), b).piles.associate { it.id to it.tally }
+        val shown = Flip7.view(game("5 ×2 +4", "", "9"), b).piles.associate { it.id to it.tally }
 
         assertEquals(listOf("14", "", "9", ""), listOf(line(a), line(b), line(c), deck).map(shown::get))
     }
@@ -99,20 +90,15 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
         val landed = Flip7.play(game("5 +4 8", "8", "9", next = "8 1"), a, hit)
         landed.assertCards("5 +4 8 8", a)
         assertEquals(emptyList<Move>(), seats(3).flatMap { landed.moves(it) })
+        assertEquals(setOf(a), Flip7.waitingOn(landed, able = emptySet()))
 
         val bust = landed.onward
-        bust.assertCards("5 +4 8 8", a)
         assertEquals(Notice("busts on another 8", a, Sound.BUST), Flip7.notice(bust, a))
         assertTrue(Fact("Bust", seats = setOf(a)) in Flip7.facts(bust, a))
-        assertEquals("Bust", Flip7.view(bust, a).piles.single { it.id == line(a) }.tally)
-        assertEquals(emptyList<Move>(), bust.moves(b))
-        assertEquals(setOf(a), Flip7.waitingOn(bust, able = emptySet()))
+        assertEquals(listOf(null, null, null, null), Flip7.view(bust, a).piles.single { it.id == lost(a) }.pieces)
+        assertTrue(Flip7.view(bust, a).piles.none { it.id == line(a) || it.id == lost(b) })
 
-        val turned = bust.onward
-        assertEquals(listOf(null, null, null, null), Flip7.view(turned, a).piles.single { it.id == lost(a) }.pieces)
-        assertTrue(Flip7.view(turned, a).piles.none { it.id == line(a) || it.id == lost(b) })
-
-        turned.stays(b).stays(c).assertScores(0, 8, 9)
+        bust.stays(b).stays(c).assertScores(0, 8, 9)
     }
 
     @Test
@@ -132,7 +118,7 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
     fun theRoundIsOverOnceNobodyIsIn() {
         val over = game("5", "8", "9 1").stays(a).stays(b).stays(c)
 
-        over.assertTold("scores the most, 10", c)
+        over.assertTold("The round is over", null)
         over.assertScores(5, 8, 10)
         assertEquals(listOf(Fact("Score", "10", setOf(c)), Fact("+10", seats = setOf(c))), Flip7.facts(over, a).takeLast(2))
         assertEquals(List(3) { listOf(nextRound) }, seats(3).map { over.moves(it) })
@@ -140,7 +126,7 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun numbersAreDoubledBeforePlusCardsAreAdded() {
-        game("5 x2 8 +4 +10", "8", "9").stays(a).stays(b).stays(c).assertScores(40, 8, 9)
+        game("5 ×2 8 +4 +10", "8", "9").stays(a).stays(b).stays(c).assertScores(40, 8, 9)
     }
 
     @Test
@@ -155,9 +141,7 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
         assertEquals(Notice("flips seven for 15 extra!", a, Sound.CHEER), Flip7.notice(over, b))
         over.assertScores(21 + 8 + 15, 8, 16)
 
-        val seen = over.onward
-        assertEquals(Flip7.view(over, b), Flip7.view(seen, b))
-        assertNull(Flip7.onward(seen))
+        assertNull(Flip7.onward(over))
     }
 
     @Test
@@ -190,7 +174,7 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun whoeverGetsAFlipThreeFlipsThreeCardsOneAtATime() {
-        val given = game("5", "8", "9", next = "flip 1 2 3 4").hits(a).gives(a, to = c)
+        val given = game("5", "8", "9", next = "flip3 1 2 3 4").hits(a).gives(a, to = c)
         given.assertTold("gets a Flip Three", c)
         assertEquals(listOf(flip(3)), given.moves(c))
         assertEquals(emptyList<Move>(), given.moves(a) + given.moves(b))
@@ -200,21 +184,13 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
         val all = one.flips(c, 2, 1)
         all.assertTold("flips a 3", c)
-        all.assertCards("9 flip 1 2 3", c)
+        all.assertCards("9 flip3 1 2 3", c)
         assertEquals(listOf(stay, hit), all.moves(b))
     }
 
     @Test
-    fun aTurnDoesNotFollowAtOnceOnAFlipThree() {
-        val done = Flip7.play(game("5", "8", "9", next = "flip 1 2 3 4").stays(a).hits(b).gives(b, to = c).flips(c, 3, 2), c, flip(1))
-
-        assertEquals(emptyList<Move>(), done.moves(c))
-        assertEquals(listOf(stay, hit), done.onward.moves(c))
-    }
-
-    @Test
     fun aFlipThreeStopsOnABust() {
-        val bust = game("5", "8", "9", next = "flip 1 9 3").hits(a).gives(a, to = c).flips(c, 3, 2)
+        val bust = game("5", "8", "9", next = "flip3 1 9 3").hits(a).gives(a, to = c).flips(c, 3, 2)
 
         assertEquals(Standing.BUST, bust.standings[c])
         assertEquals(listOf(stay, hit), bust.moves(b))
@@ -222,32 +198,32 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun aFlipThreeStopsOnSeven() {
-        game("5", "8", "0 1 2 3 4 5", next = "flip 6 9 3").hits(a).gives(a, to = c).flips(c, 3).assertScores(5, 8, 36)
+        game("5", "8", "0 1 2 3 4 5", next = "flip3 6 9 3").hits(a).gives(a, to = c).flips(c, 3).assertScores(5, 8, 36)
     }
 
     @Test
     fun actionsInAFlipThreeCountAndWaitUntilItIsDone() {
-        val flipped = game("5", "8", "9", next = "flip freeze 1 flip 2 3 4 5").hits(a).gives(a, to = c).flips(c, 3, 2)
+        val flipped = game("5", "8", "9", next = "flip3 freeze 1 flip3 2 3 4 5").hits(a).gives(a, to = c).flips(c, 3, 2)
         flipped.assertPile("freeze", acting)
         flipped.assertTold("flips a 1, 1 to go", c)
 
         val done = flipped.flips(c, 1)
-        done.assertCards("9 flip 1", c)
-        done.assertPile("freeze flip", acting)
+        done.assertCards("9 flip3 1", c)
+        done.assertPile("freeze flip3", acting)
         assertEquals(listOf(giving(a), giving(b), giving(c)), done.moves(c))
 
         val frozen = done.gives(c, to = c)
-        frozen.assertPile("flip", acting)
+        frozen.assertPile("flip3", acting)
         assertEquals(listOf(giving(a), giving(b)), frozen.moves(c))
 
         val again = frozen.gives(c, to = b).flips(b, 3, 2, 1)
-        again.assertCards("8 flip 2 3 4", b)
+        again.assertCards("8 flip3 2 3 4", b)
         assertEquals(listOf(stay, hit), again.moves(b))
     }
 
     @Test
     fun actionsInAFlipThreeAreDroppedOnABust() {
-        val bust = game("5", "8", "9", next = "flip freeze 9 3").hits(a).gives(a, to = c).flips(c, 3, 2)
+        val bust = game("5", "8", "9", next = "flip3 freeze 9 3").hits(a).gives(a, to = c).flips(c, 3, 2)
 
         bust.assertPile("freeze", discard)
         bust.assertPile("", acting)
@@ -256,50 +232,50 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun aSecondChanceIsKeptAndDiscardedWithTheNumberThatComesUpAgain() {
-        val kept = game("5", "8", "9", next = "chance 1 2 5 3").hits(a)
-        kept.assertCards("5 chance", a)
+        val kept = game("5", "8", "9", next = "secondchance 1 2 5 3").hits(a)
+        kept.assertCards("5 secondchance", a)
         assertEquals(listOf(stay, hit), kept.moves(b))
 
         val saved = kept.hits(b).hits(c).hits(a)
         saved.assertTold("is saved by a Second Chance", a)
         saved.assertCards("5", a)
-        saved.assertPile("5 chance", discard)
+        saved.assertPile("5 secondchance", discard)
         assertEquals(listOf(stay, hit), saved.moves(b))
     }
 
     @Test
     fun aSecondChanceInAFlipThreeCanSaveItsSeatInIt() {
-        val saved = game("5", "8", "9", next = "flip chance 9 3 4").hits(a).gives(a, to = c).flips(c, 3, 2, 1)
+        val saved = game("5", "8", "9", next = "flip3 secondchance 9 3 4").hits(a).gives(a, to = c).flips(c, 3, 2, 1)
 
-        saved.assertCards("9 flip 3", c)
+        saved.assertCards("9 flip3 3", c)
         assertEquals(Standing.IN, saved.standings[c])
     }
 
     @Test
     fun anotherSecondChanceInAFlipThreeIsGivenAtOnce() {
-        val turned = game("1", "8", "5 chance", next = "flip chance 5 5 2").hits(a).gives(a, to = c).flips(c, 3)
+        val turned = game("1", "8", "5 secondchance", next = "flip3 secondchance 5 5 2").hits(a).gives(a, to = c).flips(c, 3)
         assertEquals(listOf(giving(a), giving(b)), turned.moves(c))
 
         val given = turned.gives(c, to = b)
-        given.assertCards("8 chance", b)
+        given.assertCards("8 secondchance", b)
         assertEquals(listOf(flip(2)), given.moves(c))
         assertEquals(Standing.BUST, given.flips(c, 2, 1).standings[c])
     }
 
     @Test
     fun anotherSecondChanceGoesToSomeoneWithoutOne() {
-        val turned = game("5 chance", "8", "9", next = "chance 1").hits(a)
+        val turned = game("5 secondchance", "8", "9", next = "secondchance 1").hits(a)
         assertEquals(listOf(giving(b), giving(c)), turned.moves(a))
 
         val given = turned.gives(a, to = c)
         given.assertTold("gets a Second Chance", c)
-        given.assertCards("9 chance", c)
+        given.assertCards("9 secondchance", c)
 
-        game("5 chance", "8 chance", "9", next = "chance 1").hits(a).assertCards("9 chance", c)
+        game("5 secondchance", "8 secondchance", "9", next = "secondchance 1").hits(a).assertCards("9 secondchance", c)
 
-        val spare = game("5 chance", "8 chance", "9 chance", next = "chance 1").hits(a)
+        val spare = game("5 secondchance", "8 secondchance", "9 secondchance", next = "secondchance 1").hits(a)
         spare.assertTold("has no use for the Second Chance", a)
-        spare.assertPile("chance", discard)
+        spare.assertPile("secondchance", discard)
     }
 
     @Test
@@ -316,9 +292,9 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun aFlipThreeInTheDealComesBeforeTheRestOfIt() {
-        val done = dealing("flip 1 2 3 4 5 6").onward.gives(a, to = b).flips(b, 3, 2, 1)
+        val done = dealing("flip3 1 2 3 4 5 6").onward.gives(a, to = b).flips(b, 3, 2, 1)
 
-        done.assertCards("flip 1 2 3 4", b)
+        done.assertCards("flip3 1 2 3 4", b)
         done.assertCards("5", c)
         assertEquals(listOf(hit), done.moves(a))
     }
@@ -337,10 +313,10 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun usedCardsAreSetAsideBetweenRoundsAndTheDealPassesLeft() {
-        val over = game("5 chance", "8", "9", next = "12 11 10 4").stays(a).stays(b).stays(c)
+        val over = game("5 secondchance", "8", "9", next = "12 11 10 4").stays(a).stays(b).stays(c)
         val dealt = Flip7.play(over, b, nextRound)
 
-        dealt.assertPile("chance 5 8 9", discard)
+        dealt.assertPile("secondchance 5 8 9", discard)
         dealt.assertTold("deals", a)
         assertEquals(listOf(b, c, a), dealt.tasks.map { it.seat })
 

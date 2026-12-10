@@ -63,6 +63,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     /** Whether there are dice to keep from the next roll, by picking them. */
     val keeps: Boolean = roll?.kept?.isNotEmpty() == true
 
+    private val swapsAt = swaps.flatMap { swap -> swap.ends.map { it to swap } }.groupBy({ it.first }, { it.second })
+
     /** The piles whose pieces are picked. */
     val sources: Set<PileId> = plays.map { it.from }.toSet() + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps })
 
@@ -145,7 +147,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     fun swap(pile: PileId, position: Int): Move.Swap? {
         val both = pick?.places.orEmpty() + PiecePlace(pile, position)
 
-        return swaps.firstOrNull { it.ends == both && isLive(it) }
+        return swapsOf(pile, position).firstOrNull { it.ends == both && isLive(it) }
     }
 
     /**
@@ -179,7 +181,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
 
     private fun playsOf(pile: PileId, position: Int) = plays.filter { it.from == pile && position in it.positions }
 
-    private fun swapsOf(pile: PileId, position: Int) = swaps.filter { PiecePlace(pile, position) in it.ends }
+    private fun swapsOf(pile: PileId, position: Int) = swapsAt[PiecePlace(pile, position)].orEmpty()
 
     private fun joined(pile: PileId, position: Int): Pick? =
         pick?.takeIf { it.from == pile }?.run { copy(positions = positions + position) }?.takeIf(::isLive)

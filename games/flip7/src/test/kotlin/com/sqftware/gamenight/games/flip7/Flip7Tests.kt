@@ -5,10 +5,7 @@ import com.sqftware.gamenight.games.flip7.Flip7.acting
 import com.sqftware.gamenight.games.flip7.Flip7.flip
 import com.sqftware.gamenight.games.flip7.Flip7.hit
 import com.sqftware.gamenight.games.flip7.Flip7.line
-import com.sqftware.gamenight.games.flip7.Flip7.number
 import com.sqftware.gamenight.games.flip7.Flip7.stay
-import com.sqftware.gamenight.table.CardSign
-import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
@@ -19,33 +16,10 @@ import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
-internal val special = mapOf(
-    "x2" to ColorCard(CardSign.TIMES, 2),
-    "freeze" to ColorCard(CardSign.FREEZE),
-    "flip" to ColorCard(CardSign.FLIP, 3),
-    "chance" to ColorCard(CardSign.HEART),
-)
+private val cards = (packFor(Rules.DEFAULT) + packFor(Rules.DEFAULT.with(Flip7.vengeance, true))).associateBy { "$it".replace(" ", "") }
 
-private val vengeful = mapOf(
-    "/2" to ColorCard(CardSign.DIVIDE, 2),
-    "lucky" to number(13).copy(sign = CardSign.LUCKY),
-    "unlucky" to number(7).copy(sign = CardSign.UNLUCKY),
-    "more" to ColorCard(CardSign.ONE_MORE),
-    "flip4" to ColorCard(CardSign.FLIP, 4),
-    "swap" to ColorCard(CardSign.SWAP),
-    "steal" to ColorCard(CardSign.STEAL),
-    "discard" to ColorCard(CardSign.DISCARD),
-)
-
-private fun card(text: String) = special[text] ?: vengeful[text] ?: when (text.first()) {
-    '+' -> ColorCard(CardSign.PLUS, text.drop(1).toInt())
-    '-' -> ColorCard(CardSign.MINUS, text.drop(1).toInt())
-    else -> number(text.toInt())
-}
-
-private val numbers = setOf(CardSign.NUMBER, CardSign.LUCKY, CardSign.UNLUCKY)
-
-internal fun cards(text: String) = text.split(" ").filter { it.isNotEmpty() }.map(::card)
+/** As they are said, but for the spaces. */
+internal fun cards(text: String) = text.split(" ").filter { it.isNotEmpty() }.map(cards::getValue)
 
 /** Seat a is in turn. The deck's cards are written in the order they come up. */
 abstract class Flip7Tests(private val rules: Rules) {
@@ -77,7 +51,7 @@ abstract class Flip7Tests(private val rules: Rules) {
 
     protected fun Flip7State.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
 
-    protected fun Flip7State.assertCards(expected: String, seat: Seat) = assertEquals(cards(expected).partition { it.sign in numbers }, table[line(seat)] to table[above(seat)])
+    protected fun Flip7State.assertCards(expected: String, seat: Seat) = assertEquals(cards(expected).partition { it.isNumber }, table[line(seat)] to table[above(seat)])
 
     protected fun Flip7State.assertTold(text: String, seat: Seat?) = Flip7.notice(this, a).let { assertEquals(text to seat, it?.text to it?.seat) }
 

@@ -14,6 +14,7 @@ import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.ui.lobby.playerTag
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
@@ -85,8 +86,8 @@ class HostedNightTest {
         var before = table()
 
         compose.playUntil(stall = STALL) {
-            // The next hand is anyone's to call for, and a guest has done so before a finger gets there
-            host.answer(showing())?.takeUnless { it == nextHand }?.let { compose.makeByTouch(it) }
+            // The next hand or round is anyone's to call for, and a guest has done so before a finger gets there
+            host.answer(showing())?.takeUnless { it == nextHand || it == nextRound }?.let { compose.makeByTouch(it) }
             val now = table()
 
             (now != before).also { before = now }
@@ -123,6 +124,15 @@ class HostedNightTest {
         await("home, once the table has closed", DEAL_MILLIS) { shows("Host a game") }
     }
 
+    private fun playsToItsEnd(game: String, vararg rules: String) {
+        val players = opensATableOf(game, *rules)
+
+        playsByTouch()
+        assertTheResultNames(players)
+
+        closesTheTable()
+    }
+
     /** Five hands, so that it ends in good time whatever is dealt, with chips enough that a guest always has some left to call for the next. */
     @Test
     fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
@@ -154,70 +164,32 @@ class HostedNightTest {
 
     /** A long hand, passes of three cards and one hand after another. */
     @Test
-    fun aHostPlaysAGameOfHeartsToItsEndWithItsGuests() {
-        val players = opensATableOf("Hearts", "50")
-
-        playsByTouch()
-        assertTheResultNames(players)
-
-        closesTheTable()
-    }
+    fun aHostPlaysAGameOfHeartsToItsEndWithItsGuests() = playsToItsEnd("Hearts", "50")
 
     /** Pieces that are no cards, and piles that are touched by any of theirs. */
     @Test
     fun aHostPlaysAGameOfDominoesToItsEndWithItsGuests() {
         tap("Dominoes")
-        val players = opensATableOf("Dominoes", "50")
-
-        playsByTouch()
-        assertTheResultNames(players)
-
-        closesTheTable()
+        playsToItsEnd("Dominoes", "50")
     }
 
     @Test
     fun aHostPlaysAGameOfMexicanTrainToItsEndWithItsGuests() {
         tap("Dominoes")
-        val players = opensATableOf("Mexican Train", "3")
-
-        playsByTouch()
-        assertTheResultNames(players)
-
-        closesTheTable()
+        playsToItsEnd("Mexican Train", "3")
     }
 
-    /** Calls that race each other, and cards that come by themselves. */
+    /** Calls that race each other. */
     @Test
-    fun aHostPlaysAGameOfUnoToItsEndWithItsGuests() {
-        val players = opensATableOf("Uno")
-
-        playsByTouch()
-        assertTheResultNames(players)
-
-        closesTheTable()
-    }
+    fun aHostPlaysAGameOfUnoToItsEndWithItsGuests() = playsToItsEnd("Uno")
 
     /** Rows of everyone's in the middle of the table, which any hand adds to. */
     @Test
-    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() {
-        val players = opensATableOf("Phase 10", "5")
-
-        playsByTouch()
-        assertTheResultNames(players)
-
-        closesTheTable()
-    }
+    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() = playsToItsEnd("Phase 10", "5")
 
     /** Cards given to others by touching theirs. */
     @Test
-    fun aHostPlaysAGameOfFlip7ToItsEndWithItsGuests() {
-        val players = opensATableOf("Flip 7", "100", "With a Vengeance")
-
-        playsByTouch()
-        assertTheResultNames(players)
-
-        closesTheTable()
-    }
+    fun aHostPlaysAGameOfFlip7ToItsEndWithItsGuests() = playsToItsEnd("Flip 7", "100", "With a Vengeance")
 
     private companion object {
         const val OPEN_MILLIS = 15_000L
