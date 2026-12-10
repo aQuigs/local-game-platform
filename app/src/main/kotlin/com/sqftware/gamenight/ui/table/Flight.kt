@@ -39,11 +39,11 @@ import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
 
+/** Short, since it is heard from its start: a piece that was dragged is already there. */
 private const val FLIGHT_MILLIS = 200
 
-/** How long a move on a board takes, and one that also takes a piece off it. */
-private const val BOARD_MILLIS = 320
-private const val TAKING_MILLIS = 560
+/** How long a move takes that also takes a piece off a board. */
+private const val TAKING_MILLIS = FLIGHT_MILLIS * 2
 
 /** How far into that a piece is taken, once the one that takes it has landed. */
 private const val TAKEN_FROM = 0.5f
@@ -148,7 +148,6 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val millis = when {
         dropped.isNotEmpty() -> DROP_MILLIS
         isTaking -> TAKING_MILLIS
-        onBoard -> BOARD_MILLIS
         else -> FLIGHT_MILLIS
     }
 

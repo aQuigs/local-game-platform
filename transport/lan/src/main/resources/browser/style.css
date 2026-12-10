@@ -284,7 +284,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .squares .cell.moved::before { background: linear-gradient(#e6b95c66, #e6b95c66), var(--mark); opacity: 1; }
 /* What a move has come to is seen once it has been made */
 .squares .cell.won::before { background: radial-gradient(var(--gold), #e6b95c4d), var(--mark); opacity: 1; animation: plain .35s; }
-.squares .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33), var(--mark); opacity: 1; animation: plain .35s; }
+.squares .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33), var(--mark); opacity: 1; animation: plain .2s; }
 @keyframes plain { from, to { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; } }
 .squares .cell.can::after { z-index: 1; border-radius: 50%; inset: 8%; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
 .cell.won .card { animation: hop .45s calc(.35s + var(--column) * 60ms) 2; }

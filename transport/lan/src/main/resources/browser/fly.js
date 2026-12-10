@@ -1,8 +1,5 @@
+// How long a move takes, as in the app's Flight.kt
 const FLIGHT = 200;
-
-// How long a move on a board takes, and how long after it has begun what it takes goes. The app's Flight.kt has the same
-const BOARD = 320;
-const TAKEN = 280;
 
 // How long a piece takes to be turned over, and how much later each in a line is than the one before
 const TURN = 400;
@@ -40,15 +37,16 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     // Not a transform, which would be turned with it
     const way = [{ translate: `${x}px ${y}px`, scale, zIndex: 2 }, { translate: '0 0', scale: 1, zIndex: 2 }];
     if (!cell) {
-        node.animate(way, { duration: FLIGHT, easing: 'ease-out', ...(isTaking && left && { delay: TAKEN, fill: 'backwards' }) });
+        node.animate(way, { duration: FLIGHT, easing: 'ease-out', ...(isTaking && left && { delay: FLIGHT, fill: 'backwards' }) });
         return;
     }
 
     // Raised by the hand that moves it, over the rest, unless one has already put it down here. One that takes up where it was and more grows from its middle
     if (Math.hypot(x, y) > box.width) way.splice(1, 0, { translate: `${x / 2}px ${y / 2}px`, scale: (scale + 1) / 2 + .3, zIndex: 2 });
     else if (scale < .5) way[0].translate = '0 0';
-    node.animate(way, { duration: BOARD, easing: 'ease-in-out' });
-    node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], BOARD);
+    node.animate(way, { duration: FLIGHT, easing: 'ease-in-out' });
+    // Until what it takes is out from under it
+    node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], FLIGHT * 2);
 }
 
 /** Lets a piece fall from above its column, so far, and bounce. */
@@ -109,7 +107,7 @@ export function flying(page, change) {
     const source = missing ?? lost?.cards.findLast(({ place }) => !now.get(loser)?.cards.some((card) => card.place === place)) ?? lost?.cards.at(-1);
     const isTaking = [...come].some(([node, from]) => from && node.closest('.cell'));
     // What a move on a board has come to is not told before it has been made
-    if ([...come.keys()].some((node) => node.closest('.cell'))) page.querySelector('.notice')?.animate({ opacity: [0, 0] }, page.querySelector('.holes') ? DROP : BOARD);
+    if ([...come.keys()].some((node) => node.closest('.cell'))) page.querySelector('.notice')?.animate({ opacity: [0, 0] }, page.querySelector('.holes') ? DROP : FLIGHT);
 
     for (const [key, { count, cards }] of now) {
         const was = before.get(key) ?? { count: 0, cards: [] };
