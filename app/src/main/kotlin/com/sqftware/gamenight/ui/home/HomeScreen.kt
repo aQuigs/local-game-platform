@@ -27,8 +27,8 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.ui.GameList
-import com.sqftware.gamenight.ui.Heading
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
@@ -38,15 +38,17 @@ import com.sqftware.gamenight.ui.copiedText
 
 const val INVITE_TAG = "invite"
 
-/** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of. */
+/** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [medium] at a time. */
 @Composable
 fun HomeScreen(
     games: List<Game<*>>,
     favorites: Set<String>,
+    medium: PieceKind,
     player: PlayerName,
     asksName: Boolean,
     offersUpdate: Boolean,
     onRename: (String) -> Unit,
+    onMedium: (PieceKind) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
     onJoin: () -> Unit,
@@ -84,9 +86,9 @@ fun HomeScreen(
             OutlinedButton(onClick = onSound, Modifier.weight(1f)) { Text(stringResource(R.string.sound_title)) }
         }
 
-        Heading(stringResource(R.string.home_heading))
+        Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        GameList(games, favorites, onPick, onFavorite)
+        GameList(games, favorites, medium, onMedium, onPick, onFavorite)
     }
 
     if (renaming) {

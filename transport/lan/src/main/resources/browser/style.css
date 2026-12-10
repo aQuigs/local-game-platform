@@ -80,6 +80,9 @@ a { color: var(--gold); }
 .players { display: grid; gap: 8px; }
 .players li { align-items: center; padding: 10px 16px; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
 .players small, .places .you { color: var(--gold); font-weight: 700; }
+.tabs { display: flex; border-bottom: 1px solid var(--outline); }
+.tabs button { flex: 1; border: 0; border-radius: 0; color: var(--soft); font-weight: 600; }
+.tabs [aria-selected=true] { box-shadow: inset 0 -3px var(--gold); color: var(--gold); }
 .ballot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .ballot button { display: flex; align-items: center; gap: 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
 .ballot button::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }

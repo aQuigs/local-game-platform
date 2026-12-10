@@ -8,16 +8,16 @@ import { table } from './table.js';
 const LONGEST_NAME = 24;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
-export function draw(page, state, offer, { reading, order }, act) {
-    const fresh = h('main', { id: page.id }, screen(state, offer, order, act), reading && state.place && guideOver(state.place, act));
+export function draw(page, state, offer, { reading, order, medium }, act) {
+    const fresh = h('main', { id: page.id }, screen(state, offer, order, medium, act), reading && state.place && guideOver(state.place, act));
 
     flying(page, () => update(page, fresh));
 }
 
-function screen(state, offer, order, act) {
+function screen(state, offer, order, medium, act) {
     if (state.parted) return parted(state, act);
     if (state.showing) return table(state, offer, order, act);
-    if (state.place?.ballot) return vote(state, act);
+    if (state.place?.ballot) return vote(state, medium, act);
     if (state.place) return lobby(state, act);
     if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'));
     return welcome(act);
@@ -54,29 +54,27 @@ function lobby({ place, returning }, act) {
     );
 }
 
-function vote({ place, returning }, act) {
+/** A vote on the next game, with a tab for each medium there are games of: `medium` is open, if there are any of it. */
+function vote({ place, returning }, medium, act) {
     const { ballot, players, seat } = place;
     const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
-
-    const candidate = ({ game, votes = [] }) => {
-        const isFor = votes.includes(seat);
-
-        return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
-            h('span', {}, game),
-            h('small', {}, votes.map((voter) => players[voter]).join(', ')),
-            h('strong', {}, votes.length > 0 && `${votes.length}`),
-        );
-    };
-    const section = ([kind, { called }]) => {
-        const games = ballot.filter(({ medium = 'CARD' }) => medium === kind);
-
-        return games.length > 0 && h('div', { class: 'ballot' }, h('h3', {}, called), games.map(candidate));
-    };
+    const gamesOf = (kind) => ballot.filter(({ medium = 'CARD' }) => medium === kind);
+    const tabs = Object.keys(LOOKS).filter((kind) => gamesOf(kind).length > 0);
+    const open = tabs.includes(medium) ? medium : tabs[0];
 
     return h('section', { class: 'sheet' },
         h('h1', {}, 'Vote on next game'),
         h('p', { class: 'status' }, "Check every game you'd play."),
-        Object.entries(LOOKS).map(section),
+        tabs.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, tabs.map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list(kind) }, LOOKS[kind].called))),
+        h('div', { class: 'ballot' }, gamesOf(open).map(({ game, votes = [] }) => {
+            const isFor = votes.includes(seat);
+
+            return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
+                h('span', {}, game),
+                h('small', {}, votes.map((voter) => players[voter]).join(', ')),
+                h('strong', {}, votes.length > 0 && `${votes.length}`),
+            );
+        })),
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${players[0]} to end the vote`),
         h('button', { onclick: act.leave }, 'Leave'),
     );

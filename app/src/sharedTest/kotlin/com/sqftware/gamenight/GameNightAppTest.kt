@@ -106,19 +106,26 @@ class GameNightAppTest : PhonesNearby() {
         stake(2).assertIsSelected()
     }
 
-    private fun assertListed(vararg names: String) = assertEquals(names.toList(), names.sorted().sortedBy { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top })
-
     @Test
-    fun gamesAreListedByMediumWithTheFavoritesOfEachFirst() {
-        show(phone("Ann", favorites = SavedFavorites(TestStore("favorites" to "War\nYahtzee"))))
+    fun theGamesOfAMediumAreUnderItsTabWhichIsStillOpenAfterALookAtOne() {
+        show(phone("Ann"))
+        compose.onNodeWithText("Yahtzee").assertDoesNotExist()
 
-        assertListed("Host a game", "Cards", "War", "Blackjack", "Dice", "Yahtzee", "Liar's Dice")
+        tap("Dice")
+        shoot("home-dice")
+        tap("Yahtzee")
+        compose.back()
+
+        compose.onNodeWithText("Yahtzee").assertExists()
+        compose.onNodeWithText("War").assertDoesNotExist()
     }
 
     @Test
     fun aFavoriteGameIsListedFirstEvenTheNextTimeTheAppRunsUntilItIsNoLongerOne() {
+        val games = listOf("Blackjack", "Hearts", "War")
         val favorites = SavedFavorites(TestStore())
         fun star(game: String) = compose.onNodeWithContentDescription("Favorite $game").performScrollTo().performClick()
+        fun assertListed(vararg names: String) = assertEquals(names.toList(), games.sortedBy { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top })
         show(phone("Ann", favorites = favorites))
         assertListed("Blackjack", "Hearts", "War")
 

@@ -31,8 +31,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.ui.theme.insideRail
@@ -104,10 +102,6 @@ fun PageTitle(title: String, beside: @Composable () -> Unit = {}) {
         beside()
     }
 }
-
-/** What the part of a page under it is about. */
-@Composable
-fun Heading(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
 /** A few words alone on the screen, and what to do about them. */
 @Composable

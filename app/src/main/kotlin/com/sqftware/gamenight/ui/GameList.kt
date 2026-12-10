@@ -5,25 +5,33 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.ui.pieces.look
 
-/** The [games] to pick from, as [GamesByMedium] lists them. One for which [canPick] is false is grayed out. */
+/** The [games] to pick from, under [MediumTabs]. One for which [canPick] is false is grayed out. */
 @Composable
-fun GameList(games: List<Game<*>>, favorites: Set<String>, onPick: (Game<*>) -> Unit, onFavorite: (Game<*>, Boolean) -> Unit, canPick: (Game<*>) -> Boolean = { true }) {
-    GamesByMedium(games, favorites, { it.name }, { it.medium }) { game ->
+fun GameList(
+    games: List<Game<*>>,
+    favorites: Set<String>,
+    medium: PieceKind,
+    onMedium: (PieceKind) -> Unit,
+    onPick: (Game<*>) -> Unit,
+    onFavorite: (Game<*>, Boolean) -> Unit,
+    canPick: (Game<*>) -> Boolean = { true },
+) {
+    MediumTabs(games, favorites, { it.name }, { it.medium }, medium, onMedium) { game ->
         val name = LocalWording.current.of(game.name)
 
         Pick(name, playersOf(game.players), onPick = { onPick(game) }, enabled = canPick(game)) {
@@ -32,25 +40,31 @@ fun GameList(games: List<Game<*>>, favorites: Set<String>, onPick: (Game<*>) -> 
     }
 }
 
-/** A [row] for each of [games], in a section for each medium, where those named in [favorites] come first. */
+/** A tab for each medium there are [games] of, and a [row] for each game of the one that is open: [medium], if there are any. Those named in [favorites] come first. */
 @Composable
-fun <T> GamesByMedium(games: List<T>, favorites: Set<String>, nameOf: (T) -> String, mediumOf: (T) -> PieceKind, row: @Composable (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        for ((medium, section) in games.groupBy(mediumOf).toSortedMap()) {
-            key(medium) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(medium.look.called),
-                        Modifier.semantics { heading() },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+fun <T> MediumTabs(
+    games: List<T>,
+    favorites: Set<String>,
+    nameOf: (T) -> String,
+    mediumOf: (T) -> PieceKind,
+    medium: PieceKind,
+    onMedium: (PieceKind) -> Unit,
+    row: @Composable (T) -> Unit,
+) {
+    val tabs = games.map(mediumOf).distinct().sorted()
+    val open = medium.takeIf { it in tabs } ?: tabs.firstOrNull()
 
-                    for (game in section.sortedByDescending { nameOf(it) in favorites }) {
-                        key(nameOf(game)) { row(game) }
-                    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (tabs.size > 1) {
+            PrimaryTabRow(tabs.indexOf(open), containerColor = Color.Transparent) {
+                for (tab in tabs) {
+                    Tab(tab == open, onClick = { onMedium(tab) }, text = { Text(stringResource(tab.look.called), style = MaterialTheme.typography.titleMedium) })
                 }
             }
+        }
+
+        for (game in games.filter { mediumOf(it) == open }.sortedByDescending { nameOf(it) in favorites }) {
+            key(nameOf(game)) { row(game) }
         }
     }
 }

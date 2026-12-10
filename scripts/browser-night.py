@@ -276,6 +276,10 @@ def scripted(browser):
             line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War"}, {"game": "Golf", "votes": [0, 2]}, {"game": "Yahtzee", "medium": "DIE"}]}))
             expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
             shot(page, f"vote-{size}")
+            page.get_by_role("tab", name="Dice").click()
+            expect(page.get_by_role("checkbox")).to_have_text(["Yahtzee"])
+            shot(page, f"vote-dice-{size}")
+            page.get_by_role("tab", name="Cards").click()
             page.get_by_role("checkbox", name="War").click()
             page.wait_for_timeout(50)
             assert sent.pop() == {"type": "vote", "game": "War", "isFor": True}, sent

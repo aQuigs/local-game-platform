@@ -81,10 +81,12 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
             HomeScreen(
                 Catalog,
                 model.favorites,
+                model.medium,
                 model.player,
                 asksName = model.interrupted != null,
                 offersUpdate = model.offersUpdate,
                 onRename = { model.rename(it)?.let(go) },
+                onMedium = { model.medium = it },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onFavorite = model::favorite,
                 onJoin = { model.begin(Errand.Join())?.let(go) },
@@ -191,7 +193,9 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (Strin
         screen.changing -> ChangeGameScreen(
             Catalog,
             model.favorites,
+            model.medium,
             seated = place.players.size,
+            onMedium = { model.medium = it },
             onPick = { screen.next = model.next(it) },
             onFavorite = model::favorite,
             onBack = { screen.changing = false },
