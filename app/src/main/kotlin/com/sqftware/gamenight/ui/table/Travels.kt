@@ -5,7 +5,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
 
-internal val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
+private val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
 
 /** The dice that have been rolled since [before]. */
 fun rolled(before: TableView, now: TableView): Set<PiecePlace> {

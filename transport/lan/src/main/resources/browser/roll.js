@@ -1,21 +1,13 @@
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots } from './pieces.js';
+import { sound } from './sound.js';
 
 // How long the first die of a roll takes to come to rest, how much longer each one after it, and how often it shows another face
 const TUMBLE = 500;
 const LATER = 100;
 const FACE = 70;
 
-// A browser that cannot play a recording is only silent
-const audio = window.AudioContext && new AudioContext();
-const recordings = [1, 2, 3, 4, 5, 6].map((take) => recording(`dice_${take}.ogg`).catch(() => null));
-
-// Nor is any page heard before its first click
-for (const touch of ['click', 'keydown']) addEventListener(touch, () => audio?.resume());
-
-async function recording(file) {
-    return audio.decodeAudioData(await (await fetch(file)).arrayBuffer());
-}
+const clatter = sound('dice', 6);
 
 /** Where the dice lie that have been rolled since the host showed `before`, as the app's `rolled` has it. */
 export function rolled(before, now) {
@@ -35,15 +27,6 @@ export function roll(page, places) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     [...page.querySelectorAll('[data-die][data-face]')].filter(({ dataset }) => places.includes(dataset.die)).forEach(tumble);
-}
-
-async function clatter() {
-    const buffer = await recordings[Math.floor(Math.random() * recordings.length)];
-    if (!buffer || audio.state !== 'running' || document.hidden) return;
-
-    const source = new AudioBufferSourceNode(audio, { buffer });
-    source.connect(audio.destination);
-    source.start();
 }
 
 function tumble(die, position) {

@@ -40,7 +40,7 @@ export class Offer {
         const onlyTurns = moves.every(({ type }) => type === 'flip');
         const takes = kind('take');
 
-        this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.cards)]));
+        this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.pieces)]));
         this.#plays = kind('play');
         this.#swaps = kind('swap');
         this.says = kind('say').filter((say) => !say.bid);
@@ -144,7 +144,7 @@ export class Offer {
         const pile = keyOf(this.#roll.pile);
         const kept = this.pick?.from === pile ? [...this.pick.positions].sort((a, b) => a - b) : [];
 
-        return kept.length < view.piles.find(({ id }) => keyOf(id) === pile).cards.length ? { ...this.#roll, kept } : null;
+        return kept.length < view.piles.find(({ id }) => keyOf(id) === pile).pieces.length ? { ...this.#roll, kept } : null;
     }
 
     #swapsOf(pile, position) {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
@@ -92,6 +95,11 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     @Composable
     fun Own(modifier: Modifier = Modifier) = Row(spot.pile, (listOfNotNull(under) + spot.shown).distinct(), modifier.slot(spot.pile, card))
 
+    if (spot.chains.isNotEmpty()) {
+        Chains(spot, owner, touches, card) { Own(it) }
+        return
+    }
+
     if (spot.around.isNotEmpty()) {
         Box(Modifier.size(card * spot.widthInCards, card * spot.heightInCards), Alignment.Center) {
             fun at(middle: Offset) = (middle - spot.bounds.center).let { Modifier.absoluteOffset(card * it.x, card * it.y) }
@@ -132,20 +140,48 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     }
 }
 
+/** The chains that go out from a pile, and [middle], which draws the pile itself. */
+@Composable
+private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp, middle: @Composable (Modifier) -> Unit) {
+    val corner = Offset(0.5f, spot.look.aspect / 2)
+
+    // In any language, or the halves that touch would not be those that match
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(Modifier.size(card * spot.widthInCards, card * spot.heightInCards)) {
+            fun at(middle: Offset) = (middle - spot.bounds.topLeft - corner).let { Modifier.offset(card * it.x, card * it.y) }
+
+            middle(at(Offset.Zero))
+            for (chain in spot.chains) {
+                val touch = touches[chain.pile.id]
+
+                if (chain.pile.pieces.isEmpty()) {
+                    val place = at(chain.first.middle).rotate(chain.first.turn).size(card, card * spot.look.aspect)
+
+                    Box((if (touch == null) place else place.slot(chain.pile, card)).pile(chain.pile, owner, touch, card))
+                } else {
+                    PilePieces(chain.pile, chain.pile.pieces.indices.toList(), owner, touch, card, Modifier.matchParentSize(), countedIn = null, turn = { chain.laid[it].turn }, at = {
+                        (chain.laid[it].middle - spot.bounds.topLeft - corner) * card.toPx()
+                    })
+                }
+            }
+        }
+    }
+}
+
 /** The outline of a piece, where there is none. */
 @Composable
 private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
     if (pile.pieces.isEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
-/** A pile's cards at these [positions] in it, the first of them lying [at] 0, and so on. */
+/** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
 @Composable
-fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, at: Density.(Int) -> Offset) {
+fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset) {
     Box(modifier.pile(pile, owner, touch, card)) {
-        positions.forEachIndexed { index, position -> PilePiece(pile, position, card, touch, Modifier.offset { at(index).round() }) }
+        positions.forEachIndexed { index, position -> PilePiece(pile, position, card, touch, Modifier.offset { at(index).round() }.rotate(turn(index))) }
 
         when {
             countedIn == null -> Unit
-            pile.kind.look.isAllFace -> if (pile.pieces.isNotEmpty()) CountBeside(pile.pieces.size, Modifier.align(Alignment.CenterStart))
+            pile.kind.isRolled -> if (pile.pieces.isNotEmpty()) CountBeside(pile.pieces.size, Modifier.align(Alignment.CenterStart))
             pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn))
         }
 
@@ -160,8 +196,10 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
     val holds = pluralStringResource(pile.kind.look.described, pile.pieces.size, pile.label, pile.pieces.size).removePrefix(", ")
     val described = if (owner == null) holds else stringResource(R.string.pile_owned, owner.name, holds)
 
-    return testTag(pileTag(pile.id))
-        .drawnAs(pile.id)
+    val drawn = testTag(pileTag(pile.id)).drawnAs(pile.id)
+    if (pile.isAmongOthers) return drawn
+
+    return drawn
         // Read out as one thing, with the faces it shows, unless its cards are to be picked one by one
         .semantics(mergeDescendants = touch !is Touch.Pieces) { contentDescription = described }
         .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card) else Modifier)
@@ -191,8 +229,11 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
 @Composable
 private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp) = ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * pile.kind.look.corner)
 
-/** The card that is ringed for the whole of its pile. A heap lies every which way, and no ring goes around it. */
-private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP }
+/** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
+private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || layout == PileLayout.CHAIN }
+
+/** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
+private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && pieces.isNotEmpty()
 
 /** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed. */
 @Composable
@@ -213,6 +254,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
+            .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: Modifier)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),

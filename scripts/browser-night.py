@@ -225,7 +225,7 @@ def yahtzee(browser):
 
 
 def pile(name, label, cards, layout="STACK", seat=None, **more):
-    return {"id": {"name": name, **({} if seat is None else {"seat": seat})}, "label": label, "layout": layout, "cards": cards, **more}
+    return {"id": {"name": name, **({} if seat is None else {"seat": seat})}, "label": label, "layout": layout, "pieces": cards, **more}
 
 
 def scripted(browser):

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -104,6 +105,13 @@ class CueTest {
     fun diceAreHeardWhenTheyAreRolledAndNotWhenTheyAreShown() {
         assertCues(dice(null, null), dice(2, 5))
         assertCues(dice(2, 5), dice(2, 5, times = 2), Cue.DICE_ROLLED)
+    }
+
+    @Test
+    fun aDominoSoundsLikeNoCard() {
+        fun laid(vararg tiles: Domino) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.ROW, tiles.toList(), kind = PieceKind.DOMINO))))
+
+        assertCues(laid(), laid(Domino(6, 6)), Cue.TILE_MOVED)
     }
 
     @Test

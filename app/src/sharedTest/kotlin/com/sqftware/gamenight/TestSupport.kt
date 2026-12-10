@@ -270,9 +270,15 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
     }
 }
 
-/** Touches [pile] near its top, which no pile lying over it hides. */
+/** Touches [pile] near its top, which no pile lying over it hides, or where it is only touched by its pieces, the first of those. */
 fun ComposeTestRule.touchPile(pile: PileId) {
-    onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
+    val first = hasTestTag(pieceTag(pile, 0)) and hasClickAction()
+
+    if (!shows(hasTestTag(pileTag(pile)) and hasClickAction()) && shows(first)) {
+        onNode(first).performClick()
+    } else {
+        onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
+    }
 }
 
 /** Touches the card at [position] in [pile] as a player would, scrolling it out of where a long hand packs its cards first. */

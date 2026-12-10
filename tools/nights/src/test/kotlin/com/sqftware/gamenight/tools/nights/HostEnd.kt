@@ -108,17 +108,18 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     private fun hidden(view: JsonElement, seat: Seat, hasHands: Boolean): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
         val id = pile.jsonObject.getValue("id").jsonObject
         val name = id.getValue("name").jsonPrimitive.content.trimEnd(Char::isDigit)
-        val open = name in OPEN || (name in OWN && (!hasHands || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
+        val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
+        val open = name in OPEN || (name in OWN && (!hasHands || turnedUp || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
 
-        pile.jsonObject.getValue("cards").jsonArray.firstOrNull { !open && it !is JsonNull }?.let { "$it in $id" }
+        pile.jsonObject.getValue("pieces").jsonArray.firstOrNull { !open && it !is JsonNull }?.let { "$it in $id" }
     }
 
     private companion object {
-        /** What the games call the piles only their owners see, or everyone in a game with no hands. */
+        /** What the games call the piles only their owners see, or everyone in a game with no hands or once they are laid out in a row. */
         val OWN = setOf("hand", "passed")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid") + setOf("hole", "lower", "upper", "faceDown", "dice")
+        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid") + setOf("hole", "lower", "upper", "faceDown", "dice")
     }
 }
 

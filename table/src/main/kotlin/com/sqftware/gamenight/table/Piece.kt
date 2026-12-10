@@ -14,6 +14,7 @@ sealed interface Piece
 enum class PieceKind(val faces: List<Piece> = emptyList()) {
     CARD,
     DIE(Die.faces.map(::Die)),
+    DOMINO,
     ;
 
     val isRolled: Boolean get() = faces.isNotEmpty()
@@ -28,5 +29,33 @@ data class Die(val face: Int) : Piece {
 
     companion object {
         val faces = 1..6
+    }
+}
+
+/** A domino as it lies: [first] is its upper half in a hand, and in a line the half nearer to where that starts. */
+@Serializable
+@SerialName("domino")
+data class Domino(val first: Int, val second: Int) : Piece {
+    init {
+        require(first in halves && second in halves) { "There is no $this domino" }
+    }
+
+    val isDouble: Boolean get() = first == second
+    val dots: Int get() = first + second
+
+    /** As it lies with [half] first, if it has one. */
+    fun from(half: Int): Domino? = when (half) {
+        first -> this
+        second -> Domino(second, first)
+        else -> null
+    }
+
+    override fun toString() = "$first-$second"
+
+    companion object {
+        val halves = 0..6
+
+        /** One of each, the higher half first. */
+        val set: List<Domino> = halves.flatMap { high -> (0..high).map { Domino(high, it) } }
     }
 }
