@@ -8,15 +8,15 @@ import kotlinx.coroutines.launch
 
 /** When what happens by itself in a game happens. */
 fun interface Pace {
-    fun inAMoment(next: () -> Unit)
+    fun inAMoment(isQuick: Boolean, next: () -> Unit)
 
     companion object {
         /** Once players have had long enough to see what came before. */
         @OptIn(DelicateCoroutinesApi::class)
-        val UNHURRIED = Pace { next ->
+        val UNHURRIED = Pace { isQuick, next ->
             // A moment is all it can outlast its game by
             GlobalScope.launch {
-                delay(1.seconds)
+                delay(if (isQuick) 0.3.seconds else 1.seconds)
                 next()
             }
         }

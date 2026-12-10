@@ -63,6 +63,9 @@ class Match<S> private constructor(
     /** The match after what happens next by itself, if anything does. */
     val onward: Match<S>? get() = next?.let { Match(game, seats, it, version + 1, previous = this, mover = null) }
 
+    /** Whether that happens sooner than it otherwise would. */
+    val isQuick: Boolean get() = game.isQuick(state)
+
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
 
