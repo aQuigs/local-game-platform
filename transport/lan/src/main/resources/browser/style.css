@@ -283,6 +283,21 @@ body > svg { position: absolute; width: 0; height: 0; }
 .printed.GREEN { color: #2fa234; }
 .printed.BLUE { color: #0f6bd0; }
 
+/* The deed to a property: a band of its group's color, over its name. All of it keeps to the left, which shows in a hand */
+.card.deed { --band: #2c2a2e; --on-band: #fff; display: flex; flex-direction: column; padding: calc(var(--card) * .05); font-family: system-ui, sans-serif; font-weight: 700; text-align: left; }
+.deed > * { border: 1px solid var(--ink); padding: calc(var(--card) * .06); }
+.deed b { display: grid; align-items: center; flex: none; height: calc(var(--card) * .44); padding-block: 0; background: var(--band); color: var(--on-band); font-size: .48em; line-height: 1.1; text-transform: uppercase; }
+.deed span { flex: 1; border-top: 0; line-height: 1.15; }
+.deed.BROWN { --band: #8a5638; }
+.deed.LIGHT_BLUE { --band: #a6dcf2; --on-band: var(--ink); }
+.deed.PINK { --band: #d6408c; }
+.deed.ORANGE { --band: #f0932b; --on-band: var(--ink); }
+.deed.RED { --band: #d62f2f; }
+.deed.YELLOW { --band: #f7dc3c; --on-band: var(--ink); }
+.deed.GREEN { --band: #218c4e; }
+.deed.DARK_BLUE { --band: #20509e; }
+.deed.UTILITY { --band: #c4c0b4; --on-band: var(--ink); }
+
 .card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
 .card.die.back { display: grid; place-items: center; font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }

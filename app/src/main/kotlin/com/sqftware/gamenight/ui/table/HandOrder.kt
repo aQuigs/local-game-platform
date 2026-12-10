@@ -4,6 +4,7 @@ import com.sqftware.gamenight.platform.KeyValueStore
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Suit
 
@@ -13,6 +14,7 @@ private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)
 private val Piece?.height: Int get() = when (this) {
     is Card -> rank.ordinal
     is ColorCard -> sign.ordinal * (ColorCard.numbers.last + 1) + number
+    is Deed -> property.ordinal
     else -> -1
 }
 
@@ -31,6 +33,9 @@ enum class HandOrder(val comparator: Comparator<Piece?>) {
 
     val other: HandOrder get() = if (this == RANK) SUIT else RANK
 }
+
+/** Whether one order is any different from the other, as it is not for deeds. */
+val List<Piece?>.haveOrders: Boolean get() = none { it is Deed }
 
 /** What a hand of each game was last sorted by on this device. */
 class HandOrders(private val store: KeyValueStore) {

@@ -20,7 +20,7 @@ const SPOTS = {
     TEN: [[0, 1 / 3, 2 / 3, 1], [1 / 6, 5 / 6]],
 };
 
-const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
+const rank = (card) => (isDeed(card) ? Object.keys(PROPERTIES).indexOf(card.property) : Object.keys(RANKS).indexOf(card?.rank));
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
 const isJoker = (card) => card?.rank === 'JOKER';
 
@@ -51,14 +51,31 @@ const isColored = (card) => card?.type === 'colorcard';
 const height = ({ sign, number = 0 }) => Object.keys(SIGNS).indexOf(sign) * 100 + number;
 const colorOf = ({ color }) => (color ? COLORS.indexOf(color) : COLORS.length);
 
+// As the app's DeedGroup and Property, which is also the order a hand is sorted by
+const DEEDS = {
+    BROWN: { MEDITERRANEAN: 'Mediterranean Avenue', BALTIC: 'Baltic Avenue' },
+    LIGHT_BLUE: { ORIENTAL: 'Oriental Avenue', VERMONT: 'Vermont Avenue', CONNECTICUT: 'Connecticut Avenue' },
+    PINK: { ST_CHARLES: 'St. Charles Place', STATES: 'States Avenue', VIRGINIA: 'Virginia Avenue' },
+    ORANGE: { ST_JAMES: 'St. James Place', TENNESSEE: 'Tennessee Avenue', NEW_YORK: 'New York Avenue' },
+    RED: { KENTUCKY: 'Kentucky Avenue', INDIANA: 'Indiana Avenue', ILLINOIS: 'Illinois Avenue' },
+    YELLOW: { ATLANTIC: 'Atlantic Avenue', VENTNOR: 'Ventnor Avenue', MARVIN_GARDENS: 'Marvin Gardens' },
+    GREEN: { PACIFIC: 'Pacific Avenue', NORTH_CAROLINA: 'North Carolina Avenue', PENNSYLVANIA: 'Pennsylvania Avenue' },
+    DARK_BLUE: { PARK_PLACE: 'Park Place', BOARDWALK: 'Boardwalk' },
+    RAILROAD: { READING: 'Reading Railroad', PENNSYLVANIA_RAILROAD: 'Pennsylvania Railroad', B_AND_O: 'B. & O. Railroad', SHORT_LINE: 'Short Line' },
+    UTILITY: { ELECTRIC: 'Electric Company', WATER_WORKS: 'Water Works' },
+};
+const PROPERTIES = Object.assign({}, ...Object.values(DEEDS));
+
+const isDeed = (card) => card?.type === 'deed';
+
 // What a hand is sorted by
 export const ORDERS = {
     rank: (card) => (isColored(card) ? height(card) * 5 + colorOf(card) : rank(card) * 4 + suit(card)),
     suit: (card) => (isColored(card) ? colorOf(card) * 10000 + height(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + rank(card)),
 };
 
-/** What a hand can be sorted by, as its player would say it. */
-export const orderWords = (hand) => (hand.pieces.some(isColored) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
+/** What a hand can be sorted by, as its player would say it, if there is any choice. */
+export const orderWords = (hand) => (hand.pieces.some(isDeed) ? undefined : hand.pieces.some(isColored) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
@@ -137,9 +154,23 @@ function drawDeckCard(pile, card, looks, onclick) {
     );
 }
 
+/** As the app's DeedFace. */
+function drawDeed(pile, { property }, looks, onclick) {
+    const [group] = Object.entries(DEEDS).find(([, deeds]) => property in deeds);
+    const title = PROPERTIES[property];
+    const word = group.replace('_', ' ').toLowerCase();
+    const longest = Math.max(...title.split(' ').map((part) => part.length));
+
+    return h(onclick ? 'button' : 'div', { class: `card deed ${group} ${looks}`, onclick, 'aria-label': `${title}, ${word}`, ...followed(pile, title) },
+        h('b', {}, word),
+        h('span', { style: `font-size: ${Math.min(0.61, 4.7 / longest)}em` }, title),
+    );
+}
+
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.pieces[position];
     if (document.documentElement.dataset.deck) return drawDeckCard(pile, card, looks, onclick);
+    if (isDeed(card)) return drawDeed(pile, card, looks, onclick);
 
     const joker = isJoker(card);
     const traditional = faces === 'TRADITIONAL';

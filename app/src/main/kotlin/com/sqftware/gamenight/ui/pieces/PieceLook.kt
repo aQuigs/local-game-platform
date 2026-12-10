@@ -9,6 +9,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Piece
@@ -40,12 +41,11 @@ val PieceKind.look: PieceLook get() = when (this) {
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
-        if (piece is ColorCard) {
-            PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
-        } else {
-            (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
-        }
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) = when (piece) {
+        is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
+        is Deed -> CardFrame(isBack = false, width, modifier, piece.spoken().takeIf { speaks }, dimmed) { DeedFace(piece, width) }
+        else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+    }
 }
 
 private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plurals.dice_described) {
