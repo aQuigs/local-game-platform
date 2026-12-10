@@ -38,6 +38,9 @@ private const val STACK_PEEK = 0.7f
 private val Readable = 40.dp
 private const val SHORTEST = 3
 
+/** The room that the name of a squared-up pile takes, where its cards are narrower. */
+private val NameWidth = 48.dp
+
 /** A space that a line is not broken at. */
 internal const val UNBROKEN = '\u00A0'
 
@@ -162,8 +165,11 @@ internal fun centered(middle: Offset, size: Size) = Rect(middle - size.center, s
 /** The least that holds both. */
 internal fun Rect.around(other: Rect) = Rect(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
 
-/** Piles side by side. Those [joined] lie as one row, each as far from the last as the cards within it are, which may lie [clear] of each other. */
-class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean) {
+/**
+ * Piles side by side. Those [joined] lie as one row, each as far from the last as the cards within it are, which may lie [clear] of each other.
+ * Where it is [roomy], rows give way to the names of squared-up piles.
+ */
+class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean, roomy: Boolean = false) {
     private val allFace = spots.any { it.look.isAllFace }
     private val clear = clear || allFace
     private val laid = spots.filterNot { it.vacant }
@@ -171,16 +177,19 @@ class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean) {
     private val steps = maxOf(places - if (joined) 1 else laid.size, 0)
     private val apart = if (joined) 0 else laid.size - 1
     private val fixed = if (joined) 1f else laid.sum { it.widthInCards }
+    private val names = if (roomy && steps > 0) laid.count { it.named } else 0
 
     /** The widest cards that fit [room], either as far apart as they may lie or overlapping as far as they may. */
-    fun widest(room: Dp, overlapping: Boolean): Dp = when {
+    fun widest(room: Dp, overlapping: Boolean): Dp = widest(room, overlapping, fixed).takeIf { names == 0 || it >= NameWidth } ?: min(NameWidth, widest(room - NameWidth * names, overlapping, fixed - names))
+
+    private fun widest(room: Dp, overlapping: Boolean, fixed: Float): Dp = when {
         overlapping && !allFace -> (room - Gap * apart) / (fixed + PEEK * steps)
         clear -> (room - Gap * (apart + steps)) / (fixed + steps)
         else -> (room - Gap * apart) / (fixed + OVERLAP.endInclusive * steps)
     }
 
     /** How far from card to card within a row, where there is [room]. */
-    fun step(room: Dp, card: Dp): Dp = if (steps == 0) card + Gap else min(if (clear) card + Gap else card * OVERLAP.endInclusive, (room - Gap * apart - card * fixed) / steps)
+    fun step(room: Dp, card: Dp): Dp = if (steps == 0) card + Gap else min(if (clear) card + Gap else card * OVERLAP.endInclusive, (room - Gap * apart - card * fixed - (NameWidth - card).coerceAtLeast(0.dp) * names) / steps)
 
     /** How much of a squared-up pile shows from under the next. */
     fun showing(step: Dp, card: Dp): Dp = if (joined) min(step, card) else card
@@ -200,7 +209,7 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
         val (chained, others) = spots.partition { it.chains.isNotEmpty() }
         val lines = if (chained.isEmpty()) spots.chunked(maxOf(ceil(spots.size / count.toFloat()).toInt(), 1)) else listOf(chained, others).filter { it.isNotEmpty() }
 
-        return lines.map { Line(it, joined, clear) }
+        return lines.map { Line(it, joined, clear, roomy = seat == null) }
     }
 }
 

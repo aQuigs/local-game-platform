@@ -276,6 +276,19 @@ class TablePlanTest {
         }
     }
 
+    @Test
+    fun rowsInTheMiddleGiveWayToTheNamesOfThePilesBesideThem() {
+        val rows = List(4) { PileView(PileId("row$it"), "", PileLayout.ROW, List(9) { seven }) }
+        val strip = plan(stack("deck"), stack("discard"), *rows.toTypedArray()).shared
+        val fit = strip.fit(336.dp, 200.dp, name = 16.dp, TableCard)
+
+        for (line in strip.lines(strip.groups.single(), fit.lines)) {
+            val wide = line.spots.fold(Gap * (line.spots.size - 1)) { sum, spot -> sum + if (spot.named) 48.dp else fit.card + line.step(336.dp, fit.card) * (spot.places - 1) }
+
+            assertTrue("$wide with cards of ${fit.card}", fit.card < 48.dp && wide.value < 336.01f)
+        }
+    }
+
     /** What a phone of 360 by 640 leaves of its height for the cards on the table, under five names and over a hand. */
     @Test
     fun cardsInTheMiddleAreTheLargestOnTheTableHoweverSmallThePhone() {

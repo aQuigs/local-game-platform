@@ -8,7 +8,7 @@ import kotlin.random.Random
  * left to chance, nor if the lowest rank is played every time, and one of collecting them goes on and on if sets are broken up.
  * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. On dice it bids low too, or
  * says something else, as to call the last bid. Before any of that, it mostly lays what it can, as many cards at once as it
- * can, in the rows in the middle of the table. Where its cards are said to be of a rank, they mostly are, if it has any. It
+ * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. On a board it moves while it can, and says nothing that might end the game.
  */
@@ -40,8 +40,8 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         return onBoard.random(random)
     }
 
-    val rows = view.piles.filter { it.layout == PileLayout.ROW && it.id.seat == null }.map { it.id }
-    val laid = plays.filter { it.to in rows }
+    val rows = view.piles.filter { it.id.seat == null && (it.layout == PileLayout.ROW || it.layout == PileLayout.STACK && it.pieces.isEmpty()) }.map { it.id }
+    val laid = plays.filter { it.to in rows && it.most == null }
     if (laid.isNotEmpty() && random.nextInt(4) > 0) {
         return laid.groupBy { it.positions.size }.maxBy { it.key }.value.random(random)
     }
