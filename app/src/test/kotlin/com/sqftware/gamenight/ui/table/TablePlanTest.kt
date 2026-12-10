@@ -89,11 +89,11 @@ class TablePlanTest {
 
     @Test
     fun aHandIsFannedOnlyWhereItsCardsAreNotSeen() {
-        val plan = plan(hand(ann, seven), hand(bea, null, null, null, null, null))
+        val plan = plan(hand(ann, seven), hand(bea, *arrayOfNulls(12)))
 
         val fan = plan.farTable.groups.single().spots.single()
         assertTrue(fan.fanned)
-        assertEquals(listOf(0, 1, 2), fan.shown)
+        assertEquals((0..9).toList(), fan.shown)
 
         assertFalse(plan(hand(bea, seven)).farTable.groups.single().spots.single().fanned)
         assertNull(plan(stack("deck", ann)).hand)

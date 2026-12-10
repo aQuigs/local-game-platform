@@ -10,7 +10,7 @@ const PLACES = ['1st', '2nd', '3rd'];
 const CLOSE = .45;
 
 // A hand whose cards are not seen is drawn as at most this many backs
-const FAN = 3;
+const FAN = 10;
 
 // At most this many chips of a bet are drawn, as in the app
 const CHIPS = 10;

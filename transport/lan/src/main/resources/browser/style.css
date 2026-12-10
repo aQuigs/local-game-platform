@@ -168,9 +168,11 @@ a { color: var(--gold); }
 /* Beside other piles, one whose cards lay clear of each other would look like several */
 .shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
 .shared .group:has(> :nth-child(7)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
+/* A fan of backs beside other piles has room for three of them */
 .fanned .slot { width: calc(var(--card) * .35); }
-/* A hand laid open has only the room of its seat, however many cards that is for */
-.far .row .slot { min-width: 0; }
+.group:has(> :nth-child(2)) > .fanned .cards { max-width: calc(var(--card) * 1.7); }
+/* A hand has only the room of its seat, however many cards that is for */
+.fanned .slot, .far .row .slot { min-width: 0; }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
 /* A heap's cards all lie in one place, each a little off it and turned */
 .group:has(> .heap) .cards { padding-block: calc(var(--card) * .3); }

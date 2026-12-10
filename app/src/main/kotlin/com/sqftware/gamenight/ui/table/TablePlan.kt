@@ -41,8 +41,9 @@ private const val SHORTEST = 3
 /** A space that a line is not broken at. */
 internal const val UNBROKEN = '\u00A0'
 
-/** A hand whose cards are not seen is drawn as at most this many backs. */
-private const val FAN = 3
+/** A hand whose cards are not seen is drawn as at most this many backs, which is enough to tell a long one from a short one, with room for so many of them. */
+private const val FAN = 10
+private const val FAN_ROOM = 3
 
 /**
  * How far off its pile's middle each card of a heap lies, in card widths, and so on over again. As many show as there are,
@@ -94,7 +95,7 @@ data class Spot(
         rows > 1 -> (shown.size + rows - 1) / rows
         else -> maxOf(shown.size + pile.gaps.size, over?.run { pieces.size + gaps.size } ?: 0, 1)
     }
-    val firstInCards: Float = if (held) 1 + OVERLAP.start * (FAN - 1) else 1f
+    val firstInCards: Float = if (held) 1 + OVERLAP.start * (FAN_ROOM - 1) else 1f
 
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
     val vacant: Boolean get() = pile.pieces.isEmpty() && pile.place == PilePlace.InMiddle
