@@ -190,7 +190,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         }
 
         // Two large dice leave it no room at their side
-        val above = pile.kind.isRolled && pile.place !is PilePlace.Cell
+        val above = card > TableCard
         Tally(pile.tally, above, Modifier.align(if (above) Alignment.TopCenter else Alignment.CenterEnd))
         Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
     }
