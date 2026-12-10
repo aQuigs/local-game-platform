@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.ui.Picture
 
 /** What a black joker wears, which would be lost in black. */
 private val Motley = Color(0xFFF2B93B)
@@ -34,8 +35,8 @@ internal fun TraditionalFace(card: Card, width: Dp, ink: Color) {
 
         when {
             picture == null -> Pips(card, ink)
-            card.isJoker -> CardPicture(picture, if (card.suit.isRed) ink else Motley, Modifier.offset(width * 0.18f, width * 0.13f).size(width * 0.78f, width * 1.14f))
-            else -> for (turn in listOf(0f, 180f)) CardPicture(picture, ink, Modifier.align(Alignment.Center).size(width * 0.57f, width).rotate(turn))
+            card.isJoker -> Picture(picture, Modifier.offset(width * 0.18f, width * 0.13f).size(width * 0.78f, width * 1.14f), if (card.suit.isRed) ink else Motley)
+            else -> for (turn in listOf(0f, 180f)) Picture(picture, Modifier.align(Alignment.Center).size(width * 0.57f, width).rotate(turn), ink)
         }
 
         for (corner in listOf(Modifier, Modifier.align(Alignment.BottomEnd).rotate(180f))) {

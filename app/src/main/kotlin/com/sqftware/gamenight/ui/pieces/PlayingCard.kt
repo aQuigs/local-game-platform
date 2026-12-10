@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.ui.Picture
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -93,7 +94,7 @@ private fun StorybookFace(card: Card, width: Dp, ink: Color, paper: Color) {
 
     Box(Modifier.fillMaxSize()) {
         if (picture != null) {
-            CardPicture(picture, ink, Modifier.fillMaxSize())
+            Picture(picture, Modifier.fillMaxSize(), ink)
         }
 
         CardIndex(card, width, ink)
