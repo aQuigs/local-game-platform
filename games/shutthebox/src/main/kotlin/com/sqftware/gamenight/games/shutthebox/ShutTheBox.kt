@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -36,6 +37,9 @@ enum class Stage {
 
     /** A turn is over, and the tiles lie as it left them until the next seat puts them up. */
     OVER,
+
+    /** The game is over, and its winner has been told. */
+    DONE,
 }
 
 data class ShutTheBoxState(
@@ -118,15 +122,16 @@ object ShutTheBox : Game<ShutTheBoxState> {
     }
 
     override fun choices(state: ShutTheBoxState, seat: Seat): List<Choice<ShutTheBoxState>> = when {
-        seat != state.turn -> emptyList()
+        seat != state.turn || state.stage == Stage.DONE -> emptyList()
         state.stage == Stage.OVER -> listOf(raise.then { state.raised() })
         state.stage == Stage.ROLLING -> state.rollings()
         state.left == 0 -> state.raisings() + state.rollings()
         else -> state.raisings() + state.shuttings()
     }
 
-    /** What a roll comes to, which nobody is to be told before the dice are still. */
+    /** What a roll comes to, which nobody is to be told before the dice are still, and who has won, which comes after how the last turn ended. */
     override fun onward(state: ShutTheBoxState): ShutTheBoxState? = when {
+        state.stage == Stage.OVER -> ending(state)?.let { state.copy(stage = Stage.DONE, said = it.lastWord()) }
         state.stage != Stage.THROWN -> null
         state.up.canMake(state.left) -> state.copy(stage = Stage.SHUTTING, said = Notice("rolls ${state.left} to shut", state.turn))
         else -> state.stuck()
@@ -134,7 +139,9 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     override fun waitingOn(state: ShutTheBoxState, able: Set<Seat>) = if (state.stage == Stage.THROWN) setOf(state.turn) else able
 
-    override fun outcome(state: ShutTheBoxState): Outcome? = when {
+    override fun outcome(state: ShutTheBoxState) = ending(state).takeIf { state.stage == Stage.DONE }
+
+    private fun ending(state: ShutTheBoxState): Outcome? = when {
         state.rounds == 1 && state.isShut -> state.turnAt(state.turns - 1).let { winner -> Outcome(listOf(setOf(winner), seats(state.players).toSet() - winner)) }
         state.turns == state.rounds * state.players -> state.scores.outcome(lowestWins = true)
         else -> null
@@ -193,7 +200,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     private fun ShutTheBoxState.shutting(number: Int): ShutTheBoxState {
         val after = copy(up = up - number, shut = shut + number)
 
-        return if (after.isShut) after.over(Notice("shuts the box${if (rounds == 1) " and wins" else ""}!", turn)) else after
+        return if (after.isShut) after.over(Notice("shuts the box!", turn)) else after
     }
 
     private fun ShutTheBoxState.stuck() = over(Notice("rolls $left, is stuck, and scores ${up.sum()}", turn, Sound.BUST))

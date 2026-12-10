@@ -133,17 +133,21 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         val second = ShutTheBox.play(turn(1, 9).rolling(2, 6), bob, ShutTheBox.raise)
         assertNull(ShutTheBox.outcome(second))
 
-        val over = second.copy(up = setOf(2, 3)).rolling(6, 6)
+        val stuck = second.copy(up = setOf(2, 3)).rolling(6, 6)
+        assertEquals(Notice("rolls 12, is stuck, and scores 5", bob, Sound.BUST), ShutTheBox.view(stuck, ann).notice)
+
+        val over = checkNotNull(ShutTheBox.onward(stuck))
+        assertEquals(Notice("wins the game", bob), ShutTheBox.view(over, ann).notice)
         assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), ShutTheBox.outcome(over))
         assertEquals(setOf(2, 3), over.up)
     }
 
     @Test
     fun shuttingEveryTileWinsOnTheSpot() {
-        val won = turn(3, 5).rolling(2, 6).touching(3, 5)
+        val shut = turn(3, 5).rolling(2, 6).touching(3, 5)
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), ShutTheBox.outcome(won))
-        assertEquals(Notice("shuts the box and wins!", ann), ShutTheBox.view(won, bob).notice)
+        assertEquals(Notice("shuts the box!", ann), ShutTheBox.view(shut, bob).notice)
+        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), ShutTheBox.outcome(checkNotNull(ShutTheBox.onward(shut))))
     }
 
     @Test
