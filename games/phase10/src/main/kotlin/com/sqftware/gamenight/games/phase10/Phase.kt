@@ -56,6 +56,9 @@ data class Part(val kind: Kind, val size: Int) {
         Kind.COLOR -> "$size of one color"
     }
 
+    /** On the place for it, where there is little room. */
+    val label get() = if (kind == Kind.COLOR) "One color" else toString().replaceFirstChar(Char::titlecase)
+
     /** Everything it can be made of, as the number of each card, or its color. */
     val ways: List<List<Any>> get() = when (kind) {
         Kind.SET -> (1..HIGHEST).map { number -> List(size) { number } }
@@ -70,20 +73,36 @@ data class Part(val kind: Kind, val size: Int) {
 /** The positions of every choice of these. */
 internal fun List<*>.choices(): List<List<Int>> = (1 until (1 shl size)).map { choice -> indices.filter { choice shr it and 1 == 1 } }
 
+private fun List<Any>.counted() = groupingBy { it }.eachCount()
+
 /** What a seat plays a hand to make, all at once. */
 data class Phase(val parts: List<Part>) {
     constructor(vararg parts: Part) : this(parts.toList())
 
-    private val ways = parts.fold(listOf(emptyList<Any>())) { ways, part -> ways.flatMap { way -> part.ways.map { way + it } } }.map { way -> way.groupingBy { it }.eachCount() }
+    private val ways = parts.fold(listOf(emptyList<List<Any>>())) { ways, part -> ways.flatMap { way -> part.ways.map { way + listOf(it) } } }.map(::Way)
 
     override fun toString() = if (parts.size > parts.distinct().size) "${parts.size} ${parts.first()}".replace("set", "sets") else parts.joinToString(" + ")
 
     /** How many cards [held] is short of it, at the least. */
     fun shortfall(held: List<ColorCard>): Int {
-        val has = held.filter { it.sign == CardSign.NUMBER }.flatMap { listOf<Any?>(it.number, it.color) }.groupingBy { it }.eachCount()
-        val missing = ways.minOf { way -> way.entries.sumOf { (what, count) -> maxOf(count - (has[what] ?: 0), 0) } }
+        val has = held.filter { it.sign == CardSign.NUMBER }.flatMap { listOfNotNull<Any>(it.number, it.color) }.counted()
+        val wilds = held.count { it.isWild }
 
-        return maxOf(missing - held.count { it.isWild }, 0)
+        fun held(wanted: Map<Any, Int>) = wanted.entries.sumOf { (what, count) -> minOf(count, has[what] ?: 0) }
+
+        return ways.minOf { way ->
+            val real = held(way.whole)
+
+            // Every part needs a card of its own that is not wild
+            maxOf(way.size - real - wilds, way.parts.count { held(it) == 0 }, way.parts.size - real)
+        }
+    }
+
+    /** What each of the [parts] is made of, and the [whole], as how many of each. */
+    private class Way(made: List<List<Any>>) {
+        val parts = made.map { it.counted() }
+        val whole = made.flatten().counted()
+        val size = whole.values.sum()
     }
 
     companion object {

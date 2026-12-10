@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
@@ -46,6 +47,8 @@ data class Phase10State(
     val skipped: Set<Seat> = emptySet(),
     /** Those that have missed one, and cannot miss another before they have had one. */
     val missed: Set<Seat> = emptySet(),
+    /** The only seats that play on once they have tied for the win. */
+    val tied: Set<Seat> = emptySet(),
     val notice: Notice? = null,
 )
 
@@ -66,14 +69,14 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to make all ${rules[phasesOption]} phases, in order. You can make one each hand. If you don't, you try for it again in the next.",
-        "The phases are: " + rules.phases.withIndex().joinToString("; ") { (index, phase) -> "${index + 1}, $phase" } + ".",
-        "A set is cards of one number. A run is cards in a row, like 3, 4, 5 and 6, in any colors. A wild is any card you like, but every set and run needs one that isn't wild.",
+        rules.phases.withIndex().joinToString(" ") { (index, phase) -> "Phase ${index + 1}: $phase." },
+        "A set is cards of one number. A run is cards in a row, like 3, 4, 5 and 6, in any colors. A wild is any card you like, but every set and run needs one that isn't wild. At the end of a run it goes on the high end if it can.",
         "Start your turn by drawing from the deck or taking the top discard. End it by discarding a card.",
         "Once you hold your whole phase, lay it: pick the cards for each set or run, and lay them in its place. " +
             "From then on you can also hit, which is to add cards to any phase on the table, yours or not.",
         "To discard a skip, pick it and tap another player's cards. They miss their next turn, and can't be skipped again until they've had one. Nobody can take a skip from the discards.",
         "The hand ends when someone has no cards left. The others get points for what they still hold, and points are bad: 5 for each card up to 9, 10 for a 10, 11 or 12, 15 for a skip and 25 for a wild.",
-        "If two players make the last phase in the same hand, the one with fewer points wins.",
+        "If two players make the last phase in the same hand, the one with fewer points wins. If they're tied, they alone play another hand, and whoever goes out wins.",
     )
 
     val deck = PileId("deck")
@@ -102,7 +105,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
             put(Phase10.deck, PileOf(deck, Faces.DOWN, "Deck"))
             put(Phase10.discard, PileOf(discard, Faces.UP, "Discard"))
             for (seat in everyone) {
-                rules.phases[made[seat.index]].parts.forEachIndexed { index, part -> put(place(seat, index), PileOf(emptyList(), Faces.UP, "$part".replaceFirstChar(Char::titlecase))) }
+                rules.phases[made[seat.index]].parts.forEachIndexed { index, part -> put(place(seat, index), PileOf(emptyList(), Faces.UP, part.label, place = PilePlace.Owned(seat))) }
                 put(hand(seat), PileOf(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD))
             }
         }
@@ -115,20 +118,24 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     override fun notice(state: Phase10State, seat: Seat) = outcome(state)?.lastWord()?.copy(sound = Sound.CHEER) ?: state.notice
 
     override fun facts(state: Phase10State, seat: Seat): List<Fact> = with(state) {
-        everyone.flatMap { other -> (if (turn == null) results(other) else progress(other, isOwn = other == seat)).map { it.copy(seats = setOf(other)) } }
+        everyone.flatMap { other -> factsOf(other, isOwn = other == seat).map { it.copy(seats = setOf(other)) } }
     }
 
-    private fun Phase10State.results(seat: Seat) =
-        listOf(Fact(if (hasLaid(seat)) "Made phase" else "Still on phase", "${number(seat)}"), Fact("Points", "${scores.getValue(setOf(seat))} (+${pointsHeld(seat)})"))
+    private fun Phase10State.factsOf(seat: Seat, isOwn: Boolean): List<Fact> {
+        val points = scores.getValue(setOf(seat))
 
-    /** Others' points can wait until the hand is over, since there is little room to say more of them. */
-    private fun Phase10State.progress(seat: Seat, isOwn: Boolean) = listOfNotNull(
-        Fact("Skipped").takeIf { seat in skipped },
-        Fact(if (hasLaid(seat)) "Made phase" else "Phase", "${number(seat)}"),
-        Fact("${phase(seat)}").takeUnless { hasLaid(seat) },
-        if (isOwn && laid(seat).isEmpty()) Fact(shortfall(seat), isSecret = true) else null,
-        Fact("Points", "${scores.getValue(setOf(seat))}").takeIf { isOwn },
-    )
+        return when {
+            seat !in playing -> listOf(Fact("Sits out"), Fact("$points pts"))
+            turn == null -> listOf(Fact(if (hasLaid(seat)) "Made phase" else "Still on phase", number(seat)), Fact("Points", "$points (+${pointsHeld(seat)})"))
+            else -> listOfNotNull(
+                Fact("Skipped").takeIf { seat in skipped },
+                Fact(if (hasLaid(seat)) "Made phase" else "Phase", number(seat)),
+                Fact("$points pts"),
+                Fact("${phase(seat)}").takeUnless { hasLaid(seat) },
+                if (isOwn && laid(seat).isEmpty()) Fact(shortfall(seat), isSecret = true) else null,
+            )
+        }
+    }
 
     private fun Phase10State.shortfall(seat: Seat) = when (val cards = phase(seat).shortfall(table[hand(seat)])) {
         0 -> "Ready to lay"
@@ -138,7 +145,13 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     /** Where others have yet to lay cards is no business of [seat]'s. Its own places say what its phase asks for. */
     override fun view(state: Phase10State, seat: Seat): TableView = with(state) {
-        val spare = if (turn == null) everyone.flatMap { places(it) + hand(it) } else (everyone - seat).flatMap { places(it) }
+        val spare = everyone.flatMap { other ->
+            when {
+                turn == null || other !in playing -> places(other) + hand(other)
+                other == seat -> emptyList()
+                else -> places(other)
+            }
+        }
 
         super.view(state, seat).run { copy(piles = piles.filterNot { it.id in spare && it.pieces.isEmpty() }) }
     }
@@ -165,23 +178,28 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         }
     }
 
-    /** The more phases a seat has made, the better, and then the fewer points. */
-    override fun outcome(state: Phase10State): Outcome? = with(state) {
-        val places = everyone.groupBy { madeNow(it) to scores.getValue(setOf(it)) }.toSortedMap(compareBy({ (made, _) -> -made }, { (_, points) -> points }))
-        val isWon = turn == null && places.firstKey().first == rules.phases.size && places.values.first().size == 1
+    override fun outcome(state: Phase10State): Outcome? = state.standings().takeIf { state.turn == null && state.isFinished && it.first().size == 1 }?.let(::Outcome)
 
-        if (isWon) Outcome(places.values.map { it.toSet() }) else null
+    /** The more phases a seat has made, the better, and then the fewer points. Those who tied for the win are ahead of the rest whatever they do then. */
+    private fun Phase10State.standings(): List<Set<Seat>> {
+        fun rank(seat: Seat) = listOf(if (seat in tied) 0 else 1, -madeNow(seat), scores.getValue(setOf(seat)))
+
+        return everyone.groupBy(::rank).toSortedMap(compareBy({ it[0] }, { it[1] }, { it[2] })).values.map { it.toSet() }
     }
+
+    private val Phase10State.isFinished get() = everyone.any { madeNow(it) == rules.phases.size }
 
     private val Rules.phases get() = Phase.all.take(this[phasesOption])
 
     private val Phase10State.everyone get() = seats(made.size)
 
-    private fun Phase10State.after(seat: Seat) = everyone.inTurnAfter(seat).first()
+    private val Phase10State.playing get() = everyone.filter { tied.isEmpty() || it in tied }
+
+    private fun Phase10State.after(seat: Seat) = playing.inTurnAfter(seat).first()
 
     private fun Phase10State.phase(seat: Seat) = rules.phases[made[seat.index]]
 
-    private fun Phase10State.number(seat: Seat) = made[seat.index] + 1
+    private fun Phase10State.number(seat: Seat) = "${made[seat.index] + 1}"
 
     private fun Phase10State.places(seat: Seat) = phase(seat).parts.indices.map { place(seat, it) }
 
@@ -203,16 +221,22 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     private fun Phase10State.dealtAgain(): Phase10State {
         val random = Random(seed)
-        // After a tie, the last phase is played again
+        val tied = if (isFinished) standings().first() else emptySet()
+        // Those who tied play the last phase again
         val made = everyone.map { madeNow(it).coerceAtMost(rules.phases.lastIndex) }
-        val fresh = deal(everyone.map { emptyList() }, cards.shuffled(random), made = made, rules = rules, seed = random.nextLong())
-        val dealt = fresh.table.dealt(deck, everyone.map(::hand), DEALT).moveTop(deck, 1, discard)
+        val fresh = deal(everyone.map { emptyList() }, cards.shuffled(random), made = made, rules = rules, seed = random.nextLong()).copy(scores = scores, handsDealt = handsDealt + 1, tied = tied)
+        val dealt = fresh.table.dealt(deck, fresh.playing.map(::hand), DEALT).moveTop(deck, 1, discard)
 
         // Another seat starts each hand
-        val first = everyone[handsDealt % everyone.size]
-        val start = fresh.copy(table = dealt, scores = scores, turn = first, handsDealt = handsDealt + 1, notice = Notice("starts", first))
+        val first = fresh.playing[handsDealt % fresh.playing.size]
+        val isSkipped = dealt[discard].single().isSkip
+        val notice = when {
+            tied.isNotEmpty() -> Notice("A tie! Whoever goes out first wins")
+            isSkipped -> Notice("The first card is a skip!")
+            else -> Notice("starts", first)
+        }
 
-        return if (dealt[discard].single().isSkip) start.copy(skipped = setOf(first), notice = Notice("The first card is a skip!")) else start
+        return fresh.copy(table = dealt, turn = first, skipped = if (isSkipped) setOf(first) else emptySet(), notice = notice)
     }
 
     private fun Phase10State.reshuffled(): Phase10State {
@@ -251,7 +275,15 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     private fun Phase10State.laying(seat: Seat, part: Part, positions: List<Int>, place: PileId): Phase10State {
         val laid = copy(table = table.adding(seat, part.kind, positions, place).turned(place, Faces.UP, PileLayout.ROW), notice = Notice("lays a $part", seat))
 
-        return if (laid.hasLaid(seat)) laid.copy(notice = Notice("makes phase ${number(seat)}!", seat, Sound.CHEER)).played(seat) else laid
+        if (!laid.hasLaid(seat)) {
+            return laid
+        }
+
+        val isLast = laid.madeNow(seat) == rules.phases.size
+        val made = Notice("${if (isLast) "finishes" else "makes"} phase ${number(seat)}!", seat, Sound.CHEER)
+        val played = laid.copy(notice = made).played(seat)
+
+        return if (isLast) played.copy(notice = made) else played
     }
 
     private fun Phase10State.undone(seat: Seat): Phase10State {
@@ -287,7 +319,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     private fun Phase10State.discards(seat: Seat): List<Choice<Phase10State>> {
         val held = table[hand(seat)]
         // With its last card the hand is over, whoever that skips
-        val others = if (held.size == 1) emptyList() else everyone - seat - skipped - missed
+        val others = if (held.size == 1) emptyList() else playing - seat - skipped - missed
 
         return held.flatMapIndexed { at, card ->
             if (card.isSkip && others.isNotEmpty()) {
