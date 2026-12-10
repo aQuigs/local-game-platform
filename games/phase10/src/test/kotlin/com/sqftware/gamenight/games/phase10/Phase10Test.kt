@@ -5,15 +5,12 @@ import com.sqftware.gamenight.games.phase10.Phase10.deck
 import com.sqftware.gamenight.games.phase10.Phase10.discard
 import com.sqftware.gamenight.games.phase10.Phase10.hand
 import com.sqftware.gamenight.games.phase10.Phase10.place
-import com.sqftware.gamenight.games.phase10.Phase10.undo
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
@@ -25,6 +22,7 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -36,31 +34,10 @@ class Phase10ContractTest : DeckGameContract<Phase10State, ColorCard>(Phase10) {
 
     override fun pack(players: Int, rules: Rules) = Phase10.cards
 
-    /** Mostly lays and hits what it can, and otherwise draws and discards what leaves it nearest to its phase: at random, nobody would make one. */
-    override fun choose(snapshot: Snapshot, random: Random): Move {
-        val view = snapshot.view
-        val own = snapshot.moves.firstNotNullOfOrNull { (it as? Move.Play)?.from ?: (it as? Move.Flip)?.to }
-        if (own == null || random.nextInt(16) == 0) {
-            return snapshot.moves.random(random)
-        }
-
-        fun held(pile: PileId) = view.piles.single { it.id == pile }.pieces.map { it as ColorCard }
-        val phase = Phase.all[view.facts.first { own.seat in it.seats && it.label in setOf("Phase", "Made phase") }.value.toInt() - 1]
-
-        fun shortfall(move: Move) = when (move) {
-            is Move.Flip -> phase.shortfall(held(own) + if (move.from == discard) listOf(held(discard).last()) else emptyList())
-            is Move.Play -> phase.shortfall(held(own).filterIndexed { at, _ -> at !in move.positions })
-            else -> Int.MAX_VALUE
-        }
-
-        return snapshot.moves.filterIsInstance<Move.Play>().filterNot { it.to.seat != null || it.to == discard }.maxByOrNull { it.positions.size } ?: snapshot.moves.shuffled(random).minBy(::shortfall)
-    }
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
     @Test
-    fun thereIsAlwaysACardToDrawAndTheRestOfAPhaseToLay() = everyMatch { match, told ->
-        assertTrue(told, match.state.table[deck].size + match.state.table[discard].size > 1)
-        assertTrue(told, match.state.turn?.let(match::snapshot)?.moves != listOf(undo))
-    }
+    fun thereIsAlwaysACardToDraw() = everyMatch { match, told -> assertTrue(told, match.state.table[deck].size + match.state.table[discard].size > 1) }
 }
 
 /** As `R7`, or `W` for a wild and `S` for a skip, bottom of the pile first. */
@@ -122,6 +99,14 @@ class Phase10Test {
     /** Seats a and b have both made the last phase, which c was on too, and the hand is over. */
     private val finished = game("R7 B7 G7 Y7 R7 R9 B9 G9 R1 R2", "R8 B8 G8 Y8 R8 R3 B3 G3 B1", "", phases = listOf(10, 10, 10))
         .laying("R7 B7 G7 Y7 R7 | R9 B9 G9").playing("R1").drawing().laying("R8 B8 G8 Y8 R8 | R3 B3 G3").copy(turn = null)
+
+    /** What [added] makes of a row that is [laid], or null if it does not go with it. */
+    private fun row(kind: Kind, laid: String, added: String): String? {
+        val held = cards(added)
+        val fit = kind.fit(cards(laid), held, held.indices.toList()) ?: return null
+
+        return (fit.under.map(held::get) + cards(laid) + fit.over.map(held::get)).joinToString(" ", transform = ::said)
+    }
 
     private fun shortfall(phase: Int, text: String) = Phase.all[phase - 1].shortfall(cards(text))
 
@@ -212,14 +197,10 @@ class Phase10Test {
     }
 
     @Test
-    fun aPlayerHalfwayThroughAPhaseMayOnlyLayTheRestOrUndoThat() {
+    fun aPlayerHalfwayThroughAPhaseMayOnlyLayTheRest() {
         val half = game("$one R1", "B1").playing("R7 B7 G7", place(a, 0))
-        assertEquals(setOf(undo, half.play("R9 B9 G9", place(a, 1))), half.moves().toSet())
 
-        val back = half.making(undo)
-        assertEquals(cards("$one R1").toSet(), back.table[hand(a)].toSet())
-        assertEquals(game("$one R1", "B1").table[place(a, 0)], back.table[place(a, 0)])
-        assertTrue(back.plays(discard).isNotEmpty() && back.plays(place(a, 0)).isNotEmpty())
+        assertEquals(listOf(half.play("R9 B9 G9", place(a, 1))), half.moves())
     }
 
     @Test
@@ -245,24 +226,6 @@ class Phase10Test {
     }
 
     @Test
-    fun cardsThatWouldDoForEitherPartAreAskedAbout() {
-        val state = game("R7 W W W R1 R2 R3 R4 B7 G7 Y7", "B1", phases = listOf(2, 1))
-        val snapshot = state.moves()
-        val offer = Offer(Phase10.view(state, a), snapshot).run { listOf(0, 1, 2, 3).fold(this) { now, at -> Offer(Phase10.view(state, a), snapshot, now.touch(hand(a), at)) } }
-
-        assertEquals(setOf(place(a, 0), place(a, 1)), offer.ready.keys)
-    }
-
-    @Test
-    fun ofTwoSetsTheLargerIsWhatManyCardsAreFor() {
-        val state = game("R7 B7 G7 Y7 W R9 B9 R7", "B1", phases = listOf(9, 1))
-
-        assertTrue("R7 B7 G7 Y7 W" in state.plays(place(a, 0)))
-        assertTrue(state.plays(place(a, 1)).all { it.split(" ").size < 5 })
-        assertTrue("R9 B9" in state.plays(place(a, 1)))
-    }
-
-    @Test
     fun moreThanAPartNeedsMayBeLaidAtOnce() {
         game("R7 B7 G7 Y7 R9 B9 G9 R1", "B1").laying("R7 B7 G7 Y7 | R9 B9 G9").assertPile("R7 B7 G7 Y7", place(a, 0))
     }
@@ -273,32 +236,33 @@ class Phase10Test {
     }
 
     @Test
-    fun aWildIsAnyNumberOrColor() {
-        game("R7 W W R9 B9 W R1", "B1").laying("R7 W W | R9 B9 W").assertTold("makes phase 1!", a, Sound.CHEER)
-        game("R1 R3 R5 R6 R8 W W W S", "B1", phases = listOf(5, 1)).laying("R1 R3 R5 R6 R8 W W W").assertPile("R1 W R3 W R5 R6 W R8", place(a, 0))
-        game("R1 R3 R5 R6 R8 W W B1", "B1", phases = listOf(8, 1)).laying("R1 R3 R5 R6 R8 W W").assertPile("R1 R3 R5 R6 R8 W W", place(a, 0))
+    fun aSetIsOfOneNumberAndAWildIsAny() {
+        assertEquals("R7 W W", row(Kind.SET, "", "R7 W W"))
+        assertEquals("R7 B7 G7 Y7 W", row(Kind.SET, "R7 B7 G7", "W Y7"))
+        assertEquals("R1 R3 R8 W", row(Kind.COLOR, "", "R1 W R8 R3"))
+
+        val nothing = listOf(Kind.SET to "R7 R8", Kind.SET to "W W", Kind.SET to "R7 B7 S", Kind.COLOR to "R7 B7")
+        nothing.forEach { (kind, text) -> assertNull(text, row(kind, "", text)) }
     }
 
     @Test
-    fun noSetIsOfWildsAlone() {
-        assertTrue(game("R7 B7 G7 Y7 R7 W W R1", "B1", phases = listOf(9, 1)).plays(place(a, 1)).none { it == "W W" })
+    fun aRunIsFilledWithWildsThatThenGoOnTopUnlessItEndsAtTwelve() {
+        assertEquals("R1 W R3 W R5 R6 W R8", row(Kind.RUN, "", "R1 R3 R5 R6 R8 W W W"))
+        assertEquals("R4 R5 R6 R7 R8 W W", row(Kind.RUN, "", "R4 R5 R6 R7 R8 W W"))
+        assertEquals("W R7 R8 R9 R10 R11 W", row(Kind.RUN, "", "R7 R8 R9 R10 R11 W W"))
+        assertNull(row(Kind.RUN, "", "R1 R2 R3 R4 R5 R6 B6"))
     }
 
     @Test
-    fun aSkipIsNoPartOfAPhase() {
-        assertTrue(game("R7 B7 S R9 B9 G9 R1", "B1").plays(place(a, 1)).isEmpty())
-    }
+    fun aRunIsAddedToAtEitherEndOrBoth() {
+        val run = "R4 R5 R6 R7 R8 R9 R10"
 
-    @Test
-    fun wildsAtTheEndOfARunGoOnTopUnlessItEndsAtTwelve() {
-        game("R1 R4 R5 R6 R7 R8 W W", "B1", phases = listOf(4, 1)).laying("R4 R5 R6 R7 R8 W W").assertPile("R4 R5 R6 R7 R8 W W", place(a, 0))
-        game("R1 R7 R8 R9 R10 R11 W W", "B1", phases = listOf(4, 1)).laying("R7 R8 R9 R10 R11 W W").assertPile("W R7 R8 R9 R10 R11 W", place(a, 0))
-    }
-
-    @Test
-    fun aRunHasEachNumberOnce() {
-        assertTrue(game("R1 R2 R3 R4 R5 R6 B6 R12", "B1", phases = listOf(4, 1)).plays(place(a, 0)).isEmpty())
-        assertEquals(setOf("R1 R2 R3 R4 R5 R6 R7", "R1 R2 R3 R4 R5 B6 R7"), game("R1 R2 R3 R4 R5 R6 B6 R7", "B1", phases = listOf(4, 1)).plays(place(a, 0)))
+        assertEquals("B2 R3 $run R11", row(Kind.RUN, run, "R3 B2 R11"))
+        assertEquals("R2 W $run", row(Kind.RUN, run, "R2 W"))
+        assertEquals("$run W B12", row(Kind.RUN, run, "B12 W"))
+        assertEquals("$run W", row(Kind.RUN, run, "W"))
+        assertNull(row(Kind.RUN, run, "R12"))
+        assertNull(row(Kind.RUN, "R1 R2 R3 $run R11 R12", "W"))
     }
 
     @Test
@@ -328,33 +292,6 @@ class Phase10Test {
     }
 
     @Test
-    fun aRunIsAddedToAtBothEndsAtOnce() {
-        val state = game("R4 R5 R6 R7 R8 R9 R10 R3 B2 R11 R12 Y1", "B1", phases = listOf(4, 1)).laying("R4 R5 R6 R7 R8 R9 R10")
-
-        state.playing("B2 R3 R11", place(a, 0)).run {
-            assertPile("B2 R3 R4 R5 R6 R7 R8 R9 R10 R11", place(a, 0))
-            assertPile("R12 Y1", hand(a))
-        }
-        assertTrue("R12" !in state.plays(place(a, 0)))
-    }
-
-    @Test
-    fun aWildIsAddedAtTheEndThatTheCardsWithItNeed() {
-        val state = game("R4 R5 R6 R7 R8 R9 R10 R2 W R1 B12", "B1", phases = listOf(4, 1)).laying("R4 R5 R6 R7 R8 R9 R10")
-
-        state.playing("R2 W", place(a, 0)).assertPile("R2 W R4 R5 R6 R7 R8 R9 R10", place(a, 0))
-        state.playing("B12 W", place(a, 0)).assertPile("R4 R5 R6 R7 R8 R9 R10 W B12", place(a, 0))
-        state.playing("W", place(a, 0)).assertPile("R4 R5 R6 R7 R8 R9 R10 W", place(a, 0))
-    }
-
-    @Test
-    fun nothingIsAddedToAFullRun() {
-        val state = game("R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 W B1", "B1", phases = listOf(4, 1)).laying("R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12")
-
-        assertTrue(state.plays(place(a, 0)).isEmpty())
-    }
-
-    @Test
     fun aSkipIsDiscardedAtThePlayerWhoThenMissesATurn() {
         val state = game("S R1", "B1", "G1")
         assertEquals(listOf(hand(b), hand(c), discard), state.moves().map { (it as Move.Play).to })
@@ -363,6 +300,7 @@ class Phase10Test {
         skipped.assertPile("R1 S", discard)
         skipped.assertTold("gets skipped!", b, Sound.BUST)
         assertTrue("Skipped" in skipped.facts(b))
+        assertEquals(setOf(b), Phase10.waitingOn(skipped, emptySet()))
 
         val onward = checkNotNull(Phase10.onward(skipped))
         onward.assertTold("misses a turn", b)
@@ -391,16 +329,10 @@ class Phase10Test {
     }
 
     @Test
-    fun theLastCardMayBeASkipWhichThenSkipsNobody() {
-        val out = game("$one S", "B1", "G1").laying("R7 B7 G7 | R9 B9 G9").playing("S")
-
-        out.assertTold("goes out!", a, Sound.CHEER)
-    }
-
-    @Test
     fun aPlayerGoesOutByADiscardOrByAHit() {
         game("$one R1", "B1").laying("R7 B7 G7 | R9 B9 G9").playing("R1").assertTold("goes out!", a, Sound.CHEER)
         game("$one Y9", "B1").laying("R7 B7 G7 | R9 B9 G9").playing("Y9", place(a, 1)).assertTold("goes out!", a, Sound.CHEER)
+        game("$one S", "B1").laying("R7 B7 G7 | R9 B9 G9").playing("S", hand(b)).assertTold("goes out!", a, Sound.CHEER)
         game(one, "B1").laying("R7 B7 G7 | R9 B9 G9").assertTold("goes out!", a, Sound.CHEER)
     }
 
@@ -478,32 +410,17 @@ class Phase10Test {
         val last = game("R7 B7 G7 Y7 R7 R9 B9 G9 R1", "B1", "G1", phases = listOf(10, 10, 3)).scoring(200, 0, 0)
         val laid = last.laying("R7 B7 G7 Y7 R7 | R9 B9 G9")
         assertNull(Phase10.outcome(laid))
-        laid.assertTold("finishes phase 10!", a, Sound.CHEER)
+        laid.assertTold("makes phase 10!", a, Sound.CHEER)
 
         val out = laid.playing("R1")
         assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(out))
-        out.assertTold("wins the game", a, Sound.CHEER)
+        out.assertTold("wins the game", a)
     }
 
     @Test
     fun ofSeveralWhoMakeTheLastPhaseTheFewestPointsWin() {
         assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), Phase10.outcome(finished.scoring(20, 10, 5)))
-        assertNull(Phase10.outcome(finished.scoring(10, 10, 5)))
-    }
-
-    @Test
-    fun onlyThoseWhoTieForTheWinPlayOnAndWhoeverOfThemGoesOutWins() {
-        val tied = finished.scoring(10, 10, 5).making(nextHand, a)
-        tied.assertTold("A tie! Whoever goes out first wins")
-        assertEquals(listOf(10, 10, 0), seats(3).map { tied.table[hand(it)].size })
-        assertEquals(listOf("Sits out", "5 pts"), tied.facts(c))
-        assertEquals(emptyList<PileId>(), Phase10.view(tied, c).piles.map { it.id } - setOf(deck, discard, hand(a), hand(b)))
-
-        val last = game("R7 B7 G7 Y7 R7 R9 B9 G9 R1", "B1", "", phases = listOf(10, 10, 10)).copy(tied = setOf(a, b)).scoring(10, 10, 5)
-        val laid = last.laying("R7 B7 G7 Y7 R7 | R9 B9 G9")
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(laid.playing("R1")))
-        assertEquals(b, last.copy(turn = a).playing("R1").turn)
-        assertEquals(a, last.copy(turn = a).playing("R1").drawing().playing("B1").turn)
+        assertEquals(Outcome(listOf(setOf(a, b), setOf(c))), Phase10.outcome(finished.scoring(10, 10, 5)))
     }
 
     @Test
@@ -512,13 +429,5 @@ class Phase10Test {
         val out = game("R1 R2 R3 R4 R5 R6 R7 R8 B1", "B1", phases = listOf(5, 5), rules = rules).laying("R1 R2 R3 R4 R5 R6 R7 R8").playing("B1")
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Phase10.outcome(out))
-    }
-
-    @Test
-    fun aMatchKeepsToTheSeatInTurnWhileItMissesItsTurn() {
-        val skipped = game("S R1", "B1", "G1").let { Phase10.play(it, a, it.play("S", hand(b))) }
-
-        assertEquals(setOf(b), Phase10.waitingOn(skipped, emptySet()))
-        assertEquals(setOf(a), Match.start(Phase10, 3, Rules.DEFAULT, seed = 1).toAct)
     }
 }
