@@ -120,6 +120,8 @@ class UnoTest {
         val dealt = Uno.start(4, Rules.DEFAULT, seed = 1)
         assertEquals(List(4) { 7 } to 0, seats(4).map { dealt.held(it).size } to dealt.table[discard].size)
 
+        assertEquals("any of them may start", seats(4).toSet(), (1L..40L).map { Uno.start(4, Rules.DEFAULT, it).turn }.toSet())
+
         val start = game("R1 R2", "R3 R4", deck = "G1 B2 W YS", pile = "").copy(stage = Stage.TURN_UP)
         val (first, second, third) = generateSequence(Uno.onward(start), Uno::onward).toList()
 
@@ -270,11 +272,20 @@ class UnoTest {
     }
 
     @Test
+    fun aHandThatHasDrawnSinceIsNoLongerToBeChallenged() {
+        val caught = wildDrawFour("R1").saying("Didn't say Uno!", c).saying("Draw 2", a)
+
+        assertEquals(b to listOf("Draw 4"), caught.turn to caught.words())
+    }
+
+    @Test
     fun onlyTheChallengerSeesTheHandAndOnlyUntilACardIsDrawn() {
         val challenged = wildDrawFour("R1 B2").let { Uno.play(it, b, Move.Say("Challenge")) }
         challenged.assertTold("challenges the wild +4", b, Sound.KNOCK)
 
-        for (state in listOf(challenged, checkNotNull(Uno.onward(challenged)))) {
+        val looks = generateSequence(challenged, Uno::onward).toList()
+        assertEquals("long enough to read it", 4, looks.size)
+        for (state in looks) {
             assertEquals(cards("R1 B2"), state.seen(by = b, of = a))
             assertEquals(emptyList<Piece>(), state.seen(by = c, of = a) + state.seen(by = a, of = b) + state.seen(by = b, of = c))
         }
@@ -310,6 +321,7 @@ class UnoTest {
         val twice = start("R1 R9 G1").saying("Draw")
         assertEquals(cards("R9") to emptyList<String>(), twice.playable() to twice.words())
         assertEquals("or until there are none", b, start("G2 G1").saying("Draw").turn)
+        assertEquals("but not with one to play already", emptyList<String>(), start("G1").copy(named = mapOf(0 to CardColor.BLUE)).words())
     }
 
     @Test
@@ -355,9 +367,12 @@ class UnoTest {
         val silent = game("R1 B2", "R2 R3 R4", "R6 R7 R8").playing("R1")
         val didNot = Move.Say("Didn't say Uno!", at = listOf(hand(a)))
 
-        assertEquals(listOf(uno, didNot, didNot), seats(3).map { silent.moves(it).last() })
+        assertEquals("before any other word", listOf(uno, didNot, didNot), seats(3).map { silent.moves(it).first() })
         assertEquals(setOf<Any?>(a), setOf(Uno.prompt(silent, a, uno), Uno.prompt(silent, c, didNot)))
         assertEquals("play waits on the turn alone", setOf(b), Uno.waitingOn(silent, seats(3).toSet()))
+
+        val another = game("R1 B2", "R2 R3", "R6 R7 R8").playing("R1")
+        assertEquals("not one that the next says for itself", a, Uno.play(another, b, uno).silent)
 
         val over = listOf(silent.saying("Uno!", a), silent.playing("R2"), silent.saying("Draw"), silent.saying("Didn't say Uno!", c))
         assertEquals(listOf(null, null, null, null), over.map { it.silent })
@@ -418,10 +433,13 @@ class UnoTest {
         val out = Uno.play(start, a, start.play("R1"))
         out.assertTold("is out of cards!", a, Sound.CHEER)
         assertNull("the last card is seen first", Uno.outcome(out))
+        assertEquals(emptySet<Seat>(), Uno.waitingOn(out, emptySet()))
 
         val won = checkNotNull(Uno.onward(out))
         assertEquals(Outcome(listOf(setOf(a), setOf(c), setOf(b))), Uno.outcome(won))
         won.assertTold("wins the game", a)
+
+        assertEquals("even from one who holds nothing that counts", Outcome(listOf(setOf(a), setOf(b))), Uno.outcome(game("R1", "B0").playing("R1")))
     }
 
     @Test
@@ -446,7 +464,7 @@ class UnoTest {
         assertEquals("every hand is shown", cards("B0 B+ W4"), won.seen(by = a, of = c))
         assertTrue(Fact("Score", "149", setOf(a)) in Uno.facts(won, b))
 
-        val again = won.copy(handsDealt = 1).saying("Next hand", c)
+        val again = won.copy(starter = a).saying("Next hand", c)
         assertEquals("another seat starts", b, again.turn)
         assertEquals(emptyList<Piece>(), again.seen(by = a, of = c))
 
