@@ -214,7 +214,9 @@ a { color: var(--gold); }
     --tall: 1;
     --longest: 1;
     --room: calc((100dvh - 310px) / var(--rows));
-    --card: min(calc((100vw - 42px) / var(--columns)), max(20px, calc(var(--room) / var(--tall))), 56px);
+    --least: 20px;
+    --most: 56px;
+    --card: min(calc((100vw - 42px) / var(--columns)), max(var(--least), calc(var(--room) / var(--tall))), var(--most));
     display: grid;
     grid-template: repeat(var(--rows), clamp(var(--card) * var(--tall), var(--room), var(--card) * var(--longest))) / repeat(var(--columns), var(--card));
     border: 5px solid #38230f;
@@ -231,7 +233,7 @@ a { color: var(--gold); }
 .cell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0004, #0000 35% 65%, #0004), var(--mark); }
 .cell.column:not(.plain, .holes)::before { clip-path: polygon(0 0, 100% 0, 50% 92%); }
 .cell.column.near-edge:not(.plain, .holes)::before { clip-path: polygon(0 100%, 100% 100%, 50% 8%); }
-.board:is(.squares, .slanted) { --room: calc((100dvh - 300px) / var(--rows)); --card: min(calc((100vw - 42px) / var(--columns)), max(30px, var(--room)), var(--most, 76px)); }
+.board:is(.squares, .slanted) { --room: calc((100dvh - 300px) / var(--rows)); --least: 30px; --most: 76px; }
 /* What has been taken off it, or is yet to go on it, leaves it the height */
 .table:has(.board) :is(.far, .near) .group { --card: 28px; min-height: 28px; }
 .table:has(.board) :is(.far, .near) .card.empty { height: var(--card); border-radius: 50%; }
@@ -242,12 +244,15 @@ a { color: var(--gold); }
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .slanted) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .slanted) .near { justify-content: flex-end; }
+    .table:has(.squares, .slanted, .tray) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.squares, .slanted, .tray) .shared { grid-area: 1 / 1 / 4; }
+    .table:has(.squares, .slanted, .tray) .near { justify-content: flex-end; }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
+    .table .board.tray { --room: calc((100dvh - 64px) / var(--rows)); }
 }
 .squares .cell { align-items: center; justify-content: center; border-radius: 0; }
+/* Or two quick taps would zoom */
+.cell { touch-action: manipulation; }
 button.cell:has(.can, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
@@ -343,6 +348,42 @@ button.cell:has(.can, .picked) { touch-action: none; }
     transition: transform .16s ease-in, filter .16s;
 }
 .card.flap.shut { transform: perspective(1400px) rotateX(-60deg); filter: brightness(.82); }
+
+/* A tray of frames that stand up, and fold down at their feet */
+.board.tray { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 270px) / var(--rows)); --least: 36px; --most: 110px; border-color: var(--plastic); background: var(--plastic); }
+.board:has(.red_tray) { --plastic: #d3302f; }
+.board:has(.blue_tray) { --plastic: #1d6fd1; }
+.tray .cell { flex-direction: column; border-radius: 0; }
+.tray .cell::before { inset: 4px; border-radius: 4px; background: #0005; }
+.tray .cell .slot { flex: none; width: auto; }
+/* Any of them can be flipped, so that a ring around each would say nothing */
+.tray .cell.can::after { content: none; }
+.tray .portrait.picked { z-index: 1; }
+.tray .cell.won .portrait { box-shadow: 0 0 0 4px var(--gold), 0 0 14px 6px var(--gold); }
+.card.portrait {
+    width: calc(var(--card) * .94);
+    height: calc(var(--card) * 1.24);
+    margin: calc(var(--card) * .03);
+    padding: calc(var(--card) * .06);
+    border: 0;
+    border-radius: calc(var(--card) * .06);
+    background: var(--edge, #fff);
+    box-shadow: var(--ring, 0 2px 4px #0008);
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    transform: perspective(700px);
+    transform-origin: bottom;
+    transition: transform .2s ease-in, filter .2s;
+}
+.portrait.RED { --middle: #f4a79e; --rim: #c9302c; }
+.portrait.BLUE { --middle: #8db7f2; --rim: #2456b8; }
+.portrait.loose { --edge: #e6b820; --middle: #a9adb5; --rim: #2b2f36; }
+.portrait :is(span, i) { position: absolute; inset: calc(var(--card) * .06); overflow: hidden; }
+.portrait span { background: radial-gradient(var(--middle), var(--rim)); }
+.portrait svg { display: block; width: 100%; height: calc(var(--card) * .88); }
+.portrait b { position: absolute; inset: auto 0 0; color: #fff; font-size: calc(var(--card) * .17); line-height: 1.2; text-align: center; text-shadow: 0 0 3px #000; text-transform: capitalize; }
+.portrait i { display: grid; place-items: center; background: var(--rim); color: #fff6; font-size: calc(var(--card) * .5); font-style: normal; font-weight: 700; line-height: 1; }
+.portrait.loose i { background: var(--edge); color: #fff; }
+.portrait.down { transform: perspective(700px) rotateX(-55deg); filter: brightness(.7); box-shadow: none; }
 
 /* Short of room, each lies on the one before */
 .cell .slot { position: relative; display: flex; flex: 0 1 var(--card); align-items: flex-start; width: 100%; min-width: 0; min-height: 0; }
@@ -547,9 +588,9 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .crown { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #e2b347; stroke: #9a6b14; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(1px 2px 1px #000a); }
 .stack .deep .card.checker { box-shadow: 0 calc(var(--card) * .09) 0 -1px var(--cut), 0 calc(var(--card) * .14) calc(var(--card) * .1) #000a; }
 .card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
-.cell .man.can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
-.cell .man.picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
-.squares .man.picked { transform: scale(1.1); }
+.cell :is(.man, .portrait).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
+.cell :is(.man, .portrait).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
+.squares .man.picked, .tray .portrait.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .picked) { cursor: grab; }
 
 /* A picture has room in it for a shadow */

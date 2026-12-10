@@ -50,7 +50,7 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
 private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.CARD, PieceKind.DEED -> Cue.CARD_MOVED
     PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK -> Cue.CHECKER_MOVED
-    PieceKind.FLAP -> Cue.FLAP_MOVED
+    PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED

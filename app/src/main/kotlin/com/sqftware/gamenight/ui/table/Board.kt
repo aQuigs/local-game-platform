@@ -109,6 +109,13 @@ private val Behind = Color(0xFF0D2547)
 private const val HOLE = 0.39f
 private const val RIM = 0.42f
 
+/** What a tray is made of, for a cell that is in one. */
+internal val Shade.plastic: Color? get() = when (this) {
+    Shade.RED_TRAY -> Color(0xFFD3302F)
+    Shade.BLUE_TRAY -> Color(0xFF1D6FD1)
+    else -> null
+}
+
 /** How many squares in from each side a board of felt has its dots. */
 private const val DOTTED = 2
 
@@ -148,6 +155,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>) {
     private val extent = slant?.size ?: Size(columns.toFloat(), rows.toFloat())
 
     val isUpright = cells.keys.any { it.isUpright }
+    val plastic: Color? = cells.keys.firstNotNullOfOrNull { it.shade.plastic }
+    val edge: Color = plastic ?: if (isUpright) Front.last() else Ridge
 
     fun isFar(cell: PilePlace.Cell): Boolean = cell.row + cell.rows <= rows / 2
 
@@ -172,9 +181,10 @@ class Board(cells: Map<PilePlace.Cell, PileView>) {
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
         val inset = (across - piece) / 2
         val top = pile.pieces.lastIndex
-        val step = if (top < 1) across else min(across, (long - across) / top)
+        val each = across * pile.kind.look.aspect
+        val step = if (top < 1) each else min(each, (long - each) / top)
 
-        return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - across - step * it) })
+        return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
 
     /** As [flat], however it is seen. */
@@ -211,9 +221,9 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             fun at(box: DpRect) = Modifier.absoluteOffset(box.left, box.top).size(box.size)
 
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
-            val wood = Modifier.background(if (board.isUpright) Front.last() else Ridge, RoundedCornerShape(Gap)).padding(Frame).size(whole).walnut()
+            val framed = Modifier.background(board.edge, RoundedCornerShape(Gap)).padding(Frame).size(whole).then(if (board.plastic == null) Modifier.walnut() else Modifier)
 
-            Box((if (board.slant == null) wood else Modifier.size(whole)).dragging(drag, spreads.map { (_, pile, spread) -> pile to spread.all }, whole, touches), AbsoluteAlignment.TopLeft) {
+            Box((if (board.slant == null) framed else Modifier.size(whole)).dragging(drag, spreads.map { (_, pile, spread) -> pile to spread.all }, whole, touches), AbsoluteAlignment.TopLeft) {
                 // All of them first, since a ring around one pile goes over the cells beside it
                 Box(board.slant?.lay(size.width) ?: Modifier, AbsoluteAlignment.TopLeft) {
                     for ((cell, pile) in board.cells) {
@@ -237,9 +247,13 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                     if (pile.layout == PileLayout.ROW) {
                         BoardRow(pile, owner, touches[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
                     } else {
-                        val lifted = if (drag.pile == pile.id) Modifier.zIndex(1f) else Modifier
+                        val why = glow(cell, pile)
+                        // In a tray, a piece hides all of the cell behind it
+                        val isRinged = why == Glow.WON && cell.shade.plastic != null
+                        val lifted = if (drag.pile == pile.id || isRinged) Modifier.zIndex(1f) else Modifier
+                        val ring = if (isRinged) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, size.width * pile.kind.look.corner, inset = Ring) else Modifier
 
-                        BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).then(lifted).hopping(glow(cell, pile), cell.column))
+                        BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).then(lifted).hopping(why, cell.column).then(ring))
                         if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                             for ((_, other, behind) in spreads) {
                                 val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }
@@ -414,6 +428,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.HOLES -> return background(Behind)
         // Which is printed
         Shade.SHEET -> return this
+        Shade.RED_TRAY, Shade.BLUE_TRAY -> return padding(Frame).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(Frame))
     }
     if (isSquare) {
         return background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.06f), lerp(color, Color.Black, 0.08f))), alpha = if (shade == Shade.FELT) 1f else INLAID)

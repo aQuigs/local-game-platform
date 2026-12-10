@@ -2,6 +2,7 @@ import './drag.js';
 import { draw } from './draw.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
+import { lookOf } from './pieces.js';
 import { roll, rolled } from './roll.js';
 import { sound } from './sound.js';
 
@@ -14,7 +15,8 @@ const GLIMPSE = 150;
 
 // What is heard as a piece of each kind comes to another pile
 const CHECKER = sound('checker', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, FLAP: sound('flap', 3) };
+const FLAP = sound('flap', 3);
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, FLAP, PORTRAIT: FLAP };
 
 // What is heard with what the game says
 const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1) };
@@ -149,7 +151,7 @@ const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind }) => k
 const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
-const onBoard = ({ view }) => new Map(view.piles.filter(({ kind, place, pieces }) => place?.type === 'cell' && pieces.length && kind !== 'DIE' && kind !== 'FLAP').map(({ id, pieces }) => [keyOf(id), pieces]));
+const onBoard = ({ view }) => new Map(view.piles.filter(({ kind, place, pieces }) => place?.type === 'cell' && pieces.length && kind !== 'DIE' && !lookOf({ kind }).isHinged).map(({ id, pieces }) => [keyOf(id), pieces]));
 
 function offer() {
     const { showing, returning } = line.state;

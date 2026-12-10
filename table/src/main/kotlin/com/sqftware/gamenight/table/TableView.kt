@@ -93,6 +93,10 @@ enum class Shade {
 
     /** On a see-through sheet seen at a slant, so that every piece of a tower shows. One of its squares that is [LIGHT] or [DARK] has a dot, and a cell as wide as it is a goal. */
     SHEET,
+
+    /** Openings in a tray of colored plastic, with a frame that stands in each. */
+    RED_TRAY,
+    BLUE_TRAY,
 }
 
 /** Why a place in a pile is to be looked at. */

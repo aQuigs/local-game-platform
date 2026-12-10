@@ -11,14 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -109,11 +106,6 @@ internal fun BoxScope.DeedBack(width: Dp) {
 private fun Heading(property: Property, width: Dp, ink: Color) =
     Line(property.heading.uppercase(), width * minOf(0.076f, 1.12f / property.heading.length), ink, FontWeight.Bold)
 
-/** Sized from the card, as [CardIndex] is. */
 @Composable
-private fun Line(text: String, size: Dp, ink: Color = Ink, weight: FontWeight = FontWeight.Normal, spacing: Float = 0.02f) {
-    val fontSize = with(LocalDensity.current) { size.toSp() }
-
-    // The font asks for more room around a line than a deed has
-    Text(text, Modifier.height(size * 1.15f).wrapContentHeight(unbounded = true), softWrap = false, style = TextStyle(ink, fontSize, weight, fontFamily = Lettering, letterSpacing = spacing.em, textAlign = TextAlign.Center))
-}
+private fun Line(text: String, size: Dp, ink: Color = Ink, weight: FontWeight = FontWeight.Normal, spacing: Float = 0.02f) =
+    PrintedLine(text, size, TextStyle(ink, fontWeight = weight, fontFamily = Lettering, letterSpacing = spacing.em, textAlign = TextAlign.Center))

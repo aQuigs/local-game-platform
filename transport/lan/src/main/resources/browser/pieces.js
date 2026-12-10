@@ -226,6 +226,16 @@ const drawChessman = (pile, position, looks = '') => drawOnBoard(pile, position,
 
 const drawBlock = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'block');
 
+/** One that stands in a frame is clicked by its cell, and others for themselves. */
+function drawPortrait(pile, position, looks = '', onclick = undefined) {
+    const { person, frame = 'loose', isUp = true } = pile.pieces[position] ?? {};
+
+    return h(onclick ? 'button' : 'div', { class: `card portrait ${frame} ${isUp ? '' : 'down'} ${looks}`, onclick, 'aria-label': onclick && 'face-down card' },
+        person && h('span', {}, h('svg', { viewBox: '0 0 100 110' }, h('use', { href: `#FACE_${person}` })), h('b', {}, person.toLowerCase())),
+        !(person && isUp) && h('i', {}, '?'),
+    );
+}
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
@@ -236,7 +246,8 @@ export const LOOKS = {
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
     CHESSMAN: { called: 'Board', draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
     BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${color === 'WHITE' ? 'light' : 'dark'} block` },
-    FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
+    FLAP: { called: 'Tiles', draw: drawFlap, pile: '', isHinged: true, turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
+    PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
 };
 

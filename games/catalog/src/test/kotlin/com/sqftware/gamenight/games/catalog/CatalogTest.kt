@@ -12,6 +12,7 @@ import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
+import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
@@ -78,7 +79,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(Backgammon, Blackjack, Checkers, Chess, FourInARow, Golf, NoccaNocca, Reversi, UltimateTicTacToe, War), open)
-        assertEquals(listOf(Dominoes, Euchre, GinRummy, GoFish, Hearts, Kings, Whist, LiarsDice, MexicanTrain, OldMaid, PassThePigs, Pig, PsychologicalJiuJitsu, Rummy, Shithead, ShutTheBox, Spades, Yahtzee), passed)
+        assertEquals(listOf(Dominoes, Euchre, GinRummy, GoFish, GuessWho, Hearts, Kings, Whist, LiarsDice, MexicanTrain, OldMaid, PassThePigs, Pig, PsychologicalJiuJitsu, Rummy, Shithead, ShutTheBox, Spades, Yahtzee), passed)
     }
 
     @Test
