@@ -186,6 +186,39 @@ class HostedNightTest {
         closesTheTable()
     }
 
+    /** Calls that race each other, and cards that come by themselves. */
+    @Test
+    fun aHostPlaysAGameOfUnoToItsEndWithItsGuests() {
+        val players = opensATableOf("Uno")
+
+        playsByTouch()
+        assertTheResultNames(players)
+
+        closesTheTable()
+    }
+
+    /** Rows of everyone's in the middle of the table, which any hand adds to. */
+    @Test
+    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() {
+        val players = opensATableOf("Phase 10", "5")
+
+        playsByTouch()
+        assertTheResultNames(players)
+
+        closesTheTable()
+    }
+
+    /** Cards given to others by touching theirs. */
+    @Test
+    fun aHostPlaysAGameOfFlip7ToItsEndWithItsGuests() {
+        val players = opensATableOf("Flip 7", "100", "With a Vengeance")
+
+        playsByTouch()
+        assertTheResultNames(players)
+
+        closesTheTable()
+    }
+
     private companion object {
         const val OPEN_MILLIS = 15_000L
         const val JOIN_MILLIS = 60_000L
