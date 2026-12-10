@@ -16,9 +16,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.SavedFavorites
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.TestStore
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.table.pileTag
 import org.junit.Assert.assertEquals

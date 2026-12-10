@@ -1,0 +1,37 @@
+package com.sqftware.gamenight.cards
+
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Scores
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.SideScore
+import com.sqftware.gamenight.table.TableView
+
+/** Said by whoever won the cards lying in [piles], to take them: until then they lie there for all to see. */
+fun collect(piles: List<PileId>) = Move.Say("Collect", piles)
+
+interface CardGame<S> : Game<S> {
+    fun table(state: S): Table
+
+    fun notice(state: S, seat: Seat): Notice? = null
+
+    /** What [seat] is told that no pile shows, which is no more than it may know. */
+    fun facts(state: S, seat: Seat): List<Fact> = emptyList()
+
+    /** What is bet on each pile, which lies on it in chips for everyone to see. */
+    fun stakes(state: S): Map<PileId, Int> = emptyMap()
+
+    /** Scores that the table shows on cards, each as a [SideScore], beside the piles in the middle of it. */
+    fun scoreCards(state: S): Scores = emptyMap()
+
+    override fun view(state: S, seat: Seat): TableView {
+        val partners = teams.firstOrNull { seat in it }.orEmpty() - seat
+        // What a seat shares with its partners is said once, of the seat
+        val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
+
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices)
+    }
+}

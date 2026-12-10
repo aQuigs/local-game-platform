@@ -2,9 +2,9 @@ package com.sqftware.gamenight
 
 import androidx.compose.ui.test.hasText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Seat
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -45,7 +45,7 @@ class ScreenshotWalk : PhonesNearby() {
             players[0],
             guests.mapIndexed { index, guest -> guest to players[index + 1] },
             picked = { move ->
-                val state = if (move is CardMove.Swap) "shithead-$size-swapping" else "shithead-$size-turn"
+                val state = if (move is Move.Swap) "shithead-$size-swapping" else "shithead-$size-turn"
 
                 if (shot.add(state)) shoot(state)
             },

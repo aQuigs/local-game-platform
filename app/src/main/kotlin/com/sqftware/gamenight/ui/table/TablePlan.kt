@@ -8,16 +8,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.Direction
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.cards.isNamed
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.ui.cards.CARD_ASPECT
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.isNamed
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -75,23 +75,23 @@ data class Spot(
 
     /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in. */
     val shown: List<Int> = when {
-        stacked -> pile.cards.indices.toList().takeLast(1)
-        heaped -> pile.cards.indices.toList().takeLast(LEANS.size)
-        fanned -> pile.cards.indices.take(FAN)
-        held -> pile.cards.indices.sortedWith(compareBy(order.comparator) { pile.cards[it] as? Card })
-        else -> pile.cards.indices.toList()
+        stacked -> pile.pieces.indices.toList().takeLast(1)
+        heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
+        fanned -> pile.pieces.indices.take(FAN)
+        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator) { pile.pieces[it] as? Card })
+        else -> pile.pieces.indices.toList()
     }
 
     /** How many cards lie side by side in it, or did before they left gaps, of which the first is so wide: a hand lies as one. */
     val places: Int = when {
         held || heaped -> 1
         isDice -> ((shown.size + rows - 1) / rows).coerceAtLeast(1)
-        else -> maxOf(shown.size + pile.gaps.size, over?.run { cards.size + gaps.size } ?: 0, 1)
+        else -> maxOf(shown.size + pile.gaps.size, over?.run { pieces.size + gaps.size } ?: 0, 1)
     }
     val firstInCards: Float = if (held) 1 + OVERLAP.start * (FAN - 1) else 1f
 
     /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
-    val vacant: Boolean get() = pile.cards.isEmpty() && pile.place == PilePlace.InMiddle
+    val vacant: Boolean get() = pile.pieces.isEmpty() && pile.place == PilePlace.InMiddle
 
     /** Amid others there is no room for a name. */
     val named: Boolean get() = pile.isNamed && around.isEmpty()
@@ -129,10 +129,10 @@ data class Spoke(val pile: PileView, val direction: Direction, private val most:
     /** In degrees clockwise: the cards' tops are toward the other pile, so that the column grows away from it. */
     val turn: Float = away.clockwise - 180
 
-    val length: Float = CARD_ASPECT + PEEK * (pile.cards.size.coerceIn(1, most) - 1)
+    val length: Float = CARD_ASPECT + PEEK * (pile.pieces.size.coerceIn(1, most) - 1)
 
     /** How far down the column a card starts. Where it is squeezed, the first and last cards still show as much as ever. */
-    fun start(position: Int): Float = if (position == 0) 0f else PEEK + (length - CARD_ASPECT - PEEK) * (position - 1) / (pile.cards.size - 2).coerceAtLeast(1)
+    fun start(position: Int): Float = if (position == 0) 0f else PEEK + (length - CARD_ASPECT - PEEK) * (position - 1) / (pile.pieces.size - 2).coerceAtLeast(1)
 
     // One off a corner starts where it is clear of those on both sides of it, however long they are
     private val nearest = when {
@@ -226,9 +226,9 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
         val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot ->
-            val crowded = spot.isDice && seat != near && far.size > 1 && spot.pile.cards.size > DICE_ABREAST
+            val crowded = spot.isDice && seat != near && far.size > 1 && spot.pile.pieces.size > DICE_ABREAST
 
-            spot.copy(fanned = !seat.here && spot.held && spot.pile.cards.all { it == null }, rows = if (crowded) 2 else 1)
+            spot.copy(fanned = !seat.here && spot.held && spot.pile.pieces.all { it == null }, rows = if (crowded) 2 else 1)
         }
 
         return Group(seat, spots, joined = place == PilePlace.InMiddle, turned = seat.here && seat != near)
@@ -263,7 +263,7 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
     // In order of preference: far from each other, and on few lines
     private fun ways(most: Int) = listOf(false, true).flatMap { overlapping -> (1..(laid.maxOfOrNull { it.spots.size } ?: 0)).map { Way(it, overlapping, most) } }
 
-    private val longest = laid.flatMap { it.spots }.flatMap { it.around }.maxOfOrNull { it.pile.cards.size } ?: 0
+    private val longest = laid.flatMap { it.spots }.flatMap { it.around }.maxOfOrNull { it.pile.pieces.size } ?: 0
     private val unsqueezed = ways(Int.MAX_VALUE)
     private val ways = unsqueezed + (longest - 1 downTo SHORTEST).flatMap(::ways)
 

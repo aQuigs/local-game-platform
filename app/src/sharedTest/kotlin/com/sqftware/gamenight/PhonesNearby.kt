@@ -6,20 +6,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
-import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerStats
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
-import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.TestInternet
 import com.sqftware.gamenight.platform.TestNeighborhood
@@ -27,6 +23,10 @@ import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.TestUpdates
 import com.sqftware.gamenight.platform.Visit
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -208,7 +208,7 @@ abstract class PhonesNearby {
     protected fun GameNightModel.showing(): Snapshot? = runBlocking { link()?.snapshots?.first() }
 
     /** Makes, on a phone that is not drawn, the move [player] would of what its seat is offered, and answers it. */
-    protected fun GameNightModel.plays(player: SensiblePlayer): CardMove? {
+    protected fun GameNightModel.plays(player: SensiblePlayer): Move? {
         val showing = showing()
 
         return player.answer(showing)?.also { link()?.play(it, checkNotNull(showing).version) }
@@ -218,7 +218,7 @@ abstract class PhonesNearby {
      * Makes, on the phone that is drawn, the move [player] would of what its seat is offered, and answers it. The move is
      * made by touch, as [makeByTouch] makes one, and [picked] is told it once its cards are picked and nothing is yet played.
      */
-    protected fun GameNightModel.touches(player: SensiblePlayer, picked: (CardMove) -> Unit = {}): CardMove? {
+    protected fun GameNightModel.touches(player: SensiblePlayer, picked: (Move) -> Unit = {}): Move? {
         val showing = showing()
 
         return player.answer(showing)?.also { move -> compose.makeByTouch(move) { picked(move) } }
@@ -233,10 +233,10 @@ abstract class PhonesNearby {
         here: GameNightModel,
         mine: SensiblePlayer,
         others: List<Pair<GameNightModel, SensiblePlayer>>,
-        picked: (CardMove) -> Unit = {},
+        picked: (Move) -> Unit = {},
         each: () -> Unit = {},
         done: () -> Boolean = { compose.shows("Game over") },
-    ): List<CardMove> = buildList {
+    ): List<Move> = buildList {
         val drawn = {
             each()
             done()

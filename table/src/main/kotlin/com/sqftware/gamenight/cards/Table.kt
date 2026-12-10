@@ -1,0 +1,114 @@
+package com.sqftware.gamenight.cards
+
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.filledPlaces
+import kotlin.random.Random
+
+enum class Faces {
+    UP,
+
+    /** Seen by the seat the pile belongs to, as with a hand. */
+    OWNER,
+    DOWN,
+}
+
+/** [cards] run from the bottom to the top. One that leaves a row that [keepsGaps] leaves its place empty, where in any other pile the rest close up. */
+data class Pile(
+    val cards: List<Card>,
+    val faces: Faces,
+    val label: String,
+    val layout: PileLayout = PileLayout.STACK,
+    val place: PilePlace = PilePlace.AtSeat,
+    val keepsGaps: Boolean = false,
+    val gaps: Set<Int> = emptySet(),
+) {
+    init {
+        require(!keepsGaps || layout == PileLayout.ROW) { "$label is no row, so it has no places to keep" }
+    }
+
+    fun without(positions: List<Int>): Pile {
+        val left = cards.filterIndexed { position, _ -> position !in positions }
+        val places = filledPlaces(cards.size, gaps)
+
+        return copy(cards = left, gaps = if (keepsGaps && left.isNotEmpty()) gaps + positions.map { places[it] } else emptySet())
+    }
+}
+
+/**
+ * Every card in a game and where it lies. A game lays out the piles once; after that cards only move between them or are
+ * turned over where they lie, so none can be made or lost, and what a seat sees follows from each pile's [Faces] alone.
+ */
+data class Table(private val piles: Map<PileId, Pile>) {
+    val ids: Set<PileId> get() = piles.keys
+
+    val cards: List<Card> get() = piles.values.flatMap { it.cards }
+
+    operator fun get(id: PileId): List<Card> = pile(id).cards
+
+    /** Takes the cards at [positions] in [from] and lays them on [to] one at a time in the order given, so the last ends on top. */
+    fun move(from: PileId, positions: List<Int>, to: PileId): Table = moved(from, positions, to) { held, moved -> held + moved }
+
+    /** Takes the cards at [positions] in [from] and slides them under [to] one at a time in the order given, so the last ends at the bottom. */
+    fun moveUnder(from: PileId, positions: List<Int>, to: PileId): Table = moved(from, positions, to) { held, moved -> moved.reversed() + held }
+
+    private fun moved(from: PileId, positions: List<Int>, to: PileId, joined: (held: List<Card>, moved: List<Card>) -> List<Card>): Table {
+        require(from != to) { "$from cannot be moved onto itself" }
+        require(positions.distinct().size == positions.size) { "$positions names a card of $from twice" }
+
+        val source = pile(from)
+        val target = pile(to)
+        val moved = positions.map { source.cards[it] }
+
+        return Table(piles + (from to source.without(positions)) + (to to target.copy(cards = joined(target.cards, moved))))
+    }
+
+    /** Turns the top [count] cards of [from] onto [to] one at a time, so the card that was on top ends lowest of them. */
+    fun moveTop(from: PileId, count: Int, to: PileId): Table {
+        val held = this[from].size
+        require(count in 0..held) { "$from holds $held cards, so $count cannot be turned" }
+
+        return move(from, (held - 1 downTo held - count).toList(), to)
+    }
+
+    fun swap(swap: Move.Swap): Table = with(swap) {
+        val one = pile(from)
+        val another = pile(with)
+        fun Pile.holding(card: Card, at: Int) = copy(cards = cards.toMutableList().also { it[at] = card })
+
+        Table(piles + (from to one.holding(another.cards[other], position)) + (with to another.holding(one.cards[position], other)))
+    }
+
+    fun moveAll(from: PileId, to: PileId): Table = move(from, this[from].indices.toList(), to)
+
+    /** Turns [from] over and puts it under [to], so that its cards come up again in the order they were laid on it. */
+    fun moveAllUnder(from: PileId, to: PileId): Table = moveUnder(from, this[from].indices.toList(), to)
+
+    fun shuffle(id: PileId, random: Random): Table = Table(piles + (id to pile(id).copy(cards = this[id].shuffled(random))))
+
+    /** Every card on the table squared up in [into], as before a game deals again. */
+    fun gathered(into: PileId): Table = (ids - into).fold(this) { table, id -> table.moveAll(id, into) }
+
+    /** Deals [each] cards off the top of [from] to every pile of [to], one at a time and in turn. */
+    fun dealt(from: PileId, to: List<PileId>, each: Int): Table =
+        (1..each).fold(this) { round, _ -> to.fold(round) { table, pile -> table.moveTop(from, 1, pile) } }
+
+    /** Turns [id] over where it lies, so that it shows its cards to [faces] from now on. */
+    fun turned(id: PileId, faces: Faces): Table = Table(piles + (id to pile(id).copy(faces = faces)))
+
+    fun faces(id: PileId): Faces = pile(id).faces
+
+    /** The piles as [seat] sees them, with so much staked on each. */
+    fun viewFor(seat: Seat, stakes: Map<PileId, Int> = emptyMap()): List<PileView> = piles.map { (id, pile) ->
+        val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
+
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, chips(stakes[id] ?: 0))
+    }
+
+    private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")
+}

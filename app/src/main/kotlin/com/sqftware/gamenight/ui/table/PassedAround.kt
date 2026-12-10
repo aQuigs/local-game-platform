@@ -7,9 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.inTurnAfter
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.ui.LocalWording
 import kotlinx.coroutines.delay
 

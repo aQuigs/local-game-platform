@@ -1,25 +1,25 @@
 package com.sqftware.gamenight.games.snap
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Contenders
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.dealtOut
-import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class SnapState(
@@ -47,7 +47,7 @@ object Snap : CardGame<SnapState> {
     override val hasHands = false
     override val takesTurns = false
 
-    val call = CardMove.Say("Snap!")
+    val call = Move.Say("Snap!")
 
     override fun howToPlay(rules: Rules) = listOf(
         "Win all the cards. ${if (rules[decks] == 1) "The whole pack is" else "Two packs are"} dealt out face down, and nobody looks at their cards.",
@@ -90,7 +90,7 @@ object Snap : CardGame<SnapState> {
 
     /** The call is always offered, so that a seat's moves stay the same, and its call good, whatever the others do. */
     override fun choices(state: SnapState, seat: Seat): List<Choice<SnapState>> {
-        val flip = CardMove.Flip(deck(seat), faceUp(seat)).then { state.flipped(seat) }
+        val flip = Move.Flip(deck(seat), faceUp(seat)).then { state.flipped(seat) }
         val snap = call.then(prompt = state.calledAt) { state.called(seat) }
 
         return if (seat in state.contenders.stillIn) listOfNotNull(flip.takeIf { seat == state.turn }, snap) else emptyList()

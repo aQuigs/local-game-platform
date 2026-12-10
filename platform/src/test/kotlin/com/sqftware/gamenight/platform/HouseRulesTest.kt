@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

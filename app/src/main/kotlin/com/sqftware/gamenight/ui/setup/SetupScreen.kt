@@ -26,11 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Screen
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.guide
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GameTitle

@@ -14,10 +14,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
@@ -28,11 +28,11 @@ import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class LookTest : PhonesNearby() {

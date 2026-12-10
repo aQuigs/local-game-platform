@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.sqftware.gamenight.cards.PileId
+import com.sqftware.gamenight.table.PileId
 
 /** The widest a card lying on the table is drawn. */
 internal val TableCard = 70.dp

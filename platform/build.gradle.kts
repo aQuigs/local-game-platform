@@ -6,12 +6,12 @@ plugins {
 }
 
 dependencies {
-    api(project(":cards"))
+    api(project(":table"))
     // A seat follows its game as a flow of snapshots
     api(libs.kotlinx.coroutines.core)
     // What crosses between devices is written as JSON, which a browser can read too
     implementation(libs.kotlinx.serialization.json)
 
-    testFixturesApi(testFixtures(project(":cards")))
+    testFixturesApi(testFixtures(project(":table")))
     testFixturesApi(libs.kotlinx.coroutines.test)
 }

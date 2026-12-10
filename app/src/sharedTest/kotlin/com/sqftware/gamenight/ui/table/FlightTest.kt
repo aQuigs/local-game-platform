@@ -11,17 +11,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.CardPlace
-import com.sqftware.gamenight.cards.Direction
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,17 +37,17 @@ class FlightTest {
 
     private val table = HandTable(players = 2)
     private var view by mutableStateOf(table.view(hand = "3C 7H KS"))
-    private var moves by mutableStateOf(emptyList<CardMove>())
-    private val made = mutableListOf<CardMove>()
+    private var moves by mutableStateOf(emptyList<Move>())
+    private val made = mutableListOf<Move>()
 
     /** The 7, once it has been played. */
-    private val landing = CardPlace(table.pile, 3)
+    private val landing = PiecePlace(table.pile, 3)
     private val flying = hasTestTag(flightTag(landing))
 
     private fun show(animated: Boolean = true, direction: LayoutDirection = LayoutDirection.Ltr) {
         compose.show {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                CardTable(TableUi(view, table.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == table.me) }, mapOf(table.me to moves)), onMove = { _, move -> made += move }, animated = animated)
+                GameTable(TableUi(view, table.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == table.me) }, mapOf(table.me to moves)), onMove = { _, move -> made += move }, animated = animated)
             }
         }
         compose.waitForIdle()
@@ -68,11 +68,11 @@ class FlightTest {
     @Test
     fun aPlayedCardIsBetweenItsTwoPlacesUntilItLands() {
         show()
-        val from = top(cardTag(table.hand(), 1))
+        val from = top(pieceTag(table.hand(), 1))
 
         playTheSeven()
         val midway = top(flightTag(landing))
-        val to = top(cardTag(landing.pile, landing.position))
+        val to = top(pieceTag(landing.pile, landing.position))
         assertTrue("from $from to $to by $midway", midway < from - 1 && midway > to + 1)
 
         compose.mainClock.advanceTimeBy(400)
@@ -82,15 +82,15 @@ class FlightTest {
     @Test
     fun aCardDrawnToALongHandLandsAsLargeAsTheHandNowIs() {
         fun width(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
-        val drawn = CardPlace(table.hand(), 10)
+        val drawn = PiecePlace(table.hand(), 10)
         view = table.view(HandTable.many(10))
         show()
-        val before = width(cardTag(drawn.pile, 0))
+        val before = width(pieceTag(drawn.pile, 0))
 
         compose.runOnUiThread { view = table.view(HandTable.many(11), deck = 19) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(190)
-        val hand = width(cardTag(drawn.pile, 0))
+        val hand = width(pieceTag(drawn.pile, 0))
 
         assertTrue("the hand went from $before to $hand", hand < before)
         assertEquals(hand, width(flightTag(drawn)), hand / 20)
@@ -106,8 +106,8 @@ class FlightTest {
         compose.runOnUiThread { view = table.view(hand = "3C KS").with("7H") }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(190)
-        val landing = CardPlace(beside, 0)
-        val (flying, lying) = listOf(flightTag(landing), cardTag(beside, 0)).map { compose.onNodeWithTag(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+        val landing = PiecePlace(beside, 0)
+        val (flying, lying) = listOf(flightTag(landing), pieceTag(beside, 0)).map { compose.onNodeWithTag(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
 
         assertTrue("$lying", lying.width > lying.height)
         assertEquals(lying.width, flying.width, lying.width / 10)
@@ -118,11 +118,11 @@ class FlightTest {
     fun aCardFliesBetweenTheSamePlacesWhereTextRunsFromTheRight() {
         show(direction = LayoutDirection.Rtl)
         fun x(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
-        val from = x(cardTag(table.hand(), 1))
+        val from = x(pieceTag(table.hand(), 1))
 
         playTheSeven()
         val midway = x(flightTag(landing))
-        val to = x(cardTag(landing.pile, landing.position))
+        val to = x(pieceTag(landing.pile, landing.position))
 
         assertTrue("from $from to $to by $midway", midway in minOf(from, to) - 1..maxOf(from, to) + 1)
     }
@@ -136,7 +136,7 @@ class FlightTest {
         compose.onNodeWithTag(pileTag(table.pile)).performClick()
         compose.mainClock.advanceTimeByFrame()
 
-        assertEquals(listOf<CardMove>(table.take), made)
+        assertEquals(listOf<Move>(table.take), made)
     }
 
     @Test

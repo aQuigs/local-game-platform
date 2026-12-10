@@ -1,21 +1,21 @@
 package com.sqftware.gamenight.games.golf
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -55,13 +55,13 @@ class GolfTest {
 
     private fun GolfState.offered(seat: Seat) = Golf.legalMoves(this, seat)
 
-    private fun GolfState.making(seat: Seat, move: CardMove) = Golf.making(this, seat, move)
+    private fun GolfState.making(seat: Seat, move: Move) = Golf.making(this, seat, move)
 
-    private fun GolfState.turning(seat: Seat, spot: Int) = spots(seat)[spot].let { making(seat, CardMove.Flip(it, it)) }
+    private fun GolfState.turning(seat: Seat, spot: Int) = spots(seat)[spot].let { making(seat, Move.Flip(it, it)) }
 
-    private fun GolfState.drawing(seat: Seat, from: PileId) = making(seat, CardMove.Flip(from, Golf.drawn(seat)))
+    private fun GolfState.drawing(seat: Seat, from: PileId) = making(seat, Move.Flip(from, Golf.drawn(seat)))
 
-    private fun GolfState.placing(seat: Seat, to: PileId) = making(seat, CardMove.Play(Golf.drawn(seat), listOf(0), to))
+    private fun GolfState.placing(seat: Seat, to: PileId) = making(seat, Move.Play(Golf.drawn(seat), listOf(0), to))
 
     /** A turn that swaps the top of the deck for the card at [spot]. */
     private fun GolfState.swapping(seat: Seat, spot: Int) = drawing(seat, Golf.deck).placing(seat, spots(seat)[spot])
@@ -74,20 +74,20 @@ class GolfTest {
         (2..5).fold(game(a, b, deck, rules)) { state, spot -> state.swapping(this.a, spot).discarding(this.b) }
 
     /** Seat a's six cards as [seat] sees them. */
-    private fun GolfState.seen(seat: Seat): List<Card?> = Golf.view(this, seat).piles.filter { it.id in spots(a) }.map { it.cards.single() as Card? }
+    private fun GolfState.seen(seat: Seat): List<Card?> = Golf.view(this, seat).piles.filter { it.id in spots(a) }.map { it.pieces.single() as Card? }
 
     @Test
     fun eachSeatTurnsOverAnyTwoOfItsCardsAtOnceAndThenPlayBegins() {
         val dealt = dealt()
 
-        assertEquals(spots(a).map { CardMove.Flip(it, it) }, dealt.offered(a))
+        assertEquals(spots(a).map { Move.Flip(it, it) }, dealt.offered(a))
         assertEquals(Notice("Everyone turns over two cards"), Golf.notice(dealt, b))
         assertEquals(List(6) { null }, dealt.seen(a))
 
         val turned = dealt.turning(b, 5).turning(a, 0).turning(a, 3)
 
         assertEquals(listOf(card("3C"), null, null, card("6C"), null, null), turned.seen(b))
-        assertEquals(emptyList<CardMove>(), turned.offered(a))
+        assertEquals(emptyList<Move>(), turned.offered(a))
         assertEquals("on one phone, every seat reads what the first is told", Golf.notice(turned, b), Golf.notice(turned, a))
         assertNull(turned.turn)
 
@@ -102,9 +102,9 @@ class GolfTest {
         val start = game()
         val drew = start.drawing(a, Golf.deck)
 
-        assertEquals(listOf(Golf.deck, Golf.discard).map { CardMove.Flip(it, Golf.drawn(a)) }, start.offered(a))
-        assertEquals(emptyList<CardMove>(), start.offered(b))
-        assertEquals(cards("AS"), Golf.view(drew, b).piles.single { it.id == Golf.drawn(a) }.cards)
+        assertEquals(listOf(Golf.deck, Golf.discard).map { Move.Flip(it, Golf.drawn(a)) }, start.offered(a))
+        assertEquals(emptyList<Move>(), start.offered(b))
+        assertEquals(cards("AS"), Golf.view(drew, b).piles.single { it.id == Golf.drawn(a) }.pieces)
     }
 
     @Test
@@ -124,7 +124,7 @@ class GolfTest {
 
         assertEquals(cards("9S AS"), fromDeck.table[Golf.discard])
         assertEquals(b, fromDeck.turn)
-        assertEquals(spots(a).map { CardMove.Play(Golf.drawn(a), listOf(0), it) }, fromDiscard.offered(a))
+        assertEquals(spots(a).map { Move.Play(Golf.drawn(a), listOf(0), it) }, fromDiscard.offered(a))
     }
 
     @Test
@@ -197,7 +197,7 @@ class GolfTest {
         assertNull(Golf.outcome(over))
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Golf.outcome(last))
         assertEquals(Notice("wins the game", a), Golf.notice(last, b))
-        assertEquals(emptyList<CardMove>(), last.offered(a))
+        assertEquals(emptyList<Move>(), last.offered(a))
     }
 
     @Test
@@ -206,7 +206,7 @@ class GolfTest {
         val dealt = Golf.start(players = 2, rules, seed = 1)
 
         assertEquals(4, dealt.offered(a).size)
-        assertEquals(Golf.spots(a, rules).map { CardMove.Flip(it, it) }, dealt.offered(a))
+        assertEquals(Golf.spots(a, rules).map { Move.Flip(it, it) }, dealt.offered(a))
     }
 
     @Test

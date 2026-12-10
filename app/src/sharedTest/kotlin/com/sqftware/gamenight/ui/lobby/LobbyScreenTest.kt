@@ -35,11 +35,11 @@ import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.copiedText
 import org.junit.Assert.assertEquals
 import org.junit.Rule

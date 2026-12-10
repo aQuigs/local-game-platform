@@ -12,9 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.ui.cards.ChipStack
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.ui.pieces.ChipStack
 
 /** How wide a chip is, and how far it lies out past the corner of its pile, in card widths. */
 private const val CHIP = 0.55f
@@ -28,7 +28,7 @@ fun chipsTag(id: PileId) = "chips:${pileTag(id)}"
  */
 @Composable
 fun Stake(pile: PileView, owner: SeatUi?, card: Dp, modifier: Modifier) {
-    val below = (owner?.here == true) == pile.cards.isEmpty()
+    val below = (owner?.here == true) == pile.pieces.isEmpty()
 
     AnimatedContent(
         pile.chips,

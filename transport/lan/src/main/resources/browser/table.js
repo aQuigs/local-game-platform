@@ -117,7 +117,7 @@ function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
     );
 }
 
-function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
+function drawPiece(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.cards[position];
     if (pile.kind === 'DIE') return drawDie(card?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place: dieAt(pile, position) });
 
@@ -143,7 +143,7 @@ function scoreCards({ side, points }, called) {
     const [under, over] = (side.includes(0) ? ['DIAMONDS', 'HEARTS'] : ['CLUBS', 'SPADES']).map((suit) => ({ rank: 'FIVE', suit }));
     const pile = { id: { name: `score ${called}` }, cards: [under, shown > FIVE ? over : null] };
     const five = (position, part, turned) =>
-        h('div', { style: `--x: ${right * part}; --y: ${down * part}; --turn: ${turned}` }, drawCard(pile, position, '', undefined, 'TRADITIONAL'));
+        h('div', { style: `--x: ${right * part}; --y: ${down * part}; --turn: ${turned}` }, drawPiece(pile, position, '', undefined, 'TRADITIONAL'));
 
     return h('div', { class: 'score' }, h('div', { class: 'fives', 'aria-hidden': 'true' }, five(0, -.5, 0), five(1, .5, turn)), h('small', {}, `${called} ${points}`));
 }
@@ -179,7 +179,7 @@ function laid(around, most) {
 /** Whether there is room for cards that can be read, as style.css has it. */
 const isReadable = ({ room: { left, right, up, down } }) => Math.min((innerWidth - 40) / (left + right), (.71 * innerHeight - 250) / (up + down)) >= READABLE;
 
-/** Any card game's table, with this seat nearest and the others across from it, and its hand sorted by `order`. */
+/** Any game's table, with this seat nearest and the others across from it, and its hand sorted by `order`. */
 export function table({ place, showing, returning }, offer, order, act) {
     const { view } = showing;
     const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
@@ -220,8 +220,8 @@ export function table({ place, showing, returning }, offer, order, act) {
         const lower = alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.cards.keys()], over.gaps) : [];
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: 'slot', 'data-place': place, style: lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawCard(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && emptyPlace(...touch(clicked)),
-            upper[place] !== undefined && drawCard(over, upper[place], ...touch(over, upper[place])),
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && emptyPlace(...touch(clicked)),
+            upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
         ));
 
         const dice = pile.kind === 'DIE';

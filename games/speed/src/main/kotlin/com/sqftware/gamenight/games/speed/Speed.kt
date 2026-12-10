@@ -1,24 +1,24 @@
 package com.sqftware.gamenight.games.speed
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -55,7 +55,7 @@ object Speed : CardGame<SpeedState> {
 
     private val everyone = seats(2)
 
-    val ask = CardMove.Say("Flip")
+    val ask = Move.Say("Flip")
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Get rid of all your cards first. There are no turns: you both play as fast as you can.",
@@ -121,7 +121,7 @@ object Speed : CardGame<SpeedState> {
 
     private val SpeedState.winner: Seat? get() = everyone.firstOrNull { table[hand(it)].isEmpty() && table[stock(it)].isEmpty() }
 
-    private fun SpeedState.draws(seat: Seat) = listOf(CardMove.Flip(stock(seat), hand(seat)).then { copy(table = table.moveTop(stock(seat), 1, hand(seat))) }).filter { mayDraw(seat) }
+    private fun SpeedState.draws(seat: Seat) = listOf(Move.Flip(stock(seat), hand(seat)).then { copy(table = table.moveTop(stock(seat), 1, hand(seat))) }).filter { mayDraw(seat) }
 
     private val SpeedState.isStuck get() = everyone.none { seat -> mayDraw(seat) || plays(seat).any { fits(it) } }
 
@@ -131,15 +131,15 @@ object Speed : CardGame<SpeedState> {
      * Any card may be tried on either pile. Were only those that fit offered, every card one seat played would change what
      * the other is offered, and so refuse a play already on its way.
      */
-    private fun SpeedState.plays(seat: Seat) = table[hand(seat)].indices.flatMap { position -> reserves.keys.map { CardMove.Play(hand(seat), listOf(position), it) } }
+    private fun SpeedState.plays(seat: Seat) = table[hand(seat)].indices.flatMap { position -> reserves.keys.map { Move.Play(hand(seat), listOf(position), it) } }
 
     /** A card is played on the one that lies where it goes, whatever goes on beside it. */
-    private fun SpeedState.trying(play: CardMove.Play) =
+    private fun SpeedState.trying(play: Move.Play) =
         play.then(prompt = table[play.to].last()) { if (fits(play)) copy(table = table.move(play.from, play.positions, play.to)) else this }
 
     private fun SpeedState.asking(seat: Seat) = if (asked.isEmpty()) copy(asked = setOf(seat)) else withNewMiddleCards()
 
-    private fun SpeedState.fits(play: CardMove.Play) = areNeighbors(table[play.from][play.positions.single()].rank, table[play.to].last().rank)
+    private fun SpeedState.fits(play: Move.Play) = areNeighbors(table[play.from][play.positions.single()].rank, table[play.to].last().rank)
 
     private fun SpeedState.areNeighbors(one: Rank, other: Rank): Boolean {
         if (Rank.JOKER in listOf(one, other)) {

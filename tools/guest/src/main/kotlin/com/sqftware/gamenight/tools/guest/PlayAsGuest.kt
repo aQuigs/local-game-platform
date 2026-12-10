@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.tools.guest
 
-import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
-import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.coroutineScope

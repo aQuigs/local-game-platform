@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.catalog
 
-import com.sqftware.gamenight.cards.sensibleMove
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -23,9 +22,10 @@ import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.Match
-import com.sqftware.gamenight.platform.Rules
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

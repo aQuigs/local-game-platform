@@ -10,14 +10,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
-import com.sqftware.gamenight.ui.cards.spoken
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.pieces.spoken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -66,7 +66,7 @@ class PeekTest {
         compose.mainClock.advanceTimeBy(1_000)
         assertShown()
 
-        for (touched in listOf(cardTag(table.hand(), 1), buttonTag(table.play(1)))) {
+        for (touched in listOf(pieceTag(table.hand(), 1), buttonTag(table.play(1)))) {
             compose.onNode(hasTestTag(touched)).performTouchInput {
                 down(pointerId = 1, center)
                 up(pointerId = 1)
@@ -82,7 +82,7 @@ class PeekTest {
     @Test
     fun theButtonStaysUnderTheFingerThatHoldsIt() {
         for (words in listOf(2, 14)) {
-            ann.snapshots.value = ann.snapshots.value.let { it.copy(version = it.version + 1, moves = List(words) { word -> CardMove.Say("Bid $word") }) }
+            ann.snapshots.value = ann.snapshots.value.let { it.copy(version = it.version + 1, moves = List(words) { word -> Move.Say("Bid $word") }) }
             if (words == 2) play() else compose.settle()
             val before = button.fetchSemanticsNode().boundsInRoot
 
@@ -127,7 +127,7 @@ class PeekTest {
     @Test
     fun nothingCanBePlayedFromAHiddenHand() {
         play()
-        compose.onNode(hasTestTag(cardTag(table.hand(), 1)), useUnmergedTree = true).performClick()
+        compose.onNode(hasTestTag(pieceTag(table.hand(), 1)), useUnmergedTree = true).performClick()
         compose.waitForIdle()
         assertFalse(compose.shows(hasTestTag(buttonTag(table.play(1)))))
     }

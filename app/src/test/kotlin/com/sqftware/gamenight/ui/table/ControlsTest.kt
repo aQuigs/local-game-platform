@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -19,7 +19,7 @@ class ControlsTest {
         val to = PileView(PileId("to", seat), label, layout, emptyList(), place)
         val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bea", toAct = false, here = false))
 
-        return TableUi(TableView(listOf(to)), seats, emptyMap()).destination(CardMove.Play(PileId("from"), listOf(0), to.id), by = ann)
+        return TableUi(TableView(listOf(to)), seats, emptyMap()).destination(Move.Play(PileId("from"), listOf(0), to.id), by = ann)
     }
 
     @Test

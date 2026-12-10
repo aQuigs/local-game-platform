@@ -1,33 +1,33 @@
 package com.sqftware.gamenight.games.hearts
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Scores
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
-import com.sqftware.gamenight.cards.adding
-import com.sqftware.gamenight.cards.facts
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.outcome
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scores
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class HeartsState(
@@ -163,7 +163,7 @@ object Hearts : CardGame<HeartsState> {
         val held = tricks.table[Tricks.hand(seat)].indices
         val picks = held.flatMap { low -> held.filter { it > low }.flatMap { middle -> held.filter { it > middle }.map { listOf(low, middle, it) } } }
 
-        return picks.map { cards -> CardMove.Play(Tricks.hand(seat), cards, passed(seat)).then { passed(seat, cards) } }
+        return picks.map { cards -> Move.Play(Tricks.hand(seat), cards, passed(seat)).then { passed(seat, cards) } }
     }
 
     private fun HeartsState.passed(seat: Seat, cards: List<Int>): HeartsState {

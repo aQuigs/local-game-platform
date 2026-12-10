@@ -1,5 +1,10 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -241,7 +246,7 @@ class Room(
     }
 
     private fun refusal(join: FromGuest.Join, now: Seating): Parting? = when {
-        join.protocol != PROTOCOL || join.wire != CARD_WIRE -> Parting.OTHER_VERSION
+        join.protocol != PROTOCOL || join.wire != TABLE_WIRE -> Parting.OTHER_VERSION
         !now.open -> Parting.ENDED
         now.seatKeptFor(join.key) >= 0 -> null
         now.dealt != null -> Parting.UNDER_WAY

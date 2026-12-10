@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.transport.lan
 
-import com.sqftware.gamenight.platform.CARD_WIRE
-import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Room
+import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.hardDeadline
+import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.transport.socket.freePort
 import java.net.HttpURLConnection
 import java.net.Socket
@@ -71,7 +71,7 @@ class PageTest {
 
     @Test
     fun thePageIsToldTheVersionsItsHostSpeaks() = hosting(browsers) { address ->
-        assertEquals("export const versions = { protocol: $PROTOCOL, wire: $CARD_WIRE };", get("$address/versions.js").text().trim())
+        assertEquals("export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };", get("$address/versions.js").text().trim())
     }
 
     @Test

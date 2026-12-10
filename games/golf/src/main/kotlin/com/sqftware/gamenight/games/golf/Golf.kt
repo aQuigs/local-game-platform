@@ -1,27 +1,27 @@
 package com.sqftware.gamenight.games.golf
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.lastWord
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.placedByLowest
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.placedByLowest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class GolfState(
@@ -74,7 +74,7 @@ object Golf : CardGame<GolfState> {
             "Two of the same rank in a column score nothing${if (rules[jokers]) ", unless they're jokers" else ""}.",
     )
 
-    val nextHole = CardMove.Say("Next hole")
+    val nextHole = Move.Say("Next hole")
 
     val deck = PileId("deck")
     val discard = PileId("discard")
@@ -127,9 +127,9 @@ object Golf : CardGame<GolfState> {
 
     override fun choices(state: GolfState, seat: Seat): List<Choice<GolfState>> = when {
         state.isHoleOver -> listOf(nextHole.then { state.copy(hole = state.hole + 1).shuffled().dealt() })
-        state.hasToTurn(seat) -> state.faceDown(seat).map { spot -> CardMove.Flip(spot, spot).then { state.turning(spot) } }
+        state.hasToTurn(seat) -> state.faceDown(seat).map { spot -> Move.Flip(spot, spot).then { state.turning(spot) } }
         seat != state.turn -> emptyList()
-        state.table[drawn(seat)].isEmpty() -> listOf(deck, discard).map { from -> CardMove.Flip(from, drawn(seat)).then { state.drawing(seat, from) } }
+        state.table[drawn(seat)].isEmpty() -> listOf(deck, discard).map { from -> Move.Flip(from, drawn(seat)).then { state.drawing(seat, from) } }
         else -> state.swaps(seat) + state.discards(seat)
     }
 
@@ -169,11 +169,11 @@ object Golf : CardGame<GolfState> {
     private fun GolfState.drawing(seat: Seat, from: PileId) = copy(table = table.moveTop(from, 1, drawn(seat)), fromDeck = from == deck)
 
     private fun GolfState.swaps(seat: Seat) = spots(seat, rules).map { spot ->
-        CardMove.Play(drawn(seat), listOf(0), spot).then { placed(seat, table.moveAll(spot, discard).moveAll(drawn(seat), spot).turned(spot, Faces.UP)) }
+        Move.Play(drawn(seat), listOf(0), spot).then { placed(seat, table.moveAll(spot, discard).moveAll(drawn(seat), spot).turned(spot, Faces.UP)) }
     }
 
     private fun GolfState.discards(seat: Seat) =
-        listOf(CardMove.Play(drawn(seat), listOf(0), discard).then { placed(seat, table.moveAll(drawn(seat), discard)) }).filter { fromDeck }
+        listOf(Move.Play(drawn(seat), listOf(0), discard).then { placed(seat, table.moveAll(drawn(seat), discard)) }).filter { fromDeck }
 
     /** [seat] has put the card it drew somewhere, which leaves the table as [placed]. */
     private fun GolfState.placed(seat: Seat, placed: Table): GolfState {

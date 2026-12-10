@@ -8,7 +8,7 @@ dependencies {
     api(project(":platform"))
     implementation(project(":transport:lan"))
     // It plays as the players in tests do
-    implementation(testFixtures(project(":cards")))
+    implementation(testFixtures(project(":table")))
 
     testImplementation(testFixtures(project(":platform")))
     testImplementation(project(":games:war"))

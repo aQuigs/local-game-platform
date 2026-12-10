@@ -1,24 +1,24 @@
 package com.sqftware.gamenight.games.liarsdice
 
-import com.sqftware.gamenight.cards.Bid
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.TableGameContract
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.games.liarsdice.LiarsDice.bidding
 import com.sqftware.gamenight.games.liarsdice.LiarsDice.liar
 import com.sqftware.gamenight.games.liarsdice.LiarsDice.roll
 import com.sqftware.gamenight.games.liarsdice.LiarsDice.spotOn
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Bid
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class LiarsDiceTest : TableGameContract<LiarsDiceState>(LiarsDice) {
+class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val cat = Seat(2)
@@ -31,11 +31,11 @@ class LiarsDiceTest : TableGameContract<LiarsDiceState>(LiarsDice) {
 
     private fun LiarsDiceState.bid(seat: Seat, count: Int, face: Int) = LiarsDice.making(this, seat, bidding(Bid(count, face)))
 
-    private fun LiarsDiceState.say(seat: Seat, word: CardMove) = LiarsDice.making(this, seat, word)
+    private fun LiarsDiceState.say(seat: Seat, word: Move) = LiarsDice.making(this, seat, word)
 
-    private fun LiarsDiceState.bids(seat: Seat) = LiarsDice.legalMoves(this, seat).mapNotNull { (it as? CardMove.Say)?.bid }
+    private fun LiarsDiceState.bids(seat: Seat) = LiarsDice.legalMoves(this, seat).mapNotNull { (it as? Move.Say)?.bid }
 
-    private fun LiarsDiceState.seen(by: Seat, of: Seat) = LiarsDice.view(this, by).piles.firstOrNull { it.id == LiarsDice.dice(of) }?.cards?.map { (it as Die?)?.face }
+    private fun LiarsDiceState.seen(by: Seat, of: Seat) = LiarsDice.view(this, by).piles.firstOrNull { it.id == LiarsDice.dice(of) }?.pieces?.map { (it as Die?)?.face }
 
     private val LiarsDiceState.held get() = dice.values.map { it.size }
 
@@ -71,7 +71,7 @@ class LiarsDiceTest : TableGameContract<LiarsDiceState>(LiarsDice) {
 
         for ((seat, shown) in match.seats.zip(seen)) {
             val others = shown.view.piles.filter { it.id.seat != null && it.id.seat != seat }
-            assertTrue(told, others.all { pile -> pile.cards.all { it == null } && pile.faded.isEmpty() })
+            assertTrue(told, others.all { pile -> pile.pieces.all { it == null } && pile.faded.isEmpty() })
         }
     }
 
@@ -158,7 +158,7 @@ class LiarsDiceTest : TableGameContract<LiarsDiceState>(LiarsDice) {
         assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), LiarsDice.outcome(over))
         assertEquals(Notice("is out: there are no 5s", ann), over.notice)
         assertEquals("the dice that settled it are seen", listOf(3), over.seen(by = bob, of = ann))
-        assertEquals(emptyList<CardMove>(), LiarsDice.legalMoves(over, bob))
+        assertEquals(emptyList<Move>(), LiarsDice.legalMoves(over, bob))
     }
 
     @Test
@@ -200,7 +200,7 @@ class LiarsDiceTest : TableGameContract<LiarsDiceState>(LiarsDice) {
     fun theTableShowsTheLastBidAndWhatEachSeatHasBid() {
         val view = LiarsDice.view(round("25", "36", "44").bid(ann, 1, 2).bid(bob, 2, 5), cat)
 
-        assertEquals(listOf(Die(5), Die(5)), view.piles.single { it.id == LiarsDice.bidOn }.cards)
+        assertEquals(listOf(Die(5), Die(5)), view.piles.single { it.id == LiarsDice.bidOn }.pieces)
         assertEquals(listOf("one 2" to setOf(ann), "two 5s" to setOf(bob)), view.facts.filter { it.seats.isNotEmpty() }.map { it.label to it.seats })
         assertEquals(Notice("bids two 5s", bob), view.notice)
     }

@@ -1,16 +1,16 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.cards.Card
-import com.sqftware.gamenight.cards.CardPlace
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Suit
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -23,9 +23,9 @@ class TravelsTest {
 
     private fun backs(count: Int) = List<Card?>(count) { null }
 
-    private infix fun String.at(position: Int) = CardPlace(PileId(this), position)
+    private infix fun String.at(position: Int) = PiecePlace(PileId(this), position)
 
-    private fun assertTravels(before: TableView, now: TableView, vararg travels: Pair<CardPlace, CardPlace>) = assertEquals(travels.toMap(), travels(before, now))
+    private fun assertTravels(before: TableView, now: TableView, vararg travels: Pair<PiecePlace, PiecePlace>) = assertEquals(travels.toMap(), travels(before, now))
 
     @Test
     fun aCardSeenBothTimesTravelsFromWhereItLay() =

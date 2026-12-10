@@ -1,7 +1,14 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.cards.Piece
 import com.sqftware.gamenight.cards.Turnover
+import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.left
+import com.sqftware.gamenight.table.takes
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -135,7 +142,7 @@ class RoomTest {
     fun aGuestWhoseAppSpeaksAnotherVersionIsTurnedAway() = runTest {
         val bea = seated("Bea")
 
-        for (join in listOf("""{"type":"join","protocol":0,"wire":$CARD_WIRE,"name":"Old"}""", """{"type":"join","protocol":$PROTOCOL,"wire":${CARD_WIRE + 1},"name":"New"}""")) {
+        for (join in listOf("""{"type":"join","protocol":0,"wire":$TABLE_WIRE,"name":"Old"}""", """{"type":"join","protocol":$PROTOCOL,"wire":${TABLE_WIRE + 1},"name":"New"}""")) {
             val (hostEnd, guestEnd) = connectedLines()
             backgroundScope.launch { room.serve(hostEnd) }
 
@@ -151,8 +158,8 @@ class RoomTest {
         val (hostEnd, guestEnd) = connectedLines()
         val serving = backgroundScope.launch { room.serve(StaysOpen(hostEnd)) }
 
-        guestEnd.send("""{"type":"join","protocol":0,"wire":$CARD_WIRE,"name":"Old"}""")
-        guestEnd.send("""{"type":"join","protocol":$PROTOCOL,"wire":$CARD_WIRE,"name":"Sly"}""")
+        guestEnd.send("""{"type":"join","protocol":0,"wire":$TABLE_WIRE,"name":"Old"}""")
+        guestEnd.send("""{"type":"join","protocol":$PROTOCOL,"wire":$TABLE_WIRE,"name":"Sly"}""")
         serving.join()
 
         assertEquals(listOf("Ann"), room.place.first().players)
@@ -220,8 +227,8 @@ class RoomTest {
         val room = Room(Turnover, host = "Ann")
         val bea = backgroundScope.join(room, "Bea").also { it.place() }
         room.deal()
-        val annSees = room.hostLink().snapshots.first().view.piles.associate { it.id to it.cards }
-        val beaSees = bea.link().snapshots.first().view.piles.associate { it.id to it.cards }
+        val annSees = room.hostLink().snapshots.first().view.piles.associate { it.id to it.pieces }
+        val beaSees = bea.link().snapshots.first().view.piles.associate { it.id to it.pieces }
 
         fun written(piece: Piece) = Json.encodeToString(Piece.serializer(), piece)
         val sentToBea = bea.hostEnd.sent.joinToString("\n")
@@ -396,7 +403,7 @@ class RoomTest {
         room.deal()
 
         val (hostEnd, guestEnd) = connectedLines()
-        guestEnd.send(FromGuest.Join(PROTOCOL, CARD_WIRE, "Bea", bea.guest.visit.value.key).written())
+        guestEnd.send(FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea", bea.guest.visit.value.key).written())
         guestEnd.close()
         room.serve(hostEnd)
         runCurrent()

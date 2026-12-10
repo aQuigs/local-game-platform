@@ -28,9 +28,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Candidate
-import com.sqftware.gamenight.platform.Game
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.leaders
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.KeepScreenOn

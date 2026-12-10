@@ -9,9 +9,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import com.sqftware.gamenight.cards.CardPlace
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.PileView
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileView
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -44,8 +44,8 @@ class Tumble(turn: Float) {
 @Composable
 fun rememberTumble(pile: PileView, position: Int): Tumble? {
     val flight = LocalFlight.current
-    val place = CardPlace(pile.id, position)
-    if (place !in flight.rolled || pile.cards[position] == null) return null
+    val place = PiecePlace(pile.id, position)
+    if (place !in flight.rolled || pile.pieces[position] == null) return null
 
     // Kept with the roll, since a phone that is turned draws the same dice anew
     val tumble = flight.tumbles.getOrPut(place) { Tumble(if (position % 2 == 0) TURN else -TURN) }

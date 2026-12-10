@@ -1,19 +1,19 @@
 package com.sqftware.gamenight.games.gofish
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
-import com.sqftware.gamenight.cards.play
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,12 +39,12 @@ class GoFishTest {
     /** The deck is written bottom first, so the last card written is fished first. */
     private fun game(vararg hands: String, deck: String = "") = GoFish.deal(hands.map(::cards), cards(deck))
 
-    private fun GoFishState.making(seat: Seat, move: CardMove) = GoFish.making(this, seat, move)
+    private fun GoFishState.making(seat: Seat, move: Move) = GoFish.making(this, seat, move)
 
     private fun GoFishState.asking(seat: Seat, other: Seat, with: String) =
-        making(seat, CardMove.Play(GoFish.hand(seat), listOf(table[GoFish.hand(seat)].indexOf(card(with))), GoFish.hand(other)))
+        making(seat, Move.Play(GoFish.hand(seat), listOf(table[GoFish.hand(seat)].indexOf(card(with))), GoFish.hand(other)))
 
-    private fun fish(seat: Seat) = CardMove.Flip(GoFish.deck, GoFish.hand(seat))
+    private fun fish(seat: Seat) = Move.Flip(GoFish.deck, GoFish.hand(seat))
 
     private fun GoFishState.fishing(seat: Seat): GoFishState {
         assertEquals(listOf(fish(seat)), GoFish.legalMoves(this, seat))
@@ -70,7 +70,7 @@ class GoFishTest {
     fun aSeatAsksWithAnyOfItsCardsAnyOtherSeatThatHoldsSome() {
         val asks = GoFish.legalMoves(game("7C KC", "9C", "", "2C", deck = "3C"), a)
 
-        assertEquals(listOf(b, Seat(3)).flatMap { other -> listOf(0, 1).map { CardMove.Play(GoFish.hand(a), listOf(it), GoFish.hand(other)) } }, asks)
+        assertEquals(listOf(b, Seat(3)).flatMap { other -> listOf(0, 1).map { Move.Play(GoFish.hand(a), listOf(it), GoFish.hand(other)) } }, asks)
     }
 
     @Test
@@ -88,7 +88,7 @@ class GoFishTest {
         val refused = game("7C KC", "9C", deck = "3C KD").asking(a, b, with = "7C")
 
         refused.assertTold("has no 7s: go fish!", b)
-        assertEquals(emptyList<CardMove>(), GoFish.legalMoves(refused, b))
+        assertEquals(emptyList<Move>(), GoFish.legalMoves(refused, b))
 
         val fished = refused.fishing(a)
 
@@ -104,7 +104,7 @@ class GoFishTest {
 
         fished.assertTold("fishes a 7", a)
         assertEquals(a, fished.turn)
-        assertTrue(GoFish.legalMoves(fished, a).all { it is CardMove.Play })
+        assertTrue(GoFish.legalMoves(fished, a).all { it is Move.Play })
     }
 
     @Test
@@ -134,7 +134,7 @@ class GoFishTest {
 
     @Test
     fun theCardsThatMakeABookAreSeenInTheHandFirst() {
-        val got = GoFish.play(game("7C 7D KC", "9C 7H 7S", deck = "3C"), a, CardMove.Play(GoFish.hand(a), listOf(0), GoFish.hand(b)))
+        val got = GoFish.play(game("7C 7D KC", "9C 7H 7S", deck = "3C"), a, Move.Play(GoFish.hand(a), listOf(0), GoFish.hand(b)))
 
         got.assertPile("7C 7D KC 7H 7S", GoFish.hand(a))
         got.assertTold("gets two 7s", a)
@@ -180,7 +180,7 @@ class GoFishTest {
         val over = won.asking(a, b, with = "7C")
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), GoFish.outcome(over))
-        assertEquals(emptyList<CardMove>(), GoFish.legalMoves(over, a))
+        assertEquals(emptyList<Move>(), GoFish.legalMoves(over, a))
         over.assertTold("wins the game", a)
 
         game("2C 2D 2H 2S", "3C 3D 3H 3S").assertTold("It's a tie for first place", null)

@@ -1,24 +1,24 @@
 package com.sqftware.gamenight.games.whist
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardOrder
-import com.sqftware.gamenight.cards.Contenders
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.nextHand
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class WhistState(
@@ -91,7 +91,7 @@ object Whist : CardGame<WhistState> {
     /** The seat that took the most tricks of a hand that is over. */
     private val WhistState.best: Seat get() = tricks.playing.groupBy { tricks.taken(it) }.maxBy { it.key }.value.random(Random(seed))
 
-    private fun WhistState.trumps() = Suit.entries.map { suit -> CardMove.Say(suit.word).then { copy(trump = suit) } }
+    private fun WhistState.trumps() = Suit.entries.map { suit -> Move.Say(suit.word).then { copy(trump = suit) } }
 
     private fun WhistState.dealtNext() = dealt(contenders.stillIn.toList(), cards - 1, leader = best).run { if (rules[winnerNames]) this else withTrumpTurnedUp() }
 

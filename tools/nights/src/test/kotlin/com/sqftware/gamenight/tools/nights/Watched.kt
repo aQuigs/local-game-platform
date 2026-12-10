@@ -1,21 +1,21 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.offered
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.Snapshot
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.offered
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 
 /** One state of a game being watched, and the move that led to it from the one [before]. */
-internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: CardMove?, val before: Step<S>?)
+internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: Move?, val before: Step<S>?)
 
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
 internal class Deal<S>(private val game: Game<S>, players: Int) {
@@ -34,9 +34,9 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     val latest: Int get() = steps.size - 1
 
     /** Who made the move to [version], and the move. */
-    fun moveTo(version: Int): Pair<Seat, CardMove>? = steps[version]?.let { step -> step.seat?.let { it to step.move!! } }
+    fun moveTo(version: Int): Pair<Seat, Move>? = steps[version]?.let { step -> step.seat?.let { it to step.move!! } }
 
-    fun offered(version: Int, seat: Seat): List<CardMove> = game.legalMoves(steps.getValue(version).state, seat)
+    fun offered(version: Int, seat: Seat): List<Move> = game.legalMoves(steps.getValue(version).state, seat)
 
     fun snapshot(version: Int, seat: Seat): Snapshot? = steps[version]?.let { step ->
         val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { offered(version, it).isNotEmpty() })

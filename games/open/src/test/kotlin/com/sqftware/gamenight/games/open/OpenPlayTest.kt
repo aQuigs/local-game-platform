@@ -1,19 +1,19 @@
 package com.sqftware.gamenight.games.open
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -35,9 +35,9 @@ class OpenPlayTest {
 
     private val dealt = OpenPlay.deal(listOf("7H KS", "2C", "").map(::cards), cards("3D 4D 5D 6D"))
 
-    private fun OpenState.saying(seat: Seat, word: String) = OpenPlay.making(this, seat, CardMove.Say(word))
+    private fun OpenState.saying(seat: Seat, word: String) = OpenPlay.making(this, seat, Move.Say(word))
 
-    private fun OpenState.moving(seat: Seat, text: String, from: PileId, to: PileId) = OpenPlay.making(this, seat, CardMove.Play(from, listOf(table[from].indexOf(card(text))), to))
+    private fun OpenState.moving(seat: Seat, text: String, from: PileId, to: PileId) = OpenPlay.making(this, seat, Move.Play(from, listOf(table[from].indexOf(card(text))), to))
 
     /** [text] lies in [pile], and [told] is what everyone was told of how it got there. */
     private fun OpenState.assertPile(text: String, pile: PileId, told: String, by: Seat = a) {
@@ -55,7 +55,7 @@ class OpenPlayTest {
 
     @Test
     fun aSeatDrawsFromTheDeckOrTurnsItsTopCardOntoTheTable() {
-        OpenPlay.making(dealt, b, CardMove.Flip(OpenPlay.deck, OpenPlay.hand(b))).assertPile("2C 6D", OpenPlay.hand(b), "draws a card", b)
+        OpenPlay.making(dealt, b, Move.Flip(OpenPlay.deck, OpenPlay.hand(b))).assertPile("2C 6D", OpenPlay.hand(b), "draws a card", b)
         dealt.saying(a, "Turn a card").assertPile("6D", OpenPlay.middle, "turns 6♦")
     }
 
@@ -76,14 +76,14 @@ class OpenPlayTest {
 
         shown.moving(b, "7H", OpenPlay.middle, OpenPlay.hand(b)).assertPile("2C 7H", OpenPlay.hand(b), "picks up 7♥", b)
         shown.moving(a, "KS", OpenPlay.laid(a), OpenPlay.hand(a)).assertPile("KS", OpenPlay.hand(a), "picks up K♠")
-        assertEquals(emptyList<CardMove>(), OpenPlay.legalMoves(shown, b).filter { it is CardMove.Play && it.from == OpenPlay.laid(a) })
+        assertEquals(emptyList<Move>(), OpenPlay.legalMoves(shown, b).filter { it is Move.Play && it.from == OpenPlay.laid(a) })
     }
 
     @Test
     fun theWholeTableIsTakenToAHandOrKept() {
         val shown = dealt.saying(a, "Turn a card").saying(a, "Turn a card")
 
-        OpenPlay.making(shown, c, CardMove.Take(OpenPlay.middle, OpenPlay.hand(c))).assertPile("6D 5D", OpenPlay.hand(c), "takes the table", c)
+        OpenPlay.making(shown, c, Move.Take(OpenPlay.middle, OpenPlay.hand(c))).assertPile("6D 5D", OpenPlay.hand(c), "takes the table", c)
         shown.saying(c, "Keep table").assertPile("6D 5D", OpenPlay.kept(c), "keeps the table", c)
     }
 
@@ -94,7 +94,7 @@ class OpenPlayTest {
         val short = dealt.saying(a, "Deal 5 each")
 
         assertEquals(listOf("7H KS 4D", "2C 6D 3D", "5D").map(::cards), seats(3).map { short.table[OpenPlay.hand(it)] })
-        assertEquals(setOf("Gather and shuffle", "End game"), OpenPlay.legalMoves(short, c).filterIsInstance<CardMove.Say>().map { it.word }.toSet())
+        assertEquals(setOf("Gather and shuffle", "End game"), OpenPlay.legalMoves(short, c).filterIsInstance<Move.Say>().map { it.word }.toSet())
         assertEquals(List(3) { 7 }, OpenPlay.start(3, Rules.DEFAULT, seed = 1).saying(a, "Deal 7 each").let { seven -> seats(3).map { seven.table[OpenPlay.hand(it)].size } })
     }
 
@@ -115,7 +115,7 @@ class OpenPlayTest {
     @Test
     fun aHandIsSeenByItsOwnerAloneAndACardKeptByNobody() {
         val state = dealt.moving(a, "7H", OpenPlay.hand(a), OpenPlay.kept(a))
-        fun seen(by: Seat, pile: PileId) = OpenPlay.view(state, by).piles.single { it.id == pile }.cards
+        fun seen(by: Seat, pile: PileId) = OpenPlay.view(state, by).piles.single { it.id == pile }.pieces
 
         assertEquals(listOf(cards("KS"), listOf(null)), listOf(a, b).map { seen(it, OpenPlay.hand(a)) })
         assertEquals(listOf(listOf(null), listOf(null)), listOf(a, b).map { seen(it, OpenPlay.kept(a)) })

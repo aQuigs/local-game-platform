@@ -2,7 +2,6 @@ package com.sqftware.gamenight.device
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.allowTheLocalNetwork
-import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.NoWayInException
 import com.sqftware.gamenight.platform.Room
@@ -10,6 +9,7 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.platform.place
 import com.sqftware.gamenight.platform.visit
+import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.Door
 import com.sqftware.gamenight.transport.internet.Router

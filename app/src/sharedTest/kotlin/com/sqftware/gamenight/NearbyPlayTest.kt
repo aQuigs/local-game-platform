@@ -22,8 +22,8 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import java.util.concurrent.atomic.AtomicInteger

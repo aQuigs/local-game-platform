@@ -1,35 +1,35 @@
 package com.sqftware.gamenight.games.euchre
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PilePlace
-import com.sqftware.gamenight.cards.Rank
-import com.sqftware.gamenight.cards.Scores
-import com.sqftware.gamenight.cards.Suit
 import com.sqftware.gamenight.cards.Tricks
-import com.sqftware.gamenight.cards.adding
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.nextHand
-import com.sqftware.gamenight.cards.outcome
-import com.sqftware.gamenight.cards.partners
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scores
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.partners
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 /** Who named the trump suit, and whether they play without their partner, once they have said. */
@@ -138,7 +138,7 @@ object Euchre : CardGame<EuchreState> {
 
     /** A trick won by a seat with another card to lead is collected for it. */
     override fun onward(state: EuchreState): EuchreState? = state.tricks.winner?.takeIf { !state.handOver && state.tricks.table[ahead(it)].isNotEmpty() }?.let {
-        state.after(state.tricks.collected().played(CardMove.Play(ahead(it), listOf(0), Tricks.played(it)), order(state.trump)))
+        state.after(state.tricks.collected().played(Move.Play(ahead(it), listOf(0), Tricks.played(it)), order(state.trump)))
     }
 
     override fun outcome(state: EuchreState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
@@ -176,22 +176,22 @@ object Euchre : CardGame<EuchreState> {
 
     private fun EuchreState.bids(): List<Choice<EuchreState>> {
         val seat = bidder
-        val pass = CardMove.Say("Pass").then { passed(seat) }
+        val pass = Move.Say("Pass").then { passed(seat) }
 
         turnedUp?.let { card ->
-            return listOf(CardMove.Say("Order up").then { made(seat, card.suit, "orders it up") }, pass)
+            return listOf(Move.Say("Order up").then { made(seat, card.suit, "orders it up") }, pass)
         }
 
-        val suits = (Suit.entries - tricks.table[Tricks.undealt].last().suit).map { suit -> CardMove.Say(suit.word).then { made(seat, suit, "names ${suit.word.lowercase()}") } }
+        val suits = (Suit.entries - tricks.table[Tricks.undealt].last().suit).map { suit -> Move.Say(suit.word).then { made(seat, suit, "names ${suit.word.lowercase()}") } }
 
         return if (rules[stickTheDealer] && seat == dealer) suits else suits + pass
     }
 
-    private fun EuchreState.waysToPlay() = listOf(CardMove.Say("With partner").then { started(isAlone = false) }, CardMove.Say("Alone").then { started(isAlone = true) })
+    private fun EuchreState.waysToPlay() = listOf(Move.Say("With partner").then { started(isAlone = false) }, Move.Say("Alone").then { started(isAlone = true) })
 
-    private fun EuchreState.discards() = tricks.table[Tricks.hand(dealer)].indices.map { at -> CardMove.Play(Tricks.hand(dealer), listOf(at), Tricks.undealt).then { discarded(at) } }
+    private fun EuchreState.discards() = tricks.table[Tricks.hand(dealer)].indices.map { at -> Move.Play(Tricks.hand(dealer), listOf(at), Tricks.undealt).then { discarded(at) } }
 
-    private fun EuchreState.quickEnds() = listOf(CardMove.Say("Quick end").then { copy(calledOff = true).scored() }).filter { settled }
+    private fun EuchreState.quickEnds() = listOf(Move.Say("Quick end").then { copy(calledOff = true).scored() }).filter { settled }
 
     private fun EuchreState.dealtBy(dealer: Seat): EuchreState {
         val random = Random(seed)
@@ -239,7 +239,7 @@ object Euchre : CardGame<EuchreState> {
         val unseen = unseenBy(seat)
         val sure = held.indices.filter { at -> unseen.none { order(trump).beats(it, held[at]) } }
 
-        val play = CardMove.Play(Tricks.hand(seat), sure, Tricks.played(seat), most = sure.size, word = "Play together").then { playedAtOnce(seat, it) }
+        val play = Move.Play(Tricks.hand(seat), sure, Tricks.played(seat), most = sure.size, word = "Play together").then { playedAtOnce(seat, it) }
 
         return if (sure.size > 1) listOf(play) else emptyList()
     }
@@ -253,7 +253,7 @@ object Euchre : CardGame<EuchreState> {
     }
 
     /** The first of the cards goes to the trick. Any others win theirs whatever the order, and wait for it. */
-    private fun EuchreState.playedAtOnce(seat: Seat, move: CardMove.Play): EuchreState {
+    private fun EuchreState.playedAtOnce(seat: Seat, move: Move.Play): EuchreState {
         val table = tricks.table.move(move.from, move.positions.drop(1), ahead(seat))
 
         return after(tricks.copy(table = table).played(move.copy(positions = move.positions.take(1)), order(trump)))

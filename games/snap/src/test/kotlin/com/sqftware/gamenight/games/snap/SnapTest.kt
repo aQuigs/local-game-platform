@@ -1,18 +1,18 @@
 package com.sqftware.gamenight.games.snap
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.cards.making
 import com.sqftware.gamenight.cards.pack
-import com.sqftware.gamenight.cards.prompt
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.prompt
+import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,9 +37,9 @@ class SnapTest {
         return Snap.deal(piles.map { it[0] }, piles.map { it.getOrElse(1) { emptyList() } })
     }
 
-    private fun flip(seat: Seat) = CardMove.Flip(Snap.deck(seat), Snap.faceUp(seat))
+    private fun flip(seat: Seat) = Move.Flip(Snap.deck(seat), Snap.faceUp(seat))
 
-    private fun SnapState.making(seat: Seat, move: CardMove) = Snap.making(this, seat, move)
+    private fun SnapState.making(seat: Seat, move: Move) = Snap.making(this, seat, move)
 
     private fun SnapState.flipping(seat: Seat) = making(seat, flip(seat))
 
@@ -52,7 +52,7 @@ class SnapTest {
         val dealt = Snap.start(players = 3, Rules.DEFAULT, seed = 1)
 
         assertEquals(listOf(18, 17, 17), seats(3).map { dealt.table[Snap.deck(it)].size })
-        assertTrue(Snap.view(dealt, a).piles.all { pile -> pile.cards.all { it == null } })
+        assertTrue(Snap.view(dealt, a).piles.all { pile -> pile.pieces.all { it == null } })
     }
 
     @Test
@@ -128,7 +128,7 @@ class SnapTest {
         paid.assertPile("3C 6C", Snap.deck(c))
         assertEquals(listOf(setOf(a)), paid.contenders.out)
         assertEquals(b, paid.turn)
-        assertEquals(emptyList<CardMove>(), Snap.legalMoves(paid, a))
+        assertEquals(emptyList<Move>(), Snap.legalMoves(paid, a))
 
         val short = game("2C", "5C", "6C").snapping(a)
         short.assertPile("6C", Snap.deck(c))
@@ -162,7 +162,7 @@ class SnapTest {
     fun onceNoTwoSeatsHoldARankInCommonNothingCanMatchAndTheMostCardsWin() {
         val over = game("| 2C", "KC | KD", "QC QD | 3C").flipping(a)
         assertEquals(Outcome(listOf(setOf(c), setOf(b), setOf(a))), Snap.outcome(over))
-        assertEquals(emptyList<CardMove>(), seats(3).flatMap { Snap.legalMoves(over, it) })
+        assertEquals(emptyList<Move>(), seats(3).flatMap { Snap.legalMoves(over, it) })
 
         assertEquals(Outcome(listOf(setOf(a, b), setOf(c))), Snap.outcome(game("| 2C 2D", "KC KD", "QC").flipping(a)))
         assertNull(Snap.outcome(game("| 2C", "2D | KD", "QC | 3C").flipping(a)))

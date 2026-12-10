@@ -239,10 +239,10 @@
     <string name="table_hide">Hide hand</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
-    <string name="card_can_be_picked">Can be picked</string>
-    <string name="card_picked">Picked</string>
-    <string name="card_pick">pick</string>
-    <string name="card_put_back">put back</string>
+    <string name="piece_can_be_picked">Can be picked</string>
+    <string name="piece_picked">Picked</string>
+    <string name="piece_pick">pick</string>
+    <string name="piece_put_back">put back</string>
     <string name="race_put_down">Put the phone down between you. First to tap their name wins.</string>
     <string name="race_go">Go!</string>
     <string name="table_leave_title">Leave this game?</string>

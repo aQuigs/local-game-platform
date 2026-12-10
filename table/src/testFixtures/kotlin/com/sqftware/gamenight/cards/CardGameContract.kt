@@ -1,0 +1,46 @@
+package com.sqftware.gamenight.cards
+
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Rules
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What every card game must hold to on top of [GameContract], checked at every step of every random game. */
+abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract<S>(game) {
+    /** The cards the game is played with. A game that uses two decks, or strips one down, says so here. */
+    protected open fun pack(players: Int, rules: Rules): List<Card> = standardDeck()
+
+    @Test
+    fun theTableAlwaysHoldsExactlyThePack() {
+        for (playthrough in playthroughs()) {
+            val whole = pack(playthrough.players, playthrough.rules).sortedBy { it.toString() }
+
+            playthrough.matches.forEach { assertEquals(playthrough.description, whole, game.table(it.state).cards.sortedBy { card -> card.toString() }) }
+        }
+    }
+
+    @Test
+    fun anotherSeedDealsOtherCards() {
+        for (players in game.players) {
+            val deals = seeds.map { game.table(game.start(players, Rules.DEFAULT, it)) }
+
+            assertTrue("${game.name}, $players players: every seed dealt the same cards", deals.distinct().size > 1)
+        }
+    }
+
+    /**
+     * Holds a game that builds its own view to what its piles' faces allow. Which piles a game deals face down is the
+     * game's own rule, and its own tests say what each seat should see.
+     */
+    @Test
+    fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
+        for (seat in match.seats) {
+            val shown = match.snapshot(seat).view.piles
+            val due = game.table(match.state).viewFor(seat, game.stakes(match.state)).filter { pile -> pile.pieces.isNotEmpty() || shown.any { it.id == pile.id } }
+
+            assertEquals("$told, $seat", due, shown)
+        }
+    }
+}

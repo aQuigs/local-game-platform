@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.table.pileTag
 import org.junit.Rule
 import org.junit.Test

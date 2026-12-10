@@ -6,10 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test

@@ -43,28 +43,28 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Guide
-import com.sqftware.gamenight.platform.Outcome
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SavedPlayerName
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.Snapshot
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.table.bidFaceTag
 import com.sqftware.gamenight.ui.table.buttonTag
-import com.sqftware.gamenight.ui.table.cardTag
 import com.sqftware.gamenight.ui.table.lineTag
+import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
@@ -141,9 +141,9 @@ fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: 
 
     return object : SeatLink {
         override val seat = seat
-        override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves = emptyList<CardMove>(), offeredSince = 0, toAct = emptySet(), outcome))
+        override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves = emptyList<Move>(), offeredSince = 0, toAct = emptySet(), outcome))
 
-        override fun play(move: CardMove, seen: Int) = Unit
+        override fun play(move: Move, seen: Int) = Unit
     }
 }
 
@@ -214,7 +214,7 @@ fun ComposeTestRule.turnACard(seat: Seat): Boolean {
  * the button that makes it, or where there is none the pile it goes to. [picked] is called once its cards are picked and
  * nothing is yet played.
  */
-fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
+fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
     val button = hasTestTag(buttonTag(move))
 
     fun press(otherwise: () -> Unit) {
@@ -225,41 +225,41 @@ fun ComposeTestRule.makeByTouch(move: CardMove, picked: () -> Unit = {}) {
     settle()
 
     when (move) {
-        is CardMove.Flip -> touchPile(move.from)
+        is Move.Flip -> touchPile(move.from)
 
-        is CardMove.Take -> press {
+        is Move.Take -> press {
             touchPile(move.from)
             // One that was not lifted has gone already, and a second touch would be a second move
             if (shows(hasTestTag(pileTag(move.from)) and hasStateDescription("Picked"))) touchPile(move.to)
         }
 
-        is CardMove.Play -> {
-            move.positions.forEach { touchCard(move.from, it) }
+        is Move.Play -> {
+            move.positions.forEach { touchPiece(move.from, it) }
             press { touchPile(move.to) }
         }
 
-        is CardMove.Swap -> {
-            touchCard(move.from, move.position)
+        is Move.Swap -> {
+            touchPiece(move.from, move.position)
             picked()
-            touchCard(move.with, move.other)
+            touchPiece(move.with, move.other)
         }
 
-        is CardMove.Roll -> {
-            fun die(position: Int) = hasTestTag(cardTag(move.pile, position))
+        is Move.Roll -> {
+            fun die(position: Int) = hasTestTag(pieceTag(move.pile, position))
 
             // Those kept from the last roll are picked already
             generateSequence(0) { it + 1 }.takeWhile { shows(die(it)) }
                 .filter { shows(die(it) and hasStateDescription("Picked")) != it in move.kept }
-                .forEach { touchCard(move.pile, it) }
+                .forEach { touchPiece(move.pile, it) }
             press {}
         }
 
-        is CardMove.Score -> {
+        is Move.Score -> {
             onNodeWithTag(lineTag(move.line)).performClick()
             press {}
         }
 
-        is CardMove.Say -> {
+        is Move.Say -> {
             // A bid is chosen first: by its face, which starts a turn at the fewest that can be bid of it, and then by more
             move.bid?.let { bid ->
                 onNodeWithTag(bidFaceTag(bid.face)).performClick()
@@ -276,8 +276,8 @@ fun ComposeTestRule.touchPile(pile: PileId) {
 }
 
 /** Touches the card at [position] in [pile] as a player would, scrolling it out of where a long hand packs its cards first. */
-fun ComposeTestRule.touchCard(pile: PileId, position: Int) {
-    val card = hasTestTag(cardTag(pile, position))
+fun ComposeTestRule.touchPiece(pile: PileId, position: Int) {
+    val card = hasTestTag(pieceTag(pile, position))
     val hand = hasScrollAction() and hasAnyDescendant(card)
 
     if (shows(hand)) {

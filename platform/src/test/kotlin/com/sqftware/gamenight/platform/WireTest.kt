@@ -1,14 +1,17 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The messages as they cross a line. A change here is a change every app already out there has to follow. */
 class WireTest {
-    private val playing = Snapshot(version = 4, TableView(emptyList()), moves = listOf(CardMove.Say("1"), CardMove.Say("2")), offeredSince = 3, toAct = setOf(Seat(0)), outcome = null)
+    private val playing = Snapshot(version = 4, TableView(emptyList()), moves = listOf(Move.Say("1"), Move.Say("2")), offeredSince = 3, toAct = setOf(Seat(0)), outcome = null)
 
     @Test
     fun aGuestIsToldWhereItStandsLikeThis() {
@@ -74,8 +77,8 @@ class WireTest {
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":2,"wire":12,"name":"Bea"}""", FromGuest.Join(PROTOCOL, CARD_WIRE, "Bea").written())
-        assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, CardMove.Say("1")).written())
+        assertEquals("""{"type":"join","protocol":2,"wire":12,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 
     @Test
@@ -91,7 +94,7 @@ class WireTest {
         assertEquals(showing, readFromHost(showing.written()))
         assertEquals(
             """{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"},"after":240}""",
-            FromGuest.Play(match = 2, seen = 4, CardMove.Say("1"), after = 240).written(),
+            FromGuest.Play(match = 2, seen = 4, Move.Say("1"), after = 240).written(),
         )
         assertEquals("""{"type":"call","match":2,"call":7,"upTo":{"since":2,"after":250}}""", call.written())
         assertEquals(FromGuest.Heard(call = 7), readFromGuest("""{"type":"heard","call":7}"""))

@@ -1,12 +1,12 @@
 package com.sqftware.gamenight
 
-import com.sqftware.gamenight.cards.TableView
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Cues
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.table.cardPiles
 import com.sqftware.gamenight.ui.table.rolled
 import kotlinx.coroutines.coroutineScope
@@ -35,9 +35,9 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.
  * Where every seat is, as to turn a card each, nobody is kept waiting.
  */
-private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithCards.any { it !in toAct })
+private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
 
-private val TableView.seatsWithCards: List<Seat> get() = piles.filter { it.cards.isNotEmpty() }.mapNotNull { it.id.seat }
+private val TableView.seatsWithPieces: List<Seat> get() = piles.filter { it.pieces.isNotEmpty() }.mapNotNull { it.id.seat }
 
 /** Gives a player the cues of the games played on this phone, as their [settings] have it. */
 class TableCues(private val settings: () -> CueSettings) {

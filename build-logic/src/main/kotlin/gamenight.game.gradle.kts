@@ -5,7 +5,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":cards"))
+    api(project(":table"))
 
-    testImplementation(testFixtures(project(":cards")))
+    testImplementation(testFixtures(project(":table")))
 }

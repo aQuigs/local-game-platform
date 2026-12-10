@@ -1,21 +1,21 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Every offer here is numbered, and the last of them has yet to be on screen a moment unless a test says it has. */
 class OfferedTest {
-    private val flip = CardMove.Flip(PileId("deck", Seat(0)), PileId("middle"))
-    private val slap = CardMove.Take(PileId("middle"), PileId("deck", Seat(0)))
+    private val flip = Move.Flip(PileId("deck", Seat(0)), PileId("middle"))
+    private val slap = Move.Take(PileId("middle"), PileId("deck", Seat(0)))
 
     private val both = Offered().then(0, listOf(flip, slap))
 
     @Test
     fun aNewlyOfferedMoveIsHeld() {
-        assertEquals(emptyList<CardMove>(), both.live(seen = Offered.NONE))
+        assertEquals(emptyList<Move>(), both.live(seen = Offered.NONE))
         assertEquals(listOf(flip, slap), both.live(seen = 0))
 
         val flipIsNew = Offered().then(0, listOf(slap)).then(4, listOf(flip, slap))
@@ -26,12 +26,12 @@ class OfferedTest {
     @Test
     fun aMoveSeatsRaceToMakeIsHeldOnlyUntilItCouldHaveBeenSeen() {
         val raced = Offered().then(0, listOf(flip, slap), raced = setOf(slap))
-        assertEquals(emptyList<CardMove>(), raced.live(seen = Offered.NONE) { Offered.NONE })
+        assertEquals(emptyList<Move>(), raced.live(seen = Offered.NONE) { Offered.NONE })
         assertEquals(listOf(slap), raced.live(seen = Offered.NONE) { 0 })
 
         // Made already, it is held as long as any other, even if more is offered meanwhile
         val again = raced.making(slap).then(1, listOf(slap), raced = setOf(slap)).then(2, listOf(flip, slap), raced = setOf(slap))
-        assertEquals(emptyList<CardMove>(), again.live(seen = 0) { 2 })
+        assertEquals(emptyList<Move>(), again.live(seen = 0) { 2 })
     }
 
     @Test
@@ -41,16 +41,16 @@ class OfferedTest {
     fun aRepeatedFlipIsHeld() {
         val again = Offered().then(0, listOf(flip)).making(flip).then(1, listOf(flip))
 
-        assertEquals(emptyList<CardMove>(), again.live(seen = 0))
+        assertEquals(emptyList<Move>(), again.live(seen = 0))
         assertEquals(listOf(flip), again.live(seen = 1))
     }
 
     @Test
     fun aPlayOfAnyFewCardsIsHeldWhicheverWereMade() {
-        val anyTwo = CardMove.Play(PileId("hand", Seat(0)), listOf(0, 1, 2), PileId("middle"), most = 2)
+        val anyTwo = Move.Play(PileId("hand", Seat(0)), listOf(0, 1, 2), PileId("middle"), most = 2)
         val again = Offered().then(0, listOf(anyTwo, slap)).making(anyTwo.copy(positions = listOf(1))).then(1, listOf(anyTwo))
 
-        assertEquals(emptyList<CardMove>(), again.live(seen = 0))
+        assertEquals(emptyList<Move>(), again.live(seen = 0))
     }
 
     @Test

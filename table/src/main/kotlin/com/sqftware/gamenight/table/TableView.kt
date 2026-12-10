@@ -1,0 +1,121 @@
+package com.sqftware.gamenight.table
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PileId(val name: String, val seat: Seat? = null)
+
+enum class PileLayout {
+    /** Squared up, so only the top piece and how many lie under it matter. */
+    STACK,
+
+    /** Thrown one on another, so that the last few show. */
+    HEAP,
+
+    /** Side by side, with every piece showing. */
+    ROW,
+
+    /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
+    SPREAD,
+
+    /** Out of the way: pieces that have left play, where all that matters is how many. Only for a pile no seat owns, so far. */
+    ASIDE,
+}
+
+/** Which way one pile lies from another: so far to the right and so far down. */
+enum class Direction(val x: Int, val y: Int) {
+    UP(0, -1),
+    UP_RIGHT(1, -1),
+    RIGHT(1, 0),
+    DOWN_RIGHT(1, 1),
+    DOWN(0, 1),
+    DOWN_LEFT(-1, 1),
+    LEFT(-1, 0),
+    UP_LEFT(-1, -1),
+}
+
+/** Where a seat's pile lies. One nobody owns lies in the middle of the table, whether or not this says so. */
+@Serializable
+sealed interface PilePlace {
+    @Serializable
+    @SerialName("seat")
+    data object AtSeat : PilePlace
+
+    /** In the middle of the table, in front of its seat. */
+    @Serializable
+    @SerialName("middle")
+    data object InMiddle : PilePlace
+
+    /** On [pile], which is the same seat's, place for place: its first piece on that pile's first, and so on. */
+    @Serializable
+    @SerialName("over")
+    data class Over(val pile: PileId) : PilePlace
+
+    /** Out from [pile], which has the same owner, with its pieces turned along the line between the two: sideways beside it, and aslant off its corners. */
+    @Serializable
+    @SerialName("around")
+    data class Around(val pile: PileId, val direction: Direction) : PilePlace
+}
+
+/**
+ * A pile of one [kind] of piece as one seat sees it: a piece it may not see is null, so a view holds no more than its seat
+ * should know. [gaps] are the places along a row, counted from 0, that pieces have left empty. [chips] are
+ * what is bet on it, by what each is worth, from the bottom. [faded] are the positions of those to look past, as dice that
+ * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
+ * that was kept, whatever they show.
+ */
+@Serializable
+data class PileView(
+    val id: PileId,
+    val label: String,
+    val layout: PileLayout,
+    @SerialName("cards") val pieces: List<Piece?>,
+    val place: PilePlace = PilePlace.AtSeat,
+    val gaps: Set<Int> = emptySet(),
+    val chips: List<Int> = emptyList(),
+    val kind: PieceKind = PieceKind.CARD,
+    val faded: Set<Int> = emptySet(),
+    val rolls: List<Int> = emptyList(),
+) {
+    /** The place along a row of each piece in turn. */
+    val places: List<Int> get() = filledPlaces(pieces.size, gaps)
+}
+
+internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pieces + gaps.size) - gaps
+
+/** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. */
+@Serializable
+data class Notice(val text: String, val seat: Seat? = null)
+
+/**
+ * Something a table keeps that no pile shows: a score, a bid, the tricks a side has taken, the trump suit. [seats] is
+ * whose it is: one seat, partners, or with none the whole table's. A [value] may be empty where the [label] says it all,
+ * as for the dealer.
+ */
+@Serializable
+data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet())
+
+/** The [points] of one [side] of two, kept as is customary in Euchre: by how many marks show of two fives, one lying on the other. */
+@Serializable
+data class SideScore(val side: Set<Seat>, val points: Int)
+
+/** A line of a [Sheet]: what is written on it in each seat's column in turn, where a [sum] is worked out from other lines. */
+@Serializable
+data class SheetLine(val label: String, val marks: List<String>, val sum: Boolean = false)
+
+/** The scores a table keeps in writing, where a seat chooses which line to score on. No two lines have the same label. */
+@Serializable
+data class Sheet(val lines: List<SheetLine>)
+
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. */
+@Serializable
+data class TableView(
+    val piles: List<PileView>,
+    val notice: Notice? = null,
+    val facts: List<Fact> = emptyList(),
+    val partners: Set<Seat> = emptySet(),
+    val scores: List<SideScore> = emptyList(),
+    val hasChoices: Boolean = true,
+    val sheet: Sheet? = null,
+)

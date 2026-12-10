@@ -1,16 +1,16 @@
 package com.sqftware.gamenight.games.ratscrew
 
 import com.sqftware.gamenight.cards.CardGameContract
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapGameTests
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.legalMoves
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -166,7 +166,7 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), RatScrew.outcome(over))
         assertEquals(Notice("wins the game", a), RatScrew.notice(over, b))
-        assertEquals(emptyList<CardMove>(), RatScrew.legalMoves(over, a))
+        assertEquals(emptyList<Move>(), RatScrew.legalMoves(over, a))
     }
 
     @Test

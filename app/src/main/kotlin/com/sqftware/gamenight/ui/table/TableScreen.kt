@@ -38,13 +38,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.platform.Guide
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.platform.Snapshot
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
@@ -76,7 +76,7 @@ internal const val GLIMPSE_MILLIS = 150L
 private const val LAST_PLAY_MILLIS = 1_000L
 
 /**
- * A card game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
+ * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
  * sorted if [orders] keep how. Cards that [onlookers] may not see lie face down until their player peeks at them.
  */
 @Composable
@@ -135,7 +135,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         KeepScreenOn()
 
         Box(Modifier.fillMaxSize()) {
-            CardTable(
+            GameTable(
                 TableUi(
                     view = if (hidden) checkNotNull(open) else shown.view,
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
@@ -229,7 +229,7 @@ internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
 }
 
 /** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */
-private class Settled(val moves: List<CardMove>, val live: List<CardMove>, val onMove: (CardMove) -> Unit)
+private class Settled(val moves: List<Move>, val live: List<Move>, val onMove: (Move) -> Unit)
 
 /** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once in a game with no choices. */
 @Composable

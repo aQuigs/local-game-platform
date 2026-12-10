@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Seat
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -38,7 +41,7 @@ internal class HostedMatch(
     private val pace: Pace = Pace.UNHURRIED,
     private val onOver: (Outcome) -> Unit = {},
 ) {
-    private class Held(val seat: Seat, val move: CardMove, val seen: Int, val made: ComparableTimeMark, val took: Duration)
+    private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
     private val current = MutableStateFlow(match)
     private val lock = Any()
@@ -52,7 +55,7 @@ internal class HostedMatch(
             override val seat = seat
             override val snapshots = current.map { it.snapshot(seat) }
 
-            override fun play(move: CardMove, seen: Int) = play(seat, move, seen, after = null)
+            override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
         }
     }
 
@@ -61,7 +64,7 @@ internal class HostedMatch(
     }
 
     /** As [SeatLink.play], for a move that another device says took [after] milliseconds. One it says nothing of is made as it gets here. */
-    fun play(seat: Seat, move: CardMove, seen: Int, after: Long?) = synchronized(lock) {
+    fun play(seat: Seat, move: Move, seen: Int, after: Long?) = synchronized(lock) {
         val match = current.value
 
         when {
@@ -72,7 +75,7 @@ internal class HostedMatch(
         }
     }
 
-    private fun hold(seat: Seat, move: CardMove, seen: Int, after: Long?) {
+    private fun hold(seat: Seat, move: Move, seen: Int, after: Long?) {
         val now = clock.markNow()
         val since = current.value.timedFrom(seat, move)
         val made = if (after == null) now else (shown[since] + after.milliseconds).coerceIn(maxOf(now - LONGEST_WAIT, shown[since]), now)
@@ -96,7 +99,7 @@ internal class HostedMatch(
         }
     }
 
-    private fun make(seat: Seat, move: CardMove, seen: Int, took: Duration? = null) {
+    private fun make(seat: Seat, move: Move, seen: Int, took: Duration? = null) {
         current.value.play(seat, move, seen, took)?.let(::reach)
     }
 

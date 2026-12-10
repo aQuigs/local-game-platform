@@ -1,25 +1,25 @@
 package com.sqftware.gamenight.games.yahtzee
 
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Die
-import com.sqftware.gamenight.cards.Notice
-import com.sqftware.gamenight.cards.PieceKind
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.PileView
-import com.sqftware.gamenight.cards.Sheet
-import com.sqftware.gamenight.cards.SheetLine
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.placedByHighest
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Game
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sheet
+import com.sqftware.gamenight.table.SheetLine
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 /** What one seat has scored, by the box it is in. Each Yahtzee after the first adds its bonus to the first one's box. */
@@ -104,7 +104,7 @@ object Yahtzee : Game<YahtzeeState> {
     }
 
     override fun choices(state: YahtzeeState, seat: Seat): List<Choice<YahtzeeState>> {
-        fun roll(keepable: List<Int>) = CardMove.Roll(dice, keepable).then { state.rolled(it.kept) }
+        fun roll(keepable: List<Int>) = Move.Roll(dice, keepable).then { state.rolled(it.kept) }
 
         return when {
             seat != state.turn -> emptyList()
@@ -144,7 +144,7 @@ object Yahtzee : Game<YahtzeeState> {
         val open = scored.getValue(turn).open
         val boxes = if (isJoker) open.filter { it.face == dice.first().face }.ifEmpty { open.filter { it.face == null } }.ifEmpty { open } else open
 
-        return boxes.map { box -> CardMove.Score(box.label, box.points(dice, isJoker)).then { scoring(box, it.points) } }
+        return boxes.map { box -> Move.Score(box.label, box.points(dice, isJoker)).then { scoring(box, it.points) } }
     }
 
     private fun YahtzeeState.rolled(kept: List<Int>): YahtzeeState {

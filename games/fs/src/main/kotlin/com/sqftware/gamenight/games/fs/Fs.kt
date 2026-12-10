@@ -1,29 +1,29 @@
 package com.sqftware.gamenight.games.fs
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.choose
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.placedByHighest
 import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class Ask(val asked: Seat, val rank: Rank)
@@ -80,12 +80,12 @@ object Fs : CardGame<FsState> {
     private const val PRIZE = 2
 
     // A word for each, so that a call which comes too late is never taken for a call of something else
-    private val callAsk = CardMove.Say("FS on the ask")
-    private val callAnswer = CardMove.Say("FS on the answer")
-    private val callDraw = CardMove.Say("FS on the draw")
+    private val callAsk = Move.Say("FS on the ask")
+    private val callAnswer = Move.Say("FS on the answer")
+    private val callDraw = Move.Say("FS on the draw")
 
-    private val goFish = CardMove.Say("Go fish")
-    private val keep = CardMove.Say("Keep")
+    private val goFish = Move.Say("Go fish")
+    private val keep = Move.Say("Keep")
 
     override fun howToPlay(rules: Rules) = listOf(
         "It's Go Fish, but you can lie. Score the most points by collecting sets: a set is ${if (rules[setOption] == 4) "all four" else "two"} cards of one rank, and each card in it is a point. " +
@@ -175,15 +175,15 @@ object Fs : CardGame<FsState> {
         is Step.Asking -> asks(step.rank) + lays(turn)
         is Step.Answering -> answers(step)
         is Step.Weighing -> {
-            val accepting = if (step.given > 0) listOf(keep) else listOfNotNull(CardMove.Flip(deck, hand(turn)).takeIf { table[deck].isNotEmpty() }, goFish)
+            val accepting = if (step.given > 0) listOf(keep) else listOfNotNull(Move.Flip(deck, hand(turn)).takeIf { table[deck].isNotEmpty() }, goFish)
 
             accepting.map { it.then { accepted(step) } } + callAnswer.then { answerCalled(step) }
         }
         is Step.Telling -> {
             // A caller wins a card that was denied, so it must still be in the hand
             val deniable = step.card.rank != step.rank || step.card in table[hand(turn)]
-            val claim = CardMove.Say("I drew ${step.rank.counted(1)}").then { told(step, caught = true) }
-            val denial = CardMove.Say("I didn't").then { told(step, caught = false) }
+            val claim = Move.Say("I drew ${step.rank.counted(1)}").then { told(step, caught = true) }
+            val denial = Move.Say("I didn't").then { told(step, caught = false) }
 
             lays(turn) + listOfNotNull(claim, denial.takeIf { deniable })
         }
@@ -194,8 +194,8 @@ object Fs : CardGame<FsState> {
         val asks = (seats(players) - turn).flatMap { other -> Rank.inSuit.map { Ask(other, it) } } - setOfNotNull(lastAsks[turn])
         val ranks = asks.map { it.rank }.distinct() - setOfNotNull(settled)
 
-        return asks.filter { it.rank == settled }.map { ask -> CardMove.Take(hand(ask.asked), hand(turn)).then { asking(ask) } } +
-            ranks.map { rank -> CardMove.Say(rank.plural).then { settlingOn(rank) } }
+        return asks.filter { it.rank == settled }.map { ask -> Move.Take(hand(ask.asked), hand(turn)).then { asking(ask) } } +
+            ranks.map { rank -> Move.Say(rank.plural).then { settlingOn(rank) } }
     }
 
     private fun FsState.answers(step: Step.Answering): List<Choice<FsState>> {
@@ -203,7 +203,7 @@ object Fs : CardGame<FsState> {
         val held = table[hand(asked)].positionsOf(rank)
         val tooLateToCall = copy(claim = null)
 
-        val give = CardMove.Play(hand(asked), held, hand(turn), held.size, "Give").then { tooLateToCall.answered(step.ask, it.positions) }
+        val give = Move.Play(hand(asked), held, hand(turn), held.size, "Give").then { tooLateToCall.answered(step.ask, it.positions) }
         val refuse = goFish.then { tooLateToCall.answered(step.ask, emptyList()) }
         val call = callAsk.then { tooLateToCall.askCalled(step) }
 
@@ -211,7 +211,7 @@ object Fs : CardGame<FsState> {
     }
 
     private fun FsState.lays(seat: Seat, ranks: List<Rank> = Rank.inSuit): List<Choice<FsState>> =
-        ranks.flatMap { table[hand(seat)].positionsOf(it).choose(rules[setOption]) }.map { set -> CardMove.Play(hand(seat), set, sets(seat), word = "Lay down").then { laying(seat, set) } }
+        ranks.flatMap { table[hand(seat)].positionsOf(it).choose(rules[setOption]) }.map { set -> Move.Play(hand(seat), set, sets(seat), word = "Lay down").then { laying(seat, set) } }
 
     /** What was said of a draw stays on show while it can be called. */
     private fun FsState.laying(seat: Seat, set: List<Int>): FsState {

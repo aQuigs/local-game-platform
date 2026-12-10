@@ -1,29 +1,29 @@
 package com.sqftware.gamenight.games.gofish
 
-import com.sqftware.gamenight.cards.Card
 import com.sqftware.gamenight.cards.CardGame
-import com.sqftware.gamenight.cards.CardMove
 import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Fact
-import com.sqftware.gamenight.cards.Notice
 import com.sqftware.gamenight.cards.Pile
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.PileLayout
-import com.sqftware.gamenight.cards.Rank
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.lastWord
-import com.sqftware.gamenight.cards.placedByHighest
 import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.platform.Choice
-import com.sqftware.gamenight.platform.Outcome
-import com.sqftware.gamenight.platform.RuleOption
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
-import com.sqftware.gamenight.platform.inTurnAfter
-import com.sqftware.gamenight.platform.seats
-import com.sqftware.gamenight.platform.then
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class GoFishState(
@@ -99,7 +99,7 @@ object GoFish : CardGame<GoFishState> {
         return when {
             seat != state.turn -> emptyList()
             // With nobody to ask, there is only the deck
-            state.fishingFor != null || toAsk.isEmpty() -> listOf(CardMove.Flip(deck, hand(seat)).then { state.fished(seat) })
+            state.fishingFor != null || toAsk.isEmpty() -> listOf(Move.Flip(deck, hand(seat)).then { state.fished(seat) })
             else -> toAsk.flatMap { state.asks(seat, it) }
         }
     }
@@ -125,7 +125,7 @@ object GoFish : CardGame<GoFishState> {
     private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / rules[bookOption]
 
     private fun GoFishState.asks(seat: Seat, other: Seat) =
-        table[hand(seat)].mapIndexed { position, card -> CardMove.Play(hand(seat), listOf(position), hand(other)).then { asked(seat, other, card.rank) } }
+        table[hand(seat)].mapIndexed { position, card -> Move.Play(hand(seat), listOf(position), hand(other)).then { asked(seat, other, card.rank) } }
 
     private fun GoFishState.asked(seat: Seat, other: Seat, rank: Rank): GoFishState {
         val given = table[hand(other)].positionsOf(rank)

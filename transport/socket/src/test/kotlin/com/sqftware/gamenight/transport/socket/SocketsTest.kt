@@ -1,21 +1,21 @@
 package com.sqftware.gamenight.transport.socket
 
-import com.sqftware.gamenight.platform.CARD_WIRE
-import com.sqftware.gamenight.platform.PROTOCOL
-import com.sqftware.gamenight.platform.Countdown
 import com.sqftware.gamenight.platform.Guest
-import com.sqftware.gamenight.platform.Outcome
+import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Rules
-import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.platform.hostLink
-import com.sqftware.gamenight.platform.left
 import com.sqftware.gamenight.platform.link
 import com.sqftware.gamenight.platform.parted
 import com.sqftware.gamenight.platform.take
+import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.left
 import java.io.DataInputStream
 import java.io.IOException
 import java.net.ServerSocket
@@ -48,7 +48,7 @@ class SocketsTest {
     val deadline = hardDeadline()
 
     /** What the app's guest says first, for a device a test drives by hand. */
-    private val JOIN = """{"type":"join","protocol":$PROTOCOL,"wire":$CARD_WIRE,"name":"Bea"}"""
+    private val JOIN = """{"type":"join","protocol":$PROTOCOL,"wire":$TABLE_WIRE,"name":"Bea"}"""
 
     // Countdown gives the first turn to the seat its seed names: the host
     private val room = Room(Countdown, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })

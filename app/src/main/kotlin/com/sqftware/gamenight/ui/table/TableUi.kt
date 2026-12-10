@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Offer
-import com.sqftware.gamenight.cards.Pick
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.TableView
-import com.sqftware.gamenight.platform.Seat
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.table.Pick
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 
 /**
  * A seat as the table shows it. [here] is a seat played on this device, whose piles can be touched, and [away] one whose
@@ -19,14 +19,14 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
 
 /**
  * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
- * are [live], and the [peek] it takes to see its hand, if any. On [isDeal], see [Snapshot][com.sqftware.gamenight.platform.Snapshot.isDeal].
+ * are [live], and the [peek] it takes to see its hand, if any. On [isDeal], see [Snapshot][com.sqftware.gamenight.table.Snapshot.isDeal].
  */
 data class TableUi(
     val view: TableView,
     val seats: List<SeatUi>,
-    val moves: Map<Seat, List<CardMove>>,
+    val moves: Map<Seat, List<Move>>,
     val holdup: Holdup? = null,
-    val live: Map<Seat, List<CardMove>> = moves,
+    val live: Map<Seat, List<Move>> = moves,
     val peek: Peek? = null,
     val isDeal: Boolean = false,
 )
@@ -36,17 +36,17 @@ sealed interface Touch {
     /** The whole pile is touched, to make the one move that can mean, or to lift it. */
     class Whole(val lifted: Boolean = false, val onTouch: () -> Unit) : Touch
 
-    /** Its cards are touched one by one, each picked or put back as [offer] allows. */
-    class Cards(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
+    /** Its pieces are touched one by one, each picked or put back as [offer] allows. */
+    class Pieces(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
 }
 
 /** What each seat played on this device is offered, how that has the piles answer a touch, and how a seat chooses a bid or a score, or makes a move. */
-class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, CardMove?) -> Unit, val onMove: (Seat, CardMove) -> Unit)
+class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onMove: (Seat, Move) -> Unit)
 
 @Composable
-fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
+fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val picked = remember { mutableStateMapOf<Seat, Pick>() }
-    val chosen = remember { mutableStateMapOf<Seat, CardMove>() }
+    val chosen = remember { mutableStateMapOf<Seat, Move>() }
     fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat], ui.live[seat].orEmpty(), chosen[seat])
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
@@ -66,7 +66,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
 
     val bySeat = offers.map { (seat, offer) ->
         val picks = offer.picking.map { pile ->
-            pile to Touch.Cards(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } }
+            pile to Touch.Pieces(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } }
         }
         val lifts = offer.lifting.map { pile -> pile to Touch.Whole(lifted = offer.pick?.from == pile) { pick(seat) { lift(pile) } } }
         val wholes = offer.touches.map { (pile, move) -> pile to Touch.Whole { onMove(seat, move) } }
@@ -77,13 +77,13 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, CardMove) -> Unit): Touches {
     // A touch on a pile that several seats here may touch, as each may slap it, would not say whose it was
     val piles = bySeat.flatMap { it.toList() }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() }
 
-    fun choose(seat: Seat, move: CardMove?) {
+    fun choose(seat: Seat, move: Move?) {
         if (move == null) chosen.remove(seat) else chosen[seat] = move
     }
 
     return Touches(offers, piles, ::choose) { seat, move ->
         // A score was chosen for the dice as they lay
-        if (move is CardMove.Roll) choose(seat, null)
+        if (move is Move.Roll) choose(seat, null)
         onMove(seat, move)
     }
 }
