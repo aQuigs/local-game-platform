@@ -144,7 +144,7 @@ a { color: var(--gold); }
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
 .hint { color: var(--soft); }
-.buttons { display: flex; flex: 1; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.buttons { display: flex; flex: 1 1 auto; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: calc(var(--base) * 1.2); }
 
 /* Piles */
@@ -161,6 +161,8 @@ a { color: var(--gold); }
 .shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
 .shared .group:has(> :nth-child(7)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
 .fanned .slot { width: calc(var(--card) * .35); }
+/* A hand laid open has only the room of its seat, however many cards that is for */
+.far .row .slot { min-width: 0; }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
 /* A heap's cards all lie in one place, each a little off it and turned */
 .group:has(> .heap) .cards { padding-block: calc(var(--card) * .3); }

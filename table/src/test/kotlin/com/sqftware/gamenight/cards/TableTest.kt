@@ -19,7 +19,7 @@ class TableTest {
         mapOf(
             deck to Pile(cards("2C 3C 4C 5C"), Faces.DOWN, "Deck"),
             discard to Pile(cards("9H"), Faces.UP, "Discard", PileLayout.ROW, PilePlace.InMiddle),
-            hand to Pile(cards("KS QS"), Faces.OWNER, "Hand"),
+            hand to Pile(cards("KS QS"), Faces.OWNER, "Hand", PileLayout.SPREAD),
         ),
     )
 
@@ -147,6 +147,16 @@ class TableTest {
 
         assertEquals(cards("9H"), other[discard])
         assertEquals(listOf(null, null), other[hand])
+    }
+
+    @Test
+    fun aHandShownToASeatLiesOpenToThatOneAlone() {
+        val shown = table.shown(hand, setOf(Seat(1)))
+        fun Table.seen() = (0..2).map { seat -> viewFor(Seat(seat)).single { it.id == hand } }
+
+        assertEquals(listOf(cards("KS QS"), cards("KS QS"), listOf(null, null)), shown.seen().map { it.pieces })
+        assertEquals(listOf(PileLayout.SPREAD, PileLayout.ROW, PileLayout.SPREAD), shown.seen().map { it.layout })
+        assertEquals(table.seen(), shown.shown(hand, emptySet()).seen())
     }
 
     @Test
