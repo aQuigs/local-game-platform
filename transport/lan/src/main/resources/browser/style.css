@@ -506,11 +506,14 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(37vw, 22dvh, 160px)); }
 /* Under what bounces */
 .cards[data-tally] { position: relative; isolation: isolate; }
-.cards[data-tally]::after { content: attr(data-tally); position: absolute; z-index: -1; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); font-weight: 700; }
+.cards[data-tally]::after { content: attr(data-tally); position: absolute; font-weight: 700; pointer-events: none; }
+.dice .cards[data-tally]::after { z-index: -1; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); }
 /* Two large dice leave it no room at their side, unless the screen is on its own */
 @media (min-height: 481px) {
     .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
 }
+/* On the corner of the last card, since cards may take all the width there is */
+.cards[data-tally]:not(.dice *)::after { top: -8px; right: -6px; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: max(13px, calc(var(--card) * .34)); line-height: 1.35; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }
@@ -662,6 +665,9 @@ button.card.can:hover { transform: translateY(-4px); }
     .far:has(> :nth-child(4)):has(.dice) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 9 - 5px)); }
     .far:has(> :nth-child(4)):has(.dice) .seat { flex-basis: 30%; }
     .far:has(> :nth-child(4):last-child):has(.dice) .seat { flex-basis: 40%; }
+    /* So do more than four of any, which are too narrow to read in one, where no hand needs the height */
+    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 13.6)); }
+    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 22%; }
     .bidder { flex-basis: 100%; justify-content: center; gap: 6px; }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 

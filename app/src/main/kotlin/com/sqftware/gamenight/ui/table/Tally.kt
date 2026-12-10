@@ -3,11 +3,14 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,11 +19,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -28,6 +35,10 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 internal val TallyRoom = 76.dp
 
 private const val BUMP = 1.5f
+
+/** How large one is written on a card, in card widths, and at the least. */
+private const val ON_CARD = 0.34f
+private val Legible = 13.dp
 
 /** Larger for a moment as it comes to say [words]. */
 @Composable
@@ -59,6 +70,22 @@ fun BoxScope.Tally(tally: String, above: Boolean) {
         Modifier.zIndex(-1f).then(outside).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite },
         color = LocalTableColors.current.playable,
         style = MaterialTheme.typography.displayMedium,
+        fontWeight = FontWeight.Bold,
+        softWrap = false,
+    )
+}
+
+/** What cards come to, on the corner of the last of them, since they may take all the width there is. */
+@Composable
+fun CornerTally(tally: String, card: Dp, modifier: Modifier) {
+    if (tally.isEmpty()) return
+
+    Text(
+        tally,
+        modifier.offset(Gap, -Gap).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite }.background(LocalTableColors.current.playable, CircleShape).padding(horizontal = Gap),
+        color = MaterialTheme.colorScheme.onPrimary,
+        fontSize = with(LocalDensity.current) { max(card * ON_CARD, Legible).toSp() },
+        lineHeight = 1.35.em,
         fontWeight = FontWeight.Bold,
         softWrap = false,
     )

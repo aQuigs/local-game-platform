@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -190,7 +191,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         }
 
         // Two large dice leave it no room at their side
-        Tally(pile.tally, above = card > TableCard)
+        if (pile.kind == PieceKind.CARD) CornerTally(pile.tally, card, Modifier.align(Alignment.TopEnd)) else Tally(pile.tally, above = card > TableCard)
         Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
     }
 }
