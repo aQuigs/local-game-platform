@@ -74,28 +74,22 @@ class HostedNightTest {
     }
 
     /**
-     * Makes the host's [move] whenever it has one, until the game is over: unless told otherwise, turning its card. The
-     * guests answer at once, so a table where nothing changes for long has stopped.
+     * Has a game dealt by tapping [dealing], and makes each of the host's moves in it by touching its cards and the control
+     * that plays them. The guests answer at once, so a table where nothing changes for long has stopped.
      */
-    private fun playToTheResult(move: () -> Unit = { compose.turnACard(Seat(0)) }) {
+    private fun playsByTouch(dealing: String = "Deal") {
+        val host = SensiblePlayer(seed = 0)
+
+        tap(dealing)
+        await("the game to be dealt", DEAL_MILLIS) { !shows("Game over") }
         var before = table()
 
         compose.playUntil(stall = STALL) {
-            move()
+            // The next hand is anyone's to call for, and a guest has done so before a finger gets there
+            host.answer(showing())?.takeUnless { it == nextHand }?.let { compose.makeByTouch(it) }
             val now = table()
 
             (now != before).also { before = now }
-        }
-    }
-
-    /** Deals a game and makes each of the host's moves in it by touching its cards and the control that plays them. */
-    private fun playsByTouch() {
-        val host = SensiblePlayer(seed = 0)
-
-        tap("Deal")
-        playToTheResult {
-            // The next hand is anyone's to call for, and a guest has done so before a finger gets there
-            host.answer(showing())?.takeUnless { it == nextHand }?.let { compose.makeByTouch(it) }
         }
     }
 
@@ -129,17 +123,15 @@ class HostedNightTest {
         await("home, once the table has closed", DEAL_MILLIS) { shows("Host a game") }
     }
 
+    /** Five hands, so that it ends in good time whatever is dealt, with chips enough that a guest always has some left to call for the next. */
     @Test
     fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
-        val players = opensATableOf("War")
+        val players = opensATableOf("Blackjack", "5", "500")
 
-        tap("Deal")
-        playToTheResult()
+        playsByTouch()
         assertTheResultNames(players)
 
-        tap("Play again")
-        await("the second game to be dealt", DEAL_MILLIS) { !shows("Game over") }
-        playToTheResult()
+        playsByTouch(dealing = "Play again")
         assertTheResultNames(players)
 
         closesTheTable()
