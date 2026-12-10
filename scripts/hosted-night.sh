@@ -309,7 +309,7 @@ played_by_test() {
   [[ $(grep '^Result:' $LOGS/$SCENARIO-Bea.log) == $(grep '^Result:' $LOGS/$SCENARIO-Cy.log) ]] || fail "the guests were shown different results"
 }
 
-# Two games of War, the lobby between them and the table closed
+# Two games of Blackjack, the lobby between them and the table closed
 night() {
   played_by_test aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt 2
 }
