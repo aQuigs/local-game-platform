@@ -40,7 +40,7 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {
-    PieceKind.CARD -> Cue.CARD_MOVED
+    PieceKind.CARD, PieceKind.DEED -> Cue.CARD_MOVED
     PieceKind.CHECKER -> Cue.CHECKER_MOVED
     PieceKind.FLAP -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED

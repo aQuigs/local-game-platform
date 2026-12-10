@@ -153,4 +153,5 @@ data class TableView(
     val hasChoices: Boolean = true,
     val sheet: Sheet? = null,
     val acesLow: Boolean = false,
+    val deck: Deck = Deck.PLAYING,
 )

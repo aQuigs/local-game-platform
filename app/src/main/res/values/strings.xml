@@ -263,6 +263,8 @@
     <string name="table_hide">Hide hand</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
+    <string name="table_by_number">Sort by number</string>
+    <string name="table_by_color">Sort by color</string>
     <string name="piece_can_be_picked">Can be picked</string>
     <string name="piece_picked">Picked</string>
     <string name="piece_pick">pick</string>

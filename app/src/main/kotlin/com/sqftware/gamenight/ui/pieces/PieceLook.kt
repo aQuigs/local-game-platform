@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
+import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Flap
@@ -37,6 +39,7 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
 
 val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CARD -> CardLook
+    PieceKind.DEED -> DeedLook
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
     PieceKind.CHECKER -> CheckerLook
@@ -46,8 +49,19 @@ val PieceKind.look: PieceLook get() = when (this) {
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) =
-        (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
+        is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
+        else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+    }
+}
+
+private object DeedLook : PieceLook(R.string.cards, aspect = 1.14f, corner = 0.03f, R.plurals.pile_described) {
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val deed = piece as? Deed
+
+        CardFrame(isBack = false, width, modifier, deed.spoken().takeIf { speaks }, dimmed, aspect, corner) { if (deed == null) DeedBack(width) else DeedFace(deed, width) }
+    }
 }
 
 private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plurals.dice_described) {

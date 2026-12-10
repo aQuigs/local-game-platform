@@ -13,6 +13,7 @@ sealed interface Piece
  */
 enum class PieceKind(val isRolled: Boolean = false) {
     CARD,
+    DEED,
     DIE(isRolled = true),
     DOMINO,
     CHECKER,
