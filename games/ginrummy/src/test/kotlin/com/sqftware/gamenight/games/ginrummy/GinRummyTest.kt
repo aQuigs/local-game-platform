@@ -1,0 +1,267 @@
+package com.sqftware.gamenight.games.ginrummy
+
+import com.sqftware.gamenight.cards.CardGameContract
+import com.sqftware.gamenight.cards.Melds
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.ginrummy.GinRummy.deck
+import com.sqftware.gamenight.games.ginrummy.GinRummy.discard
+import com.sqftware.gamenight.games.ginrummy.GinRummy.done
+import com.sqftware.gamenight.games.ginrummy.GinRummy.hand
+import com.sqftware.gamenight.games.ginrummy.GinRummy.knock
+import com.sqftware.gamenight.games.ginrummy.GinRummy.melds
+import com.sqftware.gamenight.games.ginrummy.GinRummy.pass
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.play
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GinRummyContractTest : CardGameContract<GinRummyState>(GinRummy) {
+    /** Cards discarded at random never come to so few points that a seat could knock. This one mostly keeps its melds, and the low cards. */
+    override fun choose(snapshot: Snapshot, random: Random): Move {
+        val plays = snapshot.moves.filterIsInstance<Move.Play>()
+        val (discards, others) = plays.partition { it.to == discard }
+        if (discards.isEmpty() || random.nextInt(8) == 0) return snapshot.moves.random(random)
+        if (others.isNotEmpty() && random.nextBoolean()) return others.random(random)
+
+        val held = snapshot.view.piles.single { it.id == discards.first().from }.pieces.map { it as Card }
+        val melded = Melds().among(held).flatten().toSet()
+
+        return discards.maxBy { (if (it.positions.single() in melded) 0 else 100) + held[it.positions.single()].rank.aceLow }
+    }
+}
+
+/** Seat a is in turn, and seat b dealt. */
+class GinRummyTest {
+    private val a = Seat(0)
+    private val b = Seat(1)
+
+    private fun rules(knock: Int) = Rules.DEFAULT.with(GinRummy.knockOption, knock)
+
+    private fun game(a: String, b: String = "KS", deck: String = "2C 3S 4D 6S 8C", discard: String = "QD") = GinRummy.deal(listOf(cards(a), cards(b)), cards(deck), cards(discard))
+
+    private fun GinRummyState.make(move: Move) = GinRummy.making(this, turn, move)
+
+    private fun GinRummyState.drawing(from: PileId = deck) = make(Move.Flip(from, hand(turn)))
+
+    private fun move(state: GinRummyState, text: String, to: PileId): Move {
+        val positions = cards(text).map(state.table[hand(state.turn)]::indexOf).sorted()
+
+        return GinRummy.legalMoves(state, state.turn).filterIsInstance<Move.Play>().single { it.positions == positions && it.to == to }
+    }
+
+    private fun GinRummyState.playing(text: String, to: PileId) = make(move(this, text, to))
+
+    /** Without what then happens by itself. */
+    private fun GinRummyState.justPlaying(text: String, to: PileId) = GinRummy.play(this, turn, move(this, text, to))
+
+    /** What the seat in turn may play to [to], as the cards of each play. */
+    private fun GinRummyState.plays(to: PileId): Set<Set<Card>> =
+        GinRummy.legalMoves(this, turn).filterIsInstance<Move.Play>().filter { it.to == to }.map { play -> play.positions.map(table[hand(turn)]::get).toSet() }.toSet()
+
+    private fun each(vararg plays: String) = plays.map { cards(it).toSet() }.toSet()
+
+    private fun GinRummyState.says() = GinRummy.legalMoves(this, turn).filterIsInstance<Move.Say>()
+
+    private fun GinRummyState.score(seat: Seat) = scores.getValue(setOf(seat))
+
+    private fun GinRummyState.told() = GinRummy.notice(this, b)
+
+    private fun GinRummyState.shown(seat: Seat) = GinRummy.view(this, seat).piles.associate { it.id to it.pieces }
+
+    @Test
+    fun eachSeatIsDealtTenCardsAndOneIsTurnedUp() {
+        val start = GinRummy.start(2, Rules.DEFAULT, seed = 1)
+
+        assertEquals(listOf(10, 10, 31, 1, 0), listOf(hand(a), hand(b), deck, discard, knock).map { start.table[it].size })
+        assertEquals(start.dealer, Seat(1 - start.turn.index))
+    }
+
+    @Test
+    fun theFirstCardTurnedUpIsOfferedToEachSeatBeforeOneMustDrawFromTheDeck() {
+        val start = GinRummy.start(2, Rules.DEFAULT, seed = 1)
+        val first = start.turn
+        val offer = listOf(Move.Flip(discard, hand(first)), pass)
+        assertEquals(offer, GinRummy.legalMoves(start, first))
+        assertEquals(Notice("can take the ${start.table[discard].single()} or pass", first), start.notice)
+
+        val second = start.make(pass)
+        assertEquals(listOf(Move.Flip(discard, hand(start.dealer)), pass), GinRummy.legalMoves(second, start.dealer))
+
+        val refused = second.make(pass)
+        assertEquals(listOf(Move.Flip(deck, hand(first))), GinRummy.legalMoves(refused, first))
+    }
+
+    @Test
+    fun afterThatASeatDrawsFromTheDeckOrTheDiscards() {
+        val next = game("2H KC").drawing().playing("KC", discard)
+
+        assertEquals(listOf(deck, discard).map { Move.Flip(it, hand(b)) }, GinRummy.legalMoves(next, b))
+    }
+
+    @Test
+    fun aCardTakenFromTheDiscardsIsNotDiscardedAtOnce() {
+        val taken = game("2H 9S KC").drawing(discard)
+
+        assertEquals(each("2H", "9S", "KC"), taken.plays(discard))
+        assertEquals(each("2H", "9S", "KC", "8C"), game("2H 9S KC").drawing().plays(discard))
+    }
+
+    @Test
+    fun aSeatMayKnockOnceWhatIsInNoMeldComesToTenOrLess() {
+        // Of the ace, the 9 and the 8, any two but the 9 and 8 come to 10 or less
+        assertEquals(each("9H", "8C"), game("7H 7S 7D 3C 4C 5C AD 9H").drawing().plays(knock))
+        assertEquals(emptySet<Any>(), game("7H 7S 7D 3C 4C 5C 4H 9H").drawing().plays(knock))
+    }
+
+    @Test
+    fun aKnockIsHeardAndItsCardIsNotSeen() {
+        val knocked = game("7H 7S 7D 3C 4C 5C AD 9H").drawing().justPlaying("8C", knock)
+
+        assertEquals(Notice("knocks!", a, Sound.KNOCK), knocked.told())
+        assertEquals(listOf(null), knocked.shown(b)[knock])
+    }
+
+    @Test
+    fun theKnockerLaysItsMeldsAndIsThenDone() {
+        val knocked = game("7H 7S 7D 3C 4C 5C AD 9H", b = "KS QS").drawing().justPlaying("9H", knock)
+        assertEquals(each("7H 7S 7D", "3C 4C 5C"), knocked.plays(melds(a)[0]))
+        assertEquals(emptyList<Move>(), knocked.says())
+        assertNull(knocked.shown(a)[melds(a)[1]])
+
+        val one = knocked.justPlaying("7H 7S 7D", melds(a)[0])
+        assertEquals(each("3C 4C 5C"), one.plays(melds(a)[1]))
+
+        // The last meld leaves nothing to lay for either seat, so the hand is scored: 1 and 8 to 20
+        val over = one.playing("3C 4C 5C", melds(a)[1])
+        assertEquals(Notice("wins 9 to 20, and scores 11", a), over.told())
+        assertEquals(cards("AD 8C"), over.shown(b)[hand(a)])
+    }
+
+    @Test
+    fun aKnockerMayNotLayAMeldThatWouldLeaveItWithTooMuch() {
+        // The 7 of hearts is needed in the run
+        val knocked = game("7H 7S 7D 7C 8H 9H 2D", deck = "2C 3S 4D 6S KD").drawing().justPlaying("KD", knock)
+
+        assertEquals(each("7H 8H 9H", "7S 7D 7C"), knocked.plays(melds(a)[0]))
+    }
+
+    @Test
+    fun theOtherSeatLaysItsMeldsAndLaysOff() {
+        val knocked = game("7H 7S 7D 3C 4C 5C AD", b = "7C 6C KS KD KH 9D", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock)
+        val answering = knocked.justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+        assertEquals(b, answering.turn)
+        assertEquals(Notice("has 1 left", a), answering.told())
+        assertEquals(each("KS KD KH"), answering.plays(melds(b)[0]))
+        assertEquals(each("7C"), answering.plays(melds(a)[0]))
+        assertEquals(each("6C"), answering.plays(melds(a)[1]))
+        assertEquals(listOf(done), answering.says())
+
+        // The 7 may follow the 6 that goes on the run
+        val run = answering.playing("6C", melds(a)[1])
+        assertEquals(each("7C"), run.plays(melds(a)[1]))
+
+        val over = run.playing("7C", melds(a)[1]).playing("KS KD KH", melds(b)[0])
+        assertEquals(Notice("wins 1 to 9, and scores 8", a), over.told())
+        assertEquals(8, over.score(a))
+    }
+
+    @Test
+    fun aSeatThatIsDoneEarlyCountsWhatItCouldHaveLaid() {
+        val knocked = game("7H 7S 7D 3C 4C 5C AD", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock)
+
+        assertEquals(16, knocked.justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1]).make(done).score(a))
+    }
+
+    @Test
+    fun theOtherSeatUndercutsWithAsLittleLeft() {
+        fun against(b: String) = game("7H 7S 7D 3C 4C 5C 8D", b, deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock).justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+
+        assertEquals(Notice("undercuts 8 to 8, and scores 25", b), against("5S 3H").told())
+        assertEquals(Notice("undercuts 2 to 8, and scores 31", b), against("2S").told())
+        assertEquals(31, against("2S").score(b))
+    }
+
+    @Test
+    fun ginScoresABonusAndNothingIsLaidOffOnIt() {
+        val knocked = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock)
+        assertEquals(Notice("has gin!", a, Sound.KNOCK), knocked.told())
+
+        val over = knocked.justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+        assertEquals(Notice("has gin, and scores 42", a), over.told())
+    }
+
+    @Test
+    fun theWinnerOfAHandDealsTheNext() {
+        val won = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock).justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+        assertEquals(a, won.dealer)
+
+        val next = GinRummy.making(GinRummy.start(2, Rules.DEFAULT, seed = 1).copy(stage = Stage.Over, dealer = a), b, nextHand)
+        assertEquals(listOf(a, b), listOf(next.dealer, next.turn))
+        assertEquals(10, next.table[hand(a)].size)
+    }
+
+    @Test
+    fun nobodyScoresOnceTwoCardsAreLeftInTheDeck() {
+        val over = game("2H 9S KC", deck = "2C 3S 4D").drawing().playing("KC", discard)
+
+        assertEquals(Notice("The deck ran out: nobody scores"), over.told())
+        assertEquals(listOf<Move>(nextHand), GinRummy.legalMoves(over, a))
+        assertEquals(b, over.dealer)
+    }
+
+    @Test
+    fun theUpcardMayBeTheMostToKnockWithAndASpadeDoublesTheHand() {
+        val deals = (1L..60).map { GinRummy.start(2, rules(GinRummy.UPCARD), it) }
+
+        for (deal in deals) {
+            val upcard = deal.table[discard].single()
+
+            assertEquals(upcard.rank.aceLow.coerceAtMost(10), deal.limit)
+            assertEquals(if ("♠" in "$upcard") 2 else 1, deal.worth)
+        }
+        assertEquals(setOf(1, 2), deals.map { it.worth }.toSet())
+
+        val double = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").copy(worth = 2)
+        assertEquals(84, double.drawing().justPlaying("QH", knock).justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1]).score(a))
+    }
+
+    @Test
+    fun withGinOnlyThereIsNoKnockingWithAnythingLeft() {
+        fun knocks(held: String) = game(held, deck = "2C 3S 4D 6S QH").copy(limit = GinRummy.GIN).drawing().plays(knock)
+
+        assertEquals(emptySet<Any>(), knocks("7H 7S 7D 3C 4C 5C AD"))
+        assertEquals(each("QH"), knocks("7H 7S 7D 3C 4C 5C"))
+    }
+
+    @Test
+    fun onlyASeatItselfIsToldWhatItHasUnmatched() {
+        val state = game("7H 7S 7D 9D AC", b = "KS 2D")
+        val mine = Fact("Unmatched", "10", setOf(a))
+
+        assertTrue(mine in GinRummy.facts(state, a))
+        assertTrue(GinRummy.facts(state, b).none { a in it.seats && it.label == "Unmatched" })
+    }
+
+    @Test
+    fun theFirstToEnoughPointsWins() {
+        val over = game("2H").copy(scores = mapOf(setOf(a) to 99, setOf(b) to 100))
+
+        assertEquals(Outcome(listOf(setOf(b), setOf(a))), GinRummy.outcome(over))
+        assertNull(GinRummy.outcome(over.copy(scores = mapOf(setOf(a) to 99, setOf(b) to 99))))
+    }
+}

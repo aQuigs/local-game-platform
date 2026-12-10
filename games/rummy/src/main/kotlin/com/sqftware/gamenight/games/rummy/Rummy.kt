@@ -2,9 +2,9 @@ package com.sqftware.gamenight.games.rummy
 
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
+import com.sqftware.gamenight.cards.Melds
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
@@ -13,12 +13,10 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
@@ -64,10 +62,6 @@ object Rummy : CardGame<RummyState> {
     override val players = 2..5
     override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, targetOption)
     override val hasHands = true
-
-    /** The fewest cards that make a meld, and the fewest of those that are no jokers. */
-    private const val MELD = 3
-    private const val REAL = 2
 
     private const val JOKER_POINTS = 15
 
@@ -168,60 +162,12 @@ object Rummy : CardGame<RummyState> {
         return copy(table = dealt, seed = random.nextLong(), handsDealt = handsDealt + 1, melded = emptySet(), restocked = false, notice = null).turnTo(everyone[handsDealt % scores.size])
     }
 
-    /** Whether cards that lie in this order, from low to high, are a set or a run. */
-    private fun RummyState.isMeld(laid: List<Card>): Boolean {
-        val real = laid.filterNot { it.isJoker }
-        val isSet = laid.size <= Suit.entries.size && real.distinctBy { it.rank }.size == 1 && real.distinctBy { it.suit }.size == real.size
+    private val RummyState.kinds get() = Melds(rules[acesHighOption])
 
-        return laid.size >= MELD && real.size >= REAL && (isSet || real.distinctBy { it.suit }.size == 1 && heights.any { isSequence(laid, it) })
-    }
-
-    private fun isSequence(laid: List<Card>, height: (Rank) -> Int): Boolean {
-        val starts = laid.withIndex().filterNot { it.value.isJoker }.map { (at, card) -> height(card.rank) - at }.distinct()
-
-        // A joker at either end stands for a card too, so there has to be one
-        return starts.size == 1 && starts.single() in 0..Rank.inSuit.size - laid.size
-    }
-
-    /** The ways to count how high a card stands in a run, from 0. */
-    private val RummyState.heights: List<(Rank) -> Int> get() = listOfNotNull(Rank::ordinal.takeIf { rules[acesHighOption] }, { it.aceLow - 1 })
-
-    /** [positions] of [held] in the order they lie in as a meld, or null if they are none. */
-    private fun RummyState.asMeld(held: List<Card>, positions: List<Int>): List<Int>? {
-        val (jokers, real) = positions.partition { held[it].isJoker }
-        val ways = sequenceOf(real + jokers) + heights.asSequence().mapNotNull { height -> inSequence(real.associateBy { height(held[it].rank) }, jokers) }
-
-        // Two cards of one rank stand at one height, where a run would leave one of them out
-        return ways.firstOrNull { laid -> laid.size == positions.size && isMeld(laid.map(held::get)) }
-    }
-
-    /** Cards by their heights, with [jokers] in the gaps between them and then as far up as a run goes, or null if there are too few. */
-    private fun inSequence(real: Map<Int, Int>, jokers: List<Int>): List<Int>? {
-        val size = real.size + jokers.size
-        val low = minOf(real.keys.min(), Rank.inSuit.size - size)
-        val spare = jokers.iterator()
-
-        return (low until low + size).map { real[it] ?: if (spare.hasNext()) spare.next() else return null }
-    }
-
-    /** With no more jokers than each meld needs, since any more can be added to it afterwards. */
     private fun RummyState.newMelds(seat: Seat): List<Choice<RummyState>> {
-        val held = table[hand(seat)]
         val place = melds.first { table[it].isEmpty() }
-        val (jokers, real) = held.indices.partition { held[it].isJoker }
 
-        fun jokersFor(cards: List<Int>) = (0..jokers.size).firstOrNull { asMeld(held, cards + jokers.take(it)) != null }
-        fun List<List<Int>>.melding() = mapNotNull { cards -> jokersFor(cards)?.let { cards to it } }.toMap()
-
-        // Any longer meld is a shorter one with a card added
-        val longer = generateSequence(real.choose(MELD).melding()) { shorter ->
-            shorter.keys.flatMap { cards -> (real - cards.toSet()).map { (cards + it).sorted() } }.distinct().melding()
-        }
-        val found = sequenceOf(real.choose(REAL).melding()) + longer.takeWhile { it.isNotEmpty() }
-
-        val positions = found.flatMap { it.entries }.flatMap { (cards, needed) -> jokers.choose(needed).map { (cards + it).sorted() } }
-
-        return positions.filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }.toList()
+        return kinds.among(table[hand(seat)]).filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }
     }
 
     /** Whether [seat] may be rid of so many cards without a discard. */
@@ -233,11 +179,11 @@ object Rummy : CardGame<RummyState> {
         }
 
         return table[hand(seat)].flatMapIndexed { position, card ->
-            melds.filter { goesOnTop(it, card) || isMeld(listOf(card) + table[it]) }.map { meld -> Move.Play(hand(seat), listOf(position), meld).then { adding(seat, position, meld) } }
+            melds.filter { goesOnTop(it, card) || kinds.isMeld(listOf(card) + table[it]) }.map { meld -> Move.Play(hand(seat), listOf(position), meld).then { adding(seat, position, meld) } }
         }
     }
 
-    private fun RummyState.goesOnTop(meld: PileId, card: Card) = isMeld(table[meld] + card)
+    private fun RummyState.goesOnTop(meld: PileId, card: Card) = kinds.isMeld(table[meld] + card)
 
     /** The card it took is not put straight back, unless it is all a seat has left: it would be stuck with it. */
     private fun RummyState.discards(seat: Seat): List<Choice<RummyState>> {
@@ -253,7 +199,7 @@ object Rummy : CardGame<RummyState> {
     }
 
     private fun RummyState.laying(seat: Seat, positions: List<Int>, place: PileId): RummyState {
-        val laid = table.move(hand(seat), checkNotNull(asMeld(table[hand(seat)], positions)), place)
+        val laid = table.move(hand(seat), checkNotNull(kinds.inOrder(table[hand(seat)], positions)), place)
 
         return copy(melded = melded + seat).played(seat, positions, laid, "lays ${laid[place].joinToString()}")
     }
