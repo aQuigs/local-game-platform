@@ -102,7 +102,7 @@ class CardGameContractTest {
                 Turnover.choices(state, seat).map { CardMove.Flip(PileId("nowhere"), Turnover.pile).then(effect = it.effect) }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(lost).everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() }
+        assertThrows(AssertionError::class.java) { contractFor(lost).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
     }
 
     @Test
@@ -112,7 +112,7 @@ class CardGameContractTest {
                 Turnover.choices(state, seat).map { CardMove.Play(Turnover.hand(seat), listOf(2), Turnover.pile).then { state } }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(short).everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() }
+        assertThrows(AssertionError::class.java) { contractFor(short).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
     }
 
     @Test
@@ -121,6 +121,17 @@ class CardGameContractTest {
             override fun choices(state: Turnover.State, seat: Seat) = Turnover.choices(state, seat).flatMap { listOf(it, it) }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(ambiguous).everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() }
+        assertThrows(AssertionError::class.java) { contractFor(ambiguous).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
+    }
+
+    @Test
+    fun aGameWithMovesThatLookAlikeToATouchFails() {
+        val alike = object : Broken() {
+            override fun choices(state: Turnover.State, seat: Seat) = Turnover.choices(state, seat).flatMap { choice ->
+                listOf("Gently", "Firmly").map { word -> CardMove.Play(Turnover.hand(seat), listOf(0), Turnover.pile, word = word).then { choice.effect(choice.move) } }
+            }
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(alike).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
     }
 }

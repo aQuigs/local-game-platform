@@ -107,6 +107,15 @@ class TableGameContractTest {
     }
 
     @Test
+    fun aGameThatIgnoresAHouseRuleFails() {
+        val deaf = object : Broken() {
+            override fun start(players: Int, rules: Rules, seed: Long) = Countdown.start(players, Rules.DEFAULT, seed)
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(deaf).everyChoiceOfAHouseRuleChangesWhatSeatsSeeOrMayDo() }
+    }
+
+    @Test
     fun aGameThatDealsDifferentlyFromTheSameSeedFails() {
         var deals = 0
         val fickle = object : Broken() {

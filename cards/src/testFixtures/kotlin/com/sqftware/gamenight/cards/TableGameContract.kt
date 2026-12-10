@@ -25,6 +25,9 @@ abstract class TableGameContract<S>(private val game: Game<S>) {
     /** The rules that the choices of [option] are tried with, for one that changes nothing on its own. */
     protected open fun alongside(option: RuleOption<*>): Rules = Rules.DEFAULT
 
+    /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
+    protected open val beyondRandomPlay: Set<String> = emptySet()
+
     /** A game still going after this many moves counts as one that never ends. */
     protected open val moveLimit = 100_000
 
@@ -82,6 +85,22 @@ abstract class TableGameContract<S>(private val game: Game<S>) {
     }
 
     @Test
+    fun everyChoiceOfAHouseRuleChangesWhatSeatsSeeOrMayDo() {
+        val idle = game.options.flatMap { option -> option.otherChoices().filter { (ruleName, rules) -> ruleName !in beyondRandomPlay && playAlike(rules, alongside(option)) } }
+
+        assertEquals("${game.name}: plays as it does without", emptyList<String>(), idle.map { it.first })
+    }
+
+    private fun playAlike(some: Rules, others: Rules) = game.players.all { players ->
+        seeds.all { seed ->
+            // Null for the end, since one game may be as the other for as long as it lasts
+            fun shown(rules: Rules) = playAtRandom(game.name, players, rules, seed).map { match -> match.seats.map(match::snapshot) } + null
+
+            shown(some).zip(shown(others)).all { (one, other) -> one == other }
+        }
+    }
+
+    @Test
     fun seatsSeeDifferentCardsOnlyInAGameThatHasHands() {
         val differ = playthroughs().any { it.matches.any { match -> match.seats.distinctBy { seat -> match.snapshot(seat).view.piles }.size > 1 } }
 
@@ -132,9 +151,9 @@ abstract class TableGameContract<S>(private val game: Game<S>) {
     }
 
     @Test
-    fun everyMoveOfferedNamesPilesAndCardsOnTheTableAndIsOneChoice() {
-        // Most are offered again and again, and to tell many apart takes long
-        val toldApart = mutableSetOf<List<CardMove>>()
+    fun everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() {
+        // What the slow checks turn on, so that each is made once
+        val tried = mutableSetOf<Any>()
 
         everyMatch { match, told ->
             for (seen in match.seats.map(match::snapshot)) {
@@ -155,8 +174,9 @@ abstract class TableGameContract<S>(private val game: Game<S>) {
                 }
                 assertEquals(told, emptyList<CardMove>(), amiss)
 
-                if (toldApart.add(seen.moves)) {
+                if (tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                     assertEquals("$told: more than one choice covers", emptyList<CardMove>(), seen.moves.filter { move -> seen.moves.count { it == move || it.covers(move) } > 1 })
+                    assertEquals("$told: no touch makes", emptyList<CardMove>(), ByTouch(seen.view, seen.moves).beyondReach())
                 }
             }
         }

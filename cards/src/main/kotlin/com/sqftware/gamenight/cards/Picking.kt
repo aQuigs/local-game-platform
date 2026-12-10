@@ -1,11 +1,12 @@
-package com.sqftware.gamenight.ui.table
+package com.sqftware.gamenight.cards
 
-import com.sqftware.gamenight.cards.Bid
-import com.sqftware.gamenight.cards.CardMove
-import com.sqftware.gamenight.cards.Piece
-import com.sqftware.gamenight.cards.PileId
-import com.sqftware.gamenight.cards.TableView
 import kotlin.math.abs
+
+/** A card by where it lies. */
+data class CardPlace(val pile: PileId, val position: Int)
+
+/** Whether a table shows what it is called. */
+val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty()
 
 /** Cards picked out of [from]. [among] is all it then held, since a position names a card only while the pile stays the same. */
 data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>)
@@ -88,6 +89,9 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
         played + laid
     }.orEmpty()
 
+    /** The play that has a button: a pick with several places to go is played by touching one of them. */
+    val played: CardMove.Play? = ready.values.singleOrNull() as? CardMove.Play
+
     /** The roll of all the dice that are not picked, unless that is none. */
     val rolling: CardMove.Roll? = roll?.copy(kept = pick?.takeIf { it.from == roll.pile }?.positions.orEmpty().sorted())?.takeIf { it.kept.size < piles[it.pile].orEmpty().size }
 
@@ -109,6 +113,12 @@ class Offer(view: TableView, moves: List<CardMove>, picked: Pick? = null, privat
             takes.filterNot { take -> take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
         }
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues(::isLive)
+
+    /** The piles whose cards are touched one by one now. Where a pick can go is touched for that alone, even before it can go there. */
+    val picking: Set<PileId> = sources - ready.keys
+
+    /** The piles that a touch now lifts. */
+    val lifting: Set<PileId> = lifts - ready.keys - touches.keys
 
     fun isLive(move: CardMove): Boolean = live.any { it == move || it.covers(move) }
 

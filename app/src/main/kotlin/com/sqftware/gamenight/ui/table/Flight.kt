@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardPlace
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.TableView

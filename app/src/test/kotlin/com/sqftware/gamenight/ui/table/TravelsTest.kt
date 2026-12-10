@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.cards.Card
+import com.sqftware.gamenight.cards.CardPlace
 import com.sqftware.gamenight.cards.Die
 import com.sqftware.gamenight.cards.PieceKind
 import com.sqftware.gamenight.cards.PileId

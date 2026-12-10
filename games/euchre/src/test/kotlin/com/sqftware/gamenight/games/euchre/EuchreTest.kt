@@ -28,6 +28,9 @@ import org.junit.Test
 
 class EuchreContractTest : CardGameContract<EuchreState>(Euchre) {
     override fun pack(players: Int, rules: Rules) = Euchre.packFor(rules)
+
+    /** Seven seats in a row seldom pass, so no game comes to a dealer that may. */
+    override val beyondRandomPlay = setOf("euchre.stickTheDealer=false")
 }
 
 /** The last seat deals, so the first speaks first and leads. */

@@ -56,10 +56,12 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.cards.CardMove
+import com.sqftware.gamenight.cards.Offer
 import com.sqftware.gamenight.cards.PileId
 import com.sqftware.gamenight.cards.PileLayout
 import com.sqftware.gamenight.cards.PilePlace
 import com.sqftware.gamenight.cards.TableView
+import com.sqftware.gamenight.cards.isNamed
 import com.sqftware.gamenight.platform.Seat
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -269,8 +271,7 @@ private class Press(val words: String, val lesser: Boolean, val tag: String = ""
 @Composable
 private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (CardMove) -> Unit): List<Press> = buildList {
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
-    // A pick with several places to go is played by touching one of them
-    (offer.ready.values.singleOrNull() as? CardMove.Play)?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
+    offer.played?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
     offer.score?.let { add(Press(stringResource(R.string.table_score, it.points), offer, it, onMove)) }
     offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }
