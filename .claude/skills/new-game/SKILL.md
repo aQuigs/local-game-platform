@@ -1,0 +1,41 @@
+---
+name: new-game
+description: How a game is added to Game Night, from looking up its rules to the PR. Use whenever asked to add, build or plan a new game, or a new medium such as dominoes or a board.
+---
+
+# A new game
+
+Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo, for the reviewers and the PR.
+
+1. **Rules.** Look them up in at least two sources, never from memory; pagat.com is good for cards. Note where they differ.
+2. **Real table.** List everything that people with real pieces do, see and hear in a game, from the deal to the last score: who shuffles, flips, reaches for what, takes the pile, says what. Each is something a player does in the app or watches happen. Leave one out only for a reason.
+3. **Variants.** Choose the player counts, the rules that are fixed and the few house rules groups really differ on, each with a default. Post them to the owner and carry on without waiting.
+4. **Constructs.** Write the game with what exists: its state, piles, moves, steps and words. Then name anything missing, the gameplay's first and then the medium's. Most games need nothing new.
+5. **Design review,** by an agent that didn't write the design, given the notes and not your conclusions:
+   - Correct: does it play as the sources say, with every item of the real table in it?
+   - Simple: what could go, or be said with what exists?
+   - Extensible: which other games would use each new construct as it is? One that only this game would use belongs in its module.
+6. **Build** it by the recipes in `CLAUDE.md`.
+7. **Code review:** the adversarial review and `/simplify`, before any playtest, since emulator time is the slow part.
+8. **Playtest,** below. Fix what it finds, and play that part again.
+9. **PR.** Its decisions include the variants and anything left out of the real table.
+
+## Playtest
+
+Play whole games yourself, move by move, against players run from the Mac, looking at each screen. Start in the browser at a table of `:tools:host`, which needs no emulator. Then host in the app, in one session, with `:tools:guest` in the other seats. Cover the fewest and the most players, every house rule, and one phone passed around where that is offered.
+
+**Does it feel like playing it?** Hold it to the list from step 2, and ask:
+
+- Does the app do something a player would want to do themselves, such as taking the cards they won or laying down a set?
+- Does anything happen unseen, such as a first roll that is already rolled or cards that are never turned up?
+- Does it look and sound like the real pieces?
+- Is anyone kept waiting or tapping for nothing, such as a delay with no choice to make or a hand that is already decided?
+- Is it always plain whose turn it is, what just happened, who is with whom and where a score came from?
+
+**Does it work, and as a player expects?**
+
+- Could someone play who has read only its How to play?
+- Try the wrong piece, a double tap, and leaving and coming back mid-game.
+- Reach the rare cases: a pile that runs out, a tie, a player who is out early, the last move, then a second game.
+
+When the owner reports something a playtest should have caught, add its kind to these questions, or to the contract tests if a test can catch it.
