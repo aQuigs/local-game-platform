@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.flip7
 
 import com.sqftware.gamenight.cards.DeckGameContract
-import com.sqftware.gamenight.games.flip7.Flip7.above
 import com.sqftware.gamenight.games.flip7.Flip7.acting
 import com.sqftware.gamenight.games.flip7.Flip7.deck
 import com.sqftware.gamenight.games.flip7.Flip7.discard
@@ -18,12 +17,9 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
-import com.sqftware.gamenight.table.legalMoves
-import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -32,61 +28,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Flip7ContractTest : DeckGameContract<Flip7State, ColorCard>(Flip7) {
-    override fun pack(players: Int, rules: Rules) = Flip7.pack
+    override fun pack(players: Int, rules: Rules) = Flip7.pack(rules)
+
+    override fun alongside(option: RuleOption<*>) = if (option == Flip7.brutal) Rules.DEFAULT.with(Flip7.vengeance, true) else Rules.DEFAULT
 }
 
-private val special = mapOf("x2" to ColorCard(CardSign.TIMES, 2), "freeze" to ColorCard(CardSign.FREEZE), "flip" to ColorCard(CardSign.FLIP, 3), "chance" to ColorCard(CardSign.HEART))
-
-private fun card(text: String) = special[text] ?: if (text.startsWith("+")) ColorCard(CardSign.PLUS, text.toInt()) else number(text.toInt())
-
-private fun cards(text: String) = text.split(" ").filter { it.isNotEmpty() }.map(::card)
-
-/** Seat a is in turn. The deck's cards are written in the order they come up. */
-class Flip7Test {
-    private val a = Seat(0)
-    private val b = Seat(1)
-    private val c = Seat(2)
-
-    private fun game(vararg lines: String, next: String = "12 11 10", target: Int = 200) =
-        Flip7.inPlay(lines.map(::cards), cards(next).reversed(), Rules.DEFAULT.with(Flip7.targetOption, target))
-
-    private fun dealing(next: String) = game("", "", "", next = next).run { copy(tasks = seats(3).map { Flips(it, isDealt = true) }) }
-
-    private val Flip7State.onward get() = checkNotNull(Flip7.onward(this))
-
-    private fun Flip7State.making(seat: Seat, move: Move) = Flip7.making(this, seat, move)
-
-    private fun Flip7State.hits(seat: Seat) = making(seat, hit)
-
-    private fun Flip7State.stays(seat: Seat) = making(seat, stay)
-
-    private fun Flip7State.flips(seat: Seat, vararg left: Int) = left.fold(this) { state, each -> state.making(seat, flip(each)) }
-
-    private fun giving(to: Seat, at: Int = 0) = Move.Play(acting, listOf(at), line(to))
-
-    private fun Flip7State.gives(seat: Seat, to: Seat, at: Int = 0) = making(seat, giving(to, at))
-
-    private fun Flip7State.moves(seat: Seat) = Flip7.legalMoves(this, seat)
-
-    private fun Flip7State.scoring(vararg points: Int) = copy(scores = seats(points.size).associate { setOf(it) to points[it.index] })
-
-    private fun Flip7State.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
-
-    private fun Flip7State.assertCards(expected: String, seat: Seat) = assertEquals(cards(expected).partition { it.sign == CardSign.NUMBER }, table[line(seat)] to table[above(seat)])
-
-    private fun Flip7State.assertTold(text: String, seat: Seat?) = Flip7.notice(this, a).let { assertEquals(text to seat, it?.text to it?.seat) }
-
-    private fun Flip7State.assertScores(vararg points: Int) {
-        assertTrue(won != null)
-        assertEquals(points.toList(), scores.values.toList())
-    }
-
+class Flip7Test : Flip7Tests(Rules.DEFAULT) {
     @Test
     fun thereAreAsManyOfEachNumberAsItSaysAndOneZero() {
-        assertEquals(94, Flip7.pack.size)
-        assertEquals((1..12).associateWith { it } + (0 to 1), Flip7.pack.filter { it.sign == CardSign.NUMBER }.groupingBy { it.number }.eachCount())
-        assertEquals(cards("+2 +4 +6 +8 +10"), Flip7.pack.filter { it.sign == CardSign.PLUS })
-        assertEquals(mapOf("x2" to 1, "freeze" to 3, "flip" to 3, "chance" to 3), special.mapValues { (_, card) -> Flip7.pack.count { it == card } })
+        val pack = Flip7.pack(Rules.DEFAULT)
+
+        assertEquals(94, pack.size)
+        assertEquals((1..12).associateWith { it } + (0 to 1), pack.filter { it.sign == CardSign.NUMBER }.groupingBy { it.number }.eachCount())
+        assertEquals(cards("+2 +4 +6 +8 +10"), pack.filter { it.sign == CardSign.PLUS })
+        assertEquals(mapOf("x2" to 1, "freeze" to 3, "flip" to 3, "chance" to 3), special.mapValues { (_, card) -> pack.count { it == card } })
     }
 
     @Test
@@ -398,7 +353,7 @@ class Flip7Test {
 
     @Test
     fun theMostPointsWinOnceThatManyAreReachedUnlessItIsATie() {
-        fun ended(target: Int, vararg points: Int) = Flip7.outcome(game("5", "8", "9", target = target).scoring(*points).stays(a).stays(b).stays(c))
+        fun ended(target: Int, vararg points: Int) = Flip7.outcome(game("5", "8", "9", rules = Rules.DEFAULT.with(Flip7.targetOption, target)).scoring(*points).stays(a).stays(b).stays(c))
 
         assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), ended(200, 190, 198, 10))
         assertNull(ended(200, 190, 190, 190))
