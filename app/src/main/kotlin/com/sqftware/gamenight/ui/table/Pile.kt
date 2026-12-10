@@ -189,7 +189,9 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn))
         }
 
-        Tally(pile.tally, Modifier.align(Alignment.CenterEnd))
+        // Two large dice leave it no room at their side
+        val above = card > TableCard
+        Tally(pile.tally, above, Modifier.align(if (above) Alignment.TopCenter else Alignment.CenterEnd))
         Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
     }
 }
@@ -249,12 +251,12 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
-    val face = if (tumble == null) piece else tumble.faceOf(piece, pile.kind.faces)
     // A column is read out by its count and its top piece
     val under = pile.layout == PileLayout.COLUMN && position < pile.pieces.lastIndex
+    val step = tumble?.step ?: 0
 
     pile.kind.look.Face(
-        face,
+        piece,
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
@@ -266,8 +268,9 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(tumble?.motion ?: Modifier)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
-        speaks = face == piece && (piece != null || playable) && !under,
+        speaks = step == 0 && (piece != null || playable) && !under,
         dimmed = position in pile.faded || offer != null && !playable,
+        step,
     )
 }
 

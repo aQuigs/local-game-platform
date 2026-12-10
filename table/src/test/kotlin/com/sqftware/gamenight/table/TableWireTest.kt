@@ -136,6 +136,15 @@ class TableWireTest {
     }
 
     @Test
+    fun aPigIsWrittenLikeThis() {
+        val pile = PileView(PileId("dice"), "", PileLayout.ROW, listOf(Pig(PigPose.SNOUTER), Pig(PigPose.JOWLER, isTurned = true, isTouching = true)), kind = PieceKind.PIG)
+        val written = """{"id":{"name":"dice"},"label":"","layout":"ROW","pieces":[{"type":"pig","pose":"SNOUTER"},{"type":"pig","pose":"JOWLER","isTurned":true,"isTouching":true}],"kind":"PIG"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
     fun whatAPileComesToIsWrittenLikeThis() {
         val pile = PileView(PileId("dice"), "", PileLayout.ROW, emptyList(), tally = "+17")
         val written = """{"id":{"name":"dice"},"label":"","layout":"ROW","pieces":[],"tally":"+17"}"""

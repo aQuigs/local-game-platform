@@ -51,7 +51,7 @@ internal object FlapLook : PieceLook(R.string.tiles, aspect = 2.2f, corner = 0.1
 
     // Every flap is seen
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) {
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         (piece as? Flap)?.let { FlapFace(it, width, modifier, it.spoken().takeIf { speaks }) }
     }
 }

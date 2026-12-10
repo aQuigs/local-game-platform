@@ -1,5 +1,5 @@
 import { keyOf } from './offer.js';
-import { dieAt, drawSpots } from './pieces.js';
+import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { sound } from './sound.js';
 
 // How long the first die of a roll takes to come to rest, how much longer each one after it, and how often it shows another face
@@ -8,6 +8,10 @@ const LATER = 100;
 const FACE = 70;
 
 const clatter = sound('dice', 6);
+const patter = sound('pigs', 3);
+
+// The last two rows of a pig's pictures, with one that will touch another not there yet
+const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: pictureAt(step % 6, 2 + Math.floor(step / 6)), translate: '0', easing: 'step-end' }));
 
 /** Where the dice lie that have been rolled since the host showed `before`, as the app's `rolled` has it. */
 export function rolled(before, now) {
@@ -23,15 +27,20 @@ export function rolled(before, now) {
 export function roll(page, places) {
     if (!places.length) return;
 
-    clatter();
+    const dice = [...page.querySelectorAll('[data-die]')].filter(({ dataset }) => places.includes(dataset.die));
+
+    (dice.some((die) => die.matches('.pig')) ? patter : clatter)();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    [...page.querySelectorAll('[data-die][data-face]')].filter(({ dataset }) => places.includes(dataset.die)).forEach(tumble);
+    dice.filter(({ dataset }) => dataset.face).forEach(tumble);
 }
 
 function tumble(die, position) {
     const duration = TUMBLE + LATER * position;
-    const way = position % 2 ? -1 : 1;
+    const isPig = die.matches('.pig');
+    // A pig turns in its pictures, and two do not tumble alike
+    const way = isPig ? 0 : position % 2 ? -1 : 1;
+    const frames = position % 2 ? [...TUMBLING.slice(6), ...TUMBLING.slice(0, 6)] : TUMBLING;
 
     die.animate([
         { transform: `translateY(-60%) rotate(${540 * way}deg)`, easing: 'ease-in' },
@@ -39,7 +48,8 @@ function tumble(die, position) {
         { transform: `translateY(-20%) rotate(${90 * way}deg)`, offset: .6, easing: 'ease-in' },
         { transform: 'none' },
     ], { duration });
-    turn(die, performance.now() + duration * .8);
+    if (isPig) die.firstChild.animate(frames, { duration: duration * .8 });
+    else turn(die, performance.now() + duration * .8);
 }
 
 /** Has a die show one face after another `until` then, and at last the one it has by now, if that is still seen. */

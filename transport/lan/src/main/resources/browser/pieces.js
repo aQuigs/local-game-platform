@@ -196,6 +196,21 @@ function drawFlap(pile, position) {
     return h('div', { class: `card flap ${isUp ? '' : 'shut'}` }, `${number}`);
 }
 
+// In the order of their columns in pigs.webp
+const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTER: 'trotter', SNOUTER: 'snouter', JOWLER: 'leaning jowler' };
+
+/** Where in pigs.webp a picture is. */
+export const pictureAt = (column, row) => `${column * 20}% ${row * 100 / 3}%`;
+
+function drawPig(pile, position) {
+    const { pose, isTurned, isTouching } = pile.pieces[position];
+    const looks = [isTurned && 'turned', isTouching && 'touching', pile.faded?.includes(position) && 'dim'].filter(Boolean).join(' ');
+
+    return h('div', { class: `card pig ${looks}`, role: 'img', 'aria-label': `pig: ${POSES[pose]}`, 'data-die': dieAt(pile, position), 'data-face': pose },
+        h('i', { style: `background-position: ${pictureAt(Object.keys(POSES).indexOf(pose), isTurned ? 1 : 0)}` }),
+    );
+}
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
@@ -204,6 +219,7 @@ export const LOOKS = {
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker' },
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles to flip them' },
+    PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

@@ -32,9 +32,9 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     @get:StringRes
     open val turn: Int? get() = null
 
-    /** One [piece], or with none one that is not seen. It is read aloud if it [speaks]. */
+    /** One [piece], or with none one that is not seen. It is read aloud if it [speaks]. One that is rolled is first seen at each [step] of its way to rest, the last of which is 0. */
     @Composable
-    abstract fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean)
+    abstract fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int)
 }
 
 val PieceKind.look: PieceLook get() = when (this) {
@@ -44,11 +44,12 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.DOMINO -> DominoLook
     PieceKind.CHECKER -> CheckerLook
     PieceKind.FLAP -> FlapLook
+    PieceKind.PIG -> PigLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) = when (piece) {
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
         is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
         else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }
@@ -56,7 +57,7 @@ private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.
 
 private object DeedLook : PieceLook(R.string.cards, aspect = 1.14f, corner = 0.03f, R.plurals.pile_described) {
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) {
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val deed = piece as? Deed
 
         CardFrame(isBack = false, width, modifier, deed.spoken().takeIf { speaks }, dimmed, aspect, corner) { if (deed == null) DeedBack(width) else DeedFace(deed, width) }
@@ -67,8 +68,13 @@ private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plu
     override val isAllFace get() = true
 
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
-        (piece as? Die).let { DieFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val die = piece as? Die
+        // On its way it never shows the same face twice in a row, nor its own
+        val shown = if (die == null || step == 0) die else (Die.faces - die.face).let { others -> Die(others[step * 2 % others.size]) }
+
+        DieFace(shown, width, modifier, die.spoken().takeIf { speaks }, dimmed)
+    }
 }
 
 private object DominoLook : PieceLook(R.string.dominoes, aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
@@ -76,7 +82,7 @@ private object DominoLook : PieceLook(R.string.dominoes, aspect = 2f, corner = 0
     override val pick get() = R.string.table_pick_tile
 
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) =
         (piece as? Domino).let { DominoFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
 }
 
@@ -85,7 +91,7 @@ private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5
 
     // Every checker is seen
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) {
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         (piece as? Checker)?.let { CheckerFace(it, width, modifier, it.spoken().takeIf { speaks }) }
     }
 }

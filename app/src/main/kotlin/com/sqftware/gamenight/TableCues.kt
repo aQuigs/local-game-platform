@@ -23,8 +23,7 @@ import kotlinx.coroutines.launch
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
-    *PieceKind.entries.map { kind -> kind.moved?.takeIf { before != null && now.view.pilesOf(kind) != before.view.pilesOf(kind) } }.toTypedArray(),
-    Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
+    *PieceKind.entries.map { kind -> kind.heard.takeIf { before != null && hasMoved(kind, before.view, now.view) } }.toTypedArray(),
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
@@ -33,21 +32,26 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
     },
 )
 
-/** What is heard as a piece comes to another pile. */
-private val PieceKind.moved: Cue? get() = when (this) {
+private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }) }
+
+    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles
+}
+
+/** What is heard as a piece comes to another pile or is rolled. */
+private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.CARD, PieceKind.DEED -> Cue.CARD_MOVED
     PieceKind.CHECKER -> Cue.CHECKER_MOVED
     PieceKind.FLAP -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
-    PieceKind.DIE -> null
+    PieceKind.DIE -> Cue.DICE_ROLLED
+    PieceKind.PIG -> Cue.PIGS_ROLLED
 }
 
 private val Sound.cue: Cue get() = when (this) {
     Sound.KNOCK -> Cue.KNOCK
     Sound.BUST -> Cue.BUST
 }
-
-private fun TableView.pilesOf(kind: PieceKind) = piles.filter { it.kind == kind }
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.

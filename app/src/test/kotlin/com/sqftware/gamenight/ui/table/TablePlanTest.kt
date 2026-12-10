@@ -415,6 +415,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun diceAloneAreLargeOnlyWhereThereIsRoomOverThemForWhatTheyComeTo() {
+        val plan = plan(PileView(PileId("dice"), "", PileLayout.ROW, List(2) { null }, kind = PieceKind.DIE), players = 8)
+
+        assertTrue("a phone", plan.middleCard(336.dp, 400.dp, 16.dp) > TableCard)
+        assertEquals("a phone on its side", TableCard, plan.middleCard(430.dp, 100.dp, 16.dp))
+    }
+
+    @Test
     fun onceThereIsNoHandTheCardsAtItsSeatAreAsLargeAsThoseInTheMiddle() {
         val plan = plan(hand(ann), up(ann), down(ann), stack("deck"))
         val middle = plan.middleCard(336.dp, 400.dp, 16.dp)

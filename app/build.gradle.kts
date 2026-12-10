@@ -13,6 +13,8 @@ android {
         versionName = "0.1.0"
     }
 
+    sourceSets.named("main") { res.srcDir(rootDir.resolve("pictures")) }
+
     buildFeatures {
         compose = true
     }

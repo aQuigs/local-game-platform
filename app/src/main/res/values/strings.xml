@@ -228,6 +228,10 @@
         <item quantity="one">%1$s</item>
         <item quantity="other">%1$s, %2$d tiles</item>
     </plurals>
+    <plurals name="pigs_described">
+        <item quantity="one">%1$s, %2$d pig</item>
+        <item quantity="other">%1$s, %2$d pigs</item>
+    </plurals>
     <string name="dice_count">%1$d ×</string>
     <string name="bid_fewer">Fewer dice</string>
     <string name="bid_more">More dice</string>

@@ -126,6 +126,7 @@ fun Flying(flight: Flight, view: TableView) {
                         .testTag(flightTag(leg.to)),
                     speaks = false,
                     dimmed = false,
+                    step = 0,
                 )
             }
         }

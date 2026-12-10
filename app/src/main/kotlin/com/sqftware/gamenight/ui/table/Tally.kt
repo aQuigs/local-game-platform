@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
@@ -19,19 +20,27 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+
+/** The height it takes over a pile. */
+internal val TallyRoom = 76.dp
 
 /** How much larger it is for a moment as it changes. */
 private const val BUMP = 1.5f
 
-/** What a pile comes to, to the right of it. */
+/** What a pile comes to, to the right of it, or [above] it. */
 @Composable
-fun Tally(tally: String, modifier: Modifier = Modifier) {
+fun Tally(tally: String, above: Boolean, modifier: Modifier = Modifier) {
     if (tally.isEmpty()) return
 
     val scale = remember { Animatable(1f) }
-    // Beside the pile and no part of its width, so that the pieces stay where they are as it grows, and taller than it if need be
-    val beside = Modifier.offset(Gap * 2).width(0.dp).wrapContentSize(Alignment.CenterStart, unbounded = true)
+    // No part of the pile's size, so that the pieces stay where they are as it grows, and under those that bounce
+    val outside = if (above) {
+        Modifier.offset(y = -Gap * 4).height(0.dp).wrapContentSize(Alignment.BottomCenter, unbounded = true)
+    } else {
+        Modifier.offset(Gap * 2).width(0.dp).wrapContentSize(Alignment.CenterStart, unbounded = true)
+    }
 
     LaunchedEffect(tally) {
         scale.snapTo(BUMP)
@@ -40,7 +49,7 @@ fun Tally(tally: String, modifier: Modifier = Modifier) {
 
     Text(
         tally,
-        modifier.then(beside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.zIndex(-1f).then(outside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
         color = LocalTableColors.current.playable,
         style = MaterialTheme.typography.displayMedium,
         fontWeight = FontWeight.Bold,
