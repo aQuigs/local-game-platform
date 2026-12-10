@@ -100,9 +100,7 @@ object Pig : Game<PigState> {
     override fun outcome(state: PigState): Outcome? = if (state.scores.values.any { it >= state.target }) state.scores.outcome() else null
 
     override fun view(state: PigState, seat: Seat): TableView {
-        // Until a turn's first roll, the last turn's dice still lie there
-        val faded = if (state.isRolled) emptySet() else state.dice.indices.toSet()
-        val pile = PileView(dice, "", PileLayout.ROW, state.dice, kind = PieceKind.DIE, faded = faded, rolls = state.rolls, tally = if (state.points > 0) "+${state.points}" else "")
+        val pile = PileView(dice, "", PileLayout.ROW, state.dice, kind = PieceKind.DIE, rolls = state.rolls, tally = if (state.points > 0) "+${state.points}" else "")
 
         return TableView(listOf(pile), outcome(state)?.lastWord() ?: state.said, listOf(Fact("First to", "${state.target}")) + state.scores.facts())
     }

@@ -104,14 +104,6 @@ class PigTest : GameContract<PigState>(Pig) {
     }
 
     @Test
-    fun theDiceFadeOnceTheTurnIsOver() {
-        fun faded(state: PigState) = Pig.view(state, ann).piles.single().faded
-
-        assertEquals(emptySet<Int>(), faded(turn(points = 5)))
-        assertEquals(setOf(0), faded(Pig.making(turn(points = 5), ann, Pig.hold)))
-    }
-
-    @Test
     fun anySeatMayBeFirst() = assertEquals((0..7).toSet(), (1L..200).map { Pig.start(8, Rules.DEFAULT, it).turn.index }.toSet())
 
     @Test
