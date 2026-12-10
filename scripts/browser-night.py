@@ -371,6 +371,8 @@ def dice(browser):
         for page, name in ((bea, "Bea"), (cy, "Cy")):
             page.add_init_script(COUNTING)
             join(page, address, name)
+        expect(cy.locator(".near .die.back").first).to_be_visible()
+        shot(cy, "unrolled")
 
         def rolled(times):
             for page in (bea, cy):

@@ -76,14 +76,16 @@ class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> 
 val LocalFlight = compositionLocalOf { Flight(Drawn(), emptyList()) }
 
 @Composable
-fun rememberFlight(view: TableView, isDeal: Boolean, animated: Boolean): Flight {
+fun rememberFlight(view: TableView, animated: Boolean): Flight {
     val drawn = remember { Drawn() }
     val flight = remember(view) {
         val before = drawn.view
-        val travels = if (animated && before != null) travels(before, view) else emptyMap()
-        val rolled = if (animated) rolled(before, view, isDeal) else emptySet()
 
-        Flight(drawn, travels.map { (to, from) -> Leg((view[to] ?: before?.get(from)) as? Card, drawn[from], to) }, rolled)
+        if (animated && before != null) {
+            Flight(drawn, travels(before, view).map { (to, from) -> Leg((view[to] ?: before[from]) as? Card, drawn[from], to) }, rolled(before, view))
+        } else {
+            Flight(drawn, emptyList())
+        }
     }
 
     SideEffect { drawn.view = view }

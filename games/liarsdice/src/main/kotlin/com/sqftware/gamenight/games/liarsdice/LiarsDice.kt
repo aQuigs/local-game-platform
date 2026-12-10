@@ -34,10 +34,11 @@ data class LiarsDiceState(
     val turn: Seat,
     val wild: Boolean,
     val spotOn: Boolean,
+    /** None until the dice are first rolled. */
+    val rounds: Int,
     /** This round's, each higher than the one before. */
     val bids: List<Pair<Seat, Bid>> = emptyList(),
     val reveal: Reveal? = null,
-    val rounds: Int = 0,
 ) {
     val inPlay: Int get() = dice.values.sumOf { it.size }
 
@@ -83,12 +84,12 @@ object LiarsDice : Game<LiarsDiceState> {
         val random = Random(seed)
         val unrolled = List(players) { List(rules[diceOption]) { Die(Die.faces.first) } }
 
-        return round(unrolled, rules, random.nextLong(), first = seats(players).random(random)).rolled()
+        return round(unrolled, rounds = 0, rules, random.nextLong(), first = seats(players).random(random))
     }
 
     /** A round from dice as given, for [start] and for tests that need to know every one. */
-    internal fun round(dice: List<List<Die>>, rules: Rules = Rules.DEFAULT, seed: Long = 0, first: Seat = Seat(0)) =
-        LiarsDiceState(seats(dice.size).associateWith { dice[it.index] }, Contenders(dice.size), seed, first, rules[wildOption], rules[spotOnOption])
+    internal fun round(dice: List<List<Die>>, rounds: Int, rules: Rules = Rules.DEFAULT, seed: Long = 0, first: Seat = Seat(0)) =
+        LiarsDiceState(seats(dice.size).associateWith { dice[it.index] }, Contenders(dice.size), seed, first, rules[wildOption], rules[spotOnOption], rounds)
 
     override fun choices(state: LiarsDiceState, seat: Seat): List<Choice<LiarsDiceState>> = when {
         seat != state.turn -> emptyList()
@@ -97,6 +98,9 @@ object LiarsDice : Game<LiarsDiceState> {
         else -> state.calls() + state.higherBids()
     }
 
+    /** The first roll, so that it is seen to happen as any other is. */
+    override fun onward(state: LiarsDiceState): LiarsDiceState? = if (state.rounds == 0) state.rolled() else null
+
     override fun outcome(state: LiarsDiceState): Outcome? = state.contenders.outcome
 
     override fun view(state: LiarsDiceState, seat: Seat): TableView {
@@ -104,7 +108,9 @@ object LiarsDice : Game<LiarsDiceState> {
         val held = state.dice.filterValues { it.isNotEmpty() }.map { (owner, dice) ->
             val faded = dice.indices.filterTo(mutableSetOf()) { shown && !state.counts(dice[it]) }
 
-            PileView(dice(owner), "", PileLayout.ROW, dice.map { die -> die.takeIf { shown || owner == seat } }, kind = PieceKind.DIE, faded = faded, rolls = dice.map { state.rounds })
+            val seen = shown || owner == seat && state.rounds > 0
+
+            PileView(dice(owner), "", PileLayout.ROW, dice.map { die -> die.takeIf { seen } }, kind = PieceKind.DIE, faded = faded, rolls = dice.map { state.rounds })
         }
         val lastBid = PileView(bidOn, "Bid", PileLayout.STACK, state.lastBid?.let { bid -> List(bid.count) { Die(bid.face) } }.orEmpty(), kind = PieceKind.DIE)
         val facts = listOf(Fact("Dice in play:", "${state.inPlay}")) + state.bids.toMap().map { (bidder, bid) -> Fact(bid.said, seats = setOf(bidder)) }

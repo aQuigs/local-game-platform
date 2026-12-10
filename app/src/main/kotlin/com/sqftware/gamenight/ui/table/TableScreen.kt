@@ -145,7 +145,6 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
                     live = if (hidden) emptyMap() else settled.mapValues { it.value.live },
                     peek = peek,
-                    isDeal = shown.isDeal,
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)

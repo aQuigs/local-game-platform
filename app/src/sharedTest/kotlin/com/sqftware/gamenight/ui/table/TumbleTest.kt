@@ -27,13 +27,19 @@ class TumbleTest {
     val compose = createComposeRule()
 
     private val ann = Seat(0)
-    private var view by mutableStateOf(dice(4, times = 1))
+    private var view by mutableStateOf(dice(null, times = 0))
 
-    private fun dice(face: Int, times: Int) = TableView(listOf(PileView(PileId("dice", ann), "", PileLayout.ROW, listOf(Die(face)), kind = PieceKind.DIE, rolls = listOf(times))))
+    private fun dice(face: Int?, times: Int) = TableView(listOf(PileView(PileId("dice", ann), "", PileLayout.ROW, listOf(face?.let(::Die)), kind = PieceKind.DIE, rolls = listOf(times))))
 
-    private fun show(isDeal: Boolean, animated: Boolean = true) {
+    private fun show(animated: Boolean = true) {
         compose.mainClock.autoAdvance = false
-        compose.show { GameTable(TableUi(view, listOf(SeatUi(ann, "Ann", toAct = false, here = true)), emptyMap(), isDeal = isDeal), onMove = { _, _ -> }, animated = animated) }
+        compose.show { GameTable(TableUi(view, listOf(SeatUi(ann, "Ann", toAct = false, here = true)), emptyMap()), onMove = { _, _ -> }, animated = animated) }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    private fun roll(face: Int, times: Int) {
+        compose.runOnUiThread { view = dice(face, times) }
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(100)
     }
 
@@ -49,25 +55,26 @@ class TumbleTest {
 
     @Test
     fun theFirstRollOfAGameTumbles() {
-        show(isDeal = true)
+        show()
+        roll(4, times = 1)
 
         assertTumblesTo(4)
     }
 
     @Test
     fun aRollDuringAGameTumbles() {
-        show(isDeal = false)
+        view = dice(4, times = 1)
+        show()
         assertTrue("a game come back to", rests(4))
 
-        compose.runOnUiThread { view = dice(6, times = 2) }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(100)
+        roll(6, times = 2)
         assertTumblesTo(6)
     }
 
     @Test
     fun nothingTumblesForAPlayerWhoWantsNoAnimations() {
-        show(isDeal = true, animated = false)
+        show(animated = false)
+        roll(4, times = 1)
 
         assertTrue(rests(4))
     }

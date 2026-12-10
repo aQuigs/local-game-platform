@@ -27,7 +27,7 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
     private val exact = Rules.DEFAULT.with(LiarsDice.spotOnOption, true)
 
     /** A round with each seat's dice given as a word, such as "225". Ann bids first. */
-    private fun round(vararg dice: String, rules: Rules = Rules.DEFAULT) = LiarsDice.round(dice.map { held -> held.map { Die(it.digitToInt()) } }, rules)
+    private fun round(vararg dice: String, rules: Rules = Rules.DEFAULT) = LiarsDice.round(dice.map { held -> held.map { Die(it.digitToInt()) } }, rounds = 1, rules)
 
     private fun LiarsDiceState.bid(seat: Seat, count: Int, face: Int) = LiarsDice.making(this, seat, bidding(Bid(count, face)))
 
@@ -50,6 +50,17 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
     @Test
     fun anySeatMayBeTheFirstToBid() {
         assertEquals(setOf(ann, bob, cat), (1L..50).map { LiarsDice.start(3, Rules.DEFAULT, it).turn }.toSet())
+    }
+
+    @Test
+    fun theFirstDiceLieUnseenUntilTheyAreRolledByThemselves() {
+        val dealt = LiarsDice.start(2, Rules.DEFAULT, seed = 1)
+        val rolled = checkNotNull(LiarsDice.onward(dealt))
+
+        assertEquals(List(5) { null }, dealt.seen(by = ann, of = ann))
+        assertEquals(rolled.dice.getValue(ann).map { it.face }, rolled.seen(by = ann, of = ann))
+        assertEquals(listOf(0, 1), listOf(dealt, rolled).map { LiarsDice.view(it, ann).piles.first().rolls.distinct().single() })
+        assertEquals(null, LiarsDice.onward(rolled))
     }
 
     @Test

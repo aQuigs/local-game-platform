@@ -19,10 +19,9 @@ async function recording(file) {
 
 /** Where the dice lie that have been rolled since the host showed `before`, as the app's `rolled` has it. */
 export function rolled(before, now) {
-    const was = before?.match === now?.match ? before : undefined;
-    if (!now || (!was && now.version > 0)) return [];
+    if (!now || before?.match !== now.match) return [];
 
-    const were = new Map(was?.view.piles.map(({ id, rolls = [] }) => [keyOf(id), rolls]));
+    const were = new Map(before.view.piles.map(({ id, rolls = [] }) => [keyOf(id), rolls]));
     const isRolled = ({ id, rolls }, position) => rolls[position] !== (were.get(keyOf(id))?.[position] ?? 0);
 
     return now.view.piles.flatMap((pile) => [...(pile.rolls ?? []).keys()].filter((position) => isRolled(pile, position)).map((position) => dieAt(pile, position)));

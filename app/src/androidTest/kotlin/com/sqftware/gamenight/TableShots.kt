@@ -512,6 +512,8 @@ class TableShots {
         for (table in listOf(HandTable(2), HandTable(6))) {
             val players = table.seats.size
 
+            show(table, listOf(WrittenLink(table.me, LiarsDice.playedAt(table).first().view)), host, game = LiarsDice)
+            compose.shoot("dice-$players-unrolled")
             LiarsDice.shoot(table, "dice-$players-first", rules) { now -> now.moves.all { it is Move.Say && it.bid != null } }
             LiarsDice.shoot(table, "dice-$players-turn", rules) { liar in it.moves }
             compose.onNodeWithContentDescription("More dice").performClick()

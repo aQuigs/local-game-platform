@@ -112,14 +112,13 @@ class TravelsTest {
 
     @Test
     fun diceAreRolledWhereTheyHaveBeenMoreOftenThanBeforeWhateverTheyShow() {
-        fun rolled(before: PileView?, now: PileView, isDeal: Boolean = false) = rolled(before?.let { TableView(listOf(it)) }, TableView(listOf(now)), isDeal).map { it.position }
+        fun rolled(before: PileView, now: PileView) = rolled(TableView(listOf(before)), TableView(listOf(now))).map { it.position }
         val once = dice(0, 5, 2, 3).copy(rolls = listOf(1, 1, 1))
 
         assertEquals("one kept, and one that fell as it lay", listOf(1, 2), rolled(once, dice(0, 5, 2, 6).copy(rolls = listOf(1, 2, 2))))
         assertEquals("hidden, and one fewer", listOf(0, 1), rolled(once, dice(0, null, null).copy(rolls = listOf(2, 2))))
         assertEquals("a bid is only set down", emptyList<Int>(), rolled(dice(null, 5), dice(null, 6, 6)))
-        assertEquals("rolled before they were first seen", emptyList<Int>(), rolled(null, once))
-        assertEquals("dealt, with one that is yet to be rolled", listOf(0, 1), rolled(null, once.copy(rolls = listOf(1, 1, 0)), isDeal = true))
+        assertEquals("the first of a game", listOf(0, 1, 2), rolled(dice(0, null, null, null).copy(rolls = listOf(0, 0, 0)), once))
     }
 
     @Test
