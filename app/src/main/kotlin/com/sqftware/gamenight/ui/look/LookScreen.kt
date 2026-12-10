@@ -80,7 +80,7 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
             }
         }
 
-        Choices(R.string.dice, DiceSet.entries, look.dice, DiceSet::title, onChoose = { onChange(look.copy(dice = it)) }) { dice ->
+        Choices(R.string.look_dice, DiceSet.entries, look.dice, DiceSet::title, onChoose = { onChange(look.copy(dice = it)) }) { dice ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(dice = dice)) {
                 DieFace(Die(5), width = 48.dp, said = null)
             }

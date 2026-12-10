@@ -325,6 +325,11 @@ hearts() {
   played_by_test aHostPlaysAGameOfHeartsToItsEndWithItsGuests 1
 }
 
+# A game of Dominoes to its end
+dominoes() {
+  played_by_test aHostPlaysAGameOfDominoesToItsEndWithItsGuests 1
+}
+
 # A game dealt and played a while on the build that ships, then the table closed under it
 smoke() {
   local turns=15 name played
@@ -478,7 +483,7 @@ run() {
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night shithead hearts silent away visit link)
+    SCENARIOS=(night shithead hearts dominoes silent away visit link)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;

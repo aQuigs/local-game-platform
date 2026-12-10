@@ -16,9 +16,12 @@ function look(page) {
 }
 
 function fly({ node, box }, from) {
-    const transform = `translate(${from.x - box.x}px, ${from.y - box.y}px) scale(${from.width / box.width})`;
+    const [x, y] = [from.x + from.width / 2 - box.x - box.width / 2, from.y + from.height / 2 - box.y - box.height / 2];
+    // One that is turned on its side is as wide as it was high
+    const scale = Math.max(from.width, from.height) / Math.max(box.width, box.height);
 
-    node.animate([{ transform, transformOrigin: '0 0', zIndex: 1 }, { transform: 'none', transformOrigin: '0 0', zIndex: 1 }], { duration: FLIGHT, easing: 'ease-out' });
+    // Not a transform, which would be turned with it
+    node.animate([{ translate: `${x}px ${y}px`, scale, zIndex: 1 }, { translate: '0 0', scale: 1, zIndex: 1 }], { duration: FLIGHT, easing: 'ease-out' });
 }
 
 /**

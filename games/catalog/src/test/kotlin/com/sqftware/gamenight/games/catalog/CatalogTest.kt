@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
+import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.gofish.GoFish
@@ -57,7 +58,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(Blackjack, Golf, War), open)
-        assertEquals(listOf(Euchre, GoFish, Hearts, Kings, Whist, LiarsDice, OldMaid, Rummy, Shithead, Spades, Yahtzee), passed)
+        assertEquals(listOf(Dominoes, Euchre, GoFish, Hearts, Kings, Whist, LiarsDice, OldMaid, Rummy, Shithead, Spades, Yahtzee), passed)
     }
 
     @Test

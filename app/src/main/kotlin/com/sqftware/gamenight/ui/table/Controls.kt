@@ -64,6 +64,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** A seat's name, marked while the table waits on it. A [partner]'s stands out from the others'. */
@@ -236,7 +237,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         offer.score != null -> ""
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
-        offer.picks -> if (offer.ready.isEmpty()) stringResource(if (touchesPiles) R.string.table_pick_or_tap_pile else R.string.table_pick) else ""
+        offer.picks -> if (offer.ready.isEmpty()) stringResource(if (touchesPiles) R.string.table_pick_or_tap_pile else ui.view.piles.first { it.id in offer.sources }.kind.look.pick) else ""
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
         seat.toAct && !offer.isEmpty -> stringResource(if (touchesPiles || offer.turns.isNotEmpty()) R.string.table_tap_pile else R.string.table_your_turn)
         // A seat to act is waited on itself, even in the moment before what it is offered can be touched

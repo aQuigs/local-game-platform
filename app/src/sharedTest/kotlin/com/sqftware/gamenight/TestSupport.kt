@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -29,11 +30,11 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -158,8 +159,10 @@ fun ComposeTestRule.shows(what: SemanticsMatcher) = onAllNodes(what).fetchSemant
 
 fun ComposeTestRule.shows(text: String) = shows(hasText(text))
 
-/** Touches what reads [text], scrolled to first where it is on a page that scrolls. */
-fun ComposeTestRule.tap(text: String) = onNodeWithText(text).run {
+private val isOpenTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected()
+
+/** Touches what reads [text], scrolled to first where it is on a page that scrolls. A tab already open is passed over, since a game may be named as its tab is. */
+fun ComposeTestRule.tap(text: String) = onNode(hasText(text) and !isOpenTab).run {
     if (shows(hasText(text) and hasAnyAncestor(hasScrollAction()))) {
         performScrollTo()
     }
@@ -270,9 +273,15 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
     }
 }
 
-/** Touches [pile] near its top, which no pile lying over it hides. */
+/** Touches [pile] near its top, which no pile lying over it hides, or where it is only touched by its pieces, the first of those. */
 fun ComposeTestRule.touchPile(pile: PileId) {
-    onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
+    val first = hasTestTag(pieceTag(pile, 0)) and hasClickAction()
+
+    if (!shows(hasTestTag(pileTag(pile)) and hasClickAction()) && shows(first)) {
+        onNode(first).performClick()
+    } else {
+        onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
+    }
 }
 
 /** Touches the card at [position] in [pile] as a player would, scrolling it out of where a long hand packs its cards first. */

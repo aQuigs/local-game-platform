@@ -1,6 +1,6 @@
 # local-game-platform
 
-Game Night (`com.sqftware.gamenight`): card and dice games with friends in the same room, with no internet, or elsewhere by invite. It is a platform, not one game: each game is a rules module on shared constructs. Native Kotlin + Jetpack Compose, built and tested entirely from the CLI.
+Game Night (`com.sqftware.gamenight`): card, dice and domino games with friends in the same room, with no internet, or elsewhere by invite. It is a platform, not one game: each game is a rules module on shared constructs. Native Kotlin + Jetpack Compose, built and tested entirely from the CLI.
 
 How each part works is in its KDoc. A PR adds a line here only for a new invariant or product decision, never for a feature.
 
@@ -14,7 +14,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **A tap never plays into what its player has not seen.** A move answers a snapshot and goes stale (`Match.play`), and one newly offered cannot be touched for a moment (`Offered`), except where a game has no choices, as War.
 - **A race goes to whoever moved first on their own screen,** so hosting is no advantage (`HostedMatch`). That holds up every move, so only while `Game.isContested`.
 - **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation.
-- **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone, and text among them follows the font scale only up to 1.3.
+- **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (dominoes, which never overlap, are as wide as fits), and text among them follows the font scale only up to 1.3.
 - **Any website can link into the app,** so a link joins by itself only a table nearby.
 - **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`).
 
@@ -62,7 +62,7 @@ scripts/pr-media.sh <file> <caption>...  # upload shots, print the PR's media ta
 ./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452
 <python with playwright> scripts/browser-night.py  # two browsers play; first :tools:host:installDist
 # The app and players on the Mac play a real night. First assembleDebug assembleDebugAndroidTest (or assembleRelease), :tools:guest:installDist :tools:host:installDist
-scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts (debug), smoke (release), silent away visit link; browser needs PYTHON=<python with playwright>
+scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts dominoes (debug), smoke (release), silent away visit link; browser needs PYTHON=<python with playwright>
 ```
 
 ## Layout
@@ -76,7 +76,7 @@ platform/            # sessions: Room (host), Guest, the messages between them, 
 transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
-device/              # the ports on Android; sounds/ holds its recordings (cards and dice: Kenney's Casino Audio, CC0)
+device/              # the ports on Android; sounds/ holds its recordings (cards, dice and dominoes: Kenney's Casino Audio, CC0)
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, and nights (whole nights at random, with everything going wrong)
@@ -86,7 +86,7 @@ build-logic/         # the Gradle setup modules share
 ## Recipes
 
 - **A new game:** follow the `new-game` skill, from the rules to the PR. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
-- **A new medium,** as dominoes: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, the page), then its games. Raise `TABLE_WIRE`. A board square is a pile of its own, though nothing lays out a grid yet.
+- **A new medium,** as dominoes were: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, the page), then its games. Raise `TABLE_WIRE`. A board square is a pile of its own, though nothing lays out a grid yet.
 - **A new kind of move:** a case of `Move`. `Offer` and the contract then fail to compile until they know of it, and `PageWordsTest` fails until `offer.js` names it; nothing tells you of `table.js` and `SensibleMove`. Raise `TABLE_WIRE`.
 - **A new transport:** a `Neighborhood`, which fails only with an `IOException`, and whose tests extend `NeighborhoodContract`.
 

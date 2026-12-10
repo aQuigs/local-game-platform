@@ -4,10 +4,10 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.ui.table.travelPiles
 import com.sqftware.gamenight.ui.table.rolled
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
-    Cue.CARD_MOVED.takeIf { before != null && now.view.travelPiles != before.view.travelPiles },
+    Cue.CARD_MOVED.takeIf { before != null && now.view.pilesOf(PieceKind.CARD) != before.view.pilesOf(PieceKind.CARD) },
+    Cue.TILE_MOVED.takeIf { before != null && now.view.pilesOf(PieceKind.DOMINO) != before.view.pilesOf(PieceKind.DOMINO) },
     Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
@@ -30,6 +31,8 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
         else -> null
     },
 )
+
+private fun TableView.pilesOf(kind: PieceKind) = piles.filter { it.kind == kind }
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.
@@ -48,6 +51,13 @@ class TableCues(private val settings: () -> CueSettings) {
     suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues) = games.distinctUntilChanged().collectLatest { links ->
         // Any of several seats will do: what the others do shows in its view too
         links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1) }
+    }
+
+    /** Has [cues] stand by through each game of [games], if they are to be heard. */
+    suspend fun standBy(games: Flow<List<SeatLink>>, cues: Cues) = games.map { it.isNotEmpty() && settings().sound }.distinctUntilChanged().collectLatest { heard ->
+        if (heard) {
+            cues.standBy()
+        }
     }
 
     private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean) = coroutineScope {

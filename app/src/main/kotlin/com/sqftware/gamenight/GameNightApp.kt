@@ -56,6 +56,11 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
         model.tableCues.follow(model.screen.games, cues)
     }
 
+    // Standing by takes power, so it stops while the app is out of sight
+    LaunchedEffect(model.screen, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.tableCues.standBy(model.screen.games, cues) }
+    }
+
     // Each time the app is opened, since it may stay running in the background for days
     LaunchedEffect(model, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.lookForUpdate() }

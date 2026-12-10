@@ -60,11 +60,12 @@ internal const val ROWS_APART = 0.12f
 /** More seats than this across the table take two rows. */
 private const val ABREAST = 4
 
-/** A pile where it lies, under any that lies [over] it and amid those [around] it. A pile [fanned] is a hand whose cards this device may not see. It lies in so many [rows]. */
+/** A pile where it lies, under any that lies [over] it and amid those [around] it or in [chains] from it. A pile [fanned] is a hand whose cards this device may not see. It lies in so many [rows]. */
 data class Spot(
     val pile: PileView,
     val over: PileView? = null,
     val around: List<Spoke> = emptyList(),
+    val chains: List<Chain> = emptyList(),
     val fanned: Boolean = false,
     private val order: HandOrder = HandOrder.RANK,
     val rows: Int = 1,
@@ -115,9 +116,7 @@ data class Spot(
     }
 
     /** The room it takes with those around it, in card widths from its own middle. */
-    val bounds: Rect = around.map { it.bounds }.fold(centered(Offset.Zero, if (heaped) HeapSize else Size(1f, high))) { all, each ->
-        Rect(minOf(all.left, each.left), minOf(all.top, each.top), maxOf(all.right, each.right), maxOf(all.bottom, each.bottom))
-    }
+    val bounds: Rect = (around.map { it.bounds } + chains.map { it.bounds }).fold(centered(Offset.Zero, if (heaped) HeapSize else Size(1f, high)), Rect::around)
 }
 
 /**
@@ -153,7 +152,10 @@ private const val APART = 0.12f
 /** Which way it points, in degrees clockwise from straight up. */
 internal val Offset.clockwise: Float get() = atan2(x, -y) * 180 / PI.toFloat()
 
-private fun centered(middle: Offset, size: Size) = Rect(middle - size.center, size)
+internal fun centered(middle: Offset, size: Size) = Rect(middle - size.center, size)
+
+/** The least that holds both. */
+internal fun Rect.around(other: Rect) = Rect(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
 
 /** Piles side by side. Those [joined] lie as one row, each as far from the last as the cards within it are, which may lie [clear] of each other. */
 class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean) {
@@ -188,14 +190,20 @@ class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean) {
 data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean = false, val turned: Boolean = false) {
     fun squeezed(most: Int) = copy(spots = spots.map { spot -> spot.copy(around = spot.around.map { it.copy(most = most) }) })
 
-    fun inLines(count: Int, clear: Boolean): List<Line> = spots.chunked(maxOf(ceil(spots.size / count.toFloat()).toInt(), 1)).map { Line(it, joined, clear) }
+    /** On so many lines, unless there are chains among them: those lie on one of their own, so that nothing moves aside as they grow. */
+    fun inLines(count: Int, clear: Boolean): List<Line> {
+        val (chained, others) = spots.partition { it.chains.isNotEmpty() }
+        val lines = if (chained.isEmpty()) spots.chunked(maxOf(ceil(spots.size / count.toFloat()).toInt(), 1)) else listOf(chained, others).filter { it.isNotEmpty() }
+
+        return lines.map { Line(it, joined, clear) }
+    }
 }
 
 /** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
 class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
     private val piles = view.piles.filter { it.layout != PileLayout.ASIDE }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
-    private val spokes = piles.mapNotNull { pile -> (pile.place as? PilePlace.Around)?.let { it.pile to Spoke(pile, it.direction) } }.groupBy({ it.first }, { it.second })
+    private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
 
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
@@ -226,15 +234,20 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
         val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot ->
-            val crowded = spot.look.isAllFace && seat != near && far.size > 1 && spot.pile.pieces.size > MOST_IN_ROW
+            val fanned = !seat.here && spot.held && spot.pile.pieces.all { it == null }
+            val crowded = !fanned && spot.look.isAllFace && seat != near && far.size > 1 && spot.pile.pieces.size > MOST_IN_ROW
 
-            spot.copy(fanned = !seat.here && spot.held && spot.pile.pieces.all { it == null }, rows = if (crowded) 2 else 1)
+            spot.copy(fanned = fanned, rows = if (crowded) 2 else 1)
         }
 
         return Group(seat, spots, joined = place == PilePlace.InMiddle, turned = seat.here && seat != near)
     }
 
-    private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { Spot(it, covers[it.id], spokes[it.id].orEmpty()) }
+    private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { pile ->
+        val (chains, spokes) = around[pile.id].orEmpty().map { it to (it.place as PilePlace.Around).direction }.partition { (other, _) -> other.layout == PileLayout.CHAIN }
+
+        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) })
+    }
 }
 
 /** Whether the seat played here is drawn beside the table, as on a phone on its side, where under it would leave the table no height. */

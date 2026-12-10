@@ -19,6 +19,9 @@ enum class PileLayout {
     /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
     SPREAD,
 
+    /** End to end, as dominoes lie, turning back at the table's edge. Only for a pile to the left or right of a domino that lies across, so far. */
+    CHAIN,
+
     /** Out of the way: pieces that have left play, where all that matters is how many. Only for a pile no seat owns, so far. */
     ASIDE,
 }
@@ -70,7 +73,7 @@ data class PileView(
     val id: PileId,
     val label: String,
     val layout: PileLayout,
-    @SerialName("cards") val pieces: List<Piece?>,
+    val pieces: List<Piece?>,
     val place: PilePlace = PilePlace.AtSeat,
     val gaps: Set<Int> = emptySet(),
     val chips: List<Int> = emptyList(),

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
@@ -113,11 +114,16 @@ fun GameTable(
     @Composable
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
-            if (plan.hand != null && onOrder != null) {
+            if (plan.hand?.pile?.kind == PieceKind.CARD && onOrder != null) {
                 OrderMark(order.other, onOrder)
             }
         }
         plan.hand?.let {
+            if (it.look.isAllFace) {
+                Rack(it, plan.near, touches.piles[it.pile.id], width, tallest)
+                return@let
+            }
+
             val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / CARD_ASPECT))
 
             Hand(it, plan.near, touches.piles[it.pile.id], card, width)

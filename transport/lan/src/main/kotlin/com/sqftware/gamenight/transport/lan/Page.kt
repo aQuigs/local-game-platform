@@ -21,15 +21,17 @@ private val FILES = mapOf(
     "main.js" to ContentType.Text.JavaScript,
     "line.js" to ContentType.Text.JavaScript,
     "offer.js" to ContentType.Text.JavaScript,
+    "chain.js" to ContentType.Text.JavaScript,
     "dom.js" to ContentType.Text.JavaScript,
     "draw.js" to ContentType.Text.JavaScript,
     "fly.js" to ContentType.Text.JavaScript,
     "pieces.js" to ContentType.Text.JavaScript,
     "roll.js" to ContentType.Text.JavaScript,
+    "sound.js" to ContentType.Text.JavaScript,
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val RECORDINGS = (1..6).map { "dice_$it.ogg" }
+private val RECORDINGS = (1..6).map { "dice_$it.ogg" } + (1..4).map { "tile_$it.ogg" }
 
 /**
  * What the browsers at a table are given: the [pictures] on their cards, as SVG, and the Android app they could have instead, its

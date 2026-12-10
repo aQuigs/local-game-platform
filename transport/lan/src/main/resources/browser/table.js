@@ -1,3 +1,4 @@
+import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
 import { isNamed, keyOf } from './offer.js';
 import { ORDERS, drawCard, drawDie, drawPiece, lookOf } from './pieces.js';
@@ -50,7 +51,7 @@ function scoreCards({ side, points }, called) {
     const shown = Math.min(Math.max(points, 0), 2 * FIVE);
     const [right, down, turn] = COVERS[shown > FIVE ? shown - FIVE : shown];
     const [under, over] = (side.includes(0) ? ['DIAMONDS', 'HEARTS'] : ['CLUBS', 'SPADES']).map((suit) => ({ rank: 'FIVE', suit }));
-    const pile = { id: { name: `score ${called}` }, cards: [under, shown > FIVE ? over : null] };
+    const pile = { id: { name: `score ${called}` }, pieces: [under, shown > FIVE ? over : null] };
     const five = (position, part, turned) =>
         h('div', { style: `--x: ${right * part}; --y: ${down * part}; --turn: ${turned}` }, drawCard(pile, position, '', undefined, 'TRADITIONAL'));
 
@@ -60,10 +61,10 @@ function scoreCards({ side, points }, called) {
 const emptyPlace = (looks = '', onclick = undefined) => h(onclick ? 'button' : 'div', { class: `card empty ${looks}`, onclick, 'aria-label': 'empty place' });
 
 /** How a pile around another lies, in card widths from its middle. The app's `Spoke` has why each thing is as it is. */
-function spoke({ cards, place }, most) {
+function spoke({ pieces, place }, most) {
     const [right, down] = DIRECTIONS[place.direction];
     const [x, y] = [right, down].map((part) => part / Math.hypot(right, down));
-    const length = ASPECT + PEEK * (Math.max(Math.min(cards.length, most), 1) - 1);
+    const length = ASPECT + PEEK * (Math.max(Math.min(pieces.length, most), 1) - 1);
     const start = !right ? ASPECT / 2 + APART : !down ? .5 + APART : .5 + Math.SQRT2 * (.5 + APART);
     const middle = start + length / 2;
 
@@ -73,7 +74,7 @@ function spoke({ cards, place }, most) {
         turn: Math.atan2(x, -y) * 180 / Math.PI - 180,
         width: Math.abs(y) + Math.abs(x) * length,
         height: Math.abs(x) + Math.abs(y) * length,
-        step: (length - ASPECT - PEEK) / Math.max(cards.length - 2, 1),
+        step: (length - ASPECT - PEEK) / Math.max(pieces.length - 2, 1),
     };
 }
 
@@ -87,6 +88,8 @@ function laid(around, most) {
 
 /** Whether there is room for cards that can be read, as style.css has it. */
 const isReadable = ({ room: { left, right, up, down } }) => Math.min((innerWidth - 40) / (left + right), (.71 * innerHeight - 250) / (up + down)) >= READABLE;
+
+const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
 /** Any game's table, with this seat nearest and the others across from it, and its hand sorted by `order`. */
 export function table({ place, showing, returning }, offer, order, act) {
@@ -118,39 +121,55 @@ export function table({ place, showing, returning }, offer, order, act) {
     function spot(pile) {
         const over = covers.get(keyOf(pile.id));
         // With nothing yet over it, it is clicked for both
-        const clicked = over?.cards.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
-        if (!pile.cards.length && placeOf(pile) === 'middle' && !touch(clicked).length) return null;
+        const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
+        if (!pile.pieces.length && placeOf(pile) === 'middle' && !touch(clicked).length) return null;
 
         const stacked = pile.layout === 'STACK';
-        const fanned = isHand(pile) && pile !== hand && pile.cards.every((card) => !card);
-        const by = (position) => ORDERS[order](pile.cards[position]);
-        const all = [...pile.cards.keys()];
+        const fanned = isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
+        const by = (position) => ORDERS[order](pile.pieces[position]);
+        const all = [...pile.pieces.keys()];
         const shown = stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
         const lower = alongRow(shown, pile.gaps);
-        const upper = over ? alongRow([...over.cards.keys()], over.gaps) : [];
+        const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: 'slot', 'data-place': place, style: lean(pile, lower[place]) },
             lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && emptyPlace(...touch(clicked)),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
         ));
 
-        const { pile: kind, isAllFace } = lookOf(pile);
+        const { pile: kind, isRolled } = lookOf(pile);
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
-            h('div', { class: `cards ${pile.cards.length > 1 && !isAllFace ? 'deep' : ''}` }, isAllFace && stacked && pile.cards.length > 0 && h('strong', {}, `${pile.cards.length} ×`), slots),
-            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isAllFace ? pile.label : `${pile.label} ${pile.cards.length || ''}`),
+            h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}` }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
+            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isRolled ? pile.label : `${pile.label} ${pile.pieces.length || ''}`),
             pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` }))),
         );
+    }
+
+    /** A domino with the chains that go out from it. Any of a chain's dominoes is clicked for all of it. */
+    function chains(pile, around) {
+        const tiles = around.flatMap((chain) => chained(chain).map((lies, position) => ({ chain, position, ...lies })));
+        const reach = (way) => Math.max(1, ...tiles.map(({ y, turn }) => way * y + (turn % 180 ? .5 : 1)));
+        const room = { left: REACH, right: REACH, up: reach(-1), down: reach(1) };
+
+        function tile({ chain, position, x, y, turn }) {
+            const [looks, onclick] = touch(chain, position);
+            const drawn = chain.pieces.length ? drawPiece(chain, position, position === chain.pieces.length - 1 ? looks : '', onclick) : onclick && emptyPlace(looks, onclick);
+
+            return drawn && h('div', { style: style({ x, y, turn }) }, drawn);
+        }
+
+        return h('div', { class: 'wheel chains dominoes', style: style(room) }, h('div', { style: style({ x: 0, y: 0, turn: 0 }) }, spot(pile)), tiles.map(tile));
     }
 
     /** A pile with those around it, if any. */
     function wheel(pile) {
         const around = view.piles.filter((other) => placeOf(other) === 'around' && keyOf(other.place.pile) === keyOf(pile.id));
         if (!around.length) return spot(pile);
+        if (around.some(({ layout }) => layout === 'CHAIN')) return chains(pile, around);
 
-        let most = Math.max(...around.map(({ cards }) => cards.length));
+        let most = Math.max(...around.map(({ pieces }) => pieces.length));
         while (most > SHORTEST && !isReadable(laid(around, most))) most -= 1;
         const { lies, room } = laid(around, most);
-        const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
         return h('div', { class: 'wheel', style: style(room) }, [pile, ...around].map((each, at) => h('div', { style: style(lies[at]) }, spot(each))));
     }
@@ -183,7 +202,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         if (offer.ready.size > 1) return 'Click where it goes';
         if (offer.score) return '';
         if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
-        if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : 'Pick cards';
+        if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id)))).pick;
         if (near.toAct && offer.turns.length) return offer.turns.every(Boolean) ? `Click ${listed(offer.turns, 'disjunction')}` : 'Click a pile';
         if (near.toAct) return touchesPiles ? 'Click a pile' : 'Your turn';
         return [away.length && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');
@@ -267,11 +286,11 @@ export function table({ place, showing, returning }, offer, order, act) {
     }
 
     const shared = pilesOf(undefined, ['seat', 'middle']);
-    const across = ({ layout, cards }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(cards.length - 1, 0));
+    const across = ({ layout, pieces }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(pieces.length - 1, 0));
     const length = shared.reduce((sum, pile) => sum + across(pile), 0);
     const played = group(pilesOf(near.seat, ['middle']), 'middle');
     const scores = (ours) => (view.scores ?? []).filter(({ side }) => side.includes(near.seat) === ours).map((score) => scoreCards(score, ours ? 'Us' : 'Them'));
-    const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.cards.length).map((pile) => `${pile.label}: ${pile.cards.length}`);
+    const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.pieces.length).map((pile) => `${pile.label}: ${pile.pieces.length}`);
 
     return h('div', { class: 'table' },
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
@@ -283,7 +302,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             group(pilesOf(near.seat, ['seat'])),
             h('div', { class: 'controls' },
                 seatName(near),
-                hand?.cards.length > 1 && h('button', { class: 'sort', onclick: act.sort }, order === 'suit' ? 'Sort by rank' : 'Sort by suit'),
+                hand?.pieces.length > 1 && lookOf(hand).isSorted && h('button', { class: 'sort', onclick: act.sort }, order === 'suit' ? 'Sort by rank' : 'Sort by suit'),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
                 h('div', { class: 'buttons' }, buttons()),

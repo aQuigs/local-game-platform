@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -104,6 +105,13 @@ class CueTest {
     fun diceAreHeardWhenTheyAreRolledAndNotWhenTheyAreShown() {
         assertCues(dice(null, null), dice(2, 5))
         assertCues(dice(2, 5), dice(2, 5, times = 2), Cue.DICE_ROLLED)
+    }
+
+    @Test
+    fun aDominoSoundsLikeNoCard() {
+        fun laid(vararg tiles: Domino) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.ROW, tiles.toList(), kind = PieceKind.DOMINO))))
+
+        assertCues(laid(), laid(Domino(6, 6)), Cue.TILE_MOVED)
     }
 
     @Test
@@ -327,6 +335,29 @@ class TableCuesTest {
         show(link, shown(mine = true))
         wait(20)
         assertEquals(List(2) { Cue.YOUR_TURN }, cues.heard)
+    }
+
+    @Test
+    fun soundsStandByThroughEachGame() = runTest {
+        backgroundScope.launch { tableCues.standBy(games, cues) }
+
+        val stoodBy = listOf(emptyList(), listOf(WrittenLink()), emptyList()).map {
+            games.value = it
+            runCurrent()
+            cues.isStandingBy
+        }
+
+        assertEquals(listOf(false, true, false), stoodBy)
+    }
+
+    @Test
+    fun withSoundOffNothingStandsBy() = runTest {
+        settings = CueSettings(sound = false)
+        games.value = listOf(WrittenLink())
+        backgroundScope.launch { tableCues.standBy(games, cues) }
+        runCurrent()
+
+        assertEquals(false, cues.isStandingBy)
     }
 
     @Test

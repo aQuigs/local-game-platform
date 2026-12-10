@@ -8,6 +8,7 @@
     <string name="copy">Copy</string>
     <string name="deal">Deal</string>
     <string name="dice">Dice</string>
+    <string name="dominoes">Dominoes</string>
     <string name="not_now">Not now</string>
 
     <string name="home_playing_as">Playing as %1$s</string>
@@ -48,6 +49,7 @@
     <string name="look_felt">Felt</string>
     <string name="look_faces">Card faces</string>
     <string name="look_back">Card back</string>
+    <string name="look_dice">Dice and dominoes</string>
     <string name="look_censored">Censored mode</string>
     <string name="look_censored_text">Cleans up rude game names, like Poophead for Sh*thead, on this phone only.</string>
     <string name="felt_green">Green</string>
@@ -212,6 +214,10 @@
         <item quantity="one">%1$s, %2$d die</item>
         <item quantity="other">%1$s, %2$d dice</item>
     </plurals>
+    <plurals name="dominoes_described">
+        <item quantity="one">%1$s, %2$d domino</item>
+        <item quantity="other">%1$s, %2$d dominoes</item>
+    </plurals>
     <string name="dice_count">%1$d ×</string>
     <string name="bid_fewer">Fewer dice</string>
     <string name="bid_more">More dice</string>
@@ -231,6 +237,7 @@
     <string name="table_score_hint">Tap a line to score on</string>
     <string name="table_your_turn">Your turn</string>
     <string name="table_pick">Pick cards</string>
+    <string name="table_pick_tile">Pick a tile</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>

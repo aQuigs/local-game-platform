@@ -133,14 +133,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     /** As for a pile over another. */
     @Test
-    fun aPileAroundAnotherIsARowAloneInItsDirectionFromASquaredUpPileOfTheSameOwner() = everyMatch { match, told ->
+    fun aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner() = everyMatch { match, told ->
         val piles = match.snapshot(match.seats.first()).view.piles
         val around = piles.mapNotNull { pile -> (pile.place as? PilePlace.Around)?.let { pile to it } }
 
         for ((pile, place) in around) {
             val lies = piles.any { it.id == place.pile && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && it.layout == PileLayout.STACK }
-            assertTrue("$told: ${pile.id} around ${place.pile}", lies && pile.layout == PileLayout.ROW)
+            val chained = pile.layout == PileLayout.CHAIN && place.direction in setOf(Direction.LEFT, Direction.RIGHT)
+            assertTrue("$told: ${pile.id} around ${place.pile}", lies && (pile.layout == PileLayout.ROW || chained))
         }
+        assertTrue("$told: a chain around nothing", piles.all { it.layout != PileLayout.CHAIN || it.place is PilePlace.Around })
         assertEquals(told, around.size, around.distinctBy { (_, place) -> place }.size)
     }
 

@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.pieces.spoken
@@ -112,6 +113,34 @@ class PassAndPlayTest : PhonesNearby() {
         await("the table to turn to the next seat") { playing.looker == Seat(1 - first.index) }
         assertTrue(compose.shows("Roll"))
         assertFalse(compose.shows(hasContentDescription("Show hand")))
+    }
+
+    @Test
+    fun handsThatAreTurnedUpAreSeenByEveryoneUntilTheNextAreDealt() {
+        val players = sensiblePlayers(2)
+        show(phone)
+        tap("Dominoes")
+        tap("Dominoes")
+        tap("Share this phone")
+        tap("Deal")
+
+        while (nextHand !in snapshot(Seat(0)).moves) {
+            val seat = snapshot(Seat(0)).toAct.single()
+
+            compose.mainClock.advanceTimeBy(2_000)
+            await("the table to turn to $seat") { playing.looker == seat }
+            if (compose.shows(hasContentDescription("Show hand"))) press("Show hand")
+            compose.makeByTouch(checkNotNull(players[seat.index].answer(snapshot(seat))))
+            compose.waitForIdle()
+        }
+
+        assertFalse(compose.shows(hasContentDescription("Show hand")) || compose.shows(hasContentDescription("Hide hand")))
+        shoot("pass-turned-up")
+
+        compose.settle()
+        tap("Next hand")
+        compose.mainClock.advanceTimeBy(2_000)
+        assertTrue(compose.shows(hasContentDescription("Show hand")))
     }
 
     @Test

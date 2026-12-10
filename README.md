@@ -1,6 +1,6 @@
 # local-game-platform
 
-Game Night: card and dice games with friends in the same room, no internet needed, or elsewhere by invite, with no server in between. One phone hosts a table over local Wi-Fi or its hotspot, everyone else joins, and the app deals, keeps the turns and enforces the rules. Shithead and War come first; each game is a rules module on a shared platform. Native Kotlin + Jetpack Compose, CLI-only workflow.
+Game Night: card, dice and domino games with friends in the same room, no internet needed, or elsewhere by invite, with no server in between. One phone hosts a table over local Wi-Fi or its hotspot, everyone else joins, and the app deals, keeps the turns and enforces the rules. Shithead and War come first; each game is a rules module on a shared platform. Native Kotlin + Jetpack Compose, CLI-only workflow.
 
 ## Local dev
 

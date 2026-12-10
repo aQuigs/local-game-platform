@@ -15,7 +15,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -58,7 +57,7 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
     val bringing = Modifier.pointerInput(spread) { detectTapGestures { at -> spot.shown.indices.lastOrNull { x(it) <= at.x }?.let(::bringOut) } }
     val scrolls = if (spread.maxScroll > 0) Modifier.horizontalScroll(scroll) else Modifier
     val length = width - margin * 2 + with(density) { spread.maxScroll.toDp() }
-    val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * CARD_ASPECT)
+    val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * spot.look.aspect)
 
     PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, at = { Offset(x(it), 0f) })
 }

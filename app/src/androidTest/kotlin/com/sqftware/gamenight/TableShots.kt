@@ -26,6 +26,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.hearts.Hearts
@@ -558,6 +559,28 @@ class TableShots {
         val over = Yahtzee.playedAt(two).first { it.outcome != null }
         show(two, listOf(WrittenLink(two.me, over.view, outcome = over.outcome)), host, game = Yahtzee)
         compose.shoot("yahtzee-over")
+    }
+
+    @Test
+    fun aHandOfDominoesAndItsEnd() {
+        fun Snapshot.laid() = view.piles.filter { it.layout == PileLayout.CHAIN }.sumOf { it.pieces.size }
+
+        for (table in listOf(HandTable(2), HandTable(4))) {
+            val players = table.seats.size
+
+            Dominoes.shoot(table, "dominoes-$players-first") { it.laid() == 0 && nextHand !in it.moves }
+            val choice = Dominoes.shoot(table, "dominoes-$players-turn") { now -> now.laid() > 9 && now.moves.filterIsInstance<Move.Play>().groupBy { it.positions }.any { it.value.size > 1 } }
+            compose.settle()
+            compose.touchPiece(Dominoes.hand(table.me), choice.moves.filterIsInstance<Move.Play>().groupBy { it.positions }.entries.first { it.value.size > 1 }.key.single())
+            compose.shoot("dominoes-$players-picked")
+            shootTurned("dominoes-$players-picked")
+            Dominoes.shoot(table, "dominoes-$players-end") { it.laid() > 14 && nextHand in it.moves }
+        }
+
+        val two = HandTable(2)
+        Dominoes.shoot(two, "dominoes-long-hand") { now -> now.view.piles.any { it.id == Dominoes.hand(two.me) && it.pieces.size > 9 } }
+        showSetup(Dominoes)
+        compose.shoot("dominoes-setup")
     }
 
     @Test

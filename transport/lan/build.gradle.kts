@@ -14,7 +14,7 @@ dependencies {
 // The app has these as Android resources, which a page cannot be served from
 tasks.processResources {
     from(rootDir.resolve("sounds/raw")) {
-        include("dice_*.ogg")
+        include("dice_*.ogg", "tile_*.ogg")
         into("browser")
     }
 }
