@@ -566,18 +566,18 @@ class TableShots {
 
         for (table in listOf(HandTable(2), HandTable(4))) {
             val players = table.seats.size
-            val hand = Dominoes.hand(table.me)
 
             Dominoes.shoot(table, "dominoes-$players-first") { it.laid() == 0 && nextHand !in it.moves }
             val choice = Dominoes.shoot(table, "dominoes-$players-turn") { now -> now.laid() > 9 && now.moves.filterIsInstance<Move.Play>().groupBy { it.positions }.any { it.value.size > 1 } }
             compose.settle()
-            compose.touchPiece(hand, choice.moves.filterIsInstance<Move.Play>().groupBy { it.positions }.entries.first { it.value.size > 1 }.key.single())
+            compose.touchPiece(Dominoes.hand(table.me), choice.moves.filterIsInstance<Move.Play>().groupBy { it.positions }.entries.first { it.value.size > 1 }.key.single())
             compose.shoot("dominoes-$players-picked")
             shootTurned("dominoes-$players-picked")
-            Dominoes.shoot(table, "dominoes-$players-long-hand") { now -> now.view.piles.any { it.id == hand && it.pieces.size > 9 } }
             Dominoes.shoot(table, "dominoes-$players-end") { it.laid() > 14 && nextHand in it.moves }
         }
 
+        val two = HandTable(2)
+        Dominoes.shoot(two, "dominoes-long-hand") { now -> now.view.piles.any { it.id == Dominoes.hand(two.me) && it.pieces.size > 9 } }
         showSetup(Dominoes)
         compose.shoot("dominoes-setup")
     }
