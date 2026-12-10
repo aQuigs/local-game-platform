@@ -115,11 +115,14 @@ function changed() {
         const before = match === offered.match ? live : new Map();
         const now = performance.now();
         const settle = view?.hasChoices === false ? 0 : SETTLE;
+        const written = moves.map((move) => JSON.stringify(move));
+        // The buttons beside a word that has gone may now be where it was, with a click meant for it on its way
+        const areMoved = [...before.keys()].some((move) => JSON.parse(move).type === 'say' && !written.includes(move));
 
         live = new Map(moves.map((move, index) => {
-            const written = JSON.stringify(move);
+            const held = (made && covers(move, made)) || (areMoved && move.type === 'say');
 
-            return [written, made && covers(move, made) ? now + settle : (before.get(written) ?? now + (promptedSince[index] == null ? settle : GLIMPSE))];
+            return [written[index], held ? now + settle : (before.get(written[index]) ?? now + (promptedSince[index] == null ? settle : GLIMPSE))];
         }));
         offered = { match, offeredSince };
         made = null;
