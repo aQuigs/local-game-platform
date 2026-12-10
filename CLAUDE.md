@@ -21,6 +21,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 ## Product decisions
 
 - The rules are enforced: the app deals, keeps the turns, allows only legal moves and names the winner. A table without rules is just another game (Open Table).
+- A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.
