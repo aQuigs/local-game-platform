@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -31,6 +32,8 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Picture
@@ -59,26 +62,42 @@ fun Card?.spoken(): String = when {
 @Composable
 fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: String? = card.spoken(), dimmed: Boolean = false) {
     val colors = LocalTableColors.current
-    val shape = RoundedCornerShape(width * CARD_CORNER)
 
-    Box(
-        modifier
-            .size(width, width * CARD_ASPECT)
-            .clip(shape)
-            .background(if (card == null) colors.cardBack.color else colors.cardFace)
-            .border(width * 0.015f, colors.cardEdge, shape)
-            // The rank written in the corner would otherwise be read out a second time, after the card's name
-            .clearAndSetSemantics { if (said != null) contentDescription = said },
-    ) {
-        if (card == null) {
-            BackPattern(colors.cardBack, width)
-        } else {
+    CardFrame(card == null, width, modifier, said, dimmed) {
+        if (card != null) {
             val ink = if (card.suit.isRed) colors.cardRed else colors.cardInk
 
             when (colors.faceStyle) {
                 FaceStyle.STORYBOOK -> StorybookFace(card, width, ink, paper = colors.cardFace)
                 FaceStyle.TRADITIONAL -> TraditionalFace(card, width, ink)
             }
+        }
+    }
+}
+
+/** As [PlayingCard]. */
+@Composable
+fun PlayingCard(card: ColorCard, width: Dp, modifier: Modifier = Modifier, said: String? = "$card", dimmed: Boolean = false) =
+    CardFrame(isBack = false, width, modifier, said, dimmed) { DeckCard(card) }
+
+@Composable
+private fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean, face: @Composable BoxScope.() -> Unit) {
+    val colors = LocalTableColors.current
+    val shape = RoundedCornerShape(width * CARD_CORNER)
+
+    Box(
+        modifier
+            .size(width, width * CARD_ASPECT)
+            .clip(shape)
+            .background(if (isBack) colors.cardBack.color else colors.cardFace)
+            .border(width * 0.015f, colors.cardEdge, shape)
+            // The rank written in the corner would otherwise be read out a second time, after the card's name
+            .clearAndSetSemantics { if (said != null) contentDescription = said },
+    ) {
+        when {
+            !isBack -> face()
+            LocalDeck.current == Deck.PLAYING -> BackPattern(colors.cardBack, width)
+            else -> DeckCard(card = null)
         }
 
         // Not made see-through, which would show the card it lies over

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.pack
@@ -16,6 +17,10 @@ import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.CardColor
+import com.sqftware.gamenight.table.CardSign
+import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.theme.CardBack
@@ -87,6 +92,32 @@ class PlayingCardTest {
             }
         }
         assertEquals(pack.size * FaceStyle.entries.size, drawn.toSet().size)
+    }
+
+    @Test
+    fun noTwoCardsOfADeckLookAlike() {
+        fun of(colors: List<CardColor?>, vararg signs: CardSign, numbers: IntRange = 0..0) = colors.flatMap { color -> signs.flatMap { sign -> numbers.map { ColorCard(sign, it, color) } } }
+        val colors = CardColor.entries
+        val wilds = colors + null
+        val decks = mapOf(
+            Deck.OVAL to of(colors, CardSign.NUMBER, numbers = 0..9) + of(colors, CardSign.SKIP, CardSign.REVERSE) + of(wilds, CardSign.WILD) + of(wilds, CardSign.WILD_DRAW, numbers = 4..4) + of(colors, CardSign.PLUS, numbers = 2..2),
+            Deck.BANDED to of(colors, CardSign.NUMBER, numbers = 1..12) + of(listOf(null), CardSign.SKIP, CardSign.WILD),
+            Deck.DECO to of(listOf(null), CardSign.NUMBER, numbers = 0..13) + of(listOf(null), CardSign.FREEZE, CardSign.HEART, CardSign.ONE_MORE, CardSign.SWAP, CardSign.STEAL, CardSign.DISCARD),
+        )
+        compose.show {
+            Column {
+                for ((deck, cards) in decks) {
+                    CompositionLocalProvider(LocalDeck provides deck) {
+                        (cards + null).chunked(16).forEach { row ->
+                            Row { row.forEach { card -> "$deck $card".let { if (card == null) PlayingCard(card, 20.dp, said = it) else PlayingCard(card, 20.dp, said = it) } } }
+                        }
+                    }
+                }
+            }
+        }
+
+        val drawn = decks.flatMap { (deck, cards) -> (cards + null).map { compose.pixels(compose.onNodeWithContentDescription("$deck $it")).buffer.toList() } }
+        assertEquals(drawn.size, drawn.toSet().size)
     }
 
     @Test

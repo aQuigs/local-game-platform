@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -80,7 +79,7 @@ data class Spot(
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
-        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator) { pile.pieces[it] as? Card })
+        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator) { pile.pieces[it] })
         else -> pile.pieces.indices.toList()
     }
 

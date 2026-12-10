@@ -177,11 +177,35 @@ class TableWireTest {
     }
 
     @Test
+    fun aDeckIsWrittenLikeThis() {
+        val view = TableView(emptyList(), deck = Deck.OVAL)
+        val written = """{"piles":[],"deck":"OVAL"}"""
+
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
+    }
+
+    @Test
     fun eachRankIsWrittenLikeThisAndAJokerWithTheSuitThatSaysWhichItIs() {
         val ranks = listOf("TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "JACK", "QUEEN", "KING", "ACE", "JOKER")
 
         assertEquals(ranks, Rank.entries.map { it.name })
         assertEquals(listOf("HEARTS", "SPADES").map { """{"type":"card","rank":"JOKER","suit":"$it"}""" }, cards("*H *S").map(::written))
+    }
+
+    @Test
+    fun aColorCardIsWrittenLikeThis() {
+        val cards = mapOf(
+            ColorCard(CardSign.NUMBER, 7, CardColor.RED) to """{"type":"colorcard","sign":"NUMBER","number":7,"color":"RED"}""",
+            ColorCard(CardSign.SKIP, color = CardColor.BLUE) to """{"type":"colorcard","sign":"SKIP","color":"BLUE"}""",
+            ColorCard(CardSign.WILD) to """{"type":"colorcard","sign":"WILD"}""",
+        )
+
+        for ((card, written) in cards) {
+            assertEquals(written, written(card))
+            assertEquals(card, Json.decodeFromString(Piece.serializer(), written))
+        }
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(Piece.serializer(), """{"type":"colorcard","sign":"NUMBER","number":700}""") }
     }
 
     @Test

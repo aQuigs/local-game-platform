@@ -85,7 +85,7 @@ build-logic/         # the Gradle setup modules share
 
 ## Recipes
 
-- **A new game:** follow the `new-game` skill, from the rules to the PR. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
+- **A new game:** follow the `new-game` skill, from the rules to the PR. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`, or with a deck of its own a `DeckGame` and `DeckGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
 - **A new medium,** as dominoes were: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, the page), then its games. Raise `TABLE_WIRE`. A square of a board is a pile of its own, at a `PilePlace.Cell`.
 - **A new kind of move:** a case of `Move`. `Offer` and the contract then fail to compile until they know of it, and `PageWordsTest` fails until `offer.js` names it; nothing tells you of `table.js` and `SensibleMove`. Raise `TABLE_WIRE`.
 - **A new transport:** a `Neighborhood`, which fails only with an `IOException`, and whose tests extend `NeighborhoodContract`.

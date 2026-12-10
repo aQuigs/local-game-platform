@@ -139,4 +139,5 @@ data class TableView(
     val scores: List<SideScore> = emptyList(),
     val hasChoices: Boolean = true,
     val sheet: Sheet? = null,
+    val deck: Deck = Deck.PLAYING,
 )

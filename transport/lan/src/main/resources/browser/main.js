@@ -138,7 +138,7 @@ function show() {
 
     picked = now?.pick ?? null;
     chosen = now?.score ?? now?.bid ?? null;
-    Object.assign(document.documentElement.dataset, place?.look);
+    Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '' });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), line.state, now, { reading, order: order(), medium }, act);
 }

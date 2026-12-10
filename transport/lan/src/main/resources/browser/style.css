@@ -276,6 +276,13 @@ body > svg { position: absolute; width: 0; height: 0; }
 .traditional .corner.word { font-size: .52em; }
 .traditional .corner.turned { inset: auto 4% 2% auto; }
 
+/* Of a deck whose cards are pictures from edge to edge */
+.card.printed { border: 0; background: #fff; }
+.printed.RED { color: #e4151c; }
+.printed.YELLOW { color: #f2d600; }
+.printed.GREEN { color: #2fa234; }
+.printed.BLUE { color: #0f6bd0; }
+
 .card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
 .card.die.back { display: grid; place-items: center; font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }

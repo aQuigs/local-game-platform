@@ -1,7 +1,7 @@
 import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
 import { isNamed, keyOf } from './offer.js';
-import { ORDERS, drawCard, drawDie, drawPiece, lookOf } from './pieces.js';
+import { ORDERS, drawCard, drawDie, drawPiece, lookOf, orderWords } from './pieces.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
 
@@ -352,7 +352,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             group(pilesOf(near.seat, ['seat'])),
             h('div', { class: 'controls' },
                 seatName(near),
-                hand?.pieces.length > 1 && lookOf(hand).isSorted && h('button', { class: 'sort', onclick: act.sort }, order === 'suit' ? 'Sort by rank' : 'Sort by suit'),
+                hand?.pieces.length > 1 && lookOf(hand).isSorted && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
                 h('div', { class: 'buttons' }, buttons()),
