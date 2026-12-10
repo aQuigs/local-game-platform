@@ -2,6 +2,7 @@ package com.sqftware.gamenight.tools.host
 
 import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.DEFAULT_PORT
@@ -33,7 +34,7 @@ fun main(args: Array<String>) {
     val room = Room(game, host = args[0], seeds = { seed ?: Random.nextLong() })
 
     runBlocking {
-        hostOverLan(room::serve, port, Browsers(CardPictures.storybook + CardPictures.traditional, "com.sqftware.gamenight", "gamenight")) { opened ->
+        hostOverLan(room::serve, port, Browsers(CardPictures.storybook + CardPictures.traditional + GamePictures.svg, "com.sqftware.gamenight", "gamenight")) { opened ->
             println("Hosting ${game.name} on port $opened")
             playAsHost(room, players, PAUSE, REST, ::println)
         }

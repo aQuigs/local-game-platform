@@ -83,12 +83,15 @@ a { color: var(--gold); }
 .tabs { display: flex; border-bottom: 1px solid var(--outline); }
 .tabs button { flex: auto; padding: 8px 4px; border: 0; border-radius: 0; color: var(--soft); font-weight: 600; }
 .tabs [aria-selected=true] { box-shadow: inset 0 -3px var(--gold); color: var(--gold); }
-.ballot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.ballot button { display: flex; align-items: center; gap: 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
-.ballot button::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }
+.ballot { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.ballot button { position: relative; display: flex; flex-direction: column; align-items: center; padding: 22px 2px 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); line-height: 1.2; overflow-wrap: break-word; }
+.ballot button::before { content: ""; position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }
 .ballot [aria-checked=true]::before { content: "✓"; border-color: var(--gold); background: var(--gold); color: var(--ink); }
-.ballot small { flex: 1; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
-.ballot strong { color: var(--gold); }
+.ballot svg { flex: none; width: 56px; height: 56px; margin-bottom: 6px; }
+.ballot span { max-width: 100%; font-size: .8125rem; font-weight: 500; }
+/* A line tall even with no votes, so that nothing moves as they come in */
+.ballot small { max-width: 100%; min-height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ballot strong { position: absolute; top: 8px; left: 8px; color: var(--gold); }
 .places li { justify-content: flex-start; padding: 3px 0; font-size: 1.1rem; }
 .status { color: var(--soft); }
 .standings { border-spacing: 0 6px; }

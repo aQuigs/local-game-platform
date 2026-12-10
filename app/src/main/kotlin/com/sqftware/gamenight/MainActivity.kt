@@ -21,6 +21,7 @@ import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.device.ServicePresence
 import com.sqftware.gamenight.device.localNetworkAccess
 import com.sqftware.gamenight.device.noticeAccess
+import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
             // The application's context, since the model outlives any one activity
             initializer {
                 GameNightModel(
-                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardPictures.storybook + CardPictures.traditional, packageName, LINK_SCHEME)),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardPictures.storybook + CardPictures.traditional + GamePictures.svg, packageName, LINK_SCHEME)),
                     DirectInternet(UpnpRouter()),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     SavedFavorites(Preferences(applicationContext, "favorites")),

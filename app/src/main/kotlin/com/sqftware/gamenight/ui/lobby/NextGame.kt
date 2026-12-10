@@ -25,8 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Candidate
@@ -35,6 +33,7 @@ import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.ui.Caption
+import com.sqftware.gamenight.ui.GameFace
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LocalWording
@@ -111,34 +110,21 @@ internal fun Vote(
         PageTitle(stringResource(R.string.vote))
         Caption(stringResource(R.string.vote_text))
 
-        MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, onMedium = { medium = it }) { candidate ->
-            CandidateRow(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }) { onVote(candidate.game, it) }
+        MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, onMedium = { medium = it }) { candidate, modifier ->
+            CandidateTile(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }, modifier) { onVote(candidate.game, it) }
         }
     }
 }
 
 /** As tall however many vote for it, so that nothing moves under a finger as votes come in. */
 @Composable
-private fun CandidateRow(candidate: Candidate, isFor: Boolean, voters: List<String>, onVote: (Boolean) -> Unit) {
-    Card(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).toggleable(isFor, role = Role.Checkbox, onValueChange = onVote)) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(isFor, onCheckedChange = null)
-            // Beside a long name the voters' names give way, and the count never does
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(LocalWording.current.of(candidate.game), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    voters.joinToString(),
-                    Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+private fun CandidateTile(candidate: Candidate, isFor: Boolean, voters: List<String>, modifier: Modifier, onVote: (Boolean) -> Unit) {
+    Card(modifier.clip(MaterialTheme.shapes.medium).toggleable(isFor, role = Role.Checkbox, onValueChange = onVote)) {
+        GameFace(candidate.game, detail = voters.joinToString()) {
             if (voters.isNotEmpty()) {
-                Text("${voters.size}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                Text("${voters.size}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
             }
+            Checkbox(isFor, onCheckedChange = null, Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
     }
 }
