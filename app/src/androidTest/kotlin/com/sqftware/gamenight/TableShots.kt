@@ -26,6 +26,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fs.Fs
@@ -449,6 +450,12 @@ class TableShots {
         compose.shoot(name)
 
         return now
+    }
+
+    @Test
+    fun aBoardOfSquares() {
+        Checkers.shoot(HandTable(2), "checkers") { now -> now.view.piles.filter { it.id.name == "taken" }.all { it.pieces.size > 2 } }
+        shootTurned("checkers")
     }
 
     @Test

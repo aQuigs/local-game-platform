@@ -6,15 +6,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
@@ -23,6 +27,7 @@ import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -30,6 +35,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.seats
@@ -48,6 +54,7 @@ class BoardTest {
     private val played = mutableListOf<Move>()
     private var phone by mutableStateOf(DpSize(360.dp, 640.dp))
     private var allHere by mutableStateOf(false)
+    private var fontScale by mutableStateOf(1f)
 
     private fun cell(column: Int, row: Int) = PileId("$column,$row")
 
@@ -80,6 +87,47 @@ class BoardTest {
         assertEquals(listOf(moves.last()), played)
     }
 
+    private fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>) {
+        val start = onCell(from.first, from.second).fetchSemanticsNode().boundsInRoot.center
+        val end = onCell(to.first, to.second).fetchSemanticsNode().boundsInRoot.center
+
+        // One by one, for the table to be drawn between them
+        compose.onRoot().performTouchInput { down(start) }
+        compose.onRoot().performTouchInput { moveTo((start + end) / 2f) }
+        compose.onRoot().performTouchInput { moveTo(end) }
+        compose.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun aPieceDraggedToAnotherCellMovesThere() {
+        val moves = listOf(2, 4).map { Move.Play(cell(3, 0), listOf(2), cell(it, 1)) }
+        show(moves)
+
+        drag(3 to 0, 4 to 1)
+        assertEquals(listOf(moves.last()), played)
+    }
+
+    @Test
+    fun aPieceDraggedToWhereItCannotGoOrThatCannotMoveStaysWhereItWas() {
+        show(listOf(Move.Play(cell(3, 0), listOf(2), cell(4, 1))))
+        fun top(column: Int) = compose.onNodeWithTag(pieceTag(cell(column, 0), column - 1), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val before = listOf(5, 9).map(::top)
+
+        drag(3 to 0, 9 to 1)
+        drag(5 to 0, 4 to 1)
+        drag(9 to 0, 3 to 1)
+        assertEquals(emptyList<Move>(), played)
+        assertEquals(before, listOf(5, 9).map(::top))
+    }
+
+    @Test
+    fun aPieceDraggedToWhereItCannotGoIsNotLeftPicked() {
+        show(listOf(3, 5).map { Move.Play(cell(it, 0), listOf(it - 1), cell(4, 1)) })
+
+        drag(3 to 0, 9 to 1)
+        compose.onNodeWithTag(pieceTag(cell(3, 0), 2)).assertIsOff()
+    }
+
     @Test
     fun aTouchInACellThatNothingCanBeDoneWithIsNotForTheOneBesideIt() {
         show(listOf(2, 4).map { Move.Play(cell(3, 0), listOf(2), cell(it, 1)) })
@@ -96,6 +144,49 @@ class BoardTest {
         show()
 
         onCell(5, 0).assertContentDescriptionContains("Point 5, 5 checkers")
+    }
+
+    @Test
+    fun aBoardOfSquaresFitsWithWhatWasTakenBesideItAndStaysWhereItIs() {
+        var taken by mutableStateOf(0)
+        fun square(column: Int, row: Int) = PileView(cell(column, row), "", PileLayout.STACK, emptyList(), PilePlace.Cell(column, row, Shade.DARK), kind = PieceKind.CHECKER)
+
+        compose.show {
+            val seats = seats(2).map { SeatUi(it, "Player ${it.index}", toAct = it.index == 0, here = allHere || it.index == 0) }
+            val piles = (0..7).flatMap { row -> (0..7).map { square(it, row) } } + seats.map { PileView(PileId("taken", it.seat), "", PileLayout.ROW, List(taken) { Checker(CheckerColor.RED) }, kind = PieceKind.CHECKER) }
+            val says = listOf(EarlyEnd.DRAW, EarlyEnd.RESIGNING).map { it.ask }
+
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
+                GameTable(TableUi(TableView(piles, facts = seats.map { Fact("Red", seats = setOf(it.seat)) }), seats, mapOf(seats.first().seat to if (taken == 0) says else emptyList())), onMove = { _, _ -> }, Modifier.padding(8.dp))
+            }
+        }
+
+        for (held in listOf(phone, DpSize(640.dp, 360.dp), DpSize(412.dp, 915.dp))) {
+            for (scale in listOf(1f, 1.3f, 2f)) {
+                for (all in listOf(false, true)) {
+                    phone = held
+                    fontScale = scale
+                    allHere = all
+                    val told = "$held, text at $scale, all here: $all"
+
+                    val corners = listOf(0, 12).map { count ->
+                        taken = count
+                        compose.waitForIdle()
+                        onCell(0, 0).getUnclippedBoundsInRoot() to onCell(7, 7).getUnclippedBoundsInRoot()
+                    }
+                    val (first, last) = corners.first()
+
+                    assertEquals(told, corners.first(), corners.last())
+                    assertTrue("$told: $first to $last", first.top >= 0.dp && last.right <= held.width && last.bottom <= held.height)
+                    assertTrue("$told: squares ${last.width} wide", last.width >= 32.dp)
+
+                    // Not as it lies unturned, since a seat on the far side sees its own the right way up
+                    val (far, near) = listOf(1, 0).map { compose.onNodeWithTag(pileTag(PileId("taken", Seat(it)))).fetchSemanticsNode().boundsInRoot }
+                    val (top, bottom) = listOf(0, 7).map { onCell(it, it).fetchSemanticsNode().boundsInRoot }
+                    assertTrue("$told: $far and $near, beside $top to $bottom", held.width > held.height || far.bottom <= top.top && near.top >= bottom.bottom)
+                }
+            }
+        }
     }
 
     @Test

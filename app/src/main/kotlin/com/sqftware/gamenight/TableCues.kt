@@ -9,7 +9,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.rolled
+import com.sqftware.gamenight.ui.table.travels
+import com.sqftware.gamenight.ui.table.turnedOver
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +27,8 @@ import kotlinx.coroutines.launch
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
     *PieceKind.entries.map { kind -> kind.heard.takeIf { before != null && hasMoved(kind, before.view, now.view) } }.toTypedArray(),
+    Cue.PIECE_TAKEN.takeIf { before != null && travels(before.view, now.view).any { (to, from) -> isTaken(before.view, from, now.view, to) } },
+    Cue.PIECE_TURNED.takeIf { before != null && turnedOver(before.view, now.view).isNotEmpty() },
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
@@ -33,9 +38,10 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
 )
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }) }
+    // What glows makes no sound
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }.map { it.copy(glow = emptyMap()) }) }
 
-    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles
+    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isOnlyTurned(were, are)
 }
 
 /** What is heard as a piece comes to another pile or is rolled. */
@@ -52,6 +58,8 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.KNOCK -> Cue.KNOCK
     Sound.BUST -> Cue.BUST
 }
+
+private fun isOnlyTurned(before: TableView, now: TableView) = turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.

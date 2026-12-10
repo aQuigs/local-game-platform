@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -237,7 +238,7 @@ object Backgammon : Game<BackgammonState> {
     private fun BackgammonState.moves(moving: Stage.Moving): List<Choice<BackgammonState>> {
         val plays = steps.map { it.from }.distinct().flatMap { from ->
             trips(from).groupBy({ it.first }, { it.second }).mapNotNull { (to, ways) ->
-                ways.shortest()?.let { after -> Move.Play(pile(turn, from), listOf(position[turn, from] - 1), pile(turn, to), word = "Move").then { after.takenBackTo(this) } }
+                ways.shortest()?.let { after -> Move.Play(pile(turn, from), listOf(position[turn, from] - 1), pile(turn, to)).then { after.takenBackTo(this) } }
             }
         }
         val back = moving.before?.let { before -> takeBack.then { before } }

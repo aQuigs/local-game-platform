@@ -185,9 +185,11 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
 }
 
 function drawChecker(pile, position, looks = '') {
-    const { color } = pile.pieces[position];
+    const { color, crowned } = pile.pieces[position];
+    const face = crowned ? `${color} king` : color;
 
-    return h('div', { class: `card checker ${color} ${looks}`, ...followed(pile, color) });
+    return h('div', { class: `card checker ${face} ${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, ...followed(pile, face) },
+        crowned && h('svg', { class: 'crown', viewBox: '-50 -50 100 100' }, h('path', { d: 'M-30 26 -40 -20 -17 0 0 -34 17 0 40 -20 30 26Z' })));
 }
 
 function drawFlap(pile, position) {

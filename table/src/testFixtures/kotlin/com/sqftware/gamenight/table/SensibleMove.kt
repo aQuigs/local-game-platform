@@ -10,7 +10,7 @@ import kotlin.random.Random
  * says something else, as to call the last bid. Before any of that, it mostly lays what it can, as many cards at once as it
  * can, in the rows in the middle of the table. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
- * any but all of them.
+ * any but all of them. On a board it moves while it can, and says nothing that might end the game.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
     val bids = moves.mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
@@ -34,6 +34,12 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     }
 
     val plays = moves.filterIsInstance<Move.Play>()
+    val cells = view.piles.filter { it.place is PilePlace.Cell }.map { it.id }
+    val onBoard = plays.filter { it.to in cells }
+    if (onBoard.isNotEmpty()) {
+        return onBoard.random(random)
+    }
+
     val rows = view.piles.filter { it.layout == PileLayout.ROW && it.id.seat == null }.map { it.id }
     val laid = plays.filter { it.to in rows }
     if (laid.isNotEmpty() && random.nextInt(4) > 0) {

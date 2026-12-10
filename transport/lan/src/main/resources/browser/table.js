@@ -105,6 +105,8 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && where.includes(placeOf(pile)));
 
+    const isCell = (key) => view.piles.some((pile) => placeOf(pile) === 'cell' && keyOf(pile.id) === key);
+
     const pileAt = (id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id));
 
     /** How a card of a pile looks and what clicking it does. A pile that a pick can go to is clicked for that, even one to pick from. */
@@ -137,7 +139,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         const lower = alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: 'slot', 'data-place': place, style: lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && emptyPlace(...touch(clicked)),
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && (pile.label ? emptyPlace(...touch(clicked)) : emptyPlace('unnamed')),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
         ));
 
@@ -203,15 +205,19 @@ export function table({ place, showing, returning }, offer, order, act) {
             const top = pile.pieces.length - 1;
             const [looks = '', onclick] = touch(pile, top);
             const isWhole = looks.startsWith('whole');
-            const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${row < rows / 2 ? '' : 'near-edge'} ${isWhole ? looks : ''}`;
-            const { color, isUp } = pile.pieces[top] ?? {};
-            const named = isUp === undefined ? `${pile.label}, ${pile.pieces.length} ${color?.toLowerCase() ?? ''}` : `${pile.label}, ${isUp ? 'up' : 'shut'}`;
+            const glow = pile.glow?.[0]?.toLowerCase() ?? '';
+            const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${glow} ${row < rows / 2 ? '' : 'near-edge'} ${isWhole ? looks : ''}`;
+            const { color, crowned, isUp } = pile.pieces[top] ?? {};
+            const held = isUp === undefined ? `${pile.pieces.length} ${color?.toLowerCase() ?? ''} ${crowned ? 'king' : ''}`.trim() : isUp ? 'up' : 'shut';
+            const named = `${pile.label}, ${held}`;
 
-            return h(onclick ? 'button' : 'div', { class: marked, style: `grid-area: ${row + 1} / ${column + 1}`, onclick, 'aria-label': named },
+            return h(onclick ? 'button' : 'div', { class: marked, style: `--column: ${column}; grid-area: ${row + 1} / ${column + 1}`, onclick, 'aria-label': named },
                 pile.pieces.map((_, position) => h('div', { class: 'slot' }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        return h('div', { class: `board ${cells.some(({ layout }) => layout === 'COLUMN') ? 'long' : ''} ${cells.some(({ kind }) => kind === 'FLAP') ? 'box' : ''}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
+        const sort = cells.some(({ layout }) => layout === 'COLUMN') ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : 'squares';
+
+        return h('div', { class: `board ${sort}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -252,7 +258,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         const touchesPiles = offer.touchesPiles && !offer.pick;
 
         if (returning) return 'Reconnecting…';
-        if (offer.ready.size > 1) return 'Click where it goes';
+        if (offer.ready.size > 1 || [...offer.ready.keys()].some((key) => isCell(key))) return 'Click where it goes';
         if (offer.score) return '';
         if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
         if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id)))).pick;
@@ -320,7 +326,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
             offer.says.map((say) => button(say.word, say, lesser)),
             offer.bid && button(offer.bid.word, offer.bid),
-            play?.type === 'play' && !others.length && button(playing(play), play),
+            play?.type === 'play' && !others.length && !isCell(keyOf(play.to)) && button(playing(play), play),
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),
             offer.onlyTurn && button(offer.onlyTurn.word ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),

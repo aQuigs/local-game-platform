@@ -82,12 +82,22 @@ enum class Shade {
     DARK,
 }
 
+/** Why a place in a pile is to be looked at. */
+enum class Glow {
+    /** The last move went from there or to there, for a player who looked away. */
+    MOVED,
+
+    /** What lies there is part of what won the game. */
+    WON,
+}
+
 /**
  * A pile of one [kind] of piece as one seat sees it: a piece it may not see is null, so a view holds no more than its seat
  * should know. [gaps] are the places along a row, counted from 0, that pieces have left empty. [chips] are
  * what is bet on it, by what each is worth, from the bottom, or what marks it. [faded] are the positions of those to look past, as dice that
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
- * that was kept, whatever they show. [tally] is what it comes to so far, which is shown large beside it.
+ * that was kept, whatever they show. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
+ * of its positions, where an empty cell of a board has the first.
  */
 @Serializable
 data class PileView(
@@ -102,6 +112,7 @@ data class PileView(
     val faded: Set<Int> = emptySet(),
     val rolls: List<Int> = emptyList(),
     val tally: String = "",
+    val glow: Map<Int, Glow> = emptyMap(),
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)

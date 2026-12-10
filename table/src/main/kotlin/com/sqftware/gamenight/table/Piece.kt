@@ -61,10 +61,10 @@ data class Domino(val first: Int, val second: Int) : Piece {
     }
 }
 
-/** A round piece of a board game. */
+/** A round piece of a board game. One that is [crowned] lies with its other side up. */
 @Serializable
 @SerialName("checker")
-data class Checker(val color: CheckerColor) : Piece
+data class Checker(val color: CheckerColor, val crowned: Boolean = false) : Piece
 
 /** A numbered tile that is hinged in its place, where it stands up or has been shut. */
 @Serializable
@@ -89,6 +89,7 @@ enum class PigPose(val word: String) {
 enum class CheckerColor {
     WHITE,
     BLACK,
+    RED,
     ;
 
     /** As a player says it. */

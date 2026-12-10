@@ -1,0 +1,23 @@
+package com.sqftware.gamenight.table
+
+/** A square of a [SquareBoard], by how far it is from the left and up from the near side, as the board lies in front of whoever sees it unturned. */
+data class Square(val column: Int, val row: Int) {
+    val name: String get() = "${'a' + column}${row + 1}"
+    val pile: PileId get() = PileId(name)
+
+    /** On a checkered board, which has a dark one at the left of the near side. */
+    val isDark: Boolean get() = (column + row) % 2 == 0
+
+    fun toward(across: Int, up: Int, by: Int = 1) = Square(column + across * by, row + up * by)
+}
+
+/** A board of so many squares each way, with a seat at either end of it. */
+class SquareBoard(private val size: Int) {
+    val squares: List<Square> = (0 until size).flatMap { row -> (0 until size).map { Square(it, row) } }
+
+    operator fun contains(square: Square): Boolean = square.column in 0 until size && square.row in 0 until size
+
+    /** Where [square] lies in front of a seat, to which the board [isTurned] if it sits at the far end. */
+    fun cell(square: Square, isTurned: Boolean, shade: Shade = if (square.isDark) Shade.DARK else Shade.LIGHT): PilePlace.Cell =
+        if (isTurned) PilePlace.Cell(size - 1 - square.column, square.row, shade) else PilePlace.Cell(square.column, size - 1 - square.row, shade)
+}
