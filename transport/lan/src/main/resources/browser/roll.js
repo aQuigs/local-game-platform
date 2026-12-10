@@ -1,5 +1,5 @@
 import { keyOf } from './offer.js';
-import { dieAt, drawSpots } from './table.js';
+import { dieAt, drawSpots } from './pieces.js';
 
 // How long the first die of a roll takes to come to rest, how much longer each one after it, and how often it shows another face
 const TUMBLE = 500;

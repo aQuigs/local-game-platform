@@ -221,8 +221,8 @@ class TablePlanTest {
 
         val (near, far) = spots(players = 3, count = 5)
         assertEquals(listOf(3, 5), listOf(far.places, near.places))
-        assertEquals(listOf(Offset(0f, 0f), Offset(1f, 0f), Offset(2f, 0f), Offset(0.5f, 1f), Offset(1.5f, 1f)), (0..4).map(far::dieAt))
-        assertEquals(2 + DICE_APART, far.heightInCards, 0.001f)
+        assertEquals(listOf(Offset(0f, 0f), Offset(1f, 0f), Offset(2f, 0f), Offset(0.5f, 1f), Offset(1.5f, 1f)), (0..4).map(far::inRows))
+        assertEquals(2 + ROWS_APART, far.heightInCards, 0.001f)
         assertEquals("a die is as high as it is wide", 1f, near.heightInCards, 0.001f)
 
         assertEquals("few enough for one row", 3, spots(players = 3, count = 3).last().places)

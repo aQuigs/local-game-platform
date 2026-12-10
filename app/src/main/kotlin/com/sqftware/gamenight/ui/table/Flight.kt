@@ -27,13 +27,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
-import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
-import com.sqftware.gamenight.ui.pieces.PlayingCard
+import com.sqftware.gamenight.ui.pieces.look
 
 private const val FLIGHT_MILLIS = 200
 
@@ -54,8 +53,8 @@ class Drawn(var view: TableView? = null) {
     operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }
 }
 
-/** A card on its way [from] where it was on screen, if it was, with the [face] it has at either end. */
-class Leg(val face: Card?, val from: Lie?, val to: PiecePlace)
+/** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. */
+class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace)
 
 /**
  * The cards on their way since the table last changed, and the dice [rolled]. It is only a drawing: each card
@@ -82,7 +81,7 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
         val before = drawn.view
 
         if (animated && before != null) {
-            Flight(drawn, travels(before, view).map { (to, from) -> Leg((view[to] ?: before[from]) as? Card, drawn[from], to) }, rolled(before, view))
+            Flight(drawn, travels(before, view).map { (to, from) -> Leg(view[to] ?: before[from], drawn[from], to) }, rolled(before, view))
         } else {
             Flight(drawn, emptyList())
         }
@@ -106,10 +105,11 @@ fun Flying(flight: Flight, view: TableView) {
             // Cards that go from one place to one other go as one
             for (leg in flight.legs.associateBy { it.from to if (it.to.pile in squaredUp) it.to.pile else it.to }.values) {
                 val from = leg.from ?: continue
+                val look = view.piles.first { it.id == leg.to.pile }.kind.look
 
-                PlayingCard(
-                    leg.face,
-                    with(LocalDensity.current) { (from.high / CARD_ASPECT).toDp() },
+                look.Face(
+                    leg.piece,
+                    with(LocalDensity.current) { (from.high / look.aspect).toDp() },
                     Modifier
                         .graphicsLayer {
                             val to = flight.drawn[leg.to]
@@ -124,7 +124,8 @@ fun Flying(flight: Flight, view: TableView) {
                             alpha = if (to == null) 1 - flight.progress.value else 1f
                         }
                         .testTag(flightTag(leg.to)),
-                    said = null,
+                    speaks = false,
+                    dimmed = false,
                 )
             }
         }
