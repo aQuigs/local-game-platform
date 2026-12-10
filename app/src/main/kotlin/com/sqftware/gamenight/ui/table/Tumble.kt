@@ -9,7 +9,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import kotlin.math.PI
@@ -31,8 +31,12 @@ class Tumble(turn: Float) {
 
     private val passing by derivedStateOf { (left.value * FACES_PASSED).toInt() }
 
-    /** What [die] shows for now: never the same face twice in a row, and its own only in the end. */
-    fun faceOf(die: Die): Die = if (passing == 0) die else Die((die.face + passing * 2 % 5) % 6 + 1)
+    /** Which of its [faces] a [piece] shows for now: never the same one twice in a row, and its own only in the end. */
+    fun faceOf(piece: Piece?, faces: List<Piece>): Piece? {
+        if (passing == 0 || piece !in faces || faces.size == 1) return piece
+
+        return faces[(faces.indexOf(piece) + 1 + passing * 2 % (faces.size - 1)) % faces.size]
+    }
 
     val motion = Modifier.graphicsLayer {
         rotationZ = turn * left.value

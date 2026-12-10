@@ -7,7 +7,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.ui.table.cardPiles
+import com.sqftware.gamenight.ui.table.travelPiles
 import com.sqftware.gamenight.ui.table.rolled
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
-    Cue.CARD_MOVED.takeIf { before != null && now.view.cardPiles != before.view.cardPiles },
+    Cue.CARD_MOVED.takeIf { before != null && now.view.travelPiles != before.view.travelPiles },
     Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }

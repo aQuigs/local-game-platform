@@ -45,16 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.table.Die
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
-import com.sqftware.gamenight.ui.pieces.CARD_CORNER
-import com.sqftware.gamenight.ui.pieces.DIE_CORNER
-import com.sqftware.gamenight.ui.pieces.PieceFace
+import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How far a picked card stands out of its pile. */
@@ -87,7 +82,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
         fun Density.at(index: Int) = when {
             spot.stacked || spot.heaped -> Offset.Zero
-            spot.isDice -> spot.dieAt(index).let { Offset((step * it.x).toPx(), (card * (1 + DICE_APART) * it.y).toPx()) }
+            spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * (spot.look.aspect + ROWS_APART) * it.y).toPx()) }
             else -> Offset((step * places[index]).toPx(), 0f)
         }
 
@@ -124,7 +119,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
                 // With no cards of its own it must not lie in the way of those under it
                 val clear = over.pieces.isEmpty() && over.id !in touches
 
-                Row(over, over.pieces.indices.toList(), Modifier.padding(top = card * if (clear) CARD_ASPECT else spot.peek))
+                Row(over, over.pieces.indices.toList(), Modifier.padding(top = card * if (clear) spot.look.aspect else spot.peek))
             }
         }
 
@@ -137,10 +132,10 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     }
 }
 
-/** The outline of a card, where there is none. */
+/** The outline of a piece, where there is none. */
 @Composable
 private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.pieces.isEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * CARD_CORNER)) else this
+    if (pile.pieces.isEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0, and so on. */
 @Composable
@@ -150,7 +145,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
 
         when {
             countedIn == null -> Unit
-            pile.kind == PieceKind.DIE -> if (pile.pieces.isNotEmpty()) DiceCount(pile.pieces.size, Modifier.align(Alignment.CenterStart))
+            pile.kind.look.isAllFace -> if (pile.pieces.isNotEmpty()) CountBeside(pile.pieces.size, Modifier.align(Alignment.CenterStart))
             pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn))
         }
 
@@ -162,7 +157,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
 @Composable
 fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modifier {
     // A pile whose game gives it no name is only counted
-    val holds = pluralStringResource(if (pile.kind == PieceKind.DIE) R.plurals.dice_described else R.plurals.pile_described, pile.pieces.size, pile.label, pile.pieces.size).removePrefix(", ")
+    val holds = pluralStringResource(pile.kind.look.described, pile.pieces.size, pile.label, pile.pieces.size).removePrefix(", ")
     val described = if (owner == null) holds else stringResource(R.string.pile_owned, owner.name, holds)
 
     return testTag(pileTag(pile.id))
@@ -182,19 +177,19 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
             .requiredSize(card * HeapSize.width, card * HeapSize.height)
             .clickable(interactionSource = null, indication = null, onClick = whole.onTouch)
             .wrapContentSize()
-            .size(card, card * CARD_ASPECT)
+            .size(card, card * pile.kind.look.aspect)
     } else {
         Modifier.clickable(onClick = whole.onTouch)
     }
 
     return offset(y = if (whole.lifted) -Lift else 0.dp)
-        .then(if (pile.ringedCard == null) Modifier.ringed(whole, card) else Modifier)
+        .then(if (pile.ringedCard == null) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
 }
 
 @Composable
-private fun Modifier.ringed(whole: Touch.Whole, card: Dp) = ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * CARD_CORNER)
+private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp) = ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * pile.kind.look.corner)
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP }
@@ -208,11 +203,10 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
-    val face = if (tumble != null && piece is Die) tumble.faceOf(piece) else piece
+    val face = if (tumble == null) piece else tumble.faceOf(piece, pile.kind.faces)
 
-    PieceFace(
+    pile.kind.look.Face(
         face,
-        pile.kind,
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
@@ -221,7 +215,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: Modifier)
-            .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, width) else Modifier),
+            .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         speaks = face == piece && (piece != null || playable),
         dimmed = position in pile.faded || offer != null && !playable,
@@ -231,11 +225,10 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
 @Composable
 private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
-    val corner = width * if (pile.kind == PieceKind.DIE) DIE_CORNER else CARD_CORNER
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, corner)
+    return ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)
@@ -259,12 +252,12 @@ internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp): Modifier = dr
 /** For words on screen that a pile's own description says too. */
 private fun Modifier.readOutWithItsPile() = semantics { hideFromAccessibility() }
 
-/** How many dice one stands for, to the left of it: a die has no corner to spare. */
+/** How many pieces one stands for, to the left of it. */
 @Composable
-private fun DiceCount(dice: Int, modifier: Modifier) {
+private fun CountBeside(pieces: Int, modifier: Modifier) {
     val beside = Modifier.offset(-Gap).width(0.dp).wrapContentWidth(Alignment.End, unbounded = true)
 
-    Text(stringResource(R.string.dice_count, dice), modifier.then(beside).readOutWithItsPile(), style = MaterialTheme.typography.headlineLarge, softWrap = false)
+    Text(stringResource(R.string.dice_count, pieces), modifier.then(beside).readOutWithItsPile(), style = MaterialTheme.typography.headlineLarge, softWrap = false)
 }
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them. */

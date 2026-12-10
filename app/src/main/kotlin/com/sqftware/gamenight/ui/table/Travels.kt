@@ -1,13 +1,11 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
 
-/** Only cards move from pile to pile: dice are rolled where they lie. */
-internal val TableView.cardPiles: List<PileView> get() = piles.filter { it.kind == PieceKind.CARD }
+internal val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
 
 /** The dice that have been rolled since [before]. */
 fun rolled(before: TableView, now: TableView): Set<PiecePlace> {
@@ -25,7 +23,7 @@ fun rolled(before: TableView, now: TableView): Set<PiecePlace> {
  */
 fun travels(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> {
     // In each pile, where there is a gap now comes last, so that cards which may have stayed are found elsewhere first
-    val lay = before.cardPiles.flatMap { pile ->
+    val lay = before.travelPiles.flatMap { pile ->
         val gaps = now.piles.firstOrNull { it.id == pile.id }?.gaps.orEmpty()
         val places = pile.places
 
@@ -56,4 +54,4 @@ operator fun TableView.get(place: PiecePlace): Piece? = piles.firstOrNull { it.i
 
 private fun TableView.seen(places: List<PiecePlace>): Map<Piece?, List<PiecePlace>> = places.filter { this[it] != null }.groupBy { this[it] }
 
-private fun TableView.places(): List<PiecePlace> = cardPiles.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+private fun TableView.places(): List<PiecePlace> = travelPiles.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
