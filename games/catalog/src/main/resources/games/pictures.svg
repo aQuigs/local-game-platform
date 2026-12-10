@@ -55,6 +55,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M45 42L48.2 46L45 50L41.8 46Z"/>
     </symbol>
 
+    <symbol id="Checkers" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#6a4725" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
+        <path fill="#e0c48f" stroke="none" d="M8 8L56 8L56 56L8 56Z"/>
+        <path fill="#8a5a34" stroke="none" d="M8 8L24 8L24 24L8 24ZM40 8L56 8L56 24L40 24ZM24 24L40 24L40 40L24 40ZM8 40L24 40L24 56L8 56ZM40 40L56 40L56 56L40 56Z"/>
+        <path fill="#2c292b" stroke="#1e1b16" stroke-width="1.6" d="M9.4 16C9.4 12.4 12.4 9.4 16 9.4C19.6 9.4 22.6 12.4 22.6 16C22.6 19.6 19.6 22.6 16 22.6C12.4 22.6 9.4 19.6 9.4 16Z"/>
+        <path fill="none" stroke="#8d8778" stroke-width="1.4" d="M11.5 16C11.5 13.5 13.5 11.5 16 11.5C18.5 11.5 20.5 13.5 20.5 16C20.5 18.5 18.5 20.5 16 20.5C13.5 20.5 11.5 18.5 11.5 16Z"/>
+        <path fill="#8f211a" stroke="#1e1b16" d="M23 42C23 32.6 30.6 25 40 25C49.4 25 57 32.6 57 42C57 51.4 49.4 59 40 59C30.6 59 23 51.4 23 42Z"/>
+        <path fill="#c0362c" stroke="#1e1b16" d="M23 39C23 29.6 30.6 22 40 22C49.4 22 57 29.6 57 39C57 48.4 49.4 56 40 56C30.6 56 23 48.4 23 39Z"/>
+        <path fill="none" stroke="#f0a49a" stroke-width="1.4" d="M27.5 39C27.5 32.1 33.1 26.5 40 26.5C46.9 26.5 52.5 32.1 52.5 39C52.5 45.9 46.9 51.5 40 51.5C33.1 51.5 27.5 45.9 27.5 39Z"/>
+        <path fill="#f4c64f" stroke="#1e1b16" stroke-width="1.6" d="M31.5 33L36 37L40 30.5L44 37L48.5 33L46.5 45L33.5 45Z"/>
+    </symbol>
+
     <symbol id="Dominoes" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M41.8 8.7L56.9 13Q60.4 14.1 59.4 17.6L48.7 54.7Q47.7 58.3 44.2 57.3L29.1 53Q25.6 51.9 26.6 48.4L37.3 11.3Q38.3 7.7 41.8 8.7Z"/>
         <path fill="none" stroke="#8d8778" stroke-width="1.4" d="M35 30.7L51 35.3"/>

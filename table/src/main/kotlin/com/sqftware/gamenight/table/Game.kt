@@ -8,6 +8,9 @@ import kotlinx.serialization.Serializable
 @JvmInline
 value class Seat(val index: Int)
 
+/** The one across from it, in a game for two. */
+val Seat.other: Seat get() = Seat(1 - index)
+
 fun seats(count: Int): List<Seat> = List(count, ::Seat)
 
 /** These seats in turn from the one after [seat], around to [seat] itself where it is one of them. */

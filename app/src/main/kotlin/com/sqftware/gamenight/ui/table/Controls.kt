@@ -148,8 +148,8 @@ private val ButtonWidth = 56.dp
 @Composable
 fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, hasFacts: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
-    // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button
-    val controlled = !shared || !offer.onlyTurns
+    // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to
+    val controlled = !shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth
@@ -236,7 +236,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
     return when {
         ui.holdup?.words != null -> ui.holdup.words
         seat.toAct && ui.peek?.isOpen == false -> stringResource(R.string.table_peek)
-        offer.ready.size > 1 -> stringResource(R.string.table_tap)
+        offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
         offer.score != null -> ""
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess

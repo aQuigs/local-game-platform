@@ -118,9 +118,17 @@ class TableWireTest {
     }
 
     @Test
+    fun aPileToLookAtIsWrittenLikeThis() {
+        val written = Glow.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("a1"), "", PileLayout.STACK, emptyList(), glow = mapOf(0 to it))) }
+
+        assertEquals(listOf("MOVED", "WON").map { """{"id":{"name":"a1"},"label":"","layout":"STACK","pieces":[],"glow":{"0":"$it"}}""" }, written)
+    }
+
+    @Test
     fun aPileOfCheckersIsWrittenLikeThis() {
-        val pile = PileView(PileId("bar"), "Bar", PileLayout.COLUMN, CheckerColor.entries.map(::Checker), kind = PieceKind.CHECKER)
-        val written = """{"id":{"name":"bar"},"label":"Bar","layout":"COLUMN","pieces":[{"type":"checker","color":"WHITE"},{"type":"checker","color":"BLACK"}],"kind":"CHECKER"}"""
+        val pile = PileView(PileId("bar"), "Bar", PileLayout.COLUMN, CheckerColor.entries.map { Checker(it) } + Checker(CheckerColor.RED, crowned = true), kind = PieceKind.CHECKER)
+        val written = """{"id":{"name":"bar"},"label":"Bar","layout":"COLUMN","pieces":[{"type":"checker","color":"WHITE"},{"type":"checker","color":"BLACK"},{"type":"checker","color":"RED"},""" +
+            """{"type":"checker","color":"RED","crowned":true}],"kind":"CHECKER"}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))

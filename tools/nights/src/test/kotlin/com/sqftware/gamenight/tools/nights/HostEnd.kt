@@ -109,7 +109,8 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val id = pile.jsonObject.getValue("id").jsonObject
         val name = id.getValue("name").jsonPrimitive.content.trimEnd(Char::isDigit)
         val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
-        val open = name in OPEN || (name in OWN && (!hasHands || turnedUp || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
+        val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
+        val open = isOnBoard || name in OPEN || (name in OWN && (!hasHands || turnedUp || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
 
         pile.jsonObject.getValue("pieces").jsonArray.firstOrNull { !open && it !is JsonNull }?.let { "$it in $id" }
     }
@@ -119,7 +120,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val OWN = setOf("hand", "passed")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "point", "bar", "off", "die", "tile") + setOf("hole", "lower", "upper", "faceDown", "dice")
+        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "die") + setOf("hole", "lower", "upper", "faceDown", "dice")
     }
 }
 

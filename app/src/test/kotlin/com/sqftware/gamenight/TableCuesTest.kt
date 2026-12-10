@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -56,6 +57,17 @@ private fun dice(vararg faces: Int?, times: Int = 1) = shown().copy(
 
 private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.COLUMN, List(count) { Checker(CheckerColor.WHITE) }, kind = PieceKind.CHECKER))))
 
+/** A board with a checker on each square named, or a king where it is in capitals, and so many more that have been [taken] off it. */
+private fun board(vararg squares: String, taken: Int = 0): Snapshot {
+    val cells = listOf("a", "b", "c").mapIndexed { column, name ->
+        val checker = squares.firstOrNull { it.lowercase() == name }?.let { Checker(CheckerColor.RED, crowned = it != name) }
+
+        PileView(PileId(name), name, PileLayout.STACK, listOfNotNull(checker), PilePlace.Cell(column, 0), kind = PieceKind.CHECKER)
+    }
+
+    return shown().copy(view = TableView(cells + PileView(PileId("taken", me), "Taken", PileLayout.STACK, List(taken) { Checker(CheckerColor.RED) }, kind = PieceKind.CHECKER)))
+}
+
 class CueTest {
     private fun assertCues(before: Snapshot?, now: Snapshot, vararg expected: Cue) =
         assertEquals(expected.toList(), cues(before, now, me))
@@ -71,7 +83,7 @@ class CueTest {
 
     @Test
     fun aTileThatIsShutClacks() {
-        fun box(isUp: Boolean) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Flap(7, isUp)), kind = PieceKind.FLAP))))
+        fun box(isUp: Boolean) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Flap(7, isUp)), PilePlace.Cell(0, 0), kind = PieceKind.FLAP))))
 
         assertCues(box(isUp = true), box(isUp = false), Cue.FLAP_MOVED)
     }
@@ -84,6 +96,15 @@ class CueTest {
         assertCues(knocked, knocked)
         assertCues(before = null, knocked)
     }
+
+    @Test
+    fun aPieceTakenOffABoardSoundsLikeItAndOneThatMovesOnItDoesNot() {
+        assertCues(board("a"), board("c"), Cue.CHECKER_MOVED)
+        assertCues(board("a", "b"), board("c", taken = 1), Cue.CHECKER_MOVED, Cue.PIECE_TAKEN)
+    }
+
+    @Test
+    fun aPieceTurnedOverOnABoardSoundsLikeIt() = assertCues(board("a", "b"), board("a", "B"), Cue.PIECE_TURNED)
 
     @Test
     fun aSeatThatCanMoveOutOfTurnIsToldOnlyOfItsTurn() {

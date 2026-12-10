@@ -6,7 +6,7 @@ import kotlin.math.abs
 data class PiecePlace(val pile: PileId, val position: Int)
 
 /** Whether a table shows what it is called. */
-val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty()
+val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty() && place !is PilePlace.Cell
 
 /** Pieces picked out of [from]. [among] is all it then held, since a position names a piece only while the pile stays the same. */
 data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>)
@@ -18,6 +18,7 @@ data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece
  */
 class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private val live: Collection<Move> = moves, chosen: Move? = null) {
     private val piles = view.piles.associate { it.id to it.pieces }
+    private val cells = view.piles.filter { it.place is PilePlace.Cell }.map { it.id }
     private val named = view.piles.filter { it.isNamed }.associate { it.id to it.label }
     private val plays = mutableListOf<Move.Play>()
 
@@ -78,8 +79,13 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     /** Whether there are piles to move that only a touch moves. */
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
+    /** On a board, the one piece that can be moved is in hand already. */
+    private val inHand: Pick? = plays.map { it.from to it.positions.singleOrNull() }.distinct().singleOrNull()
+        ?.let { (from, position) -> Pick(from, setOfNotNull(position), piles.getValue(from)) }
+        ?.takeIf { pick -> pick.positions.isNotEmpty() && plays.all { it.to in cells } && swaps.isEmpty() && isLive(pick) }
+
     /** A pick is dropped with the moves it was made for, and so also while those it could be for now are not yet live. */
-    val pick: Pick? = picked?.let(::kept) ?: picked?.takeIf { piles[it.from] == it.among && (isLive(it) || it.from in lifts && taken.any { take -> take.from == it.from && isLive(take) }) }
+    val pick: Pick? = picked?.let(::kept) ?: picked?.takeIf { piles[it.from] == it.among && (isLive(it) || it.from in lifts && taken.any { take -> take.from == it.from && isLive(take) }) } ?: inHand
 
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, Move> = pick?.let { whole ->
@@ -89,8 +95,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
         played + laid
     }.orEmpty()
 
-    /** The play that has a button: a pick with several places to go is played by touching one of them. */
-    val played: Move.Play? = ready.values.singleOrNull() as? Move.Play
+    /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board. */
+    val played: Move.Play? = (ready.values.singleOrNull() as? Move.Play)?.takeIf { it.to !in cells }
 
     /** The roll of all the dice that are not picked, unless that is none. */
     val rolling: Move.Roll? = roll?.copy(kept = pick?.takeIf { it.from == roll.pile }?.positions.orEmpty().sorted())?.takeIf { it.kept.size < piles[it.pile].orEmpty().size }

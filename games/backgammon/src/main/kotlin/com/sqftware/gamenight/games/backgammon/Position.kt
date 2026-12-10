@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.backgammon
 
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.other
 
 /** Where a checker is, by how many points it has left to go. */
 internal const val OFF = 0
@@ -9,8 +10,6 @@ internal const val HOME = 6
 
 /** The same point as the other seat counts it. */
 internal fun across(point: Int) = BAR - point
-
-internal val Seat.other get() = Seat(1 - index)
 
 /** One checker moved by one [die]. */
 internal data class Step(val from: Int, val to: Int, val die: Int)

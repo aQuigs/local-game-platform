@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,8 +35,20 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.look
+import kotlin.math.PI
+import kotlin.math.sin
 
 private const val FLIGHT_MILLIS = 200
+
+/** How long a move on a board takes, and one that also takes a piece off it. */
+private const val BOARD_MILLIS = 320
+private const val TAKING_MILLIS = 560
+
+/** How far into that a piece is taken, once the one that takes it has landed. */
+private const val TAKEN_FROM = 0.5f
+
+/** How much larger a piece looks in the hand that moves it over a board. */
+private const val RAISED = 0.3f
 
 fun flightTag(to: PiecePlace) = "flight:${pieceTag(to.pile, to.position)}"
 
@@ -53,16 +67,23 @@ class Drawn(var view: TableView? = null) {
     operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }
 }
 
-/** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. */
-class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace)
+/** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. It is so only in the [span] of the flight, and looks [raised] by so much on the way. */
+class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val span: ClosedFloatingPointRange<Float> = 0f..1f, private val raised: Float = 0f) {
+    /** How much of its way is behind it at so much [progress] of the flight. */
+    fun part(progress: Float): Float = ((progress - span.start) / (span.endInclusive - span.start)).coerceIn(0f, 1f)
+
+    /** How many times its size it looks. */
+    fun size(progress: Float): Float = 1 + raised * sin(PI.toFloat() * part(progress))
+}
 
 /**
- * The cards on their way since the table last changed, and the dice [rolled]. It is only a drawing: each card
+ * The cards on their way since the table last changed, the dice [rolled], and the pieces [turned] over, with what each was. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet()) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val turned: Map<PiecePlace, Piece> = emptyMap(), val millis: Int = FLIGHT_MILLIS) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<PiecePlace, Tumble>()
+    val turnings = mutableMapOf<PiecePlace, Turning>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
@@ -81,16 +102,33 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
         val before = drawn.view
 
         if (animated && before != null) {
-            Flight(drawn, travels(before, view).map { (to, from) -> Leg(view[to] ?: before[from], drawn[from], to) }, rolled(before, view))
+            flight(drawn, before, view)
         } else {
             Flight(drawn, emptyList())
         }
     }
 
     SideEffect { drawn.view = view }
-    LaunchedEffect(flight) { flight.progress.animateTo(1f, tween(FLIGHT_MILLIS)) }
+    LaunchedEffect(flight) { flight.progress.animateTo(1f, tween(flight.millis, easing = LinearEasing)) }
 
     return flight
+}
+
+private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
+    val travels = travels(before, now)
+    val (taken, others) = travels.entries.partition { (to, from) -> isTaken(before, from, now, to) }
+    val onBoard = travels.keys.any { now.isOnBoard(it.pile) }
+    // Where nothing took them, as when all are put away, they need not wait
+    val isTaking = taken.isNotEmpty() && onBoard
+
+    fun legs(some: List<Map.Entry<PiecePlace, PiecePlace>>, span: ClosedFloatingPointRange<Float>) = some.map { (to, from) ->
+        Leg(now[to] ?: before[from], drawn[from], to, span, raised = if (now.isOnBoard(to.pile)) RAISED else 0f)
+    }
+
+    // Those taken first, to be drawn under what takes them
+    val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f)
+
+    return Flight(drawn, legs, rolled(before, now), turnedOver(before, now), millis = if (isTaking) TAKING_MILLIS else if (onBoard) BOARD_MILLIS else FLIGHT_MILLIS)
 }
 
 /** Draws the cards on their way, over the whole table. */
@@ -113,15 +151,18 @@ fun Flying(flight: Flight, view: TableView) {
                     Modifier
                         .graphicsLayer {
                             val to = flight.drawn[leg.to]
-                            val at = from.toward(to ?: from, flight.progress.value)
+                            val part = FastOutSlowInEasing.transform(leg.part(flight.progress.value))
+                            val at = from.toward(to ?: from, part)
 
                             translationX = at.middle.x - corner.x - size.width / 2
                             translationY = at.middle.y - corner.y - size.height / 2
-                            scaleX = at.high / from.high
+                            // Not one that a hand has already put down here
+                            val isPutDown = to != null && (to.middle - from.middle).getDistance() < from.high
+                            scaleX = at.high / from.high * if (isPutDown) 1f else leg.size(flight.progress.value)
                             scaleY = scaleX
                             rotationZ = at.turn
                             // One that leaves the screen fades out
-                            alpha = if (to == null) 1 - flight.progress.value else 1f
+                            alpha = if (to == null) 1 - part else 1f
                         }
                         .testTag(flightTag(leg.to)),
                     speaks = false,

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -81,10 +82,11 @@ class OfferedAlikeTest {
     @Test
     fun whateverAGameMayOfferYet() {
         val piles = listOf(PileId("hand", Seat(0)) to PileLayout.SPREAD, PileId("deck") to PileLayout.STACK, PileId("row") to PileLayout.ROW)
-        val view = TableView(piles.map { (id, layout) -> PileView(id, id.name, layout, List(3) { null }) })
 
         for (seed in 1..TABLES) {
             val random = Random(seed)
+            val places = List(piles.size) { if (random.nextBoolean()) PilePlace.Cell(it, 0) else PilePlace.AtSeat }
+            val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place) })
 
             ask("Made up, seed $seed", view, List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct(), fresh = true, random)
         }

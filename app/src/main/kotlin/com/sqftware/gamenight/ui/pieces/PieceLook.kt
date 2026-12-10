@@ -92,6 +92,6 @@ private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5
     // Every checker is seen
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
-        (piece as? Checker)?.let { CheckerFace(it, width, modifier, it.spoken().takeIf { speaks }) }
+        (piece as? Checker)?.let { CheckerFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }
 }

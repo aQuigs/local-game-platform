@@ -3,7 +3,7 @@
 export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
 
 /** Whether the table shows what a pile is called. */
-export const isNamed = ({ layout, label }) => (layout === 'STACK' || layout === 'HEAP') && label !== '';
+export const isNamed = ({ layout, label, place }) => (layout === 'STACK' || layout === 'HEAP') && label !== '' && place?.type !== 'cell';
 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
 const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);
@@ -59,7 +59,7 @@ export class Offer {
         this.pressed = whole.filter((take) => pressed.has(from(take)));
         this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
 
-        this.pick = this.#kept(picked) ?? (picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked)) || this.#swaps.some((swap) => isPickOf(swap, picked))) ? picked : null);
+        this.pick = this.#kept(picked) ?? (picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked)) || this.#swaps.some((swap) => isPickOf(swap, picked))) ? picked : this.#inHand(view));
         this.rolling = this.#rolling(view);
         this.onlyTurn = flips.length === 1 && onlyTurns ? flips[0] : null;
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
@@ -122,6 +122,14 @@ export class Offer {
 
     lift(pile) {
         return this.pick?.from === pile ? null : { from: pile, positions: [], among: this.#cards.get(pile) };
+    }
+
+    #inHand(view) {
+        const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
+        const [first] = this.#plays;
+        const isOnly = first?.positions.length === 1 && !this.#swaps.length && this.#plays.every((play) => cells.has(keyOf(play.to)) && isSame([play.from, play.positions], [first.from, first.positions]));
+
+        return isOnly ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;
     }
 
     #canKeep(pile, position) {

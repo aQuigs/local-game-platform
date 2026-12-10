@@ -169,10 +169,10 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
     }
 }
 
-/** The outline of a piece, where there is none. */
+/** The outline of a piece, where there is none but a pile has its place. */
 @Composable
 private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.pieces.isEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
+    if (pile.pieces.isEmpty() && pile.label.isNotEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
 @Composable
@@ -251,12 +251,14 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
+    val turning = rememberTurning(pile, position)
+    val face = turning?.faceOf(piece) ?: piece
     // A column is read out by its count and its top piece
     val under = pile.layout == PileLayout.COLUMN && position < pile.pieces.lastIndex
     val step = tumble?.step ?: 0
 
     pile.kind.look.Face(
-        piece,
+        face,
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
@@ -265,11 +267,12 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
-            .then(tumble?.motion ?: Modifier)
+            .then(tumble?.motion ?: turning?.motion ?: Modifier)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
-        speaks = step == 0 && (piece != null || playable) && !under,
-        dimmed = position in pile.faded || offer != null && !playable,
+        speaks = step == 0 && face == piece && (piece != null || playable) && !under,
+        // On a board a ring tells what can be picked, and the pieces under that one are its own
+        dimmed = position in pile.faded || offer != null && !playable && pile.place !is PilePlace.Cell,
         step,
     )
 }

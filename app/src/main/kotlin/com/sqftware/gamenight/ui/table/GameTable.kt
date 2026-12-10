@@ -105,8 +105,8 @@ fun GameTable(
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
-                // Clear of the corner, and still in the middle where there is only one
-                val clear = Modifier.padding(start = if (groups.size == 1) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
+                // Clear of the corner, and a name alone still in the middle
+                val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
 
                 if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, clear, Modifier.weight(1f))
             }
@@ -140,16 +140,28 @@ fun GameTable(
                 val side = maxWidth * 2 / 5
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
-                        AmongTheCards {
-                            FarSeats(plan.farTable)
-                            Strips(plan, plan.strips - plan.side, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                    if (plan.board == null) {
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
+                            AmongTheCards {
+                                FarSeats(plan.farTable)
+                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                            }
                         }
+                    } else {
+                        BoardCells(plan.board, ui.seats, touches.piles, Modifier.weight(1f).fillMaxHeight())
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
-                        Box(Modifier.weight(1f), Alignment.BottomCenter) {
-                            if (plan.side in plan.strips) {
-                                AmongTheCards { Band(plan.side, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter) }
+                        AmongTheCards {
+                            if (plan.board == null) {
+                                Box(Modifier.weight(1f), Alignment.BottomCenter) {
+                                    if (plan.nearTable in plan.strips) {
+                                        Band(plan.nearTable, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter)
+                                    }
+                                }
+                            } else {
+                                // All but the board, which needs all the height there is
+                                FarSeats(plan.farTable, Corner)
+                                Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
                         NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / 3)
@@ -159,7 +171,7 @@ fun GameTable(
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards {
                         FarSeats(plan.farTable, Corner)
-                        Strips(plan, plan.strips, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                        Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.maxHeight / 5)
                 }
@@ -195,9 +207,9 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 @Composable
 private fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
-/** The cards in [strips], with what is said of them, and the [seats] of a second row across the table. Each strip has the height its cards need, and what is over is shared out. */
+/** The cards in [strips], and any [board] amid them, with what is said of them, and the [seats] of a second row across the table. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
-private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: Touches, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val print = type.smallPrint.height()
@@ -208,9 +220,9 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
-        val board = plan.board?.let { it.height(maxWidth, room) + Gap } ?: 0.dp
+        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - board - lanes, name, strips)
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - boarded - lanes, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
@@ -235,7 +247,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
                 Across(it, Alignment.TopCenter)
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
-            plan.board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(board - Gap)) }
+            board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats)
             if (ui.view.facts.isNotEmpty()) {

@@ -1,7 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
 
@@ -14,6 +17,26 @@ fun rolled(before: TableView, now: TableView): Set<PiecePlace> {
     return now.piles.flatMapTo(mutableSetOf()) { pile ->
         pile.rolls.indices.filter { pile.rolls[it] != (were[pile.id]?.getOrNull(it) ?: 0) }.map { PiecePlace(pile.id, it) }
     }
+}
+
+val TableView.hasBoard: Boolean get() = piles.any { it.place is PilePlace.Cell }
+
+fun TableView.isOnBoard(pile: PileId): Boolean = piles.any { it.id == pile && it.place is PilePlace.Cell }
+
+/** Whether a piece that has come [to] a place [from] another was taken off a board. */
+fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile)
+
+/** Whether one that changes where it lies is turned over, where dice tumble and a flap falls by itself. */
+private val PieceKind.isTurnedOver get() = !isRolled && this != PieceKind.FLAP
+
+/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. */
+fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
+    val came = travels(before, now).keys
+
+    return now.piles.filter { it.place is PilePlace.Cell && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+        .filter { it !in came && now[it] != before[it] }
+        .mapNotNull { place -> before[place]?.let { place to it } }
+        .toMap()
 }
 
 /**

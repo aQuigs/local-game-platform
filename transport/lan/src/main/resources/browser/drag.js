@@ -1,0 +1,69 @@
+// How far the pointer goes, in pixels, before it is no longer a click
+const SLOP = 6;
+
+// How long a piece stays where it was dropped for the host to say that it may lie there
+const DROPPED = 1000;
+
+const topOf = (cell) => cell.querySelector('.slot:last-child > .card');
+
+function lay(cell, x, y) {
+    const piece = topOf(cell);
+    if (!piece) return;
+
+    piece.style.translate = x || y ? `${x}px ${y}px` : '';
+    cell.style.zIndex = x || y ? 2 : '';
+}
+
+/** The cell at a point of the window. What is dragged there is over it, and not to be found. */
+const cellAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).find(Boolean);
+
+/**
+ * Lets a piece on a board be dragged as well as clicked. It is the same two clicks: one on its cell as it is dragged off, if it is not
+ * picked yet, and one on the cell it is dropped on.
+ */
+addEventListener('pointerdown', (down) => {
+    const cell = down.target.closest?.('button.cell');
+    if (!cell || down.button || !topOf(cell)?.matches('.can, .picked')) return;
+
+    let isDragged = false;
+    let hasPicked = false;
+
+    function drag(move) {
+        if (move.pointerId !== down.pointerId) return;
+
+        const [x, y] = [move.clientX - down.clientX, move.clientY - down.clientY];
+        if (!isDragged && Math.hypot(x, y) < SLOP) return;
+
+        if (!isDragged && !topOf(cell)?.matches('.picked')) {
+            cell.click();
+            hasPicked = true;
+        }
+        isDragged = true;
+        // Again each time, since the page may have been drawn anew
+        cell.classList.add('dragged');
+        lay(cell, x, y);
+    }
+
+    function drop(up) {
+        if (up.pointerId !== down.pointerId) return;
+
+        for (const [type, heard] of [['pointermove', drag], ['pointerup', drop], ['pointercancel', drop]]) removeEventListener(type, heard);
+        if (!isDragged) return;
+
+        // The browser's own click, where it is dropped, is not one of the two
+        const swallow = (click) => click.isTrusted && click.stopPropagation();
+        addEventListener('click', swallow, true);
+        setTimeout(() => removeEventListener('click', swallow, true));
+
+        const to = up.type === 'pointerup' && cellAt(up.clientX, up.clientY);
+        const goes = to?.matches?.('button.whole');
+
+        cell.classList.remove('dragged');
+        setTimeout(() => lay(cell, 0, 0), goes ? DROPPED : 0);
+        if (goes) to.click();
+        // Dropped where it was, it was only touched
+        else if (hasPicked && to !== cell) cell.click();
+    }
+
+    for (const [type, heard] of [['pointermove', drag], ['pointerup', drop], ['pointercancel', drop]]) addEventListener(type, heard);
+});
