@@ -25,7 +25,8 @@ const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
 const isJoker = (card) => card?.rank === 'JOKER';
 
 // What a hand is sorted by
-export const ORDERS = { rank: (card) => rank(card) * 4 + suit(card), suit: (card) => (isJoker(card) ? 52 : 0) + suit(card) * 13 + rank(card) };
+const height = (card, acesLow) => (acesLow && card?.rank === 'ACE' ? -1 : rank(card));
+export const ORDERS = { rank: (card, acesLow) => height(card, acesLow) * 4 + suit(card), suit: (card, acesLow) => (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow) };
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 

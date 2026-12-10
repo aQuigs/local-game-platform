@@ -128,6 +128,8 @@ object Rummy : CardGame<RummyState> {
 
     override fun notice(state: RummyState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
 
+    override fun hasLowAces(state: RummyState) = !state.rules[acesHighOption]
+
     override fun facts(state: RummyState, seat: Seat) = state.scores.facts()
 
     /** Of the places for a meld that are empty, only the next is shown. */

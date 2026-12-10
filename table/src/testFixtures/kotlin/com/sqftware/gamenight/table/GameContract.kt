@@ -57,8 +57,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() = everyMatch { match, told ->
-        assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
-        assertEquals("$told: waits on ${match.toAct}", match.outcome == null && match.onward == null, match.toAct.isNotEmpty())
+        if (match.onward == null) {
+            assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
+            assertEquals("$told: waits on ${match.toAct}", match.outcome == null, match.toAct.isNotEmpty())
+        }
     }
 
     @Test

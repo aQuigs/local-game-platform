@@ -2,18 +2,25 @@ package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.platform.KeyValueStore
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 
 /** Black and red by turns, so that where one suit ends and the next begins can be seen. */
 private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)
 
 /** What a hand is sorted by. */
-enum class HandOrder(val comparator: Comparator<Card?>) {
-    RANK(compareBy({ it?.rank }, { it?.suit })),
-    SUIT(compareBy({ it?.isJoker }, { SUITS.indexOf(it?.suit) }, { it?.rank })),
+enum class HandOrder {
+    RANK,
+    SUIT,
     ;
 
     val other: HandOrder get() = if (this == RANK) SUIT else RANK
+
+    fun comparator(acesLow: Boolean): Comparator<Card?> {
+        fun height(card: Card?) = card?.rank?.let { if (acesLow && it == Rank.ACE) -1 else it.ordinal }
+
+        return if (this == RANK) compareBy(::height) { it?.suit } else compareBy({ it?.isJoker }, { SUITS.indexOf(it?.suit) }, ::height)
+    }
 }
 
 /** What a hand of each game was last sorted by on this device. */

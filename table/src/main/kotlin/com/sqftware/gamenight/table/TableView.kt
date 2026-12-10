@@ -142,7 +142,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game], and [acesLow] for how a hand is sorted. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -152,4 +152,5 @@ data class TableView(
     val scores: List<SideScore> = emptyList(),
     val hasChoices: Boolean = true,
     val sheet: Sheet? = null,
+    val acesLow: Boolean = false,
 )

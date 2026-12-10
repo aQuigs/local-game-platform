@@ -283,19 +283,6 @@ class TableCuesTest {
     }
 
     @Test
-    fun aTurnIsNotToldAgainWhenItGoesOnAfterWhatHappenedByItself() = runTest {
-        val link = WrittenLink(shown(mine = true))
-        val byItself = shown("7H").copy(toAct = emptySet())
-        follow(link)
-
-        listOf(byItself, shown("7H", mine = true)).forEach { show(link, it) }
-        assertEquals(listOf(Cue.YOUR_TURN, Cue.CARD_MOVED), cues.heard)
-
-        listOf(shown("7H 8H"), byItself.copy(view = shown("7H 8H").view), shown("7H 8H", mine = true)).forEach { show(link, it) }
-        assertEquals(listOf(Cue.YOUR_TURN, Cue.CARD_MOVED, Cue.CARD_MOVED, Cue.YOUR_TURN), cues.heard)
-    }
-
-    @Test
     fun aGameThatEndedWhileTheLineWasDownIsHeardToHaveOnceItIsBack() = runTest {
         val link = WrittenLink()
         follow(link)

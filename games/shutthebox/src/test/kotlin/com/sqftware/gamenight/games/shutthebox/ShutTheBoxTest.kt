@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
@@ -95,6 +96,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         assertEquals("", thrown.dice().tally)
         assertEquals(Notice("is rolling", ann), ShutTheBox.view(thrown, bob).notice)
         assertEquals(listOf(1, 1), thrown.rolls)
+        assertEquals(setOf(ann), ShutTheBox.waitingOn(thrown, able = emptySet()))
 
         assertEquals("${thrown.dice.sum()}", checkNotNull(ShutTheBox.onward(thrown)).dice().tally)
     }
@@ -114,12 +116,13 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
     }
 
     @Test
-    fun aSeatThatIsStuckScoresWhatIsUpAndTheTilesStayForAMoment() {
+    fun aSeatThatIsStuckScoresWhatIsUpWhichStaysUntilTheNextSeatRaisesTheTiles() {
         val stuck = turn(1, 9).rolling(2, 6)
-        assertEquals(Notice("rolls 8, is stuck, and scores 10", ann), ShutTheBox.view(stuck, bob).notice)
+        assertEquals(Notice("rolls 8, is stuck, and scores 10", ann, Sound.BUST), ShutTheBox.view(stuck, bob).notice)
         assertEquals(setOf(1, 9), stuck.up)
+        assertEquals(listOf<Move>(ShutTheBox.raise), ShutTheBox.legalMoves(stuck, bob))
 
-        val next = checkNotNull(ShutTheBox.onward(stuck))
+        val next = ShutTheBox.play(stuck, bob, ShutTheBox.raise)
         assertEquals((1..9).toSet(), next.up)
         assertEquals(listOf(roll), ShutTheBox.legalMoves(next, bob))
         assertEquals(listOf(Fact("Score", "10", setOf(ann))), ShutTheBox.view(next, bob).facts)
@@ -127,11 +130,10 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
 
     @Test
     fun theLowestScoreWins() {
-        val second = checkNotNull(ShutTheBox.onward(turn(1, 9).rolling(2, 6)))
-        val stuck = second.copy(up = setOf(2, 3)).rolling(6, 6)
-        assertNull(ShutTheBox.outcome(stuck))
+        val second = ShutTheBox.play(turn(1, 9).rolling(2, 6), bob, ShutTheBox.raise)
+        assertNull(ShutTheBox.outcome(second))
 
-        val over = checkNotNull(ShutTheBox.onward(stuck))
+        val over = second.copy(up = setOf(2, 3)).rolling(6, 6)
         assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), ShutTheBox.outcome(over))
         assertEquals(setOf(2, 3), over.up)
     }
@@ -147,11 +149,10 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
     @Test
     fun overSeveralRoundsAShutBoxScoresNothingAndPlayGoesOn() {
         val shut = turn(3, 5, rules = rounds(3)).rolling(2, 6).touching(3, 5)
-        assertNull(ShutTheBox.outcome(shut))
 
-        val next = checkNotNull(ShutTheBox.onward(shut))
-        assertEquals(bob, next.turn)
-        assertEquals(listOf(Fact("Round", "1 of 3"), Fact("Score", "0", setOf(ann))), ShutTheBox.view(next, bob).facts)
+        assertNull(ShutTheBox.outcome(shut))
+        assertEquals(bob, shut.turn)
+        assertEquals(listOf(Fact("Round", "1 of 3"), Fact("Score", "0", setOf(ann))), ShutTheBox.view(shut, bob).facts)
     }
 
     @Test

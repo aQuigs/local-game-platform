@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
-import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -103,24 +102,24 @@ object GinRummy : CardGame<GinRummyState> {
 
     override fun howToPlay(rules: Rules): List<String> {
         val limit = when (rules[knockOption]) {
-            TEN -> "10 points or less"
-            UPCARD -> "no more points than the first card turned up"
+            TEN -> "10 or less"
+            UPCARD -> "no more than the first card turned up"
             else -> null
         }
 
         return listOfNotNull(
             "Be the first to ${rules[targetOption]} points.",
-            "Collect melds. A meld is a set, three or four cards of one rank, or a run, three or more in a row of one suit. Aces are low. Cards in no meld count against you: " +
-                "10 for a king, queen or jack, 1 for an ace, and its number for any other.",
+            "Each player is dealt ten cards. Collect melds: sets of three or four cards of one rank, and runs of three or more in a row of one suit. Aces are low.",
+            "Cards in no meld are unmatched, and count against you: 10 for a king, queen or jack, 1 for an ace, and its number for any other.",
             "Draw from the deck or take the top discard, then discard another card. The first card turned up is offered to each player before anyone draws.",
             if (limit == null) {
-                "Once your whole hand but one card is in melds, you have gin: lay that card face down on Knock."
+                "Once every card but your discard is in a meld, you have gin: lay your discard face down on Knock."
             } else {
-                "Once the cards in none of your melds come to $limit, you can knock: lay your discard face down on Knock. If they come to nothing, you have gin."
+                "Once your unmatched cards come to $limit, you can knock: lay your discard face down on Knock. With nothing unmatched, you have gin."
             },
-            "Then lay your melds. The other player lays theirs" + if (limit == null) "." else ", and can lay off their other cards by adding them to your melds, unless you have gin.",
-            "The knocker scores the difference between what is left in the two hands. If the other player has as little left or less, that's an undercut, and they score the difference plus $BONUS.".takeIf { limit != null },
-            "Gin scores $BONUS plus everything left in the other hand.",
+            "Then lay your melds. The other player lays theirs" + if (limit == null) "." else ", and can lay off unmatched cards by adding them to your melds, unless you have gin.",
+            "The knocker scores the difference between the two players' unmatched cards. But if the other player's come to no more than the knocker's, that's an undercut, and they score the difference plus $BONUS.".takeIf { limit != null },
+            "Gin scores $BONUS plus the other player's unmatched cards.",
             "If the first card turned up is a spade, the hand counts double.".takeIf { rules[knockOption] == UPCARD },
             "If only $LAST cards are left in the deck, nobody scores for the hand. The winner of a hand deals the next, and the other player goes first.",
         )
@@ -158,20 +157,23 @@ object GinRummy : CardGame<GinRummyState> {
 
     override fun table(state: GinRummyState) = state.table
 
-    override fun notice(state: GinRummyState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
+    override fun notice(state: GinRummyState, seat: Seat) = state.notice
+
+    override fun hasLowAces(state: GinRummyState) = true
 
     override fun facts(state: GinRummyState, seat: Seat): List<Fact> {
         val limit = if (state.limit == GIN) Fact("Gin only") else Fact("Knock at", "${state.limit}")
         val double = Fact("Counts double").takeIf { state.worth > 1 }
-        val unmatched = Fact("Unmatched", "${state.unmatched(seat)}", setOf(seat), isSecret = true).takeIf { state.stage !is Stage.Over && state.table.faces(hand(seat)) != Faces.UP }
+        val unmatched = Fact("Unmatched", "${state.unmatched(seat)}", setOf(seat), isSecret = true).takeUnless { state.isLaying || state.stage == Stage.Over }
+        val left = seats(2).filter { state.table.faces(hand(it)) == Faces.UP }.map { Fact("Left", "${state.left(it)}", setOf(it)) }
 
-        return state.scores.facts() + listOfNotNull(unmatched, limit, double)
+        return state.scores.facts() + left + listOfNotNull(unmatched, limit, double)
     }
 
-    /** Of the places for a meld that are empty, only one that a meld may be laid in is shown. */
+    /** Of the places for a meld that are empty, only one that a meld may be laid in is shown, and no hand that is. */
     override fun view(state: GinRummyState, seat: Seat): TableView {
         val places = if (state.isLaying) state.lays().map { (it.move as Move.Play).to } else emptyList()
-        val spare = seats(2).flatMap(::melds).filter { state.table[it].isEmpty() } - places.toSet()
+        val spare = seats(2).flatMap { melds(it) + hand(it) }.filter { state.table[it].isEmpty() } - places.toSet()
         val whole = super.view(state, seat)
 
         return whole.copy(piles = whole.piles.filter { it.id !in spare })
@@ -186,7 +188,7 @@ object GinRummy : CardGame<GinRummyState> {
             is Stage.Upcard -> listOf(drawing(discard), pass.then { state.passing(stage) })
             is Stage.Drawing -> if (stage.refused) listOf(drawing(deck)) else listOf(drawing(deck), drawing(discard))
             is Stage.Discarding -> state.discards(stage)
-            Stage.Knocked, Stage.Answering -> state.lays() + listOfNotNull(done.then { state.laid() }.takeIf { state.left(seat) <= state.most })
+            Stage.Knocked, Stage.Answering -> state.lays().let { lays -> lays + listOfNotNull(done.then { state.laid() }.takeIf { state.isEnough(lays) }) }
         }
     }
 
@@ -279,6 +281,9 @@ object GinRummy : CardGame<GinRummyState> {
         else -> limit
     }
 
+    /** Whether the seat in turn may be done, with these [lays] left to it: never with a meld in hand, which it would only be sorry for. */
+    private fun GinRummyState.isEnough(lays: List<Choice<GinRummyState>>) = left(turn) <= most && lays.none { table[(it.move as Move.Play).to].isEmpty() }
+
     /** Every meld the seat in turn may lay, and every card it may add to one, but none that would leave it with too much. */
     private fun GinRummyState.lays(): List<Choice<GinRummyState>> {
         val held = Held(table[hand(turn)])
@@ -328,9 +333,9 @@ object GinRummy : CardGame<GinRummyState> {
     }
 
     private fun GinRummyState.wonBy(seat: Seat, points: Int, how: String): GinRummyState {
-        val scored = points * worth
+        val scored = copy(stage = Stage.Over, dealer = seat, scores = scores.adding { if (seat in it) points * worth else 0 })
 
-        return copy(stage = Stage.Over, dealer = seat, scores = scores.adding { if (seat in it) scored else 0 }, notice = Notice("$how, and scores $scored", seat))
+        return scored.copy(notice = Notice("$how, and scores ${points * worth}${if (outcome(scored) == null) "" else " to win the game"}", seat))
     }
 
     /** A hand of [cards] with all the [melds] in it. */

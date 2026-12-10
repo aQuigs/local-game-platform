@@ -20,15 +20,15 @@ import kotlinx.coroutines.launch
 
 /**
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
- * [seat]'s turn, which a phone everyone plays around tells nobody. It was if [wasTurn], whatever has happened by itself since.
+ * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
-fun cues(before: Snapshot?, now: Snapshot, seat: Seat?, wasTurn: Boolean = seat != null && before?.isTurnOf(seat) == true): List<Cue> = listOfNotNull(
+fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
     *PieceKind.entries.map { kind -> kind.moved?.takeIf { before != null && now.view.pilesOf(kind) != before.view.pilesOf(kind) } }.toTypedArray(),
     Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
-        seat != null && now.isTurnOf(seat) && !wasTurn -> Cue.YOUR_TURN
+        seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
         else -> null
     },
 )
@@ -61,7 +61,6 @@ private val TableView.seatsWithPieces: List<Seat> get() = piles.filter { it.piec
 class TableCues(private val settings: () -> CueSettings) {
     // Kept between one follow and the next, since a line that is back or a screen that is rebuilt goes on with the same game
     private var last: Pair<SeatLink, Snapshot>? = null
-    private var wasTurn = false
 
     /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues]. */
     suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues) = games.distinctUntilChanged().collectLatest { links ->
@@ -80,11 +79,9 @@ class TableCues(private val settings: () -> CueSettings) {
         launch {
             link.snapshots.collect { now ->
                 val before = last?.takeIf { it.first === link }?.second
-                if (before == null) wasTurn = false
-
-                cues(before, now, link.seat.takeUnless { shared }, wasTurn).forEach { cues.give(it) }
                 last = link to now
-                if (now.toAct.isNotEmpty()) wasTurn = now.isTurnOf(link.seat)
+
+                cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
             }
         }
 

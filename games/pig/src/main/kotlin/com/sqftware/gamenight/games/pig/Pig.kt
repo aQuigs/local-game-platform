@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.pig
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -94,6 +95,8 @@ object Pig : Game<PigState> {
     /** What a roll comes to, which nobody is to be told before the dice are still. */
     override fun onward(state: PigState): PigState? = if (state.isRolling) state.counted() else null
 
+    override fun waitingOn(state: PigState, able: Set<Seat>) = if (state.isRolling) setOf(state.turn) else able
+
     override fun outcome(state: PigState): Outcome? = if (state.scores.values.any { it >= state.target }) state.scores.outcome() else null
 
     override fun view(state: PigState, seat: Seat): TableView {
@@ -101,7 +104,7 @@ object Pig : Game<PigState> {
         val faded = if (state.isRolled) emptySet() else state.dice.indices.toSet()
         val pile = PileView(dice, "", PileLayout.ROW, state.dice, kind = PieceKind.DIE, faded = faded, rolls = state.rolls, tally = if (state.points > 0) "+${state.points}" else "")
 
-        return TableView(listOf(pile), outcome(state)?.lastWord() ?: state.said, state.scores.facts())
+        return TableView(listOf(pile), outcome(state)?.lastWord() ?: state.said, listOf(Fact("First to", "${state.target}")) + state.scores.facts())
     }
 
     private val PigState.score get() = scores.getValue(setOf(turn))

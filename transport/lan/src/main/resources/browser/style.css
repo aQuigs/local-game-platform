@@ -134,7 +134,7 @@ a { color: var(--gold); }
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
 .hint { color: var(--soft); }
-.buttons { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.buttons { display: flex; flex: 1; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: calc(var(--base) * 1.2); }
 
 /* Piles */
@@ -226,7 +226,7 @@ a { color: var(--gold); }
 .cell.dark { --mark: #74382a; }
 .cell.can::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: calc(var(--card) / 4); }
 /* A box whose tiles stand along its far side, and fold down at their feet */
-.board.box { --tall: 2.2; --longest: 2.2; border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
+.board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
 .cell.lined { --die: min(56px, calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
 .cell.lined::before { content: none; }
 .cell.lined .pile { --card: var(--die); }
@@ -245,11 +245,11 @@ a { color: var(--gold); }
     color: #4a2410;
     font: 700 calc(var(--card) * .62)/1 ui-serif, Georgia, serif;
     text-shadow: 0 1px #fff7;
-    transform: perspective(420px);
+    transform: perspective(1400px);
     transform-origin: bottom;
     transition: transform .16s ease-in, filter .16s;
 }
-.card.flap.shut { transform: perspective(420px) rotateX(-76deg); filter: brightness(.62); }
+.card.flap.shut { transform: perspective(1400px) rotateX(-74deg); filter: brightness(.7); }
 
 /* Short of room, each lies on the one before */
 .cell .slot { position: relative; display: flex; flex: 0 1 var(--card); align-items: flex-start; width: 100%; min-width: 0; min-height: 0; }

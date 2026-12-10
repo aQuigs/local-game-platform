@@ -17,10 +17,10 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
-import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -34,7 +34,7 @@ enum class Stage {
     THROWN,
     SHUTTING,
 
-    /** There is nothing more to shut, and the next turn is yet to start. */
+    /** A turn is over, and the tiles lie as it left them until the next seat puts them up. */
     OVER,
 }
 
@@ -62,12 +62,14 @@ data class ShutTheBoxState(
     val players: Int get() = scores.size
 
     /** Another seat starts each round. */
-    val turn: Seat get() = Seat((first.index + turns + turns / players) % players)
+    val turn: Seat get() = turnAt(turns)
 
     /** What is left to shut of the roll. */
     val left: Int get() = dice.take(thrown).sum() - shut.sum()
 
     val isShut: Boolean get() = up.isEmpty()
+
+    fun turnAt(turn: Int) = Seat((first.index + turn + turn / players) % players)
 }
 
 /** Shut the Box: in turn, each seat shuts tiles that add up to what it rolls, until it cannot. The lowest sum of tiles left up wins. */
@@ -84,6 +86,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     val dice = PileId("dice")
 
+    internal val raise = Move.Say("Raise the tiles")
     internal val rollOne = Move.Say("Roll one")
     internal val rollTwo = Move.Say("Roll two")
 
@@ -116,20 +119,23 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     override fun choices(state: ShutTheBoxState, seat: Seat): List<Choice<ShutTheBoxState>> = when {
         seat != state.turn -> emptyList()
+        state.stage == Stage.OVER -> listOf(raise.then { state.raised() })
         state.stage == Stage.ROLLING -> state.rollings()
         state.left == 0 -> state.raisings() + state.rollings()
         else -> state.raisings() + state.shuttings()
     }
 
-    override fun onward(state: ShutTheBoxState): ShutTheBoxState? = when (state.stage) {
-        // Nobody is to be told what a roll comes to before the dice are still
-        Stage.THROWN -> if (state.up.canMake(state.left)) state.copy(stage = Stage.SHUTTING, said = Notice("rolls ${state.left} to shut", state.turn)) else state.stuck()
-        Stage.OVER -> state.passed()
-        Stage.ROLLING, Stage.SHUTTING -> null
+    /** What a roll comes to, which nobody is to be told before the dice are still. */
+    override fun onward(state: ShutTheBoxState): ShutTheBoxState? = when {
+        state.stage != Stage.THROWN -> null
+        state.up.canMake(state.left) -> state.copy(stage = Stage.SHUTTING, said = Notice("rolls ${state.left} to shut", state.turn))
+        else -> state.stuck()
     }
 
+    override fun waitingOn(state: ShutTheBoxState, able: Set<Seat>) = if (state.stage == Stage.THROWN) setOf(state.turn) else able
+
     override fun outcome(state: ShutTheBoxState): Outcome? = when {
-        state.isWonOutright -> Outcome(listOf(setOf(state.turn), seats(state.players).toSet() - state.turn))
+        state.rounds == 1 && state.isShut -> state.turnAt(state.turns - 1).let { winner -> Outcome(listOf(setOf(winner), seats(state.players).toSet() - winner)) }
         state.turns == state.rounds * state.players -> state.scores.outcome(lowestWins = true)
         else -> null
     }
@@ -153,14 +159,10 @@ object ShutTheBox : Game<ShutTheBoxState> {
         )
         val round = Fact("Round", "${state.turns / state.players + 1} of ${state.rounds}").takeIf { state.rounds > 1 && state.turns < state.rounds * state.players }
         // To have scored nothing yet would look like the best there is
-        val scores = state.scores.facts().filter { fact -> state.hasPlayed(fact.seats.single()) }
+        val scores = state.scores.facts().filter { fact -> (0 until state.turns).any { state.turnAt(it) in fact.seats } }
 
-        return TableView(tiles + dice, outcome(state)?.lastWord()?.takeUnless { state.isWonOutright } ?: state.said, listOfNotNull(round) + scores)
+        return TableView(tiles + dice, state.said, listOfNotNull(round) + scores)
     }
-
-    private val ShutTheBoxState.isWonOutright get() = rounds == 1 && stage == Stage.OVER && isShut
-
-    private fun ShutTheBoxState.hasPlayed(seat: Seat) = (0 until turns).any { copy(turns = it).turn == seat } || stage == Stage.OVER && seat == turn
 
     private fun ShutTheBoxState.rollings(): List<Choice<ShutTheBoxState>> =
         if (up.all { it <= ONE }) listOf(rollOne.then { rolled(1) }, rollTwo.then { rolled(2) }) else listOf(Move.Roll(ShutTheBox.dice).then { rolled(2) })
@@ -191,21 +193,14 @@ object ShutTheBox : Game<ShutTheBoxState> {
     private fun ShutTheBoxState.shutting(number: Int): ShutTheBoxState {
         val after = copy(up = up - number, shut = shut + number)
 
-        return if (after.isShut) after.copy(stage = Stage.OVER, said = Notice("shuts the box${if (rounds == 1) " and wins" else ""}!", turn)) else after
+        return if (after.isShut) after.over(Notice("shuts the box${if (rounds == 1) " and wins" else ""}!", turn)) else after
     }
 
-    private fun ShutTheBoxState.stuck(): ShutTheBoxState {
-        val score = up.sum()
+    private fun ShutTheBoxState.stuck() = over(Notice("rolls $left, is stuck, and scores ${up.sum()}", turn, Sound.BUST))
 
-        return copy(stage = Stage.OVER, scores = scores.adding { if (turn in it) score else 0 }, said = Notice("rolls $left, is stuck, and scores $score", turn))
-    }
+    private fun ShutTheBoxState.over(said: Notice) = copy(turns = turns + 1, stage = Stage.OVER, scores = scores.adding { if (turn in it) up.sum() else 0 }, said = said)
 
-    private fun ShutTheBoxState.passed(): ShutTheBoxState {
-        val next = copy(turns = turns + 1, stage = Stage.ROLLING, up = (1..tiles).toSet(), shut = emptySet())
-
-        // The last turn's tiles stay as they are, for all to see how it ended
-        return if (next.turns == rounds * players) copy(turns = next.turns, stage = Stage.ROLLING) else next
-    }
+    private fun ShutTheBoxState.raised() = copy(stage = Stage.ROLLING, up = (1..tiles).toSet(), shut = emptySet(), said = Notice("raises the tiles", turn))
 }
 
 /** Whether any of these add up to [sum]. */

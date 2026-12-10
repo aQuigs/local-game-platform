@@ -131,7 +131,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         const stacked = pile.layout === 'STACK';
         const fanned = isFanned(pile);
-        const by = (position) => ORDERS[order](pile.pieces[position]);
+        const by = (position) => ORDERS[order](pile.pieces[position], view.acesLow);
         const all = [...pile.pieces.keys()];
         const shown = stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
         const lower = alongRow(shown, pile.gaps);

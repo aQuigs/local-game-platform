@@ -29,12 +29,15 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fs.Fs
+import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -44,6 +47,7 @@ import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
@@ -594,6 +598,49 @@ class TableShots {
 
     @Test
     fun aRoundOfMexicanTrainAndItsEnd() = MexicanTrain.shootTiles("train", 2, 4, 8, many = 20)
+
+    @Test
+    fun aTurnOfPig() {
+        for (table in listOf(HandTable(2), HandTable(8))) {
+            Pig.shoot(table, "pig-${table.seats.size}") { it.view.piles.single().tally.length > 2 }
+        }
+        shootTurned("pig-8")
+
+        Pig.shoot(HandTable(3), "pig-two-dice", Rules.DEFAULT.with(Pig.twoDiceOption, true)) { it.view.piles.single().tally.length > 2 }
+        Pig.shoot(HandTable(2), "pig-bust") { "loses" in it.view.notice?.text.orEmpty() }
+    }
+
+    @Test
+    fun aTurnOfShutTheBox() {
+        fun Snapshot.shut() = view.piles.flatMap { it.pieces }.count { it is Flap && !it.isUp }
+
+        for ((players, tiles) in listOf(2 to 9, 6 to 12)) {
+            ShutTheBox.shoot(HandTable(players), "box-$tiles", Rules.DEFAULT.with(ShutTheBox.tilesOption, tiles)) { it.shut() == 4 && it.moves.all { move -> move is Move.Flip } }
+            shootTurned("box-$tiles")
+        }
+
+        ShutTheBox.shoot(HandTable(2), "box-start") { it.shut() == 0 }
+        ShutTheBox.shoot(HandTable(2), "box-one-or-two") { it.moves.any { move -> move is Move.Say } }
+    }
+
+    @Test
+    fun aHandOfGinRummy() {
+        val two = HandTable(2)
+        fun Snapshot.plays() = moves.filterIsInstance<Move.Play>()
+
+        GinRummy.shoot(two, "gin-upcard") { it.moves.any { move -> move is Move.Say } }
+        shootTurned("gin-upcard")
+
+        val knocking = GinRummy.shoot(two, "gin-knock") { now -> now.plays().any { it.to == GinRummy.knock } }
+        val discard = knocking.plays().first { it.to == GinRummy.knock }
+        pick(discard.from, *discard.positions.toIntArray())
+        compose.shoot("gin-knock-picked")
+
+        GinRummy.shoot(two, "gin-laying") { now -> now.plays().any { it.to in GinRummy.melds(two.me).drop(1) } }
+        GinRummy.shoot(two, "gin-laying-off") { now -> now.plays().any { it.word == "Lay off" } }
+        shootTurned("gin-laying-off")
+        GinRummy.shoot(two, "gin-scored") { nextHand in it.moves && "scores" in it.view.notice?.text.orEmpty() }
+    }
 
     @Test
     fun aTrickThatHasBeenWon() {

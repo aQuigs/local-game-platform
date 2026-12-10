@@ -68,6 +68,7 @@ data class Spot(
     val chains: List<Chain> = emptyList(),
     val fanned: Boolean = false,
     private val order: HandOrder = HandOrder.RANK,
+    private val acesLow: Boolean = false,
     val rows: Int = 1,
 ) {
     val look: PieceLook get() = pile.kind.look
@@ -80,7 +81,7 @@ data class Spot(
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
-        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator) { pile.pieces[it] as? Card })
+        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow)) { pile.pieces[it] as? Card })
         else -> pile.pieces.indices.toList()
     }
 
@@ -218,7 +219,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow) }
 
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far

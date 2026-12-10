@@ -168,11 +168,13 @@ class GinRummyTest {
         assertEquals(each("7C"), answering.plays(melds(a)[0]))
         assertEquals(listOf(melds(a)[0], melds(a)[1], melds(b)[0]), answering.shown(a).keys.filter { it.name.startsWith("meld") })
         assertEquals(each("6C"), answering.plays(melds(a)[1]))
-        assertEquals(listOf(done), answering.says())
+        assertEquals(emptyList<Move>(), answering.says())
 
         // The 7 may follow the 6 that goes on the run
         val run = answering.playing("6C", melds(a)[1])
         assertEquals(each("7C"), run.plays(melds(a)[1]))
+
+        assertEquals(listOf<Move>(done), run.playing("KS KD KH", melds(b)[0]).says())
 
         val over = run.playing("7C", melds(a)[1]).playing("KS KD KH", melds(b)[0])
         assertEquals(Notice("wins 1 to 9, and scores 8", a), over.told())
@@ -200,8 +202,8 @@ class GinRummyTest {
         val knocked = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock)
         assertEquals(Notice("has gin!", a, Sound.KNOCK), knocked.told())
 
-        val over = knocked.layingMelds()
-        assertEquals(Notice("has gin, and scores 42", a), over.told())
+        assertEquals(Notice("has gin, and scores 42", a), knocked.layingMelds().told())
+        assertEquals(Notice("has gin, and scores 42 to win the game", a), knocked.copy(scores = mapOf(setOf(a) to 60, setOf(b) to 0)).layingMelds().told())
     }
 
     @Test
@@ -254,6 +256,7 @@ class GinRummyTest {
 
         assertTrue(mine in GinRummy.facts(state, a))
         assertTrue(GinRummy.facts(state, b).none { a in it.seats && it.label == "Unmatched" })
+        assertTrue(GinRummy.facts(game("7H 7S 7D 3C 4C 5C AD 9H", b = "KS QS").drawing().playing("9H", knock).layingMelds(), b).containsAll(listOf(Fact("Left", "9", setOf(a)), Fact("Left", "20", setOf(b)))))
     }
 
     @Test
