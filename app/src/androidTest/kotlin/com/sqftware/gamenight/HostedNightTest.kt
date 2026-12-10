@@ -175,6 +175,17 @@ class HostedNightTest {
         closesTheTable()
     }
 
+    @Test
+    fun aHostPlaysAGameOfMexicanTrainToItsEndWithItsGuests() {
+        tap("Dominoes")
+        val players = opensATableOf("Mexican Train", "3")
+
+        playsByTouch()
+        assertTheResultNames(players)
+
+        closesTheTable()
+    }
+
     private companion object {
         const val OPEN_MILLIS = 15_000L
         const val JOIN_MILLIS = 60_000L

@@ -107,7 +107,15 @@ a { color: var(--gold); }
 .table { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 100vh; min-height: 100dvh; padding: 10px 16px 0; }
 .table header { display: flex; align-items: center; gap: 10px; }
 .table header span { flex: 1; color: var(--soft); text-align: center; }
-.table header button, .sort { padding: 4px 14px; font-size: .9rem; }
+.table header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
+/* On a phone, what is said of the game has a line of its own */
+@media (max-width: 480px) {
+    .table header { flex-wrap: wrap; gap: 2px 8px; }
+    .table header strong { flex: 1; }
+    .table header span { order: 1; flex-basis: 100%; }
+    .table header span:empty { display: none; }
+    .table header button { padding-inline: 10px; }
+}
 
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
 .seat, .shared, .near { display: flex; flex-direction: column; align-items: center; gap: var(--gap); min-width: 0; }
@@ -311,12 +319,48 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* Not to be taken for a blank */
 .card.domino.back { background: color-mix(in srgb, var(--die-dark), #000 40%); }
 .half { position: relative; display: block; height: 50%; }
-.half + .half::before { content: ""; position: absolute; inset: -1px 12% auto; border-top: max(1px, calc(var(--card) * .04)) solid; opacity: .6; }
+/* To be told apart at a glance, as the app's DominoFace has them */
+:root:is(:not([data-dice]), [data-dice=IVORY]) .half {
+    &.of-1 { color: #1e6793; }
+    &.of-2 { color: #296931; }
+    &.of-3 { color: #9b2a26; }
+    &.of-4 { color: #6a4725; }
+    &.of-5 { color: #1f3485; }
+    &.of-6 { color: #947407; }
+    &.of-7 { color: #9f3a72; }
+    &.of-8 { color: #14746b; }
+    &.of-9 { color: #5f3482; }
+    &.of-10 { color: #ab5a19; }
+    &.of-11 { color: #781b3a; }
+    &.of-12 { color: #57595b; }
+}
+.half + .half::before { content: ""; position: absolute; inset: -1px 12% auto; border-top: max(1px, calc(var(--card) * .04)) solid var(--die-spot); opacity: .6; }
 .dominoes:not(.fanned) .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); }
 .dominoes:not(.fanned) .slot, .hand .dominoes .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: var(--card); }
 .hand:has(.dominoes) { --card: min(calc(var(--base) * .9), 50px); }
 .far .dominoes, .group > .dominoes.stack { --card: calc(var(--base) * .5); }
 .hand .dominoes .cards:has(> :nth-child(7)) { row-gap: var(--gap); padding-right: 0; }
+.hand .dominoes:has(.cards > :nth-child(8)) { --card: min(calc(var(--base) * .9), 50px, calc((100vw - 32px) / 8 - var(--gap))); }
+.lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); width: min(100%, 900px); margin: 0 auto; --tall: min(44px, calc((100vw - 190px) / 6.3), max(22px, calc((100vh - 420px) / var(--lanes) - var(--gap)))); --card: var(--tall); }
+.lane { display: flex; align-items: center; gap: 8px; min-height: var(--tall); }
+.lane > .name { flex: none; flex-flow: column; align-items: flex-start; gap: 0; width: clamp(104px, 22vw, 150px); line-height: 1.1; }
+.lane > .name > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane > .name small { font-size: .7rem; }
+.lane .pile { --card: calc(var(--tall) * .5); }
+.lane .pile > small { display: none; }
+/* Its lane has said it */
+.lanes ~ .near .name small { display: none; }
+.held { position: relative; flex: none; width: calc(var(--tall) * .9); }
+.held > small { position: absolute; top: 50%; left: 50%; translate: -50% -50%; padding: 0 .5em; border-radius: 99px; background: var(--felt); }
+.turned-up { flex: 1; min-width: 0; }
+.lane .turned-up .cards { gap: 2px; }
+/* As much of a chain as there is room for, from its end, on rails that show where it goes on. It is cut off only at the start, for a domino to fly in from anywhere */
+.track, .track:hover { display: flex; flex: 1; justify-content: flex-end; gap: calc(var(--card) * .08); position: relative; min-width: 0; height: var(--card); padding: 0; border: 0; border-radius: calc(var(--card) * .14); clip-path: inset(-100vh -100vw -100vh -3px); background: linear-gradient(#fff3, #fff3) 0 25% / 100% 1px no-repeat, linear-gradient(#fff3, #fff3) 0 75% / 100% 1px no-repeat; }
+.track > span { display: grid; flex: none; place-content: center; width: calc(var(--card) * 2); }
+.track > span:last-of-type { margin-right: auto; }
+.track .card { rotate: -90deg; }
+.track:disabled { cursor: default; }
+.track .chips { z-index: 1; left: 0; bottom: 0; }
 /* Dominoes of a chain are turned themselves, and not what they lie in, so that they fly straight */
 .chains { --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(24px, calc((71vh - 230px) / (var(--up) + var(--down))))); }
 .chains { margin-bottom: calc(var(--card) * .4); }
@@ -367,7 +411,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can, .chains .card.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can, .chains .card.can, .track.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }

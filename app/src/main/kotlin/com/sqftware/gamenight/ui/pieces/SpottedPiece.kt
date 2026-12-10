@@ -20,9 +20,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-/** How far spots are from the middle of theirs, and how large, for its width. */
+/** How far spots are from the middle of theirs, and how large, for its width. More than a die has lie farther out and are smaller. */
 private const val SPREAD = 0.26f
 private const val SPOT = 0.095f
+private const val MANY = 6
+private const val MANY_SPREAD = 0.3f
+private const val MANY_SPOT = 0.072f
 
 /** A piece of the host's set of dice, or of dominoes to match, with what [draw] puts on it. */
 @Composable
@@ -48,14 +51,18 @@ internal fun SpottedPiece(width: Dp, look: PieceLook, modifier: Modifier, said: 
 }
 
 internal fun DrawScope.drawSpots(count: Int, middle: Offset, color: Color) =
-    spots(count).forEach { drawCircle(color, size.width * SPOT, middle + it * (size.width * SPREAD)) }
+    spots(count).forEach { drawCircle(color, size.width * if (count > MANY) MANY_SPOT else SPOT, middle + it * (size.width * if (count > MANY) MANY_SPREAD else SPREAD)) }
 
-/** Which way each lies from the middle. */
+/** Which way each lies from the middle, in three columns: of three rows up to nine, and then of four. */
 private fun spots(count: Int): List<Offset> = buildList {
     fun pair(x: Float, y: Float) = addAll(listOf(Offset(x, y), Offset(-x, -y)))
 
     if (count % 2 == 1) add(Offset.Zero)
     if (count >= 2) pair(1f, -1f)
     if (count >= 4) pair(1f, 1f)
-    if (count == 6) pair(1f, 0f)
+    if (count in 6..9) pair(1f, 0f)
+    if (count in 8..9) pair(0f, 1f)
+    if (count >= 10) listOf(1f, -1f).forEach { pair(it, 1f / 3) }
+    if (count in 10..11) pair(0f, 2f / 3)
+    if (count == 12) listOf(1f, 1f / 3).forEach { pair(0f, it) }
 }

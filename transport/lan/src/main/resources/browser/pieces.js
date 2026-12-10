@@ -60,12 +60,22 @@ function traditionalFace(card, symbol, corner) {
 
 export const dieAt = ({ id }, position) => `${keyOf(id)}/${position}`;
 
-export function drawSpots(face) {
+export function drawSpots(count) {
     const pair = (x, y) => [[x, y], [-x, -y]];
-    const spots = [face % 2 ? [[0, 0]] : [], face >= 2 ? pair(1, -1) : [], face >= 4 ? pair(1, 1) : [], face === 6 ? pair(1, 0) : []].flat();
+    const spots = [
+        count % 2 && [[0, 0]],
+        count >= 2 && pair(1, -1),
+        count >= 4 && pair(1, 1),
+        count >= 6 && count <= 9 && pair(1, 0),
+        count >= 8 && count <= 9 && pair(0, 1),
+        count >= 10 && [...pair(1, 1 / 3), ...pair(-1, 1 / 3)],
+        count >= 10 && count <= 11 && pair(0, 2 / 3),
+        count === 12 && [...pair(0, 1), ...pair(0, 1 / 3)],
+    ].filter(Boolean).flat();
+    const [spread, r] = count > 6 ? [30, 7.2] : [26, 9.5];
 
     // Not elements of their own, which a browser would make a whole number of pixels, and no longer round
-    return [h('svg', { class: 'spots', viewBox: '-50 -50 100 100' }, spots.map(([x, y]) => h('circle', { cx: 26 * x, cy: 26 * y, r: 9.5 })))];
+    return [h('svg', { class: 'spots', viewBox: '-50 -50 100 100' }, spots.map(([x, y]) => h('circle', { cx: spread * x, cy: spread * y, r })))];
 }
 
 /** A die that shows `face`, or with none one whose face is not seen. One to choose says whether it is `pressed`, and one on the table its `place` there. */
@@ -103,7 +113,7 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
     const halves = tile && [tile.first, tile.second];
 
     return h(onclick ? 'button' : 'div', { class: `card domino ${tile ? '' : 'back'} ${looks}`, onclick, 'aria-label': tile ? `domino with ${halves.join(' and ')}` : 'hidden domino', ...followed(pile, tile && [...halves].sort().join('-')) },
-        halves?.map((half) => h('span', { class: 'half' }, drawSpots(half))),
+        halves?.map((half) => h('span', { class: `half of-${half}` }, drawSpots(half))),
     );
 }
 

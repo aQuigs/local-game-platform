@@ -66,8 +66,8 @@ private val Corner = 26.dp
 private val Widest = 640.dp
 private val Tallest = 960.dp
 
-/** The height a sheet of scores or a board leaves the dice. */
-private val DiceRoom = 76.dp
+/** The height a sheet of scores, a board or lanes leave what else is in the middle of the table. */
+private val MiddleRoom = 76.dp
 
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
@@ -88,11 +88,11 @@ fun GameTable(
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, modifier, mark)
+        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, hasFacts = ui.view.facts.isNotEmpty() && plan.lanes.isEmpty(), modifier, mark)
 
     @Composable
     fun FarSeats(strip: Strip, corner: Dp = 0.dp) {
-        if (ui.isSeatedBySheet) {
+        if (strip.groups.isEmpty()) {
             Spacer(Modifier.height(corner))
             return
         }
@@ -176,9 +176,6 @@ private fun OrderMark(to: HandOrder, onOrder: (HandOrder) -> Unit) = when (to) {
     HandOrder.SUIT -> Mark(stringResource(R.string.table_by_suit), { onOrder(to) }) { SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp) }
 }
 
-/** Whether only a sheet of scores says who is at the table, since it does anyway and takes all the room there is. */
-private val TableUi.isSeatedBySheet get() = view.sheet != null && seats.count { it.here } == 1
-
 /** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. */
 private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else strip.groups.size / 2 + 1
 
@@ -203,12 +200,13 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (ui.view.facts.isEmpty()) 0 else 1
-        val seated = plan.farSecond?.takeUnless { ui.isSeatedBySheet }?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
+        val seated = plan.farSecond?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
-        val room = maxHeight - said - Gap - if (plan.shared in strips) DiceRoom else 0.dp
+        val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         val board = plan.board?.let { it.height(maxWidth, room) + Gap } ?: 0.dp
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - board, name, strips)
+        val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - board - lanes, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
@@ -224,6 +222,9 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
             }
 
             ui.view.sheet?.let { ScoreSheet(it, plan.seats, touches, Modifier.height(sheet - Gap)) }
+            if (plan.lanes.isNotEmpty()) {
+                Lanes(plan.lanes, ui.view, touches.piles, Modifier.height(lanes - Gap))
+            }
             Across(plan.farTable, Alignment.TopCenter)
             plan.farSecond?.let {
                 seats(it)

@@ -14,12 +14,12 @@ import com.sqftware.gamenight.table.PileView
 private const val REACH = 5.75f
 
 /** Between one domino and the next. */
-private const val BETWEEN = 0.08f
+internal const val BETWEEN = 0.08f
 
 /** From one row to the next, where dominoes that lie across both are still clear of each other. */
 private const val ROW = 2 + 2 * BETWEEN
 
-private const val ALONG = 2f
+internal const val ALONG = 2f
 private const val ACROSS = 1f
 
 /** Where a domino has its middle, and how far it is turned clockwise, in degrees, from standing with its first half up. */

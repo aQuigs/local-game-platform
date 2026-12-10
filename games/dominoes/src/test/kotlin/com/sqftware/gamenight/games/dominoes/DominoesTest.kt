@@ -14,6 +14,8 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.counted
+import com.sqftware.gamenight.table.dominoes
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
@@ -28,13 +30,11 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
 
     private val block = Rules.DEFAULT.with(Dominoes.drawOption, false)
 
-    private fun tiles(text: String) = text.split(" ").filter { it.isNotEmpty() }.map { tile -> tile.split("-").map(String::toInt).let { (first, second) -> Domino(first, second) } }
-
-    private fun deal(vararg hands: String, undrawn: String = "", rules: Rules = Rules.DEFAULT) = Dominoes.deal(hands.map(::tiles), tiles(undrawn), rules)
+    private fun deal(vararg hands: String, undrawn: String = "", rules: Rules = Rules.DEFAULT) = Dominoes.deal(hands.map(::dominoes), dominoes(undrawn), rules)
 
     /** Ann's turn, at a double six with [line] to the right of it. */
     private fun turn(line: String, vararg hands: String, undrawn: String = "", rules: Rules = Rules.DEFAULT) =
-        deal(*hands, undrawn = undrawn, rules = rules).let { it.copy(line = it.line + mapOf(start to tiles("6-6"), right to tiles(line)), turn = ann) }
+        deal(*hands, undrawn = undrawn, rules = rules).let { it.copy(line = it.line + mapOf(start to dominoes("6-6"), right to dominoes(line)), turn = ann) }
 
     private fun DominoesState.moves(seat: Seat) = Dominoes.legalMoves(this, seat)
 
@@ -53,11 +53,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     private fun DominoesState.allTiles() = hands.values.flatten() + boneyard + line.values.flatten()
 
     @Test
-    fun theTableAlwaysHoldsExactlyTheSet() {
-        fun List<Domino>.eitherWay() = map { listOf(it.first, it.second).sorted() }.sortedBy { "$it" }
-
-        everyMatch { match, told -> assertEquals(told, Domino.set.eitherWay(), match.state.allTiles().eitherWay()) }
-    }
+    fun theTableAlwaysHoldsExactlyTheSet() = everyMatch { match, told -> assertEquals(told, Domino.set(6).counted(), match.state.allTiles().counted()) }
 
     @Test
     fun theHalvesThatTouchAlwaysMatch() = everyMatch { match, told ->
@@ -98,11 +94,11 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     @Test
     fun aTileIsTurnedToTouchWhatItMatchesAndLeavesItsOtherHalfOpen() {
         val state = turn("6-4", "1-6 2-4 5-0", "1-3 2-5").play(ann, 0, left)
-        assertEquals(tiles("6-1"), state.line[left])
+        assertEquals(dominoes("6-1"), state.line[left])
         assertEquals(Notice("plays 6-1", ann), state.notice)
 
         assertEquals(listOf(playing(bob, 0, left)), state.moves(bob))
-        assertEquals(tiles("6-1 1-3"), state.play(bob, 0, left).line[left])
+        assertEquals(dominoes("6-1 1-3"), state.play(bob, 0, left).line[left])
     }
 
     @Test
@@ -120,7 +116,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         assertEquals(listOf(drawing(ann)), state.moves(ann))
 
         val once = state.make(ann, drawing(ann))
-        assertEquals(tiles("1-1 2-0"), once.hands[ann])
+        assertEquals(dominoes("1-1 2-0"), once.hands[ann])
         assertEquals(listOf(drawing(ann)), once.moves(ann))
 
         assertEquals(listOf(playing(ann, 2, left)), once.make(ann, drawing(ann)).moves(ann))
@@ -170,9 +166,9 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         fun DominoesState.seen(by: Seat) = Dominoes.view(this, by).piles.filter { it.id.name == "hand" || it.id == Dominoes.boneyard }.map { it.pieces }
 
         val state = turn("6-4", "4-1", "5-5 6-5", undrawn = "0-0")
-        assertEquals(listOf(listOf(null), tiles("5-5 6-5"), listOf(null)), state.seen(bob))
+        assertEquals(listOf(listOf(null), dominoes("5-5 6-5"), listOf(null)), state.seen(bob))
 
-        assertEquals(listOf(emptyList(), tiles("5-5 6-5"), listOf(null)), state.make(ann, goingOut(ann, right)).seen(ann))
+        assertEquals(listOf(emptyList(), dominoes("5-5 6-5"), listOf(null)), state.make(ann, goingOut(ann, right)).seen(ann))
     }
 
     @Test

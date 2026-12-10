@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.dominoes
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Domino
-import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -12,13 +11,14 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.dominoPile
+import com.sqftware.gamenight.table.dots
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.views
 import kotlin.random.Random
 
 data class DominoesState(
@@ -110,27 +111,16 @@ object Dominoes : Game<DominoesState> {
 
     override fun view(state: DominoesState, seat: Seat): TableView {
         val isOver = state.turn == null
-        val held = state.hands.map { (owner, tiles) ->
-            val isTurnedUp = isOver && owner != seat
-
-            pile(hand(owner), "Hand", if (isTurnedUp) PileLayout.ROW else PileLayout.SPREAD, tiles.map { tile -> tile.takeIf { isOver || owner == seat } })
-        }
-        val started = pile(start, "", PileLayout.STACK, state.line.getValue(start))
-        val arms = directions.map { (arm, direction) -> pile(arm, "", PileLayout.CHAIN, state.line.getValue(arm), PilePlace.Around(start, direction)) }
-        val undrawn = pile(boneyard, "Boneyard", if (state.rules[drawOption]) PileLayout.STACK else PileLayout.ASIDE, state.boneyard.map { null })
-        val dots = state.hands.map { (owner, tiles) -> Fact("Dots", "${tiles.dots}", setOf(owner)) }
+        val started = dominoPile(start, "", PileLayout.STACK, state.line.getValue(start))
+        val arms = directions.map { (arm, direction) -> dominoPile(arm, "", PileLayout.CHAIN, state.line.getValue(arm), PilePlace.Around(start, direction)) }
+        val undrawn = dominoPile(boneyard, "Boneyard", if (state.rules[drawOption]) PileLayout.STACK else PileLayout.ASIDE, state.boneyard.map { null })
 
         return TableView(
-            held + started + arms + undrawn,
+            state.hands.views(seat, isOver) + started + arms + undrawn,
             outcome(state)?.lastWord() ?: state.notice,
-            state.scores.facts() + if (isOver) dots else emptyList(),
+            state.scores.facts() + if (isOver) state.hands.facts() else emptyList(),
         )
     }
-
-    private fun pile(id: PileId, label: String, layout: PileLayout, tiles: List<Domino?>, place: PilePlace = PilePlace.AtSeat) =
-        PileView(id, label, layout, tiles, place, kind = PieceKind.DOMINO)
-
-    private val List<Domino>.dots get() = sumOf { it.dots }
 
     private val DominoesState.everyone get() = seats(scores.size)
 
@@ -143,7 +133,7 @@ object Dominoes : Game<DominoesState> {
         val random = Random(seed)
         val dealt = scores.size * if (scores.size == 4) 6 else 7
         // Now and then nobody has a double to start with
-        val tiles = generateSequence { Domino.set.shuffled(random) }.first { tiles -> tiles.take(dealt).any { it.isDouble } }
+        val tiles = generateSequence { Domino.set(6).shuffled(random) }.first { tiles -> tiles.take(dealt).any { it.isDouble } }
         val hands = tiles.take(dealt).chunked(dealt / scores.size) { hand -> hand.sortedWith(compareBy({ it.first }, { it.second })) }
 
         return deal(hands, tiles.drop(dealt), rules, random.nextLong()).copy(scores = scores)
