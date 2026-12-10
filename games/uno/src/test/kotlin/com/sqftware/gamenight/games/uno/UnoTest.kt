@@ -96,7 +96,8 @@ class UnoTest {
 
     private fun UnoState.playing(text: String) = Uno.making(this, turn, play(text))
 
-    private fun UnoState.drawing(count: Int, seat: Seat) = (count downTo 1).fold(this) { state, left -> state.saying("Draw $left", seat) }
+    /** With nothing yet to come of it by itself. */
+    private fun UnoState.onlySaying(word: String) = Uno.play(this, turn, moves().single { it is Move.Say && it.word == word })
 
     private fun UnoState.held(seat: Seat) = table[hand(seat)]
 
@@ -209,17 +210,16 @@ class UnoTest {
     }
 
     @Test
-    fun aDrawTwoIsTakenByTheNextSeatACardAtATimeAndCostsItsTurn() {
+    fun aDrawTwoCostsTheNextSeatItsTurnAndOneTouchDrawsACardAfterAnother() {
         val hit = game("R+ B1 B2", "R2 R+", "R6 R7").playing("R+")
         assertEquals(b to listOf(Move.Say("Draw 2", at = listOf(deck))), hit.turn to hit.moves())
         hit.assertTold("has to draw 2", b)
 
-        val one = hit.saying("Draw 2")
-        assertEquals(listOf(emptyList(), listOf("Draw 1"), emptyList()), seats(3).map { one.words(it) })
-        assertEquals(setOf(b), Uno.waitingOn(one, setOf(b)))
+        val (none, one, both) = generateSequence(hit.onlySaying("Draw 2"), Uno::onward).toList()
+        assertEquals(emptyList<Move>(), seats(3).flatMap { none.moves(it) })
+        assertEquals(setOf(b), Uno.waitingOn(none, emptySet()))
+        assertTrue(Uno.isQuick(none))
         one.assertTold("has 1 more to draw", b)
-
-        val both = one.saying("Draw 1", b)
         assertEquals(c to cards("R2 R+ G9 G8"), both.turn to both.held(b))
         both.assertTold("draws the last of them", b)
     }
@@ -244,9 +244,8 @@ class UnoTest {
         val hit = wildDrawFour("B1 B2")
         assertEquals(b to listOf("Challenge", "Draw 4"), hit.turn to hit.words())
         hit.assertTold("has to draw 4 or challenge", b)
-        assertEquals("once a card is taken it is too late", listOf("Draw 3"), hit.saying("Draw 4").words(b))
 
-        val taken = hit.drawing(4, b)
+        val taken = hit.saying("Draw 4")
         assertEquals(c to 6, taken.turn to taken.held(b).size)
     }
 
@@ -255,7 +254,7 @@ class UnoTest {
         val exposed = wildDrawFour("R1 B2").saying("Challenge")
         exposed.assertTold("bluffed and has to draw 4", a, Sound.BUST)
 
-        val paid = exposed.drawing(4, a)
+        val paid = exposed.saying("Draw 4", a)
         assertEquals(b to listOf(6, 2), paid.turn to listOf(a, b).map { paid.held(it).size })
         assertEquals("on the color that was named", emptyList<ColorCard>() to listOf("Draw"), paid.playable() to paid.words())
     }
@@ -266,7 +265,7 @@ class UnoTest {
         val wrong = wildDrawFour("B5 W").saying("Challenge")
         wrong.assertTold("was wrong and has to draw 6", b, Sound.BUST)
 
-        val paid = wrong.drawing(6, b)
+        val paid = wrong.saying("Draw 6", b)
         assertEquals(c to 8, paid.turn to paid.held(b).size)
     }
 
@@ -302,11 +301,15 @@ class UnoTest {
 
     @Test
     fun aSeatDrawsUntilItCanPlayUnderThatRuleAndThenPlaysThat() {
-        val once = game("B6 B7 B8", "R2 R3", deck = "R1 R9 G1", rules = with(Uno.drawUntil, true)).saying("Draw")
-        assertEquals(a to listOf("Draw"), once.turn to once.words())
+        fun start(deck: String) = game("B6 B7 B8", "R2 R3", deck = deck, rules = with(Uno.drawUntil, true))
 
-        val twice = once.saying("Draw")
+        val once = start("R1 R9 G1").onlySaying("Draw")
+        assertEquals(a to emptyList<String>(), once.turn to once.words())
+        assertTrue(Uno.isQuick(once))
+
+        val twice = start("R1 R9 G1").saying("Draw")
         assertEquals(cards("R9") to emptyList<String>(), twice.playable() to twice.words())
+        assertEquals("or until there are none", b, start("G2 G1").saying("Draw").turn)
     }
 
     @Test
@@ -366,20 +369,20 @@ class UnoTest {
         caught.assertTold("forgot Uno and has to draw 2", a, Sound.BUST)
         assertEquals(listOf(listOf("Draw 2"), emptyList(), emptyList()), seats(3).map { caught.words(it) })
 
-        val paid = caught.drawing(2, a)
+        val paid = caught.saying("Draw 2", a)
         assertEquals(b to 3, paid.turn to paid.held(a).size)
     }
 
     @Test
     fun aSeatCaughtBeforeItHasNamedAColorStillNamesIt() {
-        val caught = game("W B2", "R2 R3 R4", "R6 R7 R8").playing("W").saying("Didn't say Uno!", b).drawing(2, a)
+        val caught = game("W B2", "R2 R3 R4", "R6 R7 R8").playing("W").saying("Didn't say Uno!", b).saying("Draw 2", a)
 
         assertEquals(a to colors, caught.turn to caught.words())
     }
 
     @Test
     fun aSeatCaughtAsItPlaysADrawCardDrawsFirst() {
-        val caught = game("R+ B2", "R2 R3 R4", "R6 R7 R8").playing("R+").saying("Didn't say Uno!", c).drawing(2, a)
+        val caught = game("R+ B2", "R2 R3 R4", "R6 R7 R8").playing("R+").saying("Didn't say Uno!", c).saying("Draw 2", a)
 
         assertEquals(b to listOf("Draw 2"), caught.turn to caught.words())
     }
@@ -403,7 +406,7 @@ class UnoTest {
 
     @Test
     fun aSeatThatHasDrawnNoLongerHasUno() {
-        val drew = game("R1 B2", "R+ R3 R4").saying("Uno!").playing("R1").playing("R+").drawing(2, a).playing("R3")
+        val drew = game("R1 B2", "R+ R3 R4").saying("Uno!").playing("R1").playing("R+").saying("Draw 2", a).playing("R3")
 
         assertFalse(Uno.facts(drew, b).any { it.label == "Uno!" })
         assertEquals(emptySet<Seat>(), drew.said)
@@ -460,7 +463,7 @@ class UnoTest {
         val shuffled = checkNotNull(Uno.onward(drawn))
         assertEquals(cards("Y1 W").toSet() to cards("R5"), shuffled.table[deck].toSet() to shuffled.table[discard])
         assertEquals("a wild is of no color again", emptyMap<Int, CardColor>(), shuffled.named)
-        shuffled.assertTold("The discards are shuffled into a new deck")
+        shuffled.assertTold("The discards are reshuffled")
     }
 
     @Test
@@ -474,8 +477,8 @@ class UnoTest {
     fun withNothingLeftToDrawASeatPassesAndIsMadeToDrawNoMore() {
         assertEquals(listOf("Pass"), game("B1 B2 B3", "R2 R3", deck = "").words())
 
-        val taken = game("W4 B1 B2", "R2 R3", "R6 R7", deck = "G1").playing("W4").saying("Blue").saying("Draw 4").saying("Draw 3", b)
+        val taken = game("W4 B1 B2", "R2 R3", "R6 R7", deck = "G1").playing("W4").saying("Blue").saying("Draw 4")
         assertEquals("the red 5 was all there was to shuffle", cards("R2 R3 G1 R5"), taken.held(b))
-        assertEquals(c to emptyMap<Seat, Int>(), taken.turn to taken.owed)
+        assertEquals(c to null, taken.turn to taken.debt)
     }
 }
