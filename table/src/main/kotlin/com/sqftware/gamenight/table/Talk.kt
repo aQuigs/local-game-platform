@@ -11,9 +11,9 @@ enum class EarlyEnd(val ask: Move.Say, val no: Move.Say, val yes: Move.Say) {
 
 /** What two seats have said in this turn of ending the game: what is [asked], if anything is, and whether a draw has been [declined]. */
 data class Talk(val asked: EarlyEnd? = null, val declined: Boolean = false) {
-    /** What [seat] may say in the turn of [turn], which comes to what it has then [said], or to the end. While anything is asked, there is nothing else to do. */
-    fun <S> choices(seat: Seat, turn: Seat, said: (Talk) -> S, ended: (EarlyEnd) -> S): List<Choice<S>> = when {
-        asked != null -> if (seat != asked.answeredIn(turn)) emptyList() else listOf(asked.yes.then { ended(asked) }, asked.no.then { said(Talk(declined = declined || asked == EarlyEnd.DRAW)) })
+    /** What [seat] may say in the turn of [turn], which comes to what it has then [said], or to the game having [ended] with these winners, and why. While anything is asked, there is nothing else to do. */
+    fun <S> choices(seat: Seat, turn: Seat, said: (Talk) -> S, ended: (Set<Seat>, Notice) -> S): List<Choice<S>> = when {
+        asked != null -> if (seat != asked.answeredIn(turn)) emptyList() else listOf(asked.yes.then { asked.end(turn, ended) }, asked.no.then { said(Talk(declined = declined || asked == EarlyEnd.DRAW)) })
         seat != turn -> emptyList()
         else -> EarlyEnd.entries.filterNot { declined && it == EarlyEnd.DRAW }.map { end -> end.ask.then { said(copy(asked = end)) } }
     }
@@ -27,6 +27,11 @@ data class Talk(val asked: EarlyEnd? = null, val declined: Boolean = false) {
 
     /** What [seat] alone is asked in the turn of [turn], if anything. */
     fun question(seat: Seat, turn: Seat): Notice? = Notice("Resign the game?").takeIf { asked == EarlyEnd.RESIGNING && seat == turn }
+
+    private fun <S> EarlyEnd.end(turn: Seat, ended: (Set<Seat>, Notice) -> S): S = when (this) {
+        EarlyEnd.DRAW -> ended(seats(2).toSet(), Notice("It's a draw"))
+        EarlyEnd.RESIGNING -> ended(setOf(turn.other), Notice("resigns", turn))
+    }
 
     private fun EarlyEnd.answeredIn(turn: Seat) = if (this == EarlyEnd.DRAW) turn.other else turn
 }

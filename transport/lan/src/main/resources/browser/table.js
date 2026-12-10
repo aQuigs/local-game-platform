@@ -192,30 +192,36 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     /** The board, if there is one, with each pile in its cell. All of a cell is clicked for its top piece, since that is the only one that moves. */
     function board() {
-        const cells = view.piles.filter((pile) => placeOf(pile) === 'cell');
+        const cells = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } }));
         if (!cells.length) return null;
 
-        const rows = Math.max(...cells.map((pile) => pile.place.row)) + 1;
-        const columns = Math.max(...cells.map((pile) => pile.place.column)) + 1;
+        const rows = Math.max(...cells.map(({ place }) => place.row + place.rows));
+        const columns = Math.max(...cells.map(({ place }) => place.column + place.columns));
+        const isLong = cells.some(({ layout, place }) => layout === 'COLUMN' && place.rows === 1);
+
+        const partAt = (across, down) => cells.find(({ place: { row, column, rows: tall, columns: wide } }) => across >= column && across < column + wide && down >= row && down < row + tall)?.place.part;
 
         function cell(pile) {
-            const { row, column, shade = 'PLAIN' } = pile.place;
+            const { row, column, shade, rows: tall, columns: wide, part } = pile.place;
             if (pile.layout === 'ROW') return h('div', { class: 'cell lined', style: `grid-area: ${row + 1} / 1 / auto / -1` }, spot(pile));
 
+            const isDotted = shade === 'FELT' && [2, columns - 2].includes(column) && [2, rows - 2].includes(row);
+            const lines = `${column && partAt(column - 1, row) !== part ? 'line-left' : ''} ${row && partAt(column, row - 1) !== part ? 'line-top' : ''}`;
             const top = pile.pieces.length - 1;
             const [looks = '', onclick] = touch(pile, top);
             const isWhole = looks.startsWith('whole');
-            const glow = pile.glow?.[0]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${glow} ${row < rows / 2 ? '' : 'near-edge'} ${isWhole ? looks : ''}`;
-            const { color, crowned, isUp } = pile.pieces[top] ?? {};
-            const held = isUp === undefined ? `${pile.pieces.length} ${color?.toLowerCase() ?? ''} ${crowned ? 'king' : ''}`.trim() : isUp ? 'up' : 'shut';
-            const named = `${pile.label}, ${held}`;
+            const isUpright = shade === 'HOLES';
+            const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
+            const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
+            const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${lookOf(pile).spoken(pile.pieces[top])}`.toLowerCase() : 'empty';
+            const lies = `--column: ${column}; --wide: ${wide}; grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`;
 
-            return h(onclick ? 'button' : 'div', { class: marked, style: `--column: ${column}; grid-area: ${row + 1} / ${column + 1}`, onclick, 'aria-label': named },
-                pile.pieces.map((_, position) => h('div', { class: 'slot' }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
+            return h(onclick ? 'button' : 'div', { class: marked, style: lies, onclick, 'aria-label': `${pile.label}, ${held}` },
+                isDotted && h('i', { class: 'dot' }),
+                pile.pieces.map((_, position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        const sort = cells.some(({ layout }) => layout === 'COLUMN') ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : 'squares';
+        const sort = isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : 'squares';
 
         return h('div', { class: `board ${sort}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
     }

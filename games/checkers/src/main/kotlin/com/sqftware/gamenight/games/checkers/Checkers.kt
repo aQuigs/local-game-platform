@@ -1,15 +1,14 @@
 package com.sqftware.gamenight.games.checkers
 
 import com.sqftware.gamenight.table.Checker
-import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -92,13 +91,13 @@ object Checkers : Game<CheckersState> {
 
     override fun start(players: Int, rules: Rules, seed: Long): CheckersState {
         val black = seats(players).random(Random(seed))
-        val men = board.squares.mapNotNull { square -> square.starter?.let { square to Checker(if (it == black) CheckerColor.BLACK else CheckerColor.RED) } }
+        val men = board.squares.mapNotNull { square -> square.starter?.let { square to Checker(if (it == black) PieceColor.BLACK else PieceColor.RED) } }
 
         return CheckersState(black, rules[jumpOption], men.toMap())
     }
 
     override fun choices(state: CheckersState, seat: Seat): List<Choice<CheckersState>> {
-        val talk = state.talk.choices(seat, state.turn, said = { state.saying(it) }, ended = { state.copy(talk = Talk()).endedBy(it) })
+        val talk = state.talk.choices(seat, state.turn, said = { state.saying(it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) })
         if (seat != state.turn || state.talk.asked != null) return talk
 
         val steps = state.steps.map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } }
@@ -125,18 +124,10 @@ object Checkers : Game<CheckersState> {
         val winner = winners.singleOrNull()
         val glow = if (winners.isEmpty()) Glow.MOVED.takeIf { square in path } else Glow.WON.takeIf { winner != null && checker?.color == color(winner) }
 
-        return PileView(
-            square.pile,
-            square.name,
-            PileLayout.STACK,
-            listOfNotNull(checker),
-            board.cell(square, isTurned = seat.index == 1),
-            kind = PieceKind.CHECKER,
-            glow = listOfNotNull(glow).associateBy { 0 },
-        )
+        return square.holding(checker, PieceKind.CHECKER, board.cell(square, isTurned = seat.index == 1), glow)
     }
 
-    private fun CheckersState.color(seat: Seat) = if (seat == black) CheckerColor.BLACK else CheckerColor.RED
+    private fun CheckersState.color(seat: Seat) = if (seat == black) PieceColor.BLACK else PieceColor.RED
 
     /** The hops there are to choose from. */
     private val CheckersState.steps: List<Step> get() {
@@ -181,11 +172,6 @@ object Checkers : Game<CheckersState> {
     }
 
     private fun CheckersState.saying(next: Talk) = copy(talk = next, said = talk.heard(next, turn) ?: said)
-
-    private fun CheckersState.endedBy(end: EarlyEnd) = when (end) {
-        EarlyEnd.DRAW -> drawn("It's a draw")
-        EarlyEnd.RESIGNING -> copy(winners = setOf(turn.other), said = Notice("resigns", turn))
-    }
 
     private fun CheckersState.wonBy(seat: Seat, how: String) = copy(winners = setOf(seat), said = Notice(how, seat))
 

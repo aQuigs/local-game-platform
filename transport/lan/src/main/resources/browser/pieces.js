@@ -184,11 +184,19 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-function drawChecker(pile, position, looks = '') {
-    const { color, crowned } = pile.pieces[position];
-    const face = crowned ? `${color} king` : color;
+/** A piece of a board game, which its cell is clicked for. */
+function drawOnBoard(pile, position, looks, made, picture) {
+    const face = LOOKS[pile.kind].spoken(pile.pieces[position]);
 
-    return h('div', { class: `card checker ${face} ${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, ...followed(pile, face) },
+    return h('div', { class: `card man ${made} ${face} ${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, ...followed(pile, face) }, picture);
+}
+
+const carved = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
+
+function drawChecker(pile, position, looks = '') {
+    const { crowned } = pile.pieces[position];
+
+    return drawOnBoard(pile, position, looks, 'checker',
         crowned && h('svg', { class: 'crown', viewBox: '-50 -50 100 100' }, h('path', { d: 'M-30 26 -40 -20 -17 0 0 -34 17 0 40 -20 30 26Z' })));
 }
 
@@ -213,14 +221,20 @@ function drawPig(pile, position) {
     );
 }
 
+const drawMark = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'carved', carved(`MARK_${pile.pieces[position].sign}`));
+
+const drawChessman = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'carved', carved(`MAN_${pile.pieces[position].role}`));
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
     DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', pick: 'Pick cards' },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
-    CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker' },
-    FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles to flip them' },
+    CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
+    MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
+    CHESSMAN: { called: 'Board', draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
+    FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
 };
 

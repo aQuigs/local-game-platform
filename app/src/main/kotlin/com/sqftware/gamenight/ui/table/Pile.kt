@@ -90,7 +90,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
             else -> Offset((step * places[index]).toPx(), 0f)
         }
 
-        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = showing.takeIf { spot.stacked }, at = { at(it) })
+        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = showing.takeIf { spot.stacked && spot.look.isCounted }, at = { at(it) })
     }
 
     @Composable
@@ -228,16 +228,23 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
     }
 
     return offset(y = if (whole.lifted) -Lift else 0.dp)
-        .then(if (pile.ringedCard == null) Modifier.ringed(whole, pile, card) else Modifier)
+        .then(if (pile.ringedCard == null && !pile.isUpright) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
 }
 
 @Composable
-private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp) = ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * pile.kind.look.corner)
+private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
+    val isSquare = pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK
+
+    return ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * pile.kind.look.corner, inset = if (isSquare) card * (1 / IN_SQUARE - 1) / 2 else 0.dp)
+}
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || isAmongOthers }
+
+/** Whether it is behind the front of an upright board, which shows that it can be touched. */
+private val PileView.isUpright get() = (place as? PilePlace.Cell)?.isUpright == true
 
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
 private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()
@@ -291,17 +298,21 @@ private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int
         .toggleable(value = picked, role = Role.Checkbox, onValueChange = { pieces.onTouch(position) })
 }
 
-/** Drawn outside, so that it hides nothing, such as the rank in a card's corner. */
-internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp): Modifier = drawBehind {
+/** Drawn outside, so that it hides nothing, such as the rank in a card's corner, but for an [inset]. */
+internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.dp): Modifier = drawBehind {
     val stroke = width.toPx()
+    val out = stroke - inset.toPx() * 2
 
-    drawRoundRect(
-        color,
-        topLeft = Offset(-stroke / 2, -stroke / 2),
-        size = Size(size.width + stroke, size.height + stroke),
-        cornerRadius = CornerRadius(corner.toPx() + stroke / 2),
-        style = Stroke(stroke),
-    )
+    // With a dark edge, to be seen on anything light
+    for ((ink, thickness) in listOf(Color.Black.copy(alpha = 0.4f) to stroke + 2.dp.toPx(), color to stroke)) {
+        drawRoundRect(
+            ink,
+            topLeft = Offset(-out / 2, -out / 2),
+            size = Size(size.width + out, size.height + out),
+            cornerRadius = CornerRadius(corner.toPx() + stroke / 2),
+            style = Stroke(thickness),
+        )
+    }
 }
 
 /** For words on screen that a pile's own description says too. */

@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.SeatLink
-import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -76,8 +75,8 @@ internal const val GLIMPSE_MILLIS = 150L
 
 private const val LAST_PLAY_MILLIS = 1_000L
 
-// Where what won is there to be seen
-private const val WIN_MILLIS = 2_500L
+// Where how it ended is there to be seen
+private const val BOARD_MILLIS = 2_500L
 
 /**
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
@@ -114,7 +113,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val over = shown?.outcome != null
     val resultDue by produceState(initialValue = false, over) {
         if (over) {
-            delay(if (shown.view.piles.any { Glow.WON in it.glow.values }) WIN_MILLIS else LAST_PLAY_MILLIS)
+            delay(if (shown.view.hasBoard) BOARD_MILLIS else LAST_PLAY_MILLIS)
             value = true
         }
     }

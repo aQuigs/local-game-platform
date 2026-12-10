@@ -82,7 +82,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     /** On a board, the one piece that can be moved is in hand already. */
     private val inHand: Pick? = plays.map { it.from to it.positions.singleOrNull() }.distinct().singleOrNull()
         ?.let { (from, position) -> Pick(from, setOfNotNull(position), piles.getValue(from)) }
-        ?.takeIf { pick -> pick.positions.isNotEmpty() && plays.all { it.to in cells } && swaps.isEmpty() && isLive(pick) }
+        ?.takeIf { pick -> pick.positions.isNotEmpty() && plays.all { it.to in cells } && swaps.isEmpty() }
 
     /** A pick is dropped with the moves it was made for, and so also while those it could be for now are not yet live. */
     val pick: Pick? = picked?.let(::kept) ?: picked?.takeIf { piles[it.from] == it.among && (isLive(it) || it.from in lifts && taken.any { take -> take.from == it.from && isLive(take) }) } ?: inHand

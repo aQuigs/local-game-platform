@@ -9,6 +9,13 @@ data class Square(val column: Int, val row: Int) {
     val isDark: Boolean get() = (column + row) % 2 == 0
 
     fun toward(across: Int, up: Int, by: Int = 1) = Square(column + across * by, row + up * by)
+
+    /** Every square that way from this one, on past the edge of any board. */
+    fun line(across: Int, up: Int): Sequence<Square> = generateSequence(toward(across, up)) { it.toward(across, up) }
+
+    /** As a pile at [place] on a board, with one [piece] on it at most. */
+    fun holding(piece: Piece?, kind: PieceKind, place: PilePlace.Cell, glow: Glow? = null) =
+        PileView(pile, name, PileLayout.STACK, listOfNotNull(piece), place, kind = kind, glow = listOfNotNull(glow).associateBy { 0 })
 }
 
 /** A board of so many squares each way, with a seat at either end of it. */

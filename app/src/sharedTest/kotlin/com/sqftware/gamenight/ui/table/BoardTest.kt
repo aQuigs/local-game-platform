@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
@@ -21,15 +22,16 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Checker
-import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -59,7 +61,7 @@ class BoardTest {
     private fun cell(column: Int, row: Int) = PileId("$column,$row")
 
     private fun pile(column: Int, row: Int, checkers: Int) =
-        PileView(cell(column, row), "Point $column", PileLayout.COLUMN, List(checkers) { Checker(CheckerColor.WHITE) }, PilePlace.Cell(column, row, Shade.LIGHT), kind = PieceKind.CHECKER)
+        PileView(cell(column, row), "Point $column", PileLayout.COLUMN, List(checkers) { Checker(PieceColor.WHITE) }, PilePlace.Cell(column, row, Shade.LIGHT), kind = PieceKind.CHECKER)
 
     private val dice = PileView(PileId("dice"), "", PileLayout.ROW, listOf(Die(1), Die(2)), kind = PieceKind.DIE)
 
@@ -147,13 +149,50 @@ class BoardTest {
     }
 
     @Test
+    fun aTouchAnywhereInAColumnOfAnUprightBoardDropsAPieceThereOntoThoseBelow() {
+        val seat = Seat(0)
+        val discs = PileView(PileId("discs", seat), "", PileLayout.STACK, List(9) { Checker(PieceColor.RED) }, kind = PieceKind.CHECKER)
+        val columns = (0..6).map { PileView(cell(it, 0), "Column $it", PileLayout.COLUMN, List(it) { Checker(PieceColor.RED) }, PilePlace.Cell(it, 0, Shade.HOLES, rows = 6), kind = PieceKind.CHECKER) }
+        val moves = (0..5).map { Move.Play(discs.id, listOf(8), cell(it, 0)) }
+
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
+                GameTable(TableUi(TableView(columns + discs), seats(2).map { SeatUi(it, "", toAct = it == seat, here = it == seat) }, mapOf(seat to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp))
+            }
+        }
+
+        for (column in listOf(0, 5)) {
+            onCell(column, 0).performTouchInput { click(topCenter + Offset(0f, 5f)) }
+        }
+        assertEquals(listOf(moves[0], moves[5]), played)
+
+        val column = onCell(4, 0).getUnclippedBoundsInRoot()
+        val pieces = (0..3).map { compose.onNodeWithTag(pieceTag(cell(4, 0), it), useUnmergedTree = true).getUnclippedBoundsInRoot() }
+        val row = column.height / 6
+        pieces.forEachIndexed { index, piece -> assertTrue("$index at $piece, in $column", piece.top > column.bottom - row * (index + 1) && piece.bottom < column.bottom - row * index) }
+    }
+
+    @Test
+    fun aCellMayTakeUpSeveralColumnsAndRows() {
+        val large = PileView(cell(0, 0), "", PileLayout.STACK, emptyList(), PilePlace.Cell(0, 0, Shade.LIGHT, columns = 3, rows = 3, part = 1), kind = PieceKind.MARK)
+        val small = (3..5).map { PileView(cell(it, 2), "", PileLayout.STACK, emptyList(), PilePlace.Cell(it, 2, Shade.LIGHT), kind = PieceKind.MARK) }
+
+        compose.show { GameTable(TableUi(TableView(small + large), seats(2).map { SeatUi(it, "", toAct = false, here = it.index == 0) }, emptyMap()), onMove = { _, _ -> }) }
+
+        val (one, three) = listOf(onCell(3, 2), onCell(0, 0)).map { it.getUnclippedBoundsInRoot() }
+        assertEquals((one.width * 3).value, three.width.value, 1f)
+        assertEquals(one.bottom.value, three.bottom.value, 1f)
+        assertEquals(one.left.value, three.right.value, 1f)
+    }
+
+    @Test
     fun aBoardOfSquaresFitsWithWhatWasTakenBesideItAndStaysWhereItIs() {
         var taken by mutableStateOf(0)
         fun square(column: Int, row: Int) = PileView(cell(column, row), "", PileLayout.STACK, emptyList(), PilePlace.Cell(column, row, Shade.DARK), kind = PieceKind.CHECKER)
 
         compose.show {
             val seats = seats(2).map { SeatUi(it, "Player ${it.index}", toAct = it.index == 0, here = allHere || it.index == 0) }
-            val piles = (0..7).flatMap { row -> (0..7).map { square(it, row) } } + seats.map { PileView(PileId("taken", it.seat), "", PileLayout.ROW, List(taken) { Checker(CheckerColor.RED) }, kind = PieceKind.CHECKER) }
+            val piles = (0..7).flatMap { row -> (0..7).map { square(it, row) } } + seats.map { PileView(PileId("taken", it.seat), "", PileLayout.ROW, List(taken) { Checker(PieceColor.RED) }, kind = PieceKind.CHECKER) }
             val says = listOf(EarlyEnd.DRAW, EarlyEnd.RESIGNING).map { it.ask }
 
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {

@@ -34,9 +34,11 @@ export function update(old, fresh) {
     old.onsubmit = fresh.onsubmit;
 
     const children = [...fresh.childNodes];
-    while (old.childNodes.length > children.length) old.lastChild.remove();
+    // What is drawn over a piece as it turns goes by itself
+    const were = [...old.childNodes].filter((node) => !node.matches?.('.was'));
+    were.splice(children.length).forEach((node) => node.remove());
     children.forEach((child, index) => {
-        if (old.childNodes[index]) update(old.childNodes[index], child);
+        if (were[index]) update(were[index], child);
         else old.append(child);
     });
 }

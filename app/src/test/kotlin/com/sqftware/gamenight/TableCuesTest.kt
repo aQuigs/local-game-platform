@@ -6,19 +6,20 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.table.Checker
-import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
@@ -55,17 +56,17 @@ private fun dice(vararg faces: Int?, times: Int = 1) = shown().copy(
     view = TableView(listOf(PileView(PileId("dice", me), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE, rolls = faces.map { times }))),
 )
 
-private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.COLUMN, List(count) { Checker(CheckerColor.WHITE) }, kind = PieceKind.CHECKER))))
+private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.COLUMN, List(count) { Checker(PieceColor.WHITE) }, kind = PieceKind.CHECKER))))
 
 /** A board with a checker on each square named, or a king where it is in capitals, and so many more that have been [taken] off it. */
 private fun board(vararg squares: String, taken: Int = 0): Snapshot {
     val cells = listOf("a", "b", "c").mapIndexed { column, name ->
-        val checker = squares.firstOrNull { it.lowercase() == name }?.let { Checker(CheckerColor.RED, crowned = it != name) }
+        val checker = squares.firstOrNull { it.lowercase() == name }?.let { Checker(PieceColor.RED, crowned = it != name) }
 
         PileView(PileId(name), name, PileLayout.STACK, listOfNotNull(checker), PilePlace.Cell(column, 0), kind = PieceKind.CHECKER)
     }
 
-    return shown().copy(view = TableView(cells + PileView(PileId("taken", me), "Taken", PileLayout.STACK, List(taken) { Checker(CheckerColor.RED) }, kind = PieceKind.CHECKER)))
+    return shown().copy(view = TableView(cells + PileView(PileId("taken", me), "Taken", PileLayout.STACK, List(taken) { Checker(PieceColor.RED) }, kind = PieceKind.CHECKER)))
 }
 
 class CueTest {
@@ -105,6 +106,18 @@ class CueTest {
 
     @Test
     fun aPieceTurnedOverOnABoardSoundsLikeIt() = assertCues(board("a", "b"), board("a", "B"), Cue.PIECE_TURNED)
+
+    @Test
+    fun aPieceDroppedIntoAnUprightBoardSoundsLikeItAndNotLikeOneThatIsPutDown() {
+        fun upright(dropped: Int): Snapshot {
+            fun discs(count: Int) = List(count) { Checker(PieceColor.RED) }
+            val column = PileView(PileId("a"), "", PileLayout.COLUMN, discs(dropped), PilePlace.Cell(0, 0, Shade.HOLES, rows = 6), kind = PieceKind.CHECKER)
+
+            return shown().copy(view = TableView(listOf(column, PileView(PileId("discs", me), "", PileLayout.STACK, discs(9 - dropped), kind = PieceKind.CHECKER))))
+        }
+
+        assertCues(upright(1), upright(2), Cue.PIECE_DROPPED)
+    }
 
     @Test
     fun aSeatThatCanMoveOutOfTurnIsToldOnlyOfItsTurn() {
