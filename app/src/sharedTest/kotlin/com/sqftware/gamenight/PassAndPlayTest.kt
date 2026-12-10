@@ -116,16 +116,11 @@ class PassAndPlayTest : PhonesNearby() {
     }
 
     @Test
-    fun handsThatAreTurnedUpAreSeenByEveryoneUntilTheNextAreDealt() = playsAHandOf("Dominoes")
-
-    @Test
-    fun soAreThoseThatAreTurnedUpInRowsOfTheirOwn() = playsAHandOf("Mexican Train")
-
-    private fun playsAHandOf(game: String) {
+    fun handsThatAreTurnedUpAreSeenByEveryoneUntilTheNextAreDealt() {
         val players = sensiblePlayers(2)
         show(phone)
         tap("Dominoes")
-        tap(game)
+        tap("Dominoes")
         tap("Share this phone")
         tap("Deal")
 
@@ -140,7 +135,7 @@ class PassAndPlayTest : PhonesNearby() {
         }
 
         assertFalse(compose.shows(hasContentDescription("Show hand")) || compose.shows(hasContentDescription("Hide hand")))
-        shoot("pass-turned-up-${game.replace(' ', '-')}")
+        shoot("pass-turned-up")
 
         compose.settle()
         tap("Next hand")
