@@ -140,7 +140,11 @@ a { color: var(--gold); }
 .seat { flex: 1 1 0; }
 /* Its piles, so many cards long laid end to end, take about three lines before they shrink */
 .shared { flex: 1 0 auto; justify-content: center; --card: clamp(32px, calc(240vw / var(--length)), var(--base)); }
-.notice { min-height: 1.4em; font-size: 1.15rem; font-weight: 700; text-align: center; }
+.notice { min-height: 1.6rem; font-size: 1.15rem; line-height: 1.6rem; font-weight: 700; text-align: center; }
+/* As large as its line has room for, at about half as wide as tall to a letter */
+.notice.cheered { color: var(--gold); font-size: clamp(1.15rem, calc((100vw - 16px) * 1.7 / var(--letters)), 1.6rem); }
+@media (prefers-reduced-motion: no-preference) { .notice.cheered { animation: cheer .4s ease-out; } }
+@keyframes cheer { from { scale: .5; } }
 
 .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; overflow-wrap: anywhere; }
 .name.to-act span { color: var(--gold); font-weight: 700; }

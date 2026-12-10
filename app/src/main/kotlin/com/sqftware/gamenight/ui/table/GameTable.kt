@@ -21,9 +21,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -47,6 +53,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.HowToPlayMark
@@ -56,6 +63,7 @@ import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.min
 
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
@@ -275,15 +283,27 @@ fun AmongTheCards(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), content)
 }
 
+/** How much larger what is cheered is said, where it has the width. */
+private const val LARGE = 1.5f
+
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. */
 @Composable
 private fun Words(notice: Notice?, seats: List<SeatUi>, modifier: Modifier) {
+    val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
+    val cheered = notice?.sound == Sound.CHEER
+    // How many times as wide it could be
+    var room by remember { mutableFloatStateOf(1f) }
+    // Drawn larger than its place, which stays as it is
+    val large = if (cheered) Modifier.scale(room.coerceIn(1f, LARGE)).bumped(words) else Modifier
+
     Text(
-        notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty(),
-        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        words,
+        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.then(large),
+        color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
+        onTextLayout = { room = if (it.lineCount == 1) it.size.width / (it.getLineRight(0) - it.getLineLeft(0)) else 1f },
     )
 }
 

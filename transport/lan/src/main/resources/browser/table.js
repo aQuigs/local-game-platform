@@ -366,7 +366,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet() : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
-        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
+        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), group(shared), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),

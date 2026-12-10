@@ -27,15 +27,26 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 /** The height it takes over a pile. */
 internal val TallyRoom = 76.dp
 
-/** How much larger it is for a moment as it changes. */
 private const val BUMP = 1.5f
+
+/** Larger for a moment as it comes to say [words]. */
+@Composable
+fun Modifier.bumped(words: String): Modifier {
+    val scale = remember { Animatable(1f) }
+
+    LaunchedEffect(words) {
+        scale.snapTo(BUMP)
+        scale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy))
+    }
+
+    return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+}
 
 /** What a pile comes to, to the right of it, or [above] it. */
 @Composable
 fun BoxScope.Tally(tally: String, above: Boolean) {
     if (tally.isEmpty()) return
 
-    val scale = remember { Animatable(1f) }
     // No part of the pile's size, so that the pieces stay where they are as it grows, and under those that bounce
     val outside = if (above) {
         Modifier.align(Alignment.TopCenter).offset(y = -Gap * 4).height(0.dp).wrapContentSize(Alignment.BottomCenter, unbounded = true)
@@ -43,14 +54,9 @@ fun BoxScope.Tally(tally: String, above: Boolean) {
         Modifier.align(Alignment.CenterEnd).offset(Gap * 2).width(0.dp).wrapContentSize(Alignment.CenterStart, unbounded = true)
     }
 
-    LaunchedEffect(tally) {
-        scale.snapTo(BUMP)
-        scale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy))
-    }
-
     Text(
         tally,
-        Modifier.zIndex(-1f).then(outside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.zIndex(-1f).then(outside).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite },
         color = LocalTableColors.current.playable,
         style = MaterialTheme.typography.displayMedium,
         fontWeight = FontWeight.Bold,
