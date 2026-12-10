@@ -1,0 +1,25 @@
+<!--
+What is pictured on the deeds to properties, each in a square 100 across.
+The app reads this file itself, so it holds only symbols made of paths that each give their own fill and stroke.
+-->
+<svg xmlns="http://www.w3.org/2000/svg">
+    <symbol id="RAILROAD" viewBox="0 0 100 100" stroke-width="0">
+        <path fill="#2c2a2e" stroke="none" d="M8 18H42V26H38V66H12V26H8ZM38 38H80A9 9 0 0 1 89 47V66H38ZM64 38L61 18H81L78 38ZM46 38V33A6 6 0 0 1 58 33V38ZM8 66H90L97 82H8Z"/>
+        <path fill="#ffffff" stroke="none" d="M18 32H32V46H18ZM38 50H89V53H38Z"/>
+        <path fill="#2c2a2e" stroke="#ffffff" stroke-width="3" d="M26 66A13 13 0 1 1 25.9 66ZM54 66A13 13 0 1 1 53.9 66ZM79 72A10 10 0 1 1 78.9 72Z"/>
+        <path fill="#ffffff" stroke="none" d="M26 75A4 4 0 1 1 25.9 75ZM54 75A4 4 0 1 1 53.9 75ZM79 79A3 3 0 1 1 78.9 79Z"/>
+    </symbol>
+    <symbol id="ELECTRIC" viewBox="0 0 100 100" stroke-width="4">
+        <path fill="#f7dc3c" stroke="#2c2a2e" d="M50 14A25 25 0 0 1 65 59C61 63 60 66 60 71H40C40 66 39 63 35 59A25 25 0 0 1 50 14Z"/>
+        <path fill="none" stroke="#2c2a2e" d="M42 70L40 46L46 52L50 46L54 52L60 46L58 70M41 79H59M43 87H57M50 2V6M15 39H19M81 39H85M24 13L27 16M76 13L73 16"/>
+    </symbol>
+    <symbol id="WATER_WORKS" viewBox="0 0 100 100" stroke-width="4">
+        <path fill="none" stroke="#2c2a2e" stroke-width="8" d="M28 14H60M44 14V30"/>
+        <path fill="#b9c4cc" stroke="#2c2a2e" d="M8 34H18V40H32V30H56V40H60A22 22 0 0 1 82 62V70H64V64A6 6 0 0 0 58 58H18V64H8Z"/>
+        <path fill="#3a9bd8" stroke="#2c2a2e" stroke-width="3" d="M73 76C81 86 82 95 73 96C64 95 65 86 73 76Z"/>
+    </symbol>
+    <symbol id="DEED" viewBox="0 0 100 100" stroke-width="5">
+        <path fill="currentColor" stroke="currentColor" d="M62 16H72V30L88 45H80V84H20V45H12L50 12L62 22Z"/>
+        <path fill="#c8281e" stroke="none" d="M43 87V62H57V87ZM29 50H41V62H29ZM59 50H71V62H59Z"/>
+    </symbol>
+</svg>

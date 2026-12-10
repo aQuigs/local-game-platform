@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
@@ -52,7 +53,8 @@ import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.Wording
-import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
+import com.sqftware.gamenight.ui.pieces.ColorsMark
+import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
 import kotlin.math.min
 
@@ -82,7 +84,7 @@ fun GameTable(
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated)) {
+) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
     val plan = TablePlan(ui.view, ui.seats, order)
     val touches = rememberTouches(ui, onMove)
 
@@ -115,7 +117,7 @@ fun GameTable(
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
             if (plan.hand?.pile?.kind == PieceKind.CARD && onOrder != null) {
-                OrderMark(order.other, onOrder)
+                OrderMark(order.other, plan.hand.pile.pieces.any { it is ColorCard }, onOrder)
             }
         }
         plan.hand?.let {
@@ -124,7 +126,7 @@ fun GameTable(
                 return@let
             }
 
-            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / CARD_ASPECT))
+            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / it.look.aspect))
 
             Hand(it, plan.near, touches.piles[it.pile.id], card, width)
         }
@@ -171,9 +173,11 @@ fun GameTable(
 }
 
 @Composable
-private fun OrderMark(to: HandOrder, onOrder: (HandOrder) -> Unit) = when (to) {
-    HandOrder.RANK -> Mark(stringResource(R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
-    HandOrder.SUIT -> Mark(stringResource(R.string.table_by_suit), { onOrder(to) }) { SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp) }
+private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> Unit) = when (to) {
+    HandOrder.RANK -> Mark(stringResource(if (colored) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
+    HandOrder.SUIT -> Mark(stringResource(if (colored) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
+        if (colored) ColorsMark(16.dp) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
+    }
 }
 
 /** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. */

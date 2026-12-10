@@ -42,7 +42,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
 
     val seen = view.piles.associate { it.id to it.pieces }
     // Only cards that share a rank its seat can see have one: several ranks, or a card lying face down, are left to chance
-    val byRank = plays.groupBy { play -> play.positions.map { (seen[play.from]?.getOrNull(it) as? Card)?.rank }.distinct().singleOrNull() }
+    val byRank = plays.groupBy { play -> play.positions.map { seen[play.from]?.getOrNull(it)?.height }.distinct().singleOrNull() }
     val lowest = byRank.keys.filterNotNull().minWithOrNull(compareBy({ byRank.getValue(it).leftBehind }, { it }))
 
     val move = (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)
@@ -56,6 +56,13 @@ private fun Move.Play.choosing(cards: List<Piece?>, random: Random): Move.Play {
     val chosen = if (asSaid.isEmpty() || random.nextInt(4) == 0) positions.shuffled(random).take(random.nextInt(1, most + 1)) else asSaid.take(most)
 
     return copy(positions = chosen.sorted())
+}
+
+private val Piece.height: Int? get() = when (this) {
+    is Card -> rank.ordinal
+    // As a hand is sorted: what can be played on anything is kept for when nothing else can
+    is ColorCard -> sign.ordinal * (ColorCard.numbers.last + 1) + number
+    else -> null
 }
 
 /** How many cards of the one rank these are plays of stay where they are after the largest: none, where all may be played together. */

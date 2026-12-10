@@ -1,3 +1,4 @@
+import { DEEDS } from './deeds.js';
 import { h } from './dom.js';
 import { keyOf } from './offer.js';
 
@@ -20,13 +21,47 @@ const SPOTS = {
     TEN: [[0, 1 / 3, 2 / 3, 1], [1 / 6, 5 / 6]],
 };
 
-const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
+const rank = (card) => Object.keys(card?.property ? DEEDS : RANKS).indexOf(card?.property ?? card?.rank);
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
 const isJoker = (card) => card?.rank === 'JOKER';
 
-// What a hand is sorted by
+// As the app's CardSign, in the order a hand is sorted by: how it is said, and whether it has a number
+const SIGNS = {
+    NUMBER: { says: '', counts: true },
+    LUCKY: { says: 'lucky ', counts: true },
+    UNLUCKY: { says: 'unlucky ', counts: true },
+    PLUS: { says: '+', counts: true },
+    TIMES: { says: '×', counts: true },
+    MINUS: { says: '−', counts: true },
+    DIVIDE: { says: '÷', counts: true },
+    SKIP: { says: 'skip' },
+    REVERSE: { says: 'reverse' },
+    WILD: { says: 'wild' },
+    WILD_DRAW: { says: 'wild +', counts: true },
+    FREEZE: { says: 'freeze' },
+    FLIP: { says: 'flip ', counts: true },
+    HEART: { says: 'second chance' },
+    ONE_MORE: { says: 'just one more' },
+    SWAP: { says: 'swap' },
+    STEAL: { says: 'steal' },
+    DISCARD: { says: 'discard' },
+};
+const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
+
+const isColored = (card) => card?.type === 'colorcard';
+const signed = ({ sign, number = 0 }) => Object.keys(SIGNS).indexOf(sign) * 100 + number;
+const colorOf = ({ color }) => (color ? COLORS.indexOf(color) : COLORS.length);
+
 const height = (card, acesLow) => (acesLow && card?.rank === 'ACE' ? -1 : rank(card));
-export const ORDERS = { rank: (card, acesLow) => height(card, acesLow) * 4 + suit(card), suit: (card, acesLow) => (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow) };
+
+// What a hand is sorted by
+export const ORDERS = {
+    rank: (card, acesLow) => (isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
+    suit: (card, acesLow) => (isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
+};
+
+/** What a hand can be sorted by, as its player would say it. */
+export const orderWords = (hand) => (hand.pieces.some(isColored) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
@@ -92,8 +127,39 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
 /** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
 const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined });
 
+/** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
+function drawDeckCard(pile, card, looks, onclick) {
+    const { deck } = document.documentElement.dataset;
+    const { sign = 'BACK', number = 0, color = '' } = card ?? {};
+    const { says, counts } = SIGNS[sign] ?? {};
+    const name = card ? `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim() : 'face-down card';
+
+    return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
+        picture(`${deck}_${sign}${counts ? `_${number}` : ''}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`),
+        color && picture(`${deck}_${color}`),
+    );
+}
+
+/** As the app's DeedFace. */
+function drawDeed(pile, position, looks = '', onclick = undefined) {
+    const deed = DEEDS[pile.pieces[position]?.property];
+    const symbol = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
+    if (!deed) return h(onclick ? 'button' : 'div', { class: `card deed unseen ${looks}`, onclick, 'aria-label': 'face-down card', ...followed(pile) }, symbol('DEED'));
+
+    const { title, heading, group, picture, rent, raises, terms } = deed;
+
+    return h(onclick ? 'button' : 'div', { class: `card deed ${group} ${looks}`, onclick, 'aria-label': `${title}, ${group.replace('_', ' ').toLowerCase()}`, ...followed(pile, title) },
+        h('span', { class: picture ? 'pictured' : 'band' }, picture ? symbol(picture) : h('small', {}, 'Title deed'), h('b', { style: `--size: ${Math.min(0.076, 1.12 / heading.length)}` }, heading)),
+        h('span', { class: 'rent' }, rent),
+        h('span', { class: 'raises' }, raises.map(([what, charge]) => h('span', {}, what, h('span', {}, charge)))),
+        h('span', { class: 'terms' }, terms.map((term) => h('span', {}, term))),
+    );
+}
+
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.pieces[position];
+    if (document.documentElement.dataset.deck) return drawDeckCard(pile, card, looks, onclick);
+
     const joker = isJoker(card);
     const traditional = faces === 'TRADITIONAL';
     const symbol = card && !joker && SUITS[card.suit];
@@ -133,6 +199,7 @@ function drawFlap(pile, position) {
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
+    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', pick: 'Pick cards' },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker' },

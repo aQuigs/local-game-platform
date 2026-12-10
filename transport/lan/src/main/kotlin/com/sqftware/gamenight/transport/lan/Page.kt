@@ -3,6 +3,7 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
+import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -59,11 +60,21 @@ private fun Route.page(browsers: Browsers) {
     for (file in RECORDINGS) {
         answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType.Audio.OGG) }
     }
+    answer("/jost.ttf") { respondBytes(resource("browser/jost.ttf").readBytes(), ContentType("font", "ttf")) }
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
+    serve("/deeds.js", ContentType.Text.JavaScript) { deeds }
     serve("/app.js", ContentType.Text.JavaScript) { "export const appLink = '${linkToApp(browsers).orEmpty()}';\n" }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
+}
+
+/** Every property, in the order a hand is sorted by, and what is on its deed. */
+private val deeds get() = Property.entries.joinToString("\n", "export const DEEDS = {\n", "\n};\n") { property ->
+    val raises = property.raises.joinToString { (what, charge) -> "['$what', '$charge']" }
+    val terms = property.terms.joinToString { "'$it'" }
+
+    "    ${property.name}: { title: '${property.title}', heading: '${property.heading}', group: '${property.group}', picture: '${property.picture.orEmpty()}', rent: '${property.rent}', raises: [$raises], terms: [$terms] },"
 }
 
 /** Opens the app at this table, on an Android phone that has it, and the page on one that does not. */

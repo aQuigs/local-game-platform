@@ -1,16 +1,22 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Rules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+abstract class CardGameContract<S>(game: CardGame<S>) : DeckGameContract<S, Card>(game) {
+    override fun pack(players: Int, rules: Rules): List<Card> = standardDeck()
+}
+
 /** What every card game must hold to on top of [GameContract], checked at every step of every random game. */
-abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract<S>(game) {
+abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) : GameContract<S>(game) {
     /** The cards the game is played with. A game that uses two decks, or strips one down, says so here. */
-    protected open fun pack(players: Int, rules: Rules): List<Card> = standardDeck()
+    protected abstract fun pack(players: Int, rules: Rules): List<C>
 
     @Test
     fun theTableAlwaysHoldsExactlyThePack() {
@@ -19,6 +25,14 @@ abstract class CardGameContract<S>(private val game: CardGame<S>) : GameContract
 
             playthrough.matches.forEach { assertEquals(playthrough.description, whole, game.table(it.state).cards.sortedBy { card -> card.toString() }) }
         }
+    }
+
+    @Test
+    fun everyCardIsPictured() {
+        val cards = playthroughs().flatMap { pack(it.players, it.rules) }.filterIsInstance<ColorCard>().distinct()
+        val drawn = if (cards.isEmpty()) emptyList() else (cards + null).map { game.playedWith.symbolsOf(it).first() }
+
+        assertEquals(emptyList<String>(), drawn.filter { "\"$it\"" !in CardPictures.decks[game.playedWith].orEmpty() })
     }
 
     @Test
