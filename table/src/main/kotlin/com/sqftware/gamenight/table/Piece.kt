@@ -15,6 +15,7 @@ enum class PieceKind(val faces: List<Piece> = emptyList()) {
     CARD,
     DIE(Die.faces.map(::Die)),
     DOMINO,
+    CHECKER,
     ;
 
     val isRolled: Boolean get() = faces.isNotEmpty()
@@ -58,4 +59,18 @@ data class Domino(val first: Int, val second: Int) : Piece {
         /** One of each, the higher half first. */
         val set: List<Domino> = halves.flatMap { high -> (0..high).map { Domino(high, it) } }
     }
+}
+
+/** A round piece of a board game. */
+@Serializable
+@SerialName("checker")
+data class Checker(val color: CheckerColor) : Piece
+
+enum class CheckerColor {
+    WHITE,
+    BLACK,
+    ;
+
+    /** As a player says it. */
+    val word = name.lowercase().replaceFirstChar(Char::titlecase)
 }

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,12 +56,12 @@ fun <T> MediumTabs(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (tabs.size > 1) {
-            PrimaryTabRow(tabs.indexOf(open), containerColor = Color.Transparent) {
+            PrimaryScrollableTabRow(tabs.indexOf(open), containerColor = Color.Transparent, edgePadding = 0.dp, minTabWidth = 0.dp) {
                 for (tab in tabs) {
                     Tab(
                         tab == open,
                         onClick = { onMedium(tab) },
-                        text = { Text(stringResource(tab.look.called), style = MaterialTheme.typography.titleMedium) },
+                        text = { Text(stringResource(tab.look.called), style = MaterialTheme.typography.titleMedium, softWrap = false) },
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

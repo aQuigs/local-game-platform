@@ -3,6 +3,7 @@
     <string name="app_name">Game Night</string>
 
     <string name="back">Back</string>
+    <string name="board">Board</string>
     <string name="cancel">Cancel</string>
     <string name="cards">Cards</string>
     <string name="copy">Copy</string>
@@ -218,6 +219,10 @@
         <item quantity="one">%1$s, %2$d domino</item>
         <item quantity="other">%1$s, %2$d dominoes</item>
     </plurals>
+    <plurals name="checkers_described">
+        <item quantity="one">%1$s, %2$d checker</item>
+        <item quantity="other">%1$s, %2$d checkers</item>
+    </plurals>
     <string name="dice_count">%1$d ×</string>
     <string name="bid_fewer">Fewer dice</string>
     <string name="bid_more">More dice</string>
@@ -238,6 +243,7 @@
     <string name="table_your_turn">Your turn</string>
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_tile">Pick a tile</string>
+    <string name="table_pick_checker">Tap a checker</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>

@@ -1,6 +1,6 @@
 # local-game-platform
 
-Game Night (`com.sqftware.gamenight`): card, dice and domino games with friends in the same room, with no internet, or elsewhere by invite. It is a platform, not one game: each game is a rules module on shared constructs. Native Kotlin + Jetpack Compose, built and tested entirely from the CLI.
+Game Night (`com.sqftware.gamenight`): card, dice, domino and board games with friends in the same room, with no internet, or elsewhere by invite. It is a platform, not one game: each game is a rules module on shared constructs. Native Kotlin + Jetpack Compose, built and tested entirely from the CLI.
 
 How each part works is in its KDoc. A PR adds a line here only for a new invariant or product decision, never for a feature.
 
@@ -76,7 +76,7 @@ platform/            # sessions: Room (host), Guest, the messages between them, 
 transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
-device/              # the ports on Android; sounds/ holds its recordings (cards, dice and dominoes: Kenney's Casino Audio, CC0)
+device/              # the ports on Android; sounds/ holds its recordings (cards, dice and dominoes: Kenney's Casino Audio, CC0; checkers: synthesized)
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, and nights (whole nights at random, with everything going wrong)
@@ -86,7 +86,7 @@ build-logic/         # the Gradle setup modules share
 ## Recipes
 
 - **A new game:** follow the `new-game` skill, from the rules to the PR. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
-- **A new medium,** as dominoes were: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, the page), then its games. Raise `TABLE_WIRE`. A board square is a pile of its own, though nothing lays out a grid yet.
+- **A new medium,** as dominoes were: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, the page), then its games. Raise `TABLE_WIRE`. A square of a board is a pile of its own, at a `PilePlace.Cell`.
 - **A new kind of move:** a case of `Move`. `Offer` and the contract then fail to compile until they know of it, and `PageWordsTest` fails until `offer.js` names it; nothing tells you of `table.js` and `SensibleMove`. Raise `TABLE_WIRE`.
 - **A new transport:** a `Neighborhood`, which fails only with an `IOException`, and whose tests extend `NeighborhoodContract`.
 

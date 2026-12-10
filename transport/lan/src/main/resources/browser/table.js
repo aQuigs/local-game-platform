@@ -161,6 +161,29 @@ export function table({ place, showing, returning }, offer, order, act) {
         return h('div', { class: 'wheel chains dominoes', style: style(room) }, h('div', { style: style({ x: 0, y: 0, turn: 0 }) }, spot(pile)), tiles.map(tile));
     }
 
+    /** The board, if there is one, with each pile in its cell. All of a cell is clicked for its top piece, since that is the only one that moves. */
+    function board() {
+        const cells = view.piles.filter((pile) => placeOf(pile) === 'cell');
+        if (!cells.length) return null;
+
+        const rows = Math.max(...cells.map((pile) => pile.place.row)) + 1;
+        const columns = Math.max(...cells.map((pile) => pile.place.column)) + 1;
+
+        function cell(pile) {
+            const { row, column, shade = 'PLAIN' } = pile.place;
+            const top = pile.pieces.length - 1;
+            const [looks = '', onclick] = touch(pile, top);
+            const isWhole = looks.startsWith('whole');
+            const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${row < rows / 2 ? '' : 'near-edge'} ${isWhole ? looks : ''}`;
+            const named = `${pile.label}, ${pile.pieces.length} ${pile.pieces[top]?.color.toLowerCase() ?? ''}`;
+
+            return h(onclick ? 'button' : 'div', { class: marked, style: `grid-area: ${row + 1} / ${column + 1}`, onclick, 'aria-label': named },
+                pile.pieces.map((_, position) => h('div', { class: 'slot' }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
+        }
+
+        return h('div', { class: `board ${cells.some(({ layout }) => layout === 'COLUMN') ? 'long' : ''}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
+    }
+
     /** A pile with those around it, if any. */
     function wheel(pile) {
         const around = view.piles.filter((other) => placeOf(other) === 'around' && keyOf(other.place.pile) === keyOf(pile.id));
@@ -296,7 +319,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet() : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
-        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
+        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),

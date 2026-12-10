@@ -31,7 +31,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val RECORDINGS = (1..6).map { "dice_$it.ogg" } + (1..4).map { "tile_$it.ogg" }
+private val RECORDINGS = (1..6).map { "dice_$it.ogg" } + (1..4).map { "tile_$it.ogg" } + (1..3).map { "checker_$it.ogg" }
 
 /**
  * What the browsers at a table are given: the [pictures] on their cards, as SVG, and the Android app they could have instead, its

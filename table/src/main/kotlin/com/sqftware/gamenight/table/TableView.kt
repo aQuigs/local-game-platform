@@ -22,6 +22,9 @@ enum class PileLayout {
     /** End to end, as dominoes lie, turning back at the table's edge. Only for a pile to the left or right of a domino that lies across, so far. */
     CHAIN,
 
+    /** One past another from the nearer edge of a board, in a [PilePlace.Cell] long enough for a few. */
+    COLUMN,
+
     /** Out of the way: pieces that have left play, where all that matters is how many. Only for a pile no seat owns, so far. */
     ASIDE,
 }
@@ -59,6 +62,18 @@ sealed interface PilePlace {
     @Serializable
     @SerialName("around")
     data class Around(val pile: PileId, val direction: Direction) : PilePlace
+
+    /** On the table's board, which is as large as its cells make it: so many across and so many down, as it lies in front of the seat whose view it is. */
+    @Serializable
+    @SerialName("cell")
+    data class Cell(val column: Int, val row: Int, val shade: Shade = Shade.PLAIN) : PilePlace
+}
+
+/** How a cell of a board is marked out from those beside it. One that is [PLAIN] is no part of the pattern, as the bar and the tray of a backgammon board. */
+enum class Shade {
+    PLAIN,
+    LIGHT,
+    DARK,
 }
 
 /**

@@ -24,6 +24,20 @@ function fly({ node, box }, from) {
     node.animate([{ translate: `${x}px ${y}px`, scale, zIndex: 1 }, { translate: '0 0', scale: 1, zIndex: 1 }], { duration: FLIGHT, easing: 'ease-out' });
 }
 
+/** Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put. */
+function moved(before, now) {
+    const seen = (piles) => [...piles].flatMap(([key, { cards }]) => cards.filter(({ face }) => face).map((card) => ({ ...card, key })));
+    const were = seen(before);
+    const take = (isIt) => {
+        const at = were.findIndex(isIt);
+        return at < 0 ? undefined : were.splice(at, 1)[0];
+    };
+
+    const come = seen(now).filter(({ key, face }) => !take((card) => card.key === key && card.face === face));
+
+    return new Map(come.map(({ node, face }) => [node, take((card) => card.face === face)?.box]));
+}
+
 /**
  * Draws the page again by `change`, then shows each card that has come to another pile on its way there. One seen both
  * times is known by its face, and any other comes from a pile that has lost some, from a place now empty if it can.
@@ -34,19 +48,19 @@ export function flying(page, change) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const now = look(page);
-    const seen = new Map([...before.values()].flatMap(({ cards }) => cards.filter(({ face }) => face).map(({ face, box }) => [face, box])));
+    const come = moved(before, now);
     const [loser, lost] = [...before].find(([key, { count }]) => count > (now.get(key)?.count ?? 0)) ?? [];
     const source = lost?.cards.findLast(({ place }) => !now.get(loser)?.cards.some((card) => card.place === place)) ?? lost?.cards.at(-1);
 
     for (const [key, { count, cards }] of now) {
         const was = before.get(key) ?? { count: 0, cards: [] };
         const gained = Math.max(count - was.count, 0);
-        const fresh = cards.filter(({ face }) => face && !was.cards.some((card) => card.face === face));
+        const fresh = cards.filter(({ node }) => come.has(node));
 
         for (const card of fresh.length || !gained ? fresh : cards.slice(-gained)) {
             // A pile may lose a card as it gains one, but where every face was seen, a new one has come from elsewhere
             const came = key !== loser && (gained || was.cards.every(({ face }) => face));
-            const from = seen.get(card.face) ?? (came ? source?.box : undefined);
+            const from = come.get(card.node) ?? (came ? source?.box : undefined);
             if (from) fly(card, from);
         }
     }
