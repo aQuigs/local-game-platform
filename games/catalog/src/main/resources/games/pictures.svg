@@ -285,6 +285,19 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M22 31C22 29.1 23.8 27.6 26 27.6C28.2 27.6 30 29.1 30 31C30 32.9 28.2 34.4 26 34.4C23.8 34.4 22 32.9 22 31Z"/>
     </symbol>
 
+    <symbol id="Phase" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1d4fa5" stroke="#1e1b16" d="M5.2 12L27.3 5.6Q30.6 4.7 31.6 8L41.2 41.7Q42.2 45.1 38.8 46L16.7 52.4Q13.4 53.3 12.4 50L2.8 16.3Q1.8 12.9 5.2 12Z"/>
+        <path fill="none" stroke="#c0362c" stroke-width="2.2" d="M11.7 36.6L24.5 30.4"/>
+        <path fill="none" stroke="#3f86d8" stroke-width="2.2" d="M12.6 39.9L25.4 33.6"/>
+        <path fill="none" stroke="#3f9b4c" stroke-width="2.2" d="M13.6 43.2L26.3 36.9"/>
+        <path fill="none" stroke="#f4c64f" stroke-width="2.2" d="M14.5 46.4L27.3 40.2"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M32.2 11.3L56.9 15.2Q60.3 15.8 59.8 19.2L53.8 56.8Q53.3 60.2 49.8 59.7L25.1 55.8Q21.7 55.2 22.2 51.8L28.2 14.2Q28.7 10.8 32.2 11.3Z"/>
+        <path fill="#c0362c" stroke="none" d="M31.2 14.2L56.9 18.3L56.1 23.2L29.8 23.1Z"/>
+        <path fill="#c0362c" stroke="none" d="M50.8 56.8L25.1 52.7L25.9 47.8L52.2 47.9Z"/>
+        <path fill="none" stroke="#c0362c" stroke-width="3.4" d="M32.7 30.6L36.5 28.7L34.6 41.1"/>
+        <path fill="none" stroke="#c0362c" stroke-width="3.4" d="M40.9 35.7C41.4 32.3 43.9 29.9 46.4 30.3C48.9 30.7 50.5 33.7 50 37.1C49.4 40.5 47 42.9 44.4 42.5C41.9 42.1 40.3 39.1 40.9 35.7Z"/>
+    </symbol>
+
     <symbol id="Pig" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#f0a3a0" stroke="#1e1b16" d="M13 22Q6 12 11 4Q22 5 27 15Z"/>
         <path fill="#f0a3a0" stroke="#1e1b16" d="M51 22Q58 12 53 4Q42 5 37 15Z"/>

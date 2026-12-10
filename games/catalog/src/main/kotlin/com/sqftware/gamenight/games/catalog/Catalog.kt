@@ -21,6 +21,7 @@ import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.ratscrew.RatScrew
@@ -65,6 +66,7 @@ val Catalog: List<Game<*>> = listOf(
     NoccaNocca,
     OldMaid,
     PassThePigs,
+    Phase10,
     Pig,
     PsychologicalJiuJitsu,
     RatScrew,
