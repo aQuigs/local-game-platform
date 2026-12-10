@@ -140,6 +140,7 @@ class NextGameNearbyTest : PhonesNearby() {
 
         ann.does { hosted.takeVote(Catalog) }
         awaitText("Waiting for Ann to end the vote")
+        compose.onNodeWithText("Dice").assertExists()
         tap("Golf")
         ann.does { hosted.vote("Golf", isFor = true) }
         awaitText("2 of 2 have voted")

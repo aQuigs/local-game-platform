@@ -2,7 +2,6 @@ package com.sqftware.gamenight.ui.lobby
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +31,7 @@ import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameList
+import com.sqftware.gamenight.ui.GamesByMedium
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
@@ -97,12 +96,8 @@ internal fun Vote(
         PageTitle(stringResource(R.string.vote))
         Caption(stringResource(R.string.vote_text))
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (candidate in ballot.sortedByDescending { it.game in favorites }) {
-                key(candidate.game) {
-                    CandidateRow(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }) { onVote(candidate.game, it) }
-                }
-            }
+        GamesByMedium(ballot, favorites, { it.game }, { it.medium }) { candidate ->
+            CandidateRow(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }) { onVote(candidate.game, it) }
         }
     }
 }

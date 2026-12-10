@@ -25,8 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Card
@@ -34,6 +32,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Caption
+import com.sqftware.gamenight.ui.Heading
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
@@ -80,7 +79,7 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
             }
         }
 
-        Choices(R.string.look_dice, DiceSet.entries, look.dice, DiceSet::title, onChoose = { onChange(look.copy(dice = it)) }) { dice ->
+        Choices(R.string.dice, DiceSet.entries, look.dice, DiceSet::title, onChoose = { onChange(look.copy(dice = it)) }) { dice ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(dice = dice)) {
                 DieFace(Die(5), width = 48.dp, said = null)
             }
@@ -97,7 +96,7 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
 private fun <T> Choices(@StringRes heading: Int, choices: List<T>, chosen: T, title: (T) -> Int, onChoose: (T) -> Unit, swatch: @Composable (T) -> Unit) {
     val shape = RoundedCornerShape(12.dp)
 
-    Text(stringResource(heading), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    Heading(stringResource(heading))
 
     FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (choice in choices) {

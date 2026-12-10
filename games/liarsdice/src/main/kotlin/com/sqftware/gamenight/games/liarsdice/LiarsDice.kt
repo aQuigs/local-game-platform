@@ -57,6 +57,7 @@ object LiarsDice : Game<LiarsDiceState> {
     override val name = "Liar's Dice"
     override val players = 2..6
     override val options = listOf(diceOption, wildOption, spotOnOption)
+    override val medium = PieceKind.DIE
     override val hasHands = true
 
     internal val liar = Move.Say("Liar!")

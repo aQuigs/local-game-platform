@@ -97,8 +97,8 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
 const drawTableDie = (pile, position, looks = '', onclick = undefined) =>
     drawDie(pile.cards[position]?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place: dieAt(pile, position) });
 
-// All a table needs to know of each kind of piece, as the app's `PieceLook` has it, and how style.css knows a pile of them
-const LOOKS = { CARD: { draw: drawCard, pile: '' }, DIE: { draw: drawTableDie, pile: 'dice', isAllFace: true } };
+// How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
+export const LOOKS = { CARD: { called: 'Cards', draw: drawCard, pile: '' }, DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isAllFace: true } };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];
 

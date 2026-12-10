@@ -1,6 +1,7 @@
 import { appLink } from './app.js';
 import { h, update } from './dom.js';
 import { flying } from './fly.js';
+import { LOOKS } from './pieces.js';
 import { table } from './table.js';
 
 // The longest name a table shows
@@ -57,18 +58,25 @@ function vote({ place, returning }, act) {
     const { ballot, players, seat } = place;
     const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
 
+    const candidate = ({ game, votes = [] }) => {
+        const isFor = votes.includes(seat);
+
+        return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
+            h('span', {}, game),
+            h('small', {}, votes.map((voter) => players[voter]).join(', ')),
+            h('strong', {}, votes.length > 0 && `${votes.length}`),
+        );
+    };
+    const section = ([kind, { called }]) => {
+        const games = ballot.filter(({ medium = 'CARD' }) => medium === kind);
+
+        return games.length > 0 && h('div', { class: 'ballot' }, h('h3', {}, called), games.map(candidate));
+    };
+
     return h('section', { class: 'sheet' },
         h('h1', {}, 'Vote on next game'),
         h('p', { class: 'status' }, "Check every game you'd play."),
-        h('div', { class: 'ballot' }, ballot.map(({ game, votes = [] }) => {
-            const isFor = votes.includes(seat);
-
-            return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
-                h('span', {}, game),
-                h('small', {}, votes.map((voter) => players[voter]).join(', ')),
-                h('strong', {}, votes.length > 0 && `${votes.length}`),
-            );
-        })),
+        Object.entries(LOOKS).map(section),
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${players[0]} to end the vote`),
         h('button', { onclick: act.leave }, 'Leave'),
     );

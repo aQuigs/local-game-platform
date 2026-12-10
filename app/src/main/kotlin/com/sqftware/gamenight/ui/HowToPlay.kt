@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,7 +76,7 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
                 }
 
                 if (guide.rules.isNotEmpty()) {
-                    Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    Heading(stringResource(R.string.how_to_play_rules))
                 }
                 for (rule in guide.rules) {
                     RuleRow(rule)

@@ -72,6 +72,7 @@ object Yahtzee : Game<YahtzeeState> {
     override val name = "Yahtzee"
     override val players = 2..6
     override val options = listOf(extrasOption)
+    override val medium = PieceKind.DIE
     override val hasHands = false
 
     // The sheet is read and written on the right way up, by whoever's turn it is

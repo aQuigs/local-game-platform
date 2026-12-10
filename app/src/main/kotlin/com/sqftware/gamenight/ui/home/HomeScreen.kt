@@ -28,6 +28,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.ui.GameList
+import com.sqftware.gamenight.ui.Heading
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
@@ -37,7 +38,7 @@ import com.sqftware.gamenight.ui.copiedText
 
 const val INVITE_TAG = "invite"
 
-/** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those named in [favorites] first. */
+/** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of. */
 @Composable
 fun HomeScreen(
     games: List<Game<*>>,
@@ -83,7 +84,7 @@ fun HomeScreen(
             OutlinedButton(onClick = onSound, Modifier.weight(1f)) { Text(stringResource(R.string.sound_title)) }
         }
 
-        Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Heading(stringResource(R.string.home_heading))
 
         GameList(games, favorites, onPick, onFavorite)
     }

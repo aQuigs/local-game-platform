@@ -12,6 +12,7 @@ object Countdown : Game<Countdown.State> {
     override val name = "Countdown"
     override val players = 2..3
     override val options = listOf(startOption)
+    override val medium = PieceKind.CARD
     override val hasHands = false
 
     override fun howToPlay(rules: Rules) = listOf("On your turn, take 1 or 2 from the ${rules[startOption]} there are. Whoever takes the last one wins.")
