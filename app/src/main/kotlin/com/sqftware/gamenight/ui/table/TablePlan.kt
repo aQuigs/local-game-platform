@@ -201,24 +201,34 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
 
 /** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
 class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
-    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE }
-    private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
-    private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
-
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
+
+    /** The far seats' in turn, then any that is nobody's, then the near one's. They lie apart from all the rest. */
+    val lanes: List<Lane> = (far + null + near).mapNotNull { seat ->
+        val (chains, others) = view.piles.filter { it.id.seat == seat?.seat }.partition { it.isLane }
+        val hand = others.firstOrNull().takeIf { seat in far }?.let { Spot(it, fanned = isFanned(seat, it)) }
+
+        chains.firstOrNull()?.let { Lane(it, seat, hand) }
+    }
+    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet()
+    private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
+    private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
 
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
     val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order) }
 
+    // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
+    private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far
+
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val abreast = if (far.size > ABREAST) (far.size + 1) / 2 else far.size
-    val farTable = farRow(far.take(abreast))
+    private val abreast = if (across.size > ABREAST) (across.size + 1) / 2 else across.size
+    val farTable = farRow(across.take(abreast))
 
     /** A second row of them, if there are too many for one. */
-    val farSecond: Strip? = far.drop(abreast).takeIf { it.isNotEmpty() }?.let(::farRow)
+    val farSecond: Strip? = across.drop(abreast).takeIf { it.isNotEmpty() }?.let(::farRow)
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
@@ -234,11 +244,13 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp =
         generateSequence(TableCard) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
 
+    private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
+
     private fun farRow(seats: List<SeatUi>) = Strip(seats.map { group(it, PilePlace.AtSeat) }, scale = 1 / NEARER)
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
         val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot ->
-            val fanned = !seat.here && spot.held && spot.pile.pieces.all { it == null }
+            val fanned = isFanned(seat, spot.pile)
             val crowded = !fanned && spot.look.isAllFace && seat != near && far.size > 1 && spot.pile.pieces.size > MOST_IN_ROW
 
             spot.copy(fanned = fanned, rows = if (crowded) 2 else 1)
@@ -263,6 +275,9 @@ fun TableView.factsOf(seat: Seat?): List<String> =
 
 /** How far the card at [position] lies to the right of its place, in card widths, and so how far up, and how far turned clockwise. */
 fun PileView.lean(position: Int): Float = if (layout == PileLayout.HEAP) LEANS[position % LEANS.size] else 0f
+
+/** Whether it is a chain with nothing to go out from. */
+private val PileView.isLane get() = layout == PileLayout.CHAIN && place !is PilePlace.Around
 
 private val PileView.isHand get() = layout == PileLayout.SPREAD && id.seat != null
 

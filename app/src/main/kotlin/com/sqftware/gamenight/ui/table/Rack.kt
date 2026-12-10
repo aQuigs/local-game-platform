@@ -6,13 +6,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 
-/** The widest a piece on a rack is drawn. */
+/** The widest a piece on a rack is drawn, and how wide it may be before it is worth another row. */
 private val RackPiece = 48.dp
+private val Enough = 36.dp
 
 private const val MOST_ROWS = 2
 
-/** How [count] pieces lie on a rack: so many to a row, in as many [rows] as leave each [piece] widest. */
+/** How [count] pieces lie on a rack: so many to a row, in as few [rows] as leave each [piece] wide enough, or widest. */
 data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, private val aspect: Float) {
     private val inRow = perRow(count, rows)
 
@@ -30,7 +32,7 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
     companion object {
         fun of(count: Int, aspect: Float, width: Dp, height: Dp): RackPlan = (1..MOST_ROWS).map { rows ->
             RackPlan(count, rows, minOf(RackPiece, (width + Gap) / perRow(count, rows) - Gap, ((height + Gap) / rows - Gap) / aspect), aspect)
-        }.maxBy { it.piece }
+        }.maxBy { min(it.piece, Enough) }
 
         private fun perRow(count: Int, rows: Int) = ((count + rows - 1) / rows).coerceAtLeast(1)
     }

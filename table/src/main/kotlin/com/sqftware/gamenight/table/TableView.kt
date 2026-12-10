@@ -19,7 +19,10 @@ enum class PileLayout {
     /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
     SPREAD,
 
-    /** End to end, as dominoes lie, turning back at the table's edge. Only for a pile to the left or right of a domino that lies across, so far. */
+    /**
+     * End to end, as dominoes lie. To the left or right of a domino that lies across, it turns back at the table's edge. Otherwise it
+     * is the only one its owner has, and lies straight in a row with them, where what shows is how it ends.
+     */
     CHAIN,
 
     /** One past another from the nearer edge of a board, in a [PilePlace.Cell] long enough for a few. */
@@ -79,7 +82,7 @@ enum class Shade {
 /**
  * A pile of one [kind] of piece as one seat sees it: a piece it may not see is null, so a view holds no more than its seat
  * should know. [gaps] are the places along a row, counted from 0, that pieces have left empty. [chips] are
- * what is bet on it, by what each is worth, from the bottom. [faded] are the positions of those to look past, as dice that
+ * what is bet on it, by what each is worth, from the bottom, or what marks it. [faded] are the positions of those to look past, as dice that
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
  * that was kept, whatever they show.
  */

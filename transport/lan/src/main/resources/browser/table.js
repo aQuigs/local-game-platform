@@ -100,7 +100,10 @@ export function table({ place, showing, returning }, offer, order, act) {
     const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === near.seat);
 
-    const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && where.includes(placeOf(pile)));
+    // Chains with nothing to go out from, each in a row with the seat that owns it
+    const lanes = view.piles.filter((pile) => pile.layout === 'CHAIN' && placeOf(pile) === 'seat');
+
+    const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && where.includes(placeOf(pile)));
 
     const pileAt = (id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id));
 
@@ -117,6 +120,8 @@ export function table({ place, showing, returning }, offer, order, act) {
         return [looks, offer.canTouch(key, position) ? () => act.touch(key, position) : undefined];
     }
 
+    const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
+
     /** A pile where it lies, under any that lies over it. */
     function spot(pile) {
         const over = covers.get(keyOf(pile.id));
@@ -125,7 +130,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         if (!pile.pieces.length && placeOf(pile) === 'middle' && !touch(clicked).length) return null;
 
         const stacked = pile.layout === 'STACK';
-        const fanned = isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
+        const fanned = isFanned(pile);
         const by = (position) => ORDERS[order](pile.pieces[position]);
         const all = [...pile.pieces.keys()];
         const shown = stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
@@ -140,10 +145,32 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}` }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
-            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isRolled ? pile.label : `${pile.label} ${pile.pieces.length || ''}`),
-            pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` }))),
+            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isRolled ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
+            chips(pile),
         );
     }
+
+    function chips(pile) {
+        return pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` })));
+    }
+
+    /** A row with a seat, what it holds and how its chain ends, or with a chain that is nobody's. What it holds once that is turned up takes the chain's place. */
+    function lane(chain) {
+        const seat = seats[chain.id.seat];
+        const held = seat && seat !== near ? pilesOf(seat.seat, ['seat']) : [];
+        const isTurnedUp = held.some((pile) => !isFanned(pile) && pile.pieces.length);
+        const [looks = '', onclick] = touch(chain);
+        const tiles = chain.pieces.map((_, position) => h('span', {}, drawPiece(chain, position)));
+
+        return h('div', { class: 'lane' },
+            seat ? seatName(seat) : h('div', { class: 'name' }, h('span', {}, chain.label)),
+            h('div', { class: isTurnedUp ? 'turned-up' : 'held' }, isTurnedUp ? group(held) : held.filter(isFanned).flatMap((pile) => [spot(pile), h('small', {}, pile.pieces.length)])),
+            !isTurnedUp && h('button', { class: `track ${looks}`, onclick, disabled: !onclick, 'aria-label': onclick && `${seat?.name ?? ''} ${chain.label}`.trim() }, chips(chain), tiles),
+        );
+    }
+
+    /** The far seats' in turn, then any that is nobody's, then this one's. */
+    const inLanes = () => [...far.map(({ seat }) => seat), undefined, near.seat].flatMap((seat) => lanes.filter(({ id }) => id.seat === seat)).map(lane);
 
     /** A domino with the chains that go out from it. Any of a chain's dominoes is clicked for all of it. */
     function chains(pile, around) {
@@ -317,7 +344,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     return h('div', { class: 'table' },
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
-        view.sheet ? scoreSheet() : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
+        view.sheet ? scoreSheet() : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },

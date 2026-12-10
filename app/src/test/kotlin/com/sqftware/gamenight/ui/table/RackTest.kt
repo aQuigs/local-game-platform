@@ -17,6 +17,9 @@ class RackTest {
     fun aHandAsDealtLiesInOneRowAndTwiceThatInTwo() = assertEquals(listOf(1, 1, 2), listOf(1, 7, 14).map { rack(it).rows })
 
     @Test
+    fun thereIsNoSecondRowForDominoesThatAreWideEnoughInOne() = assertEquals(listOf(1, 2), listOf(8, 10).map { RackPlan.of(it, aspect = 2f, 379.dp, 178.dp).rows })
+
+    @Test
     fun aDominoIsLargeEnoughToTouch() {
         assertEquals(48.dp, rack(3).piece)
         assertTrue("${rack(7).piece}", rack(7).piece >= 42.dp)
