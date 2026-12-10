@@ -639,7 +639,7 @@ class TableShots {
         GinRummy.shoot(two, "gin-laying") { now -> now.plays().any { it.to in GinRummy.melds(two.me).drop(1) } }
         GinRummy.shoot(two, "gin-laying-off") { now -> now.plays().any { it.word == "Lay off" } }
         shootTurned("gin-laying-off")
-        GinRummy.shoot(two, "gin-scored") { nextHand in it.moves && "scores" in it.view.notice?.text.orEmpty() }
+        GinRummy.shoot(two, "gin-scored") { nextHand in it.moves && "and scores" in it.view.notice?.text.orEmpty() }
     }
 
     @Test

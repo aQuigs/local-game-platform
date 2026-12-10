@@ -241,9 +241,12 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val side: Strip = if (board == null) nearTable else shared
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
+    // Dice that are all there is to look at can be larger than cards
+    private val widest = if (board == null && strips.flatMap { it.groups }.flatMap { it.spots }.singleOrNull()?.pile?.run { kind.isRolled && pieces.size <= 2 } == true) TableCard * 1.6f else TableCard
+
     /** The widest that cards in the middle can be if [strips] are to fit [height], all told. */
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp =
-        generateSequence(TableCard) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
+        generateSequence(widest) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
 
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 

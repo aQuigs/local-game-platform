@@ -209,7 +209,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
         val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - board - lanes, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
-        Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
+        Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
             @Composable
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
                 if (strip in strips) {

@@ -19,7 +19,7 @@ enum class HandOrder {
     fun comparator(acesLow: Boolean): Comparator<Card?> {
         fun height(card: Card?) = card?.rank?.let { if (acesLow && it == Rank.ACE) -1 else it.ordinal }
 
-        return if (this == RANK) compareBy(::height) { it?.suit } else compareBy({ it?.isJoker }, { SUITS.indexOf(it?.suit) }, ::height)
+        return if (this == RANK) compareBy(::height, { it?.suit }) else compareBy({ it?.isJoker }, { SUITS.indexOf(it?.suit) }, ::height)
     }
 }
 
