@@ -13,10 +13,10 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 
 /**
- * All a table needs to know of a kind of piece to draw it: how tall it is and how round its [corner]s are, in its widths, and
- * how a pile of so many is [described].
+ * How a kind of piece is shown: what it is [called], how tall it is and how round its [corner]s are, in its widths, and how a
+ * pile of so many is [described].
  */
-abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
+abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
 
@@ -35,13 +35,13 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.DOMINO -> DominoLook
 }
 
-private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
+private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
         (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
 }
 
-private object DieLook : PieceLook(aspect = 1f, DIE_CORNER, R.plurals.dice_described) {
+private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plurals.dice_described) {
     override val isAllFace get() = true
 
     @Composable
@@ -49,7 +49,7 @@ private object DieLook : PieceLook(aspect = 1f, DIE_CORNER, R.plurals.dice_descr
         (piece as? Die).let { DieFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
 }
 
-private object DominoLook : PieceLook(aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
+private object DominoLook : PieceLook(R.string.dominoes, aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
     override val isAllFace get() = true
     override val pick get() = R.string.table_pick_tile
 

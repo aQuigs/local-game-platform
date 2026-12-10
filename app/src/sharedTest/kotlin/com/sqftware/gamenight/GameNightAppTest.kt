@@ -107,6 +107,20 @@ class GameNightAppTest : PhonesNearby() {
     }
 
     @Test
+    fun theGamesOfAMediumAreUnderItsTabWhichIsStillOpenAfterALookAtOne() {
+        show(phone("Ann"))
+        compose.onNodeWithText("Yahtzee").assertDoesNotExist()
+
+        tap("Dice")
+        shoot("home-dice")
+        tap("Yahtzee")
+        compose.back()
+
+        compose.onNodeWithText("Yahtzee").assertExists()
+        compose.onNodeWithText("War").assertDoesNotExist()
+    }
+
+    @Test
     fun aFavoriteGameIsListedFirstEvenTheNextTimeTheAppRunsUntilItIsNoLongerOne() {
         val games = listOf("Blackjack", "Hearts", "War")
         val favorites = SavedFavorites(TestStore())

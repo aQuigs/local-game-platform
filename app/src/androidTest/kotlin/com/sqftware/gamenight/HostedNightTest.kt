@@ -166,6 +166,7 @@ class HostedNightTest {
     /** Pieces that are no cards, and piles that are touched by any of theirs. */
     @Test
     fun aHostPlaysAGameOfDominoesToItsEndWithItsGuests() {
+        tap("Dominoes")
         val players = opensATableOf("Dominoes", "50")
 
         playsByTouch()

@@ -33,6 +33,9 @@ interface Game<S> {
     val players: IntRange
     val options: List<RuleOption<*>>
 
+    /** What it is played with, by which the games to pick from are listed. */
+    val medium: PieceKind
+
     /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean
 

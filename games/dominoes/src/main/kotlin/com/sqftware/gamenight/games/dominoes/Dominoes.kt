@@ -51,6 +51,7 @@ object Dominoes : Game<DominoesState> {
     override val name = "Dominoes"
     override val players = 2..4
     override val options = listOf(drawOption, targetOption)
+    override val medium = PieceKind.DOMINO
     override val hasHands = true
 
     /** How many tiles are never drawn, so that nobody can work out what the others hold. */

@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.PieceKind
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,10 +43,12 @@ class HomeScreenTest {
         HomeScreen(
             listOf(War),
             favorites = emptySet(),
+            PieceKind.CARD,
             PlayerName(name, isNameChosen),
             asksName,
             offersUpdate,
             onRename = { names += it },
+            onMedium = {},
             onPick = { picked += it },
             onFavorite = { _, _ -> },
             onJoin = { joins++ },

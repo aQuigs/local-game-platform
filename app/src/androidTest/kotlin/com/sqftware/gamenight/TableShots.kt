@@ -48,6 +48,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -376,7 +377,7 @@ class TableShots {
     fun theListOfGames() {
         compose.runOnUiThread {
             compose.activity.setContent {
-                GameNightTheme { HomeScreen(Catalog, favorites = setOf("Hearts", "War"), PlayerName("Ann", isChosen = true), asksName = false, offersUpdate = false, onRename = {}, onPick = {}, onFavorite = { _, _ -> }, onJoin = {}, invitedTo = { null }, onAccept = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {}) }
+                GameNightTheme { HomeScreen(Catalog, favorites = setOf("Hearts", "War"), PieceKind.CARD, PlayerName("Ann", isChosen = true), asksName = false, offersUpdate = false, onRename = {}, onMedium = {}, onPick = {}, onFavorite = { _, _ -> }, onJoin = {}, invitedTo = { null }, onAccept = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {}) }
             }
         }
 

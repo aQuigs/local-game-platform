@@ -98,6 +98,7 @@ class PassAndPlayTest : PhonesNearby() {
     fun aGameWithNothingToHideIsPassedAroundWhereEachSeatWritesOnItsSheet() {
         val players = sensiblePlayers(2)
         show(phone)
+        tap("Dice")
         tap("Yahtzee")
         tap("Share this phone")
         tap("Deal")
@@ -118,6 +119,7 @@ class PassAndPlayTest : PhonesNearby() {
     fun handsThatAreTurnedUpAreSeenByEveryoneUntilTheNextAreDealt() {
         val players = sensiblePlayers(2)
         show(phone)
+        tap("Dominoes")
         tap("Dominoes")
         tap("Share this phone")
         tap("Deal")
@@ -144,6 +146,7 @@ class PassAndPlayTest : PhonesNearby() {
     @Test
     fun aGameThatStartsByItselfIsPassedToWhoeverMovesFirst() {
         show(phone)
+        tap("Dice")
         tap("Liar's Dice")
         tap("Share this phone")
         tap("Deal")

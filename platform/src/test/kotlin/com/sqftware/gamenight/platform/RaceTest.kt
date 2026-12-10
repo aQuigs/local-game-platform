@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -46,6 +47,7 @@ class RaceTest {
         override val name = "Buzz"
         override val players = 2..3
         override val options = emptyList<RuleOption<*>>()
+        override val medium = PieceKind.CARD
         override val hasHands = false
 
         override fun howToPlay(rules: Rules) = listOf("Buzz first.")

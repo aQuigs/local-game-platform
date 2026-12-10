@@ -107,11 +107,11 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-// All a table needs to know of each kind of piece, as the app's `PieceLook` has it, and how style.css knows a pile of them
-const LOOKS = {
-    CARD: { draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
-    DIE: { draw: drawTableDie, pile: 'dice', isRolled: true },
-    DOMINO: { draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
+// How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
+export const LOOKS = {
+    CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
+    DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
+    DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

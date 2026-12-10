@@ -17,6 +17,8 @@ const line = new Line(changed);
 let picked = null;
 let chosen = null;
 let reading = false;
+// Which games are looked through in a vote
+let medium = 'CARD';
 let offered = {};
 let made = null;
 // From when each move offered can be clicked, by how it is written
@@ -55,6 +57,11 @@ const act = {
     },
 
     vote: (game, isFor) => line.vote(game, isFor),
+
+    list(kind) {
+        medium = kind;
+        show();
+    },
 
     touch(pile, position) {
         const now = offer();
@@ -130,7 +137,7 @@ function show() {
     chosen = now?.score ?? now?.bid ?? null;
     Object.assign(document.documentElement.dataset, place?.look);
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), line.state, now, { reading, order: order() }, act);
+    draw(document.getElementById('page'), line.state, now, { reading, order: order(), medium }, act);
 }
 
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not

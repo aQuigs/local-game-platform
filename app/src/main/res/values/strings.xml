@@ -4,8 +4,11 @@
 
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>
+    <string name="cards">Cards</string>
     <string name="copy">Copy</string>
     <string name="deal">Deal</string>
+    <string name="dice">Dice</string>
+    <string name="dominoes">Dominoes</string>
     <string name="not_now">Not now</string>
 
     <string name="home_playing_as">Playing as %1$s</string>
