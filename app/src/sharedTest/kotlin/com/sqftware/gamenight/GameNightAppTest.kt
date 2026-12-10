@@ -125,12 +125,14 @@ class GameNightAppTest : PhonesNearby() {
         val games = listOf("Blackjack", "Hearts", "War")
         val favorites = SavedFavorites(TestStore())
         fun star(game: String) = compose.onNodeWithContentDescription("Favorite $game").performScrollTo().performClick()
-        fun assertListed(vararg names: String) = assertEquals(names.toList(), games.sortedBy { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top })
+        fun place(game: String) = compose.onNodeWithText(game).getUnclippedBoundsInRoot()
+        fun assertListed(vararg names: String) = assertEquals(names.toList(), games.sortedWith(compareBy({ place(it).top }, { place(it).left })))
         show(phone("Ann", favorites = favorites))
         assertListed("Blackjack", "Hearts", "War")
 
         star("War")
         assertListed("War", "Blackjack", "Hearts")
+        assertTrue("only favorites are over the line", place("War").bottom < place("Blackjack").top)
         star("Hearts")
         assertListed("Hearts", "War", "Blackjack")
 

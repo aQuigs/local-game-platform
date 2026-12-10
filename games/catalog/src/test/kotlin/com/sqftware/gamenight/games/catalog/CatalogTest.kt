@@ -47,6 +47,13 @@ class CatalogTest {
         }
     }
 
+    @Test
+    fun everyGameHasAPicture() {
+        val pictured = Regex("<symbol id=\"(\\w+)\"").findAll(GamePictures.svg).map { it.groupValues[1] }
+
+        assertEquals(Catalog.map { GamePictures.symbolOf(it.name) }.sorted(), pictured.sorted().toList())
+    }
+
     /** A device remembers a house rule by its key alone. */
     @Test
     fun noTwoGamesShareANameOrTheKeyOfAHouseRule() {

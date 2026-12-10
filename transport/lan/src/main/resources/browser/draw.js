@@ -70,6 +70,7 @@ function vote({ place, returning }, medium, act) {
             const isFor = votes.includes(seat);
 
             return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
+                h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` })),
                 h('span', {}, game),
                 h('small', {}, votes.map((voter) => players[voter]).join(', ')),
                 h('strong', {}, votes.length > 0 && `${votes.length}`),
