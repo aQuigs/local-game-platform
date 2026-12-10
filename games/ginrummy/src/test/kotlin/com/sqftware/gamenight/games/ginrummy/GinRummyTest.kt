@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.play
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -211,7 +212,10 @@ class GinRummyTest {
         val won = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock).layingMelds()
         assertEquals(a, won.dealer)
 
-        val next = GinRummy.making(GinRummy.start(2, Rules.DEFAULT, seed = 1).copy(stage = Stage.Over, dealer = a), b, nextHand)
+        val gathered = GinRummy.play(GinRummy.start(2, Rules.DEFAULT, seed = 1).copy(stage = Stage.Over, dealer = a), b, nextHand)
+        assertEquals(52, gathered.table[deck].size)
+
+        val next = GinRummy.onward(gathered)!!
         assertEquals(listOf(a, b), listOf(next.dealer, next.turn))
         assertEquals(10, next.table[hand(a)].size)
     }

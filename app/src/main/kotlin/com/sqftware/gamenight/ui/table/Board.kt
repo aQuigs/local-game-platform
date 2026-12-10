@@ -65,6 +65,7 @@ class Board(val cells: Map<PilePlace.Cell, PileView>) {
     private val columns = cells.keys.maxOf { it.column } + 1
     private val rows = cells.keys.maxOf { it.row } + 1
     private val hasColumns = cells.values.any { it.layout == PileLayout.COLUMN }
+    private val isLined = cells.values.any { it.layout == PileLayout.ROW }
     private val aspect = cells.values.maxOf { it.kind.look.aspect }
 
     fun isFar(cell: PilePlace.Cell): Boolean = cell.row < rows / 2
@@ -78,21 +79,27 @@ class Board(val cells: Map<PilePlace.Cell, PileView>) {
         return DpSize(across, if (hasColumns) room.coerceIn(across * ColumnLength.start, across * ColumnLength.endInclusive) else across * aspect)
     }
 
-    fun size(cell: DpSize) = DpSize(cell.width * columns, cell.height * rows)
+    /** Its size without its frame: cloth to throw dice on is up to twice as deep as a cell, if [height] allows. */
+    fun size(cell: DpSize, height: Dp): DpSize {
+        val least = cell.height * rows
+
+        return DpSize(cell.width * columns, if (isLined) (height - Frame * 2).coerceIn(least, least + cell.height) else least)
+    }
 
     /** How much of [room] it takes with its frame. */
-    fun height(width: Dp, room: Dp): Dp = size(cell(width, room)).height + Frame * 2
+    fun height(width: Dp, room: Dp): Dp = size(cell(width, room), room).height + Frame * 2
 }
 
 @Composable
 fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier, Alignment.Center) {
         val size = board.cell(maxWidth, maxHeight)
+        val whole = board.size(size, maxHeight)
 
         fun at(cell: PilePlace.Cell, pile: PileView) =
-            Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(if (pile.layout == PileLayout.ROW) board.size(size).width else size.width, size.height)
+            Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(if (pile.layout == PileLayout.ROW) DpSize(whole.width, whole.height - size.height * cell.row) else size)
 
-        Box(Modifier.background(Ridge, RoundedCornerShape(Gap)).padding(Frame).size(board.size(size)).walnut(), AbsoluteAlignment.TopLeft) {
+        Box(Modifier.background(Ridge, RoundedCornerShape(Gap)).padding(Frame).size(whole).walnut(), AbsoluteAlignment.TopLeft) {
             // All of them first, since a ring around one pile goes over the cells beside it
             for ((cell, pile) in board.cells) {
                 Box(at(cell, pile).then(if (pile.layout == PileLayout.ROW) Modifier.lined() else Modifier.painted(cell.shade, pile.layout, board.isFar(cell))))
@@ -125,7 +132,7 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, size: DpSiz
     })
 }
 
-/** A pile that has a row of the board to itself, in the middle of it. */
+/** A pile that has the rest of the board to itself, in the middle of it. */
 @Composable
 private fun BoardRow(pile: PileView, owner: SeatUi?, touch: Touch?, piece: Dp, modifier: Modifier) {
     val step = piece + Gap * 2
