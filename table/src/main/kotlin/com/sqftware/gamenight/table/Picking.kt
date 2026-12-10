@@ -79,10 +79,13 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     /** Whether there are piles to move that only a touch moves. */
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
-    /** On a board, the one piece that can be moved is in hand already. */
-    private val inHand: Pick? = plays.map { it.from to it.positions.singleOrNull() }.distinct().singleOrNull()
-        ?.let { (from, position) -> Pick(from, setOfNotNull(position), piles.getValue(from)) }
-        ?.takeIf { pick -> pick.positions.isNotEmpty() && plays.all { it.to in cells } && swaps.isEmpty() }
+    /** The pieces that every play is of are in hand already, on a board or where they are no seat's and all there is to do is to say where they go. */
+    private val inHand: Pick? = plays.map { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }.distinct().singleOrNull()?.takeIf { pick ->
+        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells }
+        val isForegone = pick.from.seat == null && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null } && isLive(pick)
+
+        isOnBoard || isForegone
+    }
 
     /** A pick is dropped with the moves it was made for, and so also while those it could be for now are not yet live. */
     val pick: Pick? = picked?.let(::kept) ?: picked?.takeIf { piles[it.from] == it.among && (isLive(it) || it.from in lifts && taken.any { take -> take.from == it.from && isLive(take) }) } ?: inHand
