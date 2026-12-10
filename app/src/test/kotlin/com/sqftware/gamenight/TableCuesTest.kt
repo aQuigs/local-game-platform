@@ -1,6 +1,11 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.whosit.Asked
+import com.sqftware.gamenight.games.whosit.Phase
+import com.sqftware.gamenight.games.whosit.Question
+import com.sqftware.gamenight.games.whosit.Whosit
+import com.sqftware.gamenight.games.whosit.WhositState
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.SeatLink
@@ -19,6 +24,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Role
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
@@ -114,6 +120,20 @@ class CueTest {
         }
 
         assertCues(drawn(1), drawn(2), Cue.CARD_MOVED)
+    }
+
+    @Test
+    fun aQuestionThatIsChosenSoundsLikeOneCardToEverybody() {
+        val start = WhositState(listOf(Role.SPY, Role.HERO, Role.JUDGE), List(3) { listOf(Question.ANY) }, emptyList(), turn = me, seed = 1)
+        val choosing = start.copy(hands = List(3) { emptyList() }, phase = Phase.Choosing(other))
+        val asked = choosing.copy(phase = Phase.Answering(other, Asked(Question.ANY, Question.CHILD)))
+
+        for (seat in start.seats) {
+            val (first, second, third) = listOf(start, choosing, asked).map { shown().copy(view = Whosit.view(it, seat)) }
+
+            assertCues(first, second, Cue.CARD_MOVED)
+            assertCues(second, third, Cue.CARD_MOVED)
+        }
     }
 
     @Test

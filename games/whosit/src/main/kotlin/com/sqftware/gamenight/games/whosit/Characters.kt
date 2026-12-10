@@ -31,7 +31,7 @@ enum class Question(private val lead: String, private val words: String, val car
 
     val phrase get() = Phrase(words, lead)
 
-    fun isTrueOf(traits: String) = traits.split(" • ", "\n").any { trait -> marks.any { trait.startsWith(it, ignoreCase = true) } }
+    fun isTrueOf(role: Role) = role.traits.split(" • ", "\n").any { trait -> marks.any { trait.startsWith(it, ignoreCase = true) } }
 }
 
 /** The questions that a card for [Question.ANY] can ask. */
@@ -65,28 +65,19 @@ internal val Role.traits: String get() = when (this) {
 internal fun Role.answersTo(question: Question): Set<Boolean> = when (this) {
     Role.CENSOR -> setOf(false)
     Role.DIRECTOR -> setOf(true, false)
-    Role.GANGSTER, Role.SPY -> setOf(!question.isTrueOf(traits))
-    else -> setOf(question.isTrueOf(traits))
+    Role.GANGSTER, Role.SPY -> setOf(!question.isTrueOf(this))
+    else -> setOf(question.isTrueOf(this))
+}
+
+/** How they answer, as the board has it and as their card does. */
+private val Role.asides get() = when (this) {
+    Role.GANGSTER, Role.SPY -> "Never Tells the Truth" to "Always Lies"
+    Role.CENSOR -> "Always Answers No" to "Always says No"
+    Role.DIRECTOR -> "Answers Yes or No" to "Says Yes or No"
+    else -> "" to ""
 }
 
 /** Their space on the board. */
-internal val Role.space get() = Headshot(
-    this,
-    aside = when (this) {
-        Role.GANGSTER, Role.SPY -> "Never Tells the Truth"
-        Role.CENSOR -> "Always Answers No"
-        Role.DIRECTOR -> "Answers Yes or No"
-        else -> ""
-    },
-)
+internal val Role.space get() = Headshot(this, asides.first)
 
-internal val Role.card get() = Headshot(
-    this,
-    aside = when (this) {
-        Role.GANGSTER, Role.SPY -> "Always Lies"
-        Role.CENSOR -> "Always says No"
-        Role.DIRECTOR -> "Says Yes or No"
-        else -> ""
-    },
-    traits,
-)
+internal val Role.card get() = Headshot(this, asides.second, traits)

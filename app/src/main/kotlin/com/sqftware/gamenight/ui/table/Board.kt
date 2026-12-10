@@ -68,7 +68,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
-import com.sqftware.gamenight.ui.pieces.PosterLine
+import com.sqftware.gamenight.ui.pieces.PosterText
 import com.sqftware.gamenight.ui.pieces.SPACE_ASPECT
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -169,7 +169,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>) {
     /** How it lies, unless it is seen from straight above or in front. */
     val slant = if (cells.keys.any { it.isSlanted }) Slant(columns, rows) else null
 
-    private val isPrinted = cells.keys.any { it.shade == Shade.PRINTED }
+    private val isPrinted = cells.keys.any { it.shade == Shade.MARQUEE }
     private val aspect = if (slant != null) 1f else if (isPrinted) SPACE_ASPECT else cells.values.maxOf { it.kind.look.aspect }
     val frame = if (slant != null) 0.dp else if (isPrinted) Frame + Edge else Frame
 
@@ -248,6 +248,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>) {
 
         return DpSize(cell.width * extent.width, if (isLined) (height - frame * 2).coerceIn(least, least + cell.height) else least)
     }
+
+    /** How wide it is with its frame, if it is as high as [room]. */
+    fun width(room: Dp): Dp = cell(Dp.Infinity, room).width * extent.width + frame * 2
 
     /** How much of [room] it takes with its frame. */
     fun height(width: Dp, room: Dp): Dp = size(cell(width, room), room).height + frame * 2
@@ -341,7 +344,7 @@ private fun Label(pile: PileView, piece: Dp) {
     val outlined = Modifier.size(piece + 4.dp, piece * pile.kind.look.aspect + 4.dp).border(1.dp, Outline).padding(1.dp).border(1.dp, Color.White)
 
     Box(if (pile.layout == PileLayout.STACK) outlined else Modifier, Alignment.Center) {
-        if (pile.pieces.isEmpty()) PosterLine(pile.label.uppercase(), piece * (if (pile.layout == PileLayout.STACK) 1.35f else 1.85f) / pile.label.length, Color.White)
+        if (pile.pieces.isEmpty() && pile.label.isNotEmpty()) PosterText(pile.label, piece * (if (pile.layout == PileLayout.STACK) 1.35f else 1.85f) / pile.label.length, Color.White)
     }
 }
 

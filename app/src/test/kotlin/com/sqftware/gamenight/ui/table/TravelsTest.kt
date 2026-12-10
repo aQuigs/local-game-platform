@@ -2,12 +2,16 @@ package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Headshot
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Role
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
@@ -55,6 +59,13 @@ class TravelsTest {
     @Test
     fun ofTwoCardsAlikeTheOneThatLeavesAGapTravels() =
         assertTravels(table("row" to listOf(seven, seven, king), "pile" to listOf()), table("row" to listOf(seven, king), "pile" to listOf(seven)).withGaps(PileId("row"), 0), ("pile" at 0) to ("row" at 0))
+
+    @Test
+    fun aPieceThatIsHiddenWhereItLiesHasNotBeenTurnedOver() {
+        fun board(piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = PieceKind.HEADSHOT)))
+
+        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(Headshot(Role.SPY)), board(null)))
+    }
 
     @Test
     fun aPieceNeverTravelsFromWhereOneOfAnotherKindLay() {

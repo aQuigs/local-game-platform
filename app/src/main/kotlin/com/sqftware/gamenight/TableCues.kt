@@ -37,7 +37,7 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
         seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
         else -> null
     },
-)
+).distinct()
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
     // What glows makes no sound

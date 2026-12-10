@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Headshot
@@ -39,7 +40,7 @@ import com.sqftware.gamenight.table.Role
 private const val COLUMNS = 5
 private val sheet = PictureSheet(R.drawable.headshots, COLUMNS, rows = 4, room = 1f)
 
-/** How tall a space on a board is, for its width: a square picture under a band. */
+/** How high the band over a space on a board is, and it with its square picture, for its width. */
 private const val BAND = 0.17f
 internal const val SPACE_ASPECT = 1 + BAND
 
@@ -57,10 +58,10 @@ internal object HeadshotLook : PieceLook(R.string.board, aspect = 1.4f, corner =
         val shot = piece as? Headshot
         val said = (shot?.role?.word ?: "Face-down card").takeIf { speaks }
 
-        when {
-            shot == null -> CardFrame(isBack = false, width, modifier, said, dimmed, aspect, corner) { MarqueeBack(width) }
-            shot.traits == null -> Space(shot, width, modifier.clearAndSetSemantics { if (said != null) contentDescription = said })
-            else -> CardFrame(isBack = false, width, modifier, said, dimmed, aspect, corner) { HeadshotCard(shot, width) }
+        if (shot != null && shot.traits == null) {
+            Space(shot, width, modifier.clearAndSetSemantics { if (said != null) contentDescription = said })
+        } else {
+            CardFrame(isBack = false, width, modifier, said, dimmed, aspect, corner) { if (shot == null) MarqueeBack(width) else HeadshotCard(shot, width) }
         }
     }
 }
@@ -69,7 +70,7 @@ internal object HeadshotLook : PieceLook(R.string.board, aspect = 1.4f, corner =
 @Composable
 private fun Space(shot: Headshot, width: Dp, modifier: Modifier) {
     val band = width * BAND
-    val side = if (shot.aside.isEmpty()) width * 0f else band
+    val side = if (shot.aside.isEmpty()) 0.dp else band
     val name = shot.role.word
 
     Box(modifier.size(width, width * SPACE_ASPECT).clip(RoundedCornerShape(width * 0.08f)).background(Ink)) {

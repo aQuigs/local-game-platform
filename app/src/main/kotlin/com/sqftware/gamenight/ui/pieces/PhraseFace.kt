@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -33,7 +34,6 @@ import com.sqftware.gamenight.ui.LocalWording
 private const val BULBS = 4
 
 private val BackInk = Color(0xFFDCD016)
-
 private val PosterInk = Color(0xFF1F35C4)
 
 /** Narrow for how fat it is. */
@@ -59,39 +59,32 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
     val longest = phrase.words.split(' ').maxOf { it.length }
 
     Column(Modifier.matchParentSize().background(Color.White).padding(width * 0.07f), Arrangement.Center) {
-        if (phrase.lead.isNotEmpty()) Printed(wording.of(phrase.lead), width * 0.15f)
-        Printed(wording.of(phrase.words), width * minOf(0.25f, 1.4f / longest))
+        if (phrase.lead.isNotEmpty()) PosterText(wording.of(phrase.lead), width * 0.15f, PosterInk)
+        PosterText(wording.of(phrase.words), width * minOf(0.25f, 1.4f / longest), PosterInk)
     }
 }
 
-/** Sized from the card, as [CardIndex] is. */
+/** Sized from what it is printed on. No font that comes with the app is as fat as this, so its outline is drawn too. */
 @Composable
-private fun Printed(words: String, size: Dp) = Fattened(size, PosterInk) { style -> Text(words.uppercase(), style = style.copy(fontSize = with(LocalDensity.current) { size.toSp() })) }
-
-/** A line in fat letters. */
-@Composable
-internal fun PosterLine(words: String, size: Dp, color: Color) = Fattened(size, color) { PrintedLine(words, size, it) }
-
-/** No font that comes with the app is as fat as it is, so its outline is drawn too. */
-@Composable
-private fun Fattened(size: Dp, color: Color, print: @Composable (TextStyle) -> Unit) = Box {
-    print(Poster.copy(color))
-    print(Poster.copy(color, drawStyle = Stroke(with(LocalDensity.current) { (size * 0.045f).toPx() }, join = StrokeJoin.Round)))
+internal fun PosterText(words: String, size: Dp, color: Color) = Box {
+    with(LocalDensity.current) {
+        for (drawn in listOf(Fill, Stroke((size * 0.045f).toPx(), join = StrokeJoin.Round))) {
+            Text(words.uppercase(), style = Poster.copy(color, size.toSp(), drawStyle = drawn))
+        }
+    }
 }
 
 /** As a marquee: between two rows of light bulbs, a question mark. */
 @Composable
 internal fun BoxScope.MarqueeBack(width: Dp) {
     val print = Modifier.matchParentSize().background(Color.White).padding(width * 0.07f).background(BackInk, RoundedCornerShape(width * 0.1f)).drawBehind {
-        for (row in listOf(0.14f, 0.86f)) {
+        for ((row, line) in listOf(0.14f to 0.26f, 0.86f to 0.74f)) {
             for (bulb in 0 until BULBS) {
                 drawCircle(Color.White, size.width * 0.07f, Offset(size.width * (bulb + 0.5f) / BULBS, size.height * row))
             }
-
-            val line = size.height * if (row < 0.5f) row + 0.12f else row - 0.12f
-            drawLine(Color.White, Offset(0f, line), Offset(size.width, line), size.width * 0.02f)
+            drawLine(Color.White, Offset(0f, size.height * line), Offset(size.width, size.height * line), size.width * 0.02f)
         }
     }
 
-    Box(print, Alignment.Center) { PosterLine("?", width * 0.42f, Color.White) }
+    Box(print, Alignment.Center) { PosterText("?", width * 0.42f, Color.White) }
 }

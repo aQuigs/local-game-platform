@@ -279,7 +279,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         const turn = LOOKS[view.piles.find(({ id }) => offer.touches.has(keyOf(id)))?.kind]?.turn;
         if (near.toAct && offer.turns.length && turn) return turn;
         if (near.toAct && offer.turns.length) return offer.turns.every(Boolean) ? `Click ${listed(offer.turns, 'disjunction')}` : 'Click a pile';
-        const choice = view.piles.find((pile) => isCell(keyOf(pile.id)) && pile.pieces.length && offer.touches.get(keyOf(pile.id))?.type === 'take');
+        const choice = view.piles.find((pile) => isCell(keyOf(pile.id)) && offer.touches.get(keyOf(pile.id))?.type === 'take');
         if (near.toAct && choice) return lookOf(choice).pick;
         if (near.toAct) return touchesPiles ? 'Click a pile' : 'Your turn';
         return [away.length && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');

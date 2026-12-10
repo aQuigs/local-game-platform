@@ -40,15 +40,15 @@ fun TableView.cellsFromMove(pile: PileId): Int {
 /** Whether a piece that has come [to] a place [from] another was taken off a board, where a card is only drawn. */
 fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile) && before.kindOf(from)?.look?.isCounted == false
 
-/** Whether one that changes where it lies is turned over, where dice tumble and what is hinged falls by itself. */
-private val PieceKind.isTurnedOver get() = !isRolled && !isHinged
+/** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself and a card is another. */
+private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !look.isCounted
 
 /** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. */
 fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
     val came = travels(before, now).keys
 
     return now.piles.filter { it.place is PilePlace.Cell && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
-        .filter { it !in came && now[it] != before[it] }
+        .filter { it !in came && now[it] != null && now[it] != before[it] }
         .mapNotNull { place -> before[place]?.let { place to it } }
         .toMap()
 }

@@ -1,12 +1,13 @@
 package com.sqftware.gamenight.games.whosit
 
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Headshot
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.Role
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Role
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -66,6 +67,13 @@ class WhositTest : GameContract<WhositState>(Whosit) {
     fun thereAreTwentyCharactersAndFortyEightCards() {
         assertEquals(20, Role.entries.size)
         assertEquals(48, Question.entries.sumOf { it.cards })
+    }
+
+    @Test
+    fun eachQuestionIsTrueOfAsManyAsOnTheirCards() {
+        val counts = Questions.associateWith { question -> Role.entries.count(question::isTrueOf) }
+
+        assertEquals("CHILD=4 ADULT=15 MALE=10 FEMALE=9 RED_ROOM=5 BLUE_ROOM=4 GOLD_ROOM=10 BLACK=6 WHITE=9 ORIENTAL=4 MOUSTACHE=5 SMOKE=5 HOLDING=10 JEWELRY=2 GLASSES=4 TIE=7 HAT=6", counts.entries.joinToString(" "))
     }
 
     @Test
@@ -183,6 +191,17 @@ class WhositTest : GameContract<WhositState>(Whosit) {
             assertEquals(Role.SPY.card, guessing.shows(viewer, Whosit.character(bea)).last())
         }
         assertEquals(refused, guessing.after(Whosit.back))
+    }
+
+    @Test
+    fun aGuessShowsNobodyWhoAnotherReallyIs() {
+        for (guessed in listOf(start.naming(Role.SPY), start.naming(Role.SPY, Role.HERO).onward())) {
+            for (viewer in guessed.seats) {
+                val cards = Whosit.view(guessed, viewer).piles.flatMap { it.pieces }.filterIsInstance<Headshot>().filter { it.traits != null }
+
+                assertEquals(listOf(guessed.characterOf(viewer).card) + guessed.guesses.values.map { it.card }, cards.sortedBy { it.role != guessed.characterOf(viewer) })
+            }
+        }
     }
 
     @Test

@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
@@ -69,6 +69,9 @@ private val Corner = 26.dp
 private val Widest = 640.dp
 private val Tallest = 960.dp
 
+/** Beside a board, a seat across the table that is narrower than this has as much height for what is said of it. */
+private val Crowded = 60.dp
+
 /** The height a sheet of scores, a board or lanes leave what else is in the middle of the table. */
 private val MiddleRoom = 76.dp
 
@@ -94,14 +97,14 @@ fun GameTable(
         ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, hasFacts = ui.view.facts.isNotEmpty() && plan.lanes.isEmpty(), modifier, mark)
 
     @Composable
-    fun FarSeats(strip: Strip, corner: Dp = 0.dp) {
+    fun FarSeats(strip: Strip, corner: Dp = 0.dp, most: Int = Int.MAX_VALUE) {
         if (strip.groups.isEmpty()) {
             Spacer(Modifier.height(corner))
             return
         }
 
         val groups = strip.groups
-        val lines = ui.view.linesOver(strip)
+        val lines = minOf(ui.view.linesOver(strip), most)
 
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
@@ -138,7 +141,8 @@ fun GameTable(
 
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
             if (beside) {
-                val side = maxWidth * 2 / 5
+                // A hand needs all the width that a board leaves it
+                val side = max(maxWidth * 2 / 5, if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
                     if (plan.board == null) {
@@ -161,11 +165,11 @@ fun GameTable(
                                 }
                             } else {
                                 // All but the board, which needs all the height there is
-                                FarSeats(plan.farTable, Corner)
+                                FarSeats(plan.farTable, Corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
                                 Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
-                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / 3)
+                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f))
                     }
                 }
             } else {
@@ -218,10 +222,8 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
     val name = type.pileName.height()
     val print = type.smallPrint.height()
 
-    // A board has no height to spare for a line that is never used
-    val told = remember { booleanArrayOf(plan.board == null) }
-    told[0] = told[0] || ui.view.facts.any { it.seats.isEmpty() }
-    val hasFacts = ui.view.facts.isNotEmpty() && told[0]
+    // A board and a hand have no height to spare for a line that is never used
+    val hasFacts = ui.view.facts.any { it.seats.isEmpty() || plan.board == null || plan.hand == null }
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (hasFacts) 1 else 0
@@ -237,8 +239,8 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
             @Composable
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
-                // Beside a board there may be no room for them, and the board is what matters
-                if (strip in strips && (plan.board == null || middle >= Smallest)) {
+                // Beside a board there may be no room for them, and the board is what matters, unless a hand is played to them
+                if (strip in strips && (plan.board == null || plan.hand != null || middle >= Smallest)) {
                     Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
