@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.table.rolled
 import kotlinx.coroutines.coroutineScope
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
     *PieceKind.entries.map { kind -> kind.moved?.takeIf { before != null && now.view.pilesOf(kind) != before.view.pilesOf(kind) } }.toTypedArray(),
     Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
+    now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
         seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
@@ -35,8 +37,14 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
 private val PieceKind.moved: Cue? get() = when (this) {
     PieceKind.CARD, PieceKind.DEED -> Cue.CARD_MOVED
     PieceKind.CHECKER -> Cue.CHECKER_MOVED
+    PieceKind.FLAP -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
     PieceKind.DIE -> null
+}
+
+private val Sound.cue: Cue get() = when (this) {
+    Sound.KNOCK -> Cue.KNOCK
+    Sound.BUST -> Cue.BUST
 }
 
 private fun TableView.pilesOf(kind: PieceKind) = piles.filter { it.kind == kind }

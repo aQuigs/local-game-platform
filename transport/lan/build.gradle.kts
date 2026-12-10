@@ -17,7 +17,7 @@ tasks.processResources {
         into("browser")
     }
     from(rootDir.resolve("sounds/raw")) {
-        include("dice_*.ogg", "tile_*.ogg", "checker_*.ogg")
+        include("dice_*.ogg", "tile_*.ogg", "checker_*.ogg", "flap_*.ogg", "knock_*.ogg", "bust_*.ogg")
         into("browser")
     }
 }

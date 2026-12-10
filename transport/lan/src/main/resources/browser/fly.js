@@ -40,7 +40,7 @@ function moved(before, now) {
 
 /**
  * Draws the page again by `change`, then shows each card that has come to another pile on its way there. One seen both
- * times is known by its face, and any other comes from a pile that has lost some, from a place now empty if it can.
+ * times is known by its face, and any other comes from a pile that has lost some, where one seen is now missing or a place is empty if it can.
  */
 export function flying(page, change) {
     const before = look(page);
@@ -50,7 +50,8 @@ export function flying(page, change) {
     const now = look(page);
     const come = moved(before, now);
     const [loser, lost] = [...before].find(([key, { count }]) => count > (now.get(key)?.count ?? 0)) ?? [];
-    const source = lost?.cards.findLast(({ place }) => !now.get(loser)?.cards.some((card) => card.place === place)) ?? lost?.cards.at(-1);
+    const missing = lost?.cards.find(({ face }) => face && !now.get(loser)?.cards.some((card) => card.face === face));
+    const source = missing ?? lost?.cards.findLast(({ place }) => !now.get(loser)?.cards.some((card) => card.place === place)) ?? lost?.cards.at(-1);
 
     for (const [key, { count, cards }] of now) {
         const was = before.get(key) ?? { count: 0, cards: [] };

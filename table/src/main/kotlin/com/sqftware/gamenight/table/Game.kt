@@ -66,7 +66,10 @@ interface Game<S> {
     /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself. */
     fun choices(state: S, seat: Seat): List<Choice<S>>
 
-    /** The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn. */
+    /**
+     * The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn.
+     * While something happens by itself nobody is able, but it may be part of a seat's turn, as dice that are yet to lie still are.
+     */
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 
     /**

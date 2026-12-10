@@ -67,6 +67,7 @@ data class Spot(
     val chains: List<Chain> = emptyList(),
     val fanned: Boolean = false,
     private val order: HandOrder = HandOrder.RANK,
+    private val acesLow: Boolean = false,
     val rows: Int = 1,
 ) {
     val look: PieceLook get() = pile.kind.look
@@ -79,7 +80,7 @@ data class Spot(
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
-        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator) { pile.pieces[it] })
+        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow)) { pile.pieces[it] })
         else -> pile.pieces.indices.toList()
     }
 
@@ -217,7 +218,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow) }
 
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far
@@ -239,9 +240,12 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val side: Strip = if (board == null) nearTable else shared
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
+    // A die that is all there is to look at can be larger than a card
+    private val widest = if (board == null && strips.flatMap { it.groups }.flatMap { it.spots }.singleOrNull()?.pile?.run { kind.isRolled && pieces.size == 1 } == true) TableCard * 1.6f else TableCard
+
     /** The widest that cards in the middle can be if [strips] are to fit [height], all told. */
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp =
-        generateSequence(TableCard) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
+        generateSequence(widest) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= height }
 
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 

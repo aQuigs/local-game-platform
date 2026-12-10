@@ -6,13 +6,14 @@ import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 
 /** Black and red by turns, so that where one suit ends and the next begins can be seen. */
 private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)
 
-private val Piece?.height: Int get() = when (this) {
-    is Card -> rank.ordinal
+private fun Piece?.height(acesLow: Boolean): Int = when (this) {
+    is Card -> if (acesLow && rank == Rank.ACE) -1 else rank.ordinal
     is ColorCard -> sign.ordinal * (ColorCard.numbers.last + 1) + number
     is Deed -> property.ordinal
     else -> -1
@@ -26,12 +27,15 @@ private val Piece?.kind: Int get() = when (this) {
 }
 
 /** What a hand is sorted by: how high its cards are, or their suits or colors. */
-enum class HandOrder(val comparator: Comparator<Piece?>) {
-    RANK(compareBy({ it.height }, { (it as? Card)?.suit?.ordinal ?: it.kind })),
-    SUIT(compareBy({ it.kind }, { it.height })),
+enum class HandOrder {
+    RANK,
+    SUIT,
     ;
 
     val other: HandOrder get() = if (this == RANK) SUIT else RANK
+
+    fun comparator(acesLow: Boolean): Comparator<Piece?> =
+        if (this == RANK) compareBy({ it.height(acesLow) }, { (it as? Card)?.suit?.ordinal ?: it.kind }) else compareBy({ it.kind }, { it.height(acesLow) })
 }
 
 /** What a hand of each game was last sorted by on this device. */

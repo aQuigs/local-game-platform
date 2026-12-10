@@ -101,6 +101,8 @@ object Kings : CardGame<KingsState> {
 
     override fun notice(state: KingsState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
 
+    override fun hasLowAces(state: KingsState) = true
+
     override fun choices(state: KingsState, seat: Seat): List<Choice<KingsState>> =
         if (seat == state.turn) state.plays(seat) + state.shifts() + done.then { state.ending() } else emptyList()
 

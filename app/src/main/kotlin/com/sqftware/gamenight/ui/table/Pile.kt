@@ -189,6 +189,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn))
         }
 
+        Tally(pile.tally, Modifier.align(Alignment.CenterEnd))
         Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
     }
 }

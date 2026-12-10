@@ -126,6 +126,34 @@ class TableWireTest {
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
     }
 
+    @Test
+    fun aFlapIsWrittenLikeThis() {
+        val pile = PileView(PileId("tile7"), "Tile 7", PileLayout.STACK, listOf(Flap(7, isUp = false)), PilePlace.Cell(6, 0), kind = PieceKind.FLAP)
+        val written = """{"id":{"name":"tile7"},"label":"Tile 7","layout":"STACK","pieces":[{"type":"flap","number":7,"isUp":false}],"place":{"type":"cell","column":6,"row":0},"kind":"FLAP"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun whatAPileComesToIsWrittenLikeThis() {
+        val pile = PileView(PileId("dice"), "", PileLayout.ROW, emptyList(), tally = "+17")
+        val written = """{"id":{"name":"dice"},"label":"","layout":"ROW","pieces":[],"tally":"+17"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun whatIsHeardWithANoticeIsWrittenLikeThis() {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST"), ::Pair)) {
+            val notice = Notice("knocks", Seat(1), sound)
+
+            assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))
+            assertEquals(notice, Json.decodeFromString(Notice.serializer(), """{"text":"knocks","seat":1,"sound":"$written"}"""))
+        }
+    }
+
     /** A screen draws the face that is bid on, so one it could not draw must not reach it. */
     @Test
     fun aBidOnAFaceNoDieHasIsNotRead() {
@@ -134,8 +162,8 @@ class TableWireTest {
 
     @Test
     fun whatATableKeepsIsWrittenLikeThisAndOnlyWhereItKeepsAnything() {
-        val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))))
-        val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]}]}"""
+        val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))), Fact("Unmatched", "8", setOf(Seat(0)), isSecret = true))
+        val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]},{"label":"Unmatched","value":"8","seats":[0],"isSecret":true}]}"""
 
         assertEquals(written, Json.encodeToString(TableView.serializer(), TableView(emptyList(), facts = facts)))
         assertEquals(TableView(emptyList(), facts = facts), Json.decodeFromString(TableView.serializer(), written))
@@ -143,9 +171,9 @@ class TableWireTest {
     }
 
     @Test
-    fun partnersAndTheScoresKeptOnCardsAreWrittenLikeThis() {
-        val view = TableView(emptyList(), partners = setOf(Seat(2)), scores = listOf(SideScore(setOf(Seat(0), Seat(2)), 4)))
-        val written = """{"piles":[],"partners":[2],"scores":[{"side":[0,2],"points":4}]}"""
+    fun partnersTheScoresKeptOnCardsAndLowAcesAreWrittenLikeThis() {
+        val view = TableView(emptyList(), partners = setOf(Seat(2)), scores = listOf(SideScore(setOf(Seat(0), Seat(2)), 4)), acesLow = true)
+        val written = """{"piles":[],"partners":[2],"scores":[{"side":[0,2],"points":4}],"acesLow":true}"""
 
         assertEquals(written, Json.encodeToString(TableView.serializer(), view))
         assertEquals(view, Json.decodeFromString(TableView.serializer(), written))

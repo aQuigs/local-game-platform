@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -18,6 +19,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,6 +68,22 @@ class CueTest {
 
     @Test
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
+
+    @Test
+    fun aTileThatIsShutClacks() {
+        fun box(isUp: Boolean) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Flap(7, isUp)), kind = PieceKind.FLAP))))
+
+        assertCues(box(isUp = true), box(isUp = false), Cue.FLAP_MOVED)
+    }
+
+    @Test
+    fun whatIsHeardWithANoticeIsHeardOnceItIsSaid() {
+        val knocked = shown().copy(view = shown().view.copy(notice = Notice("knocks", other, Sound.KNOCK)))
+
+        assertCues(shown(), knocked, Cue.KNOCK)
+        assertCues(knocked, knocked)
+        assertCues(before = null, knocked)
+    }
 
     @Test
     fun aSeatThatCanMoveOutOfTurnIsToldOnlyOfItsTurn() {

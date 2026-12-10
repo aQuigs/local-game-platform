@@ -137,7 +137,7 @@ a { color: var(--gold); }
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
 .hint { color: var(--soft); }
-.buttons { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.buttons { display: flex; flex: 1; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: calc(var(--base) * 1.2); }
 
 /* Piles */
@@ -228,6 +228,32 @@ a { color: var(--gold); }
 .cell.light { --mark: #c9a673; }
 .cell.dark { --mark: #74382a; }
 .cell.can::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: calc(var(--card) / 4); }
+/* A box whose tiles stand along its far side, and fold down at their feet */
+.board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - 215px - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
+.cell.lined { --die: min(56px, calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
+.cell.lined::before { content: none; }
+.cell.lined .pile { --card: var(--die); }
+.cell.lined .slot { flex: none; width: var(--card); }
+.cell.lined .cards { gap: 14px; }
+.card.flap {
+    display: grid;
+    place-items: center;
+    width: calc(var(--card) - 4px);
+    height: calc(var(--card) * 2.2 - 6px);
+    margin: 3px 2px;
+    border: 0;
+    border-radius: calc(var(--card) * .16) calc(var(--card) * .16) 3px 3px;
+    background: repeating-linear-gradient(92deg, #0000 0 5px, #5a2f0c14 6px 7px, #0000 8px 13px), linear-gradient(#efcf9b, #d3a565 70%, #a97840);
+    box-shadow: inset 0 2px 1px #fff8, inset 0 -3px 3px #6b40146b, 0 3px 4px #0009;
+    color: #4a2410;
+    font: 700 calc(var(--card) * .62)/1 ui-serif, Georgia, serif;
+    text-shadow: 0 1px #fff7;
+    transform: perspective(1400px);
+    transform-origin: bottom;
+    transition: transform .16s ease-in, filter .16s;
+}
+.card.flap.shut { transform: perspective(1400px) rotateX(-60deg); filter: brightness(.82); }
+
 /* Short of room, each lies on the one before */
 .cell .slot { position: relative; display: flex; flex: 0 1 var(--card); align-items: flex-start; width: 100%; min-width: 0; min-height: 0; }
 .cell.near-edge .slot { align-items: flex-end; }
@@ -316,6 +342,10 @@ body > svg { position: absolute; width: 0; height: 0; }
 .spots { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
 /* One that lay on another would hide its face */
 .dice .slot { flex: none; }
+/* With nothing else on the table, a die or two can be as large as they are dramatic */
+.shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: calc(var(--base) * 1.7); }
+.cards[data-tally] { position: relative; }
+.cards[data-tally]::after { content: attr(data-tally); position: absolute; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); font-weight: 700; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }

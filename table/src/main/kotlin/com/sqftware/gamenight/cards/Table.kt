@@ -106,8 +106,8 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
     fun dealt(from: PileId, to: List<PileId>, each: Int): TableOf<C> =
         (1..each).fold(this) { round, _ -> to.fold(round) { table, pile -> table.moveTop(from, 1, pile) } }
 
-    /** Turns [id] over where it lies, so that it shows its cards to [faces] from now on. */
-    fun turned(id: PileId, faces: Faces): TableOf<C> = TableOf(piles + (id to pile(id).copy(faces = faces)))
+    /** Turns [id] over where it lies, so that it shows its cards to [faces] from now on, laid out as a [layout]. */
+    fun turned(id: PileId, faces: Faces, layout: PileLayout = pile(id).layout): TableOf<C> = TableOf(piles + (id to pile(id).copy(faces = faces, layout = layout)))
 
     fun faces(id: PileId): Faces = pile(id).faces
 

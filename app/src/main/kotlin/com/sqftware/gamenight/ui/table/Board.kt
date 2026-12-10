@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -34,6 +35,8 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.theme.felt
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -49,6 +52,9 @@ private const val POINT = 0.92f
 
 private val Frame = 4.dp
 
+/** How much of its row's height a piece thrown onto the board is. */
+private const val THROWN = 0.6f
+
 private val Walnut = listOf(Color(0xFF5E3E27), Color(0xFF4A301E))
 private val Ridge = Color(0xFF38230F)
 private val LightMark = Color(0xFFC9A673)
@@ -59,38 +65,53 @@ class Board(val cells: Map<PilePlace.Cell, PileView>) {
     private val columns = cells.keys.maxOf { it.column } + 1
     private val rows = cells.keys.maxOf { it.row } + 1
     private val hasColumns = cells.values.any { it.layout == PileLayout.COLUMN }
+    private val isLined = cells.values.any { it.layout == PileLayout.ROW }
+    private val aspect = cells.values.maxOf { it.kind.look.aspect }
 
     fun isFar(cell: PilePlace.Cell): Boolean = cell.row < rows / 2
 
     /** The size of a cell in so much room: as wide as it can well be, and then as long. */
     fun cell(width: Dp, height: Dp): DpSize {
         val room = (height - Frame * 2) / rows
-        val widest = if (hasColumns) max(room / CLEAR, min(room / ColumnLength.start, Touchable)) else room
+        val widest = if (hasColumns) max(room / CLEAR, min(room / ColumnLength.start, Touchable)) else room / aspect
         val across = min((width - Frame * 2) / columns, widest).coerceAtLeast(1.dp)
 
-        return DpSize(across, if (hasColumns) room.coerceIn(across * ColumnLength.start, across * ColumnLength.endInclusive) else across)
+        return DpSize(across, if (hasColumns) room.coerceIn(across * ColumnLength.start, across * ColumnLength.endInclusive) else across * aspect)
     }
 
-    fun size(cell: DpSize) = DpSize(cell.width * columns, cell.height * rows)
+    /** Its size without its frame: cloth to throw dice on is up to twice as deep as a cell, if [height] allows. */
+    fun size(cell: DpSize, height: Dp): DpSize {
+        val least = cell.height * rows
+
+        return DpSize(cell.width * columns, if (isLined) (height - Frame * 2).coerceIn(least, least + cell.height) else least)
+    }
 
     /** How much of [room] it takes with its frame. */
-    fun height(width: Dp, room: Dp): Dp = size(cell(width, room)).height + Frame * 2
+    fun height(width: Dp, room: Dp): Dp = size(cell(width, room), room).height + Frame * 2
 }
 
 @Composable
 fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier, Alignment.Center) {
         val size = board.cell(maxWidth, maxHeight)
+        val whole = board.size(size, maxHeight)
 
-        fun at(cell: PilePlace.Cell) = Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(size)
+        fun at(cell: PilePlace.Cell, pile: PileView) =
+            Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(if (pile.layout == PileLayout.ROW) DpSize(whole.width, whole.height - size.height * cell.row) else size)
 
-        Box(Modifier.background(Ridge, RoundedCornerShape(Gap)).padding(Frame).size(board.size(size)).walnut(), AbsoluteAlignment.TopLeft) {
+        Box(Modifier.background(Ridge, RoundedCornerShape(Gap)).padding(Frame).size(whole).walnut(), AbsoluteAlignment.TopLeft) {
             // All of them first, since a ring around one pile goes over the cells beside it
             for ((cell, pile) in board.cells) {
-                Box(at(cell).painted(cell.shade, pile.layout, board.isFar(cell)))
+                Box(at(cell, pile).then(if (pile.layout == PileLayout.ROW) Modifier.lined() else Modifier.painted(cell.shade, pile.layout, board.isFar(cell))))
             }
             for ((cell, pile) in board.cells) {
-                BoardCell(pile, seats.firstOrNull { it.seat == pile.id.seat }, touches[pile.id], size, board.isFar(cell), at(cell))
+                val owner = seats.firstOrNull { it.seat == pile.id.seat }
+
+                if (pile.layout == PileLayout.ROW) {
+                    BoardRow(pile, owner, touches[pile.id], min(size.height * THROWN, TableCard), at(cell, pile))
+                } else {
+                    BoardCell(pile, owner, touches[pile.id], size, board.isFar(cell), at(cell, pile))
+                }
             }
         }
     }
@@ -111,6 +132,16 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, size: DpSiz
     })
 }
 
+/** A pile that has the rest of the board to itself, in the middle of it. */
+@Composable
+private fun BoardRow(pile: PileView, owner: SeatUi?, touch: Touch?, piece: Dp, modifier: Modifier) {
+    val step = piece + Gap * 2
+
+    Box(modifier, Alignment.Center) {
+        PilePieces(pile, pile.pieces.indices.toList(), owner, touch, piece, Modifier.size(step * pile.pieces.size - Gap * 2, piece), countedIn = null, at = { Offset((step * it).toPx(), 0f) })
+    }
+}
+
 /** Wood with its grain, in the shade of the frame around it. */
 private fun Modifier.walnut(): Modifier = drawWithCache {
     val random = Random(seed = 1)
@@ -123,6 +154,15 @@ private fun Modifier.walnut(): Modifier = drawWithCache {
         }
     }
 }.innerShadow(RectangleShape, Shadow(radius = 10.dp, color = Color.Black, alpha = 0.5f))
+
+/** Set into the wood and lined with the table's own cloth. */
+@Composable
+private fun Modifier.lined(): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(Gap)
+
+    return padding(Frame).felt(scheme.surface, scheme.surfaceVariant, shape).innerShadow(shape, Shadow(radius = 8.dp, color = Color.Black, alpha = 0.6f))
+}
 
 private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Modifier {
     val color = when (shade) {

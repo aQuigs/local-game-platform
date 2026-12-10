@@ -32,6 +32,9 @@ interface DeckGame<S, C : Piece> : Game<S> {
     /** What [seat] is told that no pile shows, which is no more than it may know. */
     fun facts(state: S, seat: Seat): List<Fact> = emptyList()
 
+    /** Whether a hand is best sorted with its aces low. */
+    fun hasLowAces(state: S): Boolean = false
+
     /** What is bet on each pile, which lies on it in chips for everyone to see. */
     fun stakes(state: S): Map<PileId, Int> = emptyMap()
 
@@ -43,6 +46,6 @@ interface DeckGame<S, C : Piece> : Game<S> {
         // What a seat shares with its partners is said once, of the seat
         val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
 
-        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, deck = playedWith)
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), deck = playedWith)
     }
 }

@@ -49,13 +49,15 @@ const SIGNS = {
 const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
 
 const isColored = (card) => card?.type === 'colorcard';
-const height = ({ sign, number = 0 }) => Object.keys(SIGNS).indexOf(sign) * 100 + number;
+const signed = ({ sign, number = 0 }) => Object.keys(SIGNS).indexOf(sign) * 100 + number;
 const colorOf = ({ color }) => (color ? COLORS.indexOf(color) : COLORS.length);
+
+const height = (card, acesLow) => (acesLow && card?.rank === 'ACE' ? -1 : rank(card));
 
 // What a hand is sorted by
 export const ORDERS = {
-    rank: (card) => (isColored(card) ? height(card) * 5 + colorOf(card) : rank(card) * 4 + suit(card)),
-    suit: (card) => (isColored(card) ? colorOf(card) * 10000 + height(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + rank(card)),
+    rank: (card, acesLow) => (isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
+    suit: (card, acesLow) => (isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
 };
 
 /** What a hand can be sorted by, as its player would say it. */
@@ -188,6 +190,12 @@ function drawChecker(pile, position, looks = '') {
     return h('div', { class: `card checker ${color} ${looks}`, ...followed(pile, color) });
 }
 
+function drawFlap(pile, position) {
+    const { number, isUp } = pile.pieces[position];
+
+    return h('div', { class: `card flap ${isUp ? '' : 'shut'}` }, `${number}`);
+}
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
@@ -195,6 +203,7 @@ export const LOOKS = {
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker' },
+    FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles to flip them' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];
