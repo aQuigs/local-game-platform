@@ -136,6 +136,8 @@ a { color: var(--gold); }
 }
 
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
+/* A fan of backs is as narrow as it has to be */
+.far:has(.fanned:not(.dice)):not(:has(.pile + .pile)) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 2)); }
 .seat, .shared, .near { display: flex; flex-direction: column; align-items: center; gap: var(--gap); min-width: 0; }
 .seat { flex: 1 1 0; }
 /* Its piles, so many cards long laid end to end, take about three lines before they shrink */
@@ -147,6 +149,8 @@ a { color: var(--gold); }
 @keyframes cheer { from { scale: .5; } }
 
 .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; overflow-wrap: anywhere; }
+.far .name { max-width: 100%; }
+.far .name span { overflow: hidden; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
 .name.to-act span { color: var(--gold); font-weight: 700; }
 .name.to-act span::before { content: "● "; font-size: .7em; vertical-align: .15em; }
 .name.away span { opacity: .6; }
@@ -644,6 +648,12 @@ button.card.can:hover { transform: translateY(-4px); }
     .corner.turned { display: none; }
     .wheel .corner.turned { display: grid; }
     .far { gap: 8px; }
+    /* What is told of a seat has a line of its own, kept as that comes and goes, so that the cards stay where they are */
+    .far .name { flex-direction: column; align-items: center; text-align: center; }
+    .far:has(.name small) .name { min-height: 2.7rem; justify-content: flex-start; }
+    .far:has(> :nth-child(5)) .name { font-size: .8rem; }
+    .far:has(> :nth-child(5)) .name small { font-size: .65rem; }
+    .far:has(> :nth-child(5)) .name span::before { content: none; }
     /* Dice are read across the table once a bid is called, so those of many seats take two rows, as in the app */
     .far:has(> :nth-child(4)):has(.dice) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 9 - 5px)); }
     .far:has(> :nth-child(4)):has(.dice) .seat { flex-basis: 30%; }
