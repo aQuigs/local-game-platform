@@ -24,28 +24,27 @@ const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
 const isJoker = (card) => card?.rank === 'JOKER';
 
-// As the app's CardSign, in the order a hand is sorted by: what is printed before the number of one that has any, and how it is said
+// As the app's CardSign, in the order a hand is sorted by: how it is said, and whether it has a number
 const SIGNS = {
-    NUMBER: { printed: '', says: '' },
-    LUCKY: { printed: '', says: 'lucky ', caption: 'lucky' },
-    UNLUCKY: { printed: '', says: 'unlucky ', caption: 'unlucky' },
-    PLUS: { printed: '+', says: '+' },
-    TIMES: { printed: '×', says: '×' },
-    MINUS: { printed: '−', says: '−' },
-    DIVIDE: { printed: '÷', says: '÷' },
+    NUMBER: { says: '', counts: true },
+    LUCKY: { says: 'lucky ', counts: true },
+    UNLUCKY: { says: 'unlucky ', counts: true },
+    PLUS: { says: '+', counts: true },
+    TIMES: { says: '×', counts: true },
+    MINUS: { says: '−', counts: true },
+    DIVIDE: { says: '÷', counts: true },
     SKIP: { says: 'skip' },
     REVERSE: { says: 'reverse' },
     WILD: { says: 'wild' },
-    WILD_DRAW: { printed: '+', says: 'wild +' },
-    FREEZE: { says: 'freeze', caption: 'freeze' },
-    FLIP: { printed: '', says: 'flip ', caption: 'flip' },
-    HEART: { says: 'second chance', caption: '2nd chance' },
-    ONE_MORE: { says: 'just one more', caption: 'one more' },
-    SWAP: { says: 'swap', caption: 'swap' },
-    STEAL: { says: 'steal', caption: 'steal' },
-    DISCARD: { says: 'discard', caption: 'discard' },
+    WILD_DRAW: { says: 'wild +', counts: true },
+    FREEZE: { says: 'freeze' },
+    FLIP: { says: 'flip ', counts: true },
+    HEART: { says: 'second chance' },
+    ONE_MORE: { says: 'just one more' },
+    SWAP: { says: 'swap' },
+    STEAL: { says: 'steal' },
+    DISCARD: { says: 'discard' },
 };
-const PRINTED_ALONE = ['NUMBER', 'PLUS', 'TIMES', 'MINUS', 'DIVIDE'];
 const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
 
 const isColored = (card) => card?.type === 'colorcard';
@@ -125,26 +124,22 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
 /** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
 const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined });
 
-/** As the app's ColorCardFace. */
-function drawColorCard(pile, card, looks, onclick) {
-    const { sign, number = 0, color = '' } = card;
-    const { printed, says, caption } = SIGNS[sign];
-    const text = printed === undefined ? null : `${printed}${number}`;
-    const typed = () => h('b', { class: `of-${text.length}` }, text);
-    const symbol = () => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${sign === 'WILD_DRAW' ? 'WILD' : sign}` }));
-    const corner = (turned) => h('span', { class: `corner ${turned}` }, text && sign !== 'FLIP' ? typed() : symbol());
-    const name = `${color.toLowerCase()} ${says}${text ? number : ''}`.trim();
+/** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
+function drawDeckCard(pile, card, looks, onclick) {
+    const { deck } = document.documentElement.dataset;
+    const { sign = 'BACK', number = 0, color = '' } = card ?? {};
+    const { says, counts } = SIGNS[sign] ?? {};
+    const name = card ? `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim() : 'face-down card';
 
-    return h(onclick ? 'button' : 'div', { class: `card colored ${color} ${sign} ${looks}`, onclick, 'aria-label': name, ...followed(pile, name) },
-        corner(''),
-        h('span', { class: 'coin' }, !PRINTED_ALONE.includes(sign) && symbol(), text && typed()),
-        caption ? h('em', {}, sign === 'FLIP' ? name : caption) : corner('turned'),
+    return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
+        picture(`${deck}_${sign}${counts ? `_${number}` : ''}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`),
+        color && picture(`${deck}_${color}`),
     );
 }
 
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.pieces[position];
-    if (isColored(card)) return drawColorCard(pile, card, looks, onclick);
+    if (document.documentElement.dataset.deck) return drawDeckCard(pile, card, looks, onclick);
 
     const joker = isJoker(card);
     const traditional = faces === 'TRADITIONAL';

@@ -276,62 +276,12 @@ body > svg { position: absolute; width: 0; height: 0; }
 .traditional .corner.word { font-size: .52em; }
 .traditional .corner.turned { inset: auto 4% 2% auto; }
 
-/* A card of a color, or of none: that to the edge of a border, with what it is on a coin in the middle */
-.card.colored {
-    --top: #5a5566;
-    --foot: #211e2a;
-    --type: #4b4658;
-    --corner: var(--cream);
-    --lift: #0006;
-    isolation: isolate;
-    border: calc(var(--card) * .055) solid var(--cream);
-    background: radial-gradient(circle at 30% 10%, #fff3, #fff0 60%), linear-gradient(var(--top), var(--foot));
-    color: var(--corner);
-    font-family: ui-rounded, system-ui, sans-serif;
-    font-weight: 800;
-}
-button.card.colored:hover { background: radial-gradient(circle at 30% 10%, #fff5, #fff0 60%), linear-gradient(var(--top), var(--foot)); }
-.colored.PLUS, .colored.TIMES { --top: #e2b552; --foot: #a9751c; --type: #8f5f10; --corner: #3d2600; --lift: #0000; }
-.colored.MINUS, .colored.DIVIDE { --top: #8d4a78; --foot: #54224a; --type: #7b2f66; }
-.colored:is(.RED, .GREEN, .BLUE) { --corner: var(--cream); --lift: #0006; }
-.colored.RED { --top: #e8605f; --foot: #b01f2c; --type: #c22b34; }
-.colored.YELLOW { --top: #f9cb52; --foot: #dd8f0c; --type: #c97c00; --corner: #3d2600; --lift: #0000; }
-.colored.GREEN { --top: #56b878; --foot: #1b7440; --type: #1f8248; }
-.colored.BLUE { --top: #5c9de6; --foot: #1d53a3; --type: #2160b8; }
-
-.colored .corner { top: 2%; left: 5%; font-size: 1.05em; text-shadow: 0 1px 1px var(--lift); }
-.colored .corner.turned { inset: auto 5% 2% auto; }
-.colored .corner svg { display: block; width: .9em; height: .9em; margin-top: .12em; }
-/* Some of its colors would be lost on the card's */
-.colored:not(.RED, .YELLOW, .GREEN, .BLUE) .corner svg { padding: .12em; border-radius: 50%; background: var(--cream); color: var(--type); }
-.colored .of-2 { letter-spacing: -.08em; }
-.colored .of-3 { letter-spacing: -.1em; font-size: .8em; }
-
-.coin {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 74%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff, var(--cream) 45%, #e6dcc2);
-    box-shadow: 0 calc(var(--card) * .03) calc(var(--card) * .06) #0007, inset 0 0 0 calc(var(--card) * .022) #fff, inset 0 0 0 calc(var(--card) * .04) color-mix(in srgb, var(--type), #fff 55%);
-    color: var(--type);
-    translate: -50% -50%;
-}
-.coin > * { grid-area: 1 / 1; }
-.coin svg { width: 66%; height: 66%; }
-.coin b { font-size: 1.95em; letter-spacing: -.04em; }
-.coin b.of-2 { font-size: 1.45em; }
-.coin b.of-3 { font-size: 1.15em; }
-.WILD_DRAW .coin svg { width: 84%; height: 84%; }
-.WILD_DRAW .coin b { padding: .05em .2em; border-radius: 99px; background: var(--cream); font-size: .95em; }
-.FLIP .coin b { margin-top: -.3em; font-size: 1em; color: var(--ink); }
-:is(.LUCKY, .UNLUCKY) .coin svg { align-self: start; width: 40%; height: 40%; margin-top: 8%; }
-:is(.LUCKY, .UNLUCKY) .coin b { align-self: end; margin-bottom: .12em; font-size: 1.2em; }
-.colored em { position: absolute; inset: auto 0 5%; text-align: center; font: 700 .42em/1 system-ui, sans-serif; text-transform: uppercase; }
+/* Of a deck whose cards are pictures from edge to edge */
+.card.printed { border: 0; background: #fff; }
+.printed.RED { color: #e4151c; }
+.printed.YELLOW { color: #f2d600; }
+.printed.GREEN { color: #2fa234; }
+.printed.BLUE { color: #0f6bd0; }
 
 .card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }

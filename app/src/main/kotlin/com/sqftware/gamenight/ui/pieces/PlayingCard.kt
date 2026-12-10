@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Picture
@@ -77,7 +78,7 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
 /** As [PlayingCard]. */
 @Composable
 fun PlayingCard(card: ColorCard, width: Dp, modifier: Modifier = Modifier, said: String? = "$card", dimmed: Boolean = false) =
-    CardFrame(isBack = false, width, modifier, said, dimmed) { ColorCardFace(card, width) }
+    CardFrame(isBack = false, width, modifier, said, dimmed) { DeckCard(card) }
 
 @Composable
 private fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean, face: @Composable BoxScope.() -> Unit) {
@@ -93,7 +94,11 @@ private fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: Stri
             // The rank written in the corner would otherwise be read out a second time, after the card's name
             .clearAndSetSemantics { if (said != null) contentDescription = said },
     ) {
-        if (isBack) BackPattern(colors.cardBack, width) else face()
+        when {
+            !isBack -> face()
+            LocalDeck.current == Deck.PLAYING -> BackPattern(colors.cardBack, width)
+            else -> DeckCard(card = null)
+        }
 
         // Not made see-through, which would show the card it lies over
         if (dimmed) {

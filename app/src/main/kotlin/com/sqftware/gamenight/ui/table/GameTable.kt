@@ -55,6 +55,7 @@ import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ColorsMark
+import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
 import kotlin.math.min
 
@@ -84,7 +85,7 @@ fun GameTable(
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated)) {
+) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
     val plan = TablePlan(ui.view, ui.seats, order)
     val touches = rememberTouches(ui, onMove)
 

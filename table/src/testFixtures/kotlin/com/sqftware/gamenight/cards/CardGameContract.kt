@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Rules
@@ -24,6 +25,14 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
 
             playthrough.matches.forEach { assertEquals(playthrough.description, whole, game.table(it.state).cards.sortedBy { card -> card.toString() }) }
         }
+    }
+
+    @Test
+    fun everyCardIsPictured() {
+        val cards = playthroughs().flatMap { pack(it.players, it.rules) }.filterIsInstance<ColorCard>().distinct()
+        val drawn = if (cards.isEmpty()) emptyList() else (cards + null).map { game.playedWith.symbolsOf(it).first() }
+
+        assertEquals(emptyList<String>(), drawn.filter { "\"$it\"" !in CardPictures.decks[game.playedWith].orEmpty() })
     }
 
     @Test

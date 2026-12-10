@@ -177,6 +177,15 @@ class TableWireTest {
     }
 
     @Test
+    fun aDeckIsWrittenLikeThis() {
+        val view = TableView(emptyList(), deck = Deck.OVAL)
+        val written = """{"piles":[],"deck":"OVAL"}"""
+
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
+    }
+
+    @Test
     fun eachRankIsWrittenLikeThisAndAJokerWithTheSuitThatSaysWhichItIs() {
         val ranks = listOf("TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "JACK", "QUEEN", "KING", "ACE", "JOKER")
 

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
@@ -22,6 +23,8 @@ interface CardGame<S> : DeckGame<S, Card>
 interface DeckGame<S, C : Piece> : Game<S> {
     override val medium: PieceKind get() = PieceKind.CARD
 
+    val playedWith: Deck get() = Deck.PLAYING
+
     fun table(state: S): TableOf<C>
 
     fun notice(state: S, seat: Seat): Notice? = null
@@ -40,6 +43,6 @@ interface DeckGame<S, C : Piece> : Game<S> {
         // What a seat shares with its partners is said once, of the seat
         val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
 
-        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices)
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, deck = playedWith)
     }
 }
