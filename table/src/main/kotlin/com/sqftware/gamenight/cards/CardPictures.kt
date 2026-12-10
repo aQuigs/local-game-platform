@@ -1,28 +1,26 @@
 package com.sqftware.gamenight.cards
 
-import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Deed
+import com.sqftware.gamenight.table.svg
 
 /** The pictures on cards, as SVGs made of symbols, for whatever draws cards. */
 object CardPictures {
     /** Of each rank that has a picture, by its name. */
-    val storybook: String by lazy { svg("storybook") }
+    val storybook: String by lazy { svg("cards/storybook") }
 
     /** Of half of each face card, the other half being the same upside down, by the names of its rank and suit, as `KING_HEARTS`; and of a `JESTER` for the jokers. */
-    val traditional: String by lazy { svg("traditional") }
+    val traditional: String by lazy { svg("cards/traditional") }
 
     /** Of whole cards, as [symbolsOf] calls them, for each deck but that of playing cards. */
-    val decks: Map<Deck, String> by lazy { (Deck.entries - Deck.PLAYING).associateWith { svg(it.name.lowercase()) } }
+    val decks: Map<Deck, String> by lazy { (Deck.entries - Deck.PLAYING).associateWith { svg("cards/${it.name.lowercase()}") } }
 
     /** Of what is on a [Deed], by what its property calls it, and of a `DEED` for its back. */
-    val deeds: String by lazy { svg("deeds") }
+    val deeds: String by lazy { svg("cards/deeds") }
 
     val all: String get() = storybook + traditional + decks.values.joinToString("") + deeds
-
-    private fun svg(name: String) = checkNotNull(Card::class.java.classLoader?.getResource("cards/$name.svg")) { "The $name pictures are not in the app" }.readText()
 }
 
 /** What [card], or the back of any, is drawn with, each over the one before. Only some decks have the last, which tells a color by its shape. */

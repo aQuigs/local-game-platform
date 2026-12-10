@@ -172,6 +172,16 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#ffffff" stroke="#1e1b16" d="M40 49C40 46.2 42.2 44 45 44C47.8 44 50 46.2 50 49C50 51.8 47.8 54 45 54C42.2 54 40 51.8 40 49Z"/>
     </symbol>
 
+    <symbol id="GuessWho" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#c0362c" stroke="#1e1b16" d="M6 49L58 49Q61 49 61 52L61 57Q61 60 58 60L6 60Q3 60 3 57L3 52Q3 49 6 49Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M16 4L48 4Q51 4 51 7L51 54L13 54L13 7Q13 4 16 4Z"/>
+        <path fill="#3d7fd0" stroke="none" d="M18 9L46 9L46 49L18 49Z"/>
+        <path fill="#f6c9a0" stroke="#1e1b16" d="M22 28C22 19 26 14 32 14C38 14 42 19 42 28C42 37 38 44 32 44C26 44 22 37 22 28Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" d="M21.5 28C19 17 25 12 32 12C39 12 45 17 42.5 28C41 23 38 20 36 20C32 21 28 20 26 18C24 21 22 24 21.5 28Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M23.5 28C23.5 26 25 24.5 27 24.5C29 24.5 30.5 26 30.5 28C30.5 30 29 31.5 27 31.5C25 31.5 23.5 30 23.5 28ZM33.5 28C33.5 26 35 24.5 37 24.5C39 24.5 40.5 26 40.5 28C40.5 30 39 31.5 37 31.5C35 31.5 33.5 30 33.5 28ZM30.5 28L33.5 28"/>
+        <path fill="#1e1b16" stroke="none" d="M32 35C28.5 33 25.5 35.5 24.5 39C28 38.5 30 38.5 32 37.5C34 38.5 36 38.5 39.5 39C38.5 35.5 35.5 33 32 35Z"/>
+    </symbol>
+
     <symbol id="Hearts" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#c0362c" stroke="#1e1b16" stroke-width="2.4" d="M32 58C17 45.5 7 35.5 7 23C7 13 14.5 8 20.5 8C26 8 30.5 11.5 32 18C33.5 11.5 38 8 43.5 8C49.5 8 57 13 57 23C57 35.5 47 45.5 32 58Z"/>
         <path fill="none" stroke="#f0a79c" stroke-width="3.4" d="M14 24C14 17 18 14 22 14"/>

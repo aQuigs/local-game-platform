@@ -56,6 +56,13 @@ internal object FlapLook : PieceLook(R.string.tiles, aspect = 2.2f, corner = 0.1
     }
 }
 
+/** Turned so many [degrees] over its foot. */
+internal fun Modifier.hinged(degrees: () -> Float): Modifier = graphicsLayer {
+    rotationX = degrees()
+    transformOrigin = TransformOrigin(0.5f, 1f)
+    cameraDistance = 40f
+}
+
 /** One wooden tile [width] wide, as [PlayingCard] is one card, which falls over its foot as it is shut. */
 @Composable
 fun FlapFace(flap: Flap, width: Dp, modifier: Modifier = Modifier, said: String? = flap.spoken()) {
@@ -66,11 +73,7 @@ fun FlapFace(flap: Flap, width: Dp, modifier: Modifier = Modifier, said: String?
             Modifier
                 .matchParentSize()
                 .padding(2.dp)
-                .graphicsLayer {
-                    rotationX = -FOLD * fallen
-                    transformOrigin = TransformOrigin(0.5f, 1f)
-                    cameraDistance = 40f
-                }
+                .hinged { -FOLD * fallen }
                 .drawWithCache {
                     val corner = CornerRadius(size.width * 0.16f)
                     val wood = Brush.verticalGradient(0f to Maple[0], 0.7f to Maple[1], 1f to Maple[2])

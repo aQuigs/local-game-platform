@@ -213,7 +213,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             const isUpright = shade === 'HOLES';
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
             const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
-            const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${lookOf(pile).spoken(pile.pieces[top])}`.toLowerCase() : 'empty';
+            const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${pile.pieces[top] ? lookOf(pile).spoken(pile.pieces[top]) : 'face down'}`.toLowerCase() : 'empty';
             const lies = `--column: ${column}; --wide: ${wide}; grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`;
 
             return h(onclick ? 'button' : 'div', { class: marked, style: lies, onclick, 'aria-label': `${pile.label}, ${held}` },
@@ -221,7 +221,7 @@ export function table({ place, showing, returning }, offer, order, act) {
                 pile.pieces.map((_, position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        const sort = isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : 'squares';
+        const sort = isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : 'squares';
 
         return h('div', { class: `board ${sort}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
     }

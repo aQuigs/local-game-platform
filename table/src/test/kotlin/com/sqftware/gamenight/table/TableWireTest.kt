@@ -154,6 +154,16 @@ class TableWireTest {
     }
 
     @Test
+    fun aPortraitIsWrittenLikeThis() {
+        val pile = PileView(PileId("ANNE", Seat(0)), "Anne", PileLayout.STACK, listOf(Portrait(Person.ANNE), Portrait(Person.TOM, Frame.BLUE, isUp = false)), PilePlace.Cell(3, 0, Shade.RED_TRAY), kind = PieceKind.PORTRAIT)
+        val written = """{"id":{"name":"ANNE","seat":0},"label":"Anne","layout":"STACK","pieces":[{"type":"portrait","person":"ANNE"},{"type":"portrait","person":"TOM","frame":"BLUE","isUp":false}],""" +
+            """"place":{"type":"cell","column":3,"row":0,"shade":"RED_TRAY"},"kind":"PORTRAIT"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
     fun aPigIsWrittenLikeThis() {
         val pile = PileView(PileId("dice"), "", PileLayout.ROW, listOf(Pig(PigPose.SNOUTER), Pig(PigPose.JOWLER, isTurned = true, isTouching = true)), kind = PieceKind.PIG)
         val written = """{"id":{"name":"dice"},"label":"","layout":"ROW","pieces":[{"type":"pig","pose":"SNOUTER"},{"type":"pig","pose":"JOWLER","isTurned":true,"isTouching":true}],"kind":"PIG"}"""

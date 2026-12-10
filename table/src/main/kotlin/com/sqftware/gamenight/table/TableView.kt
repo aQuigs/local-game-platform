@@ -89,6 +89,10 @@ enum class Shade {
 
     /** On a board that stands upright, with a hole in each of its rows through which to see what was dropped into it. */
     HOLES,
+
+    /** Openings in a tray of colored plastic, with a frame that stands in each. */
+    RED_TRAY,
+    BLUE_TRAY,
 }
 
 /** Why a place in a pile is to be looked at. */

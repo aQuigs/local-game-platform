@@ -9,18 +9,19 @@ sealed interface Piece
 
 /**
  * What every piece of a pile is, which can be told even from those whose faces are not seen. One that [isRolled] is so where it lies,
- * and others move from pile to pile.
+ * one that [isHinged] is flipped where it stands, and others move from pile to pile.
  */
-enum class PieceKind(val isRolled: Boolean = false) {
+enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false) {
     CARD,
     DEED,
     DIE(isRolled = true),
     DOMINO,
     CHECKER,
-    FLAP,
+    FLAP(isHinged = true),
     PIG(isRolled = true),
     MARK,
     CHESSMAN,
+    PORTRAIT(isHinged = true),
 }
 
 @Serializable
@@ -109,6 +110,49 @@ enum class ChessRole {
     ROOK,
     QUEEN,
     KING,
+    ;
+
+    /** As a player says it. */
+    val word = capitalized(name)
+}
+
+/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. */
+@Serializable
+@SerialName("portrait")
+data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true) : Piece
+
+/** A stand for a card, by the color of the card. */
+enum class Frame {
+    RED,
+    BLUE,
+}
+
+/** Whoever there is a portrait of, as [BoardPictures.portraits] has it. */
+enum class Person {
+    ALEX,
+    ALFRED,
+    ANITA,
+    ANNE,
+    BERNARD,
+    BILL,
+    CHARLES,
+    CLAIRE,
+    DAVID,
+    ERIC,
+    FRANS,
+    GEORGE,
+    HERMAN,
+    JOE,
+    MARIA,
+    MAX,
+    PAUL,
+    PETER,
+    PHILIP,
+    RICHARD,
+    ROBERT,
+    SAM,
+    SUSAN,
+    TOM,
     ;
 
     /** As a player says it. */

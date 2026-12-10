@@ -33,6 +33,7 @@ import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
+import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
@@ -64,6 +65,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -473,6 +475,21 @@ class TableShots {
             shootTurned(name)
             game.shootWon(name)
         }
+    }
+
+    @Test
+    fun aTurnOfGuessWho() {
+        val two = HandTable(2)
+
+        for (down in listOf(0, 6)) {
+            GuessWho.shoot(two, "guesswho-$down") { now -> Move.Say("End turn") in now.moves && now.view.piles.flatMap { it.pieces }.count { (it as? Portrait)?.isUp == false } == down }
+        }
+        shootTurned("guesswho-6")
+
+        val guess = GuessWho.shoot(two, "guesswho-guess") { now -> now.moves.any { it is Move.Play } }.moves.filterIsInstance<Move.Play>().last()
+        pick(guess.from, *guess.positions.toIntArray())
+        compose.shoot("guesswho-picked")
+        GuessWho.shootWon("guesswho")
     }
 
     private val TableView.pieces get() = piles.filter { it.place is PilePlace.Cell }.sumOf { it.pieces.size }

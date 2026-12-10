@@ -12,6 +12,7 @@ import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
+import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
@@ -53,6 +54,7 @@ val Catalog: List<Game<*>> = listOf(
     GinRummy,
     GoFish,
     Golf,
+    GuessWho,
     Hearts,
     Kings,
     LiarsDice,

@@ -228,7 +228,7 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
     }
 
     return offset(y = if (whole.lifted) -Lift else 0.dp)
-        .then(if (pile.ringedCard == null && !pile.isUpright) Modifier.ringed(whole, pile, card) else Modifier)
+        .then(if (pile.ringedCard == null && !pile.isUnringed) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
 }
@@ -243,8 +243,8 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || isAmongOthers }
 
-/** Whether it is behind the front of an upright board, which shows that it can be touched. */
-private val PileView.isUpright get() = (place as? PilePlace.Cell)?.isUpright == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, and in a tray so can all the others. */
+private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null } == true
 
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
 private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()

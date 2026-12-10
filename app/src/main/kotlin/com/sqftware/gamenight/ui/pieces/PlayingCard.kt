@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -143,6 +145,15 @@ internal fun CardIndex(card: Card, width: Dp, ink: Color, modifier: Modifier = M
             SuitMark(card.suit, ink, width * 0.2f)
         }
     }
+}
+
+/** A line of print on a card, sized from that as [CardIndex] is. */
+@Composable
+internal fun PrintedLine(text: String, size: Dp, style: TextStyle, modifier: Modifier = Modifier) {
+    val fontSize = with(LocalDensity.current) { size.toSp() }
+
+    // The font asks for more room around a line than a card has
+    Text(text, modifier.height(size * 1.15f).wrapContentHeight(unbounded = true), softWrap = false, style = style.copy(fontSize = fontSize))
 }
 
 /** Drawn rather than written: as text, a suit comes out as a color emoji on many phones, in the phone's own style. */

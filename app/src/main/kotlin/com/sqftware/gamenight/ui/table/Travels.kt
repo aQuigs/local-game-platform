@@ -39,8 +39,8 @@ fun TableView.cellsFromMove(pile: PileId): Int {
 /** Whether a piece that has come [to] a place [from] another was taken off a board. */
 fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile)
 
-/** Whether one that changes where it lies is turned over, where dice tumble and a flap falls by itself. */
-private val PieceKind.isTurnedOver get() = !isRolled && this != PieceKind.FLAP
+/** Whether one that changes where it lies is turned over, where dice tumble and what is hinged falls by itself. */
+private val PieceKind.isTurnedOver get() = !isRolled && !isHinged
 
 /** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. */
 fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {

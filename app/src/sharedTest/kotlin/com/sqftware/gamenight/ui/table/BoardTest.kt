@@ -31,12 +31,14 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
@@ -72,6 +74,19 @@ class BoardTest {
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
             GameTable(TableUi(TableView(piles + dice, facts = seats.map { Fact("White", seats = setOf(it.seat)) }), seats, mapOf(seats.first().seat to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp))
+        }
+    }
+
+    @Test
+    fun aPieceTallerThanItIsWideFillsItsCellAtEitherEndOfTheBoard() {
+        val rows = 0..3
+        val piles = rows.map { row -> PileView(cell(0, row), "", PileLayout.STACK, listOf(Portrait(Person.entries[row])), PilePlace.Cell(0, row, Shade.RED_TRAY), kind = PieceKind.PORTRAIT) }
+        compose.show { GameTable(TableUi(TableView(piles), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), emptyMap()), onMove = { _, _ -> }) }
+
+        for (row in rows) {
+            val inIt = compose.onNodeWithTag(pieceTag(cell(0, row), 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+            assertEquals("row $row", onCell(0, row).getUnclippedBoundsInRoot().top.value, inIt.top.value, 1f)
         }
     }
 

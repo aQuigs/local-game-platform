@@ -100,6 +100,13 @@ private val Behind = Color(0xFF0D2547)
 private const val HOLE = 0.39f
 private const val RIM = 0.42f
 
+/** What a tray is made of, for a cell that is in one. */
+internal val Shade.plastic: Color? get() = when (this) {
+    Shade.RED_TRAY -> Color(0xFFD3302F)
+    Shade.BLUE_TRAY -> Color(0xFF1D6FD1)
+    else -> null
+}
+
 /** How many squares in from each side a board of felt has its dots. */
 private const val DOTTED = 2
 
@@ -125,6 +132,7 @@ class Board(val cells: Map<PilePlace.Cell, PileView>) {
     private val aspect = cells.values.maxOf { it.kind.look.aspect }
 
     val isUpright = cells.keys.any { it.isUpright }
+    val edge: Color = cells.keys.firstNotNullOfOrNull { it.shade.plastic } ?: if (isUpright) Front.last() else Ridge
 
     fun isFar(cell: PilePlace.Cell): Boolean = cell.row + cell.rows <= rows / 2
 
@@ -173,7 +181,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                 if (pile.layout == PileLayout.ROW) DpSize(whole.width, whole.height - size.height * cell.row) else DpSize(size.width * cell.columns, size.height * cell.rows)
             fun at(cell: PilePlace.Cell, pile: PileView) = Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(size(cell, pile))
 
-            Box(Modifier.background(if (board.isUpright) Front.last() else Ridge, RoundedCornerShape(Gap)).padding(Frame).size(whole).walnut().dragging(drag, board, size, touches), AbsoluteAlignment.TopLeft) {
+            Box(Modifier.background(board.edge, RoundedCornerShape(Gap)).padding(Frame).size(whole).walnut().dragging(drag, board, size, touches), AbsoluteAlignment.TopLeft) {
                 // All of them first, since a ring around one pile goes over the cells beside it
                 for ((cell, pile) in board.cells) {
                     Box(at(cell, pile).then(if (pile.layout == PileLayout.ROW) Modifier.lined() else Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))))
@@ -210,14 +218,15 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, size: DpSiz
     val isSquare = size.width == size.height || (pile.place as? PilePlace.Cell)?.isUpright == true
     val width = if (isSquare) size.width * IN_SQUARE else size.width
     val inset = (size.width - width) / 2
-    val step = if (top < 1) size.width else min(size.width, (size.height - size.width) / top)
+    val long = size.width * pile.kind.look.aspect
+    val step = if (top < 1) long else min(long, (size.height - long) / top)
 
     // Without any of its own, a touch here would go to a cell beside it that has some, so narrow are they
     val touching = modifier.pointerInput(Unit) {}.then(if (touched == null) Modifier else Modifier.clickable(interactionSource = null, indication = null) { touched.onTouch(top) })
 
     PilePieces(pile, pile.pieces.indices.toList(), owner, touch, width, touching, countedIn = null, at = { index ->
-        val along = inset + if (far) step * index else size.height - size.width - step * index
-        val aloft = (along + size.width) * flight.aloft(PiecePlace(pile.id, index))
+        val along = inset + if (far) step * index else size.height - long - step * index
+        val aloft = (along + long) * flight.aloft(PiecePlace(pile.id, index))
 
         Offset(inset.toPx(), (along - aloft).toPx()) + if (drag.pile == pile.id && index == top) drag.by else Offset.Zero
     })
@@ -346,6 +355,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.DARK -> if (isSquare) DarkSquare else DarkMark
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
+        Shade.RED_TRAY, Shade.BLUE_TRAY -> return background(shade.plastic ?: Ridge).padding(Frame).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(Frame))
     }
     if (isSquare) {
         return background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.06f), lerp(color, Color.Black, 0.08f))), alpha = if (shade == Shade.FELT) 1f else INLAID)
