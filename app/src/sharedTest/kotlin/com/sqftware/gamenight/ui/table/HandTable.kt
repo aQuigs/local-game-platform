@@ -89,7 +89,7 @@ class HandTable(players: Int, val me: Seat = Seat(0)) {
     }
 
     companion object {
-        val NAMES = listOf("Ann", "Bea", "Cy", "Dee", "Eve", "Fay")
+        val NAMES = listOf("Ann", "Bea", "Cy", "Dee", "Eve", "Fay", "Gus", "Hal")
         private val FACE_UP = listOf("4D JC 2S", "KD 3S 8H", "10C QH 5D", "AS 7C 2D", "6S JH 9S")
 
         /** As many cards as asked, none of them twice, for a hand long enough to try a screen. */

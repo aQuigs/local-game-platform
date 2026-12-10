@@ -54,10 +54,10 @@ data class Domino(val first: Int, val second: Int) : Piece {
     override fun toString() = "$first-$second"
 
     companion object {
-        val halves = 0..6
+        val halves = 0..12
 
-        /** One of each, the higher half first. */
-        val set: List<Domino> = halves.flatMap { high -> (0..high).map { Domino(high, it) } }
+        /** One of each with no half higher than [highest], the higher half first. */
+        fun set(highest: Int): List<Domino> = (0..highest).flatMap { high -> (0..high).map { Domino(high, it) } }
     }
 }
 

@@ -144,9 +144,9 @@ private val ButtonMargin = 4.dp..14.dp
 private const val SMALLER = 0.75f
 private val ButtonWidth = 56.dp
 
-/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose]. */
+/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose]. Its facts are left out where its lane has them. */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, hasFacts: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button
     val controlled = !shared || !offer.onlyTurns
@@ -163,7 +163,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
 
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round
         Column(Modifier.keepingHeight(shared || bidding != null), Arrangement.SpaceBetween) {
-            if (ui.view.facts.isNotEmpty()) {
+            if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
 

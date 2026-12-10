@@ -51,6 +51,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -177,7 +178,10 @@ private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
 @Composable
 fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset) {
     Box(modifier.pile(pile, owner, touch, card)) {
-        positions.forEachIndexed { index, position -> PilePiece(pile, position, card, touch, Modifier.offset { at(index).round() }.rotate(turn(index))) }
+        positions.forEachIndexed { index, position ->
+            // As large as ever, even where there is only room for it turned
+            PilePiece(pile, position, card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
+        }
 
         when {
             countedIn == null -> Unit
@@ -230,10 +234,10 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
 private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp) = ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * pile.kind.look.corner)
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
-private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || layout == PileLayout.CHAIN }
+private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || isAmongOthers }
 
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
-private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && pieces.isNotEmpty()
+private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()
 
 /** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed. */
 @Composable

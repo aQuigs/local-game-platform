@@ -1,0 +1,199 @@
+package com.sqftware.gamenight.games.mexicantrain
+
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.boneyard
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.hand
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.mexicanTrain
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.train
+import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.counted
+import com.sqftware.gamenight.table.dominoes
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.nextHand
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MexicanTrainTest : GameContract<MexicanTrainState>(MexicanTrain) {
+    private val ann = Seat(0)
+    private val bob = Seat(1)
+    private val cat = Seat(2)
+
+    /** Ann's turn, at trains from a double twelve that go on as given. */
+    private fun turn(vararg hands: String, undrawn: String = "", trains: Map<PileId, String> = emptyMap(), rules: Rules = Rules.DEFAULT) =
+        MexicanTrain.deal(Domino(12, 12), hands.map(::dominoes), dominoes(undrawn), rules = rules).let { it.copy(trains = it.trains + trains.mapValues { (_, laid) -> dominoes(laid) }) }
+
+    private fun MexicanTrainState.moves(seat: Seat) = MexicanTrain.legalMoves(this, seat)
+
+    private fun MexicanTrainState.make(seat: Seat, move: Move) = MexicanTrain.making(this, seat, move)
+
+    private fun MexicanTrainState.play(seat: Seat, position: Int, to: PileId) = make(seat, playing(seat, position, to))
+
+    private fun playing(seat: Seat, position: Int, to: PileId, word: String = "Play") = Move.Play(hand(seat), listOf(position), to, word = word)
+
+    private fun goingOut(seat: Seat, to: PileId) = playing(seat, 0, to, word = "Domino!")
+
+    private fun drawing(seat: Seat) = Move.Flip(boneyard, hand(seat), "Draw a tile")
+
+    @Test
+    fun theTableAlwaysHoldsExactlyTheSet() = everyMatch { match, told ->
+        assertEquals(told, Domino.set(12).counted(), match.state.run { hands.values.flatten() + boneyard + engine + trains.values.flatten() }.counted())
+    }
+
+    @Test
+    fun theHalvesThatTouchAlwaysMatch() = everyMatch { match, told ->
+        for (train in match.state.trains.values) {
+            assertTrue("$told: $train", (listOf(match.state.engine) + train).zipWithNext().all { (one, next) -> one.second == next.first })
+        }
+    }
+
+    @Test
+    fun theMorePlayersTheFewerTilesEachIsDealt() {
+        val dealt = MexicanTrain.players.associateWith { players -> MexicanTrain.start(players, Rules.DEFAULT, seed = 1) }
+
+        assertEquals(mapOf(2 to 15, 3 to 15, 4 to 15, 5 to 12, 6 to 12, 7 to 10, 8 to 10), dealt.mapValues { (_, state) -> state.hands.values.map { it.size }.distinct().single() })
+    }
+
+    @Test
+    fun aTileGoesOnAnyTrainItMatchesThatIsOnesOwnOrEveryones() {
+        val state = turn("12-1 4-3 5-5", "0-0", "1-1", trains = mapOf(train(bob) to "12-4", train(cat) to "12-5"))
+        assertEquals(listOf(playing(ann, 0, train(ann)), playing(ann, 0, mexicanTrain)), state.moves(ann))
+
+        assertEquals(listOf(playing(ann, 0, train(ann)), playing(ann, 0, mexicanTrain), playing(ann, 2, train(cat))), state.copy(open = setOf(cat)).moves(ann))
+    }
+
+    @Test
+    fun aTileIsTurnedToTouchWhatItMatches() {
+        val state = turn("1-12 0-0", "12-3 3-3").play(ann, 0, train(ann))
+
+        assertEquals(dominoes("12-1"), state.trains[train(ann)])
+        assertEquals(bob to Notice("plays 12-1", ann), state.turn to state.notice)
+    }
+
+    @Test
+    fun whoCannotPlayDrawsOneTileAndOpensTheirTrainIfThatDoesNotFitEither() {
+        val state = turn("1-1", "12-3 4-4", undrawn = "12-5 2-2")
+        assertEquals(listOf(drawing(ann)), state.moves(ann))
+
+        val drew = state.make(ann, drawing(ann))
+        assertEquals(dominoes("1-1 2-2"), drew.hands[ann])
+        assertEquals(listOf(MexicanTrain.opening(ann)), drew.moves(ann))
+
+        val opened = drew.make(ann, MexicanTrain.opening(ann))
+        assertEquals(bob to Notice("opens their train", ann), opened.turn to opened.notice)
+        assertEquals(listOf(Fact("Open", seats = setOf(ann))), MexicanTrain.view(opened, bob).facts.filter { it.label == "Open" })
+        assertTrue(playing(bob, 0, train(ann)) in opened.moves(bob))
+    }
+
+    @Test
+    fun aTileThatIsDrawnAndFitsHasToBePlayed() =
+        assertEquals(listOf(playing(ann, 1, train(ann)), playing(ann, 1, mexicanTrain)), turn("1-1", "4-4", undrawn = "12-5").make(ann, drawing(ann)).moves(ann))
+
+    @Test
+    fun withNothingToDrawATrainIsOpenedAtOnceAndOneThatIsOpenStaysSo() {
+        val state = turn("1-1", "12-3 4-4")
+
+        assertEquals(listOf(MexicanTrain.opening(ann)), state.moves(ann))
+        assertEquals(setOf(ann), state.copy(open = setOf(ann)).make(ann, MexicanTrain.pass).open)
+    }
+
+    @Test
+    fun aTrainIsOpenUntilItsOwnerPlaysOnIt() {
+        val state = turn("12-1 12-2 3-3", "12-4 5-5").copy(open = setOf(ann))
+
+        assertEquals(setOf(ann), state.play(ann, 0, mexicanTrain).open)
+        assertEquals(setOf(ann), state.copy(turn = bob).play(bob, 0, train(ann)).open)
+        assertEquals(emptySet<Seat>(), state.play(ann, 0, train(ann)).open)
+    }
+
+    @Test
+    fun whoPlaysADoubleHasToCoverItBeforeAnythingElse() {
+        val state = turn("4-4 4-1 12-2", "0-0", trains = mapOf(train(ann) to "12-4")).play(ann, 0, train(ann))
+        assertEquals(ann to Notice("plays 4-4 and has to cover it", ann), state.turn to state.notice)
+        assertEquals(listOf(playing(ann, 0, train(ann))), state.moves(ann))
+
+        assertEquals(bob, state.play(ann, 0, train(ann)).turn)
+    }
+
+    @Test
+    fun aDoubleThatItsPlayerCannotCoverIsForTheNextToCoverEvenOnATrainThatIsNotTheirs() {
+        val state = turn("4-4 12-2", "4-1 12-3", "0-0", undrawn = "0-1 0-2", trains = mapOf(train(ann) to "12-4")).play(ann, 0, train(ann))
+        assertEquals(listOf(drawing(ann)), state.moves(ann))
+
+        val opened = state.make(ann, drawing(ann)).make(ann, MexicanTrain.opening(ann))
+        assertEquals(listOf(playing(bob, 0, train(ann))), opened.moves(bob))
+        assertTrue(Fact("Cover the", "4-4") in MexicanTrain.view(opened, bob).facts)
+
+        val covered = opened.play(bob, 0, train(ann))
+        assertEquals(cat to null, covered.turn to covered.uncovered)
+    }
+
+    @Test
+    fun aDoubleNobodyCanEverCoverNeedNotBe() {
+        val state = turn("4-4 12-2", "0-0", trains = mapOf(train(ann) to "12-4")).play(ann, 0, train(ann))
+
+        assertEquals(bob to null, state.turn to state.uncovered)
+    }
+
+    @Test
+    fun whereDoublesNeedNotBeCoveredTheyAreLikeAnyTile() {
+        val rules = Rules.DEFAULT.with(MexicanTrain.doublesOption, false)
+
+        assertEquals(bob, turn("4-4 4-1", "0-0", trains = mapOf(train(ann) to "12-4"), rules = rules).play(ann, 0, train(ann)).turn)
+    }
+
+    @Test
+    fun whoPlaysTheirLastTileGoesOutEvenOnADouble() {
+        val out = turn("4-4", "4-1 0-0", "12-2", trains = mapOf(train(ann) to "12-4")).make(ann, goingOut(ann, train(ann)))
+
+        assertEquals(null to Notice("goes out", ann), out.turn to out.notice)
+        assertEquals(listOf(0, 5, 14), out.scores.values.toList())
+    }
+
+    @Test
+    fun theRoundIsOverOnceNoTileFitsAnyTrainAndNoneAreLeft() {
+        val state = turn("12-1 2-2", "3-3", trains = mapOf(train(bob) to "12-5", mexicanTrain to "12-6"))
+        val blocked = state.play(ann, 0, train(ann))
+
+        assertEquals(null to Notice("Nobody can play, so the round is over"), blocked.turn to blocked.notice)
+        assertEquals(listOf(4, 6), blocked.scores.values.toList())
+    }
+
+    @Test
+    fun theRoundGoesOnWhileATileFitsATrainThatIsNotOpenYet() = assertEquals(bob, turn("12-1 5-2", "3-3", trains = mapOf(train(bob) to "12-5", mexicanTrain to "12-6")).play(ann, 0, train(ann)).turn)
+
+    @Test
+    fun onceTheRoundIsOverEveryoneSeesTheSameTilesAndAllAreCounted() {
+        val over = turn("12-4", "4-1 0-0").make(ann, goingOut(ann, train(ann)))
+        val view = MexicanTrain.view(over, ann)
+
+        // Where they are the same piles too, or a phone that is passed around would go on hiding them
+        assertEquals(view.piles.map { it.id to it.pieces }, MexicanTrain.view(over, bob).piles.map { it.id to it.pieces })
+        assertEquals(listOf(Fact("Dots", "0", setOf(ann)), Fact("Dots", "5", setOf(bob))), view.facts.filter { it.label == "Dots" })
+    }
+
+    @Test
+    fun theNextRoundStartsFromTheNextDoubleWithTheNextPlayer() {
+        val next = turn("12-4", "4-1 0-0").make(ann, goingOut(ann, train(ann))).make(bob, nextHand)
+
+        assertEquals(Domino(11, 11) to bob, next.engine to next.turn)
+        assertEquals(listOf(0, 5), next.scores.values.toList())
+        assertTrue(Fact("Round", "2 of 5") in MexicanTrain.view(next, ann).facts)
+    }
+
+    @Test
+    fun theFewestDotsAfterTheLastRoundWin() {
+        fun over(engine: Int) = turn("12-4", "4-1 0-0").let { it.copy(engine = Domino(engine, engine), trains = it.trains + (train(ann) to dominoes("$engine-12"))) }.make(ann, goingOut(ann, train(ann)))
+
+        assertEquals(null, MexicanTrain.outcome(over(engine = 9)))
+        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), MexicanTrain.outcome(over(engine = 8)))
+    }
+}

@@ -31,6 +31,7 @@ import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
@@ -561,27 +562,38 @@ class TableShots {
         compose.shoot("yahtzee-over")
     }
 
-    @Test
-    fun aHandOfDominoesAndItsEnd() {
+    /** The first tile, then one that could go to several places and is picked, once [many] are laid, and the end of the hand. */
+    private fun <S> Game<S>.shootTiles(name: String, vararg tables: Int, many: Int) {
         fun Snapshot.laid() = view.piles.filter { it.layout == PileLayout.CHAIN }.sumOf { it.pieces.size }
 
-        for (table in listOf(HandTable(2), HandTable(4))) {
-            val players = table.seats.size
+        fun Snapshot.choice() = moves.filterIsInstance<Move.Play>().groupBy { it.positions.single() }.entries.firstOrNull { it.value.size > 1 }?.key
 
-            Dominoes.shoot(table, "dominoes-$players-first") { it.laid() == 0 && nextHand !in it.moves }
-            val choice = Dominoes.shoot(table, "dominoes-$players-turn") { now -> now.laid() > 9 && now.moves.filterIsInstance<Move.Play>().groupBy { it.positions }.any { it.value.size > 1 } }
+        for (players in tables) {
+            val table = HandTable(players)
+
+            shoot(table, "$name-$players-first") { it.laid() == 0 && nextHand !in it.moves }
+            val turn = shoot(table, "$name-$players-turn") { it.laid() > many && it.choice() != null }
             compose.settle()
-            compose.touchPiece(Dominoes.hand(table.me), choice.moves.filterIsInstance<Move.Play>().groupBy { it.positions }.entries.first { it.value.size > 1 }.key.single())
-            compose.shoot("dominoes-$players-picked")
-            shootTurned("dominoes-$players-picked")
-            Dominoes.shoot(table, "dominoes-$players-end") { it.laid() > 14 && nextHand in it.moves }
+            compose.touchPiece(PileId("hand", table.me), checkNotNull(turn.choice()))
+            compose.shoot("$name-$players-picked")
+            shootTurned("$name-$players-picked")
+            shoot(table, "$name-$players-end") { it.laid() > 14 && nextHand in it.moves }
         }
+
+        showSetup(this)
+        compose.shoot("$name-setup")
+    }
+
+    @Test
+    fun aHandOfDominoesAndItsEnd() {
+        Dominoes.shootTiles("dominoes", 2, 4, many = 9)
 
         val two = HandTable(2)
         Dominoes.shoot(two, "dominoes-long-hand") { now -> now.view.piles.any { it.id == Dominoes.hand(two.me) && it.pieces.size > 9 } }
-        showSetup(Dominoes)
-        compose.shoot("dominoes-setup")
     }
+
+    @Test
+    fun aRoundOfMexicanTrainAndItsEnd() = MexicanTrain.shootTiles("train", 2, 4, 8, many = 20)
 
     @Test
     fun aTrickThatHasBeenWon() {

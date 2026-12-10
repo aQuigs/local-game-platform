@@ -142,8 +142,21 @@ abstract class GameContract<S>(private val game: Game<S>) {
             val chained = pile.layout == PileLayout.CHAIN && place.direction in setOf(Direction.LEFT, Direction.RIGHT)
             assertTrue("$told: ${pile.id} around ${place.pile}", lies && (pile.layout == PileLayout.ROW || chained))
         }
-        assertTrue("$told: a chain around nothing", piles.all { it.layout != PileLayout.CHAIN || it.place is PilePlace.Around })
         assertEquals(told, around.size, around.distinctBy { (_, place) -> place }.size)
+    }
+
+    /** As a table lays out a row for each seat. */
+    @Test
+    fun aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile() = everyMatch { match, told ->
+        val view = match.snapshot(match.seats.first()).view
+        val (straight, others) = view.piles.partition { it.layout == PileLayout.CHAIN && it.place !is PilePlace.Around }
+        val owners = straight.map { it.id.seat }
+        val beside = others.filter { it.id.seat != null && it.id.seat in owners }
+
+        for (piles in listOf(straight, beside)) {
+            assertTrue("$told: $piles", piles.all { it.place == PilePlace.AtSeat } && piles.distinctBy { it.id.seat } == piles)
+        }
+        assertTrue(told, straight.isEmpty() || view.sheet == null)
     }
 
     @Test
