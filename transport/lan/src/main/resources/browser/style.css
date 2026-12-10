@@ -252,7 +252,7 @@ a { color: var(--gold); }
     transform-origin: bottom;
     transition: transform .16s ease-in, filter .16s;
 }
-.card.flap.shut { transform: perspective(1400px) rotateX(-74deg); filter: brightness(.7); }
+.card.flap.shut { transform: perspective(1400px) rotateX(-60deg); filter: brightness(.82); }
 
 /* Short of room, each lies on the one before */
 .cell .slot { position: relative; display: flex; flex: 0 1 var(--card); align-items: flex-start; width: 100%; min-width: 0; min-height: 0; }

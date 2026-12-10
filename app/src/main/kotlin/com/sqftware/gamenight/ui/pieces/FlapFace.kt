@@ -34,11 +34,11 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 
 /** How far over a shut one lies, in degrees, and how long it takes to fall. */
-private const val FOLD = 74f
+private const val FOLD = 60f
 private const val FALL_MILLIS = 160
 
 /** How dark it is there, in the shade of those that stand. */
-private const val SHADE = 0.34f
+private const val SHADE = 0.2f
 
 private val Maple = listOf(Color(0xFFEFCF9B), Color(0xFFD3A565), Color(0xFFA97840))
 private val Burned = Color(0xFF4A2410)
