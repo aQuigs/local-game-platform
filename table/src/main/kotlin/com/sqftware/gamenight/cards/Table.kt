@@ -24,10 +24,7 @@ typealias Pile = PileOf<Card>
 
 typealias Table = TableOf<Card>
 
-/**
- * [cards] run from the bottom to the top. One that leaves a row that [keepsGaps] leaves its place empty, where in any other pile
- * the rest close up. Those [shownTo] see it whatever its [faces], as whoever asked to see a hand does.
- */
+/** [cards] run from the bottom to the top. One that leaves a row that [keepsGaps] leaves its place empty, where in any other pile the rest close up. */
 data class PileOf<C : Piece>(
     val cards: List<C>,
     val faces: Faces,
@@ -37,7 +34,6 @@ data class PileOf<C : Piece>(
     val keepsGaps: Boolean = false,
     val gaps: Set<Int> = emptySet(),
     val kind: PieceKind = PieceKind.CARD,
-    val shownTo: Set<Seat> = emptySet(),
 ) {
     init {
         require(!keepsGaps || layout == PileLayout.ROW) { "$label is no row, so it has no places to keep" }
@@ -115,16 +111,11 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
 
     fun faces(id: PileId): Faces = pile(id).faces
 
-    /** Shows [id] to [seats] too, and from now on to no others. */
-    fun shown(id: PileId, seats: Set<Seat>): TableOf<C> = TableOf(piles + (id to pile(id).copy(shownTo = seats)))
-
     /** The piles as [seat] sees them, with so much staked on each. */
     fun viewFor(seat: Seat, stakes: Map<PileId, Int> = emptyMap()): List<PileView> = piles.map { (id, pile) ->
-        val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat) || seat in pile.shownTo
-        // Another seat's hand is drawn as a few backs, until its cards are there to read
-        val layout = if (shown && id.seat != null && id.seat != seat && pile.layout == PileLayout.SPREAD) PileLayout.ROW else pile.layout
+        val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
 
-        PileView(id, pile.label, layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, chips(stakes[id] ?: 0), pile.kind)
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, chips(stakes[id] ?: 0), pile.kind)
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

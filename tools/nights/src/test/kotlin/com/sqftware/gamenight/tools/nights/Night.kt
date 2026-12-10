@@ -78,7 +78,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     // By twos, since odd nights go wrong more often than even ones
     private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
     private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
-    private val room = Room(game, host = "Host", rules, clock = world.clock, pace = { _, next -> next() })
+    private val room = Room(game, host = "Host", rules, clock = world.clock, pace = { it() })
     private val faults = ConcurrentLinkedQueue<String>()
     private val scope = CoroutineScope(world.context + SupervisorJob() + CoroutineExceptionHandler { _, thrown -> faults += thrown.stackTraceToString() })
     private val log = ArrayDeque<String>()

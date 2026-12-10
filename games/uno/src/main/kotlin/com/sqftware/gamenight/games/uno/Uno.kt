@@ -31,13 +31,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
-/** What happens next by itself, or what the seat in turn has to do. */
+/** What the seat in turn has to do. */
 enum class Stage {
-    TURN_UP,
     PLAY,
-
-    /** Draw again, until there is a card to play. */
-    DRAWING,
 
     /** Play the card just drawn, or keep it. */
     DREW,
@@ -46,12 +42,8 @@ enum class Stage {
 
     /** Take the cards that a draw card gives it, or find a way not to. */
     ANSWER,
-    CHALLENGE,
     OVER,
 }
-
-/** The [cards] that [seat] has to draw before anyone plays on. Once it [isDrawing], they come one after another. */
-data class Debt(val seat: Seat, val cards: Int, val isDrawing: Boolean = false)
 
 data class UnoState(
     val table: TableOf<ColorCard>,
@@ -63,19 +55,16 @@ data class UnoState(
     val starter: Seat? = null,
     val stage: Stage = Stage.PLAY,
     val clockwise: Boolean = true,
-    /** The color named for each wild in the discards, by its position there. */
-    val named: Map<Int, CardColor> = emptyMap(),
+    /** The color named for a wild that is the last card. */
+    val named: CardColor? = null,
     /** What the draw cards that the seat in turn has to answer come to. */
     val penalty: Int = 0,
-    /** Whether the last card was a wild +4 that should not have been played. Null where that cannot be challenged, as once its player's hand has changed. */
+    /** Whether the last card was a wild +4 that should not have been played. Null where that cannot be challenged. */
     val bluff: Boolean? = null,
-    /** How many moments more a challenger looks at a hand before anything comes of it, which its owner could otherwise cut short. */
-    val look: Int = 0,
-    val debt: Debt? = null,
     /** The seat that can be caught with one card, not having said so. */
     val silent: Seat? = null,
-    /** The seats that have said Uno. */
-    val said: Set<Seat> = emptySet(),
+    /** Whether the seat in turn has said Uno. */
+    val said: Boolean = false,
     val notice: Notice? = null,
 )
 
@@ -97,7 +86,6 @@ object Uno : DeckGame<UnoState, ColorCard> {
     private const val DEALT = 7
     private const val CAUGHT = 2
     private const val WRONG = 2
-    private const val LOOK = 3
 
     internal val cards: List<ColorCard> = CardColor.entries.flatMap { color ->
         val numbers = (0..9).map { ColorCard(CardSign.NUMBER, it, color) }
@@ -121,7 +109,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
         "A skip makes the next player miss a turn. A reverse turns the direction of play around, or with two players is a skip. " +
             "A +2 or a wild +4 makes the next player draw that many cards and miss a turn.",
         "You can answer a +2 with a +2, or a wild +4 with a wild +4. Then the next player draws all of it, or adds another.".takeIf { rules[stack] },
-        "You aren't supposed to play a wild +4 if you have the color that was asked for, but you can bluff. If one is played on you, you can challenge it and see their hand. " +
+        "You aren't supposed to play a wild +4 if you have the color that was asked for, but you can bluff. If one is played on you, you can challenge it. " +
             "If they were bluffing, they draw 4. If not, you draw 6." + if (rules[stack]) " You can't challenge one that was added to another." else "",
         "When you play a 7, you swap hands with a player of your choice. When anyone plays a 0, everyone passes their hand to the next player.".takeIf { rules[sevenZero] },
         "Say Uno when you're about to have one card left: tap Uno!, then play. If you forget, say it right after. Until the next player moves, anyone can catch you, and you draw 2.",
@@ -149,23 +137,21 @@ object Uno : DeckGame<UnoState, ColorCard> {
     override fun notice(state: UnoState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
 
     override fun facts(state: UnoState, seat: Seat): List<Fact> = with(state) {
-        val direction = if (everyone.size == 2 || stage == Stage.OVER) emptyList() else listOf(Fact(if (clockwise) "↻ Clockwise" else "↺ Counterclockwise"), Fact("Next", seats = setOf(if (debt == null) after(turn) else turn)))
-        val unos = said.filter { table[hand(it)].size == 1 }.map { Fact("Uno!", seats = setOf(it)) }
+        val direction = if (clockwise) "↻ Clockwise" else "↺ Counterclockwise"
+        val next = if (everyone.size == 2 || stage == Stage.OVER) emptyList() else listOf(Fact(direction), Fact("Next", seats = setOf(after(turn))))
+        val unos = everyone.filter { table[hand(it)].size == 1 && it != silent }.map { Fact("Uno!", seats = setOf(it)) }
 
-        listOf(Fact(color?.word ?: "–")) + direction + unos + if (rules[target] == 0) emptyList() else scores.facts()
+        listOf(Fact(color?.word ?: "–")) + next + unos + if (rules[target] == 0) emptyList() else scores.facts()
     }
 
     /** A wild shows the color named for it. */
     override fun view(state: UnoState, seat: Seat): TableView = super.view(state, seat).run {
-        val discards = state.table[discard].mapIndexed { at, card -> card.copy(color = state.named[at] ?: card.color) }
-
-        copy(piles = piles.map { if (it.id == discard) it.copy(pieces = discards) else it })
+        copy(piles = piles.map { if (it.id == discard) it.copy(pieces = state.table[discard].dropLast(1) + listOfNotNull(state.top?.copy(color = state.color))) else it })
     }
 
     override fun choices(state: UnoState, seat: Seat): List<Choice<UnoState>> = with(state) {
         val own = when {
             stage == Stage.OVER -> listOf(nextHand.then { dealtAgain() })
-            debt != null -> listOf(drawing("Draw ${debt.cards}") { copy(debt = debt.copy(isDrawing = true)) }).filter { seat == debt.seat }
             seat == turn -> inTurn()
             else -> emptyList()
         }
@@ -174,26 +160,16 @@ object Uno : DeckGame<UnoState, ColorCard> {
         listOfNotNull(silent?.let { race(seat, it) }) + own
     }
 
-    override fun waitingOn(state: UnoState, able: Set<Seat>) = if (state.stage == Stage.OVER || state.table[hand(state.turn)].isEmpty()) able else setOf(state.debt?.seat ?: state.turn)
+    override fun waitingOn(state: UnoState, able: Set<Seat>) = if (state.stage == Stage.OVER || state.isOut) able else setOf(state.turn)
 
     override fun onward(state: UnoState): UnoState? = with(state) {
-        val winner = everyone.firstOrNull { table[hand(it)].isEmpty() }
-
         when {
             stage == Stage.OVER -> null
-            stage == Stage.TURN_UP -> turnedUp()
-            look > 1 -> copy(look = look - 1)
-            stage == Stage.CHALLENGE -> judged()
-            winner != null && debt == null -> wonBy(winner)
+            isOut -> won()
             table[deck].isEmpty() && table[discard].size > 1 -> reshuffled()
-            table[deck].isEmpty() && debt != null -> copy(table = handsShownTo(emptySet()), debt = null)
-            debt != null && (debt.isDrawing || winner != null) -> paid(debt)
-            stage == Stage.DRAWING -> if (table[deck].isEmpty()) passing("passes") else drawn()
             else -> null
         }
     }
-
-    override fun isQuick(state: UnoState) = state.debt?.isDrawing == true || state.stage == Stage.DRAWING
 
     override fun outcome(state: UnoState): Outcome? = with(state) {
         when {
@@ -207,8 +183,12 @@ object Uno : DeckGame<UnoState, ColorCard> {
 
     private fun UnoState.after(seat: Seat, steps: Int = 1) = Seat((seat.index + if (clockwise) steps else -steps).mod(scores.size))
 
+    private val UnoState.isOut get() = table[hand(turn)].isEmpty()
+
+    private val UnoState.top get() = table[discard].lastOrNull()
+
     /** The color to match, once there is one. */
-    private val UnoState.color get() = named[table[discard].lastIndex] ?: table[discard].lastOrNull()?.color
+    private val UnoState.color get() = named ?: top?.color
 
     private fun UnoState.pointsHeld(seat: Seat) = table[hand(seat)].sumOf { card ->
         when {
@@ -220,56 +200,54 @@ object Uno : DeckGame<UnoState, ColorCard> {
 
     private fun UnoState.dealtAgain(): UnoState {
         val random = Random(seed)
-        val dealt = handsShownTo(emptySet()).gathered(deck).shuffle(deck, random).dealt(deck, everyone.map(::hand), DEALT)
         // Another seat starts each hand
         val first = if (starter == null) everyone.random(random) else everyone[(starter.index + 1) % scores.size]
+        val fresh = deal(everyone.map { emptyList() }, cards.shuffled(random), rules = rules, seed = random.nextLong())
+        val dealt = fresh.table.dealt(deck, everyone.map(::hand), DEALT)
+        val turnedUp = generateSequence(dealt) { it.moveTop(deck, 1, discard) }.first { it[discard].lastOrNull()?.sign == CardSign.NUMBER }
 
-        return UnoState(dealt, rules, scores, first, random.nextLong(), first, Stage.TURN_UP)
+        return fresh.copy(table = turnedUp, scores = scores, turn = first, starter = first, notice = Notice("starts", first))
     }
 
-    private fun UnoState.turnedUp(): UnoState {
-        val turned = copy(table = table.moveTop(deck, 1, discard))
-
-        return if (turned.table[discard].last().sign == CardSign.NUMBER) turned.copy(stage = Stage.PLAY, notice = Notice("starts", turn)) else turned.copy(notice = Notice("The first card has to be a number"))
-    }
-
+    /** With the discards under the last of them at the bottom of the deck. */
     private fun UnoState.reshuffled(): UnoState {
         val random = Random(seed)
-        val top = table[discard].lastIndex
-        val shuffled = table.move(discard, (0 until top).toList(), deck).shuffle(deck, random)
 
-        return copy(table = shuffled, seed = random.nextLong(), named = listOfNotNull(named[top]).associateBy { 0 }, notice = Notice("The discards are reshuffled"))
+        return copy(table = table.moveUnder(discard, (0 until table[discard].lastIndex).shuffled(random), deck), seed = random.nextLong())
+    }
+
+    /** As many cards as there are. */
+    private fun UnoState.drawing(seat: Seat, count: Int): UnoState {
+        val stocked = if (table[deck].size < count) reshuffled() else this
+
+        return stocked.copy(table = stocked.table.moveTop(deck, minOf(count, stocked.table[deck].size), hand(seat)))
     }
 
     private fun UnoState.inTurn(): List<Choice<UnoState>> = when (stage) {
         Stage.NAME_COLOR -> CardColor.entries.map { color -> Move.Say(color.word, color = color).then { naming(color) } }
         Stage.SWAP_HANDS -> (everyone - turn).map { other -> Move.Take(hand(other), hand(turn)).then { swapping(other) } }
-        Stage.ANSWER -> plays() + listOfNotNull(bluff?.let { Move.Say("Challenge").then { challenged() } }) + drawing("Draw $penalty") { taking() }
+        Stage.ANSWER -> plays() + listOfNotNull(bluff?.let { Move.Say("Challenge").then { challenged() } }) + draw("Draw $penalty") { taking() }
         Stage.DREW -> plays() + listOfNotNull(Move.Say("Keep").then { passing("keeps it") }.takeUnless { rules[drawUntil] })
-        else -> plays().let { plays ->
-            when {
-                table[deck].isEmpty() -> plays + Move.Say("Pass").then { passing("passes") }
-                rules[drawUntil] && plays.isNotEmpty() -> plays
-                else -> plays + drawing("Draw") { drawn() }
-            }
-        }
+        else -> plays().let { plays -> if (plays.isNotEmpty() && rules[drawUntil]) plays else plays + drawOrPass() }
     }
 
-    private fun drawing(word: String, effect: () -> UnoState) = Move.Say(word, at = listOf(deck)).then { effect() }
+    private fun UnoState.drawOrPass() = if (table[deck].isEmpty()) Move.Say("Pass").then { passing("passes") } else draw("Draw") { drawn() }
+
+    private fun draw(word: String, effect: () -> UnoState) = Move.Say(word, at = listOf(deck)).then { effect() }
 
     /** The cards that the seat in turn may play, with the word to say before its last but one. */
     private fun UnoState.plays(): List<Choice<UnoState>> {
         val held = table[hand(turn)]
         val playable = held.indices.filter { at ->
             when (stage) {
-                Stage.ANSWER -> rules[stack] && held[at].isLike(table[discard].last())
+                Stage.ANSWER -> rules[stack] && held[at].isLike(top)
                 Stage.DREW -> at == held.lastIndex
                 else -> fits(held[at])
             }
         }
         val plays = playable.map { at -> Move.Play(hand(turn), listOf(at), discard, word = "Play").then { played(at) } }
 
-        return if (plays.isNotEmpty() && held.size == 2 && turn !in said) plays + uno.then { saidBy(turn) } else plays
+        return if (plays.isNotEmpty() && held.size == 2 && !said) plays + uno.then { saidBy(turn) } else plays
     }
 
     private val uno = Move.Say("Uno!")
@@ -278,27 +256,25 @@ object Uno : DeckGame<UnoState, ColorCard> {
     private fun UnoState.race(seat: Seat, silent: Seat): Choice<UnoState> =
         if (seat == silent) uno.then(prompt = silent) { saidBy(seat) } else Move.Say("Didn't say Uno!", at = listOf(hand(silent))).then(prompt = silent) { caught(silent) }
 
-    private fun UnoState.saidBy(seat: Seat) = copy(silent = silent.takeIf { it != seat }, said = said + seat, notice = Notice("says Uno!", seat, Sound.CHEER))
+    private fun UnoState.saidBy(seat: Seat) = copy(silent = silent.takeIf { it != seat }, said = said || seat == turn, notice = Notice("says Uno!", seat, Sound.CHEER))
 
-    private fun UnoState.caught(seat: Seat) = copy(silent = null, bluff = null, debt = Debt(seat, CAUGHT), notice = Notice("forgot Uno and has to draw $CAUGHT", seat, Sound.BUST))
+    private fun UnoState.caught(seat: Seat) = drawing(seat, CAUGHT).copy(silent = null, notice = Notice("forgot Uno and draws $CAUGHT", seat, Sound.BUST))
 
-    private fun ColorCard.isLike(other: ColorCard) = sign == other.sign && number == other.number
+    private fun ColorCard.isLike(other: ColorCard?) = sign == other?.sign && number == other.number
 
-    private fun UnoState.fits(card: ColorCard) = card.color == null || card.color == color || card.isLike(table[discard].last())
+    private fun UnoState.fits(card: ColorCard) = card.color == null || card.color == color || card.isLike(top)
 
-    private fun UnoState.turnTo(seat: Seat) =
-        copy(turn = seat, stage = Stage.PLAY, penalty = 0, bluff = null, said = said.filterTo(mutableSetOf()) { table[hand(it)].size == 1 })
+    private fun UnoState.turnTo(seat: Seat) = copy(turn = seat, stage = Stage.PLAY, penalty = 0, bluff = null, silent = null, said = false)
 
-    private fun UnoState.passing(did: String) = copy(silent = null, notice = Notice(did, turn)).turnTo(after(turn))
+    private fun UnoState.passing(did: String) = copy(notice = Notice(did, turn)).turnTo(after(turn))
 
     private fun UnoState.drawn(): UnoState {
-        val drawn = copy(table = table.moveTop(deck, 1, hand(turn)), silent = null, notice = Notice("draws a card", turn))
+        val stocked = if (rules[drawUntil] && table[deck].none { fits(it) }) reshuffled() else this
+        val coming = stocked.table[deck].asReversed()
+        val last = if (rules[drawUntil]) coming.indexOfFirst { fits(it) }.takeIf { it >= 0 } ?: coming.lastIndex else 0
+        val drawn = stocked.drawing(turn, last + 1).copy(silent = null, notice = Notice(if (last == 0) "draws a card" else "draws ${last + 1} cards", turn))
 
-        return when {
-            fits(table[deck].last()) -> drawn.copy(stage = Stage.DREW)
-            rules[drawUntil] -> drawn.copy(stage = Stage.DRAWING)
-            else -> drawn.turnTo(after(turn))
-        }
+        return if (fits(coming[last])) drawn.copy(stage = Stage.DREW) else drawn.turnTo(after(turn))
     }
 
     private fun UnoState.played(at: Int): UnoState {
@@ -307,13 +283,14 @@ object Uno : DeckGame<UnoState, ColorCard> {
         val next = after(turn)
         val laid = copy(
             table = table.move(hand(turn), listOf(at), discard),
+            named = null,
             penalty = penalty + if (card.sign == CardSign.PLUS || card.sign == CardSign.WILD_DRAW) card.number else 0,
             bluff = if (card.sign == CardSign.WILD_DRAW && penalty == 0) left.any { it.color == color } else null,
             notice = Notice("plays a $card", turn),
         )
 
         val done = when {
-            left.isEmpty() -> laid.copy(debt = Debt(next, laid.penalty).takeIf { it.cards > 0 }, notice = Notice("is out of cards!", turn, Sound.CHEER))
+            left.isEmpty() -> laid.drawing(next, laid.penalty).copy(notice = Notice("is out of cards!", turn, Sound.CHEER))
             card.color == null -> laid.copy(stage = Stage.NAME_COLOR)
             laid.penalty > 0 -> laid.penalizing()
             card.sign == CardSign.SKIP || card.sign == CardSign.REVERSE && scores.size == 2 -> laid.copy(notice = Notice("is skipped", next)).turnTo(after(turn, 2))
@@ -325,50 +302,31 @@ object Uno : DeckGame<UnoState, ColorCard> {
             else -> laid.turnTo(next)
         }
 
-        return done.laidBy(turn)
+        return done.copy(silent = turn.takeIf { left.size == 1 && left == done.table[hand(turn)] && !said }, said = false)
     }
-
-    /** Whatever [seat] laid has left it able to be caught, or not. */
-    private fun UnoState.laidBy(seat: Seat) = copy(silent = seat.takeIf { table[hand(it)].size == 1 && it !in said })
 
     private fun UnoState.naming(color: CardColor): UnoState {
-        val named = copy(named = named + (table[discard].lastIndex to color), notice = Notice("says ${color.word.lowercase()}", turn))
+        val named = copy(named = color, notice = Notice("says ${color.word.lowercase()}", turn))
 
-        return if (penalty > 0) named.penalizing() else named.turnTo(after(turn))
+        return if (penalty > 0) named.penalizing() else named.turnTo(after(turn)).copy(silent = silent)
     }
 
-    private fun UnoState.penalizing() = copy(turn = after(turn), stage = Stage.ANSWER, notice = Notice("has to draw $penalty" + if (bluff == null) "" else " or challenge", after(turn)))
+    private fun UnoState.penalizing() = copy(turn = after(turn), stage = Stage.ANSWER, said = false, notice = Notice("has to draw $penalty" + if (bluff == null) "" else " or challenge", after(turn)))
 
-    private fun UnoState.taking() = turnTo(after(turn)).copy(silent = null, debt = Debt(turn, penalty, isDrawing = true))
+    private fun UnoState.taking() = drawing(turn, penalty).copy(notice = Notice("draws $penalty", turn)).turnTo(after(turn))
 
-    /** With one card fewer to draw. From then on nobody may see any hand but its own. */
-    private fun UnoState.paid(debt: Debt): UnoState {
-        val left = debt.cards - 1
-
-        return copy(
-            table = handsShownTo(emptySet()).moveTop(deck, 1, hand(debt.seat)),
-            debt = if (left == 0) null else Debt(debt.seat, left, isDrawing = true),
-            notice = Notice(if (left == 0) "draws the last of them" else "has $left more to draw", debt.seat),
-        )
-    }
-
-    private fun UnoState.handsShownTo(seats: Set<Seat>) = everyone.fold(table) { table, seat -> table.shown(hand(seat), seats) }
-
-    private fun UnoState.challenged() =
-        copy(table = table.shown(hand(after(turn, -1)), setOf(turn)), stage = Stage.CHALLENGE, look = LOOK, silent = null, notice = Notice("challenges the wild +4", turn, Sound.KNOCK))
-
-    private fun UnoState.judged(): UnoState {
+    private fun UnoState.challenged(): UnoState {
         val accused = after(turn, -1)
         val lost = penalty + WRONG
 
         return if (bluff == true) {
-            turnTo(turn).copy(debt = Debt(accused, penalty), notice = Notice("bluffed and has to draw $penalty", accused, Sound.BUST))
+            drawing(accused, penalty).copy(notice = Notice("bluffed and draws $penalty", accused, Sound.BUST)).turnTo(turn)
         } else {
-            turnTo(after(turn)).copy(debt = Debt(turn, lost), notice = Notice("was wrong and has to draw $lost", turn, Sound.BUST))
+            drawing(turn, lost).copy(notice = Notice("was wrong and draws $lost", turn, Sound.BUST)).turnTo(after(turn))
         }
     }
 
-    private fun UnoState.swapping(other: Seat) = copy(table = table.swapped(turn, other), notice = Notice("swaps hands", turn)).turnTo(after(turn)).laidBy(turn)
+    private fun UnoState.swapping(other: Seat) = copy(table = table.swapped(turn, other), notice = Notice("swaps hands", turn)).turnTo(after(turn))
 
     private fun UnoState.handsPassed(): UnoState {
         val passed = (1 until scores.size).fold(table) { table, steps -> table.swapped(turn, after(turn, steps)) }
@@ -379,9 +337,10 @@ object Uno : DeckGame<UnoState, ColorCard> {
     private fun TableOf<ColorCard>.swapped(one: Seat, other: Seat): TableOf<ColorCard> =
         moveAll(hand(one), hand(other)).move(hand(other), this[hand(other)].indices.toList(), hand(one))
 
-    private fun UnoState.wonBy(seat: Seat): UnoState {
+    private fun UnoState.won(): UnoState {
         val points = everyone.sumOf { pointsHeld(it) }
+        val shown = everyone.fold(table) { table, each -> table.turned(hand(each), Faces.UP, PileLayout.ROW) }
 
-        return copy(table = handsShownTo(everyone.toSet()), stage = Stage.OVER, scores = scores.adding { if (seat in it) points else 0 }, notice = Notice("goes out and scores $points", seat))
+        return copy(table = shown, stage = Stage.OVER, scores = scores.adding { if (turn in it) points else 0 }, notice = Notice("goes out and scores $points", turn))
     }
 }

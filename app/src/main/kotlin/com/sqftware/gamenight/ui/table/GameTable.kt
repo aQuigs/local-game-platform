@@ -15,20 +15,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -283,27 +279,22 @@ fun AmongTheCards(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), content)
 }
 
-/** How much larger what is cheered is said, where it has the width. */
-private const val LARGE = 1.5f
-
-/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. */
+/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line. */
 @Composable
 private fun Words(notice: Notice?, seats: List<SeatUi>, modifier: Modifier) {
     val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
+    val style = MaterialTheme.typography.titleMedium
     val cheered = notice?.sound == Sound.CHEER
-    // How many times as wide it could be
-    var room by remember { mutableFloatStateOf(1f) }
-    // Drawn larger than its place, which stays as it is
-    val large = if (cheered) Modifier.scale(room.coerceIn(1f, LARGE)).bumped(words) else Modifier
 
     Text(
         words,
-        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.then(large),
+        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
         color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
-        style = MaterialTheme.typography.titleMedium,
+        style = style,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
-        onTextLayout = { room = if (it.lineCount == 1) it.size.width / (it.getLineRight(0) - it.getLineLeft(0)) else 1f },
+        maxLines = if (cheered) 1 else Int.MAX_VALUE,
+        autoSize = if (cheered) TextAutoSize.StepBased(style.fontSize * 0.6f, style.lineHeight * 0.85f) else null,
     )
 }
 

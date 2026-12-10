@@ -90,9 +90,6 @@ interface Game<S> {
      */
     fun onward(state: S): S? = null
 
-    /** Whether that is only more of the same, as the next of several cards that a seat draws, and so is not waited for as long. */
-    fun isQuick(state: S): Boolean = false
-
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
     fun view(state: S, seat: Seat): TableView
 
