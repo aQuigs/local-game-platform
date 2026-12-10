@@ -151,8 +151,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
         val tiles = (1..state.tiles).map { number ->
             PileView(tile(number), "Tile $number", PileLayout.STACK, listOf(Flap(number, number in state.up)), PilePlace.Cell(number - 1, 0), kind = PieceKind.FLAP)
         }
-        // Until a turn's first roll, the last turn's dice still lie there
-        val unrolled = state.stage == Stage.ROLLING
+        // One that was left out of the roll
         val dice = PileView(
             dice,
             "",
@@ -160,7 +159,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
             state.dice.map(::Die),
             PilePlace.Cell(0, 1),
             kind = PieceKind.DIE,
-            faded = state.dice.indices.filterTo(mutableSetOf()) { unrolled || it >= state.thrown },
+            faded = state.dice.indices.filterTo(mutableSetOf()) { state.stage != Stage.ROLLING && it >= state.thrown },
             rolls = state.rolls,
             tally = if (state.stage == Stage.SHUTTING && state.left > 0) "${state.left}" else "",
         )

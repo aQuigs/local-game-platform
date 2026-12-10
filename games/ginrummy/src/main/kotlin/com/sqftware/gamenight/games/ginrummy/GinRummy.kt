@@ -47,6 +47,9 @@ sealed interface Stage {
     data object Answering : Stage
 
     data object Over : Stage
+
+    /** For nobody: the cards are gathered, so that nobody's go straight into another's hand. */
+    data object Gathered : Stage
 }
 
 data class GinRummyState(
@@ -164,7 +167,7 @@ object GinRummy : CardGame<GinRummyState> {
     override fun facts(state: GinRummyState, seat: Seat): List<Fact> {
         val limit = if (state.limit == GIN) Fact("Gin only") else Fact("Knock at", "${state.limit}")
         val double = Fact("Counts double").takeIf { state.worth > 1 }
-        val unmatched = Fact("Unmatched", "${state.unmatched(seat)}", setOf(seat), isSecret = true).takeUnless { state.isLaying || state.stage == Stage.Over }
+        val unmatched = Fact("Unmatched", "${state.unmatched(seat)}", setOf(seat), isSecret = true).takeUnless { state.isLaying || state.stage == Stage.Over || state.stage == Stage.Gathered }
         val left = seats(2).filter { state.table.faces(hand(it)) == Faces.UP }.map { Fact("Left", "${state.left(it)}", setOf(it)) }
 
         return state.scores.facts() + left + listOfNotNull(unmatched, limit, double)
@@ -183,7 +186,8 @@ object GinRummy : CardGame<GinRummyState> {
         fun drawing(from: PileId) = Move.Flip(from, hand(seat)).then { state.drawing(from) }
 
         return when (val stage = state.stage) {
-            Stage.Over -> listOf(nextHand.then { state.dealtBy(state.dealer) })
+            Stage.Gathered -> emptyList()
+            Stage.Over -> listOf(nextHand.then { state.gathered() })
             else if seat != state.turn -> emptyList()
             is Stage.Upcard -> listOf(drawing(discard), pass.then { state.passing(stage) })
             is Stage.Drawing -> if (stage.refused) listOf(drawing(deck)) else listOf(drawing(deck), drawing(discard))
@@ -193,7 +197,11 @@ object GinRummy : CardGame<GinRummyState> {
     }
 
     /** A seat with nothing left to lay has no need to say so. */
-    override fun onward(state: GinRummyState): GinRummyState? = if (state.isLaying && state.lays().isEmpty()) state.laid() else null
+    override fun onward(state: GinRummyState): GinRummyState? = when {
+        state.stage == Stage.Gathered -> state.dealtBy(state.dealer)
+        state.isLaying && state.lays().isEmpty() -> state.laid()
+        else -> null
+    }
 
     override fun outcome(state: GinRummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
 
@@ -205,11 +213,16 @@ object GinRummy : CardGame<GinRummyState> {
 
     private fun GinRummyState.left(seat: Seat) = table[hand(seat)].sumOf { it.points }
 
+    private fun GinRummyState.gathered(): GinRummyState {
+        val squared = seats(2).fold(table.gathered(deck)) { table, seat -> table.turned(hand(seat), Faces.OWNER, PileLayout.SPREAD) }
+
+        return copy(table = squared, stage = Stage.Gathered, notice = Notice("deals", dealer))
+    }
+
     private fun GinRummyState.dealtBy(dealer: Seat): GinRummyState {
         val random = Random(seed)
         val hands = listOf(dealer.other, dealer).map(::hand)
-        val squared = hands.fold(table.gathered(deck)) { table, hand -> table.turned(hand, Faces.OWNER, PileLayout.SPREAD) }
-        val dealt = squared.shuffle(deck, random).dealt(deck, hands, DEALT).moveTop(deck, 1, discard)
+        val dealt = table.shuffle(deck, random).dealt(deck, hands, DEALT).moveTop(deck, 1, discard)
         val upcard = dealt[discard].single()
         val byUpcard = rules[knockOption] == UPCARD
 

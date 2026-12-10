@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +38,7 @@ fun Tally(tally: String, above: Boolean, modifier: Modifier = Modifier) {
     val outside = if (above) {
         Modifier.offset(y = -Gap * 4).height(0.dp).wrapContentSize(Alignment.BottomCenter, unbounded = true)
     } else {
-        Modifier.offset(Gap * 2).width(0.dp).wrapContentWidth(Alignment.Start, unbounded = true)
+        Modifier.offset(Gap * 2).width(0.dp).wrapContentSize(Alignment.CenterStart, unbounded = true)
     }
 
     LaunchedEffect(tally) {

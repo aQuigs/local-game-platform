@@ -229,7 +229,7 @@ a { color: var(--gold); }
 .cell.dark { --mark: #74382a; }
 .cell.can::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: calc(var(--card) / 4); }
 /* A box whose tiles stand along its far side, and fold down at their feet */
-.board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
+.board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - 215px - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
 .cell.lined { --die: min(56px, calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
 .cell.lined::before { content: none; }
 .cell.lined .pile { --card: var(--die); }
@@ -308,7 +308,6 @@ body > svg { position: absolute; width: 0; height: 0; }
 .spots { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
 /* A picture has room in it for a shadow */
 .card.pig { flex: none; height: var(--card); border: 0; background: none; box-shadow: none; }
-.card.pig.dim { filter: brightness(.75); }
 /* Fetched before there are any, which would be blank until it came */
 body::before { content: ""; position: absolute; }
 body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }

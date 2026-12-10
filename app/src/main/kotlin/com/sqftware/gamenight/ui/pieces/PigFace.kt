@@ -31,8 +31,6 @@ private val TUMBLING = COLUMNS * 2
 private const val ROOM = 1.35f
 private const val NEARER = 0.2f
 
-private const val DIM = 0.65f
-
 /** As [Card.spoken][spoken]. */
 fun Pig.spoken(): String = "Pig: ${pose.word}"
 
@@ -62,7 +60,6 @@ internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R
                         IntSize(picture, picture),
                         IntOffset((edge + size.width * nearer).roundToInt(), edge.roundToInt()),
                         IntSize(side.roundToInt(), side.roundToInt()),
-                        alpha = if (dimmed) DIM else 1f,
                         filterQuality = FilterQuality.Medium,
                     )
                 }
