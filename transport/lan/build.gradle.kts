@@ -13,12 +13,11 @@ dependencies {
 
 // The app has these as Android resources, which a page cannot be served from
 tasks.processResources {
-    from(rootDir.resolve("app/src/main/res/font")) {
+    from(listOf("font", "drawable-nodpi").map { rootDir.resolve("app/src/main/res/$it") }) {
         into("browser")
     }
     from(rootDir.resolve("sounds/raw")) {
         include("dice_*.ogg", "tile_*.ogg", "checker_*.ogg", "flap_*.ogg", "pigs_*.ogg", "knock_*.ogg", "bust_*.ogg", "taken_*.ogg", "turned_*.ogg", "dropped_*.ogg", "game_over.ogg")
         into("browser")
     }
-    from(rootDir.resolve("pictures/drawable-nodpi")) { into("browser") }
 }

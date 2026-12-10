@@ -78,7 +78,7 @@ transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (cards, dice and dominoes: Kenney's Casino Audio, CC0; the rest: synthesized)
-app/                 # MainActivity, GameNightModel (which screen shows) and ui/; pictures/ holds what it and the page draw (the pigs, saved from tools/pigs.html)
+app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html draws its pigs)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, and nights (whole nights at random, with everything going wrong)
 build-logic/         # the Gradle setup modules share

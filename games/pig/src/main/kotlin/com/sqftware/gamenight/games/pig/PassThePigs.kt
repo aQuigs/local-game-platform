@@ -8,8 +8,9 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import kotlin.random.Random
 
-/** How many times in a thousand or so a pig comes to lie in each pose, as real ones have been counted to. */
-private val ODDS = mapOf(PigPose.DOT to 349, PigPose.PLAIN to 302, PigPose.RAZORBACK to 224, PigPose.TROTTER to 88, PigPose.SNOUTER to 30, PigPose.JOWLER to 6)
+/** Each pose as many times as a real pig has been counted to land in it, in a thousand rolls or so. */
+private val LANDINGS = mapOf(PigPose.DOT to 349, PigPose.PLAIN to 302, PigPose.RAZORBACK to 224, PigPose.TROTTER to 88, PigPose.SNOUTER to 30, PigPose.JOWLER to 6)
+    .flatMap { (pose, times) -> List(times) { pose } }
 
 /** One roll in so many has the pigs touch. */
 private const val TOUCHING = 100
@@ -33,11 +34,8 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
 
     override fun unrolled(rules: Rules): List<Piece> = pigs(listOf(PigPose.TROTTER, PigPose.TROTTER))
 
-    override fun roll(rules: Rules, random: Random): List<Piece> {
-        val poses = List(2) { pose(random) }
-
-        return pigs(poses, isTouching = rules[touchingOption] && random.nextInt(TOUCHING) == 0)
-    }
+    override fun roll(rules: Rules, random: Random): List<Piece> =
+        pigs(List(2) { LANDINGS.random(random) }, isTouching = rules[touchingOption] && random.nextInt(TOUCHING) == 0)
 
     override fun count(dice: List<Piece>): Roll {
         val pigs = dice.map { it as LittlePig }
@@ -55,12 +53,6 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
     }
 
     internal fun pigs(poses: List<PigPose>, isTouching: Boolean = false) = poses.mapIndexed { index, pose -> LittlePig(pose, isTurned = index == 1, isTouching = isTouching) }
-
-    private fun pose(random: Random): PigPose {
-        var left = random.nextInt(ODDS.values.sum())
-
-        return ODDS.entries.first { (_, odds) -> (left < odds).also { left -= odds } }.key
-    }
 
     /** By itself. */
     private val PigPose.points get() = when (this) {

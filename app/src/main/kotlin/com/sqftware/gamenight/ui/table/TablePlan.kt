@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.center
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.PileLayout
@@ -250,10 +251,10 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp {
         fun widest(most: Dp, room: Dp) = generateSequence(most) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= room }
 
-        // They lie in the middle of their strip, so there is as much room under them
-        val large = if (isOnlyDice) widest(TableCard * 1.9f, height - TallyRoom * 2) else 0.dp
+        val most = widest(TableCard, height)
 
-        return if (large > TableCard) large else widest(TableCard, height)
+        // They lie in the middle of their strip, so there is as much room under them
+        return if (isOnlyDice) max(most, widest(TableCard * 1.9f, height - TallyRoom * 2)) else most
     }
 
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }

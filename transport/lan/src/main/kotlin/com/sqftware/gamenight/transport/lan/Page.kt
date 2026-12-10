@@ -56,14 +56,14 @@ private fun Route.page(browsers: Browsers) {
 
     fun serve(path: String, type: ContentType, text: ApplicationCall.() -> String) = answer(path) { respondText(text(), type) }
 
+    fun send(file: String, type: ContentType) = answer("/$file") { respondBytes(resource("browser/$file").readBytes(), type) }
+
     for ((file, type) in FILES) {
         serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readText() }
     }
-    for (file in RECORDINGS) {
-        answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType.Audio.OGG) }
-    }
-    answer("/pigs.webp") { respondBytes(resource("browser/pigs.webp").readBytes(), ContentType("image", "webp")) }
-    answer("/jost.ttf") { respondBytes(resource("browser/jost.ttf").readBytes(), ContentType("font", "ttf")) }
+    RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
+    send("pigs.webp", ContentType.Image.WEBP)
+    send("jost.ttf", ContentType.Font.Ttf)
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/deeds.js", ContentType.Text.JavaScript) { deeds }

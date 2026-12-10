@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-Draws the pigs of Pass the Pigs, after the real ones. Save the picture it shows as pictures/drawable-nodpi/pigs.webp:
+Draws the pigs of Pass the Pigs, after the real ones. Save the picture it shows as app/src/main/res/drawable-nodpi/pigs.webp:
 a row of poses for each way a pig heads, in the order of PigPose, and then two rows of one tumbling.
 -->
 <body style="margin: 0; background: #1d5c3f">
@@ -26,7 +26,7 @@ float ears(vec3 s) {
     return smax(d, -ell(e - vec3(.125, .29, 0.), vec3(.085, .25, .17)), .05);
 }
 
-// The distance to the pig, and what it is made of there: skin, snout, eye or hoof
+// The distance to the pig, and what it is made of there: skin, snout or hoof, or eye
 vec2 pig(vec3 p) {
     vec3 s = vec3(p.xy, abs(p.z));
     float d = ell(p - vec3(-.05, .02, 0.), vec3(.92, .46, .43));
@@ -63,7 +63,7 @@ vec2 pig(vec3 p) {
     d = smin(d, cap(p, vec3(-1.10, .52, .02), vec3(-1.17, .36, .09), .065), .05);
 
     float eye = length(s - vec3(1.19, .42, .255)) - .05;
-    float kind = p.x > 1.47 ? 1. : p.y < -.90 ? 3. : 0.;
+    float kind = p.x > 1.47 || p.y < -.90 ? 1. : 0.;
 
     return eye < d ? vec2(eye, 2.) : vec2(d, kind);
 }
@@ -87,7 +87,6 @@ float open(vec3 p, vec3 n) {
 vec3 skin(vec3 p, vec3 q, vec3 n, vec3 v, float kind) {
     vec3 base = vec3(.86, .50, .42);
     if (kind == 1.) base = vec3(.78, .20, .34);
-    if (kind == 3.) base = vec3(.78, .20, .34);
     if (kind == 2.) base = vec3(.012);
     // Inside its ears
     if (kind == 0. && ears(vec3(q.xy, abs(q.z))) < .012 && abs(q.z) > .46 && dot(transpose(rot) * n, vec3(1., 0., 0.)) > .35) base = vec3(.80, .40, .36);
@@ -179,20 +178,18 @@ const about = ([x, y, z], a) => {
     return [[c + x * x * k, x * y * k - z * s, x * z * k + y * s], [y * x * k + z * s, c + y * y * k, y * z * k - x * s], [z * x * k - y * s, z * y * k + x * s, c + z * z * k]];
 };
 
-/** Lying on three points of it, then turned about where it lies, in degrees. */
-function on(a, b, c, degrees) {
+/** Lying on three points of it. */
+function on(a, b, c) {
     let down = unit(cross(minus(b, a), minus(c, a)));
     if (dot(down, a) < 0) down = down.map((x) => -x);
     const axis = cross(down, [0, -1, 0]);
-    const lain = Math.hypot(...axis) < 1e-6 ? (down[1] < 0 ? about([1, 0, 0], 0) : about([1, 0, 0], Math.PI)) : about(unit(axis), Math.acos(Math.max(-1, Math.min(1, -down[1]))));
-    return times(about([0, 1, 0], degrees * Math.PI / 180), lain);
+    return Math.hypot(...axis) < 1e-6 ? (down[1] < 0 ? about([1, 0, 0], 0) : about([1, 0, 0], Math.PI)) : about(unit(axis), Math.acos(Math.max(-1, Math.min(1, -down[1]))));
 }
 
-function set(rot, lift, mode, width, height, zoom, elevation) {
-    canvas.width = width;
-    canvas.height = height;
-    gl.viewport(0, 0, width, height);
-    gl.uniform2f(at('size'), width, height);
+function set(rot, lift, mode, size, zoom, elevation) {
+    canvas.width = canvas.height = size;
+    gl.viewport(0, 0, size, size);
+    gl.uniform2f(at('size'), size, size);
     gl.uniformMatrix3fv(at('rot'), true, rot.flat());
     gl.uniform1f(at('lift'), lift);
     gl.uniform1i(at('mode'), mode);
@@ -205,7 +202,7 @@ function set(rot, lift, mode, width, height, zoom, elevation) {
 
 /** How far its middle is off the table once it lies on it. */
 function resting(rot) {
-    set(rot, 0, 1, 256, 256, 2, 0);
+    set(rot, 0, 1, 256, 2, 0);
     const seen = new Uint8Array(256 * 256 * 4);
     gl.readPixels(0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, seen);
     let low = 4;
@@ -215,16 +212,16 @@ function resting(rot) {
 
 const ear = [.80, .80, .82], foot = [.66, -1.03, .50], snout = [1.56, .03, .12];
 const POSES = {
-    dot: on([.80, .72, -.84], [.66, -1.03, -.53], [-.80, -1.03, -.53], 25),
-    plain: on([.80, .72, .84], [.66, -1.03, .53], [-.80, -1.03, .53], 155),
-    razorback: on([-1.1, .62, 0], [.82, .80, .7], [.82, .80, -.7], -28),
-    trotter: on([.66, -1.03, .43], [.66, -1.03, -.43], [-.80, -1.03, .43], -28),
-    snouter: on([1.56, -.02, 0], [.72, -1.03, .43], [.72, -1.03, -.43], -32),
-    jowler: on(snout, ear, foot, -60),
+    dot: on([.80, .72, -.84], [.66, -1.03, -.53], [-.80, -1.03, -.53]),
+    plain: on([.80, .72, .84], [.66, -1.03, .53], [-.80, -1.03, .53]),
+    razorback: on([-1.1, .62, 0], [.82, .80, .7], [.82, .80, -.7]),
+    trotter: on([.66, -1.03, .43], [.66, -1.03, -.43], [-.80, -1.03, .43]),
+    snouter: on([1.56, -.02, 0], [.72, -1.03, .43], [.72, -1.03, -.43]),
+    jowler: on(snout, ear, foot),
 };
 
-// Which way a pig heads in each row, in degrees from how it is above: on its side, feet to a side, or it would look as if it stood
-const HEADINGS = { dot: [240, 80], plain: [295, 118], razorback: [0, 56], trotter: [0, -100], snouter: [330, 270], jowler: [20, 58] };
+// Which way a pig heads in each row, in degrees: on its side, feet to a side, or it would look as if it stood
+const HEADINGS = { dot: [265, 105], plain: [90, 273], razorback: [-28, 28], trotter: [-28, -128], snouter: [298, 238], jowler: [-40, -2] };
 const CELL = 288, SHARP = CELL * 3, ZOOM = 1.95, ELEVATION = 44, TUMBLING = 12;
 
 const turned = (rot, degrees) => times(about([0, 1, 0], degrees * Math.PI / 180), rot);
@@ -242,12 +239,12 @@ async function keep(column, row) {
 for (const [column, [pose, rot]] of Object.entries(POSES).entries()) {
     for (const [row, degrees] of HEADINGS[pose].entries()) {
         const lying = turned(rot, degrees);
-        set(lying, resting(lying), 0, SHARP, SHARP, ZOOM, ELEVATION);
+        set(lying, resting(lying), 0, SHARP, ZOOM, ELEVATION);
         await keep(column, row);
     }
 }
 for (let step = 0; step < TUMBLING; step++) {
-    set(times(about(unit([.35, .45, 1]), step * 2 * Math.PI / TUMBLING), turned(POSES.trotter, -20)), .5, 2, SHARP, SHARP, ZOOM, ELEVATION);
+    set(times(about(unit([.35, .45, 1]), step * 2 * Math.PI / TUMBLING), turned(POSES.trotter, -48)), .5, 2, SHARP, ZOOM, ELEVATION);
     await keep(step % 6, 2 + Math.floor(step / 6));
 }
 

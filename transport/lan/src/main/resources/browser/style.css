@@ -393,12 +393,12 @@ body > svg { position: absolute; width: 0; height: 0; }
 .deed.GREEN { --band: #218c4e; }
 .deed.DARK_BLUE { --band: #1268b3; }
 
-.card.die, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
+.card.die, .card.pig, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
 .card.die.back { display: grid; place-items: center; font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }
 .spots { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
 /* A picture has room in it for a shadow */
-.card.pig { flex: none; height: var(--card); border: 0; background: none; box-shadow: none; }
+.card.pig { border: 0; background: none; box-shadow: none; }
 /* Fetched before there are any, which would be blank until it came */
 body::before { content: ""; position: absolute; }
 body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }

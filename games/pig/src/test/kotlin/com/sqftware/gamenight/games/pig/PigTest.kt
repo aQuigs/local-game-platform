@@ -92,7 +92,7 @@ class PigTest : GameContract<LuckState>(Pig) {
         val lost = checkNotNull(Pig.onward(turn(points = 10, anns = 30, rules = twoDice).rolling(1, 1)))
 
         assertEquals(0, lost.score(ann))
-        assertEquals("rolls two 1s and loses everything", lost.notice()?.text)
+        assertEquals(Notice("rolls two 1s and loses everything", ann, Sound.BUST), lost.notice())
     }
 
     @Test

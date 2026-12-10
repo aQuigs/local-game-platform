@@ -24,8 +24,6 @@ import kotlin.math.roundToInt
 
 /** How the pictures of it lie on their sheet: a column for each pose, with a row for each way it heads, and then two rows of it tumbling. */
 private val COLUMNS = PigPose.entries.size
-private const val HEADINGS = 2
-private val TUMBLING = COLUMNS * 2
 
 /** How much wider than its place a picture is, which has room in it for a shadow, and how far from there one lies that touches another. */
 private const val ROOM = 1.16f
@@ -43,7 +41,8 @@ internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R
         val pig = piece as? Pig ?: return
         val sheet = sheet(LocalResources.current)
         // Two do not tumble alike
-        val index = if (step > 0) COLUMNS * HEADINGS + (if (pig.isTurned) step + COLUMNS else step) % TUMBLING else pig.pose.ordinal + if (pig.isTurned) COLUMNS else 0
+        val turned = if (pig.isTurned) COLUMNS else 0
+        val index = if (step > 0) COLUMNS * 2 + (step + turned) % (COLUMNS * 2) else pig.pose.ordinal + turned
 
         Box(
             modifier
