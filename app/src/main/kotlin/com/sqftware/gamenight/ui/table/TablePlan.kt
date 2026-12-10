@@ -241,8 +241,8 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val side: Strip = if (board == null) nearTable else shared
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
-    // Dice that are all there is to look at can be larger than cards
-    private val widest = if (board == null && strips.flatMap { it.groups }.flatMap { it.spots }.singleOrNull()?.pile?.run { kind.isRolled && pieces.size <= 2 } == true) TableCard * 1.6f else TableCard
+    // A die that is all there is to look at can be larger than a card
+    private val widest = if (board == null && strips.flatMap { it.groups }.flatMap { it.spots }.singleOrNull()?.pile?.run { kind.isRolled && pieces.size == 1 } == true) TableCard * 1.6f else TableCard
 
     /** The widest that cards in the middle can be if [strips] are to fit [height], all told. */
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp =

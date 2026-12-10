@@ -125,7 +125,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         val next = ShutTheBox.play(stuck, bob, ShutTheBox.raise)
         assertEquals((1..9).toSet(), next.up)
         assertEquals(listOf(roll), ShutTheBox.legalMoves(next, bob))
-        assertEquals(listOf(Fact("Score", "10", setOf(ann))), ShutTheBox.view(next, bob).facts)
+        assertEquals(listOf(Fact("Score", "10", setOf(ann)), Fact("Score", "–", setOf(bob))), ShutTheBox.view(next, bob).facts)
     }
 
     @Test
@@ -156,7 +156,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
 
         assertNull(ShutTheBox.outcome(shut))
         assertEquals(bob, shut.turn)
-        assertEquals(listOf(Fact("Round", "1 of 3"), Fact("Score", "0", setOf(ann))), ShutTheBox.view(shut, bob).facts)
+        assertEquals(listOf(Fact("Round", "1 of 3"), Fact("Score", "0", setOf(ann)), Fact("Score", "–", setOf(bob))), ShutTheBox.view(shut, bob).facts)
     }
 
     @Test

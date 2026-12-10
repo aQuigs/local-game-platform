@@ -166,7 +166,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
         )
         val round = Fact("Round", "${state.turns / state.players + 1} of ${state.rounds}").takeIf { state.rounds > 1 && state.turns < state.rounds * state.players }
         // To have scored nothing yet would look like the best there is
-        val scores = state.scores.facts().filter { fact -> (0 until state.turns).any { state.turnAt(it) in fact.seats } }
+        val scores = state.scores.facts().map { fact -> if ((0 until state.turns).any { state.turnAt(it) in fact.seats }) fact else fact.copy(value = "–") }
 
         return TableView(tiles + dice, state.said, listOfNotNull(round) + scores)
     }
