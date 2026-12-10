@@ -5,11 +5,13 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Group
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 
 /** What FS is played with, and all that turns on it. */
 internal interface Pack {
     val cards: List<Piece>
+    val kind: PieceKind
 
     fun handSize(players: Int): Int
 
@@ -30,6 +32,7 @@ internal val Piece.group: Group get() = if (this is Deed) group else (this as Ca
 
 private class PlayingCards(private val setSize: Int) : Pack {
     override val cards = standardDeck()
+    override val kind = PieceKind.CARD
 
     override fun handSize(players: Int) = if (players <= 3) 7 else 5
 
@@ -45,6 +48,7 @@ private class PlayingCards(private val setSize: Int) : Pack {
 
 private object Properties : Pack {
     override val cards = Deed.all
+    override val kind = PieceKind.DEED
 
     override fun handSize(players: Int) = if (players <= 3) 5 else 4
 

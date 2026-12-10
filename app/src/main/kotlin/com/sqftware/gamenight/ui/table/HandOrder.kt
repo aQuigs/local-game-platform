@@ -34,9 +34,6 @@ enum class HandOrder(val comparator: Comparator<Piece?>) {
     val other: HandOrder get() = if (this == RANK) SUIT else RANK
 }
 
-/** Whether one order is any different from the other, as it is not for deeds. */
-val List<Piece?>.haveOrders: Boolean get() = none { it is Deed }
-
 /** What a hand of each game was last sorted by on this device. */
 class HandOrders(private val store: KeyValueStore) {
     operator fun get(game: String): HandOrder = HandOrder.entries.firstOrNull { it.name == store[game] } ?: HandOrder.RANK

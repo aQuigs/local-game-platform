@@ -34,6 +34,7 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
 
 val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CARD -> CardLook
+    PieceKind.DEED -> DeedLook
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
     PieceKind.CHECKER -> CheckerLook
@@ -43,8 +44,16 @@ private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) = when (piece) {
         is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
-        is Deed -> CardFrame(isBack = false, width, modifier, piece.spoken().takeIf { speaks }, dimmed) { DeedFace(piece, width) }
         else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+    }
+}
+
+private object DeedLook : PieceLook(R.string.cards, aspect = 1.14f, corner = 0.03f, R.plurals.pile_described) {
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) {
+        val deed = piece as? Deed
+
+        CardFrame(isBack = false, width, modifier, deed.spoken().takeIf { speaks }, dimmed, aspect, corner) { if (deed == null) DeedBack(width) else DeedFace(deed, width) }
     }
 }
 

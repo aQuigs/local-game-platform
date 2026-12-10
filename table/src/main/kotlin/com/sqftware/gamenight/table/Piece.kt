@@ -13,6 +13,7 @@ sealed interface Piece
  */
 enum class PieceKind(val faces: List<Piece> = emptyList()) {
     CARD,
+    DEED,
     DIE(Die.faces.map(::Die)),
     DOMINO,
     CHECKER,

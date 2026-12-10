@@ -133,12 +133,13 @@ object Fs : DeckGame<FsState, Piece> {
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(hands: List<List<Piece>>, deck: List<Piece> = emptyList(), rules: Rules = Rules.DEFAULT): FsState {
         val everyone = seats(hands.size)
+        val kind = rules.pack.kind
         val piles = buildMap {
             for (seat in everyone) {
-                put(hand(seat), PileOf(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD))
-                put(sets(seat), PileOf(emptyList<Piece>(), Faces.UP, "Laid"))
+                put(hand(seat), PileOf(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD, kind = kind))
+                put(sets(seat), PileOf(emptyList<Piece>(), Faces.UP, "Laid", kind = kind))
             }
-            put(Fs.deck, PileOf(deck, Faces.DOWN, "Deck"))
+            put(Fs.deck, PileOf(deck, Faces.DOWN, "Deck", kind = kind))
         }
 
         return FsState(TableOf(piles), hands.size, everyone.first(), Step.Asking(), claim = null, slippery = emptySet(), exposed = null, lastAsks = emptyMap(), undrawn = emptyMap(), notice = null, rules)
