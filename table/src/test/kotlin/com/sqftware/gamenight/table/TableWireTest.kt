@@ -192,7 +192,7 @@ class TableWireTest {
 
     @Test
     fun whatIsHeardWithANoticeIsWrittenLikeThis() {
-        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST"), ::Pair)) {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER"), ::Pair)) {
             val notice = Notice("knocks", Seat(1), sound)
 
             assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))

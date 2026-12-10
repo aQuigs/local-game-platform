@@ -151,6 +151,9 @@ enum class Sound {
 
     /** Of a chance taken once too often. */
     BUST,
+
+    /** Of one that came off. */
+    CHEER,
 }
 
 /**
