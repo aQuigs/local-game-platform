@@ -665,3 +665,8 @@ button.card.can:hover { transform: translateY(-4px); }
     .hand .cards:has(> :nth-child(7)) { flex-wrap: wrap; row-gap: 4px; padding-right: calc(var(--card) * .4); }
     .hand .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: calc(var(--card) * .66); }
 }
+
+/* On a short phone, rows are small enough for two to a line, which leaves the hand in sight */
+@media (max-width: 480px) and (max-height: 740px) {
+    .shared .group:has(> .row:nth-child(4)) { --card: clamp(32px, calc(240vw / var(--length)), 38px); }
+}
