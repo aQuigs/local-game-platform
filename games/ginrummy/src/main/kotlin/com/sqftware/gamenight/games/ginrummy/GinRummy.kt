@@ -161,16 +161,17 @@ object GinRummy : CardGame<GinRummyState> {
     override fun notice(state: GinRummyState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
 
     override fun facts(state: GinRummyState, seat: Seat): List<Fact> {
-        val limit = if (state.limit == GIN) Fact("Gin only") else Fact("Knock with", "${state.limit} or less")
+        val limit = if (state.limit == GIN) Fact("Gin only") else Fact("Knock at", "${state.limit}")
         val double = Fact("Counts double").takeIf { state.worth > 1 }
         val unmatched = Fact("Unmatched", "${state.unmatched(seat)}", setOf(seat)).takeIf { state.stage !is Stage.Over && state.table.faces(hand(seat)) != Faces.UP }
 
         return state.scores.facts() + listOfNotNull(unmatched, limit, double)
     }
 
-    /** Of the places for a meld that are empty, only the next of a seat that is laying is shown. */
+    /** Of the places for a meld that are empty, only one that a meld may be laid in is shown. */
     override fun view(state: GinRummyState, seat: Seat): TableView {
-        val spare = seats(2).flatMap { owner -> melds(owner).filter { state.table[it].isEmpty() } } - setOfNotNull(state.place)
+        val places = if (state.isLaying) state.lays().map { (it.move as Move.Play).to } else emptyList()
+        val spare = seats(2).flatMap(::melds).filter { state.table[it].isEmpty() } - places.toSet()
         val whole = super.view(state, seat)
 
         return whole.copy(piles = whole.piles.filter { it.id !in spare })
@@ -199,9 +200,6 @@ object GinRummy : CardGame<GinRummyState> {
     private val Card.points get() = rank.aceLow.coerceAtMost(10)
 
     private val GinRummyState.isLaying get() = stage == Stage.Knocked || stage == Stage.Answering
-
-    /** Where the seat in turn lays its next meld, if it is to. */
-    private val GinRummyState.place get() = if (isLaying) melds(turn).firstOrNull { table[it].isEmpty() } else null
 
     private fun GinRummyState.left(seat: Seat) = table[hand(seat)].sumOf { it.points }
 
@@ -288,7 +286,7 @@ object GinRummy : CardGame<GinRummyState> {
 
         fun mayLay(cards: List<Int>) = held.least(held.positions - cards.toSet()) <= most
 
-        val fresh = place?.let { place -> held.melds.filter(::mayLay).map { cards -> Move.Play(hand(turn), cards, place).then { laying(cards, place) } } }.orEmpty()
+        val fresh = held.melds.filter(::mayLay).map { cards -> melds(turn).first { table[it].isEmpty() }.let { place -> Move.Play(hand(turn), cards, place).then { laying(cards, place) } } }
         val added = held.positions.filter { mayLay(listOf(it)) }.flatMap { at ->
             onto.filter { goesOn(it, held.cards[at]) }.map { meld -> Move.Play(hand(turn), listOf(at), meld, word = if (meld.seat == turn) "Add" else "Lay off").then { adding(at, meld) } }
         }

@@ -168,6 +168,7 @@ class GinRummyTest {
         assertEquals(Notice("has 1 left", a), answering.told())
         assertEquals(each("KS KD KH"), answering.plays(melds(b)[0]))
         assertEquals(each("7C"), answering.plays(melds(a)[0]))
+        assertEquals(listOf(melds(a)[0], melds(a)[1], melds(b)[0]), answering.shown(a).keys.filter { it.name.startsWith("meld") })
         assertEquals(each("6C"), answering.plays(melds(a)[1]))
         assertEquals(listOf(done), answering.says())
 

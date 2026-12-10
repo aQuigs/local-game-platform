@@ -221,7 +221,9 @@ a { color: var(--gold); }
 .board.box { --tall: 2.2; --longest: 2.2; border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
 .cell.lined { display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
 .cell.lined::before { content: none; }
-.cell.lined .pile { --card: min(52px, 11vw); }
+.cell.lined .pile { --card: min(56px, 12vw); }
+.cell.lined .slot { flex: none; width: var(--card); }
+.cell.lined .cards { gap: 14px; }
 .card.flap {
     display: grid;
     place-items: center;
@@ -295,8 +297,10 @@ body > svg { position: absolute; width: 0; height: 0; }
 .spots { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
 /* One that lay on another would hide its face */
 .dice .slot { flex: none; }
+/* With nothing else on the table, a die or two can be as large as they are dramatic */
+.shared > .group:first-child > .dice:only-child:not(:has(.slot:nth-child(3))) { --card: calc(var(--base) * 1.7); }
 .cards:has(> .tally) { position: relative; }
-.dice .tally { position: absolute; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-weight: 700; }
+.dice .tally { position: absolute; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); font-weight: 700; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }

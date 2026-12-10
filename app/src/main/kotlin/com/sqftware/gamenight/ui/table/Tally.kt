@@ -42,7 +42,7 @@ fun Tally(tally: String, modifier: Modifier = Modifier) {
             tally,
             modifier.then(beside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
             color = LocalTableColors.current.playable,
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.displayMedium,
             fontWeight = FontWeight.Bold,
             softWrap = false,
         )
