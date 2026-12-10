@@ -34,9 +34,11 @@ export class Offer {
 
     constructor(view, moves, picked, chosen) {
         const kind = (type) => moves.filter((move) => move.type === type);
-        const flips = kind('flip');
-        const takes = kind('take');
         const from = ({ from: pile }) => keyOf(pile);
+        // One per pile
+        const flips = [...new Map(kind('flip').map((flip) => [from(flip), flip])).values()];
+        const onlyTurns = moves.every(({ type }) => type === 'flip');
+        const takes = kind('take');
 
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.cards)]));
         this.#plays = kind('play');
@@ -59,8 +61,8 @@ export class Offer {
 
         this.pick = this.#kept(picked) ?? (picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked)) || this.#swaps.some((swap) => isPickOf(swap, picked))) ? picked : null);
         this.rolling = this.#rolling(view);
-        this.onlyTurn = flips.length === 1 && moves.length === 1 ? flips[0] : null;
-        this.turns = flips.length > 1 && flips.length === moves.length ? flips.map((flip) => named.get(from(flip))) : [];
+        this.onlyTurn = flips.length === 1 && onlyTurns ? flips[0] : null;
+        this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
             ...this.#plays.filter((play) => holds(play, this.pick) && (play.most || play.positions.length === this.pick.positions.length))
@@ -98,7 +100,7 @@ export class Offer {
     swap(pile, position) {
         const { pick } = this;
 
-        return pick && pick.from !== pile ? this.#swapsOf(pile, position).find((swap) => isPickOf(swap, pick)) : undefined;
+        return pick && !this.isPicked(pile, position) ? this.#swapsOf(pile, position).find((swap) => isPickOf(swap, pick)) : undefined;
     }
 
     touch(pile, position) {
