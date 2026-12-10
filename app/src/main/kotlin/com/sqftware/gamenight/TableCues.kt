@@ -80,11 +80,11 @@ class TableCues(private val settings: () -> CueSettings) {
         launch {
             link.snapshots.collect { now ->
                 val before = last?.takeIf { it.first === link }?.second
-                val turn = if (now.toAct.isEmpty()) wasTurn && before != null else now.isTurnOf(link.seat)
+                if (before == null) wasTurn = false
 
-                cues(before, now, link.seat.takeUnless { shared }, wasTurn && before != null).forEach { cues.give(it) }
+                cues(before, now, link.seat.takeUnless { shared }, wasTurn).forEach { cues.give(it) }
                 last = link to now
-                wasTurn = turn
+                if (now.toAct.isNotEmpty()) wasTurn = now.isTurnOf(link.seat)
             }
         }
 

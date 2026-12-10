@@ -15,8 +15,10 @@ import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.spoken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -153,6 +155,15 @@ class PeekTest {
         button.performClick()
         compose.mainClock.advanceTimeBy(200)
         assertTrue(hand.none(::isSeen))
+    }
+
+    @Test
+    fun aSecretIsHiddenFromOnlookersAlone() {
+        val score = Fact("Score", "45", setOf(Seat(0), Seat(2)))
+        val view = TableView(emptyList(), facts = listOf(score, Fact("Unmatched", "8", setOf(Seat(0)), isSecret = true)))
+
+        assertEquals(listOf(score), view.seenAlsoBy(listOf(TableView(emptyList()))).facts)
+        assertEquals(view, view.seenAlsoBy(emptyList()))
     }
 
     @Test

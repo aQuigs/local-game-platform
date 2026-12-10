@@ -130,18 +130,18 @@ object GinRummy : CardGame<GinRummyState> {
         val random = Random(seed)
         val dealer = seats(players).random(random)
 
-        return deal(List(players) { emptyList() }, standardDeck(), rules = rules, seed = random.nextLong(), turn = dealer).dealtBy(dealer)
+        return deal(List(players) { emptyList() }, standardDeck(), rules = rules, seed = random.nextLong()).dealtBy(dealer)
     }
 
-    /** A hand from cards as given, bottom card first, with [turn] to draw, for [start] and for tests that need to know every card. */
+    /** A hand from cards as given, bottom card first, with the first seat to draw, for [start] and for tests that need to know every card. */
     internal fun deal(
         hands: List<List<Card>>,
         deck: List<Card> = emptyList(),
         discard: List<Card> = emptyList(),
         rules: Rules = Rules.DEFAULT,
         seed: Long = 0,
-        turn: Seat = Seat(0),
     ): GinRummyState {
+        val turn = Seat(0)
         val everyone = seats(hands.size)
         val piles = buildMap {
             put(GinRummy.deck, Pile(deck, Faces.DOWN, "Deck"))
@@ -163,7 +163,7 @@ object GinRummy : CardGame<GinRummyState> {
     override fun facts(state: GinRummyState, seat: Seat): List<Fact> {
         val limit = if (state.limit == GIN) Fact("Gin only") else Fact("Knock at", "${state.limit}")
         val double = Fact("Counts double").takeIf { state.worth > 1 }
-        val unmatched = Fact("Unmatched", "${state.unmatched(seat)}", setOf(seat)).takeIf { state.stage !is Stage.Over && state.table.faces(hand(seat)) != Faces.UP }
+        val unmatched = Fact("Unmatched", "${state.unmatched(seat)}", setOf(seat), isSecret = true).takeIf { state.stage !is Stage.Over && state.table.faces(hand(seat)) != Faces.UP }
 
         return state.scores.facts() + listOfNotNull(unmatched, limit, double)
     }
@@ -186,7 +186,7 @@ object GinRummy : CardGame<GinRummyState> {
             is Stage.Upcard -> listOf(drawing(discard), pass.then { state.passing(stage) })
             is Stage.Drawing -> if (stage.refused) listOf(drawing(deck)) else listOf(drawing(deck), drawing(discard))
             is Stage.Discarding -> state.discards(stage)
-            Stage.Knocked, Stage.Answering -> state.lays() + listOfNotNull(done.then { state.laid() }.takeIf { state.isEnough })
+            Stage.Knocked, Stage.Answering -> state.lays() + listOfNotNull(done.then { state.laid() }.takeIf { state.left(seat) <= state.most })
         }
     }
 
@@ -206,7 +206,7 @@ object GinRummy : CardGame<GinRummyState> {
     private fun GinRummyState.dealtBy(dealer: Seat): GinRummyState {
         val random = Random(seed)
         val hands = listOf(dealer.other, dealer).map(::hand)
-        val squared = hands.fold(table.gathered(deck)) { table, hand -> table.turned(hand, Faces.OWNER) }
+        val squared = hands.fold(table.gathered(deck)) { table, hand -> table.turned(hand, Faces.OWNER, PileLayout.SPREAD) }
         val dealt = squared.shuffle(deck, random).dealt(deck, hands, DEALT).moveTop(deck, 1, discard)
         val upcard = dealt[discard].single()
         val byUpcard = rules[knockOption] == UPCARD
@@ -240,7 +240,7 @@ object GinRummy : CardGame<GinRummyState> {
     private fun GinRummyState.discards(stage: Stage.Discarding): List<Choice<GinRummyState>> {
         val held = Held(table[hand(turn)])
 
-        return held.positions.filter { held.cards[it] != stage.taken }.flatMap { at ->
+        return held.discards(stage).flatMap { at ->
             val play = Move.Play(hand(turn), listOf(at), discard)
             val knocking = play.copy(to = knock, word = "Knock").takeIf { held.least(held.positions - at) <= limit }
 
@@ -267,20 +267,22 @@ object GinRummy : CardGame<GinRummyState> {
     /** What [seat]'s hand comes to with all the melds it can, and one card too many discarded. */
     private fun GinRummyState.unmatched(seat: Seat): Int {
         val held = Held(table[hand(seat)])
+        val stage = stage
 
-        return if (stage is Stage.Discarding && seat == turn) held.positions.minOf { held.least(held.positions - it) } else held.least()
+        return if (stage is Stage.Discarding && seat == turn) held.discards(stage).minOf { held.least(held.positions - it) } else held.least()
     }
 
-    /** What a seat that has knocked must lay all but: nothing at all if it can. */
-    private val GinRummyState.goal get() = if (unmatched(turn) == 0) 0 else limit
+    /** The most the seat in turn may have left once it is done laying: if it knocked with gin, nothing. */
+    private val GinRummyState.most get() = when {
+        stage == Stage.Answering -> Int.MAX_VALUE
+        unmatched(turn) == 0 -> 0
+        else -> limit
+    }
 
-    /** Whether the seat in turn may be done laying. */
-    private val GinRummyState.isEnough get() = stage == Stage.Answering || left(turn) <= goal
-
-    /** Every meld the seat in turn may lay, and every card it may add to one. Having knocked, it may lay none that would keep it from its goal. */
+    /** Every meld the seat in turn may lay, and every card it may add to one, but none that would leave it with too much. */
     private fun GinRummyState.lays(): List<Choice<GinRummyState>> {
         val held = Held(table[hand(turn)])
-        val most = if (stage == Stage.Answering) Int.MAX_VALUE else goal
+        val most = most
         val hasGin = table[hand(turn.other)].isEmpty()
         val onto = melds(turn) + if (stage == Stage.Answering && !hasGin) melds(turn.other) else emptyList()
 
@@ -288,33 +290,27 @@ object GinRummy : CardGame<GinRummyState> {
 
         val fresh = held.melds.filter(::mayLay).map { cards -> melds(turn).first { table[it].isEmpty() }.let { place -> Move.Play(hand(turn), cards, place).then { laying(cards, place) } } }
         val added = held.positions.filter { mayLay(listOf(it)) }.flatMap { at ->
-            onto.filter { goesOn(it, held.cards[at]) }.map { meld -> Move.Play(hand(turn), listOf(at), meld, word = if (meld.seat == turn) "Add" else "Lay off").then { adding(at, meld) } }
+            onto.filter { kinds.goesOn(table[it], held.cards[at]) }.map { meld -> Move.Play(hand(turn), listOf(at), meld, word = if (meld.seat == turn) "Add" else "Lay off").then { adding(at, meld) } }
         }
 
         return fresh + added
     }
 
-    private fun GinRummyState.goesOn(meld: PileId, card: Card) = goesOnTop(meld, card) || kinds.isMeld(listOf(card) + table[meld])
-
-    private fun GinRummyState.goesOnTop(meld: PileId, card: Card) = kinds.isMeld(table[meld] + card)
-
     private fun GinRummyState.laying(positions: List<Int>, place: PileId): GinRummyState {
-        val laid = table.move(hand(turn), checkNotNull(kinds.inOrder(table[hand(turn)], positions)), place)
+        val laid = kinds.laid(table, hand(turn), positions, place)
 
         return copy(table = laid, notice = Notice("lays ${laid[place].joinToString()}", turn))
     }
 
     private fun GinRummyState.adding(position: Int, meld: PileId): GinRummyState {
         val card = table[hand(turn)][position]
-        val from = listOf(position)
-        val laid = if (goesOnTop(meld, card)) table.move(hand(turn), from, meld) else table.moveUnder(hand(turn), from, meld)
 
-        return copy(table = laid, notice = Notice(if (meld.seat == turn) "adds the $card" else "lays off the $card", turn))
+        return copy(table = kinds.added(table, hand(turn), position, meld), notice = Notice(if (meld.seat == turn) "adds the $card" else "lays off the $card", turn))
     }
 
-    /** The seat in turn has laid all it will, so the rest of its hand is shown. */
+    /** The seat in turn has laid all it will, so the rest of its hand is laid out for all to see. */
     private fun GinRummyState.laid(): GinRummyState {
-        val shown = copy(table = table.turned(hand(turn), Faces.UP))
+        val shown = copy(table = table.turned(hand(turn), Faces.UP, PileLayout.ROW))
         val left = left(turn)
 
         return if (stage == Stage.Answering) shown.scored() else shown.copy(turn = turn.other, stage = Stage.Answering, notice = Notice(if (left == 0) "has gin!" else "has $left left", turn))
@@ -341,6 +337,8 @@ object GinRummy : CardGame<GinRummyState> {
     private class Held(val cards: List<Card>) {
         val positions = cards.indices.toSet()
         val melds = kinds.among(cards)
+
+        fun discards(stage: Stage.Discarding) = positions.filter { cards[it] != stage.taken }
 
         /** The least that those at [left] can come to, once the melds among them that suit best are laid. */
         fun least(left: Set<Int> = positions): Int =

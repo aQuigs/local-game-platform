@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -23,7 +24,6 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
-import com.sqftware.gamenight.table.play
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -58,16 +58,14 @@ class GinRummyTest {
 
     private fun GinRummyState.drawing(from: PileId = deck) = make(Move.Flip(from, hand(turn)))
 
-    private fun move(state: GinRummyState, text: String, to: PileId): Move {
-        val positions = cards(text).map(state.table[hand(state.turn)]::indexOf).sorted()
+    private fun GinRummyState.playing(text: String, to: PileId): GinRummyState {
+        val positions = cards(text).map(table[hand(turn)]::indexOf).sorted()
 
-        return GinRummy.legalMoves(state, state.turn).filterIsInstance<Move.Play>().single { it.positions == positions && it.to == to }
+        return make(GinRummy.legalMoves(this, turn).filterIsInstance<Move.Play>().single { it.positions == positions && it.to == to })
     }
 
-    private fun GinRummyState.playing(text: String, to: PileId) = make(move(this, text, to))
-
-    /** Without what then happens by itself. */
-    private fun GinRummyState.justPlaying(text: String, to: PileId) = GinRummy.play(this, turn, move(this, text, to))
+    /** Both of the melds that seat a has in most of these. */
+    private fun GinRummyState.layingMelds() = playing("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
 
     /** What the seat in turn may play to [to], as the cards of each play. */
     private fun GinRummyState.plays(to: PileId): Set<Set<Card>> =
@@ -130,7 +128,7 @@ class GinRummyTest {
 
     @Test
     fun aKnockIsHeardAndItsCardIsNotSeen() {
-        val knocked = game("7H 7S 7D 3C 4C 5C AD 9H").drawing().justPlaying("8C", knock)
+        val knocked = game("7H 7S 7D 3C 4C 5C AD 9H").drawing().playing("8C", knock)
 
         assertEquals(Notice("knocks!", a, Sound.KNOCK), knocked.told())
         assertEquals(listOf(null), knocked.shown(b)[knock])
@@ -138,32 +136,32 @@ class GinRummyTest {
 
     @Test
     fun theKnockerLaysItsMeldsAndIsThenDone() {
-        val knocked = game("7H 7S 7D 3C 4C 5C AD 9H", b = "KS QS").drawing().justPlaying("9H", knock)
+        val knocked = game("7H 7S 7D 3C 4C 5C AD 9H", b = "KS QS").drawing().playing("9H", knock)
         assertEquals(each("7H 7S 7D", "3C 4C 5C"), knocked.plays(melds(a)[0]))
         assertEquals(emptyList<Move>(), knocked.says())
         assertNull(knocked.shown(a)[melds(a)[1]])
 
-        val one = knocked.justPlaying("7H 7S 7D", melds(a)[0])
+        val one = knocked.playing("7H 7S 7D", melds(a)[0])
         assertEquals(each("3C 4C 5C"), one.plays(melds(a)[1]))
 
         // The last meld leaves nothing to lay for either seat, so the hand is scored: 1 and 8 to 20
         val over = one.playing("3C 4C 5C", melds(a)[1])
         assertEquals(Notice("wins 9 to 20, and scores 11", a), over.told())
-        assertEquals(cards("AD 8C"), over.shown(b)[hand(a)])
+        assertEquals(PileLayout.ROW to cards("AD 8C"), GinRummy.view(over, b).piles.single { it.id == hand(a) }.run { layout to pieces })
     }
 
     @Test
     fun aKnockerMayNotLayAMeldThatWouldLeaveItWithTooMuch() {
         // The 7 of hearts is needed in the run
-        val knocked = game("7H 7S 7D 7C 8H 9H 2D", deck = "2C 3S 4D 6S KD").drawing().justPlaying("KD", knock)
+        val knocked = game("7H 7S 7D 7C 8H 9H 2D", deck = "2C 3S 4D 6S KD").drawing().playing("KD", knock)
 
         assertEquals(each("7H 8H 9H", "7S 7D 7C"), knocked.plays(melds(a)[0]))
     }
 
     @Test
     fun theOtherSeatLaysItsMeldsAndLaysOff() {
-        val knocked = game("7H 7S 7D 3C 4C 5C AD", b = "7C 6C KS KD KH 9D", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock)
-        val answering = knocked.justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+        val knocked = game("7H 7S 7D 3C 4C 5C AD", b = "7C 6C KS KD KH 9D", deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock)
+        val answering = knocked.layingMelds()
         assertEquals(b, answering.turn)
         assertEquals(Notice("has 1 left", a), answering.told())
         assertEquals(each("KS KD KH"), answering.plays(melds(b)[0]))
@@ -183,14 +181,14 @@ class GinRummyTest {
 
     @Test
     fun aSeatThatIsDoneEarlyCountsWhatItCouldHaveLaid() {
-        val knocked = game("7H 7S 7D 3C 4C 5C AD", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock)
+        val knocked = game("7H 7S 7D 3C 4C 5C AD", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock)
 
-        assertEquals(16, knocked.justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1]).make(done).score(a))
+        assertEquals(16, knocked.layingMelds().make(done).score(a))
     }
 
     @Test
     fun theOtherSeatUndercutsWithAsLittleLeft() {
-        fun against(b: String) = game("7H 7S 7D 3C 4C 5C 8D", b, deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock).justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+        fun against(b: String) = game("7H 7S 7D 3C 4C 5C 8D", b, deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock).layingMelds()
 
         assertEquals(Notice("undercuts 8 to 8, and scores 25", b), against("5S 3H").told())
         assertEquals(Notice("undercuts 2 to 8, and scores 31", b), against("2S").told())
@@ -199,16 +197,16 @@ class GinRummyTest {
 
     @Test
     fun ginScoresABonusAndNothingIsLaidOffOnIt() {
-        val knocked = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock)
+        val knocked = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock)
         assertEquals(Notice("has gin!", a, Sound.KNOCK), knocked.told())
 
-        val over = knocked.justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+        val over = knocked.layingMelds()
         assertEquals(Notice("has gin, and scores 42", a), over.told())
     }
 
     @Test
     fun theWinnerOfAHandDealsTheNext() {
-        val won = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().justPlaying("QH", knock).justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1])
+        val won = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock).layingMelds()
         assertEquals(a, won.dealer)
 
         val next = GinRummy.making(GinRummy.start(2, Rules.DEFAULT, seed = 1).copy(stage = Stage.Over, dealer = a), b, nextHand)
@@ -238,7 +236,7 @@ class GinRummyTest {
         assertEquals(setOf(1, 2), deals.map { it.worth }.toSet())
 
         val double = game("7H 7S 7D 3C 4C 5C", b = "7C KS", deck = "2C 3S 4D 6S QH").copy(worth = 2)
-        assertEquals(84, double.drawing().justPlaying("QH", knock).justPlaying("7H 7S 7D", melds(a)[0]).playing("3C 4C 5C", melds(a)[1]).score(a))
+        assertEquals(84, double.drawing().playing("QH", knock).layingMelds().score(a))
     }
 
     @Test
@@ -252,10 +250,17 @@ class GinRummyTest {
     @Test
     fun onlyASeatItselfIsToldWhatItHasUnmatched() {
         val state = game("7H 7S 7D 9D AC", b = "KS 2D")
-        val mine = Fact("Unmatched", "10", setOf(a))
+        val mine = Fact("Unmatched", "10", setOf(a), isSecret = true)
 
         assertTrue(mine in GinRummy.facts(state, a))
         assertTrue(GinRummy.facts(state, b).none { a in it.seats && it.label == "Unmatched" })
+    }
+
+    @Test
+    fun theCardJustTakenCountsAsItCannotBeDiscarded() {
+        val taken = game("2H 2S 4D", discard = "KD").drawing(discard)
+
+        assertTrue(Fact("Unmatched", "14", setOf(a), isSecret = true) in GinRummy.facts(taken, a))
     }
 
     @Test

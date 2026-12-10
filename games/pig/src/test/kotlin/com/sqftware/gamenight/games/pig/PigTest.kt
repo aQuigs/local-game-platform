@@ -24,7 +24,7 @@ class PigTest : GameContract<PigState>(Pig) {
     private fun turn(points: Int = 0, anns: Int = 0, bobs: Int = 0, rules: Rules = Rules.DEFAULT): PigState {
         val start = Pig.start(2, rules, seed = 1)
 
-        return start.copy(turn = ann, scores = mapOf(setOf(ann) to anns, setOf(bob) to bobs), points = points, isRolled = points > 0)
+        return start.copy(turn = ann, scores = mapOf(setOf(ann) to anns, setOf(bob) to bobs), points = points)
     }
 
     private val twoDice = Rules.DEFAULT.with(Pig.twoDiceOption, true)

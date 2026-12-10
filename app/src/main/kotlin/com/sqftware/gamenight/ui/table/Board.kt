@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +36,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.theme.felt
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -89,11 +89,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
     BoxWithConstraints(modifier, Alignment.Center) {
         val size = board.cell(maxWidth, maxHeight)
 
-        fun at(cell: PilePlace.Cell, pile: PileView): Modifier {
-            val place = Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row)
-
-            return if (pile.layout == PileLayout.ROW) place.size(board.size(size).width, size.height) else place.size(size)
-        }
+        fun at(cell: PilePlace.Cell, pile: PileView) =
+            Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(if (pile.layout == PileLayout.ROW) board.size(size).width else size.width, size.height)
 
         Box(Modifier.background(Ridge, RoundedCornerShape(Gap)).padding(Frame).size(board.size(size)).walnut(), AbsoluteAlignment.TopLeft) {
             // All of them first, since a ring around one pile goes over the cells beside it
@@ -154,9 +151,10 @@ private fun Modifier.walnut(): Modifier = drawWithCache {
 /** Set into the wood and lined with the table's own cloth. */
 @Composable
 private fun Modifier.lined(): Modifier {
-    val cloth = MaterialTheme.colorScheme
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(Gap)
 
-    return padding(Frame).clip(RoundedCornerShape(Gap)).background(Brush.radialGradient(listOf(cloth.surfaceContainerHighest, cloth.surface))).innerShadow(RoundedCornerShape(Gap), Shadow(radius = 8.dp, color = Color.Black, alpha = 0.6f))
+    return padding(Frame).felt(scheme.surface, scheme.surfaceVariant, shape).innerShadow(shape, Shadow(radius = 8.dp, color = Color.Black, alpha = 0.6f))
 }
 
 private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Modifier {

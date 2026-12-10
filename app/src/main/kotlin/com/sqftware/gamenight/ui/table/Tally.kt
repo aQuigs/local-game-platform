@@ -27,24 +27,23 @@ private const val BUMP = 1.5f
 /** What a pile comes to, to the right of it. */
 @Composable
 fun Tally(tally: String, modifier: Modifier = Modifier) {
+    if (tally.isEmpty()) return
+
     val scale = remember { Animatable(1f) }
+    // Beside the pile and no part of its width, so that the pieces stay where they are as it grows
+    val beside = Modifier.offset(Gap * 2).width(0.dp).wrapContentWidth(Alignment.Start, unbounded = true)
 
     LaunchedEffect(tally) {
         scale.snapTo(BUMP)
         scale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy))
     }
 
-    if (tally.isNotEmpty()) {
-        // Beside the pile and no part of its width, so that the pieces stay where they are as it grows
-        val beside = Modifier.offset(Gap * 2).width(0.dp).wrapContentWidth(Alignment.Start, unbounded = true)
-
-        Text(
-            tally,
-            modifier.then(beside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
-            color = LocalTableColors.current.playable,
-            style = MaterialTheme.typography.displayMedium,
-            fontWeight = FontWeight.Bold,
-            softWrap = false,
-        )
-    }
+    Text(
+        tally,
+        modifier.then(beside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
+        color = LocalTableColors.current.playable,
+        style = MaterialTheme.typography.displayMedium,
+        fontWeight = FontWeight.Bold,
+        softWrap = false,
+    )
 }

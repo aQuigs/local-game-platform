@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 
@@ -29,7 +30,7 @@ class Melds(acesHigh: Boolean = false) {
     }
 
     /** [positions] of [held] in the order they lie in as a meld, or null if they are none. */
-    fun inOrder(held: List<Card>, positions: List<Int>): List<Int>? {
+    private fun inOrder(held: List<Card>, positions: List<Int>): List<Int>? {
         val (jokers, real) = positions.partition { held[it].isJoker }
         val ways = sequenceOf(real + jokers) + heights.asSequence().mapNotNull { height -> inSequence(real.associateBy { height(held[it].rank) }, jokers) }
 
@@ -46,18 +47,31 @@ class Melds(acesHigh: Boolean = false) {
         return (low until low + size).map { real[it] ?: if (spare.hasNext()) spare.next() else return null }
     }
 
+    /** Whether [card] can be added to [meld], at either end. */
+    fun goesOn(meld: List<Card>, card: Card): Boolean = isMeld(meld + card) || isMeld(listOf(card) + meld)
+
+    /** [table] with the cards at [positions] of [from] laid in [place] as a meld. */
+    fun laid(table: Table, from: PileId, positions: List<Int>, place: PileId): Table = table.move(from, checkNotNull(inOrder(table[from], positions)), place)
+
+    /** [table] with the card at [position] of [from] added to [meld]. */
+    fun added(table: Table, from: PileId, position: Int, meld: PileId): Table =
+        if (isMeld(table[meld] + table[from][position])) table.move(from, listOf(position), meld) else table.moveUnder(from, listOf(position), meld)
+
     /** The positions of every meld in [held], with no more jokers than each needs, since any more can be added to it afterwards. */
     fun among(held: List<Card>): List<List<Int>> {
         val (jokers, real) = held.indices.partition { held[it].isJoker }
+
+        // No others could be a meld
+        val alike = real.groupBy { held[it].suit }.values + real.groupBy { held[it].rank }.values
 
         fun jokersFor(cards: List<Int>) = (0..jokers.size).firstOrNull { inOrder(held, cards + jokers.take(it)) != null }
         fun List<List<Int>>.melding() = mapNotNull { cards -> jokersFor(cards)?.let { cards to it } }.toMap()
 
         // Any longer meld is a shorter one with a card added
-        val longer = generateSequence(real.choose(MELD).melding()) { shorter ->
+        val longer = generateSequence(alike.flatMap { it.choose(MELD) }.melding()) { shorter ->
             shorter.keys.flatMap { cards -> (real - cards.toSet()).map { (cards + it).sorted() } }.distinct().melding()
         }
-        val found = sequenceOf(real.choose(REAL).melding()) + longer.takeWhile { it.isNotEmpty() }
+        val found = sequenceOf(alike.flatMap { it.choose(REAL) }.melding()) + longer.takeWhile { it.isNotEmpty() }
 
         return found.flatMap { it.entries }.flatMap { (cards, needed) -> jokers.choose(needed).map { (cards + it).sorted() } }.toList()
     }

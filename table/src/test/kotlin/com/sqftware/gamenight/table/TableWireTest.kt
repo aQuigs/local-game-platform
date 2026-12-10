@@ -162,8 +162,8 @@ class TableWireTest {
 
     @Test
     fun whatATableKeepsIsWrittenLikeThisAndOnlyWhereItKeepsAnything() {
-        val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))))
-        val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]}]}"""
+        val facts = listOf(Fact("Trump", "♠"), Fact("Score", "45", setOf(Seat(0), Seat(2))), Fact("Dealer", seats = setOf(Seat(1))), Fact("Unmatched", "8", setOf(Seat(0)), isSecret = true))
+        val written = """{"piles":[],"facts":[{"label":"Trump","value":"♠"},{"label":"Score","value":"45","seats":[0,2]},{"label":"Dealer","seats":[1]},{"label":"Unmatched","value":"8","seats":[0],"isSecret":true}]}"""
 
         assertEquals(written, Json.encodeToString(TableView.serializer(), TableView(emptyList(), facts = facts)))
         assertEquals(TableView(emptyList(), facts = facts), Json.decodeFromString(TableView.serializer(), written))

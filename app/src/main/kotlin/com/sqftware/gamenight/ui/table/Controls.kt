@@ -229,7 +229,9 @@ private fun Hint(words: String) {
 private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
     val waitingOn = ui.seats.filter { it.toAct }
     val touchesPiles = offer.touchesPiles && offer.pick == null
-    val turn = ui.view.piles.firstOrNull { it.id in offer.touches }?.kind?.look?.turn
+    // Of all it is offered, as what it is to do is the same in the moment before it can be touched
+    val flipped = ui.moves[seat.seat].orEmpty().filterIsInstance<Move.Flip>().map { it.from }
+    val turn = ui.view.piles.firstOrNull { it.id in flipped }?.kind?.look?.turn
 
     return when {
         ui.holdup?.words != null -> ui.holdup.words

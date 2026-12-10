@@ -36,11 +36,12 @@ data class PigState(
     val said: Notice,
     /** Rolled in this turn and not yet held. */
     val points: Int = 0,
-    /** Whether the dice were rolled in this turn. */
-    val isRolled: Boolean = false,
-    /** Whether they are yet to come to anything. */
+    /** Whether the dice were rolled and are yet to come to anything. */
     val isRolling: Boolean = false,
-)
+) {
+    /** Whether the dice were rolled in this turn. */
+    val isRolled get() = isRolling || points > 0
+}
 
 /** Pig: in turn, each seat rolls for as long as it dares, and holds to keep what it rolled. A 1 loses it all. */
 object Pig : Game<PigState> {
@@ -114,7 +115,6 @@ object Pig : Game<PigState> {
             seed = random.nextLong(),
             dice = dice.map { Die(Die.faces.random(random)) },
             rolls = rolls.map { it + 1 },
-            isRolled = true,
             isRolling = true,
             said = Notice("is rolling", turn),
         )
@@ -136,7 +136,6 @@ object Pig : Game<PigState> {
         scores = scores.adding { if (turn in it) scored else 0 },
         turn = Seat((turn.index + 1) % scores.size),
         points = 0,
-        isRolled = false,
         isRolling = false,
         said = said,
     )

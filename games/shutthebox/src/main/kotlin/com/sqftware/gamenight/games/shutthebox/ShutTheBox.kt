@@ -123,7 +123,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     override fun onward(state: ShutTheBoxState): ShutTheBoxState? = when (state.stage) {
         // Nobody is to be told what a roll comes to before the dice are still
-        Stage.THROWN -> if (state.up.canMake(state.left)) state.copy(stage = Stage.SHUTTING, said = Notice("rolls ${state.left}", state.turn)) else state.stuck()
+        Stage.THROWN -> if (state.up.canMake(state.left)) state.copy(stage = Stage.SHUTTING, said = Notice("rolls ${state.left} to shut", state.turn)) else state.stuck()
         Stage.OVER -> state.passed()
         Stage.ROLLING, Stage.SHUTTING -> null
     }

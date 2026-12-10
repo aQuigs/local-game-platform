@@ -179,11 +179,9 @@ object Rummy : CardGame<RummyState> {
         }
 
         return table[hand(seat)].flatMapIndexed { position, card ->
-            melds.filter { goesOnTop(it, card) || kinds.isMeld(listOf(card) + table[it]) }.map { meld -> Move.Play(hand(seat), listOf(position), meld).then { adding(seat, position, meld) } }
+            melds.filter { kinds.goesOn(table[it], card) }.map { meld -> Move.Play(hand(seat), listOf(position), meld).then { adding(seat, position, meld) } }
         }
     }
-
-    private fun RummyState.goesOnTop(meld: PileId, card: Card) = kinds.isMeld(table[meld] + card)
 
     /** The card it took is not put straight back, unless it is all a seat has left: it would be stuck with it. */
     private fun RummyState.discards(seat: Seat): List<Choice<RummyState>> {
@@ -199,17 +197,15 @@ object Rummy : CardGame<RummyState> {
     }
 
     private fun RummyState.laying(seat: Seat, positions: List<Int>, place: PileId): RummyState {
-        val laid = table.move(hand(seat), checkNotNull(kinds.inOrder(table[hand(seat)], positions)), place)
+        val laid = kinds.laid(table, hand(seat), positions, place)
 
         return copy(melded = melded + seat).played(seat, positions, laid, "lays ${laid[place].joinToString()}")
     }
 
     private fun RummyState.adding(seat: Seat, position: Int, meld: PileId): RummyState {
         val card = table[hand(seat)][position]
-        val added = listOf(position)
-        val laid = if (goesOnTop(meld, card)) table.move(hand(seat), added, meld) else table.moveUnder(hand(seat), added, meld)
 
-        return copy(melded = melded + seat).played(seat, added, laid, "adds the $card to a meld")
+        return copy(melded = melded + seat).played(seat, listOf(position), kinds.added(table, hand(seat), position, meld), "adds the $card to a meld")
     }
 
     private fun RummyState.discarding(seat: Seat, position: Int): RummyState {

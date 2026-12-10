@@ -99,8 +99,8 @@ data class Table(private val piles: Map<PileId, Pile>) {
     fun dealt(from: PileId, to: List<PileId>, each: Int): Table =
         (1..each).fold(this) { round, _ -> to.fold(round) { table, pile -> table.moveTop(from, 1, pile) } }
 
-    /** Turns [id] over where it lies, so that it shows its cards to [faces] from now on. */
-    fun turned(id: PileId, faces: Faces): Table = Table(piles + (id to pile(id).copy(faces = faces)))
+    /** Turns [id] over where it lies, so that it shows its cards to [faces] from now on, laid out as a [layout]. */
+    fun turned(id: PileId, faces: Faces, layout: PileLayout = pile(id).layout): Table = Table(piles + (id to pile(id).copy(faces = faces, layout = layout)))
 
     fun faces(id: PileId): Faces = pile(id).faces
 

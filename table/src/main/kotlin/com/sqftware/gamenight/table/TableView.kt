@@ -122,10 +122,10 @@ enum class Sound {
 /**
  * Something a table keeps that no pile shows: a score, a bid, the tricks a side has taken, the trump suit. [seats] is
  * whose it is: one seat, partners, or with none the whole table's. A [value] may be empty where the [label] says it all,
- * as for the dealer.
+ * as for the dealer. One that [isSecret] is for nobody else who looks at the same screen.
  */
 @Serializable
-data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet())
+data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet(), val isSecret: Boolean = false)
 
 /** The [points] of one [side] of two, kept as is customary in Euchre: by how many marks show of two fives, one lying on the other. */
 @Serializable

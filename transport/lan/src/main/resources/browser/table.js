@@ -139,7 +139,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         const { pile: kind, isRolled } = lookOf(pile);
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
-            h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}` }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots, pile.tally && h('strong', { class: 'tally', 'data-tally': pile.tally }, pile.tally)),
+            h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}`, 'data-tally': pile.tally }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isRolled ? pile.label : `${pile.label} ${pile.pieces.length || ''}`),
             pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` }))),
         );

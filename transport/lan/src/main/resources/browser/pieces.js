@@ -125,7 +125,7 @@ export const LOOKS = {
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker' },
-    FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles that add up to your roll' },
+    FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles to flip them' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

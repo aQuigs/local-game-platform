@@ -249,7 +249,7 @@
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_tile">Pick a tile</string>
     <string name="table_pick_checker">Tap a checker</string>
-    <string name="table_turn_flap">Tap tiles that add up to your roll</string>
+    <string name="table_turn_flap">Tap tiles to flip them</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>
