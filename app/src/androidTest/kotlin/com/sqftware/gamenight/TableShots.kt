@@ -34,6 +34,7 @@ import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
@@ -608,6 +609,17 @@ class TableShots {
 
         Pig.shoot(HandTable(3), "pig-two-dice", Rules.DEFAULT.with(Pig.twoDiceOption, true)) { it.view.piles.single().tally.length > 2 }
         Pig.shoot(HandTable(2), "pig-bust") { "loses" in it.view.notice?.text.orEmpty() }
+    }
+
+    @Test
+    fun aTurnOfPassThePigs() {
+        val words = listOf("Razorback", "Trotter", "Snouter", "Leaning Jowler", "Double", "Sider", "pigs out", "bacon")
+
+        for (word in words) {
+            PassThePigs.shoot(HandTable(2), "pigs-${word.replace(" ", "-").lowercase()}") { word in it.view.notice?.text.orEmpty() }
+        }
+        PassThePigs.shoot(HandTable(8), "pigs-8") { it.view.piles.single().tally.length > 2 }
+        shootTurned("pigs-8")
     }
 
     @Test

@@ -15,13 +15,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
-class PigTest : GameContract<PigState>(Pig) {
+class PigTest : GameContract<LuckState>(Pig) {
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val roll = Move.Roll(Pig.dice)
 
     /** Ann's turn, with [points] rolled in it so far, if any. */
-    private fun turn(points: Int = 0, anns: Int = 0, bobs: Int = 0, rules: Rules = Rules.DEFAULT): PigState {
+    private fun turn(points: Int = 0, anns: Int = 0, bobs: Int = 0, rules: Rules = Rules.DEFAULT): LuckState {
         val start = Pig.start(2, rules, seed = 1)
 
         return start.copy(turn = ann, scores = mapOf(setOf(ann) to anns, setOf(bob) to bobs), points = points)
@@ -29,14 +29,14 @@ class PigTest : GameContract<PigState>(Pig) {
 
     private val twoDice = Rules.DEFAULT.with(Pig.twoDiceOption, true)
 
-    private fun PigState.score(seat: Seat) = scores.getValue(setOf(seat))
+    private fun LuckState.score(seat: Seat) = scores.getValue(setOf(seat))
 
-    private fun PigState.tally() = Pig.view(this, bob).piles.single().tally
+    private fun LuckState.tally() = Pig.view(this, bob).piles.single().tally
 
-    private fun PigState.notice() = Pig.view(this, bob).notice
+    private fun LuckState.notice() = Pig.view(this, bob).notice
 
     /** Ann's roll, from whichever seed comes to [faces]. */
-    private fun PigState.rolling(vararg faces: Int) = (1L..5000).map { Pig.play(copy(seed = it), ann, roll) }.first { it.dice == faces.map(::Die) }
+    private fun LuckState.rolling(vararg faces: Int) = (1L..5000).map { Pig.play(copy(seed = it), ann, roll) }.first { it.dice == faces.map(::Die) }
 
     @Test
     fun aTurnStartsWithARoll() = assertEquals(listOf(roll), Pig.legalMoves(turn(), ann))
@@ -105,7 +105,7 @@ class PigTest : GameContract<PigState>(Pig) {
 
     @Test
     fun theDiceFadeOnceTheTurnIsOver() {
-        fun faded(state: PigState) = Pig.view(state, ann).piles.single().faded
+        fun faded(state: LuckState) = Pig.view(state, ann).piles.single().faded
 
         assertEquals(emptySet<Int>(), faded(turn(points = 5)))
         assertEquals(setOf(0), faded(Pig.making(turn(points = 5), ann, Pig.hold)))

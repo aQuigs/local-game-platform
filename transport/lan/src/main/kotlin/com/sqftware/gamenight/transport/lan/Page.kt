@@ -31,7 +31,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val RECORDINGS = (1..6).map { "dice_$it.ogg" } + (1..4).map { "tile_$it.ogg" } + (1..3).flatMap { listOf("checker_$it.ogg", "flap_$it.ogg") } + listOf("knock_1.ogg", "bust_1.ogg")
+private val RECORDINGS = (1..6).map { "dice_$it.ogg" } + (1..4).map { "tile_$it.ogg" } + (1..3).flatMap { listOf("checker_$it.ogg", "flap_$it.ogg", "pigs_$it.ogg") } + listOf("knock_1.ogg", "bust_1.ogg")
 
 /**
  * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its
@@ -59,6 +59,7 @@ private fun Route.page(browsers: Browsers) {
     for (file in RECORDINGS) {
         answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType.Audio.OGG) }
     }
+    answer("/pigs.webp") { respondBytes(resource("browser/pigs.webp").readBytes(), ContentType("image", "webp")) }
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/app.js", ContentType.Text.JavaScript) { "export const appLink = '${linkToApp(browsers).orEmpty()}';\n" }

@@ -249,26 +249,26 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
-    val face = if (tumble == null) piece else tumble.faceOf(piece, pile.kind.faces)
     // A column is read out by its count and its top piece
     val under = pile.layout == PileLayout.COLUMN && position < pile.pieces.lastIndex
+    val dimmed = position in pile.faded || offer != null && !playable
 
-    pile.kind.look.Face(
-        face,
-        width,
-        modifier
-            .offset(width * lean, width * lean * -0.8f - lift)
-            .drawnAs(PiecePlace(pile.id, position))
-            .testTag(pieceTag(pile.id, position))
-            .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
-            .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
-            .rotate(lean * 60)
-            .then(tumble?.motion ?: Modifier)
-            .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
+    val placed = modifier
+        .offset(width * lean, width * lean * -0.8f - lift)
+        .drawnAs(PiecePlace(pile.id, position))
+        .testTag(pieceTag(pile.id, position))
+        .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
+        .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
+        .rotate(lean * 60)
+        .then(tumble?.motion ?: Modifier)
+        .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier)
+
+    if (piece != null && tumble != null && tumble.step > 0) {
+        pile.kind.look.Rolling(piece, tumble.step, width, placed, dimmed)
+    } else {
         // A back says nothing its pile's count does not, unless it is to be picked
-        speaks = face == piece && (piece != null || playable) && !under,
-        dimmed = position in pile.faded || offer != null && !playable,
-    )
+        pile.kind.look.Face(piece, width, placed, speaks = (piece != null || playable) && !under, dimmed)
+    }
 }
 
 @Composable

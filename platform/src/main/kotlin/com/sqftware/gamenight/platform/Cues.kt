@@ -15,6 +15,7 @@ enum class Cue {
     CHECKER_MOVED,
     FLAP_MOVED,
     DICE_ROLLED,
+    PIGS_ROLLED,
     KNOCK,
     BUST,
     YOUR_TURN,

@@ -33,6 +33,10 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** One [piece], or with none one that is not seen. It is read aloud if it [speaks]. */
     @Composable
     abstract fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean)
+
+    /** As [Face], of one that is rolling and will come to lie as this [piece], at one [step] of its way after another. */
+    @Composable
+    open fun Rolling(piece: Piece, step: Int, width: Dp, modifier: Modifier, dimmed: Boolean) = Face(piece, width, modifier, speaks = false, dimmed)
 }
 
 val PieceKind.look: PieceLook get() = when (this) {
@@ -41,6 +45,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.DOMINO -> DominoLook
     PieceKind.CHECKER -> CheckerLook
     PieceKind.FLAP -> FlapLook
+    PieceKind.PIG -> PigLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
@@ -55,6 +60,14 @@ private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plu
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
         (piece as? Die).let { DieFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+
+    /** It shows one face after another: never the same one twice in a row, nor its own. */
+    @Composable
+    override fun Rolling(piece: Piece, step: Int, width: Dp, modifier: Modifier, dimmed: Boolean) {
+        val others = Die.faces - (piece as Die).face
+
+        Face(Die(others[step * 2 % others.size]), width, modifier, speaks = false, dimmed)
+    }
 }
 
 private object DominoLook : PieceLook(R.string.dominoes, aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {

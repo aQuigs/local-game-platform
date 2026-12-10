@@ -73,6 +73,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         Cue.BUST -> listOf(R.raw.bust_1)
         // The last three are of a larger handful
         Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3, R.raw.dice_4, R.raw.dice_5, R.raw.dice_6)
+        Cue.PIGS_ROLLED -> listOf(R.raw.pigs_1, R.raw.pigs_2, R.raw.pigs_3)
         // Each starts with a moment of silence, for the card that brought it about to be heard first
         Cue.YOUR_TURN -> listOf(R.raw.your_turn)
         Cue.GAME_OVER -> listOf(R.raw.game_over)

@@ -8,18 +8,16 @@ import kotlinx.serialization.Serializable
 sealed interface Piece
 
 /**
- * What every piece of a pile is, which can be told even from those whose faces are not seen. One that is rolled, to one of [faces],
- * is so where it lies, and others move from pile to pile.
+ * What every piece of a pile is, which can be told even from those whose faces are not seen. One that [isRolled] is so where it lies,
+ * and others move from pile to pile.
  */
-enum class PieceKind(val faces: List<Piece> = emptyList()) {
+enum class PieceKind(val isRolled: Boolean = false) {
     CARD,
-    DIE(Die.faces.map(::Die)),
+    DIE(isRolled = true),
     DOMINO,
     CHECKER,
     FLAP,
-    ;
-
-    val isRolled: Boolean get() = faces.isNotEmpty()
+    PIG(isRolled = true),
 }
 
 @Serializable
@@ -71,6 +69,21 @@ data class Checker(val color: CheckerColor) : Piece
 @Serializable
 @SerialName("flap")
 data class Flap(val number: Int, val isUp: Boolean) : Piece
+
+/** A little pig that is rolled like a die, as it came to lie. One that [isTurned] heads the other way, and if it [isTouching], it lies against another that does. */
+@Serializable
+@SerialName("pig")
+data class Pig(val pose: PigPose, val isTurned: Boolean = false, val isTouching: Boolean = false) : Piece
+
+/** On one side or the other, of which one has a dot, on its back, on its feet, on its snout and front feet, or on its snout, an ear and a foot. */
+enum class PigPose(val word: String) {
+    DOT("Dot up"),
+    PLAIN("Dot down"),
+    RAZORBACK("Razorback"),
+    TROTTER("Trotter"),
+    SNOUTER("Snouter"),
+    JOWLER("Leaning Jowler"),
+}
 
 enum class CheckerColor {
     WHITE,

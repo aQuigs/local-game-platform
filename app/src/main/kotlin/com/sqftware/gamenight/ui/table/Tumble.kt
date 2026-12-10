@@ -9,7 +9,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import kotlin.math.PI
@@ -19,24 +18,18 @@ import kotlin.math.cos
 /** How long the first die of a roll takes to come to rest. */
 private const val TUMBLE_MILLIS = 500
 
-/** How far it turns, in degrees, how high it bounces, for its height, how often, and how many faces it passes. */
+/** How far it turns, in degrees, how high it bounces, for its height, how often, and in how many steps. */
 private const val TURN = 540f
 private const val BOUNCE = 0.6f
 private const val BOUNCES = 2.5
-private const val FACES_PASSED = 10
+private const val STEPS = 10
 
 /** The way of a rolled die to rest, of which so much is [left], from 1 to 0. */
 class Tumble(turn: Float) {
     val left = Animatable(1f)
 
-    private val passing by derivedStateOf { (left.value * FACES_PASSED).toInt() }
-
-    /** Which of its [faces] a [piece] shows for now: never the same one twice in a row, and its own only in the end. */
-    fun faceOf(piece: Piece?, faces: List<Piece>): Piece? {
-        if (passing == 0 || piece !in faces || faces.size == 1) return piece
-
-        return faces[(faces.indexOf(piece) + 1 + passing * 2 % (faces.size - 1)) % faces.size]
-    }
+    /** Which step of it the die is at, down to none once it is at rest. */
+    val step by derivedStateOf { (left.value * STEPS).toInt() }
 
     val motion = Modifier.graphicsLayer {
         rotationZ = turn * left.value
