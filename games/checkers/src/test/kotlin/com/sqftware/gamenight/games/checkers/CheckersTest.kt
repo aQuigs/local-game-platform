@@ -13,10 +13,11 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.playingOn
+import com.sqftware.gamenight.table.square
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,9 +30,7 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
 
     private val optional = Rules.DEFAULT.with(Checkers.jumpOption, false)
 
-    /** Left to chance, most games would end in a few turns by someone resigning. */
-    override fun choose(snapshot: Snapshot, random: Random): Move =
-        (snapshot.moves.filterNot { it is Move.Say }.takeIf { it.isNotEmpty() && random.nextInt(20) > 0 } ?: snapshot.moves).random(random)
+    override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.playingOn(random)
 
     /** Ann's turn, who is black. Each square named holds a man, or in capitals a king. */
     private fun turn(black: String, red: String, rules: Rules = Rules.DEFAULT): CheckersState {
@@ -39,8 +38,6 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
 
         return CheckersState(ann, rules[Checkers.jumpOption], placed(black, PieceColor.BLACK) + placed(red, PieceColor.RED), said = null)
     }
-
-    private fun square(name: String) = Square(name[0].lowercaseChar() - 'a', name[1].digitToInt() - 1)
 
     private fun CheckersState.make(move: Move, seat: Seat = turn) = Checkers.making(this, seat, move)
 

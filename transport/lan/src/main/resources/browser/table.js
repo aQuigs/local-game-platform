@@ -2,6 +2,7 @@ import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
 import { isNamed, keyOf } from './offer.js';
 import { LOOKS, ORDERS, drawCard, drawDie, drawPiece, lookOf, orderWords } from './pieces.js';
+import { slanted } from './slant.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
 
@@ -192,12 +193,14 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     /** The board, if there is one, with each pile in its cell. All of a cell is clicked for its top piece, since that is the only one that moves. */
     function board() {
-        const cells = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } }));
+        // The farthest first, for what stands nearer to be in front of it
+        const cells = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } })).sort((a, b) => a.place.row - b.place.row);
         if (!cells.length) return null;
 
         const rows = Math.max(...cells.map(({ place }) => place.row + place.rows));
         const columns = Math.max(...cells.map(({ place }) => place.column + place.columns));
         const isLong = cells.some(({ layout, place }) => layout === 'COLUMN' && place.rows === 1);
+        const slant = cells.some(({ place }) => place.shade === 'SHEET') ? slanted(columns, rows) : null;
 
         const partAt = (across, down) => cells.find(({ place: { row, column, rows: tall, columns: wide } }) => across >= column && across < column + wide && down >= row && down < row + tall)?.place.part;
 
@@ -212,18 +215,18 @@ export function table({ place, showing, returning }, offer, order, act) {
             const isWhole = looks.startsWith('whole');
             const isUpright = shade === 'HOLES';
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
+            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
             const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${pile.pieces[top] ? lookOf(pile).spoken(pile.pieces[top]) : 'face down'}`.toLowerCase() : 'empty';
-            const lies = `--column: ${column}; --wide: ${wide}; grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`;
+            const lies = `--column: ${column}; --wide: ${wide}; ${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
 
             return h(onclick ? 'button' : 'div', { class: marked, style: lies, onclick, 'aria-label': `${pile.label}, ${held}` },
                 isDotted && h('i', { class: 'dot' }),
-                pile.pieces.map((_, position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
+                pile.pieces.map((_, position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        const sort = isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : 'squares';
+        const sort = slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : 'squares';
 
-        return h('div', { class: `board ${sort}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
+        return h('div', { class: `board ${sort}`, style: style({ columns, rows, ...slant?.size }) }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */

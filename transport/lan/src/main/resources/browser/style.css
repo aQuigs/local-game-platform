@@ -30,6 +30,12 @@
 [data-dice=ONYX] { --die-light: #45454d; --die-dark: #17171b; --die-edge: #b08d45; --die-spot: #e6b95c; }
 [data-dice=WOOD] { --die-light: #dba871; --die-dark: #a86b38; --die-edge: #ebc79a; --die-spot: #3a1f0c; }
 
+/* Where in blocks.webp each set is */
+:root, [data-blocks=WHITE] { --blocks: 0; }
+[data-blocks=MAPLE] { --blocks: 1; }
+[data-blocks=RUBY] { --blocks: 2; }
+[data-blocks=GOLD] { --blocks: 3; }
+
 * { box-sizing: border-box; }
 
 body {
@@ -227,7 +233,7 @@ a { color: var(--gold); }
 .cell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0004, #0000 35% 65%, #0004), var(--mark); }
 .cell.column:not(.plain, .holes)::before { clip-path: polygon(0 0, 100% 0, 50% 92%); }
 .cell.column.near-edge:not(.plain, .holes)::before { clip-path: polygon(0 100%, 100% 100%, 50% 8%); }
-.board.squares { --room: calc((100dvh - 300px) / var(--rows)); --least: 30px; --most: 76px; }
+.board:is(.squares, .slanted) { --room: calc((100dvh - 300px) / var(--rows)); --least: 30px; --most: 76px; }
 /* What has been taken off it, or is yet to go on it, leaves it the height */
 .table:has(.board) :is(.far, .near) .group { --card: 28px; min-height: 28px; }
 .table:has(.board) :is(.far, .near) .card.empty { height: var(--card); border-radius: 50%; }
@@ -238,10 +244,10 @@ a { color: var(--gold); }
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .tray) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .tray) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .tray) .near { justify-content: flex-end; }
-    .board.squares { --card: calc((100dvh - 64px) / var(--rows)); }
+    .table:has(.squares, .slanted, .tray) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.squares, .slanted, .tray) .shared { grid-area: 1 / 1 / 4; }
+    .table:has(.squares, .slanted, .tray) .near { justify-content: flex-end; }
+    .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.tray { --room: calc((100dvh - 64px) / var(--rows)); }
 }
 .squares .cell { align-items: center; justify-content: center; border-radius: 0; }
@@ -289,6 +295,34 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .cell.light { --mark: #c9a673; }
 .cell.dark { --mark: #74382a; }
 .cell.can::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: calc(var(--card) / 4); }
+/* A frosted sheet seen at a slant, which takes the color of the table, and what stands on it */
+.board.slanted {
+    --most: 92px;
+    position: relative;
+    display: block;
+    width: calc(var(--card) * var(--columns));
+    height: calc(var(--card) * var(--rows));
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+.print { position: absolute; inset: 0; overflow: visible; fill: none; stroke: #1c2a38; stroke-width: .018; }
+.print .frosted { fill: #9fb8b5; stroke: #9fb8b5; stroke-width: .3; stroke-linejoin: round; opacity: .66; filter: drop-shadow(0 .04px .06px #000a); }
+.print .square { stroke-opacity: .75; }
+.print .square.moved { fill: #e6b95c66; }
+.print .ways { stroke-opacity: .4; stroke-dasharray: .05; }
+.print .light { fill: #f7f9f8; stroke: none; }
+.print .dark { fill: #1c2a38; stroke: none; }
+.slanted .cell { position: absolute; left: calc(var(--card) * var(--x)); top: calc(var(--card) * var(--y)); width: calc(var(--card) * var(--w)); height: calc(var(--card) * var(--h)); border-radius: 0; }
+.slanted .cell::before { content: none; }
+.slanted .cell.can::after { z-index: 1; inset: 4%; pointer-events: none; border-radius: calc(var(--card) * .12); box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
+/* Out of the way of what it stands in front of, as is one to be moved there but for its own square */
+.slanted div.cell, .slanted .cell:has(.picked) { pointer-events: none; }
+/* Two quick clicks only pick it */
+.slanted .cell:has(.picked) { animation: stay .4s; }
+@keyframes stay { from, to { pointer-events: auto; } }
+.slanted .cell:has(.picked)::before { content: ""; inset: auto 0 0; height: calc(var(--card) * var(--base)); background: none; pointer-events: auto; }
+.slanted .cell .slot { position: absolute; left: calc(50% - var(--card) * var(--piece) / 2); bottom: calc(var(--card) * (var(--under) + var(--rise) * var(--at))); width: auto; }
 /* A box whose tiles stand along its far side, and fold down at their feet */
 .board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - 215px - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
 .cell.lined { --die: min(56px, calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
@@ -557,7 +591,12 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .cell :is(.man, .portrait).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
 .cell :is(.man, .portrait).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
 .squares .man.picked, .tray .portrait.picked { transform: scale(1.1); }
-.squares .man:is(.can, .picked) { cursor: grab; }
+:is(.squares, .slanted) .man:is(.can, .picked) { cursor: grab; }
+
+/* A picture has room in it for a shadow */
+.card.block { --block: calc(var(--card) * var(--piece, 1)); flex: none; width: var(--block); height: calc(var(--block) * 1.2); margin: 0; border: 0; border-radius: 30% / 25%; background: none; box-shadow: var(--ring, none); }
+.card.block::before { content: ""; position: absolute; inset: -10%; background: url(blocks.webp) calc(var(--blocks) * 100% / 3) 0 / 400% 200%; }
+.card.block.dark::before { background-position-y: 100%; }
 
 .bidder { display: flex; align-items: center; gap: 8px; --card: 38px; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }

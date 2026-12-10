@@ -260,8 +260,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)
     val face = turning?.faceOf(piece) ?: piece
-    // A column is read out by its count and its top piece
-    val under = pile.layout == PileLayout.COLUMN && position < pile.pieces.lastIndex
+    // A column or a tower is read out by its count and its top piece
+    val under = pile.place is PilePlace.Cell && pile.layout != PileLayout.ROW && position < pile.pieces.lastIndex
     val step = tumble?.step ?: 0
 
     pile.kind.look.Face(

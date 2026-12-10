@@ -17,6 +17,7 @@ import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
+import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.pig.PassThePigs
@@ -59,6 +60,7 @@ val Catalog: List<Game<*>> = listOf(
     Kings,
     LiarsDice,
     MexicanTrain,
+    NoccaNocca,
     OldMaid,
     PassThePigs,
     Pig,

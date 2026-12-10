@@ -21,6 +21,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PIG(isRolled = true),
     MARK,
     CHESSMAN,
+    BLOCK,
     PORTRAIT(isHinged = true),
 }
 
@@ -115,6 +116,11 @@ enum class ChessRole {
     /** As a player says it. */
     val word = capitalized(name)
 }
+
+/** A blank die, to stack into towers. */
+@Serializable
+@SerialName("block")
+data class Block(val color: PieceColor) : Piece
 
 /** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. */
 @Serializable

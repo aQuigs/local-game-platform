@@ -1,0 +1,143 @@
+<!doctype html>
+<!--
+Draws blocks, after the dice of Nocca Nocca. Save the picture it shows as pictures/drawable-nodpi/blocks.webp:
+a column for each set, in the order of BlockSet, with its white ones over its black ones.
+-->
+<body style="margin: 0; background: #1d5c3f">
+<canvas id="c" hidden></canvas>
+<script type="module">
+const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 size, corner;
+uniform vec3 base, grain;
+uniform float gloss, ringed, clear;
+out vec4 color;
+
+// As high above the table as the app and the page look at a slanted board from, how tall that makes a block, and how much larger its picture is
+const float ELEVATION = radians(65.), TALL = 1.2, ROOM = 1.2;
+const vec3 LIGHT = normalize(vec3(-.45, .85, .25));
+
+float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return max(a, b) + h * h * k * .25; }
+
+// A cube of which a ball has rounded every edge
+float block(vec3 p) {
+    vec3 q = abs(p) - .5 + .13;
+    float cube = length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - .13;
+
+    return smax(cube, length(p) - .665, .12);
+}
+vec3 normal(vec3 p) {
+    vec2 e = vec2(.001, -.001);
+    return normalize(e.xyy * block(p + e.xyy) + e.yyx * block(p + e.yyx) + e.yxy * block(p + e.yxy) + e.xxx * block(p + e.xxx));
+}
+float noise(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3. - 2. * f);
+    #define H(o) fract(sin(dot(i + o, vec3(127.1, 311.7, 74.7))) * 43758.5453)
+    return mix(mix(mix(H(vec3(0, 0, 0)), H(vec3(1, 0, 0)), f.x), mix(H(vec3(0, 1, 0)), H(vec3(1, 1, 0)), f.x), f.y),
+        mix(mix(H(vec3(0, 0, 1)), H(vec3(1, 0, 1)), f.x), mix(H(vec3(0, 1, 1)), H(vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+// The room it shines back: a window over a dim table
+vec3 room(vec3 r) {
+    vec3 c = mix(vec3(.04, .06, .05), vec3(.3, .31, .32), smoothstep(-.2, 1., r.y));
+    vec2 w = vec2(dot(r, normalize(vec3(1., 0., .5))), dot(r, normalize(vec3(0., .3, -1.))));
+    float window = smoothstep(.34, .28, abs(w.x + .34)) * smoothstep(.3, .24, abs(w.y + .12)) * step(0., r.y);
+
+    return c + window * 2.2;
+}
+
+vec4 seen(vec2 at) {
+    vec2 uv = (at - .5) * vec2(1., TALL) * ROOM;
+    vec3 v = vec3(0., sin(ELEVATION), cos(ELEVATION)), up = vec3(0., cos(ELEVATION), -sin(ELEVATION));
+    vec3 ro = vec3(uv.x, 0., 0.) + up * uv.y + v * 4., p = ro;
+
+    for (float t = 0.; t < 8.;) {
+        p = ro - v * t;
+        float d = block(p);
+        if (d < .0006) {
+            vec3 n = normal(p), r = reflect(-v, n);
+            float lit = max(dot(n, LIGHT), 0.), facing = max(dot(n, v), 0.);
+            float ring = sin((length((p.xz + vec2(1.4, .5)) * vec2(1., .55)) + noise(p * vec3(3., 1.2, 3.)) * .1 + p.y * .1) * 70.) * .5 + .5;
+            vec3 body = mix(base, grain, ringed * (ring * .6 + noise(p * vec3(60., 6., 60.)) * .4));
+            vec3 c = body * (lit * .85 + .42 + .18 * n.y);
+            // Light that comes through the far side of what is clear
+            c += clear * body * pow(1. - lit, 2.) * .6;
+            c += gloss * room(r) * mix(.045, .6, pow(1. - facing, 3.));
+            c += gloss * .5 * pow(max(dot(n, normalize(LIGHT + v)), 0.), 90.);
+            // Nearer the table, less reaches it
+            c *= mix(.62, 1., smoothstep(-.55, .0, p.y));
+
+            return vec4(pow(c / (1. + c * .1), vec3(1. / 2.2)), 1.);
+        }
+        t += d;
+    }
+
+    // What it shades of what it lies on
+    vec3 floor_ = ro - v * ((ro.y + .5) / v.y);
+    float near = max(block(floor_ + vec3(-.02, .2, .02)), 0.);
+
+    vec2 edge = smoothstep(.5, .42, abs(at - .5));
+
+    return vec4(0., 0., 0., .65 * exp(-near * 16.) * edge.x * edge.y);
+}
+
+void main() {
+    vec4 sum = vec4(0.);
+    for (int i = 0; i < 16; i++) {
+        vec4 one = seen((gl_FragCoord.xy - corner + vec2(i % 4, i / 4) * .25 - .375) / size);
+        sum += vec4(one.rgb * one.a, one.a);
+    }
+    color = sum.a > 0. ? vec4(sum.rgb / sum.a, sum.a / 16.) : vec4(0.);
+}`;
+
+const hex = (code) => [1, 3, 5].map((at) => (parseInt(code.slice(at, at + 2), 16) / 255) ** 2.2);
+const glossy = (base) => ({ base, gloss: 1 });
+const wooden = (base, grain) => ({ base, grain, ringed: 1, gloss: .3 });
+const gem = (base) => ({ base, gloss: 1.1, clear: .5 });
+
+const SETS = [
+    [glossy('#efece4'), glossy('#0b0a0b')],
+    [wooden('#e0b981', '#c2945a'), wooden('#5d3a22', '#3a2113')],
+    [gem('#b3141f'), gem('#153193')],
+    [gem('#d2951a'), gem('#0c6a3e')],
+];
+
+const [WIDTH, HEIGHT] = [200, 240];
+const canvas = document.getElementById('c');
+[canvas.width, canvas.height] = [WIDTH * SETS.length, HEIGHT * 2];
+
+const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+const program = gl.createProgram();
+for (const [type, source] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }'], [gl.FRAGMENT_SHADER, FRAG]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+}
+gl.linkProgram(program);
+gl.useProgram(program);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(gl.getAttribLocation(program, 'at'), 2, gl.FLOAT, false, 0, 0);
+const at = (name) => gl.getUniformLocation(program, name);
+
+gl.enable(gl.SCISSOR_TEST);
+gl.uniform2f(at('size'), WIDTH, HEIGHT);
+SETS.forEach((colors, column) => colors.forEach(({ base, grain = base, gloss, ringed = 0, clear = 0 }, row) => {
+    const corner = [column * WIDTH, (1 - row) * HEIGHT];
+
+    gl.scissor(...corner, WIDTH, HEIGHT);
+    gl.uniform2f(at('corner'), ...corner);
+    gl.uniform3f(at('base'), ...hex(base));
+    gl.uniform3f(at('grain'), ...hex(grain));
+    for (const [name, value] of Object.entries({ gloss, ringed, clear })) gl.uniform1f(at(name), value);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+}));
+
+const picture = new Image();
+picture.src = canvas.toDataURL('image/webp', .9);
+document.body.append(picture);
+</script>

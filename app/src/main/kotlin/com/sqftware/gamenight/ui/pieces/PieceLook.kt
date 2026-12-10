@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
-import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -52,6 +51,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PIG -> PigLook
     PieceKind.MARK -> MarkLook
     PieceKind.CHESSMAN -> ChessmanLook
+    PieceKind.BLOCK -> BlockLook
     PieceKind.PORTRAIT -> PortraitLook
 }
 

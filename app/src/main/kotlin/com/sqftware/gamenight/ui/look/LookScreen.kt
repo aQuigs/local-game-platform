@@ -29,8 +29,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Caption
@@ -38,8 +40,10 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.Wording
+import com.sqftware.gamenight.ui.pieces.BlockFace
 import com.sqftware.gamenight.ui.pieces.DieFace
 import com.sqftware.gamenight.ui.pieces.PlayingCard
+import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.FaceStyle
@@ -83,6 +87,16 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
         Choices(R.string.look_dice, DiceSet.entries, look.dice, DiceSet::title, onChoose = { onChange(look.copy(dice = it)) }) { dice ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(dice = dice)) {
                 DieFace(Die(5), width = 48.dp, said = null)
+            }
+        }
+
+        Choices(R.string.look_blocks, BlockSet.entries, look.blocks, BlockSet::title, onChoose = { onChange(look.copy(blocks = it)) }) { blocks ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(blocks = blocks)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (color in listOf(PieceColor.WHITE, PieceColor.BLACK)) {
+                        BlockFace(Block(color), width = 36.dp)
+                    }
+                }
             }
         }
 
