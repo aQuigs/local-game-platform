@@ -311,17 +311,20 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* Fetched before there are any, which would be blank until it came */
 body::before { content: ""; position: absolute; }
 body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
-.pig i { position: absolute; inset: -17.5%; }
-.pig.touching i { translate: 15%; }
-.pig.touching.turned i { translate: -15%; }
+.pig i { position: absolute; inset: -8%; }
+.pig.touching i { translate: 26%; }
+.pig.touching.turned i { translate: -26%; }
 /* One that lay on another would hide its face */
 .dice .slot { flex: none; }
 /* With nothing else on the table, a die or two can be as large as they are dramatic */
-.shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(33vw, 20dvh, 140px)); }
-.cards[data-tally] { position: relative; }
-.cards[data-tally]::after { content: attr(data-tally); position: absolute; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); font-weight: 700; }
-/* Two large dice leave it no room at their side */
-.group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
+.shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(37vw, 22dvh, 160px)); }
+/* Under what bounces */
+.cards[data-tally] { position: relative; isolation: isolate; }
+.cards[data-tally]::after { content: attr(data-tally); position: absolute; z-index: -1; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); font-weight: 700; }
+/* Two large dice leave it no room at their side, unless the screen is on its own */
+@media (min-height: 481px) {
+    .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
+}
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }

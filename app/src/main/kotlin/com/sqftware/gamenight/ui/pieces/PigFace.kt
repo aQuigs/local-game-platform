@@ -28,8 +28,8 @@ private const val HEADINGS = 2
 private val TUMBLING = COLUMNS * 2
 
 /** How much wider than its place a picture is, which has room in it for a shadow, and how far from there one lies that touches another. */
-private const val ROOM = 1.35f
-private const val NEARER = 0.2f
+private const val ROOM = 1.16f
+private const val NEARER = 0.3f
 
 /** As [Card.spoken][spoken]. */
 fun Pig.spoken(): String = "Pig: ${pose.word}"
@@ -42,7 +42,8 @@ internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R
         // Every pig is seen
         val pig = piece as? Pig ?: return
         val sheet = sheet(LocalResources.current)
-        val index = if (step > 0) COLUMNS * HEADINGS + step % TUMBLING else pig.pose.ordinal + if (pig.isTurned) COLUMNS else 0
+        // Two do not tumble alike
+        val index = if (step > 0) COLUMNS * HEADINGS + (if (pig.isTurned) step + COLUMNS else step) % TUMBLING else pig.pose.ordinal + if (pig.isTurned) COLUMNS else 0
 
         Box(
             modifier

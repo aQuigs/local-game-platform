@@ -223,8 +223,8 @@ const POSES = {
     jowler: on(snout, ear, foot, -60),
 };
 
-// Which way a pig heads in each row, in degrees from how it is above
-const HEADINGS = { dot: [-10, 24], plain: [10, -28], razorback: [0, 56], trotter: [0, -100], snouter: [20, -112], jowler: [0, -35] };
+// Which way a pig heads in each row, in degrees from how it is above: on its side, feet to a side, or it would look as if it stood
+const HEADINGS = { dot: [240, 80], plain: [295, 118], razorback: [0, 56], trotter: [0, -100], snouter: [330, 270], jowler: [20, 58] };
 const CELL = 288, SHARP = CELL * 3, ZOOM = 1.95, ELEVATION = 44, TUMBLING = 12;
 
 const turned = (rot, degrees) => times(about([0, 1, 0], degrees * Math.PI / 180), rot);

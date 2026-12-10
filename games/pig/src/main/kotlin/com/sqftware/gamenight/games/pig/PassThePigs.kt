@@ -15,7 +15,7 @@ private val ODDS = mapOf(PigPose.DOT to 349, PigPose.PLAIN to 302, PigPose.RAZOR
 private const val TOUCHING = 100
 
 /** Pass the Pigs: [PushYourLuck] with two little pigs, which score for how they land. */
-object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass the pigs", held = "passes the pigs") {
+object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", held = "passes the pigs") {
     val touchingOption = RuleOption.Switch("passThePigs.touching", "Lose your score if the pigs touch", default = true)
 
     override val name = "Pass the Pigs"

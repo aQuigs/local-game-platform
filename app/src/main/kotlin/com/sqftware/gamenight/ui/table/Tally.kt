@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** The height it takes over a pile. */
@@ -34,7 +35,7 @@ fun Tally(tally: String, above: Boolean, modifier: Modifier = Modifier) {
     if (tally.isEmpty()) return
 
     val scale = remember { Animatable(1f) }
-    // No part of the pile's size, so that the pieces stay where they are as it grows
+    // No part of the pile's size, so that the pieces stay where they are as it grows, and under those that bounce
     val outside = if (above) {
         Modifier.offset(y = -Gap * 4).height(0.dp).wrapContentSize(Alignment.BottomCenter, unbounded = true)
     } else {
@@ -48,7 +49,7 @@ fun Tally(tally: String, above: Boolean, modifier: Modifier = Modifier) {
 
     Text(
         tally,
-        modifier.then(outside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.zIndex(-1f).then(outside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
         color = LocalTableColors.current.playable,
         style = MaterialTheme.typography.displayMedium,
         fontWeight = FontWeight.Bold,

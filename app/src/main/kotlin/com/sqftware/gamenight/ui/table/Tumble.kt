@@ -9,6 +9,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import kotlin.math.PI
@@ -37,7 +38,7 @@ class Tumble(turn: Float) {
     }
 }
 
-/** How a die seen once it has been rolled tumbles, every other one the other way and each a little after the last. */
+/** How a die seen once it has been rolled tumbles, every other one the other way and each a little after the last. A pig turns in its pictures. */
 @Composable
 fun rememberTumble(pile: PileView, position: Int): Tumble? {
     val flight = LocalFlight.current
@@ -45,7 +46,7 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
     if (place !in flight.rolled || pile.pieces[position] == null) return null
 
     // Kept with the roll, since a phone that is turned draws the same dice anew
-    val tumble = flight.tumbles.getOrPut(place) { Tumble(if (position % 2 == 0) TURN else -TURN) }
+    val tumble = flight.tumbles.getOrPut(place) { Tumble(if (pile.kind == PieceKind.PIG) 0f else if (position % 2 == 0) TURN else -TURN) }
     LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween(TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * position, easing = LinearOutSlowInEasing)) }
 
     return tumble
