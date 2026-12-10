@@ -170,6 +170,7 @@ a { color: var(--gold); }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
 .pile > small { white-space: nowrap; font-size: .75rem; }
 .owned { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
+.owned > .group { gap: var(--gap); }
 /* As wide as its piles, however long it is */
 .owned > small { width: 0; min-width: 100%; overflow: hidden; font-size: .75rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -672,4 +673,5 @@ button.card.can:hover { transform: translateY(-4px); }
 /* On a short phone, the piles of several owners are small enough for two to a line, which leaves the hand in sight */
 @media (max-width: 480px) and (max-height: 740px) {
     .shared .group:has(> .owned:nth-child(4)) { --card: clamp(32px, calc(240vw / var(--length)), 38px); }
+    .shared .group:has(> .owned:nth-child(5)) { --card: 32px; }
 }
