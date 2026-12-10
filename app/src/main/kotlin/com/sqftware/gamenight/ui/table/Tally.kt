@@ -3,8 +3,10 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,14 +26,18 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 /** How much larger it is for a moment as it changes. */
 private const val BUMP = 1.5f
 
-/** What a pile comes to, to the right of it. */
+/** What a pile comes to, to the right of it, or [above] it. */
 @Composable
-fun Tally(tally: String, modifier: Modifier = Modifier) {
+fun Tally(tally: String, above: Boolean, modifier: Modifier = Modifier) {
     if (tally.isEmpty()) return
 
     val scale = remember { Animatable(1f) }
-    // Beside the pile and no part of its width, so that the pieces stay where they are as it grows
-    val beside = Modifier.offset(Gap * 2).width(0.dp).wrapContentWidth(Alignment.Start, unbounded = true)
+    // No part of the pile's size, so that the pieces stay where they are as it grows
+    val outside = if (above) {
+        Modifier.offset(y = -Gap * 4).height(0.dp).wrapContentSize(Alignment.BottomCenter, unbounded = true)
+    } else {
+        Modifier.offset(Gap * 2).width(0.dp).wrapContentWidth(Alignment.Start, unbounded = true)
+    }
 
     LaunchedEffect(tally) {
         scale.snapTo(BUMP)
@@ -40,7 +46,7 @@ fun Tally(tally: String, modifier: Modifier = Modifier) {
 
     Text(
         tally,
-        modifier.then(beside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.then(outside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
         color = LocalTableColors.current.playable,
         style = MaterialTheme.typography.displayMedium,
         fontWeight = FontWeight.Bold,

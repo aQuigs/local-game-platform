@@ -30,7 +30,7 @@ private val TUMBLING = COLUMNS * 2
 private const val ROOM = 1.35f
 private const val NEARER = 0.2f
 
-private const val DIM = 0.45f
+private const val DIM = 0.65f
 
 /** As [Card.spoken][spoken]. */
 fun Pig.spoken(): String = "Pig: ${pose.word}"
