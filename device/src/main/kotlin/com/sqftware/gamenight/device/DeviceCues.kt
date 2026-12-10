@@ -7,6 +7,9 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 
 private const val TAG = "DeviceCues"
 
@@ -16,7 +19,7 @@ private const val TAG = "DeviceCues"
  */
 class DeviceCues(private val window: View) : Cues, AutoCloseable {
     private val pool = SoundPool.Builder()
-        .setMaxStreams(4)
+        .setMaxStreams(5)
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -39,6 +42,23 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
 
     override fun vibrate(cue: Cue) {
         window.performHapticFeedback(if (cue == Cue.YOUR_TURN) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONFIRM)
+    }
+
+    /** A phone's speaker sleeps after a few seconds with nothing to play, so this plays it a sound at no volume, over and over. */
+    override suspend fun standBy(): Nothing {
+        var unheard = 0
+
+        try {
+            // Nothing plays until it has been loaded
+            while (unheard == 0) {
+                // Of a higher priority than any sound, so that none takes its place
+                unheard = pool.play(sounds.getValue(Cue.YOUR_TURN).first(), 0f, 0f, 2, -1, 1f)
+                delay(100.milliseconds)
+            }
+            awaitCancellation()
+        } finally {
+            pool.stop(unheard)
+        }
     }
 
     override fun close() = pool.release()

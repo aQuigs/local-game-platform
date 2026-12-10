@@ -330,6 +330,29 @@ class TableCuesTest {
     }
 
     @Test
+    fun soundsStandByThroughEachGame() = runTest {
+        backgroundScope.launch { tableCues.standBy(games, cues) }
+
+        val stoodBy = listOf(emptyList(), listOf(WrittenLink()), emptyList()).map {
+            games.value = it
+            runCurrent()
+            cues.isStandingBy
+        }
+
+        assertEquals(listOf(false, true, false), stoodBy)
+    }
+
+    @Test
+    fun withSoundOffNothingStandsBy() = runTest {
+        settings = CueSettings(sound = false)
+        games.value = listOf(WrittenLink())
+        backgroundScope.launch { tableCues.standBy(games, cues) }
+        runCurrent()
+
+        assertEquals(false, cues.isStandingBy)
+    }
+
+    @Test
     fun nobodyIsRemindedUnlessTheyAskedToBe() = runTest {
         follow(WrittenLink(shown(mine = true)))
 
