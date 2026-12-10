@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.catalog
 
+import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.dominoes.Dominoes
@@ -30,6 +31,7 @@ import com.sqftware.gamenight.table.Game
  * it, and the tests over all games play it.
  */
 val Catalog: List<Game<*>> = listOf(
+    Backgammon,
     Blackjack,
     Bs,
     Dominoes,

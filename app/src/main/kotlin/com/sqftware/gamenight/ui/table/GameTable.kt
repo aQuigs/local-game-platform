@@ -66,8 +66,8 @@ private val Corner = 26.dp
 private val Widest = 640.dp
 private val Tallest = 960.dp
 
-/** The height a sheet of scores leaves the dice. */
-private val SheetDice = 76.dp
+/** The height a sheet of scores or a board leaves the dice. */
+private val DiceRoom = 76.dp
 
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
@@ -141,13 +141,13 @@ fun GameTable(
                     Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
                             FarSeats(plan.farTable)
-                            Strips(plan, plan.strips - plan.nearTable, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                            Strips(plan, plan.strips - plan.side, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                         }
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
                         Box(Modifier.weight(1f), Alignment.BottomCenter) {
-                            if (plan.nearTable in plan.strips) {
-                                AmongTheCards { Band(plan.nearTable, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter) }
+                            if (plan.side in plan.strips) {
+                                AmongTheCards { Band(plan.side, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter) }
                             }
                         }
                         NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / 3)
@@ -205,8 +205,10 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
         val lines = plan.aside.size + if (ui.view.facts.isEmpty()) 0 else 1
         val seated = plan.farSecond?.takeUnless { ui.isSeatedBySheet }?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
-        val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, maxHeight - said - SheetDice) + Gap } ?: 0.dp
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet, name, strips)
+        val room = maxHeight - said - Gap - if (plan.shared in strips) DiceRoom else 0.dp
+        val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
+        val board = plan.board?.let { it.height(maxWidth, room) + Gap } ?: 0.dp
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - board, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
@@ -228,6 +230,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, ui: TableUi, touches: T
                 Across(it, Alignment.TopCenter)
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
+            plan.board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(board - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats)
             if (ui.view.facts.isNotEmpty()) {

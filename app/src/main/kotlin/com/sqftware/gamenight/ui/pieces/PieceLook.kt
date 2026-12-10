@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Piece
@@ -33,6 +34,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CARD -> CardLook
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
+    PieceKind.CHECKER -> CheckerLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
@@ -56,4 +58,14 @@ private object DominoLook : PieceLook(R.string.dominoes, aspect = 2f, corner = 0
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) =
         (piece as? Domino).let { DominoFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+}
+
+private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.checkers_described) {
+    override val pick get() = R.string.table_pick_checker
+
+    // Every checker is seen
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean) {
+        (piece as? Checker)?.let { CheckerFace(it, width, modifier, it.spoken().takeIf { speaks }) }
+    }
 }

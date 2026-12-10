@@ -107,11 +107,18 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+function drawChecker(pile, position, looks = '') {
+    const { color } = pile.pieces[position];
+
+    return h('div', { class: `card checker ${color} ${looks}`, ...followed(pile, color) });
+}
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
+    CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

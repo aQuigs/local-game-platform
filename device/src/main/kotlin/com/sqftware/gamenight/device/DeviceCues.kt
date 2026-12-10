@@ -67,6 +67,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         // Several, since no two cards sound quite alike
         Cue.CARD_MOVED -> listOf(R.raw.card_1, R.raw.card_2, R.raw.card_3, R.raw.card_4, R.raw.card_5)
         Cue.TILE_MOVED -> listOf(R.raw.tile_1, R.raw.tile_2, R.raw.tile_3, R.raw.tile_4)
+        Cue.CHECKER_MOVED -> listOf(R.raw.checker_1, R.raw.checker_2, R.raw.checker_3)
         // The last three are of a larger handful
         Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3, R.raw.dice_4, R.raw.dice_5, R.raw.dice_6)
         // Each starts with a moment of silence, for the card that brought it about to be heard first

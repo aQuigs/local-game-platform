@@ -22,8 +22,7 @@ import kotlinx.coroutines.launch
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
-    Cue.CARD_MOVED.takeIf { before != null && now.view.pilesOf(PieceKind.CARD) != before.view.pilesOf(PieceKind.CARD) },
-    Cue.TILE_MOVED.takeIf { before != null && now.view.pilesOf(PieceKind.DOMINO) != before.view.pilesOf(PieceKind.DOMINO) },
+    *PieceKind.entries.map { kind -> kind.moved?.takeIf { before != null && now.view.pilesOf(kind) != before.view.pilesOf(kind) } }.toTypedArray(),
     Cue.DICE_ROLLED.takeIf { before != null && rolled(before.view, now.view).isNotEmpty() },
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
@@ -31,6 +30,14 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
         else -> null
     },
 )
+
+/** What is heard as a piece comes to another pile. */
+private val PieceKind.moved: Cue? get() = when (this) {
+    PieceKind.CARD -> Cue.CARD_MOVED
+    PieceKind.CHECKER -> Cue.CHECKER_MOVED
+    PieceKind.DOMINO -> Cue.TILE_MOVED
+    PieceKind.DIE -> null
+}
 
 private fun TableView.pilesOf(kind: PieceKind) = piles.filter { it.kind == kind }
 

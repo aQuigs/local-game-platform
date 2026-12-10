@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.catalog
 
+import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.dominoes.Dominoes
@@ -57,7 +58,7 @@ class CatalogTest {
     fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecretsOrASheetToWriteOn() {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
-        assertEquals(listOf(Blackjack, Golf, War), open)
+        assertEquals(listOf(Backgammon, Blackjack, Golf, War), open)
         assertEquals(listOf(Dominoes, Euchre, GoFish, Hearts, Kings, Whist, LiarsDice, OldMaid, Rummy, Shithead, Spades, Yahtzee), passed)
     }
 

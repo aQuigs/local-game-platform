@@ -220,10 +220,14 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     /** A second row of them, if there are too many for one. */
     val farSecond: Strip? = far.drop(abreast).takeIf { it.isNotEmpty() }?.let(::farRow)
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
-    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place !is PilePlace.Over && it.place !is PilePlace.Around })))
+    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = Strip(listOf(group(near, PilePlace.AtSeat)), scale = if (hand?.shown.isNullOrEmpty()) 1f else 1 / NEARER)
     val strips: List<Strip> = listOfNotNull(farTable, farSecond, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
+    val board: Board? = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().ifEmpty { null }?.let(::Board)
+
+    /** What lies at the near seat's side where that is beside the table: what it plays with there, or beside a board what everyone does, so that the board has all the height. */
+    val side: Strip = if (board == null) nearTable else shared
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** The widest that cards in the middle can be if [strips] are to fit [height], all told. */

@@ -54,7 +54,7 @@ class TableWireTest {
     fun eachWayAPileLiesIsWrittenLikeThis() {
         val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
 
-        assertEquals(listOf("STACK", "HEAP", "ROW", "SPREAD", "CHAIN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
+        assertEquals(listOf("STACK", "HEAP", "ROW", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
     }
 
     @Test
@@ -63,6 +63,9 @@ class TableWireTest {
             PilePlace.AtSeat to "",
             PilePlace.InMiddle to ""","place":{"type":"middle"}""",
             PilePlace.Over(PileId("down", Seat(1))) to ""","place":{"type":"over","pile":{"name":"down","seat":1}}""",
+            PilePlace.Cell(3, 1) to ""","place":{"type":"cell","column":3,"row":1}""",
+            PilePlace.Cell(0, 0, Shade.LIGHT) to ""","place":{"type":"cell","column":0,"row":0,"shade":"LIGHT"}""",
+            PilePlace.Cell(0, 0, Shade.DARK) to ""","place":{"type":"cell","column":0,"row":0,"shade":"DARK"}""",
         ) + listOf("UP", "UP_RIGHT", "RIGHT", "DOWN_RIGHT", "DOWN", "DOWN_LEFT", "LEFT", "UP_LEFT").zip(Direction.entries) { written, direction ->
             PilePlace.Around(PileId("deck"), direction) to ""","place":{"type":"around","pile":{"name":"deck"},"direction":"$written"}"""
         }
@@ -112,6 +115,15 @@ class TableWireTest {
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
         assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("6", "7")) }
+    }
+
+    @Test
+    fun aPileOfCheckersIsWrittenLikeThis() {
+        val pile = PileView(PileId("bar"), "Bar", PileLayout.COLUMN, CheckerColor.entries.map(::Checker), kind = PieceKind.CHECKER)
+        val written = """{"id":{"name":"bar"},"label":"Bar","layout":"COLUMN","pieces":[{"type":"checker","color":"WHITE"},{"type":"checker","color":"BLACK"}],"kind":"CHECKER"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
     }
 
     /** A screen draws the face that is bid on, so one it could not draw must not reach it. */

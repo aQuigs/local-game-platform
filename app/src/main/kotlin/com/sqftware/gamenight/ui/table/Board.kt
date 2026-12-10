@@ -1,0 +1,149 @@
+package com.sqftware.gamenight.ui.table
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Shade
+import kotlin.math.abs
+import kotlin.random.Random
+
+/** How long a cell that holds a column may be, in its widths, and how long it is if it can be, for a few pieces to lie clear of each other. */
+private val ColumnLength = 3f..7.5f
+private const val CLEAR = 5.4f
+
+/** The width worth giving that up for. */
+private val Touchable = 28.dp
+
+/** How much of a cell's length a point painted on it takes. */
+private const val POINT = 0.92f
+
+private val Frame = 4.dp
+
+private val Walnut = listOf(Color(0xFF5E3E27), Color(0xFF4A301E))
+private val Ridge = Color(0xFF38230F)
+private val LightMark = Color(0xFFC9A673)
+private val DarkMark = Color(0xFF74382A)
+
+/** The piles that lie in the cells of a board. */
+class Board(val cells: Map<PilePlace.Cell, PileView>) {
+    private val columns = cells.keys.maxOf { it.column } + 1
+    private val rows = cells.keys.maxOf { it.row } + 1
+    private val hasColumns = cells.values.any { it.layout == PileLayout.COLUMN }
+
+    fun isFar(cell: PilePlace.Cell): Boolean = cell.row < rows / 2
+
+    /** The size of a cell in so much room: as wide as it can well be, and then as long. */
+    fun cell(width: Dp, height: Dp): DpSize {
+        val room = (height - Frame * 2) / rows
+        val widest = if (hasColumns) max(room / CLEAR, min(room / ColumnLength.start, Touchable)) else room
+        val across = min((width - Frame * 2) / columns, widest).coerceAtLeast(1.dp)
+
+        return DpSize(across, if (hasColumns) room.coerceIn(across * ColumnLength.start, across * ColumnLength.endInclusive) else across)
+    }
+
+    fun size(cell: DpSize) = DpSize(cell.width * columns, cell.height * rows)
+
+    /** How much of [room] it takes with its frame. */
+    fun height(width: Dp, room: Dp): Dp = size(cell(width, room)).height + Frame * 2
+}
+
+@Composable
+fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier, Alignment.Center) {
+        val size = board.cell(maxWidth, maxHeight)
+
+        fun at(cell: PilePlace.Cell) = Modifier.absoluteOffset(size.width * cell.column, size.height * cell.row).size(size)
+
+        Box(Modifier.background(Ridge, RoundedCornerShape(Gap)).padding(Frame).size(board.size(size)).walnut(), AbsoluteAlignment.TopLeft) {
+            // All of them first, since a ring around one pile goes over the cells beside it
+            for ((cell, pile) in board.cells) {
+                Box(at(cell).painted(cell.shade, pile.layout, board.isFar(cell)))
+            }
+            for ((cell, pile) in board.cells) {
+                BoardCell(pile, seats.firstOrNull { it.seat == pile.id.seat }, touches[pile.id], size, board.isFar(cell), at(cell))
+            }
+        }
+    }
+}
+
+/** A pile in its cell, all of which can be touched for its top piece, since that is the only one that moves. */
+@Composable
+private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, size: DpSize, far: Boolean, modifier: Modifier) {
+    val top = pile.pieces.lastIndex
+    val touched = (touch as? Touch.Pieces)?.takeIf { it.offer.canTouch(pile.id, top) }
+    val step = if (top < 1) size.width else min(size.width, (size.height - size.width) / top)
+
+    // Without any of its own, a touch here would go to a cell beside it that has some, so narrow are they
+    val touching = modifier.pointerInput(Unit) {}.then(if (touched == null) Modifier else Modifier.clickable(interactionSource = null, indication = null) { touched.onTouch(top) })
+
+    PilePieces(pile, pile.pieces.indices.toList(), owner, touch, size.width, touching, countedIn = null, at = { index ->
+        Offset(0f, (if (far) step * index else size.height - size.width - step * index).toPx())
+    })
+}
+
+/** Wood with its grain, in the shade of the frame around it. */
+private fun Modifier.walnut(): Modifier = drawWithCache {
+    val random = Random(seed = 1)
+    val grain = generateSequence(0f) { it + random.nextInt(2, 9).dp.toPx() }.takeWhile { it < size.width }.map { it to (random.nextFloat() - 0.6f) * 0.3f }.toList()
+
+    onDrawBehind {
+        drawRect(Brush.verticalGradient(Walnut))
+        for ((x, tone) in grain) {
+            drawLine(if (tone > 0) Color.White else Color.Black, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx(), alpha = abs(tone))
+        }
+    }
+}.innerShadow(RectangleShape, Shadow(radius = 10.dp, color = Color.Black, alpha = 0.5f))
+
+private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Modifier {
+    val color = when (shade) {
+        Shade.PLAIN -> return background(rounded(lerp(Ridge, Walnut.first(), 0.4f), Ridge))
+        Shade.LIGHT -> LightMark
+        Shade.DARK -> DarkMark
+    }
+    if (layout != PileLayout.COLUMN) return background(color)
+
+    return drawWithCache {
+        val (base, tip) = if (far) 0f to size.height * POINT else size.height to size.height * (1 - POINT)
+        val point = Path().apply {
+            moveTo(0f, base)
+            lineTo(size.width, base)
+            lineTo(size.width / 2, tip)
+            close()
+        }
+
+        onDrawBehind { drawPath(point, rounded(color, lerp(color, Color.Black, 0.25f))) }
+    }
+}
+
+/** Lighter along its [middle] than at its [sides]. */
+private fun rounded(middle: Color, sides: Color) = Brush.horizontalGradient(0f to sides, 0.35f to middle, 0.65f to middle, 1f to sides)

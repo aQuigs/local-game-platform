@@ -245,6 +245,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val face = if (tumble == null) piece else tumble.faceOf(piece, pile.kind.faces)
+    // A column is read out by its count and its top piece
+    val under = pile.layout == PileLayout.COLUMN && position < pile.pieces.lastIndex
 
     pile.kind.look.Face(
         face,
@@ -259,7 +261,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(tumble?.motion ?: Modifier)
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
-        speaks = face == piece && (piece != null || playable),
+        speaks = face == piece && (piece != null || playable) && !under,
         dimmed = position in pile.faded || offer != null && !playable,
     )
 }

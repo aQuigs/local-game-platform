@@ -5,6 +5,8 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
+import com.sqftware.gamenight.table.Checker
+import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Move
@@ -50,6 +52,8 @@ private fun dice(vararg faces: Int?, times: Int = 1) = shown().copy(
     view = TableView(listOf(PileView(PileId("dice", me), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE, rolls = faces.map { times }))),
 )
 
+private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.COLUMN, List(count) { Checker(CheckerColor.WHITE) }, kind = PieceKind.CHECKER))))
+
 class CueTest {
     private fun assertCues(before: Snapshot?, now: Snapshot, vararg expected: Cue) =
         assertEquals(expected.toList(), cues(before, now, me))
@@ -59,6 +63,9 @@ class CueTest {
         assertCues(shown(), shown("7H", mine = true), Cue.CARD_MOVED, Cue.YOUR_TURN)
         assertCues(before = null, shown(mine = true), Cue.YOUR_TURN)
     }
+
+    @Test
+    fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
 
     @Test
     fun aSeatThatCanMoveOutOfTurnIsToldOnlyOfItsTurn() {

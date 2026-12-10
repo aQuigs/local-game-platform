@@ -81,7 +81,7 @@ a { color: var(--gold); }
 .players li { align-items: center; padding: 10px 16px; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
 .players small, .places .you { color: var(--gold); font-weight: 700; }
 .tabs { display: flex; border-bottom: 1px solid var(--outline); }
-.tabs button { flex: 1; border: 0; border-radius: 0; color: var(--soft); font-weight: 600; }
+.tabs button { flex: auto; padding: 8px 4px; border: 0; border-radius: 0; color: var(--soft); font-weight: 600; }
 .tabs [aria-selected=true] { box-shadow: inset 0 -3px var(--gold); color: var(--gold); }
 .ballot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .ballot button { display: flex; align-items: center; gap: 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
@@ -191,6 +191,37 @@ a { color: var(--gold); }
 .wheel .row .slot:last-child { height: calc(var(--card) * 1.4); }
 .wheel .pile > small { position: absolute; bottom: 4px; padding: 0 6px; border-radius: 99px; background: var(--felt); }
 
+/* As large as fits the width of the page, and the height that the rest of it leaves */
+.board {
+    --tall: 1;
+    --longest: 1;
+    --room: calc((100dvh - 310px) / var(--rows));
+    --card: min(calc((100vw - 42px) / var(--columns)), max(20px, calc(var(--room) / var(--tall))), 56px);
+    display: grid;
+    grid-template: repeat(var(--rows), clamp(var(--card) * var(--tall), var(--room), var(--card) * var(--longest))) / repeat(var(--columns), var(--card));
+    border: 5px solid #38230f;
+    border-radius: 10px;
+    background: repeating-linear-gradient(91deg, #0000 0 7px, #0002 8px 9px, #0000 10px 23px, #ffffff08 24px 26px), linear-gradient(#5e3e27, #4a301e);
+    box-shadow: inset 0 0 20px #0008;
+}
+/* The dice it is played with leave it the height */
+.board + .group { --card: min(var(--base), 60px); }
+.board.long { --tall: 5.4; --longest: 7.5; }
+.cell { --mark: none; position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: calc(var(--card) / 2); background: none; }
+.cell:hover { background: none; }
+.cell.near-edge { flex-direction: column-reverse; }
+.cell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0004, #0000 35% 65%, #0004), var(--mark); }
+.cell.column:not(.plain)::before { clip-path: polygon(0 0, 100% 0, 50% 92%); }
+.cell.column.near-edge:not(.plain)::before { clip-path: polygon(0 100%, 100% 100%, 50% 8%); }
+.cell.plain { --mark: #473019; }
+.cell.light { --mark: #c9a673; }
+.cell.dark { --mark: #74382a; }
+.cell.can::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: calc(var(--card) / 4); }
+/* Short of room, each lies on the one before */
+.cell .slot { position: relative; display: flex; flex: 0 1 var(--card); align-items: flex-start; width: 100%; min-width: 0; min-height: 0; }
+.cell.near-edge .slot { align-items: flex-end; }
+.cell .slot:last-child { flex-shrink: 0; }
+
 .card {
     position: relative;
     display: block;
@@ -261,6 +292,27 @@ body > svg { position: absolute; width: 0; height: 0; }
 .chains { margin-bottom: calc(var(--card) * .4); }
 .chains > div { transform: translate(-50%, -50%); }
 .chains .card { rotate: calc(var(--turn) * 1deg); }
+
+/* Turned from ivory or ebony, with a hollow in it, and lit from the upper left */
+.card.checker {
+    --cut: #8b7b5a88;
+    --lip: #fffdf6cc;
+    --hollow: #f7efdb, #e2d5b5;
+    --body: #fffef8, #efe5cc 45%, #cbb98f 82%, #a8956a;
+    --ring: 0 0 #0000;
+    flex: none;
+    width: calc(var(--card) * .92);
+    height: calc(var(--card) * .92);
+    margin: calc(var(--card) * .04);
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, #0000 56%, var(--cut) 58%, var(--lip) 63%, #0000 67%), radial-gradient(circle at 34% 26%, var(--body));
+    box-shadow: var(--ring), 0 calc(var(--card) * .06) calc(var(--card) * .08) #000a, inset 0 -2px 3px var(--cut), inset 0 1px 1px var(--lip);
+}
+.card.checker::before { content: ""; position: absolute; inset: 21%; border-radius: 50%; background: radial-gradient(circle at 65% 75%, var(--hollow)); }
+.card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
+.cell .checker.can { --ring: 0 0 0 2px var(--gold); }
+.cell .checker.picked { --ring: 0 0 0 4px var(--gold); transform: translateY(-8px); }
 
 .bidder { display: flex; align-items: center; gap: 8px; --card: 38px; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
