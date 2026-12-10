@@ -3,6 +3,7 @@ package com.sqftware.gamenight.cards
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -32,6 +33,7 @@ data class PileOf<C : Piece>(
     val place: PilePlace = PilePlace.AtSeat,
     val keepsGaps: Boolean = false,
     val gaps: Set<Int> = emptySet(),
+    val kind: PieceKind = PieceKind.CARD,
 ) {
     init {
         require(!keepsGaps || layout == PileLayout.ROW) { "$label is no row, so it has no places to keep" }
@@ -113,7 +115,7 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
     fun viewFor(seat: Seat, stakes: Map<PileId, Int> = emptyMap()): List<PileView> = piles.map { (id, pile) ->
         val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
 
-        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, chips(stakes[id] ?: 0))
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, chips(stakes[id] ?: 0), pile.kind)
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

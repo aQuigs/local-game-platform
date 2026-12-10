@@ -81,13 +81,13 @@ fun PlayingCard(card: ColorCard, width: Dp, modifier: Modifier = Modifier, said:
     CardFrame(isBack = false, width, modifier, said, dimmed) { DeckCard(card) }
 
 @Composable
-private fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean, face: @Composable BoxScope.() -> Unit) {
+internal fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean, aspect: Float = CARD_ASPECT, corner: Float = CARD_CORNER, face: @Composable BoxScope.() -> Unit) {
     val colors = LocalTableColors.current
-    val shape = RoundedCornerShape(width * CARD_CORNER)
+    val shape = RoundedCornerShape(width * corner)
 
     Box(
         modifier
-            .size(width, width * CARD_ASPECT)
+            .size(width, width * aspect)
             .clip(shape)
             .background(if (isBack) colors.cardBack.color else colors.cardFace)
             .border(width * 0.015f, colors.cardEdge, shape)

@@ -53,7 +53,6 @@ import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.Wording
-import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
@@ -127,7 +126,7 @@ fun GameTable(
                 return@let
             }
 
-            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / CARD_ASPECT))
+            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / it.look.aspect))
 
             Hand(it, plan.near, touches.piles[it.pile.id], card, width)
         }

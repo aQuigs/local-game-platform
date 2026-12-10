@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Deed
 
 /** The pictures on cards, as SVGs made of symbols, for whatever draws cards. */
 object CardPictures {
@@ -16,7 +17,10 @@ object CardPictures {
     /** Of whole cards, as [symbolsOf] calls them, for each deck but that of playing cards. */
     val decks: Map<Deck, String> by lazy { (Deck.entries - Deck.PLAYING).associateWith { svg(it.name.lowercase()) } }
 
-    val all: String get() = storybook + traditional + decks.values.joinToString("")
+    /** Of what is on a [Deed], by what its property calls it, and of a `DEED` for its back. */
+    val deeds: String by lazy { svg("deeds") }
+
+    val all: String get() = storybook + traditional + decks.values.joinToString("") + deeds
 
     private fun svg(name: String) = checkNotNull(Card::class.java.classLoader?.getResource("cards/$name.svg")) { "The $name pictures are not in the app" }.readText()
 }

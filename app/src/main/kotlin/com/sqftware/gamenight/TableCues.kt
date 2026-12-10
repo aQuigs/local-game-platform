@@ -33,7 +33,7 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
 
 /** What is heard as a piece comes to another pile. */
 private val PieceKind.moved: Cue? get() = when (this) {
-    PieceKind.CARD -> Cue.CARD_MOVED
+    PieceKind.CARD, PieceKind.DEED -> Cue.CARD_MOVED
     PieceKind.CHECKER -> Cue.CHECKER_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
     PieceKind.DIE -> null

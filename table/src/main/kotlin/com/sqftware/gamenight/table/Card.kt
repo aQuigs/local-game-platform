@@ -16,8 +16,22 @@ enum class Suit(val symbol: Char) {
     val word = name.lowercase().replaceFirstChar(Char::titlecase)
 }
 
+/** What some cards of a deck have in common, by which a player asks for them. */
+interface Group {
+    val word: String
+
+    /** As a player says it: "8s", "kings". */
+    val plural: String get() = "${word}s"
+
+    /** So many of them as a player says it: "no 8s", "an 8", "a king", "two aces", "6 kings". */
+    fun counted(count: Int): String = when (count) {
+        1 -> "${if (word.first() in "ao8") "an" else "a"} $word"
+        else -> "${listOf("no", "one", "two", "three", "four").getOrNull(count) ?: count} $plural"
+    }
+}
+
 /** From low to high with aces high, the commonest order; a game that ranks cards another way brings its own. */
-enum class Rank(val symbol: String) {
+enum class Rank(val symbol: String) : Group {
     TWO("2"),
     THREE("3"),
     FOUR("4"),
@@ -39,16 +53,7 @@ enum class Rank(val symbol: String) {
     /** Its number in a game where aces are low: from 1 for an ace to 13 for a king. A joker has none. */
     val aceLow: Int get() = if (this == JOKER) error("A joker has no number") else (ordinal + 1) % 13 + 1
 
-    private val word get() = if (this > TEN) name.lowercase() else symbol
-
-    /** As a player says it: "8s", "kings". */
-    val plural: String get() = "${word}s"
-
-    /** Cards of this rank as a player says it: "no 8s", "an 8", "a king", "two aces", "6 kings". */
-    fun counted(count: Int): String = when (count) {
-        1 -> if (this == EIGHT || this == ACE) "an $word" else "a $word"
-        else -> "${listOf("no", "one", "two", "three", "four").getOrNull(count) ?: count} $plural"
-    }
+    override val word get() = if (this > TEN) name.lowercase() else symbol
 
     companion object {
         val inSuit: List<Rank> = entries - JOKER

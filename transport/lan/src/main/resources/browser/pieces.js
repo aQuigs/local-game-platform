@@ -1,3 +1,4 @@
+import { DEEDS } from './deeds.js';
 import { h } from './dom.js';
 import { keyOf } from './offer.js';
 
@@ -20,7 +21,7 @@ const SPOTS = {
     TEN: [[0, 1 / 3, 2 / 3, 1], [1 / 6, 5 / 6]],
 };
 
-const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
+const rank = (card) => Object.keys(card?.property ? DEEDS : RANKS).indexOf(card?.property ?? card?.rank);
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
 const isJoker = (card) => card?.rank === 'JOKER';
 
@@ -137,6 +138,22 @@ function drawDeckCard(pile, card, looks, onclick) {
     );
 }
 
+/** As the app's DeedFace. */
+function drawDeed(pile, position, looks = '', onclick = undefined) {
+    const deed = DEEDS[pile.pieces[position]?.property];
+    const symbol = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
+    if (!deed) return h(onclick ? 'button' : 'div', { class: `card deed unseen ${looks}`, onclick, 'aria-label': 'face-down card', ...followed(pile) }, symbol('DEED'));
+
+    const { title, heading, group, picture, rent, raises, terms } = deed;
+
+    return h(onclick ? 'button' : 'div', { class: `card deed ${group} ${looks}`, onclick, 'aria-label': `${title}, ${group.replace('_', ' ').toLowerCase()}`, ...followed(pile, title) },
+        h('span', { class: picture ? 'pictured' : 'band' }, picture ? symbol(picture) : h('small', {}, 'Title deed'), h('b', { style: `--size: ${Math.min(0.076, 1.12 / heading.length)}` }, heading)),
+        h('span', { class: 'rent' }, rent),
+        h('span', { class: 'raises' }, raises.map(([what, charge]) => h('span', {}, what, h('span', {}, charge)))),
+        h('span', { class: 'terms' }, terms.map((term) => h('span', {}, term))),
+    );
+}
+
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.pieces[position];
     if (document.documentElement.dataset.deck) return drawDeckCard(pile, card, looks, onclick);
@@ -174,6 +191,7 @@ function drawChecker(pile, position, looks = '') {
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
+    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', pick: 'Pick cards' },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker' },

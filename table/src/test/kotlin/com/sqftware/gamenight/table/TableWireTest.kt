@@ -209,6 +209,14 @@ class TableWireTest {
     }
 
     @Test
+    fun aDeedIsWrittenLikeThis() {
+        val written = """{"type":"deed","property":"ST_JAMES"}"""
+
+        assertEquals(written, written(Deed(Property.ST_JAMES)))
+        assertEquals(Deed(Property.ST_JAMES), Json.decodeFromString(Piece.serializer(), written))
+    }
+
+    @Test
     fun aViewCrossesWithItsHiddenCardsStillHidden() {
         val view = TableView(
             listOf(
