@@ -126,6 +126,34 @@ class TableWireTest {
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
     }
 
+    @Test
+    fun aFlapIsWrittenLikeThis() {
+        val pile = PileView(PileId("tile7"), "Tile 7", PileLayout.STACK, listOf(Flap(7, isUp = false)), PilePlace.Cell(6, 0), kind = PieceKind.FLAP)
+        val written = """{"id":{"name":"tile7"},"label":"Tile 7","layout":"STACK","pieces":[{"type":"flap","number":7,"isUp":false}],"place":{"type":"cell","column":6,"row":0},"kind":"FLAP"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun whatAPileComesToIsWrittenLikeThis() {
+        val pile = PileView(PileId("dice"), "", PileLayout.ROW, emptyList(), tally = "+17")
+        val written = """{"id":{"name":"dice"},"label":"","layout":"ROW","pieces":[],"tally":"+17"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun whatIsHeardWithANoticeIsWrittenLikeThis() {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST"), ::Pair)) {
+            val notice = Notice("knocks", Seat(1), sound)
+
+            assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))
+            assertEquals(notice, Json.decodeFromString(Notice.serializer(), """{"text":"knocks","seat":1,"sound":"$written"}"""))
+        }
+    }
+
     /** A screen draws the face that is bid on, so one it could not draw must not reach it. */
     @Test
     fun aBidOnAFaceNoDieHasIsNotRead() {

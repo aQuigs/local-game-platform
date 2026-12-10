@@ -16,6 +16,7 @@ enum class PieceKind(val faces: List<Piece> = emptyList()) {
     DIE(Die.faces.map(::Die)),
     DOMINO,
     CHECKER,
+    FLAP,
     ;
 
     val isRolled: Boolean get() = faces.isNotEmpty()
@@ -65,6 +66,11 @@ data class Domino(val first: Int, val second: Int) : Piece {
 @Serializable
 @SerialName("checker")
 data class Checker(val color: CheckerColor) : Piece
+
+/** A numbered tile that is hinged in its place, where it stands up or has been shut. */
+@Serializable
+@SerialName("flap")
+data class Flap(val number: Int, val isUp: Boolean) : Piece
 
 enum class CheckerColor {
     WHITE,

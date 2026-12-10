@@ -9,6 +9,7 @@
     <string name="copy">Copy</string>
     <string name="deal">Deal</string>
     <string name="dice">Dice</string>
+    <string name="tiles">Tiles</string>
     <string name="dominoes">Dominoes</string>
     <string name="not_now">Not now</string>
 
@@ -223,6 +224,10 @@
         <item quantity="one">%1$s, %2$d checker</item>
         <item quantity="other">%1$s, %2$d checkers</item>
     </plurals>
+    <plurals name="flaps_described">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s, %2$d tiles</item>
+    </plurals>
     <string name="dice_count">%1$d ×</string>
     <string name="bid_fewer">Fewer dice</string>
     <string name="bid_more">More dice</string>
@@ -244,6 +249,7 @@
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_tile">Pick a tile</string>
     <string name="table_pick_checker">Tap a checker</string>
+    <string name="table_turn_flap">Tap tiles that add up to your roll</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>

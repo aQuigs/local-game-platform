@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 
@@ -25,6 +26,10 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     @get:StringRes
     open val pick: Int get() = R.string.table_pick
 
+    /** How a player is told to turn one of several, where that is not any pile. */
+    @get:StringRes
+    open val turn: Int? get() = null
+
     /** One [piece], or with none one that is not seen. It is read aloud if it [speaks]. */
     @Composable
     abstract fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean)
@@ -35,6 +40,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
     PieceKind.CHECKER -> CheckerLook
+    PieceKind.FLAP -> FlapLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {

@@ -1,7 +1,7 @@
 import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
 import { isNamed, keyOf } from './offer.js';
-import { ORDERS, drawCard, drawDie, drawPiece, lookOf } from './pieces.js';
+import { LOOKS, ORDERS, drawCard, drawDie, drawPiece, lookOf } from './pieces.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
 
@@ -139,7 +139,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         const { pile: kind, isRolled } = lookOf(pile);
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
-            h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}` }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
+            h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}` }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots, pile.tally && h('strong', { class: 'tally', 'data-tally': pile.tally }, pile.tally)),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isRolled ? pile.label : `${pile.label} ${pile.pieces.length || ''}`),
             pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` }))),
         );
@@ -171,17 +171,20 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         function cell(pile) {
             const { row, column, shade = 'PLAIN' } = pile.place;
+            if (pile.layout === 'ROW') return h('div', { class: 'cell lined', style: `grid-area: ${row + 1} / 1 / auto / -1` }, spot(pile));
+
             const top = pile.pieces.length - 1;
             const [looks = '', onclick] = touch(pile, top);
             const isWhole = looks.startsWith('whole');
             const marked = `cell ${pile.layout.toLowerCase()} ${shade.toLowerCase()} ${row < rows / 2 ? '' : 'near-edge'} ${isWhole ? looks : ''}`;
-            const named = `${pile.label}, ${pile.pieces.length} ${pile.pieces[top]?.color.toLowerCase() ?? ''}`;
+            const { color, isUp } = pile.pieces[top] ?? {};
+            const named = isUp === undefined ? `${pile.label}, ${pile.pieces.length} ${color?.toLowerCase() ?? ''}` : `${pile.label}, ${isUp ? 'up' : 'shut'}`;
 
             return h(onclick ? 'button' : 'div', { class: marked, style: `grid-area: ${row + 1} / ${column + 1}`, onclick, 'aria-label': named },
                 pile.pieces.map((_, position) => h('div', { class: 'slot' }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        return h('div', { class: `board ${cells.some(({ layout }) => layout === 'COLUMN') ? 'long' : ''}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
+        return h('div', { class: `board ${cells.some(({ layout }) => layout === 'COLUMN') ? 'long' : ''} ${cells.some(({ kind }) => kind === 'FLAP') ? 'box' : ''}`, style: `--columns: ${columns}; --rows: ${rows}` }, cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -226,6 +229,8 @@ export function table({ place, showing, returning }, offer, order, act) {
         if (offer.score) return '';
         if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
         if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id)))).pick;
+        const turn = LOOKS[view.piles.find(({ id }) => offer.touches.has(keyOf(id)))?.kind]?.turn;
+        if (near.toAct && offer.turns.length && turn) return turn;
         if (near.toAct && offer.turns.length) return offer.turns.every(Boolean) ? `Click ${listed(offer.turns, 'disjunction')}` : 'Click a pile';
         if (near.toAct) return touchesPiles ? 'Click a pile' : 'Your turn';
         return [away.length && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');

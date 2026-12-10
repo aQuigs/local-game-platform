@@ -63,7 +63,10 @@ sealed interface PilePlace {
     @SerialName("around")
     data class Around(val pile: PileId, val direction: Direction) : PilePlace
 
-    /** On the table's board, which is as large as its cells make it: so many across and so many down, as it lies in front of the seat whose view it is. */
+    /**
+     * On the table's board, which is as large as its cells make it: so many across and so many down, as it lies in front of the
+     * seat whose view it is. A [PileLayout.ROW] has all of its row there, as dice thrown onto the board.
+     */
     @Serializable
     @SerialName("cell")
     data class Cell(val column: Int, val row: Int, val shade: Shade = Shade.PLAIN) : PilePlace
@@ -81,7 +84,7 @@ enum class Shade {
  * should know. [gaps] are the places along a row, counted from 0, that pieces have left empty. [chips] are
  * what is bet on it, by what each is worth, from the bottom. [faded] are the positions of those to look past, as dice that
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
- * that was kept, whatever they show.
+ * that was kept, whatever they show. [tally] is what it comes to so far, which is shown large beside it.
  */
 @Serializable
 data class PileView(
@@ -95,6 +98,7 @@ data class PileView(
     val kind: PieceKind = PieceKind.CARD,
     val faded: Set<Int> = emptySet(),
     val rolls: List<Int> = emptyList(),
+    val tally: String = "",
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)
@@ -102,9 +106,18 @@ data class PileView(
 
 internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pieces + gaps.size) - gaps
 
-/** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. */
+/** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. [sound] is heard with it. */
 @Serializable
-data class Notice(val text: String, val seat: Seat? = null)
+data class Notice(val text: String, val seat: Seat? = null, val sound: Sound? = null)
+
+/** What is heard at a table besides its pieces. */
+enum class Sound {
+    /** Of knuckles on the table. */
+    KNOCK,
+
+    /** Of a chance taken once too often. */
+    BUST,
+}
 
 /**
  * Something a table keeps that no pile shows: a score, a bid, the tricks a side has taken, the trump suit. [seats] is

@@ -12,7 +12,10 @@ const SETTLE = 400;
 const GLIMPSE = 150;
 
 // What is heard as a piece of each kind comes to another pile
-const MOVED = { DOMINO: sound('tile', 4), CHECKER: sound('checker', 3) };
+const MOVED = { DOMINO: sound('tile', 4), CHECKER: sound('checker', 3), FLAP: sound('flap', 3) };
+
+// What is heard with what the game says
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1) };
 
 const line = new Line(changed);
 let picked = null;
@@ -115,6 +118,7 @@ function changed() {
     const dice = rolled(last, showing);
     if (showing && last?.match === showing.match) {
         for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, last) !== lying(kind, showing)) heard();
+        if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
     last = showing;
     show();
