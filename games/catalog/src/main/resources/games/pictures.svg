@@ -289,6 +289,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="1.8" d="M26 53.500Q32 56.500 38 53.500"/>
     </symbol>
 
+    <symbol id="PsychologicalJiuJitsu" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M16 3L48 3Q52 3 52 7L52 57Q52 61 48 61L16 61Q12 61 12 57L12 7Q12 3 16 3Z"/>
+        <path fill="#c0362c" stroke="none" d="M32 8L40.5 18.5L32 29L23.5 18.5Z"/>
+        <path fill="#2c292b" stroke="#1e1b16" d="M8 32Q32 36 56 32L56 41Q32 45 8 41Z"/>
+        <path fill="none" stroke="#8b979e" stroke-width="1.2" d="M11 35.2Q32 38.600 53 35.2M11 38.4Q32 41.800 53 38.4"/>
+        <path fill="#2c292b" stroke="#1e1b16" d="M28 41L12 54L18 60.500L33 45Z"/>
+        <path fill="#2c292b" stroke="#1e1b16" d="M36 41L52 54L46 60.500L31 45Z"/>
+        <path fill="#c0362c" stroke="#1e1b16" stroke-width="1.6" d="M18.300 49L12 54L18 60.500L23.500 54.800ZM45.700 49L52 54L46 60.500L40.500 54.800Z"/>
+        <path fill="#2c292b" stroke="#8b979e" stroke-width="1.6" d="M27 31L37 31Q39 31 39 33L39 43Q39 45.500 37 46L32 48L27 46Q25 45.500 25 43L25 33Q25 31 27 31Z"/>
+    </symbol>
+
     <symbol id="Reversi" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2c292b" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="#2b7d4a" stroke="none" d="M8 8L56 8L56 56L8 56Z"/>

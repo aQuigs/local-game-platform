@@ -13,6 +13,7 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
@@ -62,6 +63,7 @@ val Catalog: List<Game<*>> = listOf(
     OldMaid,
     PassThePigs,
     Pig,
+    PsychologicalJiuJitsu,
     RatScrew,
     Reversi,
     Rummy,
