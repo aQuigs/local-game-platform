@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the first people of table/src/main/resources/board/portraits.svg, which stars.py prints."""
+"""Draws the people of table/src/main/resources/board/portraits.svg, whose symbols this prints: python3 tools/faces.py"""
 import re
 
 SKIN, SKIN_EDGE, SKIN_SHADE, ROSY = "#f6c9a0", "#8a4f2d", "#e6a878", "#ee8f7c"
@@ -301,3 +301,6 @@ HEADS = [
     Head("Susan", "white", style="waves", rosy=True, lashes=True, brow="thin", mouth="lips", covers_ears=True),
     Head("Tom", "black", style="bald", glasses=True, blue=True, jaw="long"),
 ]
+
+if __name__ == "__main__":
+    print("\n".join(head.draw().svg() for head in HEADS))

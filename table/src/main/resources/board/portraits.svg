@@ -1,6 +1,6 @@
 <!--
 Portraits of people, each 100 wide and 110 high. The app reads this file itself, so it holds only symbols made of paths. It is written by
-tools/faces.py and tools/stars.py, which are where to change them.
+tools/faces.py, which is where to change them.
 -->
 <svg xmlns="http://www.w3.org/2000/svg">
     <symbol id="FACE_ALEX" viewBox="0 0 100 110">
