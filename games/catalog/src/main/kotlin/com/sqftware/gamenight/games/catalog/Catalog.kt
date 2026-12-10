@@ -34,6 +34,7 @@ import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
+import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -77,6 +78,7 @@ val Catalog: List<Game<*>> = listOf(
     Speed,
     Spoons,
     UltimateTicTacToe,
+    Uno,
     War,
     Whist,
     Yahtzee,
