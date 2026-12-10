@@ -33,12 +33,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -66,8 +68,8 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
-import com.sqftware.gamenight.ui.pieces.Poster
-import com.sqftware.gamenight.ui.pieces.PrintedLine
+import com.sqftware.gamenight.ui.pieces.PosterLine
+import com.sqftware.gamenight.ui.pieces.SPACE_ASPECT
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import com.sqftware.gamenight.ui.theme.felt
@@ -120,17 +122,20 @@ internal val Shade.plastic: Color? get() = when (this) {
     else -> null
 }
 
-/** How tall a cell of a printed board is, and how much of its width and height what lies in one takes up: nearly all of a space, but in the middle only so much. */
-private const val PRINTED_ASPECT = 1.3f
-private val InSpace = Size(0.95f, 0.95f)
-private val InMiddle = Size(0.8f, 0.64f)
+/** On a printed board, how much of a place what lies there takes up, and how wide the frame of light bulbs around its middle is, for the width of a cell. */
+private const val IN_SPACE = 0.94f
+private const val IN_MIDDLE = 0.9f
+private const val BULBS = 0.24f
 
-/** What is printed there: the rim of the board, and the frame of its middle, with a line around it, the light bulbs in it and what it is around. */
-private val Rim = Color(0xFF5B1550)
-private val Marquee = Color(0xFF25309B)
-private val Outline = Color(0xFFDB3F7A)
-private val Bulb = Color(0xFFFBF6CE)
-private val Stage = Color(0xFFD9D412)
+/** How far its white edge goes into its frame. */
+private val Edge = 4.dp
+
+/** What it is printed in: its rim, lines, the light bulbs and what they are on, and the middle. */
+private val Rim = Color(0xFF4A0D3A)
+private val Outline = Color(0xFFD8487F)
+private val Bulb = Color(0xFFF5EDB8)
+private val Marquee = Color(0xFF232F96)
+private val Stage = Color(0xFFE1D301)
 
 /** How many squares in from each side a board of felt has its dots. */
 private const val DOTTED = 2
@@ -165,8 +170,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>) {
     val slant = if (cells.keys.any { it.isSlanted }) Slant(columns, rows) else null
 
     private val isPrinted = cells.keys.any { it.shade == Shade.PRINTED }
-    private val aspect = if (slant != null) 1f else if (isPrinted) PRINTED_ASPECT else cells.values.maxOf { it.kind.look.aspect }
-    private val frame = if (slant == null) Frame else 0.dp
+    private val aspect = if (slant != null) 1f else if (isPrinted) SPACE_ASPECT else cells.values.maxOf { it.kind.look.aspect }
+    val frame = if (slant != null) 0.dp else if (isPrinted) Frame + Edge else Frame
 
     /** How many cells wide and long it looks. */
     private val extent = slant?.size ?: Size(columns.toFloat(), rows.toFloat())
@@ -195,18 +200,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>) {
         // Not as the box has them, which is only nearly so
         val (across, long) = if (pile.layout == PileLayout.ROW) DpSize(whole.width, whole.height - corner.y) else DpSize(size.width * cell.columns, size.height * cell.rows)
         val box = DpRect(corner, DpSize(across, long))
-        val share = when (cell.shade) {
-            Shade.PRINTED -> InSpace
-            Shade.MARQUEE -> InMiddle
-            else -> null
-        }
-        if (share != null) {
-            val rows = if (pile.layout == PileLayout.COLUMN) pile.pieces.size.coerceAtLeast(1) else 1
-            val wide = min(across * share.width, long * share.height / (pile.kind.look.aspect * rows))
-            val tall = wide * pile.kind.look.aspect
-
-            return Spread(box, box, wide, at = { DpOffset((across - wide) / 2, (long - tall * rows) / 2 + tall * if (rows > 1) it else 0) })
-        }
+        if (cell.shade == Shade.PRINTED || cell.shade == Shade.MARQUEE) return placed(cell, pile, size, box)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
         val inset = (across - piece) / 2
@@ -217,16 +211,27 @@ class Board(cells: Map<PilePlace.Cell, PileView>) {
         return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
 
-    /** What a board of cells of this [size] is made of or printed with. */
-    fun surface(size: DpSize): Modifier = when {
-        plastic != null -> Modifier
-        isPrinted -> {
-            val middle = cells.keys.filter { it.shade == Shade.MARQUEE }
+    /** As [flat], on a printed board: in the middle of its place, which those in the middle of the board have less of for the frame around them. */
+    private fun placed(cell: PilePlace.Cell, pile: PileView, size: DpSize, box: DpRect): Spread {
+        val isSpace = cell.shade == Shade.PRINTED
+        val room = if (isSpace) box else box.within(middle(size).inset(size.width * BULBS))
+        val aspect = if (isSpace) SPACE_ASPECT else pile.kind.look.aspect
+        val many = if (pile.layout == PileLayout.COLUMN) pile.pieces.size.coerceAtLeast(1) else 1
+        val piece = min(room.width, room.height / (aspect * many)) * if (isSpace) IN_SPACE else IN_MIDDLE
+        val first = DpOffset(room.left - box.left + (room.width - piece) / 2, room.top - box.top + (room.height - piece * aspect * many) / 2)
 
-            Modifier.printed(size, middle.minOf { it.column }, middle.minOf { it.row }, middle.maxOf { it.column + it.columns }, middle.maxOf { it.row + it.rows })
-        }
-        else -> Modifier.walnut()
+        return Spread(box, room, piece, at = { DpOffset(first.x, first.y + piece * aspect * if (many > 1) it else 0) })
     }
+
+    /** Where the middle of a printed board is, with its frame. */
+    private fun middle(size: DpSize): DpRect {
+        val middle = cells.keys.filter { it.shade == Shade.MARQUEE }
+
+        return DpRect(size.width * middle.minOf { it.column }, size.height * middle.minOf { it.row }, size.width * middle.maxOf { it.column + it.columns }, size.height * middle.maxOf { it.row + it.rows })
+    }
+
+    /** What a board of cells of this [size] is made of or printed with. */
+    fun surface(size: DpSize): Modifier = if (plastic != null) Modifier else if (isPrinted) Modifier.printed(middle(size), size.width * BULBS) else Modifier.walnut()
 
     /** As [flat], however it is seen. */
     fun spread(cell: PilePlace.Cell, pile: PileView, size: DpSize, whole: DpSize): Spread = slant?.spread(cell, pile, size.width) ?: flat(cell, pile, size, whole)
@@ -262,7 +267,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             fun at(box: DpRect) = Modifier.absoluteOffset(box.left, box.top).size(box.size)
 
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
-            val framed = Modifier.background(board.edge, RoundedCornerShape(Gap)).padding(Frame).size(whole).then(board.surface(size))
+            val framed = Modifier.background(board.edge, RoundedCornerShape(Gap)).padding(board.frame).size(whole).then(board.surface(size))
 
             Box((if (board.slant == null) framed else Modifier.size(whole)).dragging(drag, spreads.map { (_, pile, spread) -> pile to spread.all }, whole, touches), AbsoluteAlignment.TopLeft) {
                 // All of them first, since a ring around one pile goes over the cells beside it
@@ -274,10 +279,10 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             else -> Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))
                         }
 
-                        Box(at(board.flat(cell, pile, size, whole).cell).then(marked), Alignment.Center) {
-                            if (cell.shade == Shade.MARQUEE && pile.pieces.isEmpty()) {
-                                PrintedLine(pile.label.uppercase(), size.width * (cell.rows + 1) / pile.label.length, Poster.copy(Color.White))
-                            }
+                        val flat = board.flat(cell, pile, size, whole)
+
+                        Box(at(flat.cell).then(marked), Alignment.Center) {
+                            if (cell.shade == Shade.MARQUEE) Label(pile, flat.piece)
                         }
                     }
                     for ((cell, pile) in board.cells) {
@@ -329,6 +334,18 @@ private fun Hidden(whole: Touch.Whole, modifier: Modifier) {
         },
     )
 }
+
+/** What is printed where [pile] lies in the middle of a board: its name, which it lies on, and around one that is squared up an outline. */
+@Composable
+private fun Label(pile: PileView, piece: Dp) {
+    val outlined = Modifier.size(piece + 4.dp, piece * pile.kind.look.aspect + 4.dp).border(1.dp, Outline).padding(1.dp).border(1.dp, Color.White)
+
+    Box(if (pile.layout == PileLayout.STACK) outlined else Modifier, Alignment.Center) {
+        if (pile.pieces.isEmpty()) PosterLine(pile.label.uppercase(), piece * (if (pile.layout == PileLayout.STACK) 1.35f else 1.85f) / pile.label.length, Color.White)
+    }
+}
+
+private fun DpRect.inset(by: Dp) = DpRect(left + by, top + by, right - by, bottom - by)
 
 private fun DpRect.within(other: DpRect) = DpRect(max(left, other.left), max(top, other.top), min(right, other.right), min(bottom, other.bottom))
 
@@ -458,26 +475,33 @@ private fun Modifier.walnut(): Modifier = drawWithCache {
     }
 }.innerShadow(RectangleShape, Shadow(radius = 10.dp, color = Color.Black, alpha = 0.5f))
 
-/** White, but for a middle in a frame of light bulbs, which is so many cells of this [size] from its [left] and [top] to its [right] and [bottom]. */
-private fun Modifier.printed(size: DpSize, left: Int, top: Int, right: Int, bottom: Int): Modifier = drawWithCache {
-    val (across, long) = size.toSize()
-    val frame = Rect(left * across, top * long, right * across, bottom * long).deflate(across * 0.04f)
-    val wide = across * 0.16f
-    val bulbs = frame.deflate(wide / 2)
-    val (inRow, inColumn) = listOf(bulbs.width, bulbs.height).map { (it / (wide * 1.3f)).roundToInt() }
+/** White, but for its [middle], which is in a frame of light bulbs so [wide]. */
+private fun Modifier.printed(middle: DpRect, wide: Dp): Modifier = drawWithCache {
+    val frame = wide.toPx()
+    val line = frame * 0.07f
+    val outer = middle.toRect()
+    val edge = size.toRect().inflate(Edge.toPx())
+    val bulbs = outer.deflate(frame * 0.54f)
+    val (inRow, inColumn) = listOf(bulbs.width, bulbs.height).map { (it / (frame * 1.15f)).roundToInt() }
+
+    fun DrawScope.fill(part: Rect, color: Color, round: Float) = drawRoundRect(color, part.topLeft, part.size, CornerRadius(round))
 
     onDrawBehind {
-        drawRect(Color.White)
-        for ((edge, color) in listOf(-0.15f to Outline, 0f to Marquee, 1f to Outline, 1.15f to Stage)) {
-            val part = frame.deflate(wide * edge)
+        fill(edge, Color.White, frame * 0.3f)
+        edge.deflate(line * 1.5f).let { drawRoundRect(Outline, it.topLeft, it.size, CornerRadius(frame * 0.4f), Stroke(line)) }
 
-            drawRoundRect(color, part.topLeft, part.size, CornerRadius(wide * (1.2f - edge).coerceAtLeast(0f)))
-        }
+        fill(outer, Outline, frame)
+        fill(outer.deflate(line), Color.White, frame)
+        fill(outer.deflate(line * 2), Marquee, frame * 0.8f)
+        fill(outer.deflate(frame - line * 2), Color.White, 0f)
+        fill(outer.deflate(frame - line), Outline, 0f)
+        fill(outer.deflate(frame), Stage, 0f)
+
         for (each in 0..inRow) {
-            for (y in listOf(bulbs.top, bulbs.bottom)) drawCircle(Bulb, wide * 0.3f, Offset(bulbs.left + bulbs.width * each / inRow, y))
+            for (y in listOf(bulbs.top, bulbs.bottom)) drawCircle(Bulb, frame * 0.28f, Offset(bulbs.left + bulbs.width * each / inRow, y))
         }
         for (each in 1 until inColumn) {
-            for (x in listOf(bulbs.left, bulbs.right)) drawCircle(Bulb, wide * 0.3f, Offset(x, bulbs.top + bulbs.height * each / inColumn))
+            for (x in listOf(bulbs.left, bulbs.right)) drawCircle(Bulb, frame * 0.28f, Offset(x, bulbs.top + bulbs.height * each / inColumn))
         }
     }
 }

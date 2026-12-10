@@ -57,6 +57,9 @@ internal val HeapSize = Size(1.9f, 2f)
 private const val MOST_IN_ROW = 3
 internal const val ROWS_APART = 0.12f
 
+/** How wide what lies at a seat can at least be beside a board, for the width of a card in the middle. */
+private const val BESIDE_BOARD = 0.4f
+
 /** More seats than this across the table take two rows, unless a board has the height. */
 private const val ABREAST = 4
 
@@ -238,7 +241,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val strips: List<Strip> = listOfNotNull(farTable, farSecond, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
 
     /** The height that a board leaves what lies at the seats. */
-    val besideBoard: Dp = if (board == null) 0.dp else listOf(farTable, nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + strip.tallest + Gap }
+    val besideBoard: Dp = if (board == null) 0.dp else listOf(farTable, nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + TableCard * BESIDE_BOARD * strip.heightInCards + Gap }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** Whether a die or two are all there is to look at. */
@@ -261,7 +264,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     private fun atSeats(seats: List<SeatUi>, scale: Float): Strip {
         val groups = seats.map { group(it, PilePlace.AtSeat) }
 
-        return Strip(groups, if (board == null) scale else groups.flatMap { it.spots }.maxOfOrNull { it.look.besideBoard } ?: scale)
+        return Strip(groups, if (board == null) scale else groups.flatMap { it.spots }.maxOfOrNull { it.look.atSeat } ?: scale)
     }
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
@@ -315,8 +318,8 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
     private val unsqueezed = ways(Int.MAX_VALUE)
     private val ways = unsqueezed + (longest - 1 downTo SHORTEST).flatMap(::ways)
 
-    /** The height of its tallest pile, with cards as wide as they may be. */
-    val tallest: Dp get() = TableCard * scale * laid.flatMap { it.spots }.maxOf { it.heightInCards }
+    /** How high its tallest pile is, in card widths. */
+    val heightInCards: Float get() = laid.flatMap { it.spots }.maxOf { it.heightInCards }
 
     /** The room each group has. */
     fun room(width: Dp): Dp = (width - Gap * 2 * (groups.size - 1)) / groups.size

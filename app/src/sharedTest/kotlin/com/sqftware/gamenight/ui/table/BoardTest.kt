@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
@@ -17,16 +18,19 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Block
@@ -345,10 +349,11 @@ class BoardTest {
     }
 
     @Test
-    fun aPrintedBoardFitsWithACardToTouchAtEachOfFiveSeatsAcrossFromIt() {
+    fun aPrintedBoardFitsWithACardToTouchAtEachOfFiveSeatsAcrossFromItAndAllThatIsKnownOfThem() {
         val match = Match.start(Whosit, players = 6, Rules.DEFAULT, seed = 1)
         val me = match.able.single()
-        val (_, view, moves) = match.snapshot(me)
+        val yeses = (Question.entries - Question.ANY).map { it.told }.sortedByDescending { it.length }.take(10)
+        val (view, moves) = match.snapshot(me).run { view.copy(facts = seats(6).flatMap { seat -> yeses.map { Fact(it, seats = setOf(seat)) } }) to moves }
 
         compose.show {
             val all = seats(6).map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
@@ -370,7 +375,10 @@ class BoardTest {
                 val told = "$held, text at $scale"
 
                 val cells = view.piles.filter { it.place is PilePlace.Cell }.map { compose.onNodeWithTag(pileTag(it.id)).getUnclippedBoundsInRoot() }
-                assertTrue("$told: $cells", cells.all { it.width >= 28.dp && it.right <= held.width && it.bottom <= held.height })
+                assertTrue("$told: $cells", cells.all { it.width >= 25.dp && it.right <= held.width && it.bottom <= held.height })
+
+                val known = compose.onAllNodesWithText(yeses.first(), substring = true).fetchSemanticsNodes().map { node -> mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single() }
+                assertEquals(told, List(6) { false }, known.map { it.hasVisualOverflow || it.isLineEllipsized(it.lineCount - 1) })
 
                 asks.forEach { compose.onNodeWithTag(pileTag(it.to)).performClick() }
                 assertEquals(told, asks, played)

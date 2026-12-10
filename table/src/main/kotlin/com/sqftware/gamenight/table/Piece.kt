@@ -23,6 +23,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     CHESSMAN,
     BLOCK,
     PORTRAIT(isHinged = true),
+    HEADSHOT,
     PHRASE,
 }
 
@@ -123,15 +124,50 @@ enum class ChessRole {
 @SerialName("block")
 data class Block(val color: PieceColor) : Piece
 
-/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. One with a [backdrop] has their name across the top. */
+/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. */
 @Serializable
 @SerialName("portrait")
-data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true, val backdrop: CardColor? = null) : Piece
+data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true) : Piece
 
 /** A card with nothing on it but [words], and what may [lead] up to them in smaller print. */
 @Serializable
 @SerialName("phrase")
 data class Phrase(val words: String, val lead: String = "") : Piece
+
+/**
+ * A picture of someone in a [role], with its name. A card of it has what is true of them printed on it as their [traits], but
+ * a space on a board does not. Either may have an [aside] on how they answer.
+ */
+@Serializable
+@SerialName("headshot")
+data class Headshot(val role: Role, val aside: String = "", val traits: String? = null) : Piece
+
+/** In the order of their pictures. */
+enum class Role {
+    GANGSTER,
+    DANCER,
+    COWBOY,
+    STARLET,
+    JUDGE,
+    CENSOR,
+    DETECTIVE,
+    SINGER,
+    GENIUS,
+    VAMPIRE,
+    DIRECTOR,
+    STUNT_MAN,
+    FOOTBALL_PLAYER,
+    MUSICAL_STAR,
+    WAITER,
+    SPY,
+    HERO,
+    GEISHA_GIRL,
+    ROCK_STAR,
+    SUPER_WOMAN,
+    ;
+
+    val word = capitalized(name)
+}
 
 /** A stand for a card, by the color of the card. */
 enum class Frame {
@@ -165,27 +201,6 @@ enum class Person {
     SAM,
     SUSAN,
     TOM,
-
-    GANGSTER,
-    DANCER,
-    COWBOY,
-    STARLET,
-    JUDGE,
-    CENSOR,
-    DETECTIVE,
-    SINGER,
-    GENIUS,
-    VAMPIRE,
-    DIRECTOR,
-    STUNT_MAN,
-    FOOTBALL_PLAYER,
-    MUSICAL_STAR,
-    WAITER,
-    SPY,
-    HERO,
-    GEISHA_GIRL,
-    ROCK_STAR,
-    SUPER_WOMAN,
     ;
 
     /** As a player says it. */

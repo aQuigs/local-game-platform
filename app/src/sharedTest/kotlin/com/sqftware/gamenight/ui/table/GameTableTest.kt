@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -342,7 +343,7 @@ class GameTableTest {
         }
 
         fun assertEachHasALine() {
-            val far = compose.onAllNodes(hasText("Chips", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.maxLines > 1 }
+            val far = compose.onAllNodes(hasText("Chips", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.style.textAlign == TextAlign.Center }
             val wide = with(compose.density) { far.map { (it.getLineRight(0) - it.getLineLeft(0)).toDp() } }
 
             assertEquals(seats.drop(1).map { said.size }, far.map { it.lineCount })

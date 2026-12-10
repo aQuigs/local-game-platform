@@ -151,7 +151,7 @@ const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind }) => k
 const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
-const onBoard = ({ view }) => new Map(view.piles.filter(({ kind, place, pieces }) => place?.type === 'cell' && pieces.length && !['DIE', 'PHRASE'].includes(kind) && !lookOf({ kind }).isHinged).map(({ id, pieces }) => [keyOf(id), pieces]));
+const onBoard = ({ view }) => new Map(view.piles.filter(({ kind, place, pieces }) => place?.type === 'cell' && pieces.length && !['DIE', 'HEADSHOT', 'PHRASE'].includes(kind) && !lookOf({ kind }).isHinged).map(({ id, pieces }) => [keyOf(id), pieces]));
 
 function offer() {
     const { showing, returning } = line.state;

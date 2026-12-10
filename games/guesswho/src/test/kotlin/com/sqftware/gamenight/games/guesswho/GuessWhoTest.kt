@@ -104,10 +104,10 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
 
     @Test
     fun onlyAFaceThatIsUpCanBeGuessed() {
-        val guessing = start.flipping(GuessWho.people - Person.TOM).after(GuessWho.guess)
+        val guessing = start.flipping(Person.entries - Person.TOM).after(GuessWho.guess)
 
         assertEquals(listOf(GuessWho.face(Person.TOM, ann)), guessing.moves(ann).filterIsInstance<Move.Play>().map { it.from })
-        assertFalse(GuessWho.guess in start.flipping(GuessWho.people).moves(ann))
+        assertFalse(GuessWho.guess in start.flipping(Person.entries).moves(ann))
     }
 
     @Test

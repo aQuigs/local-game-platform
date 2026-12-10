@@ -220,10 +220,12 @@ export function table({ place, showing, returning }, offer, order, act) {
             const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
             const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${pile.pieces[top] ? lookOf(pile).spoken(pile.pieces[top]) : 'face down'}`.toLowerCase() : 'empty';
             const lies = `--column: ${column}; --wide: ${wide}; ${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
+            // Clear of the frame around the middle
+            const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick ? 'button' : 'div', { class: marked, style: lies, onclick, 'aria-label': `${pile.label}, ${held}` },
+            return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': `${pile.label}, ${held}` },
                 isDotted && h('i', { class: 'dot' }),
-                isMarquee && !shown.length && h('b', {}, pile.label),
+                isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
                 shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
@@ -277,6 +279,8 @@ export function table({ place, showing, returning }, offer, order, act) {
         const turn = LOOKS[view.piles.find(({ id }) => offer.touches.has(keyOf(id)))?.kind]?.turn;
         if (near.toAct && offer.turns.length && turn) return turn;
         if (near.toAct && offer.turns.length) return offer.turns.every(Boolean) ? `Click ${listed(offer.turns, 'disjunction')}` : 'Click a pile';
+        const choice = view.piles.find((pile) => isCell(keyOf(pile.id)) && pile.pieces.length && offer.touches.get(keyOf(pile.id))?.type === 'take');
+        if (near.toAct && choice) return lookOf(choice).pick;
         if (near.toAct) return touchesPiles ? 'Click a pile' : 'Your turn';
         return [away.length && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');
     }

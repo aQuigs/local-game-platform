@@ -175,7 +175,7 @@ class TableWireTest {
     @Test
     fun aPrintedCardIsWrittenLikeThis() {
         val written = listOf(
-            Portrait(Person.STUNT_MAN, backdrop = CardColor.RED) to """{"type":"portrait","person":"STUNT_MAN","backdrop":"RED"}""",
+            Headshot(Role.SPY, "Always Lies", traits = "Female") to """{"type":"headshot","role":"SPY","aside":"Always Lies","traits":"Female"}""",
             Phrase("male", lead = "Are you") to """{"type":"phrase","words":"male","lead":"Are you"}""",
         )
 

@@ -226,16 +226,31 @@ const drawChessman = (pile, position, looks = '') => drawOnBoard(pile, position,
 
 const drawBlock = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'block');
 
-const nameOf = (person) => person.replace('_', ' ').toLowerCase();
-
 /** One that stands in a frame is clicked by its cell, and others for themselves. */
 function drawPortrait(pile, position, looks = '', onclick = undefined) {
-    const { person, frame = 'loose', isUp = true, backdrop } = pile.pieces[position] ?? {};
-    const name = person && nameOf(person);
+    const { person, frame = 'loose', isUp = true } = pile.pieces[position] ?? {};
 
-    return h(onclick ? 'button' : 'div', { class: `card portrait ${backdrop ? `titled on-${backdrop}` : frame} ${isUp ? '' : 'down'} ${looks}`, onclick, 'aria-label': onclick && (name ?? 'face-down card') },
-        person && h('span', {}, h('svg', { viewBox: '0 0 100 110' }, h('use', { href: `#FACE_${person}` })), h('b', { style: backdrop && `--size: ${Math.min(.15, 1.55 / name.length)}` }, name)),
+    return h(onclick ? 'button' : 'div', { class: `card portrait ${frame} ${isUp ? '' : 'down'} ${looks}`, onclick, 'aria-label': onclick && 'face-down card' },
+        person && h('span', {}, h('svg', { viewBox: '0 0 100 110' }, h('use', { href: `#FACE_${person}` })), h('b', {}, person.toLowerCase())),
         !(person && isUp) && h('i', {}, '?'),
+    );
+}
+
+// In the order of their pictures in headshots.webp, five to a row
+const ROLES = ['GANGSTER', 'DANCER', 'COWBOY', 'STARLET', 'JUDGE', 'CENSOR', 'DETECTIVE', 'SINGER', 'GENIUS', 'VAMPIRE', 'DIRECTOR', 'STUNT_MAN', 'FOOTBALL_PLAYER', 'MUSICAL_STAR', 'WAITER', 'SPY', 'HERO', 'GEISHA_GIRL', 'ROCK_STAR', 'SUPER_WOMAN'];
+
+/** As the app's HeadshotFace. */
+function drawHeadshot(pile, position, looks = '', onclick = undefined) {
+    const { role, aside, traits } = pile.pieces[position] ?? {};
+    const name = role && LOOKS.HEADSHOT.spoken({ role });
+    const isSpace = role && traits === undefined;
+    const index = ROLES.indexOf(role);
+    const longest = Math.max(...(traits ?? '').split('\n').map(({ length }) => length));
+
+    return h(onclick ? 'button' : 'div', { class: `card headshot ${isSpace ? 'space' : ''} ${role ? '' : 'faceless'} ${aside ? 'told' : ''} ${looks}`, onclick, 'aria-label': onclick && (name ?? 'face-down card') },
+        h('i', { style: `--x: ${index % 5 * 25}%; --y: ${Math.floor(index / 5) * 100 / 3}%` }, !role && '?'),
+        role && h('div', {}, h('b', { style: `--size: ${Math.min(.14, 1.6 / name.length)}` }, name), aside && h('small', {}, isSpace ? aside : `(${aside})`)),
+        traits && h('span', { style: `--size: ${Math.min(.09, 1.6 / longest)}` }, traits),
     );
 }
 
@@ -245,7 +260,7 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
     const said = phrase && LOOKS.PHRASE.spoken(phrase);
     const longest = phrase && Math.max(...phrase.words.split(' ').map(({ length }) => length));
 
-    return h(onclick ? 'button' : 'div', { class: `card phrase ${phrase ? '' : 'unseen'} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
+    return h(onclick ? 'button' : 'div', { class: `card phrase ${phrase ? '' : 'faceless'} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
         phrase ? h('span', {}, phrase.lead && h('small', {}, phrase.lead), h('b', { style: `--size: ${Math.min(.25, 1.4 / longest)}` }, phrase.words)) : h('i', {}, '?'),
     );
 }
@@ -261,7 +276,8 @@ export const LOOKS = {
     CHESSMAN: { called: 'Board', draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
     BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${color === 'WHITE' ? 'light' : 'dark'} block` },
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', isHinged: true, turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
-    PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? nameOf(person) : 'flipped down') },
+    PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
+    HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', pick: 'Click a face', spoken: ({ role }) => role.replace('_', ' ').toLowerCase() },
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', pick: 'Pick a question', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
 };

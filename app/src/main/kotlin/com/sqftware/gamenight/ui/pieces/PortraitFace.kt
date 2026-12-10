@@ -5,9 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,7 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.BoardPictures
-import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Frame
 import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.Piece
@@ -61,15 +58,6 @@ private val Frame?.stock get() = when (this) {
     null -> Loose
 }
 
-private val Band = Color(0xFF14121A)
-
-private val CardColor.color get() = when (this) {
-    CardColor.RED -> Color(0xFFB8403A)
-    CardColor.YELLOW -> Color(0xFFE5A41C)
-    CardColor.GREEN -> Color(0xFF3F8A4F)
-    CardColor.BLUE -> Color(0xFF2F7F96)
-}
-
 private val faces by lazy { picturesIn(BoardPictures.portraits) }
 
 /** As [Card.spoken][spoken]. */
@@ -81,7 +69,6 @@ fun Portrait?.spoken(): String = when {
 
 internal object PortraitLook : PieceLook(R.string.board, aspect = 1.3f, corner = 0.06f, R.plurals.pieces_described) {
     override val isCounted get() = false
-    override val besideBoard get() = 0.55f
     override val pick get() = R.string.table_pick_face
 
     @Composable
@@ -110,12 +97,12 @@ fun PortraitFace(portrait: Portrait?, width: Dp, modifier: Modifier = Modifier, 
                     drawRect(Color.Black, alpha = SHADE * fall.value)
                 }
                 .background(stock.edge)
-                .padding(if (portrait?.backdrop == null) width * 0.06f else 0.dp),
+                .padding(width * 0.06f),
         ) {
             when {
                 portrait == null -> Back(stock.edge, Color.White, width)
                 isOver -> Back(stock.rim, Color.White.copy(alpha = 0.4f), width)
-                else -> portrait.backdrop?.let { Printed(portrait.person, it.color, width) } ?: Front(portrait.person, portrait.frame, width)
+                else -> Front(portrait.person, portrait.frame, width)
             }
         }
     }
@@ -128,17 +115,6 @@ private fun Front(person: Person, frame: Frame?, width: Dp) {
     Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(stock.middle, stock.rim)))) {
         Picture(faces.getValue("FACE_$person"), Modifier.align(Alignment.TopCenter).size(width * 0.8f, width * 0.88f))
         PrintedLine(person.word, width * 0.17f, TextStyle(Color.White, fontWeight = FontWeight.Bold, shadow = Shadow(blurRadius = 4f)), Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-/** In front of a [backdrop], under a band with their name on it, as large as that lets it be. */
-@Composable
-private fun Printed(person: Person, backdrop: Color, width: Dp) {
-    Column(Modifier.fillMaxSize().background(backdrop), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().weight(1f).background(Band), Alignment.Center) {
-            PrintedLine(person.word, width * minOf(0.15f, 1.65f / person.word.length), TextStyle(Color.White, fontWeight = FontWeight.Medium, fontFamily = Lettering))
-        }
-        Picture(faces.getValue("FACE_$person"), Modifier.size(width * 0.94f, width * 1.034f))
     }
 }
 

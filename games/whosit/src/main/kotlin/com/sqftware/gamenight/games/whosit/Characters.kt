@@ -1,29 +1,14 @@
 package com.sqftware.gamenight.games.whosit
 
-import com.sqftware.gamenight.games.whosit.Question.ADULT
-import com.sqftware.gamenight.games.whosit.Question.BLACK
-import com.sqftware.gamenight.games.whosit.Question.BLUE_ROOM
-import com.sqftware.gamenight.games.whosit.Question.CHILD
-import com.sqftware.gamenight.games.whosit.Question.FEMALE
-import com.sqftware.gamenight.games.whosit.Question.GLASSES
-import com.sqftware.gamenight.games.whosit.Question.GOLD_ROOM
-import com.sqftware.gamenight.games.whosit.Question.HAT
-import com.sqftware.gamenight.games.whosit.Question.HOLDING
-import com.sqftware.gamenight.games.whosit.Question.JEWELRY
-import com.sqftware.gamenight.games.whosit.Question.MALE
-import com.sqftware.gamenight.games.whosit.Question.MOUSTACHE
-import com.sqftware.gamenight.games.whosit.Question.ORIENTAL
-import com.sqftware.gamenight.games.whosit.Question.RED_ROOM
-import com.sqftware.gamenight.games.whosit.Question.SMOKE
-import com.sqftware.gamenight.games.whosit.Question.TIE
-import com.sqftware.gamenight.games.whosit.Question.WHITE
-import com.sqftware.gamenight.table.CardColor
-import com.sqftware.gamenight.table.Person
+import com.sqftware.gamenight.table.Headshot
 import com.sqftware.gamenight.table.Phrase
-import com.sqftware.gamenight.table.Portrait
+import com.sqftware.gamenight.table.Role
 
-/** What is asked, as it was printed in 1976, on so many [cards]: a [lead] up to the [words] that matter. [told] is what is written, in short, of a seat that said yes. */
-enum class Question(private val lead: String, private val words: String, val cards: Int, val told: String = words) {
+/**
+ * What is asked, as it was printed in 1976, on so many [cards]: a [lead] up to the [words] that matter. The answer is yes for
+ * a character with any of these [marks] on their card. [told] is what is written, in short, of a seat that said so.
+ */
+enum class Question(private val lead: String, private val words: String, val cards: Int, val told: String = words, private val marks: List<String> = listOf(words)) {
     CHILD("Are you a", "child", 2),
     ADULT("Are you an", "adult", 2),
     MALE("Are you", "male", 4),
@@ -35,60 +20,73 @@ enum class Question(private val lead: String, private val words: String, val car
     WHITE("Are you", "white", 5),
     ORIENTAL("Are you", "oriental", 3),
     MOUSTACHE("Do you have a", "moustache", 2),
-    SMOKE("Do you", "smoke", 2, told = "smokes"),
-    HOLDING("Are you holding", "something", 3, told = "holding"),
+    SMOKE("Do you", "smoke", 2, told = "smokes", listOf("smoking")),
+    HOLDING("Are you holding", "something", 3, told = "holding", listOf("holding")),
     JEWELRY("Are you wearing", "jewelry", 2),
     GLASSES("Are you wearing", "glasses", 2),
-    TIE("Are you wearing a", "tie or scarf", 2, told = "tie"),
-    HAT("Are you wearing a", "hat or helmet", 2, told = "hat"),
+    TIE("Are you wearing a", "tie or scarf", 2, told = "tie", listOf("tie", "scarf")),
+    HAT("Are you wearing a", "hat or helmet", 2, told = "hat", listOf("hat", "helmet")),
     ANY("Ask any", "question", 2),
     ;
 
     val phrase get() = Phrase(words, lead)
+
+    fun isTrueOf(traits: String) = traits.split(" • ", "\n").any { trait -> marks.any { trait.startsWith(it, ignoreCase = true) } }
 }
 
 /** The questions that a card for [Question.ANY] can ask. */
 internal val Questions = Question.entries - Question.ANY
 
-/** What is true of each of the characters, clockwise around the board from its far left corner. */
-internal val Characters: Map<Person, Set<Question>> = mapOf(
-    Person.GANGSTER to setOf(GOLD_ROOM, WHITE, MALE, ADULT, HAT, TIE, SMOKE),
-    Person.DANCER to setOf(BLUE_ROOM, BLACK, FEMALE, CHILD),
-    Person.COWBOY to setOf(GOLD_ROOM, WHITE, MALE, ADULT, HAT, MOUSTACHE, TIE, HOLDING),
-    Person.STARLET to setOf(RED_ROOM, WHITE, FEMALE, ADULT, SMOKE, HOLDING),
-    Person.JUDGE to setOf(GOLD_ROOM, BLACK, FEMALE, ADULT, GLASSES),
-    Person.DETECTIVE to setOf(GOLD_ROOM, ORIENTAL, MALE, ADULT, HAT, GLASSES, MOUSTACHE, TIE, SMOKE),
-    Person.SINGER to setOf(RED_ROOM, BLACK, FEMALE, ADULT, JEWELRY, TIE, HOLDING),
-    Person.CENSOR to setOf(BLUE_ROOM),
-    Person.GENIUS to setOf(GOLD_ROOM, WHITE, MALE, CHILD, GLASSES, TIE),
-    Person.VAMPIRE to setOf(BLUE_ROOM, WHITE, FEMALE, ADULT),
-    Person.DIRECTOR to setOf(GOLD_ROOM, WHITE, MALE, ADULT, MOUSTACHE, TIE, HOLDING),
-    Person.STUNT_MAN to setOf(RED_ROOM, WHITE, MALE, ADULT, HAT),
-    Person.FOOTBALL_PLAYER to setOf(GOLD_ROOM, BLACK, MALE, ADULT, MOUSTACHE, HOLDING),
-    Person.MUSICAL_STAR to setOf(BLUE_ROOM, WHITE, FEMALE, CHILD, HAT, HOLDING),
-    Person.WAITER to setOf(GOLD_ROOM, ORIENTAL, MALE, ADULT, TIE, HOLDING),
-    Person.HERO to setOf(GOLD_ROOM, BLACK, MALE, ADULT, MOUSTACHE, SMOKE, JEWELRY),
-    Person.GEISHA_GIRL to setOf(BLUE_ROOM, ORIENTAL, FEMALE, ADULT, HOLDING),
-    Person.SPY to setOf(RED_ROOM, ORIENTAL, FEMALE, ADULT, HAT, GLASSES, SMOKE, HOLDING),
-    Person.ROCK_STAR to setOf(GOLD_ROOM, BLACK, MALE, CHILD, HOLDING),
-    Person.SUPER_WOMAN to setOf(RED_ROOM, WHITE, FEMALE, ADULT),
-)
-
-private val Person.traits get() = Characters.getValue(this)
-
-/** What they may answer, which is true for yes. */
-internal fun Person.answersTo(question: Question): Set<Boolean> = when (this) {
-    Person.CENSOR -> setOf(false)
-    Person.DIRECTOR -> setOf(true, false)
-    Person.GANGSTER, Person.SPY -> setOf(question !in traits)
-    else -> setOf(question in traits)
+/** What is printed on a character's card. */
+internal val Role.traits: String get() = when (this) {
+    Role.GANGSTER -> "White • Male\nAdult • Hat • Tie\nSmoking • Gold Room"
+    Role.DANCER -> "Black • Female\nChild • Blue Room"
+    Role.COWBOY -> "White • Male • Adult\nHat • Moustache • Scarf\nHolding Rope • Gold Room"
+    Role.STARLET -> "White • Female • Adult\nHolding Cigarette\nSmoking • Red Room"
+    Role.JUDGE -> "Black • Female\nAdult • Glasses\nGold Room"
+    Role.CENSOR -> ""
+    Role.DETECTIVE -> "Oriental • Male • Adult\nHat • Glasses • Moustache\nTie • Smoking • Gold Room"
+    Role.SINGER -> "Black • Female • Adult\nJewelry • Scarf • Red Room\nHolding Microphone"
+    Role.GENIUS -> "White • Male • Child\nGlasses • Tie\nGold Room"
+    Role.VAMPIRE -> "White • Female\nAdult • Blue Room"
+    Role.DIRECTOR -> "White • Male • Adult\nMoustache • Gold Room\nScarf • Holding Riding Crop"
+    Role.STUNT_MAN -> "White • Male • Adult\nHelmet • Red Room"
+    Role.FOOTBALL_PLAYER -> "Black • Male • Adult\nMoustache\nHolding Helmet • Gold Room"
+    Role.MUSICAL_STAR -> "White • Female • Child\nHat • Holding Lollipop\nBlue Room"
+    Role.WAITER -> "Oriental • Male • Adult\nTie • Holding Tray\nGold Room"
+    Role.SPY -> "Oriental • Female • Adult\nHolding Cigarette • Hat\nSmoking • Glasses • Red Room"
+    Role.HERO -> "Black • Male • Adult\nMoustache • Jewelry\nSmoking • Gold Room"
+    Role.GEISHA_GIRL -> "Oriental • Female • Adult\nHolding Fan • Blue Room"
+    Role.ROCK_STAR -> "Black • Male • Child\nHolding Guitar\nGold Room"
+    Role.SUPER_WOMAN -> "White • Female\nAdult • Red Room"
 }
 
-internal val Person.portrait get() = Portrait(
+/** What they may answer, which is true for yes. */
+internal fun Role.answersTo(question: Question): Set<Boolean> = when (this) {
+    Role.CENSOR -> setOf(false)
+    Role.DIRECTOR -> setOf(true, false)
+    Role.GANGSTER, Role.SPY -> setOf(!question.isTrueOf(traits))
+    else -> setOf(question.isTrueOf(traits))
+}
+
+/** Their space on the board. */
+internal val Role.space get() = Headshot(
     this,
-    backdrop = when {
-        RED_ROOM in traits -> CardColor.RED
-        BLUE_ROOM in traits -> CardColor.BLUE
-        else -> CardColor.YELLOW
+    aside = when (this) {
+        Role.GANGSTER, Role.SPY -> "Never Tells the Truth"
+        Role.CENSOR -> "Always Answers No"
+        Role.DIRECTOR -> "Answers Yes or No"
+        else -> ""
     },
+)
+
+internal val Role.card get() = Headshot(
+    this,
+    aside = when (this) {
+        Role.GANGSTER, Role.SPY -> "Always Lies"
+        Role.CENSOR -> "Always says No"
+        Role.DIRECTOR -> "Says Yes or No"
+        else -> ""
+    },
+    traits,
 )

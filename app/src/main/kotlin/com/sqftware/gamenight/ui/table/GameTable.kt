@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -217,8 +218,13 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
     val name = type.pileName.height()
     val print = type.smallPrint.height()
 
+    // A board has no height to spare for a line that is never used
+    val told = remember { booleanArrayOf(plan.board == null) }
+    told[0] = told[0] || ui.view.facts.any { it.seats.isEmpty() }
+    val hasFacts = ui.view.facts.isNotEmpty() && told[0]
+
     BoxWithConstraints(modifier) {
-        val lines = plan.aside.size + if (ui.view.facts.isEmpty()) 0 else 1
+        val lines = plan.aside.size + if (hasFacts) 1 else 0
         val seated = plan.farSecond?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
@@ -254,7 +260,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
-            if (ui.view.facts.isNotEmpty()) {
+            if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
             plan.aside.forEach { Aside(it) }
