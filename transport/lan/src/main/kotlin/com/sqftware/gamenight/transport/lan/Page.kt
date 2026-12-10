@@ -29,6 +29,7 @@ private val FILES = mapOf(
     "fly.js" to ContentType.Text.JavaScript,
     "pieces.js" to ContentType.Text.JavaScript,
     "roll.js" to ContentType.Text.JavaScript,
+    "slant.js" to ContentType.Text.JavaScript,
     "sound.js" to ContentType.Text.JavaScript,
     "table.js" to ContentType.Text.JavaScript,
 )
@@ -62,7 +63,9 @@ private fun Route.page(browsers: Browsers) {
     for (file in RECORDINGS) {
         answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType.Audio.OGG) }
     }
-    answer("/pigs.webp") { respondBytes(resource("browser/pigs.webp").readBytes(), ContentType("image", "webp")) }
+    for (file in listOf("blocks.webp", "pigs.webp")) {
+        answer("/$file") { respondBytes(resource("browser/$file").readBytes(), ContentType("image", "webp")) }
+    }
     answer("/jost.ttf") { respondBytes(resource("browser/jost.ttf").readBytes(), ContentType("font", "ttf")) }
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }

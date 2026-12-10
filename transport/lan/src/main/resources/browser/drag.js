@@ -14,8 +14,12 @@ function lay(cell, x, y) {
     cell.style.zIndex = x || y ? 2 : '';
 }
 
-/** The cell at a point of the window. What is dragged there is over it, and not to be found. */
-const cellAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).find(Boolean);
+/** The cell to drop on at a point of the window, where others may stand in front of it. What is dragged there is over it, and not to be found. */
+function cellAt(x, y) {
+    const cells = document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).filter(Boolean);
+
+    return cells.find((cell) => cell.matches('button.whole')) ?? cells[0];
+}
 
 /**
  * Lets a piece on a board be dragged as well as clicked. It is the same two clicks: one on its cell as it is dragged off, if it is not
@@ -55,7 +59,10 @@ addEventListener('pointerdown', (down) => {
         addEventListener('click', swallow, true);
         setTimeout(() => removeEventListener('click', swallow, true));
 
-        const to = up.type === 'pointerup' && cellAt(up.clientX, up.clientY);
+        // A slip over a tower is no drag to what is behind it
+        const { left, right, top, bottom, width } = cell.getBoundingClientRect();
+        const isSlip = up.clientX > left && up.clientX < right && up.clientY > top && up.clientY < bottom && Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) < width / 2;
+        const to = up.type === 'pointerup' && (isSlip ? cell : cellAt(up.clientX, up.clientY));
         const goes = to?.matches?.('button.whole');
 
         cell.classList.remove('dragged');

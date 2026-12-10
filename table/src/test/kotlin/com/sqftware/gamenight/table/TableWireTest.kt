@@ -145,6 +145,15 @@ class TableWireTest {
     }
 
     @Test
+    fun aTowerOfBlocksIsWrittenLikeThis() {
+        val pile = PileView(PileId("c4"), "c4", PileLayout.STACK, listOf(Block(PieceColor.WHITE), Block(PieceColor.BLACK)), PilePlace.Cell(2, 4, Shade.SHEET), kind = PieceKind.BLOCK)
+        val written = """{"id":{"name":"c4"},"label":"c4","layout":"STACK","pieces":[{"type":"block","color":"WHITE"},{"type":"block","color":"BLACK"}],"place":{"type":"cell","column":2,"row":4,"shade":"SHEET"},"kind":"BLOCK"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
     fun aFlapIsWrittenLikeThis() {
         val pile = PileView(PileId("tile7"), "Tile 7", PileLayout.STACK, listOf(Flap(7, isUp = false)), PilePlace.Cell(6, 0), kind = PieceKind.FLAP)
         val written = """{"id":{"name":"tile7"},"label":"Tile 7","layout":"STACK","pieces":[{"type":"flap","number":7,"isUp":false}],"place":{"type":"cell","column":6,"row":0},"kind":"FLAP"}"""

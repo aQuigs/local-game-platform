@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Wording
 
-/** What a card, a die and the cloth under them are painted with; the Material scheme has no roles for these. */
+/** What a card, a die, a block and the cloth under them are painted with; the Material scheme has no roles for these. */
 @Immutable
 data class TableColors(
     val cardFace: Color,
@@ -21,6 +21,7 @@ data class TableColors(
     val faceStyle: FaceStyle,
     val cardEdge: Color,
     val dice: DiceSet,
+    val blocks: BlockSet,
     /** An empty place where a pile sits. */
     val slot: Color,
     /** Rings what the player may touch now. */
@@ -63,6 +64,7 @@ private fun Look.colors() = TableColors(
     faceStyle = faces,
     cardEdge = Color(0xFFB9B2A0),
     dice = dice,
+    blocks = blocks,
     slot = Color(0x33FFFFFF),
     playable = Gold,
     dimmed = felt.cloth.copy(alpha = 0.55f),

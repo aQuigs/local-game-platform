@@ -9,7 +9,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.EarlyEnd
@@ -89,10 +92,11 @@ class BoardTest {
         assertEquals(listOf(moves.last()), played)
     }
 
-    private fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>) {
-        val start = onCell(from.first, from.second).fetchSemanticsNode().boundsInRoot.center
-        val end = onCell(to.first, to.second).fetchSemanticsNode().boundsInRoot.center
+    private fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>) = drag(onCell(from.first, from.second).bounds().center, onCell(to.first, to.second).bounds().center)
 
+    private fun SemanticsNodeInteraction.bounds() = fetchSemanticsNode().boundsInRoot
+
+    private fun drag(start: Offset, end: Offset) {
         // One by one, for the table to be drawn between them
         compose.onRoot().performTouchInput { down(start) }
         compose.onRoot().performTouchInput { moveTo((start + end) / 2f) }
@@ -170,6 +174,100 @@ class BoardTest {
         val pieces = (0..3).map { compose.onNodeWithTag(pieceTag(cell(4, 0), it), useUnmergedTree = true).getUnclippedBoundsInRoot() }
         val row = column.height / 6
         pieces.forEachIndexed { index, piece -> assertTrue("$index at $piece, in $column", piece.top > column.bottom - row * (index + 1) && piece.bottom < column.bottom - row * index) }
+    }
+
+    /** A slanted board with a tower of so many blocks in each of these cells. */
+    private fun showSlanted(towers: Map<Pair<Int, Int>, Int>, moves: List<Move> = emptyList()) = compose.show {
+        val seat = Seat(0)
+        val piles = (0..5).flatMap { row ->
+            (0..4).map { PileView(cell(it, row), "Square $it $row", PileLayout.STACK, List(towers[it to row] ?: 0) { Block(PieceColor.WHITE) }, PilePlace.Cell(it, row, Shade.SHEET), kind = PieceKind.BLOCK) }
+        }
+
+        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
+            GameTable(TableUi(TableView(piles), seats(2).map { SeatUi(it, "", toAct = it == seat, here = it == seat) }, mapOf(seat to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp))
+        }
+    }
+
+    private fun onBlock(column: Int, row: Int, position: Int) = compose.onNodeWithTag(pieceTag(cell(column, row), position), useUnmergedTree = true)
+
+    @Test
+    fun aSlantedBoardIsSmallerFarAwayAndItsTowersStandUp() {
+        showSlanted(mapOf((2 to 3) to 3))
+
+        val (far, near) = listOf(0, 5).map { onCell(2, it).getUnclippedBoundsInRoot() }
+        assertTrue("$far, $near", far.width < near.width && far.height < near.height)
+
+        val tops = (0..2).map { onBlock(2, 3, it).getUnclippedBoundsInRoot().top }
+        assertTrue("$tops", tops[0] - tops[1] > 8.dp && tops[1] - tops[2] > 8.dp)
+    }
+
+    @Test
+    fun aTouchOnTheTopOfATowerIsNotForWhatIsBehindIt() {
+        val moves = listOf(1, 3).flatMap { column -> listOf(3, 2).map { Move.Play(cell(2, 3), listOf(0), cell(column, it)) } }
+        showSlanted(mapOf((1 to 3) to 2, (2 to 3) to 1, (3 to 3) to 2), moves)
+
+        for (column in listOf(1, 3)) {
+            if (column == 1) onCell(2, 3).performClick()
+            onBlock(column, 3, 1).performTouchInput { click(topCenter + Offset(0f, 5f)) }
+        }
+        assertEquals(listOf(moves[0], moves[2]), played)
+    }
+
+    @Test
+    fun aTowerToBeMovedIsNotInTheWayOfWhereItGoes() {
+        val moves = listOf(1, 2).map { Move.Play(cell(1, 3), listOf(2), cell(it, 2)) }
+        showSlanted(mapOf((1 to 3) to 3), moves)
+        val behind = onCell(1, 2).bounds().center
+
+        onCell(1, 3).performClick()
+        compose.onRoot().performTouchInput { click(behind) }
+        assertEquals(emptyList<Move>(), played)
+
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onRoot().performTouchInput { click(behind) }
+        assertEquals(listOf(moves.first()), played)
+    }
+
+    @Test
+    fun aSlipOverATowerIsNoDragToWhatIsBehindIt() {
+        showSlanted(mapOf((1 to 3) to 3), listOf(1, 2).map { Move.Play(cell(1, 3), listOf(2), cell(it, 2)) })
+        val top = onBlock(1, 3, 2).fetchSemanticsNode().boundsInRoot.center
+
+        drag(top, top + Offset(0f, onCell(1, 3).bounds().width * 0.4f))
+        assertEquals(emptyList<Move>(), played)
+        compose.onNodeWithTag(pieceTag(cell(1, 3), 2)).assertIsOn()
+    }
+
+    @Test
+    fun thePiecesOnABoardOfSquaresAreAllOfASize() {
+        // Where a square is not a whole number of anything
+        phone = DpSize(392.727.dp, 800.dp)
+        val men = (0..7).flatMap { row -> (0..7).map { PileView(cell(it, row), "", PileLayout.STACK, listOf(Checker(PieceColor.RED)), PilePlace.Cell(it, row, Shade.DARK), kind = PieceKind.CHECKER) } }
+
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
+                GameTable(TableUi(TableView(men), seats(2).map { SeatUi(it, "", toAct = false, here = it.index == 0) }, emptyMap()), onMove = { _, _ -> }, Modifier.padding(8.dp))
+            }
+        }
+
+        val widths = (0..7).flatMap { row -> (0..7).map { onBlock(it, row, 0).getUnclippedBoundsInRoot().width } }
+        assertTrue("$widths", widths.max() - widths.min() < 1.dp)
+    }
+
+    @Test
+    fun aBlockIsDraggedToWhereItsTowerStandsInFrontOf() {
+        val moves = listOf(1, 2).map { Move.Play(cell(1, 3), listOf(2), cell(it, 2)) }
+        showSlanted(mapOf((1 to 3) to 3), moves)
+
+        drag(onCell(1, 3).bounds().bottomCenter - Offset(0f, 5f), onCell(1, 2).bounds().center)
+        assertEquals(listOf(moves.first()), played)
+    }
+
+    @Test
+    fun aTowerIsReadOutByItsCountAndItsTopBlock() {
+        showSlanted(mapOf((2 to 3) to 3))
+
+        onCell(2, 3).assertContentDescriptionEquals("Square 2 3, 3 pieces", "Light block")
     }
 
     @Test

@@ -75,6 +75,7 @@ sealed interface PilePlace {
     @SerialName("cell")
     data class Cell(val column: Int, val row: Int, val shade: Shade = Shade.PLAIN, val columns: Int = 1, val rows: Int = 1, val part: Int = 0) : PilePlace {
         val isUpright: Boolean get() = shade == Shade.HOLES
+        val isSlanted: Boolean get() = shade == Shade.SHEET
     }
 }
 
@@ -89,6 +90,9 @@ enum class Shade {
 
     /** On a board that stands upright, with a hole in each of its rows through which to see what was dropped into it. */
     HOLES,
+
+    /** On a see-through sheet seen at a slant, so that every piece of a tower shows. One of its squares that is [LIGHT] or [DARK] has a dot, and a cell as wide as it is a goal. */
+    SHEET,
 }
 
 /** Why a place in a pile is to be looked at. */
