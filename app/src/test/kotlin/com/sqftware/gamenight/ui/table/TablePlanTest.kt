@@ -127,7 +127,7 @@ class TablePlanTest {
         val orders = HandOrders(TestStore())
         orders["Hearts"] = HandOrder.SUIT
 
-        assertEquals(listOf(HandOrder.SUIT, HandOrder.RANK), listOf(orders["Hearts"], orders["War"]))
+        assertEquals(listOf(HandOrder.SUIT, null), listOf(orders["Hearts"], orders["War"]))
     }
 
     @Test

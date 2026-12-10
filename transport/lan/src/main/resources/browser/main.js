@@ -159,7 +159,7 @@ function offer() {
     return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, chosen);
 }
 
-const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? 'rank';
+const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
 
 function show() {
     const { place, showing } = line.state;

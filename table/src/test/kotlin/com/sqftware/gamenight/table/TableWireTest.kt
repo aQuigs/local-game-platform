@@ -218,9 +218,9 @@ class TableWireTest {
     }
 
     @Test
-    fun partnersTheScoresKeptOnCardsAndLowAcesAreWrittenLikeThis() {
-        val view = TableView(emptyList(), partners = setOf(Seat(2)), scores = listOf(SideScore(setOf(Seat(0), Seat(2)), 4)), acesLow = true)
-        val written = """{"piles":[],"partners":[2],"scores":[{"side":[0,2],"points":4}],"acesLow":true}"""
+    fun partnersTheScoresKeptOnCardsAndHowAHandIsSortedAreWrittenLikeThis() {
+        val view = TableView(emptyList(), partners = setOf(Seat(2)), scores = listOf(SideScore(setOf(Seat(0), Seat(2)), 4)), acesLow = true, bySuit = true)
+        val written = """{"piles":[],"partners":[2],"scores":[{"side":[0,2],"points":4}],"acesLow":true,"bySuit":true}"""
 
         assertEquals(written, Json.encodeToString(TableView.serializer(), view))
         assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
