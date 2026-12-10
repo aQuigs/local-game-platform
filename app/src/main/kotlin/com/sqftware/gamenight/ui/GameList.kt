@@ -58,7 +58,12 @@ fun <T> MediumTabs(
         if (tabs.size > 1) {
             PrimaryTabRow(tabs.indexOf(open), containerColor = Color.Transparent) {
                 for (tab in tabs) {
-                    Tab(tab == open, onClick = { onMedium(tab) }, text = { Text(stringResource(tab.look.called), style = MaterialTheme.typography.titleMedium) })
+                    Tab(
+                        tab == open,
+                        onClick = { onMedium(tab) },
+                        text = { Text(stringResource(tab.look.called), style = MaterialTheme.typography.titleMedium) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
