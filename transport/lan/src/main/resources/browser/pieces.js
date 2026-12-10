@@ -214,9 +214,8 @@ export const pictureAt = (column, row) => `${column * 20}% ${row * 100 / 3}%`;
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
-    const looks = [isTurned && 'turned', isTouching && 'touching', pile.faded?.includes(position) && 'dim'].filter(Boolean).join(' ');
 
-    return h('div', { class: `card pig ${looks}`, role: 'img', 'aria-label': `pig: ${POSES[pose]}`, 'data-die': dieAt(pile, position), 'data-face': pose },
+    return h('div', { class: `card pig ${isTurned ? 'turned' : ''} ${isTouching ? 'touching' : ''}`, role: 'img', 'aria-label': `pig: ${POSES[pose]}`, 'data-die': dieAt(pile, position), 'data-face': pose },
         h('i', { style: `background-position: ${pictureAt(Object.keys(POSES).indexOf(pose), isTurned ? 1 : 0)}` }),
     );
 }

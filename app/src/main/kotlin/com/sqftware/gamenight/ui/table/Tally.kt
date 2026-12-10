@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
@@ -31,15 +32,15 @@ private const val BUMP = 1.5f
 
 /** What a pile comes to, to the right of it, or [above] it. */
 @Composable
-fun Tally(tally: String, above: Boolean, modifier: Modifier = Modifier) {
+fun BoxScope.Tally(tally: String, above: Boolean) {
     if (tally.isEmpty()) return
 
     val scale = remember { Animatable(1f) }
     // No part of the pile's size, so that the pieces stay where they are as it grows, and under those that bounce
     val outside = if (above) {
-        Modifier.offset(y = -Gap * 4).height(0.dp).wrapContentSize(Alignment.BottomCenter, unbounded = true)
+        Modifier.align(Alignment.TopCenter).offset(y = -Gap * 4).height(0.dp).wrapContentSize(Alignment.BottomCenter, unbounded = true)
     } else {
-        Modifier.offset(Gap * 2).width(0.dp).wrapContentSize(Alignment.CenterStart, unbounded = true)
+        Modifier.align(Alignment.CenterEnd).offset(Gap * 2).width(0.dp).wrapContentSize(Alignment.CenterStart, unbounded = true)
     }
 
     LaunchedEffect(tally) {
@@ -49,7 +50,7 @@ fun Tally(tally: String, above: Boolean, modifier: Modifier = Modifier) {
 
     Text(
         tally,
-        modifier.zIndex(-1f).then(outside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.zIndex(-1f).then(outside).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.semantics { liveRegion = LiveRegionMode.Polite },
         color = LocalTableColors.current.playable,
         style = MaterialTheme.typography.displayMedium,
         fontWeight = FontWeight.Bold,

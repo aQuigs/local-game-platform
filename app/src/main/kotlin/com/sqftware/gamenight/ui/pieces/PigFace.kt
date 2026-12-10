@@ -17,9 +17,7 @@ import com.sqftware.gamenight.table.PigPose
 
 /** How the pictures of it lie on their sheet: a column for each pose, with a row for each way it heads, and then two rows of it tumbling. */
 private val COLUMNS = PigPose.entries.size
-private const val HEADINGS = 2
-private val TUMBLING = COLUMNS * 2
-private val sheet = PictureSheet(R.drawable.pigs, COLUMNS, rows = HEADINGS + 2, room = 1.16f)
+private val sheet = PictureSheet(R.drawable.pigs, COLUMNS, rows = 4, room = 1.16f)
 
 /** How far from its place one lies that touches another. */
 private const val NEARER = 0.3f
@@ -36,7 +34,8 @@ internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R
         val pig = piece as? Pig ?: return
         val picture = sheet.read(LocalResources.current)
         // Two do not tumble alike
-        val index = if (step > 0) COLUMNS * HEADINGS + (if (pig.isTurned) step + COLUMNS else step) % TUMBLING else pig.pose.ordinal + if (pig.isTurned) COLUMNS else 0
+        val turned = if (pig.isTurned) COLUMNS else 0
+        val index = if (step > 0) COLUMNS * 2 + (step + turned) % (COLUMNS * 2) else pig.pose.ordinal + turned
 
         Box(
             modifier

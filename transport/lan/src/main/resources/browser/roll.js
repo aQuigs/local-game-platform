@@ -40,7 +40,6 @@ function tumble(die, position) {
     const isPig = die.matches('.pig');
     // A pig turns in its pictures, and two do not tumble alike
     const way = isPig ? 0 : position % 2 ? -1 : 1;
-    const frames = position % 2 ? [...TUMBLING.slice(6), ...TUMBLING.slice(0, 6)] : TUMBLING;
 
     die.animate([
         { transform: `translateY(-60%) rotate(${540 * way}deg)`, easing: 'ease-in' },
@@ -48,7 +47,7 @@ function tumble(die, position) {
         { transform: `translateY(-20%) rotate(${90 * way}deg)`, offset: .6, easing: 'ease-in' },
         { transform: 'none' },
     ], { duration });
-    if (isPig) die.firstChild.animate(frames, { duration: duration * .8 });
+    if (isPig) die.firstChild.animate(TUMBLING, { duration: duration * .8, iterationStart: position % 2 / 2 });
     else turn(die, performance.now() + duration * .8);
 }
 

@@ -32,17 +32,14 @@ data class LuckState(
     val scores: Scores,
     val turn: Seat,
     val dice: List<Piece>,
-    /** How often each die has been rolled in this game. */
-    val rolls: List<Int>,
     val said: Notice,
+    /** How often the dice have been rolled in this game. */
+    val rolls: Int = 0,
     /** Rolled in this turn and not yet held. */
     val points: Int = 0,
     /** Whether the dice were rolled and are yet to come to anything. */
     val isRolling: Boolean = false,
-) {
-    /** Whether the dice were rolled in this turn. */
-    val isRolled get() = isRolling || points > 0
-}
+)
 
 /** What a roll comes to, and how that is [said] of who rolled it. */
 sealed interface Roll {
@@ -78,9 +75,8 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
     override fun start(players: Int, rules: Rules, seed: Long): LuckState {
         val random = Random(seed)
         val first = seats(players).random(random)
-        val dice = unrolled(rules)
 
-        return LuckState(random.nextLong(), rules, seats(players).associate { setOf(it) to 0 }, first, dice, dice.map { 0 }, Notice("rolls first", first))
+        return LuckState(random.nextLong(), rules, seats(players).associate { setOf(it) to 0 }, first, unrolled(rules), Notice("rolls first", first))
     }
 
     override fun choices(state: LuckState, seat: Seat): List<Choice<LuckState>> {
@@ -89,7 +85,7 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
 
         return when {
             seat != state.turn -> emptyList()
-            !state.isRolled -> listOf(roll)
+            state.points == 0 -> listOf(roll)
             state.isEnough -> listOf(held)
             else -> listOf(held, roll)
         }
@@ -103,7 +99,7 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
     override fun outcome(state: LuckState): Outcome? = if (state.scores.values.any { it >= state.target }) state.scores.outcome() else null
 
     override fun view(state: LuckState, seat: Seat): TableView {
-        val pile = PileView(dice, "", PileLayout.ROW, state.dice, kind = kind, rolls = state.rolls, tally = if (state.points > 0) "+${state.points}" else "")
+        val pile = PileView(dice, "", PileLayout.ROW, state.dice, kind = kind, rolls = state.dice.map { state.rolls }, tally = if (state.points > 0) "+${state.points}" else "")
 
         return TableView(listOf(pile), outcome(state)?.lastWord() ?: state.said, listOf(Fact("First to", "${state.target}")) + state.scores.facts())
     }
@@ -117,7 +113,7 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
     private fun LuckState.rolled(): LuckState {
         val random = Random(seed)
 
-        return copy(seed = random.nextLong(), dice = roll(rules, random), rolls = rolls.map { it + 1 }, isRolling = true, said = Notice("is rolling", turn))
+        return copy(seed = random.nextLong(), dice = roll(rules, random), rolls = rolls + 1, isRolling = true, said = Notice("is rolling", turn))
     }
 
     private fun LuckState.counted(): LuckState = when (val roll = count(dice)) {
