@@ -36,6 +36,11 @@
 [data-blocks=RUBY] { --blocks: 2; }
 [data-blocks=GOLD] { --blocks: 3; }
 
+.RED { --dye: #e4151c; }
+.YELLOW { --dye: #f2d600; }
+.GREEN { --dye: #2fa234; }
+.BLUE { --dye: #0f6bd0; }
+
 * { box-sizing: border-box; }
 
 body {
@@ -64,6 +69,9 @@ button {
 button:hover { background: #ffffff1a; }
 button.main { border-color: var(--gold); background: var(--gold); color: var(--ink); font-weight: 600; }
 button.main:hover { background: #f1cd80; }
+button.dyed { border-color: var(--dye); background: var(--dye); color: #fff; font-weight: 600; }
+button.dyed.YELLOW { color: var(--ink); }
+button.dyed:hover { filter: brightness(1.15); }
 a { color: var(--gold); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
@@ -437,11 +445,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .traditional .corner.turned { inset: auto 4% 2% auto; }
 
 /* Of a deck whose cards are pictures from edge to edge */
-.card.printed { border: 0; background: #fff; }
-.printed.RED { color: #e4151c; }
-.printed.YELLOW { color: #f2d600; }
-.printed.GREEN { color: #2fa234; }
-.printed.BLUE { color: #0f6bd0; }
+.card.printed { border: 0; background: #fff; color: var(--dye, var(--ink)); }
 
 /* The deed to a property, as the app's DeedFace has it */
 @font-face { font-family: Jost; src: url(jost.ttf); font-weight: 100 900; }

@@ -26,6 +26,7 @@ class TableWireTest {
             Move.Say("Pass") to """{"type":"say","word":"Pass"}""",
             Move.Say("Collect", listOf(pile)) to """{"type":"say","word":"Collect","at":[{"name":"pile"}]}""",
             Move.Say("Bid four 5s", bid = Bid(4, 5)) to """{"type":"say","word":"Bid four 5s","bid":{"count":4,"face":5}}""",
+            Move.Say("Red", color = CardColor.RED) to """{"type":"say","word":"Red","color":"RED"}""",
             Move.Roll(PileId("dice")) to """{"type":"roll","pile":{"name":"dice"}}""",
             Move.Roll(PileId("dice"), listOf(0, 3)) to """{"type":"roll","pile":{"name":"dice"},"kept":[0,3]}""",
             Move.Score("Full house", 25) to """{"type":"score","line":"Full house","points":25}""",

@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.PileId
@@ -64,6 +67,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -205,7 +209,7 @@ private fun Words(offer: Offer, onMove: (Move) -> Unit) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap, Alignment.CenterHorizontally), Arrangement.spacedBy(Gap)) {
             for (say in offer.says) {
-                FilledTonalButton(onClick = { onMove(say) }, Modifier.widthIn(min = 42.dp).testTag(buttonTag(say)), offer.isLive(say), contentPadding = PaddingValues(horizontal = 10.dp)) { Text(LocalWording.current.of(say.word)) }
+                FilledTonalButton(onClick = { onMove(say) }, Modifier.widthIn(min = 42.dp).testTag(buttonTag(say)), offer.isLive(say), colors = ButtonDefaults.filledTonalButtonColors().of(say.color), contentPadding = PaddingValues(horizontal = 10.dp)) { Text(LocalWording.current.of(say.word)) }
             }
         }
     }
@@ -267,10 +271,13 @@ private fun Modifier.keepingHeight(kept: Boolean): Modifier {
     }
 }
 
-/** A button that does something, which may be the [lesser] choice. */
-private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val onClick: () -> Unit) {
-    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), { onMove(move) })
+/** A button that does something, which may be the [lesser] choice. One that names a [color] is in it. */
+private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val color: CardColor? = null, val onClick: () -> Unit) {
+    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), (move as? Move.Say)?.color, { onMove(move) })
 }
+
+private fun ButtonColors.of(color: CardColor?): ButtonColors =
+    if (color == null) this else copy(containerColor = color.ink, contentColor = if (color == CardColor.YELLOW) Color.Black else Color.White)
 
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable
@@ -315,7 +322,7 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
             val margins = PaddingValues(horizontal = margin)
             val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
 
-            if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, contentPadding = margins, content = label)
+            if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors().of(press.color), contentPadding = margins, content = label)
         }
     }
 }

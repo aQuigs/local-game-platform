@@ -333,7 +333,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         return [
             offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
-            offer.says.map((say) => button(say.word, say, lesser)),
+            offer.says.map((say) => button(say.word, say, say.color ? `dyed ${say.color}` : lesser)),
             offer.bid && button(offer.bid.word, offer.bid),
             play?.type === 'play' && !others.length && !isCell(keyOf(play.to)) && button(playing(play), play),
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
