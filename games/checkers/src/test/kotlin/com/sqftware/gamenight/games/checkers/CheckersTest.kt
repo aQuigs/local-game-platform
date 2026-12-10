@@ -1,13 +1,13 @@
 package com.sqftware.gamenight.games.checkers
 
 import com.sqftware.gamenight.table.Checker
-import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -35,9 +35,9 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
 
     /** Ann's turn, who is black. Each square named holds a man, or in capitals a king. */
     private fun turn(black: String, red: String, rules: Rules = Rules.DEFAULT): CheckersState {
-        fun placed(squares: String, color: CheckerColor) = squares.split(' ').associate { square(it) to Checker(color, crowned = it[0].isUpperCase()) }
+        fun placed(squares: String, color: PieceColor) = squares.split(' ').associate { square(it) to Checker(color, crowned = it[0].isUpperCase()) }
 
-        return CheckersState(ann, rules[Checkers.jumpOption], placed(black, CheckerColor.BLACK) + placed(red, CheckerColor.RED), said = null)
+        return CheckersState(ann, rules[Checkers.jumpOption], placed(black, PieceColor.BLACK) + placed(red, PieceColor.RED), said = null)
     }
 
     private fun square(name: String) = Square(name[0].lowercaseChar() - 'a', name[1].digitToInt() - 1)
@@ -62,7 +62,7 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
     fun eachSeatHasTwelveMenNearestItOnTheDarkSquaresWithALightOneAtItsRight() {
         val start = Checkers.start(2, Rules.DEFAULT, seed = 1)
 
-        for ((seat, color) in listOf(start.black to CheckerColor.BLACK, start.black.other to CheckerColor.RED)) {
+        for ((seat, color) in listOf(start.black to PieceColor.BLACK, start.black.other to PieceColor.RED)) {
             val cells = Checkers.view(start, seat).piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile.pieces } }
 
             assertEquals(64, cells.size)
@@ -91,7 +91,7 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
     fun aJumpTakesWhatItGoesOver() {
         val after = turn("c3 a1", "d4 h8").go("c3", "e5")
 
-        assertEquals(listOf(listOf(Checker(CheckerColor.RED)), emptyList()), after.taken)
+        assertEquals(listOf(listOf(Checker(PieceColor.RED)), emptyList()), after.taken)
         assertEquals(setOf("a1", "e5", "h8").mapTo(mutableSetOf(), ::square), after.position.keys)
         assertEquals(bob, after.turn)
     }
@@ -147,7 +147,7 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
         assertEquals(listOf(Checkers.king(square("d8"))), Checkers.legalMoves(there, ann))
 
         val kinged = there.make(Checkers.king(square("d8")))
-        assertEquals(Checker(CheckerColor.BLACK, crowned = true), kinged.position[square("d8")])
+        assertEquals(Checker(PieceColor.BLACK, crowned = true), kinged.position[square("d8")])
         assertEquals(bob, kinged.turn)
     }
 

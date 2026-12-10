@@ -36,6 +36,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 
 private const val FLIGHT_MILLIS = 200
@@ -46,6 +47,11 @@ private const val TAKING_MILLIS = 560
 
 /** How far into that a piece is taken, once the one that takes it has landed. */
 private const val TAKEN_FROM = 0.5f
+
+/** How long a piece takes to drop into an upright board, how far into that it lands, and how far up it then bounces, for the way it came. */
+private const val DROP_MILLIS = 480
+const val LANDED = 0.7f
+private const val BOUNCE = 0.1f
 
 /** How much larger a piece looks in the hand that moves it over a board. */
 private const val RAISED = 0.3f
@@ -77,15 +83,24 @@ class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val spa
 }
 
 /**
- * The cards on their way since the table last changed, the dice [rolled], and the pieces [turned] over, with what each was. It is only a drawing: each card
+ * The cards on their way since the table last changed, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val turned: Map<PiecePlace, Piece> = emptyMap(), val millis: Int = FLIGHT_MILLIS) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<PiecePlace, Tumble>()
-    val turnings = mutableMapOf<PiecePlace, Turning>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
+
+    /** Whether what a move has come to can be told, since all of it has been seen. */
+    val isSeen: Boolean by derivedStateOf { (legs.isEmpty() && dropped.isEmpty() || progress.value >= 1f) && turnings.values.all { it.isDone } }
+
+    /** How much of the way that [place] is dropped from is still ahead of it. */
+    fun aloft(place: PiecePlace): Float = when {
+        place !in dropped -> 0f
+        progress.value < LANDED -> 1 - (progress.value / LANDED).pow(2)
+        else -> BOUNCE * sin(PI.toFloat() * (progress.value - LANDED) / (1 - LANDED))
+    }
 
     fun isArriving(place: PiecePlace): Boolean = isUnderWay && place in arriving
 
@@ -116,7 +131,8 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val travels = travels(before, now)
-    val (taken, others) = travels.entries.partition { (to, from) -> isTaken(before, from, now, to) }
+    val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
+    val (taken, others) = (travels - dropped).entries.partition { (to, from) -> isTaken(before, from, now, to) }
     val onBoard = travels.keys.any { now.isOnBoard(it.pile) }
     // Where nothing took them, as when all are put away, they need not wait
     val isTaking = taken.isNotEmpty() && onBoard
@@ -128,7 +144,15 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     // Those taken first, to be drawn under what takes them
     val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f)
 
-    return Flight(drawn, legs, rolled(before, now), turnedOver(before, now), millis = if (isTaking) TAKING_MILLIS else if (onBoard) BOARD_MILLIS else FLIGHT_MILLIS)
+    val turnings = turnedOver(before, now).mapValues { (place, was) -> Turning(was, ahead = (now.cellsFromMove(place.pile) - 1).coerceAtLeast(0)) }
+    val millis = when {
+        dropped.isNotEmpty() -> DROP_MILLIS
+        isTaking -> TAKING_MILLIS
+        onBoard -> BOARD_MILLIS
+        else -> FLIGHT_MILLIS
+    }
+
+    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis)
 }
 
 /** Draws the cards on their way, over the whole table. */
@@ -152,12 +176,15 @@ fun Flying(flight: Flight, view: TableView) {
                         .graphicsLayer {
                             val to = flight.drawn[leg.to]
                             val part = FastOutSlowInEasing.transform(leg.part(flight.progress.value))
-                            val at = from.toward(to ?: from, part)
+                            // One that takes up where it was and more grows from its middle
+                            val grows = to != null && to.high > from.high * 2 && (to.middle - from.middle).getDistance() < to.high
+                            val start = if (grows) from.copy(middle = to.middle) else from
+                            val at = start.toward(to ?: start, part)
 
                             translationX = at.middle.x - corner.x - size.width / 2
                             translationY = at.middle.y - corner.y - size.height / 2
                             // Not one that a hand has already put down here
-                            val isPutDown = to != null && (to.middle - from.middle).getDistance() < from.high
+                            val isPutDown = to != null && (to.middle - start.middle).getDistance() < from.high
                             scaleX = at.high / from.high * if (isPutDown) 1f else leg.size(flight.progress.value)
                             scaleY = scaleX
                             rotationZ = at.turn

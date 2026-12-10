@@ -1,0 +1,60 @@
+<!--
+The pieces of board games that are carved, and not turned as a checker is: chessmen, by their roles, and marks, each in a square 100 wide.
+The app reads this file itself, so it holds only symbols, made of paths that are either a part of the piece or, as a "shine", a line on it. What
+those are painted with is up to whatever draws them: the gradients are the page's.
+-->
+<svg xmlns="http://www.w3.org/2000/svg">
+    <linearGradient id="ivory"><stop offset="0" stop-color="#c2ab7c"/><stop offset=".18" stop-color="#f0e5cb"/><stop offset=".38" stop-color="#fffdf5"/><stop offset=".62" stop-color="#ead9b4"/><stop offset="1" stop-color="#8f7a4e"/></linearGradient>
+    <linearGradient id="ebony"><stop offset="0" stop-color="#171415"/><stop offset=".18" stop-color="#4a4443"/><stop offset=".36" stop-color="#8a8280"/><stop offset=".6" stop-color="#3a3535"/><stop offset="1" stop-color="#080707"/></linearGradient>
+    <linearGradient id="sapphire" x2="1" y2="1"><stop offset="0" stop-color="#7fb2ea"/><stop offset=".5" stop-color="#2f6fc0"/><stop offset="1" stop-color="#153f7c"/></linearGradient>
+    <linearGradient id="coral" x2="1" y2="1"><stop offset="0" stop-color="#f29a8f"/><stop offset=".5" stop-color="#c8372c"/><stop offset="1" stop-color="#7d130e"/></linearGradient>
+
+    <symbol id="MAN_PAWN" viewBox="0 0 100 100">
+        <path d="M27 94Q25 94 25 91L25 88Q25 84 30 83Q50 80 70 83Q75 84 75 88L75 91Q75 94 73 94Z"/>
+        <path d="M31 82C40 76 44 66 44 55L56 55C56 66 60 76 69 82Q50 79 31 82Z"/>
+        <path d="M36 56Q36 51 41 51L59 51Q64 51 64 56Q50 59 36 56Z"/>
+        <path d="M50 22C60 22 66 29 66 37C66 45 60 52 50 52C40 52 34 45 34 37C34 29 40 22 50 22Z"/>
+    </symbol>
+    <symbol id="MAN_ROOK" viewBox="0 0 100 100">
+        <path d="M22 94Q20 94 20 91L20 87Q20 83 25 82Q50 78 75 82Q80 83 80 87L80 91Q80 94 78 94Z"/>
+        <path d="M27 81C34 74 36 64 36 48L64 48C64 64 66 74 73 81Q50 77 27 81Z"/>
+        <path d="M30 49Q30 43 35 42L65 42Q70 43 70 49Q50 53 30 49Z"/>
+        <path d="M28 43L26 17L37 17L37 25L45 25L45 17L55 17L55 25L63 25L63 17L74 17L72 43Q50 47 28 43Z"/>
+    </symbol>
+    <symbol id="MAN_KNIGHT" viewBox="0 0 100 100">
+        <path d="M22 94Q20 94 20 91L20 87Q20 83 25 82Q50 78 75 82Q80 83 80 87L80 91Q80 94 78 94Z"/>
+        <path d="M29 81Q50 77 71 81C75 66 75 47 67 34C61 25 53 20 46 18L45 10L38 19C33 23 30 30 27 38L19 51C17 55 19 60 23 62C27 64 30 61 34 58C38 56 43 57 47 53C46 62 36 68 29 81Z"/>
+        <path class="shine" d="M52 24C60 31 66 44 65 62"/>
+        <path class="shine" d="M37.500 33.500L38.500 33.500"/>
+    </symbol>
+    <symbol id="MAN_BISHOP" viewBox="0 0 100 100">
+        <path d="M22 94Q20 94 20 91L20 87Q20 83 25 82Q50 78 75 82Q80 83 80 87L80 91Q80 94 78 94Z"/>
+        <path d="M28 81C38 74 42 66 43 56L57 56C58 66 62 74 72 81Q50 77 28 81Z"/>
+        <path d="M33 57Q33 51 39 51L61 51Q67 51 67 57Q50 61 33 57Z"/>
+        <path d="M50 14C62 22 67 33 64 43C62 49 57 52 50 52C43 52 38 49 36 43C33 33 38 22 50 14ZM55 21L49 35L53 36.500L58 25Z"/>
+        <path d="M50 6A5 5 0 1 1 50 16A5 5 0 1 1 50 6Z"/>
+    </symbol>
+    <symbol id="MAN_QUEEN" viewBox="0 0 100 100">
+        <path d="M22 94Q20 94 20 91L20 87Q20 83 25 82Q50 78 75 82Q80 83 80 87L80 91Q80 94 78 94Z"/>
+        <path d="M26 81C37 73 41 62 42 50L58 50C59 62 63 73 74 81Q50 77 26 81Z"/>
+        <path d="M33 51Q33 45 39 45L61 45Q67 45 67 51Q50 55 33 51Z"/>
+        <path d="M39 45L26 18L37 28L41 12L50 25L59 12L63 28L74 18L61 45Q50 48 39 45Z"/>
+        <path d="M50 5A5 5 0 1 1 50 15A5 5 0 1 1 50 5Z"/>
+    </symbol>
+    <symbol id="MAN_KING" viewBox="0 0 100 100">
+        <path d="M22 94Q20 94 20 91L20 87Q20 83 25 82Q50 78 75 82Q80 83 80 87L80 91Q80 94 78 94Z"/>
+        <path d="M26 81C37 73 41 62 42 50L58 50C59 62 63 73 74 81Q50 77 26 81Z"/>
+        <path d="M33 51Q33 45 39 45L61 45Q67 45 67 51Q50 55 33 51Z"/>
+        <path d="M39 45L31 25Q50 16 69 25L61 45Q50 48 39 45Z"/>
+        <path d="M46.500 19L46.500 13L40.500 13L40.500 7L46.500 7L46.500 1L53.500 1L53.500 7L59.500 7L59.500 13L53.500 13L53.500 19Z"/>
+    </symbol>
+
+    <symbol id="MARK_X" viewBox="0 0 100 100">
+        <path d="M16 4L50 36L84 4Q90 2 96 10Q98 15 96 17L64 50L96 83Q98 88 92 94Q87 98 83 96L50 64L17 96Q12 98 6 92Q2 87 4 83L36 50L4 17Q2 12 8 6Q12 2 16 4Z"/>
+        <path class="shine" d="M15 9L50 42L85 9"/>
+    </symbol>
+    <symbol id="MARK_O" viewBox="0 0 100 100">
+        <path d="M50 3A47 47 0 1 1 50 97A47 47 0 1 1 50 3ZM50 27A23 23 0 1 0 50 73A23 23 0 1 0 50 27Z"/>
+        <path class="shine" d="M14 38A38 38 0 0 1 62 12"/>
+    </symbol>
+</svg>

@@ -121,14 +121,24 @@ class TableWireTest {
     fun aPileToLookAtIsWrittenLikeThis() {
         val written = Glow.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("a1"), "", PileLayout.STACK, emptyList(), glow = mapOf(0 to it))) }
 
-        assertEquals(listOf("MOVED", "WON").map { """{"id":{"name":"a1"},"label":"","layout":"STACK","pieces":[],"glow":{"0":"$it"}}""" }, written)
+        assertEquals(listOf("MOVED", "THREATENED", "WON").map { """{"id":{"name":"a1"},"label":"","layout":"STACK","pieces":[],"glow":{"0":"$it"}}""" }, written)
+    }
+
+    @Test
+    fun aPileOfCarvedPiecesInALargeCellIsWrittenLikeThis() {
+        val pile = PileView(PileId("a1"), "", PileLayout.STACK, listOf(Mark(Sign.X), Chessman(ChessRole.KNIGHT, PieceColor.WHITE)), PilePlace.Cell(0, 3, Shade.FELT, columns = 3, rows = 2, part = 4), kind = PieceKind.MARK)
+        val written = """{"id":{"name":"a1"},"label":"","layout":"STACK","pieces":[{"type":"mark","sign":"X"},{"type":"chessman","role":"KNIGHT","color":"WHITE"}],""" +
+            """"place":{"type":"cell","column":0,"row":3,"shade":"FELT","columns":3,"rows":2,"part":4},"kind":"MARK"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
     }
 
     @Test
     fun aPileOfCheckersIsWrittenLikeThis() {
-        val pile = PileView(PileId("bar"), "Bar", PileLayout.COLUMN, CheckerColor.entries.map { Checker(it) } + Checker(CheckerColor.RED, crowned = true), kind = PieceKind.CHECKER)
-        val written = """{"id":{"name":"bar"},"label":"Bar","layout":"COLUMN","pieces":[{"type":"checker","color":"WHITE"},{"type":"checker","color":"BLACK"},{"type":"checker","color":"RED"},""" +
-            """{"type":"checker","color":"RED","crowned":true}],"kind":"CHECKER"}"""
+        val pile = PileView(PileId("bar"), "Bar", PileLayout.COLUMN, PieceColor.entries.map { Checker(it) } + Checker(PieceColor.RED, crowned = true) + Checker(PieceColor.WHITE, under = PieceColor.BLACK), kind = PieceKind.CHECKER)
+        val written = """{"id":{"name":"bar"},"label":"Bar","layout":"COLUMN","pieces":[{"type":"checker","color":"WHITE"},{"type":"checker","color":"BLACK"},{"type":"checker","color":"RED"},{"type":"checker","color":"YELLOW"},""" +
+            """{"type":"checker","color":"RED","crowned":true},{"type":"checker","color":"WHITE","under":"BLACK"}],"kind":"CHECKER"}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))

@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -43,7 +44,6 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.PieceKind
-import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
@@ -192,6 +192,9 @@ private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> U
     }
 }
 
+/** The width of a piece below which there is no telling what it is. */
+private val Smallest = 12.dp
+
 /** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. */
 private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else strip.groups.size / 2 + 1
 
@@ -228,7 +231,8 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
             @Composable
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
-                if (strip in strips) {
+                // Beside a board there may be no room for them, and the board is what matters
+                if (strip in strips && (plan.board == null || middle >= Smallest)) {
                     Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
@@ -249,7 +253,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             Across(plan.farMiddle, Alignment.BottomCenter)
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
-            Words(ui.view.notice, ui.seats)
+            Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
             if (ui.view.facts.isNotEmpty()) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
@@ -273,10 +277,10 @@ fun AmongTheCards(content: @Composable () -> Unit) {
 
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. */
 @Composable
-private fun Words(notice: Notice?, seats: List<SeatUi>) {
+private fun Words(notice: Notice?, seats: List<SeatUi>, modifier: Modifier) {
     Text(
         notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty(),
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,

@@ -4,8 +4,12 @@ const FLIGHT = 200;
 const BOARD = 320;
 const TAKEN = 280;
 
-// How long a piece takes to be turned over
+// How long a piece takes to be turned over, and how much later each in a line is than the one before
 const TURN = 400;
+const NEXT = 90;
+
+// How long a piece takes to drop into an upright board
+const DROP = 480;
 
 /** The cards drawn of each pile, and how many it holds, by its key. */
 function look(page) {
@@ -28,28 +32,51 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     // One that is turned on its side is as wide as it was high
     const scale = Math.max(from.width, from.height) / Math.max(box.width, box.height);
 
+    if (cell?.matches('.holes')) {
+        drop(node, box.bottom - cell.getBoundingClientRect().top);
+        return;
+    }
+
     // Not a transform, which would be turned with it
-    const way = [{ translate: `${x}px ${y}px`, scale, zIndex: 1 }, { translate: '0 0', scale: 1, zIndex: 1 }];
+    const way = [{ translate: `${x}px ${y}px`, scale, zIndex: 2 }, { translate: '0 0', scale: 1, zIndex: 2 }];
     if (!cell) {
         node.animate(way, { duration: FLIGHT, easing: 'ease-out', ...(isTaking && left && { delay: TAKEN, fill: 'backwards' }) });
         return;
     }
 
-    // Raised by the hand that moves it, over the cells between, unless one has already put it down here
-    if (Math.hypot(x, y) > box.width) way.splice(1, 0, { translate: `${x / 2}px ${y / 2}px`, scale: (scale + 1) / 2 + .3, zIndex: 1 });
+    // Raised by the hand that moves it, over the rest, unless one has already put it down here. One that takes up where it was and more grows from its middle
+    if (Math.hypot(x, y) > box.width) way.splice(1, 0, { translate: `${x / 2}px ${y / 2}px`, scale: (scale + 1) / 2 + .3, zIndex: 2 });
+    else if (scale < .5) way[0].translate = '0 0';
     node.animate(way, { duration: BOARD, easing: 'ease-in-out' });
-    cell.animate([{ zIndex: 2 }, { zIndex: 2 }], { duration: BOARD });
+    node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], BOARD);
+}
+
+/** Lets a piece fall from above its column, so far, and bounce. */
+function drop(node, far) {
+    const at = (up, offset, easing) => ({ translate: `0 ${-far * up}px`, offset, easing });
+
+    node.animate([at(1, 0, 'cubic-bezier(.33, 0, .67, .33)'), at(0, .7, 'ease-out'), at(.1, .85, 'ease-in'), at(0, 1)], DROP);
+}
+
+/** How many pieces of a line are turned before one, which starts from where the last move went. */
+function ahead(page, { cell }) {
+    const at = (node) => node.getBoundingClientRect();
+    const [here, far] = [at(cell), [...page.querySelectorAll('.cell.moved')].map(at)];
+    const steps = far.map(({ x, y }) => Math.round(Math.max(Math.abs(x - here.x), Math.abs(y - here.y)) / here.width));
+
+    return steps.length ? Math.max(Math.min(...steps) - 1, 0) : 0;
 }
 
 /** Turns a piece over where it lies: what it was, which is drawn over it until halfway, and then what it is. */
-function turnOver({ node }, html) {
+function turnOver({ node }, html, later) {
     const was = document.createElement('div');
     was.className = 'was';
     was.innerHTML = html;
+    was.firstChild.removeAttribute('data-pile');
     node.parentElement.append(was);
 
-    was.animate([{ transform: 'none' }, { transform: 'rotateY(90deg) scale(1.25)' }], { duration: TURN / 2, easing: 'ease-in', fill: 'forwards' }).finished.then(() => was.remove(), () => {});
-    node.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'none' }], { duration: TURN / 2, delay: TURN / 2, easing: 'ease-out', fill: 'backwards' });
+    was.animate([{ transform: 'none' }, { transform: 'rotateY(90deg) scale(1.25)' }], { duration: TURN / 2, delay: later, easing: 'ease-in', fill: 'forwards' }).finished.then(() => was.remove(), () => {});
+    node.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'none' }], { duration: TURN / 2, delay: later + TURN / 2, easing: 'ease-out', fill: 'backwards' });
 }
 
 /** Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put. */
@@ -81,6 +108,8 @@ export function flying(page, change) {
     const missing = lost?.cards.find(({ face }) => face && !now.get(loser)?.cards.some((card) => card.face === face));
     const source = missing ?? lost?.cards.findLast(({ place }) => !now.get(loser)?.cards.some((card) => card.place === place)) ?? lost?.cards.at(-1);
     const isTaking = [...come].some(([node, from]) => from && node.closest('.cell'));
+    // What a move on a board has come to is not told before it has been made
+    if ([...come.keys()].some((node) => node.closest('.cell'))) page.querySelector('.notice')?.animate({ opacity: [0, 0] }, page.querySelector('.holes') ? DROP : BOARD);
 
     for (const [key, { count, cards }] of now) {
         const was = before.get(key) ?? { count: 0, cards: [] };
@@ -91,7 +120,7 @@ export function flying(page, change) {
             // On a square, one that came from nowhere in place of another is that one, turned over
             const [turned] = card.cell?.matches('.squares .cell') && !gained && !come.get(card.node) ? was.cards : [];
             if (turned) {
-                turnOver(card, turned.html);
+                turnOver(card, turned.html, ahead(page, card) * NEXT);
                 continue;
             }
 

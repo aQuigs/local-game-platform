@@ -13,14 +13,16 @@ const SETTLE = 400;
 const GLIMPSE = 150;
 
 // What is heard as a piece of each kind comes to another pile
-const MOVED = { DOMINO: sound('tile', 4), CHECKER: sound('checker', 3), FLAP: sound('flap', 3) };
+const CHECKER = sound('checker', 3);
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, FLAP: sound('flap', 3) };
 
 // What is heard with what the game says
 const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1) };
 
-// And as one is taken off a board, or turned over on it
+// And as one is taken off a board, turned over on it or dropped into it
 const TAKEN = sound('taken', 3);
 const TURNED = sound('turned', 3);
+const DROPPED = sound('dropped', 3);
 const OVER = sound('game_over');
 
 const line = new Line(changed);
@@ -127,9 +129,12 @@ function changed() {
         const count = (cells) => [...cells.values()].flat().length;
         const isTurned = [...were].every(([pile, pieces]) => are.get(pile)?.length === pieces.length) && count(were) === count(are) && JSON.stringify([...were]) !== JSON.stringify([...are]);
 
+        const isDropped = showing.view.piles.some(({ id, place, pieces }) => place?.shade === 'HOLES' && pieces.length > (were.get(keyOf(id))?.length ?? 0));
+
         if (isTurned) TURNED();
+        else if (isDropped) DROPPED();
         else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, last) !== lying(kind, showing)) heard();
-        if (count(are) < count(were)) TAKEN();
+        if (count(are) < count(were) && offBoard(showing) > offBoard(last)) TAKEN();
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
@@ -140,6 +145,8 @@ function changed() {
 
 /** Where every piece of a kind lies, to tell whether one has moved. */
 const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind }) => kind === of).map(({ glow, ...pile }) => pile));
+
+const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
 const onBoard = ({ view }) => new Map(view.piles.filter(({ kind, place, pieces }) => place?.type === 'cell' && pieces.length && kind !== 'DIE' && kind !== 'FLAP').map(({ id, pieces }) => [keyOf(id), pieces]));

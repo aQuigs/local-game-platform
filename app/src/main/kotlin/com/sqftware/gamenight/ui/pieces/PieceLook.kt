@@ -8,11 +8,13 @@ import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
+import com.sqftware.gamenight.table.Chessman
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Flap
+import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 
@@ -23,6 +25,9 @@ import com.sqftware.gamenight.table.PieceKind
 abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
+
+    /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
+    open val isCounted: Boolean get() = true
 
     /** How a player is told to pick some. */
     @get:StringRes
@@ -45,6 +50,8 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CHECKER -> CheckerLook
     PieceKind.FLAP -> FlapLook
     PieceKind.PIG -> PigLook
+    PieceKind.MARK -> MarkLook
+    PieceKind.CHESSMAN -> ChessmanLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
@@ -87,11 +94,32 @@ private object DominoLook : PieceLook(R.string.dominoes, aspect = 2f, corner = 0
 }
 
 private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.checkers_described) {
+    override val isCounted get() = false
     override val pick get() = R.string.table_pick_checker
+    override val turn get() = R.string.table_turn_checker
 
     // Every checker is seen
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         (piece as? Checker)?.let { CheckerFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+    }
+}
+
+private object MarkLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+    override val isCounted get() = false
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        (piece as? Mark)?.let { MarkFace(it, width, modifier, it.sign.name.takeIf { speaks }, dimmed) }
+    }
+}
+
+private object ChessmanLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+    override val isCounted get() = false
+    override val pick get() = R.string.table_pick_piece
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        (piece as? Chessman)?.let { ChessmanFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }
 }

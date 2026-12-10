@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.backgammon
 
 import com.sqftware.gamenight.table.Checker
-import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -85,7 +85,7 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
     fun bothSeatsSeeTheirOwnHomeAtTheRightOfTheNearSide() {
         val start = Backgammon.start(2, Rules.DEFAULT, seed = 1)
 
-        for ((seat, color) in listOf(ann, bob) zip CheckerColor.entries) {
+        for ((seat, color) in listOf(ann, bob) zip PieceColor.entries) {
             val cells = Backgammon.view(start, seat).piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { (it.column to it.row) to pile } }.toMap()
 
             assertEquals(28, cells.size)

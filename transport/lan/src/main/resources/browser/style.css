@@ -100,10 +100,10 @@ a { color: var(--gold); }
 .standings :is(th, td):first-child { width: 100%; padding-left: 0; text-align: left; white-space: normal; }
 .guide { display: grid; gap: 8px; color: var(--soft); }
 
-.over { position: fixed; inset: 0; z-index: 2; overflow: auto; background: #000a; }
+.over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
 /* The last play is seen before the result covers it */
 .late { animation: appear .3s 1s both; }
-.table:has(.won) > .late { animation-delay: 2.5s; }
+.table:has(.board) > .late { animation-delay: 2.5s; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
 
 /* The table */
@@ -223,8 +223,8 @@ a { color: var(--gold); }
 .cell:hover { background: none; }
 .cell.near-edge { flex-direction: column-reverse; }
 .cell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0004, #0000 35% 65%, #0004), var(--mark); }
-.cell.column:not(.plain)::before { clip-path: polygon(0 0, 100% 0, 50% 92%); }
-.cell.column.near-edge:not(.plain)::before { clip-path: polygon(0 100%, 100% 100%, 50% 8%); }
+.cell.column:not(.plain, .holes)::before { clip-path: polygon(0 0, 100% 0, 50% 92%); }
+.cell.column.near-edge:not(.plain, .holes)::before { clip-path: polygon(0 100%, 100% 100%, 50% 8%); }
 .board.squares { --room: calc((100dvh - 300px) / var(--rows)); --card: min(calc((100vw - 42px) / var(--columns)), max(30px, var(--room)), 76px); }
 /* What has been taken off it, or is yet to go on it, leaves it the height */
 .table:has(.board) :is(.far, .near) .group { --card: 28px; min-height: 28px; }
@@ -236,7 +236,7 @@ a { color: var(--gold); }
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares) { display: grid; grid: auto auto 1fr / auto 1fr; gap: 6px 16px; }
+    .table:has(.squares) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
     .table:has(.squares) .shared { grid-area: 1 / 1 / 4; }
     .table:has(.squares) .near { justify-content: flex-end; }
     .board.squares { --card: calc((100dvh - 64px) / var(--rows)); }
@@ -246,15 +246,39 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
 .squares .cell .slot { flex: none; width: auto; }
-.squares .card.checker { width: calc(var(--card) * .8); height: calc(var(--card) * .8); margin: 0; }
+/* Over every square, for what moves or hops to be seen whole */
+.squares .cell:not(.holes) .slot { z-index: 1; }
+.squares .card.man { width: calc(var(--card) * var(--fill, .8) * var(--wide)); height: calc(var(--card) * var(--fill, .8) * var(--wide)); margin: 0; }
 .squares .cell.light { --mark: #e6cb98; }
 .squares .cell.dark { --mark: #8a5a36; }
+.squares .cell.felt { --mark: #1e8049; }
+.squares .cell:is(.light, .dark, .felt)::before { box-shadow: inset var(--left, 0) 0 #38230f, inset 0 var(--top, 0) #38230f, inset 0 0 0 .5px #0006; }
+.squares .cell.line-left { --left: 4px; }
+.squares .cell.line-top { --top: 4px; }
+/* Where four squares meet, so over all of them */
+.dot { position: absolute; z-index: 1; top: -4px; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: #0c2616; }
+/* An upright board, seen from in front, with a hole in each row for what has been dropped into it */
+.board:has(.holes) { border-color: #173f9c; background: #0d2547; }
+.squares .cell.holes { justify-content: flex-start; }
+.squares .cell.holes .slot { flex: 0 0 var(--card); align-items: center; justify-content: center; width: var(--card); }
+.squares .cell.holes::before {
+    z-index: 1;
+    opacity: 1;
+    background: radial-gradient(circle closest-side, #0000 56%, #0007 78%, #123a92 80% 84%, #3a72de 86% 92%, #2259c4 95%) 0 0 / var(--card) var(--card);
+}
+.squares .cell.holes.can::after { z-index: 1; inset: -2px 25% auto; border-width: 0 0 4px; border-radius: 4px; }
+.holes .slot:is(.moved, .won)::after { content: ""; position: absolute; z-index: 1; inset: 10%; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000a; pointer-events: none; animation: appear .1s .35s both; }
+.holes .slot.won::after { box-shadow: 0 0 0 4px #fff, 0 0 0 6px #000a, 0 0 14px 8px #fff9; animation: appear .1s .35s both, beat .6s .5s 4 alternate; }
+@keyframes beat { to { transform: scale(.9); } }
 .squares .cell.moved::before { background: linear-gradient(#e6b95c66, #e6b95c66), var(--mark); opacity: 1; }
-.squares .cell.won::before { background: radial-gradient(var(--gold), #e6b95c4d), var(--mark); opacity: 1; }
-.squares .cell.can::after { border-radius: 50%; inset: 8%; }
-.cell.won .card { animation: hop .45s calc(var(--column) * 60ms) 2; }
+/* What a move has come to is seen once it has been made */
+.squares .cell.won::before { background: radial-gradient(var(--gold), #e6b95c4d), var(--mark); opacity: 1; animation: plain .35s; }
+.squares .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33), var(--mark); opacity: 1; animation: plain .35s; }
+@keyframes plain { from, to { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; } }
+.squares .cell.can::after { z-index: 1; border-radius: 50%; inset: 8%; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
+.cell.won .card { animation: hop .45s calc(.35s + var(--column) * 60ms) 2; }
 @keyframes hop { 50% { translate: 0 -30%; } }
-@media (prefers-reduced-motion: reduce) { .cell.won .card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cell.won .card, .holes .slot.won::after { animation: none; } }
 .was { position: absolute; inset: 0; z-index: 1; }
 .cell.plain { --mark: #473019; }
 .cell.light { --mark: #c9a673; }
@@ -467,16 +491,32 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     box-shadow: var(--ring), 0 calc(var(--card) * .06) calc(var(--card) * .08) #000a, inset 0 -2px 3px var(--cut), inset 0 1px 1px var(--lip);
 }
 .card.checker::before { content: ""; position: absolute; inset: 21%; border-radius: 50%; background: radial-gradient(circle at 65% 75%, var(--hollow)); }
+.card.checker.disc::before { content: none; }
+/* Flat, with what is under it showing below */
+.card.checker.disc { background: linear-gradient(150deg, #fffef8, #e6dbbf); box-shadow: var(--ring), 0 calc(var(--card) * .05) 0 var(--under, #2c292b), 0 calc(var(--card) * .09) calc(var(--card) * .08) #000a, inset 0 1px 1px var(--lip); }
+.card.checker.disc.BLACK { --under: #e9dfc6; background: linear-gradient(150deg, #454142, #171517); }
 .card.checker.RED { --cut: #45090acc; --lip: #f6a79b99; --hollow: #c93a30, #8c1a15; --body: #f0776a, #b8261f 45%, #851611 82%, #5a0d0b; }
-.card.checker.dim { opacity: .45; }
+.card.checker.YELLOW { --cut: #7a5403cc; --lip: #fff6ccaa; --hollow: #f7cf45, #cb970f; --body: #fff3b0, #f0be1e 45%, #c48f0a 82%, #9a6c04; }
+.card.man.dim { opacity: .45; }
+/* Laid down, as a king is that has lost */
+.card.carved:is(.WHITE, .BLACK) { transition: rotate .35s .5s ease-in; }
+.card.carved:is(.WHITE, .BLACK).dim { opacity: 1; rotate: 90deg; }
+/* As the symbols of carved.svg are painted */
+.squares .carved:is(.WHITE, .BLACK) { --fill: .94; }
+.card.carved, .stack .deep .card.carved { height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
+.carved svg { display: block; width: 100%; height: 100%; overflow: visible; fill: url(#ivory); stroke: #5c4a26; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(.02em .12em .08em #000a); --shine: #8f7a4e; }
+.carved.BLACK svg { fill: url(#ebony); stroke: #000; --shine: #b5adaa; }
+.carved.X svg { fill: url(#sapphire); stroke: #0c2a55; --shine: #fff8; }
+.carved.O svg { fill: url(#coral); stroke: #56100b; --shine: #fff8; }
+.shine { fill: none; stroke: var(--shine); stroke-width: 4; stroke-linecap: round; }
 .card.checker.king::before { inset: 21%; box-shadow: 0 0 0 calc(var(--card) * .03) #e2b347; }
 .crown { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #e2b347; stroke: #9a6b14; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(1px 2px 1px #000a); }
 .stack .deep .card.checker { box-shadow: 0 calc(var(--card) * .09) 0 -1px var(--cut), 0 calc(var(--card) * .14) calc(var(--card) * .1) #000a; }
 .card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
-.cell .checker.can { --ring: 0 0 0 2px var(--gold); }
-.cell .checker.picked { --ring: 0 0 0 4px var(--gold); transform: translateY(-8px); }
-.squares .checker.picked { transform: scale(1.1); }
-.squares .checker:is(.can, .picked) { cursor: grab; }
+.cell .man.can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
+.cell .man.picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
+.squares .man.picked { transform: scale(1.1); }
+.squares .man:is(.can, .picked) { cursor: grab; }
 
 .bidder { display: flex; align-items: center; gap: 8px; --card: 38px; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }

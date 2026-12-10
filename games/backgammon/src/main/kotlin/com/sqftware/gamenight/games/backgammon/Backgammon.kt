@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.backgammon
 
 import com.sqftware.gamenight.table.Checker
-import com.sqftware.gamenight.table.CheckerColor
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
@@ -9,6 +8,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -98,7 +98,7 @@ object Backgammon : Game<BackgammonState> {
     private const val FAR = 0
     private const val NEAR = 1
 
-    private val Seat.color get() = CheckerColor.entries[index]
+    private val Seat.color get() = PieceColor.entries[index]
 
     /** The one that [seat] throws for who goes first. */
     fun die(seat: Seat) = PileId("die${seat.index + 1}")

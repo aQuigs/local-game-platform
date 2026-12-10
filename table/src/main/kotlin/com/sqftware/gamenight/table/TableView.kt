@@ -68,11 +68,14 @@ sealed interface PilePlace {
 
     /**
      * On the table's board, which is as large as its cells make it: so many across and so many down, as it lies in front of the
-     * seat whose view it is. A [PileLayout.ROW] has all of its row there, as dice thrown onto the board.
+     * seat whose view it is. One that takes up several [columns] or [rows] of those is at the first of each, and a [PileLayout.ROW]
+     * has all of its row, as dice thrown onto the board. A heavy line parts it from those in another [part] of the board.
      */
     @Serializable
     @SerialName("cell")
-    data class Cell(val column: Int, val row: Int, val shade: Shade = Shade.PLAIN) : PilePlace
+    data class Cell(val column: Int, val row: Int, val shade: Shade = Shade.PLAIN, val columns: Int = 1, val rows: Int = 1, val part: Int = 0) : PilePlace {
+        val isUpright: Boolean get() = shade == Shade.HOLES
+    }
 }
 
 /** How a cell of a board is marked out from those beside it. One that is [PLAIN] is no part of the pattern, as the bar and the tray of a backgammon board. */
@@ -80,6 +83,12 @@ enum class Shade {
     PLAIN,
     LIGHT,
     DARK,
+
+    /** All alike, with lines between them, and a dot two squares in from each corner of a board of eight. */
+    FELT,
+
+    /** On a board that stands upright, with a hole in each of its rows through which to see what was dropped into it. */
+    HOLES,
 }
 
 /** Why a place in a pile is to be looked at. */
@@ -87,7 +96,10 @@ enum class Glow {
     /** The last move went from there or to there, for a player who looked away. */
     MOVED,
 
-    /** What lies there is part of what won the game. */
+    /** What lies there is under attack, and has to be seen to. */
+    THREATENED,
+
+    /** What lies there is part of what won, be it the game or a part of it. */
     WON,
 }
 

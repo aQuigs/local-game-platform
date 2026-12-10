@@ -19,6 +19,8 @@ enum class PieceKind(val isRolled: Boolean = false) {
     CHECKER,
     FLAP,
     PIG(isRolled = true),
+    MARK,
+    CHESSMAN,
 }
 
 @Serializable
@@ -61,10 +63,10 @@ data class Domino(val first: Int, val second: Int) : Piece {
     }
 }
 
-/** A round piece of a board game. One that is [crowned] lies with its other side up. */
+/** A round piece of a board game. One that is [crowned] lies with its other side up, and one with another color [under] it is a flat disc. */
 @Serializable
 @SerialName("checker")
-data class Checker(val color: CheckerColor, val crowned: Boolean = false) : Piece
+data class Checker(val color: PieceColor, val crowned: Boolean = false, val under: PieceColor? = null) : Piece
 
 /** A numbered tile that is hinged in its place, where it stands up or has been shut. */
 @Serializable
@@ -86,12 +88,42 @@ enum class PigPose(val word: String) {
     JOWLER("Leaning Jowler"),
 }
 
-enum class CheckerColor {
-    WHITE,
-    BLACK,
-    RED,
+/** What a player leaves in a square to have it, as in tic-tac-toe. */
+@Serializable
+@SerialName("mark")
+data class Mark(val sign: Sign) : Piece
+
+enum class Sign {
+    X,
+    O,
+}
+
+@Serializable
+@SerialName("chessman")
+data class Chessman(val role: ChessRole, val color: PieceColor) : Piece
+
+enum class ChessRole {
+    PAWN,
+    KNIGHT,
+    BISHOP,
+    ROOK,
+    QUEEN,
+    KING,
     ;
 
     /** As a player says it. */
-    val word = name.lowercase().replaceFirstChar(Char::titlecase)
+    val word = capitalized(name)
 }
+
+enum class PieceColor {
+    WHITE,
+    BLACK,
+    RED,
+    YELLOW,
+    ;
+
+    /** As a player says it. */
+    val word = capitalized(name)
+}
+
+private fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)

@@ -27,8 +27,10 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.checkers.Checkers
+import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.hearts.Hearts
@@ -37,9 +39,11 @@ import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
+import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -454,8 +458,31 @@ class TableShots {
 
     @Test
     fun aBoardOfSquares() {
-        Checkers.shoot(HandTable(2), "checkers") { now -> now.view.piles.filter { it.id.name == "taken" }.all { it.pieces.size > 2 } }
-        shootTurned("checkers")
+        val mid = mapOf<Game<*>, (Snapshot) -> Boolean>(
+            Checkers to { now -> now.view.piles.filter { it.id.name == "taken" }.all { it.pieces.size > 2 } },
+            FourInARow to { now -> now.view.pieces > 15 },
+            Reversi to { now -> now.view.pieces > 20 && now.moves.any { it is Move.Flip } },
+            UltimateTicTacToe to { now -> now.view.pieces > 30 },
+            Chess to { now -> now.view.piles.filter { it.id.name == "taken" }.all { it.pieces.size > 2 } },
+        )
+
+        for ((game, shown) in mid) {
+            val name = game.name.filter { it.isLetter() }.lowercase()
+
+            game.shoot(HandTable(2), name, shown = shown)
+            shootTurned(name)
+            game.shootWon(name)
+        }
+    }
+
+    private val TableView.pieces get() = piles.filter { it.place is PilePlace.Cell }.sumOf { it.pieces.size }
+
+    private fun Game<*>.shootWon(name: String) {
+        val two = HandTable(2)
+        val over = (1L..500).firstNotNullOf { seed -> playedAt(two, seed).last().takeIf { it.outcome?.places?.first()?.size == 1 } }
+
+        show(two, listOf(WrittenLink(two.me, over.view, over.moves, over.toAct, over.outcome)), host, game = this)
+        compose.shoot("$name-won")
     }
 
     @Test

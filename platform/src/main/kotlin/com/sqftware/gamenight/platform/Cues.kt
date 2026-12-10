@@ -21,6 +21,9 @@ enum class Cue {
     /** A piece has been turned over where it lies. */
     PIECE_TURNED,
 
+    /** A piece has been dropped into a board that stands upright. */
+    PIECE_DROPPED,
+
     DICE_ROLLED,
     PIGS_ROLLED,
     KNOCK,

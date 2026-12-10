@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
@@ -7,6 +8,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
+import kotlin.math.abs
 
 private val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
 
@@ -22,6 +24,17 @@ fun rolled(before: TableView, now: TableView): Set<PiecePlace> {
 val TableView.hasBoard: Boolean get() = piles.any { it.place is PilePlace.Cell }
 
 fun TableView.isOnBoard(pile: PileId): Boolean = piles.any { it.id == pile && it.place is PilePlace.Cell }
+
+/** Whether what comes to [pile] is dropped into it. */
+fun TableView.isUpright(pile: PileId): Boolean = piles.any { it.id == pile && (it.place as? PilePlace.Cell)?.isUpright == true }
+
+/** How many cells [pile] is from where the last move went. */
+fun TableView.cellsFromMove(pile: PileId): Int {
+    fun cells(those: (PileView) -> Boolean) = piles.filter(those).mapNotNull { it.place as? PilePlace.Cell }
+    val here = cells { it.id == pile }.firstOrNull() ?: return 0
+
+    return cells { it.glow[0] == Glow.MOVED }.minOfOrNull { maxOf(abs(it.column - here.column), abs(it.row - here.row)) } ?: 0
+}
 
 /** Whether a piece that has come [to] a place [from] another was taken off a board. */
 fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile)

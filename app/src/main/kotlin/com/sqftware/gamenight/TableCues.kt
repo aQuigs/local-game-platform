@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.table.isTaken
+import com.sqftware.gamenight.ui.table.isUpright
 import com.sqftware.gamenight.ui.table.rolled
 import com.sqftware.gamenight.ui.table.travels
 import com.sqftware.gamenight.ui.table.turnedOver
@@ -29,6 +30,7 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
     *PieceKind.entries.map { kind -> kind.heard.takeIf { before != null && hasMoved(kind, before.view, now.view) } }.toTypedArray(),
     Cue.PIECE_TAKEN.takeIf { before != null && travels(before.view, now.view).any { (to, from) -> isTaken(before.view, from, now.view, to) } },
     Cue.PIECE_TURNED.takeIf { before != null && turnedOver(before.view, now.view).isNotEmpty() },
+    Cue.PIECE_DROPPED.takeIf { before != null && isDropped(before.view, now.view) },
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
@@ -41,13 +43,13 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
     // What glows makes no sound
     val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }.map { it.copy(glow = emptyMap()) }) }
 
-    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isOnlyTurned(were, are)
+    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
 }
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.CARD, PieceKind.DEED -> Cue.CARD_MOVED
-    PieceKind.CHECKER -> Cue.CHECKER_MOVED
+    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN -> Cue.CHECKER_MOVED
     PieceKind.FLAP -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
@@ -59,7 +61,9 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.BUST -> Cue.BUST
 }
 
-private fun isOnlyTurned(before: TableView, now: TableView) = turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()
+private fun isHeardOtherwise(before: TableView, now: TableView) = isDropped(before, now) || turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()
+
+private fun isDropped(before: TableView, now: TableView) = travels(before, now).keys.any { now.isUpright(it.pile) }
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.

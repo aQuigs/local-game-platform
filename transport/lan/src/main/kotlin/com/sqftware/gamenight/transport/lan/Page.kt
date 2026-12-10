@@ -34,7 +34,7 @@ private val FILES = mapOf(
 )
 
 private val RECORDINGS = (1..6).map { "dice_$it.ogg" } + (1..4).map { "tile_$it.ogg" } +
-    listOf("checker", "flap", "pigs", "taken", "turned").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("knock_1.ogg", "bust_1.ogg", "game_over.ogg")
+    listOf("checker", "flap", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("knock_1.ogg", "bust_1.ogg", "game_over.ogg")
 
 /**
  * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its
