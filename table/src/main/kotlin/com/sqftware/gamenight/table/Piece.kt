@@ -37,6 +37,59 @@ data class Die(val face: Int) : Piece {
     }
 }
 
+/**
+ * A die of any make, as those of board games are, which is blank until it is rolled. A cube with spots has as many as its [face] says. Any other
+ * has its face written on it, unless that is the word for a [DieColor], which shows as a spot of it, or [COLORS], or it has an [ink]: then its face
+ * is a [Rank] by its symbol, shown as on a poker die.
+ */
+@Serializable
+@SerialName("oddDie")
+data class OddDie(val shape: DieShape, val color: DieColor, val face: String = "", val ink: DieColor? = null) : Piece {
+    init {
+        require(face.isEmpty() || if (shape.isSpotted) face.toIntOrNull() in Die.faces else face.length <= COLORS.length) { "A die cannot show $face" }
+    }
+
+    companion object {
+        /** What a die of colors can show. */
+        val colors = listOf(DieColor.RED, DieColor.YELLOW, DieColor.GREEN, DieColor.BLUE, DieColor.WHITE, DieColor.BLACK)
+
+        /** The face of one that shows all of its [colors], as it does where it lies to be picked. */
+        const val COLORS = "colors"
+    }
+}
+
+/** What a die looks like from above. The first three are cubes with spots. */
+enum class DieShape {
+    SMALL,
+    MEDIUM,
+    LARGE,
+    CUBE,
+    FOUR,
+    EIGHT,
+    TEN,
+    TWELVE,
+    TWENTY,
+    ;
+
+    val isSpotted get() = this <= LARGE
+}
+
+enum class DieColor {
+    RED,
+    ORANGE,
+    YELLOW,
+    GREEN,
+    BLUE,
+    PURPLE,
+    WHITE,
+    BLACK,
+    IVORY,
+    ;
+
+    /** As a die's face names it, and a player says it. */
+    val word = name.lowercase()
+}
+
 /** A domino as it lies: [first] is its upper half in a hand, and in a line the half nearer to where that starts. */
 @Serializable
 @SerialName("domino")

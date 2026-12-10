@@ -46,7 +46,11 @@ private val DeedGroup.color get() = when (this) {
 
 fun Deed?.spoken() = if (this == null) "Face-down card" else "$this, ${group.word}"
 
-private val Ink = Color(0xFF1E1B16)
+internal val Ink = Color(0xFF1E1B16)
+
+/** What is read on this [color]. */
+internal fun inkOn(color: Color) = if (color.luminance() > 0.3f) Ink else Color.White
+
 private val BackInk = Color(0xFFC8281E)
 
 /** As near as a free one comes to what deeds are printed in. */
@@ -68,7 +72,7 @@ internal fun BoxScope.DeedFace(deed: Deed, width: Dp) {
             Heading(property, width, Ink)
         } else {
             val band = deed.group.color
-            val onBand = if (band.luminance() > 0.3f) Ink else Color.White
+            val onBand = inkOn(band)
 
             Column(Modifier.fillMaxWidth().height(width * 0.2f).background(band).border(width * 0.008f, Ink), Arrangement.Center, Alignment.CenterHorizontally) {
                 Line("TITLE DEED", width * 0.042f, onBand, FontWeight.Medium, spacing = 0.25f)

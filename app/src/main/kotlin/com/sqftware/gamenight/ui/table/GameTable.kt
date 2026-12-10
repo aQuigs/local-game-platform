@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
@@ -194,7 +195,7 @@ fun GameTable(
 private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> Unit) = when (to) {
     HandOrder.RANK -> Mark(stringResource(if (colored) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
     HandOrder.SUIT -> Mark(stringResource(if (colored) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
-        if (colored) ColorsMark(16.dp) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
+        if (colored) ColorsMark(Modifier.size(16.dp)) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
     }
 }
 

@@ -121,7 +121,7 @@ enum class Glow {
  * should know. [gaps] are the places along a row, counted from 0, that pieces have left empty. [chips] are
  * what is bet on it, by what each is worth, from the bottom, or what marks it. [faded] are the positions of those to look past, as dice that
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
- * that was kept, whatever they show. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
+ * that was kept, whatever they show. [counts] are how many alike lie at each of its positions, where that is not one. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
  * of its positions, where an empty cell of a board has the first.
  */
 @Serializable
@@ -136,6 +136,7 @@ data class PileView(
     val kind: PieceKind = PieceKind.CARD,
     val faded: Set<Int> = emptySet(),
     val rolls: List<Int> = emptyList(),
+    val counts: List<Int> = emptyList(),
     val tally: String = "",
     val glow: Map<Int, Glow> = emptyMap(),
 ) {
