@@ -173,6 +173,19 @@ class TableWireTest {
     }
 
     @Test
+    fun aPrintedCardIsWrittenLikeThis() {
+        val written = listOf(
+            Portrait(Person.STUNT_MAN, backdrop = CardColor.RED) to """{"type":"portrait","person":"STUNT_MAN","backdrop":"RED"}""",
+            Phrase("male", lead = "Are you") to """{"type":"phrase","words":"male","lead":"Are you"}""",
+        )
+
+        for ((piece, text) in written) {
+            assertEquals(text, Json.encodeToString(Piece.serializer(), piece))
+            assertEquals(piece, Json.decodeFromString(Piece.serializer(), text))
+        }
+    }
+
+    @Test
     fun aPigIsWrittenLikeThis() {
         val pile = PileView(PileId("dice"), "", PileLayout.ROW, listOf(Pig(PigPose.SNOUTER), Pig(PigPose.JOWLER, isTurned = true, isTouching = true)), kind = PieceKind.PIG)
         val written = """{"id":{"name":"dice"},"label":"","layout":"ROW","pieces":[{"type":"pig","pose":"SNOUTER"},{"type":"pig","pose":"JOWLER","isTurned":true,"isTouching":true}],"kind":"PIG"}"""

@@ -34,7 +34,7 @@ data class GuessWhoState(
     /** The seats that have turned up their own cards. Until both have, nobody is asked anything. */
     val ready: Set<Seat> = emptySet(),
     /** Who still stands on each seat's tray. */
-    val up: List<Set<Person>> = secrets.map { Person.entries.toSet() },
+    val up: List<Set<Person>> = secrets.map { GuessWho.people.toSet() },
     /** Whether the seat whose turn it is has said that it will guess. */
     val isGuessing: Boolean = false,
     /** What the last guess came to, until the next move. */
@@ -63,6 +63,8 @@ object GuessWho : Game<GuessWhoState> {
     override val medium = PieceKind.CHECKER
     override val hasHands = true
 
+    internal val people = Person.entries.filter { it <= Person.TOM }
+
     internal val guess = Move.Say("Guess")
     internal val back = Move.Say("Don't guess")
     internal val endTurn = Move.Say("End turn")
@@ -84,7 +86,7 @@ object GuessWho : Game<GuessWhoState> {
     override fun start(players: Int, rules: Rules, seed: Long): GuessWhoState {
         val random = Random(seed)
 
-        return GuessWhoState(rules[forgivesOption], Person.entries.shuffled(random).take(players), seats(players).random(random))
+        return GuessWhoState(rules[forgivesOption], people.shuffled(random).take(players), seats(players).random(random))
     }
 
     override fun choices(state: GuessWhoState, seat: Seat): List<Choice<GuessWhoState>> = state.copy(said = null).run {
@@ -109,7 +111,7 @@ object GuessWho : Game<GuessWhoState> {
             PileView(id, label, PileLayout.STACK, listOf(portrait), place, kind = PieceKind.PORTRAIT, glow = listOfNotNull(glow).associateBy { 0 })
 
         // Whoever it was stands up at the end, even if flipped down by mistake
-        val faces = Person.entries.mapIndexed { index, person ->
+        val faces = people.mapIndexed { index, person ->
             pile(face(person, seat), person.word, Portrait(person, frame, person in state.upFor(seat) || person == sought), cell(index), Glow.WON.takeIf { person == sought })
         }
         val mine = pile(mystery(seat), "Your person", Portrait(state.secretOf(seat)).takeIf { seat in state.ready }, cell(faces.size))
@@ -118,7 +120,7 @@ object GuessWho : Game<GuessWhoState> {
         return TableView(faces + mine + theirs, state.said ?: state.prompt(seat), seats(2).map { Fact("Faces up", "${state.upFor(it).size}", setOf(it)) })
     }
 
-    private fun GuessWhoState.flips() = Person.entries.map { person ->
+    private fun GuessWhoState.flips() = people.map { person ->
         Move.Flip(face(person, turn), face(person, turn)).then { with(upFor(turn).let { if (person in it) it - person else it + person }) }
     }
 

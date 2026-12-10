@@ -214,6 +214,8 @@ export function table({ place, showing, returning }, offer, order, act) {
             const [looks = '', onclick] = touch(pile, top);
             const isWhole = looks.startsWith('whole');
             const isUpright = shade === 'HOLES';
+            const isMarquee = shade === 'MARQUEE';
+            const shown = [...pile.pieces.keys()].slice(isMarquee && pile.layout === 'STACK' ? -1 : 0);
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
             const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
             const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${pile.pieces[top] ? lookOf(pile).spoken(pile.pieces[top]) : 'face down'}`.toLowerCase() : 'empty';
@@ -221,10 +223,11 @@ export function table({ place, showing, returning }, offer, order, act) {
 
             return h(onclick ? 'button' : 'div', { class: marked, style: lies, onclick, 'aria-label': `${pile.label}, ${held}` },
                 isDotted && h('i', { class: 'dot' }),
-                pile.pieces.map((_, position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
+                isMarquee && !shown.length && h('b', {}, pile.label),
+                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        const sort = slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : 'squares';
+        const sort = slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares';
 
         return h('div', { class: `board ${sort}`, style: style({ columns, rows, ...slant?.size }) }, slant?.sheet(cells), cells.map(cell));
     }

@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
@@ -27,6 +28,12 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
 
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
+
+    /** The widest it is drawn in a hand whose pieces do not overlap. */
+    open val inRack: Dp get() = 48.dp
+
+    /** How wide it is at a seat beside a board, for the width of a card in the middle: most have only been taken off that, or are yet to go on it. */
+    open val besideBoard: Float get() = 0.4f
 
     /** How a player is told to pick some. */
     @get:StringRes
@@ -53,6 +60,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CHESSMAN -> ChessmanLook
     PieceKind.BLOCK -> BlockLook
     PieceKind.PORTRAIT -> PortraitLook
+    PieceKind.PHRASE -> PhraseLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {

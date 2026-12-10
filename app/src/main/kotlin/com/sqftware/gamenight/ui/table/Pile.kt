@@ -53,6 +53,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -242,8 +243,8 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, and in a tray so can all the others. */
-private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, and in a tray or along a printed edge so can all the others. */
+private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade == Shade.PRINTED } == true
 
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
 private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()

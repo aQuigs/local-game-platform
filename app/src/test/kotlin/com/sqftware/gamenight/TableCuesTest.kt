@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -102,6 +103,17 @@ class CueTest {
     fun aPieceTakenOffABoardSoundsLikeItAndOneThatMovesOnItDoesNot() {
         assertCues(board("a"), board("c"), Cue.CHECKER_MOVED)
         assertCues(board("a", "b"), board("c", taken = 1), Cue.CHECKER_MOVED, Cue.PIECE_TAKEN)
+    }
+
+    @Test
+    fun aCardDrawnFromADeckOnABoardIsNotTakenOffIt() {
+        fun drawn(count: Int): Snapshot {
+            val deck = PileView(PileId("deck"), "", PileLayout.STACK, List(9 - count) { null }, PilePlace.Cell(0, 0, Shade.MARQUEE), kind = PieceKind.PHRASE)
+
+            return shown().copy(view = TableView(listOf(deck, PileView(PileId("hand", me), "", PileLayout.SPREAD, List(count) { Phrase("$it") }, kind = PieceKind.PHRASE))))
+        }
+
+        assertCues(drawn(1), drawn(2), Cue.CARD_MOVED)
     }
 
     @Test

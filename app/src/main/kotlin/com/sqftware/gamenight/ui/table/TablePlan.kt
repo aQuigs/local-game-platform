@@ -57,10 +57,7 @@ internal val HeapSize = Size(1.9f, 2f)
 private const val MOST_IN_ROW = 3
 internal const val ROWS_APART = 0.12f
 
-/** How wide what lies at a seat is beside a board, for the width of a card in the middle: it has only been taken off that, or is yet to go on it. */
-private const val BESIDE_BOARD = 0.4f
-
-/** More seats than this across the table take two rows. */
+/** More seats than this across the table take two rows, unless a board has the height. */
 private const val ABREAST = 4
 
 /** A pile where it lies, under any that lies [over] it and amid those [around] it or in [chains] from it. A pile [fanned] is a hand whose cards this device may not see. It lies in so many [rows]. */
@@ -229,7 +226,7 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val abreast = if (across.size > ABREAST) (across.size + 1) / 2 else across.size
+    private val abreast = if (across.size > ABREAST && board == null) (across.size + 1) / 2 else across.size
     val farTable = farRow(across.take(abreast))
 
     /** A second row of them, if there are too many for one. */
@@ -237,11 +234,11 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
-    val nearTable = Strip(listOf(group(near, PilePlace.AtSeat)), scale = if (board != null) BESIDE_BOARD else if (hand?.shown.isNullOrEmpty()) 1f else 1 / NEARER)
+    val nearTable = atSeats(listOf(near), scale = if (hand?.shown.isNullOrEmpty()) 1f else 1 / NEARER)
     val strips: List<Strip> = listOfNotNull(farTable, farSecond, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
 
     /** The height that a board leaves what lies at the seats. */
-    val besideBoard: Dp = if (board == null) 0.dp else (TableCard * BESIDE_BOARD + Gap) * listOf(farTable, nearTable).count { it in strips }
+    val besideBoard: Dp = if (board == null) 0.dp else listOf(farTable, nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + strip.tallest + Gap }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** Whether a die or two are all there is to look at. */
@@ -259,7 +256,13 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 
-    private fun farRow(seats: List<SeatUi>) = Strip(seats.map { group(it, PilePlace.AtSeat) }, scale = if (board == null) 1 / NEARER else BESIDE_BOARD)
+    private fun farRow(seats: List<SeatUi>) = atSeats(seats, scale = 1 / NEARER)
+
+    private fun atSeats(seats: List<SeatUi>, scale: Float): Strip {
+        val groups = seats.map { group(it, PilePlace.AtSeat) }
+
+        return Strip(groups, if (board == null) scale else groups.flatMap { it.spots }.maxOfOrNull { it.look.besideBoard } ?: scale)
+    }
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
         val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot ->
@@ -311,6 +314,9 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
     private val longest = laid.flatMap { it.spots }.flatMap { it.around }.maxOfOrNull { it.pile.pieces.size } ?: 0
     private val unsqueezed = ways(Int.MAX_VALUE)
     private val ways = unsqueezed + (longest - 1 downTo SHORTEST).flatMap(::ways)
+
+    /** The height of its tallest pile, with cards as wide as they may be. */
+    val tallest: Dp get() = TableCard * scale * laid.flatMap { it.spots }.maxOf { it.heightInCards }
 
     /** The room each group has. */
     fun room(width: Dp): Dp = (width - Gap * 2 * (groups.size - 1)) / groups.size

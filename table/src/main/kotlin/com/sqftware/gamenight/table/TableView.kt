@@ -97,6 +97,10 @@ enum class Shade {
     /** Openings in a tray of colored plastic, with a frame that stands in each. */
     RED_TRAY,
     BLUE_TRAY,
+
+    /** Spaces printed along the edge of a white board, and its middle, which is yellow in a frame of light bulbs. An empty pile there has its label printed in its place. */
+    PRINTED,
+    MARQUEE,
 }
 
 /** Why a place in a pile is to be looked at. */

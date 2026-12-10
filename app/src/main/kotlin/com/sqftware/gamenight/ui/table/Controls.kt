@@ -101,19 +101,19 @@ fun FarSeat(seat: SeatUi, view: TableView, lines: Int, clear: Modifier, modifier
     }
 }
 
-/** So many [lines] of it, kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks before it is cut short. */
+/** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks before it is cut short, and more than one to more lines than that. */
 @Composable
 fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1) {
     val style = MaterialTheme.typography.smallPrint
+    val height = with(LocalDensity.current) { style.lineHeight.toDp() } * lines
 
     Text(
         facts.joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
-        modifier,
-        style = style,
+        modifier.height(height),
+        style = style.copy(lineHeight = (style.lineHeight.value / style.fontSize.value).em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,
-        minLines = lines,
-        maxLines = lines,
+        maxLines = if (lines > 1) Int.MAX_VALUE else 1,
         overflow = TextOverflow.Ellipsis,
         autoSize = WholeFacts(style.fontSize),
     )
@@ -127,7 +127,7 @@ private data class WholeFacts(private val largest: TextUnit) : TextAutoSize {
     private val TextLayoutResult.isWhole: Boolean get() {
         val last = lineCount - 1
 
-        return !isLineEllipsized(last) && (0 until last).all { layoutInput.text[getLineEnd(it) - 1] in " \n" }
+        return !hasVisualOverflow && !isLineEllipsized(last) && (0 until last).all { layoutInput.text[getLineEnd(it) - 1] in " \n" }
     }
 
     private companion object {

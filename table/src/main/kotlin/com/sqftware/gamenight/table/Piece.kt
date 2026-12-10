@@ -23,6 +23,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     CHESSMAN,
     BLOCK,
     PORTRAIT(isHinged = true),
+    PHRASE,
 }
 
 @Serializable
@@ -122,10 +123,15 @@ enum class ChessRole {
 @SerialName("block")
 data class Block(val color: PieceColor) : Piece
 
-/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. */
+/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. One with a [backdrop] has their name across the top. */
 @Serializable
 @SerialName("portrait")
-data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true) : Piece
+data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true, val backdrop: CardColor? = null) : Piece
+
+/** A card with nothing on it but [words], and what may [lead] up to them in smaller print. */
+@Serializable
+@SerialName("phrase")
+data class Phrase(val words: String, val lead: String = "") : Piece
 
 /** A stand for a card, by the color of the card. */
 enum class Frame {
@@ -159,6 +165,27 @@ enum class Person {
     SAM,
     SUSAN,
     TOM,
+
+    GANGSTER,
+    DANCER,
+    COWBOY,
+    STARLET,
+    JUDGE,
+    CENSOR,
+    DETECTIVE,
+    SINGER,
+    GENIUS,
+    VAMPIRE,
+    DIRECTOR,
+    STUNT_MAN,
+    FOOTBALL_PLAYER,
+    MUSICAL_STAR,
+    WAITER,
+    SPY,
+    HERO,
+    GEISHA_GIRL,
+    ROCK_STAR,
+    SUPER_WOMAN,
     ;
 
     /** As a player says it. */
@@ -176,4 +203,4 @@ enum class PieceColor {
     val word = capitalized(name)
 }
 
-private fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
+private fun capitalized(name: String) = name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::titlecase) }

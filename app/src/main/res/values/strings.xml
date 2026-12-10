@@ -264,6 +264,7 @@
     <string name="table_pick_checker">Tap a checker</string>
     <string name="table_turn_checker">Tap the ones to flip</string>
     <string name="table_turn_flap">Tap tiles to flip them</string>
+    <string name="table_pick_question">Pick a question</string>
     <string name="table_pick_face">Tap a face</string>
     <string name="table_pick_piece">Tap a piece</string>
     <string name="table_pick_block">Tap a block</string>

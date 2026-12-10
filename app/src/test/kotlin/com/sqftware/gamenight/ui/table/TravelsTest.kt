@@ -57,6 +57,13 @@ class TravelsTest {
         assertTravels(table("row" to listOf(seven, seven, king), "pile" to listOf()), table("row" to listOf(seven, king), "pile" to listOf(seven)).withGaps(PileId("row"), 0), ("pile" at 0) to ("row" at 0))
 
     @Test
+    fun aPieceNeverTravelsFromWhereOneOfAnotherKindLay() {
+        fun only(name: String, kind: PieceKind) = TableView(listOf(PileView(PileId(name), "", PileLayout.STACK, listOf(null), kind = kind)))
+
+        assertTravels(only("face", PieceKind.PORTRAIT), only("question", PieceKind.PHRASE))
+    }
+
+    @Test
     fun aCardDrawnOutOfSightTravelsToo() =
         assertTravels(table("deck" to backs(5), "theirs" to backs(2)), table("deck" to backs(4), "theirs" to backs(3)), ("theirs" at 2) to ("deck" at 4))
 

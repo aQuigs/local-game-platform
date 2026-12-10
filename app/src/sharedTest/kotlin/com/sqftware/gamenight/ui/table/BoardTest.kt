@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.PieceColor
@@ -42,6 +44,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
@@ -337,6 +340,40 @@ class BoardTest {
                     val (top, bottom) = listOf(0, 7).map { onCell(it, it).fetchSemanticsNode().boundsInRoot }
                     assertTrue("$told: $far and $near, beside $top to $bottom", held.width > held.height || far.bottom <= top.top && near.top >= bottom.bottom)
                 }
+            }
+        }
+    }
+
+    @Test
+    fun aPrintedBoardFitsWithACardToTouchAtEachOfFiveSeatsAcrossFromIt() {
+        val match = Match.start(Whosit, players = 6, Rules.DEFAULT, seed = 1)
+        val me = match.able.single()
+        val (_, view, moves) = match.snapshot(me)
+
+        compose.show {
+            val all = seats(6).map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
+
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
+                GameTable(TableUi(view, all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp))
+            }
+        }
+
+        val asks = (seats(6) - me).map { Move.Play(PileId("hand", me), listOf(0), PileId("character", it)) }
+        compose.onNodeWithTag(pieceTag(asks.first().from, 0)).performClick()
+
+        for (held in listOf(DpSize(360.dp, 570.dp), DpSize(640.dp, 360.dp))) {
+            for (scale in listOf(1f, 1.3f)) {
+                phone = held
+                fontScale = scale
+                played.clear()
+                compose.waitForIdle()
+                val told = "$held, text at $scale"
+
+                val cells = view.piles.filter { it.place is PilePlace.Cell }.map { compose.onNodeWithTag(pileTag(it.id)).getUnclippedBoundsInRoot() }
+                assertTrue("$told: $cells", cells.all { it.width >= 28.dp && it.right <= held.width && it.bottom <= held.height })
+
+                asks.forEach { compose.onNodeWithTag(pileTag(it.to)).performClick() }
+                assertEquals(told, asks, played)
             }
         }
     }

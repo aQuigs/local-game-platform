@@ -244,11 +244,13 @@ a { color: var(--gold); }
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted, .tray) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .slanted, .tray) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .slanted, .tray) .near { justify-content: flex-end; }
+    .table:has(.squares, .slanted, .tray, .poster) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.squares, .slanted, .tray, .poster) .shared { grid-area: 1 / 1 / 4; }
+    .table:has(.squares, .slanted, .tray, .poster) .near { justify-content: flex-end; }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
-    .table .board.tray { --room: calc((100dvh - 64px) / var(--rows)); }
+    .table .board:is(.tray, .poster) { --room: calc((100dvh - 64px) / var(--rows)); }
+    .table .board.poster { --most: 46px; }
+    .table .hand .phrases { --card: calc((100vw - 450px) / 7 - var(--gap)); }
 }
 .squares .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
@@ -385,6 +387,31 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .portrait.loose i { background: var(--edge); color: #fff; }
 .portrait.down { transform: perspective(700px) rotateX(-55deg); filter: brightness(.7); box-shadow: none; }
 
+/* In front of a backdrop, under a band with their name */
+.portrait.titled { border-radius: calc(var(--card) * .07); }
+.portrait.titled span { inset: 0; border-radius: inherit; background: var(--backdrop); }
+.portrait.titled svg { height: calc(var(--card) * 1.04); margin-top: calc(var(--card) * .2); }
+.portrait.titled b { inset: 0 0 auto; background: #14121a; font: 500 calc(var(--card) * var(--size))/calc(var(--card) * .2) Jost, sans-serif; text-shadow: none; white-space: nowrap; }
+.on-RED { --backdrop: #b8403a; }
+.on-YELLOW { --backdrop: #e5a41c; }
+.on-GREEN { --backdrop: #3f8a4f; }
+.on-BLUE { --backdrop: #2f7f96; }
+
+/* White, but for a middle in a frame of light bulbs */
+.board.poster { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 390px) / var(--rows)); --least: 30px; --most: 110px; --space: var(--card); border-color: #5b1550; background: #fff; box-shadow: none; }
+.poster::before { content: ""; grid-area: 2 / 2 / -2 / -2; margin: calc(var(--card) * .09); border: calc(var(--card) * .13) dotted #fbf6ce; border-radius: calc(var(--card) * .2); background: linear-gradient(#d9d412, #d9d412) padding-box, #25309b; box-shadow: inset 0 0 0 1px #db3f7a, 0 0 0 2px #25309b, 0 0 0 3px #db3f7a; }
+.poster .cell { flex-direction: column; align-items: center; justify-content: center; border-radius: 0; }
+.poster .cell::before, .poster .cell.can::after { content: none; }
+.poster .cell .slot { flex: none; width: auto; }
+.poster .marquee .slot { --card: calc(var(--space) * .72); }
+.poster .marquee.column .slot:only-child { --card: calc(var(--space) * 1.4); }
+.poster .marquee > b { color: #fff; font: 900 calc(var(--space) * .28)/1 Jost, sans-serif; text-transform: uppercase; scale: .8 1; }
+.poster .marquee.column > b { font-size: calc(var(--space) * .5); }
+.table:has(.poster) .far .group { --card: 40px; }
+/* Room for what is known of each, for the board to stay where it is */
+.table:has(.poster) .far .name { align-content: flex-start; min-height: 2.8em; }
+@media (max-width: 800px) { .table:has(.poster) .far .name { min-height: 5.2em; } }
+
 /* Short of room, each lies on the one before */
 .cell .slot { position: relative; display: flex; flex: 0 1 var(--card); align-items: flex-start; width: 100%; min-width: 0; min-height: 0; }
 .cell.near-edge .slot { align-items: flex-end; }
@@ -467,6 +494,18 @@ body > svg { position: absolute; width: 0; height: 0; }
 .deed.YELLOW { --band: #f7dc3c; --on-band: var(--ink); }
 .deed.GREEN { --band: #218c4e; }
 .deed.DARK_BLUE { --band: #1268b3; }
+
+/* Words to say, as the app's PhraseFace has them */
+.card.phrase, .phrases .card.empty { height: calc(var(--card) * 1.15); border-radius: calc(var(--card) * .04); }
+.card.phrase { background: #fff; color: #2138c0; font: 900 calc(var(--card) * .13)/1 Jost, sans-serif; text-align: left; text-transform: uppercase; }
+.phrase span { position: absolute; inset: 0 -14% 0 7%; display: flex; flex-direction: column; justify-content: center; transform: scaleX(.8); transform-origin: left; }
+.phrase small { color: inherit; font-size: inherit; text-wrap: balance; }
+.phrase b { font-size: calc(var(--card) * var(--size)); font-weight: inherit; }
+.phrase i { --bulbs: radial-gradient(circle closest-side, #fff 60%, #0000 65%); position: absolute; inset: 7%; display: grid; place-items: center; border-radius: calc(var(--card) * .1); background: var(--bulbs) 0 4% / 25% 25% repeat-x, var(--bulbs) 0 96% / 25% 25% repeat-x, #d6d010; color: #fff; font-size: calc(var(--card) * .42); font-style: normal; }
+.poster .printed .phrase { --card: calc(var(--space) * .95); }
+.hand .phrases { --card: min(76px, calc((100vw - 24px) / 7 - var(--gap))); }
+.hand .phrases .cards:has(> :nth-child(1)) { flex-wrap: nowrap; padding-right: 0; }
+.hand .phrases .cards:has(> :nth-child(1)) .slot:not(:last-child) { flex: none; width: calc(var(--card) + var(--gap)); }
 
 .card.die, .card.pig, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
@@ -590,7 +629,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
 .cell :is(.man, .portrait).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
 .cell :is(.man, .portrait).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
-.squares .man.picked, .tray .portrait.picked { transform: scale(1.1); }
+.squares .man.picked, :is(.tray, .poster) .portrait.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .picked) { cursor: grab; }
 
 /* A picture has room in it for a shadow */
