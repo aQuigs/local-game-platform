@@ -105,6 +105,9 @@ a { color: var(--gold); }
 .standings :is(th, td) { padding-left: 16px; text-align: right; white-space: nowrap; }
 .standings :is(th, td):first-child { width: 100%; padding-left: 0; text-align: left; white-space: normal; }
 .guide { display: grid; gap: 8px; color: var(--soft); }
+.worths { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; color: var(--cream); overflow-wrap: normal; }
+.worths .pieces { display: flex; justify-content: center; --card: 36px; }
+.rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }
 
 .over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
 /* The last play is seen before the result covers it */
@@ -602,7 +605,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
 .bidder > button:disabled { opacity: .4; cursor: default; }
 .bidder strong { min-width: 1.4em; font-size: 1.5rem; text-align: center; }
-.bidder .card { margin: 0; }
+.bidder .card, .worths .card { margin: 0; }
 .bidder .chosen { box-shadow: 0 0 0 4px var(--gold); }
 
 /* Scores kept in writing, as tall as the dice and buttons under them leave room for */

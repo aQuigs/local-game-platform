@@ -60,6 +60,9 @@ interface Game<S> {
     /** For someone who has never played, a short paragraph at a time. Every house rule shows in it. */
     fun howToPlay(rules: Rules): List<String>
 
+    /** What to look up in the middle of a game, where what pieces come to is more than anyone remembers. */
+    fun worths(rules: Rules): List<Worth> = emptyList()
+
     /**
      * Deals a new game. Everything random in it comes from [seed], but a newer Kotlin may shuffle differently: keep a game
      * by keeping its state, never its seed and moves.
