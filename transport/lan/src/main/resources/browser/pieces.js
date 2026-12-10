@@ -24,8 +24,42 @@ const rank = (card) => Object.keys(RANKS).indexOf(card?.rank);
 const suit = (card) => Object.keys(SUITS).indexOf(card?.suit);
 const isJoker = (card) => card?.rank === 'JOKER';
 
+// As the app's CardSign, in the order a hand is sorted by: what is printed before the number of one that has any, and how it is said
+const SIGNS = {
+    NUMBER: { printed: '', says: '' },
+    LUCKY: { printed: '', says: 'lucky ', caption: 'lucky' },
+    UNLUCKY: { printed: '', says: 'unlucky ', caption: 'unlucky' },
+    PLUS: { printed: '+', says: '+' },
+    TIMES: { printed: '×', says: '×' },
+    MINUS: { printed: '−', says: '−' },
+    DIVIDE: { printed: '÷', says: '÷' },
+    SKIP: { says: 'skip' },
+    REVERSE: { says: 'reverse' },
+    WILD: { says: 'wild' },
+    WILD_DRAW: { printed: '+', says: 'wild +' },
+    FREEZE: { says: 'freeze', caption: 'freeze' },
+    FLIP: { printed: '', says: 'flip ', caption: 'flip' },
+    HEART: { says: 'second chance', caption: '2nd chance' },
+    ONE_MORE: { says: 'just one more', caption: 'one more' },
+    SWAP: { says: 'swap', caption: 'swap' },
+    STEAL: { says: 'steal', caption: 'steal' },
+    DISCARD: { says: 'discard', caption: 'discard' },
+};
+const PRINTED_ALONE = ['NUMBER', 'PLUS', 'TIMES', 'MINUS', 'DIVIDE'];
+const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
+
+const isColored = (card) => card?.type === 'colorcard';
+const height = ({ sign, number = 0 }) => Object.keys(SIGNS).indexOf(sign) * 100 + number;
+const colorOf = ({ color }) => (color ? COLORS.indexOf(color) : COLORS.length);
+
 // What a hand is sorted by
-export const ORDERS = { rank: (card) => rank(card) * 4 + suit(card), suit: (card) => (isJoker(card) ? 52 : 0) + suit(card) * 13 + rank(card) };
+export const ORDERS = {
+    rank: (card) => (isColored(card) ? height(card) * 5 + colorOf(card) : rank(card) * 4 + suit(card)),
+    suit: (card) => (isColored(card) ? colorOf(card) * 10000 + height(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + rank(card)),
+};
+
+/** What a hand can be sorted by, as its player would say it. */
+export const orderWords = (hand) => (hand.pieces.some(isColored) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
@@ -91,8 +125,27 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
 /** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
 const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined });
 
+/** As the app's ColorCardFace. */
+function drawColorCard(pile, card, looks, onclick) {
+    const { sign, number = 0, color = '' } = card;
+    const { printed, says, caption } = SIGNS[sign];
+    const text = printed === undefined ? null : `${printed}${number}`;
+    const typed = () => h('b', { class: `of-${text.length}` }, text);
+    const symbol = () => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${sign === 'WILD_DRAW' ? 'WILD' : sign}` }));
+    const corner = (turned) => h('span', { class: `corner ${turned}` }, text && sign !== 'FLIP' ? typed() : symbol());
+    const name = `${color.toLowerCase()} ${says}${text ? number : ''}`.trim();
+
+    return h(onclick ? 'button' : 'div', { class: `card colored ${color} ${sign} ${looks}`, onclick, 'aria-label': name, ...followed(pile, name) },
+        corner(''),
+        h('span', { class: 'coin' }, !PRINTED_ALONE.includes(sign) && symbol(), text && typed()),
+        caption ? h('em', {}, sign === 'FLIP' ? name : caption) : corner('turned'),
+    );
+}
+
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.pieces[position];
+    if (isColored(card)) return drawColorCard(pile, card, looks, onclick);
+
     const joker = isJoker(card);
     const traditional = faces === 'TRADITIONAL';
     const symbol = card && !joker && SUITS[card.suit];

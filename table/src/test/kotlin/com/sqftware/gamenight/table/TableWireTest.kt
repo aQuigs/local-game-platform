@@ -185,6 +185,21 @@ class TableWireTest {
     }
 
     @Test
+    fun aColorCardIsWrittenLikeThis() {
+        val cards = mapOf(
+            ColorCard(CardSign.NUMBER, 7, CardColor.RED) to """{"type":"colorcard","sign":"NUMBER","number":7,"color":"RED"}""",
+            ColorCard(CardSign.SKIP, color = CardColor.BLUE) to """{"type":"colorcard","sign":"SKIP","color":"BLUE"}""",
+            ColorCard(CardSign.WILD) to """{"type":"colorcard","sign":"WILD"}""",
+        )
+
+        for ((card, written) in cards) {
+            assertEquals(written, written(card))
+            assertEquals(card, Json.decodeFromString(Piece.serializer(), written))
+        }
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(Piece.serializer(), """{"type":"colorcard","sign":"NUMBER","number":700}""") }
+    }
+
+    @Test
     fun aViewCrossesWithItsHiddenCardsStillHidden() {
         val view = TableView(
             listOf(

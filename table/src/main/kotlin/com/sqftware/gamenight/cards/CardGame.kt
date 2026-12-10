@@ -1,9 +1,11 @@
 package com.sqftware.gamenight.cards
 
+import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Scores
@@ -14,10 +16,13 @@ import com.sqftware.gamenight.table.TableView
 /** Said by whoever won the cards lying in [piles], to take them: until then they lie there for all to see. */
 fun collect(piles: List<PileId>) = Move.Say("Collect", piles)
 
-interface CardGame<S> : Game<S> {
+interface CardGame<S> : DeckGame<S, Card>
+
+/** A game of any kind of card [C]. */
+interface DeckGame<S, C : Piece> : Game<S> {
     override val medium: PieceKind get() = PieceKind.CARD
 
-    fun table(state: S): Table
+    fun table(state: S): TableOf<C>
 
     fun notice(state: S, seat: Seat): Notice? = null
 

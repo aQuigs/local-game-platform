@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.pack
@@ -16,6 +17,9 @@ import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.CardColor
+import com.sqftware.gamenight.table.CardSign
+import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.theme.CardBack
@@ -87,6 +91,21 @@ class PlayingCardTest {
             }
         }
         assertEquals(pack.size * FaceStyle.entries.size, drawn.toSet().size)
+    }
+
+    @Test
+    fun noTwoColorCardsLookAlikeHoweverSmall() {
+        val signs = CardSign.entries.flatMap { sign -> (if (sign.counts) listOf(2, 10) else listOf(0)).map { sign to it } }
+        val cards = (CardColor.entries + null).flatMap { color -> signs.map { (sign, number) -> ColorCard(sign, number, color) } }
+        compose.show {
+            Column {
+                Row { cards.forEach { PlayingCard(it, 1.dp, said = null) } }
+                cards.chunked(10).forEach { row -> Row { row.forEach { PlayingCard(it, 36.dp) } } }
+            }
+        }
+
+        val drawn = cards.map { compose.pixels(compose.onNodeWithContentDescription("$it")).buffer.toList() }
+        assertEquals(cards.size, drawn.toSet().size)
     }
 
     @Test
