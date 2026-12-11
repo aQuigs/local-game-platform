@@ -158,7 +158,7 @@ export const PRINTS = {
 function printed(deck, print) {
     const all = [...PRINTS[deck], undefined];
 
-    return h('i', { class: 'picture', style: `background: url(${deck.toLowerCase()}.webp) ${pictureAt(all.indexOf(print), 0, all.length)} / ${all.length * 100}% 100%` });
+    return h('i', { class: 'picture', style: `background: url(${deck.toLowerCase()}.webp) ${pictureAt(all.indexOf(print), all.length, 1)} / ${all.length * 100}% 100%` });
 }
 
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
@@ -276,7 +276,7 @@ function drawFlap(pile, position) {
 const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTER: 'trotter', SNOUTER: 'snouter', JOWLER: 'leaning jowler' };
 
 /** Where a picture is among so many `across` and `down`. */
-export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / (down - 1)}%`;
+export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
