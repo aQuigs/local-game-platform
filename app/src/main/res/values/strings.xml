@@ -274,7 +274,7 @@
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>
     <string name="table_tap">Tap where it goes</string>
-    <string name="table_peek">Tap or hold to see your hand</string>
+    <string name="table_peek">Tap or hold to look</string>
     <string name="table_show">Show hand</string>
     <string name="table_hide">Hide hand</string>
     <string name="table_by_rank">Sort by rank</string>

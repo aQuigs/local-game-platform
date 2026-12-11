@@ -15,6 +15,7 @@ enum class Cue {
     TILE_MOVED,
     CHECKER_MOVED,
     FLAP_MOVED,
+    CHIPS_MOVED,
 
     /** A piece has been taken off a board. */
     PIECE_TAKEN,

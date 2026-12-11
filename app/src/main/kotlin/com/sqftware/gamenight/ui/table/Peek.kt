@@ -26,10 +26,20 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import kotlinx.coroutines.delay
 
 internal val PeekSize = 48.dp
+
+/** With none of the faces in a pile of one of [theirs] that its own player, who is about to be handed this screen, may not see. */
+fun TableView.keptFrom(theirs: Map<Seat, TableView>): TableView = copy(
+    piles = piles.map { pile ->
+        val own = theirs[pile.id.seat] ?: return@map pile
+
+        pile.copy(pieces = pile.pieces.mapIndexed { position, card -> card.takeIf { own[PiecePlace(pile.id, position)] != null } })
+    },
+)
 
 /** What everyone may see: the faces that [others] are shown too, and no secrets. */
 fun TableView.seenAlsoBy(others: List<TableView>): TableView =

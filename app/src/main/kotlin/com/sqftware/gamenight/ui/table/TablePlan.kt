@@ -304,7 +304,10 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 
-    private fun atSeats(seats: List<SeatUi>, isLarge: Boolean = false): Strip {
+    /** Where seats play for chips, what else they have is all there is to see, and is as large as the rest if that fits. */
+    private val isAllToSee get() = abreast < ABREAST && piles.any { it.isForChips && it.chips.isNotEmpty() && it.id.seat != null }
+
+    private fun atSeats(seats: List<SeatUi>, isLarge: Boolean = isAllToSee): Strip {
         val groups = seats.map { group(it, PilePlace.AtSeat) }
 
         return Strip(groups, if (board != null) if (groups.hasCards) CARDS_BESIDE_BOARD else BESIDE_BOARD else if (isLarge) 1f else 1 / NEARER)

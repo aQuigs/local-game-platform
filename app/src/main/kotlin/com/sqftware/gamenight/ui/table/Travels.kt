@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import com.sqftware.gamenight.cards.chips
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -79,6 +80,17 @@ fun travels(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> {
     val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.kindOf(it) }.flatMap { (kind, places) -> places.zip(gone.filter { before.kindOf(it) == kind }.sortedBy { before[it] != null }) }
 
     return (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
+}
+
+/** [chips] that go [from] one place for them [to] another. */
+data class Payment(val from: PileId, val to: PileId, val chips: List<Int>)
+
+/** What has been paid since [before], by the piles with less on them than they had to those with more. */
+fun payments(before: TableView, now: TableView): List<Payment> {
+    val had = before.piles.filter { it.isForChips }.associate { it.id to it.chips }
+    val (gained, lost) = now.piles.filter { it.id in had && it.isForChips }.map { it.id to it.chips.sum() - had.getValue(it.id).sum() }.filter { it.second != 0 }.partition { it.second > 0 }
+
+    return gained.flatMap { (to, more) -> lost.map { (from, less) -> Payment(from, to, chips(minOf(more, -less), most = had.getValue(from).max())) } }
 }
 
 /** Cards alike, each with where it lay: first as many as may have stayed in their piles, then the rest in the order they lie. */

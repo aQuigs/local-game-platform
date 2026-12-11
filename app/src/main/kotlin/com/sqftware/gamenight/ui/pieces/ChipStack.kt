@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -12,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.min
 import kotlin.math.PI
 
 private class ChipColors(val body: Color, val marks: Color = Color(0xFFFBF7EC))
@@ -32,8 +35,9 @@ private const val THICK = 0.12f
 private const val MARKS = 6
 private const val MARKED = 0.35f
 
-/** At most this many are drawn: a table says how much is bet in words, and another table's host could send any number. */
+/** At most so many stacks of this many are drawn: a table says how much is bet in words, and another table's host could send any number. */
 private const val MOST = 10
+private const val MOST_STACKS = 4
 
 /** [chips] in a stack [width] wide, the first of them lowest. */
 @Composable
@@ -44,6 +48,16 @@ fun ChipStack(chips: List<Int>, width: Dp, modifier: Modifier = Modifier) {
         drawn.forEachIndexed { under, chip ->
             translate(top = size.width * THICK * (drawn.lastIndex - under)) { chip(colors[chip] ?: plain) }
         }
+    }
+}
+
+/** [chips] in stacks by color side by side, none wider than [widest] and no more than [room] all told. */
+@Composable
+fun ChipStacks(chips: List<Int>, widest: Dp, room: Dp, modifier: Modifier = Modifier) {
+    val stacks = chips.groupBy { it }.values.flatMap { it.chunked(MOST) }.take(MOST_STACKS)
+
+    Row(modifier, verticalAlignment = Alignment.Bottom) {
+        stacks.forEach { ChipStack(it, min(widest, room / stacks.size)) }
     }
 }
 

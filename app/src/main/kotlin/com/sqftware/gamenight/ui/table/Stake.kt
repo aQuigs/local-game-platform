@@ -17,7 +17,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.ui.pieces.ChipStack
 
 /** How wide a chip is, and how far it lies out past the corner of its pile, in card widths. */
-private const val CHIP = 0.55f
+internal const val CHIP = 0.55f
 private const val OUT = 0.1f
 
 fun chipsTag(id: PileId) = "chips:${pileTag(id)}"

@@ -17,6 +17,9 @@ enum class Faces {
 
     /** Seen by the seat the pile belongs to, as with a hand. */
     OWNER,
+
+    /** Seen by every seat but that one, as with a card held to its forehead. */
+    OTHERS,
     DOWN,
 }
 
@@ -111,11 +114,11 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
 
     fun faces(id: PileId): Faces = pile(id).faces
 
-    /** The piles as [seat] sees them, with so much staked on each. */
-    fun viewFor(seat: Seat, stakes: Map<PileId, Int> = emptyMap()): List<PileView> = piles.map { (id, pile) ->
-        val shown = pile.faces == Faces.UP || (pile.faces == Faces.OWNER && id.seat == seat)
+    /** The piles as [seat] sees them, with the chips staked on each. */
+    fun viewFor(seat: Seat, stakes: Map<PileId, List<Int>> = emptyMap()): List<PileView> = piles.map { (id, pile) ->
+        val shown = pile.faces == Faces.UP || pile.faces == if (id.seat == seat) Faces.OWNER else Faces.OTHERS
 
-        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, chips(stakes[id] ?: 0), pile.kind)
+        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, stakes[id].orEmpty(), pile.kind)
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

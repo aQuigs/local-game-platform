@@ -118,6 +118,23 @@ export function drawSpots(count) {
 }
 
 /** A die that shows `face`, or with none one whose face is not seen. One to choose says whether it is `pressed`, and one on the table its `place` there. */
+// At most so many stacks of this many chips are drawn, as in the app
+const CHIPS = 10;
+const STACKS = 4;
+
+export const drawChips = (chips) => chips?.length > 0 && h('div', { class: 'chips' }, chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` })));
+
+/** In stacks by color, side by side. */
+export function drawStacks(chips = []) {
+    const stacks = [...new Set(chips)].flatMap((worth) => {
+        const alike = chips.filter((chip) => chip === worth);
+
+        return alike.map((_, at) => at).filter((at) => at % CHIPS === 0).map((at) => drawChips(alike.slice(at, at + CHIPS)));
+    }).slice(0, STACKS);
+
+    return h('div', { class: 'stacks', style: `--stacks: ${stacks.length}` }, stacks);
+}
+
 export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
     // By which its roll is shown
     const rolled = { 'data-die': place, 'data-face': place && face };

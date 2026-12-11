@@ -120,6 +120,19 @@ class TravelsTest {
     fun aCardDrawnThatIsLikeOneAlreadySeenTravelsFromTheDeck() =
         assertTravels(table("deck" to backs(5), "hand" to listOf(seven)), table("deck" to backs(4), "hand" to listOf(seven, seven)), ("hand" at 1) to ("deck" at 4))
 
+    @Test
+    fun chipsGoFromThePlaceThatHasFewerToTheOneThatHasMoreAndNeverFromABetOnAHand() {
+        fun table(stack: List<Int>, pot: List<Int>, hand: List<Int>) = TableView(
+            listOf("stack" to stack, "pot" to pot).map { (name, chips) -> PileView(PileId(name), "", PileLayout.STACK, emptyList(), chips = chips) } +
+                PileView(PileId("hand"), "Hand", PileLayout.ROW, emptyList(), chips = hand),
+        )
+
+        val before = table(stack = listOf(5, 5), pot = listOf(1), hand = listOf(25))
+
+        assertEquals(listOf(Payment(PileId("stack"), PileId("pot"), listOf(1, 1, 1))), payments(before, table(stack = listOf(5, 1, 1), pot = listOf(1, 1, 1, 1), hand = emptyList())))
+        assertEquals(emptyList<Payment>(), payments(before, table(stack = listOf(25, 5, 5), pot = listOf(1), hand = emptyList())))
+    }
+
     /** Dice at seat [at], or in the middle, each by its face or null where it is not seen. */
     private fun dice(at: Int?, vararg faces: Int?) = PileView(PileId("dice", at?.let(::Seat)), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE)
 
