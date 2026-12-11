@@ -32,9 +32,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -70,7 +72,6 @@ import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
-import kotlin.math.min
 
 /** How far a picked card stands out of its pile. */
 internal val Lift = 10.dp
@@ -206,7 +207,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.counts.getOrNull(position)?.let { count ->
                 val over = Modifier.offset { at(index).round() }
 
-                if (pile.place is PilePlace.Cell) Plate(count, card, over.offset(y = card * (pile.kind.look.aspect - PLATE))) else if (count > 1) Count(count, over.offset(Gap, -Gap).width(card))
+                if (pile.place is PilePlace.Cell) CountOver(count, card, over.size(card, card * pile.kind.look.aspect)) else if (count > 1) Count(count, over.offset(Gap, -Gap).width(card))
             }
         }
 
@@ -400,14 +401,14 @@ private fun CountBeside(pieces: Int, modifier: Modifier) {
     Text(stringResource(R.string.dice_count, pieces), modifier.then(beside).readOutWithItsPile(), style = MaterialTheme.typography.headlineLarge, softWrap = false)
 }
 
-/** How high that of a piece on a board is, for the width of the piece. */
-private const val PLATE = 0.5f
-
-/** How many a piece on a board stands for, across its foot, so as to cover nothing beside it. */
+/** How many a [piece] so wide on a board stands for, over its foot, outlined to be read on one of any color. */
 @Composable
-private fun Plate(count: Int, piece: Dp, modifier: Modifier) {
-    Box(modifier.size(piece, piece * PLATE).background(Color(0xD0141414), RoundedCornerShape(piece * 0.15f)).readOutWithItsPile(), Alignment.Center) {
-        PrintedLine("$count", piece * min(0.58f, 1.5f / "$count".length), TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering))
+private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
+    val white = TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering)
+    val outline = white.copy(Color(0xFF14100A), drawStyle = with(LocalDensity.current) { Stroke((piece * 0.1f).toPx(), join = StrokeJoin.Round) })
+
+    Box(modifier.readOutWithItsPile(), Alignment.BottomCenter) {
+        for (style in listOf(outline, white)) PrintedLine("$count", piece * 0.54f, style)
     }
 }
 

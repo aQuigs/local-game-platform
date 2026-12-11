@@ -1170,8 +1170,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 
 .slot:has(> b) { position: relative; }
 .slot > b { position: absolute; top: -6px; right: -6px; padding: 0 6px; border-radius: 9px; background: var(--felt-highest); font-size: .75rem; }
-/* On a board, across the foot of its piece, so as to cover nothing beside it */
-.slot > .plate { inset: auto 0 0; z-index: 1; padding: calc(var(--card) * .1) 0 0; border-radius: calc(var(--card) * .15); background: #141414d0; color: #fff; font: 700 calc(var(--card) * min(.58, 1.5 / var(--digits)))/calc(var(--card) * .4) Jost, sans-serif; text-align: center; pointer-events: none; }
+/* On a board, over the foot of its piece, outlined to be read on one of any color */
+.cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; color: #fff; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; -webkit-text-stroke: calc(var(--card) * .1) #14100a; paint-order: stroke; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }

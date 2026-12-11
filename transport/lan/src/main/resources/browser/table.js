@@ -304,7 +304,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
                 PRINT[shade] && h('span', { class: 'print' }, h('b', {}, PRINT[shade]), shade !== 'STAR' && h('i', {}, `${shade.replace('_', ' ')} SCORE`)),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
-                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''), pile.counts && h('b', { class: 'plate', style: `--digits: ${`${pile.counts[position]}`.length}` }, `${pile.counts[position]}`))),
+                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''), pile.counts && h('b', {}, `${pile.counts[position]}`))),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
