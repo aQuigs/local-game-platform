@@ -79,10 +79,12 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
             PosterText(words, width * minOf(0.25f, 1.4f / words.split(' ').maxOf { it.length }), PosterInk)
         }
     } else {
+        val isAmount = ' ' !in words
+
         Column(card.padding(width * 0.05f), horizontalAlignment = Alignment.CenterHorizontally) {
-            PlainText(lead, width * minOf(0.095f, 1.3f / lead.length), FontWeight.Bold)
+            PlainText(lead, width * if (isAmount) minOf(0.15f, 1.6f / lead.length) else minOf(0.095f, 1.3f / lead.length), FontWeight.Bold)
             // For all of them to fit
-            Box(Modifier.fillMaxSize(), Alignment.Center) { PlainText(words, width * minOf(if (' ' in words) 0.09f else 0.2f, 0.6f / sqrt(words.length.toFloat())), FontWeight.Medium) }
+            Box(Modifier.fillMaxSize(), Alignment.Center) { PlainText(words, width * minOf(if (isAmount) 0.2f else 0.09f, 0.6f / sqrt(words.length.toFloat())), FontWeight.Medium) }
         }
     }
 }

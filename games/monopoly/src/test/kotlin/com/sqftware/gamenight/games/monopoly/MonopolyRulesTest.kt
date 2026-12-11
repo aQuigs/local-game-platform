@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.monopoly
 
+import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Move
@@ -69,7 +70,7 @@ class MonopolyRulesTest {
     private fun MonopolyState.landing(property: Property) = landing(Board.spot(Space.Lot(property)))
 
     private fun MonopolyState.drawing(card: MonopolyCard, at: Int = chance) =
-        copy(piles = DrawPile.entries.associateWith { listOf(card, MonopolyCard.Gain(1)) }).landing(at)
+        copy(piles = DrawPile.entries.associateWith { listOf(card, MonopolyCard.Gain(1, "Luck")) }).landing(at)
 
     private fun MonopolyState.spaceOf(seat: Seat) = Board.spaces[player(seat).spot]
 
@@ -226,17 +227,17 @@ class MonopolyRulesTest {
 
     @Test
     fun threeBackFromTheLastChanceDrawsFromTheChest() {
-        val drawn = start.copy(piles = mapOf(DrawPile.CHANCE to listOf(MonopolyCard.Back(3)), DrawPile.CHEST to listOf(MonopolyCard.Gain(20)))).landing(36)
+        val drawn = start.copy(piles = mapOf(DrawPile.CHANCE to listOf(MonopolyCard.Back(3)), DrawPile.CHEST to listOf(MonopolyCard.Gain(20, "Luck")))).landing(36)
 
         assertEquals(Player(1520, 33), drawn.player(ann))
     }
 
     @Test
     fun aCardGoesUnderItsPileUnlessItIsKept() {
-        assertEquals(listOf(MonopolyCard.Gain(1), MonopolyCard.Fine(15)), start.drawing(MonopolyCard.Fine(15)).piles[DrawPile.CHANCE])
+        assertEquals(listOf(MonopolyCard.Gain(1, "Luck"), MonopolyCard.Fine(15, "Speeding")), start.drawing(MonopolyCard.Fine(15, "Speeding")).piles[DrawPile.CHANCE])
 
         val kept = start.drawing(MonopolyCard.Pardon)
-        assertEquals(listOf(MonopolyCard.Gain(1)), kept.piles[DrawPile.CHANCE])
+        assertEquals(listOf(MonopolyCard.Gain(1, "Luck")), kept.piles[DrawPile.CHANCE])
         assertEquals(mapOf(DrawPile.CHANCE to ann), kept.pardons)
     }
 
@@ -264,7 +265,7 @@ class MonopolyRulesTest {
     fun repairsAreCountedByTheBuilding() {
         val built = start.owning(ann, browns, houses = 3).owning(ann, blues, houses = 5)
 
-        assertEquals(1500 - 6 * 25 - 2 * 100, built.drawing(MonopolyCard.Repairs(25, 100)).cash(ann))
+        assertEquals(1500 - 6 * 25 - 2 * 100, built.drawing(MonopolyCard.Repairs(25, 100, "Repairs")).cash(ann))
     }
 
     @Test
@@ -399,6 +400,7 @@ class MonopolyRulesTest {
     fun aMortgageIsLiftedForATenthMore() {
         val mortgaged = start.owning(ann, ELECTRIC).after(deeds, picking(ELECTRIC), Say.mortgage(ELECTRIC))
         assertEquals(1575, mortgaged.cash(ann))
+        assertEquals(listOf(Deed(ELECTRIC, isMortgaged = true)), Monopoly.view(mortgaged, bea).piles.single { it.id == Piles.deeds(ann) }.pieces)
         assertEquals(Move.Say("Pay off $83"), Say.lift(ELECTRIC))
 
         val lifted = mortgaged.after(Say.lift(ELECTRIC))

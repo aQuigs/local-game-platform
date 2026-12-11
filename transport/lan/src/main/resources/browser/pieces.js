@@ -197,7 +197,7 @@ function drawDeed(pile, position, looks = '', onclick = undefined) {
         h('span', {}, 'Card must be turned this side\nup if property is mortgaged'),
     ];
 
-    return h(onclick ? 'button' : 'div', { class: `card deed ${isMortgaged ? 'mortgaged' : group} ${looks}`, onclick, 'aria-label': `${title}, ${isMortgaged ? 'mortgaged' : group.replace('_', ' ').toLowerCase()}`, ...followed(pile, title) }, isMortgaged ? back() : face());
+    return h(onclick ? 'button' : 'div', { class: `card deed ${isMortgaged ? 'mortgaged' : group} ${looks}`, onclick, 'aria-label': LOOKS.DEED.spoken(pile.pieces[position]), ...followed(pile, title) }, isMortgaged ? back() : face());
 }
 
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
@@ -386,10 +386,11 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
 function drawSlip(pile, position, looks = '', onclick = undefined) {
     const { lead, words, paper } = pile.pieces[position];
     const said = LOOKS.SLIP.spoken(pile.pieces[position]);
+    const isAmount = !words.includes(' ');
 
     return h(onclick ? 'button' : 'div', { class: `card slip ${paper} ${looks}`, onclick, 'aria-label': said, ...followed(pile, said) },
-        h('b', { style: `--size: ${Math.min(.095, 1.3 / lead.length)}` }, lead),
-        h('span', { style: `--size: ${Math.min(words.includes(' ') ? .09 : .2, .6 / Math.sqrt(words.length))}` }, words),
+        h('b', { style: `--size: ${isAmount ? Math.min(.15, 1.6 / lead.length) : Math.min(.095, 1.3 / lead.length)}` }, lead),
+        h('span', { style: `--size: ${Math.min(isAmount ? .2 : .09, .6 / Math.sqrt(words.length))}` }, words),
     );
 }
 
@@ -438,7 +439,7 @@ const drawBag = (pile, position, looks = '', onclick = undefined) =>
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
-    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => `${isMortgaged ? 'mortgaged ' : ''}${DEEDS[property].title}` },
+    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },

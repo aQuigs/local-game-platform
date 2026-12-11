@@ -17,15 +17,15 @@ internal val Int.dollars get() = "$" + "$this".reversed().chunked(3).joinToStrin
 
 /** What whoever draws a card is to do, in its [words]. */
 sealed class MonopolyCard(val words: String) {
-    data class Gain(val amount: Int, val why: String = "") : MonopolyCard("$why\nCollect ${amount.dollars}")
+    data class Gain(val amount: Int, val why: String) : MonopolyCard("$why\nCollect ${amount.dollars}")
 
-    data class Fine(val amount: Int, val why: String = "") : MonopolyCard("$why\nPay ${amount.dollars}")
+    data class Fine(val amount: Int, val why: String) : MonopolyCard("$why\nPay ${amount.dollars}")
 
     data class Collect(val amount: Int) : MonopolyCard("It's your birthday\nCollect ${amount.dollars} from every player")
 
     data class Treat(val amount: Int) : MonopolyCard("You are elected chairman of the board\nPay each player ${amount.dollars}")
 
-    data class Repairs(val house: Int, val hotel: Int, val why: String = "") : MonopolyCard("$why\nPay ${house.dollars} per house and ${hotel.dollars} per hotel")
+    data class Repairs(val house: Int, val hotel: Int, val why: String) : MonopolyCard("$why\nPay ${house.dollars} per house and ${hotel.dollars} per hotel")
 
     data class GoTo(val spot: Int, val how: String = "Advance to") : MonopolyCard(
         "$how ${Board.spaces[spot].title}" + when (spot) {

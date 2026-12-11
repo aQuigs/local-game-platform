@@ -56,7 +56,7 @@ private val hotel = Token(21, "Hotel")
 
 private val jail = bare(1, 21, 2, 2)
 
-/** Where several who are just visiting it stand, for none to look jailed. */
+/** Where those just visiting it stand, if there is anyone else there, for none to look jailed. */
 private val visiting = bare(0, 23, 3, 1)
 
 private val tray = bare(8, 17, 8, 3)
@@ -83,7 +83,7 @@ private fun building(spot: Int): Cell {
 
 private fun MonopolyState.board(): List<PileView> {
     val (jailed, others) = stillIn.partition { player(it).jailed != null }
-    val spaces = others.groupBy { player(it).spot }.map { (spot, seats) -> tokens(PileId("space $spot"), Board.spaces[spot].title, seats.map { tokens[it.index] }, if (spot == Board.jail && seats.size > 1) visiting else standing(spot)) }
+    val spaces = others.groupBy { player(it).spot }.map { (spot, seats) -> tokens(PileId("space $spot"), Board.spaces[spot].title, seats.map { tokens[it.index] }, if (spot == Board.jail && seats.size + jailed.size > 1) visiting else standing(spot)) }
     val built = holdings.keys.map { property -> tokens(PileId("houses ${property.name}"), "Houses on ${property.title}", buildings(property), building(Board.spot(Space.Lot(property)))) }
 
     return (spaces + built + tokens(PileId("jail"), "Jail", jailed.map { tokens[it.index] }, jail)).filter { it.pieces.isNotEmpty() } +

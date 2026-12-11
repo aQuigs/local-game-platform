@@ -47,7 +47,7 @@ private val DeedGroup.color get() = when (this) {
     DeedGroup.UTILITY -> Color(0xFFC4C0B4)
 }
 
-fun Deed?.spoken() = if (this == null) "Face-down card" else "$this, ${if (isMortgaged) "mortgaged" else group.word}"
+fun Deed?.spoken() = if (this == null) "Face-down card" else "$this, ${group.word}${if (isMortgaged) ", mortgaged" else ""}"
 
 internal val Ink = Color(0xFF1E1B16)
 
