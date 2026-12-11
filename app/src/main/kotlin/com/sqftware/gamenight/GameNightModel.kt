@@ -123,6 +123,9 @@ sealed interface Errand {
 
     /** Takes up an invite or a link to [table]. */
     data class Accept(val table: OpenTable) : Errand
+
+    /** Asks the player whether to. */
+    data class Consider(val table: OpenTable) : Errand
 }
 
 /** Which screen shows, kept across a rotation. [patience] is how long it goes on asking for a seat whose line dropped. */
@@ -174,6 +177,9 @@ class GameNightModel(
     /** What a link has the player set out to do, until home takes it up. */
     var linked: Errand? by mutableStateOf(null)
         private set
+
+    /** The table a link leads to that the player is being asked about. */
+    var considered: OpenTable? by mutableStateOf(null)
 
     /** Whether to tell the player of a newer version of the app. */
     var offersUpdate: Boolean by mutableStateOf(false)
@@ -229,6 +235,7 @@ class GameNightModel(
         if (screen.isTable) return
 
         home()
+        considered = null
         linked = errandOf(link, ::tableAt)
     }
 

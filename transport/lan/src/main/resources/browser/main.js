@@ -1,5 +1,6 @@
 import './drag.js';
 import { draw } from './draw.js';
+import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
 import { ALL_FACE, PRINTS, lookOf } from './pieces.js';
@@ -28,6 +29,8 @@ const TAKEN = sound('taken', 3);
 const TURNED = sound('turned', 3);
 const DROPPED = sound('dropped', 3);
 const OVER = sound('game_over');
+
+launch();
 
 const line = new Line(changed);
 let picked = null;
@@ -212,6 +215,9 @@ function show() {
 
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not
 document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')).text());
+
+// Another invite to the same home is to another table
+addEventListener('hashchange', () => location.reload());
 
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();

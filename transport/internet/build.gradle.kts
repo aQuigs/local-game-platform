@@ -9,5 +9,7 @@ dependencies {
     implementation(libs.ktor.client.cio)
 
     testImplementation(testFixtures(project(":platform")))
+    // The page, which seals a line too
+    testImplementation(testFixtures(project(":transport:lan")))
     testImplementation(testFixtures(project(":transport:socket")))
 }

@@ -16,8 +16,8 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.transport.lan.node
 import java.io.File
-import java.io.IOException
 import java.lang.reflect.Modifier
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
@@ -29,7 +29,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -216,16 +215,9 @@ class OfferedAlikeTest {
     private fun answers(): File {
         val answers = folder.newFile()
 
-        // Named as modules, which Node needs of a file outside a package
-        for ((from, to) in listOf("/browser/offer.js" to "offer.mjs", "/offers.mjs" to "offers.mjs")) {
-            folder.newFile(to).writeText(checkNotNull(javaClass.getResource(from)).readText())
-        }
-
-        val node = try {
-            ProcessBuilder("node", "offers.mjs").directory(folder.root).redirectInput(questions).redirectOutput(answers).redirectError(ProcessBuilder.Redirect.INHERIT).start()
-        } catch (missing: IOException) {
-            assumeTrue("Node is not here", System.getenv("CI") == "true")
-            throw missing
+        val node = folder.node(mapOf("offer.mjs" to "/browser/offer.js", "offers.mjs" to "/offers.mjs"), "offers.mjs") {
+            redirectInput(questions)
+            redirectOutput(answers)
         }
         // Long enough for a machine that is busy with much else
         val ended = node.waitFor(4, TimeUnit.MINUTES)

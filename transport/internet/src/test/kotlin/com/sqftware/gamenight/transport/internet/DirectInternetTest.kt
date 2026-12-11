@@ -13,7 +13,10 @@ import com.sqftware.gamenight.platform.visit
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.transport.socket.freePort
 import com.sqftware.gamenight.transport.socket.visitOverSocket
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
 import java.io.IOException
+import java.net.URI
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelChildren
@@ -32,9 +35,7 @@ class DirectInternetTest {
     @get:Rule
     val deadline = hardDeadline()
 
-    private val router = object : Router {
-        override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T = whileOpen(Door("127.0.0.1", port))
-    }
+    private val router = OpenedByHand("127.0.0.1")
     private val port = freePort()
     private val internet = DirectInternet(router, port)
     private val room = Room(Countdown, host = "Ann")
@@ -74,6 +75,13 @@ class DirectInternetTest {
         }
         assertEquals("a hello, and the line is cut", 1, heard.size)
         assertEquals(listOf("Ann"), room.place.first().players)
+    }
+
+    @Test
+    fun anInviteOpensThePage() = runBlocking(Dispatchers.Default) {
+        val withPage = DirectInternet(router, port, page = { get("/") { call.respondText("The page") } })
+
+        withPage.open(sign, address = null, room::serve) { invite -> assertEquals("The page", URI(invite).toURL().readText()) }
     }
 
     @Test

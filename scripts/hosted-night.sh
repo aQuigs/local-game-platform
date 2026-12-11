@@ -118,6 +118,7 @@ end_scenario() {
   RUNNING=
   [[ -n $PORT ]] && adb forward --remove tcp:$PORT > /dev/null 2>&1
   PORT=
+  adb reverse --remove-all > /dev/null 2>&1
   adb shell am force-stop $APP > /dev/null 2>&1
 }
 
@@ -465,18 +466,35 @@ visit() {
   said 2 Result host
 }
 
+open_in_chrome() {
+  # Without the questions of a browser opened for the first time. It reads its flags only as the app being debugged
+  adb shell "echo 'chrome --disable-fre --no-first-run' > $CHROME_FLAGS"
+  adb shell am set-debug-app --persistent $CHROME
+  adb shell am force-stop $CHROME
+  adb shell am start -p $CHROME -a android.intent.action.VIEW -d "'$1'" > /dev/null
+}
+
 # A table hosted on this computer, whose code is scanned by a phone with the app: its browser brings the app to the front,
 # untouched, which asks a new player's name and is seated
 link() {
   host_here && clear_app || return
 
-  # Without the questions of a browser opened for the first time. It reads its flags only as the app being debugged
-  adb shell "echo 'chrome --disable-fre --no-first-run' > $CHROME_FLAGS"
-  adb shell am set-debug-app --persistent $CHROME
-  adb shell am force-stop $CHROME
-  adb shell am start -p $CHROME -a android.intent.action.VIEW -d http://$HERE:$OPENED/join > /dev/null
-
+  open_in_chrome http://$HERE:$OPENED/join
   give_name && await_screen '*: Deck, 26 cards' && said 1 'At the table: Mac, Ann' host
+}
+
+# A table hosted on this computer, whose invite is opened by a phone with the app: its browser brings the app to the front
+invited() {
+  local invite
+
+  host_here && clear_app || return
+  invite=$(grep -o 'http://.*' $LOGS/invited-host.log)
+  # An invite made here leads to this computer by the address it has for itself
+  OPENED=${${invite#http://*:}%%/*}
+  adb reverse tcp:$OPENED tcp:$OPENED > /dev/null || fail "port $OPENED could not be reversed" || return
+
+  open_in_chrome $invite
+  give_name && tap Join && await_screen '*: Deck, 26 cards' && said 1 'At the table: Mac, Ann' host
 }
 
 # Plays the app's seat to the end of the game it is in
@@ -503,13 +521,13 @@ run() {
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night shithead hearts dominoes train uno phase10 flip7 silent away visit link)
+    SCENARIOS=(night shithead hearts dominoes train uno phase10 flip7 silent away visit link invited)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;
   release)
     APKS=(app/build/outputs/apk/release/app-release.apk)
-    SCENARIOS=(smoke silent away visit link)
+    SCENARIOS=(smoke silent away visit link invited)
     need $APKS[1] assembleRelease
     ;;
   *)

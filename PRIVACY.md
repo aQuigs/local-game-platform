@@ -4,7 +4,7 @@ Game Night collects no personal data.
 
 - The app talks only to the devices that join the same game, directly, and to your Wi-Fi router. No server is in between.
 - A game stays on your local network unless its host taps “Invite friends elsewhere”. Then the host's router is asked to
-  let friends in over the internet, and the game is encrypted between the phones. The invite contains the host's public
+  let friends in over the internet, and the game is encrypted between their devices. The invite contains the host's public
   internet address, display name and game, and whoever has it can join until the table closes.
 - Local network access lets the app find, host and join tables on your Wi-Fi or hotspot, and ask your router to let
   friends in. It is used for nothing else.
@@ -13,7 +13,7 @@ Game Night collects no personal data.
   are shown to the players there. Your name, your favorite games, your house rules, your own game stats, that look and
   your sound settings are stored on your phone, in the app's private storage.
 - A web browser used to join a table keeps the player's name and seat in that browser, and sends them only to the phone
-  hosting the table, over your local network.
+  hosting the table.
 - There are no ads, no analytics, no accounts and no third-party services.
 - If your phone backs up app data to your own Google account (Android's standard backup), that copy is managed by Google
   under your account settings. The developer never receives it.
@@ -21,4 +21,4 @@ Game Night collects no personal data.
 
 Questions: <sqftware@gmail.com>
 
-Last updated: 2026-12-07
+Last updated: 2026-12-10

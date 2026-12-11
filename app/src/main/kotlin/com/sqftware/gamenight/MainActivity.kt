@@ -33,6 +33,7 @@ import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
+import com.sqftware.gamenight.transport.lan.page
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -44,9 +45,11 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             // The application's context, since the model outlives any one activity
             initializer {
+                val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, packageName, LINK_SCHEME)
+
                 GameNightModel(
-                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, packageName, LINK_SCHEME)),
-                    DirectInternet(UpnpRouter()),
+                    LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = browsers),
+                    DirectInternet(UpnpRouter(), page = { page(browsers) }),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     SavedFavorites(Preferences(applicationContext, "favorites")),
                     HouseRules(Preferences(applicationContext, "rules")),

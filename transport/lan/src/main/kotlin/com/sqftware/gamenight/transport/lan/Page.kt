@@ -15,12 +15,17 @@ import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 
 private val FILES = mapOf(
     "index.html" to ContentType.Text.Html,
     "style.css" to ContentType.Text.CSS,
     "main.js" to ContentType.Text.JavaScript,
     "line.js" to ContentType.Text.JavaScript,
+    "launch.js" to ContentType.Text.JavaScript,
+    "seal.js" to ContentType.Text.JavaScript,
+    "sjcl.js" to ContentType.Text.JavaScript,
     "offer.js" to ContentType.Text.JavaScript,
     "chain.js" to ContentType.Text.JavaScript,
     "dom.js" to ContentType.Text.JavaScript,
@@ -49,7 +54,7 @@ suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, port: Int, brow
     hostOverSocket(serve, port, alongside = { browsers?.let { page(it) } }, whileOpen = whileOpen)
 
 /** The page a browser plays on, as a guest like any other. It is told what to speak by the host it got the page from. */
-private fun Route.page(browsers: Browsers) {
+fun Route.page(browsers: Browsers) {
     fun answer(path: String, respond: suspend ApplicationCall.() -> Unit) = get(path) {
         // Another host, with another version of the page, may have this address tomorrow
         call.response.header(HttpHeaders.CacheControl, "no-store")
@@ -58,18 +63,32 @@ private fun Route.page(browsers: Browsers) {
 
     fun serve(path: String, type: ContentType, text: ApplicationCall.() -> String) = answer(path) { respondText(text(), type) }
 
-    fun send(file: String, type: ContentType) = answer("/$file") { respondBytes(resource("browser/$file").readBytes(), type) }
+    // Zipped, as it may go up a home's slow line, and stays in memory until whoever asked has read it: over the internet, anyone can ask
+    fun send(path: String, type: ContentType, read: () -> ByteArray) {
+        val zipped by lazy { read().zipped() }
 
-    for ((file, type) in FILES) {
-        serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readText() }
+        answer(path) {
+            response.header(HttpHeaders.ContentEncoding, "gzip")
+            respondBytes(zipped, type)
+        }
     }
+
+    fun send(file: String, type: ContentType) = send(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readBytes() }
+
+    FILES.forEach { (file, type) -> send(file, type) }
     RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
     listOf("blocks.webp", "court.webp", "headshots.webp", "pigs.webp").forEach { send(it, ContentType.Image.WEBP) }
     send("jost.ttf", ContentType.Font.Ttf)
-    serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
+    send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
-    serve("/deeds.js", ContentType.Text.JavaScript) { deeds }
-    serve("/app.js", ContentType.Text.JavaScript) { "export const appLink = '${linkToApp(browsers).orEmpty()}';\n" }
+    send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
+    serve("/app.js", ContentType.Text.JavaScript) {
+        """
+        export const appLink = '${linkToApp(browsers).orEmpty()}';
+        export const inviteIntent = '${if (isAndroid) intentTo(browsers) else ""}';
+        export const opensAppsUnasked = $opensAppsUnasked;
+        """.trimIndent()
+    }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
 }
@@ -84,15 +103,21 @@ private val deeds get() = Property.entries.joinToString("\n", "export const DEED
 
 /** Opens the app at this table, on an Android phone that has it, and the page on one that does not. */
 private fun ApplicationCall.linkToApp(browsers: Browsers): String? {
-    val here = request.headers[HttpHeaders.Host]?.let(LanAddress::read)?.takeIf { "Android" in userAgent } ?: return null
+    val here = request.headers[HttpHeaders.Host]?.let(LanAddress::read)?.takeIf { isAndroid } ?: return null
 
-    return "intent://${here.typed}#Intent;scheme=${browsers.scheme};package=${browsers.appId};S.browser_fallback_url=${here.page.encodeURLParameter()};end"
+    return "intent://${here.typed}#${intentTo(browsers)};S.browser_fallback_url=${here.page.encodeURLParameter()};end"
 }
+
+private fun intentTo(browsers: Browsers) = "Intent;scheme=${browsers.scheme};package=${browsers.appId}"
 
 // Chrome and those built on it. A page another app shows inside itself says it is Chrome too, and fails at such a link.
 private val ApplicationCall.opensAppsUnasked get() = "Chrome/" in userAgent && "; wv)" !in userAgent
 
+private val ApplicationCall.isAndroid get() = "Android" in userAgent
+
 private val ApplicationCall.userAgent get() = request.headers[HttpHeaders.UserAgent].orEmpty()
+
+private fun ByteArray.zipped() = ByteArrayOutputStream().also { zipped -> GZIPOutputStream(zipped).use { it.write(this) } }.toByteArray()
 
 // By its whole path, since a minified app has renamed the packages that a path from a class would start at
 private fun resource(path: String) = checkNotNull(Browsers::class.java.classLoader?.getResource(path)) { "$path is not in the app" }

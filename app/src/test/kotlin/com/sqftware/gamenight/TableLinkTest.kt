@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.TestUpdates
@@ -60,14 +61,14 @@ class TableLinkTest {
     @Test
     fun anInviteIsReadFromALinkAsFromAMessageAndIsForThePlayerToDecide() {
         assertEquals(true, model.tableAt("Join my table! $invite")?.far)
-        assertEquals(Errand.Join(invite), follow(invite))
+        assertEquals(Errand.Consider(OpenTable(invite, Sign("Ann", "War"), far = true)), follow(invite))
     }
 
     /** What is filled in is kept by the device while the app is out of sight, and more than it has room for would crash the app. */
     @Test
     fun howeverLongALinkIsOnlySoMuchIsFilledIn() {
         assertEquals(Errand.Join("9".repeat(24)), follow("gamenight://" + "9".repeat(500_000)))
-        assertEquals(Errand.Join(invite), follow(invite + "." + "9".repeat(500_000)))
+        assertEquals(follow(invite), follow(invite + "." + "9".repeat(500_000)))
     }
 
     @Test

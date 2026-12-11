@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 
-/** Offers the player something to do outside the app, which they may put off. */
+/** Offers the player something to do, which they may put off. */
 @Composable
 fun OfferDialog(title: String, text: String, accept: String, onAccept: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,

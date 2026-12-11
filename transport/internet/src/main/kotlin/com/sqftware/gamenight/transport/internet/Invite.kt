@@ -20,7 +20,10 @@ data class Door(val host: String, val port: Int)
 
 /** What gets a friend in at a table: where it is, the [secret] that both ends of a line to it prove they know, and its sign. */
 internal class Invite(val door: Door, val secret: ByteArray, val sign: Sign) {
-    /** This invite as a friend is sent it. */
+    /** This invite as a friend is sent it, to open in a browser or paste in the app. A browser keeps what follows the # to itself. */
+    val link: String get() = "http://${door.host}:${door.port}/#$code"
+
+    /** All that is in this invite, whose secret `seal.js` reads too. */
     val code: String get() {
         val bytes = ByteArrayOutputStream()
 

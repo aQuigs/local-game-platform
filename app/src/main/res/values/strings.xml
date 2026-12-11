@@ -142,6 +142,7 @@
     <string name="invite_by_hand_help">To find it, search the web for “what is my IP”. It looks like 203.0.113.7</string>
     <string name="invite_by_hand_unread">That is not a public address.</string>
     <string name="invite_by_hand_done">Done</string>
+    <string name="invite_consider">Join %1$s?</string>
     <string name="invite_help">Paste the message your friend sent you.</string>
     <string name="invite_unread">There is no invite in that. Copy your friend\'s whole message.</string>
 
