@@ -74,7 +74,7 @@ internal fun MonopolyState.bankrupted(): MonopolyState {
     val theirs = ownedBy(seat)
     val sold = earned(seat, theirs.sumOf { houses(it) * it.group.house / 2 }).copy(
         holdings = holdings + theirs.associateWith { holdings.getValue(it).copy(houses = 0) },
-        debts = debts.filter { it.from != seat },
+        debts = debts.filter { it.from != seat && it.to != seat },
         contenders = contenders.without(setOf(seat)),
     )
     val cleared = if (creditor == null) sold.seized(seat) else sold.earned(creditor, sold.cash(seat)).given(theirs, pardonsOf(seat), creditor)

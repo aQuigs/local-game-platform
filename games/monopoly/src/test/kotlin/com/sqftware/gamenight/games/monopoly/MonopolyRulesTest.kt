@@ -452,6 +452,15 @@ class MonopolyRulesTest {
     }
 
     @Test
+    fun nothingIsOwedToWhoeverIsOut() {
+        val end = start.rich(ann, 0).rich(bea, 5).copy(debts = listOf(Debt(ann, null, 50), Debt(bea, ann, 10)), phase = Phase.Ending).after(Say.bankrupt)
+
+        assertEquals(emptyList<Debt>(), end.debts)
+        assertEquals(bea, end.actor)
+        assertEquals(5, end.cash(bea))
+    }
+
+    @Test
     fun theLastOneInWins() {
         val end = owing.copy(contenders = start.contenders.without(setOf(cy))).landing(BOARDWALK).after(Say.bankrupt)
 

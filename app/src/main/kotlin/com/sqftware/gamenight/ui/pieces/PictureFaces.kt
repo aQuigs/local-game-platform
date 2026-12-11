@@ -22,10 +22,11 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
 
-private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 2)
+private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 4)
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 3)
 private val back = PictureSheet(R.drawable.picturecardback)
 private val mansion = PictureSheet(R.drawable.mansion)
+private val streets = PictureSheet(R.drawable.streets)
 
 private val Paper = Color(0xFFFAF9F5)
 
@@ -72,4 +73,5 @@ internal object PictureCardLook : PieceLook(R.string.cards, aspect = 1.5f, corne
 @Composable
 internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.MANSION -> pictured(mansion)
+    PrintedBoard.STREETS -> pictured(streets)
 }

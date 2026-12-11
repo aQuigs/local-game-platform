@@ -191,7 +191,10 @@ data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Bool
 /** A card with nothing on it but [words], and what may [lead] up to them in smaller print. */
 @Serializable
 @SerialName("phrase")
-data class Phrase(val words: String, val lead: String = "") : Piece
+data class Phrase(val words: String, val lead: String = "", val paper: Paper = Paper.POSTER) : Piece
+
+/** What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. */
+enum class Paper { POSTER, ORANGE, YELLOW, GREEN }
 
 /**
  * The [picture] of somebody, by its place among those there are, over their [name]. A card of it has what is true of them printed

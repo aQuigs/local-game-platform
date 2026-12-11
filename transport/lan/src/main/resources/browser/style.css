@@ -491,7 +491,8 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .board:is(.printed, .choices) { --space: var(--card); }
 .board.printed { --least: 11px; background-size: 100% 100%; }
 .board.mansion { background-image: url(mansion.webp); }
-.board.choices { --tall: 1.56; --longest: 1.56; --most: 84px; }
+.board.streets { background-image: url(streets.webp); }
+.board.choices { --most: 84px; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
 .cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015); }
@@ -501,7 +502,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 
 /* A piece or a card with a picture, as the app's PictureFaces has them */
 .card.token { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
-.token i { position: absolute; inset: 0; background-image: url(tokens.webp); background-size: 600% 200%; }
+.token i { position: absolute; inset: 0; background-image: url(tokens.webp); background-size: 600% 400%; }
 .card.pictureCard, .pictureCards .card.empty { height: calc(var(--card) * 1.5); border-radius: calc(var(--card) * .06); }
 .card.pictureCard { background: #faf9f5; font: 700 calc(var(--card) * .16)/1 Jost, sans-serif; overflow: hidden; }
 .pictureCard b { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: calc(var(--card) * .44); font-size: calc(var(--card) * var(--size)); line-height: 1.1; text-align: center; white-space: pre; }
@@ -511,21 +512,26 @@ button.cell:has(.can, .picked) { touch-action: none; }
 
 /* Beside a board, a hand takes one row, and there is room for what is known of each seat, for the board to stay where it is */
 .table:has(.board):has(.hand) {
-    .board { --room: calc((100dvh - 400px) / var(--rows)); }
+    .board { --height: calc(100dvh - 400px); --room: calc(var(--height) / var(--rows)); }
+    .far .deeds { --card: clamp(22px, 5dvh - 10px, 48px); }
+    .far .group:has(.deeds) { min-height: 0; }
+    .hand .deeds .cards { flex-wrap: nowrap; padding-right: 0; }
+    .hand .deeds .slot:not(:last-child) { flex: 0 1 auto; width: calc(var(--card) + var(--gap)); min-width: 0; }
+    .deeds .card.empty { height: calc(var(--card) * 1.14); border-radius: calc(var(--card) * .03); }
     .near { container-type: inline-size; align-self: stretch; }
     .far .group { --card: clamp(36px, 6dvh, 60px); }
     .far .name { align-content: flex-start; min-height: 2.8em; }
 
     @media (max-width: 800px) and (orientation: portrait) {
         .far:has(> :nth-child(4)) .name { min-height: 5.2em; }
-        .far:has(> :nth-child(4)) ~ .shared .board { --room: calc((100dvh - 450px) / var(--rows)); }
+        .far:has(> :nth-child(4)) ~ .shared .board { --height: calc(100dvh - 450px); }
     }
     @media (orientation: landscape) {
         display: grid;
         grid: auto auto 1fr / auto minmax(0, 1fr);
         gap: 6px 24px;
 
-        .board { --room: calc((100dvh - 74px) / var(--rows)); --most: 9.5vw; }
+        .board { --height: calc(100dvh - 74px); --most: 9.5vw; }
         .shared { grid-area: 1 / 1 / 4; }
         .near { justify-content: flex-end; }
         .far .group { --card: clamp(36px, 10dvh, 76px); }
@@ -537,12 +543,13 @@ button.cell:has(.can, .picked) { touch-action: none; }
         & header strong { flex: 1; }
         & header span { display: block; order: 1; flex-basis: 100%; min-height: 2.6em; line-height: 1.3; }
         .far .name { text-align: center; }
+        .board.choices { --broad: min(100vw - 42px, max(264px, var(--height) * var(--shape))); --long: calc(var(--broad) / var(--shape)); --most: min(84px, var(--long) / var(--rows) / var(--tall)); --least: min(var(--broad) / var(--columns), var(--most)); place-content: center; min-width: calc(var(--broad) + 10px); min-height: calc(var(--long) + 10px); }
 
         @media (orientation: portrait) {
             .hand { --card: min(72px, 8.5dvh, calc(100cqw / 6 - 5px)); }
         }
         @media (max-width: 480px) {
-            .buttons button { padding-inline: 8px; font-size: .9rem; }
+            :is(header, .buttons) button { padding-inline: 8px; font-size: .9rem; }
         }
         @media (max-height: 700px) and (orientation: portrait) {
             & header span { min-height: 2.4em; font-size: .85rem; line-height: 1.2; }
@@ -551,7 +558,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
             .hand { padding-top: 2px; --card: 48px; }
         }
         @media (orientation: landscape) {
-            .board.choices { --most: calc((100dvh - 74px) * .96 / var(--columns)); }
+            .board.choices { --most: min(var(--broad) / var(--columns), var(--long) / var(--rows) / var(--tall)); }
         }
     }
 }
@@ -658,6 +665,12 @@ body > svg { position: absolute; width: 0; height: 0; }
 .phrase span { position: absolute; inset: 0 -14% 0 7%; display: flex; flex-direction: column; justify-content: center; transform: scaleX(.8); transform-origin: left; }
 .phrase small { color: inherit; font-size: inherit; text-wrap: balance; }
 .phrase b { font-size: calc(var(--card) * var(--size)); font-weight: inherit; }
+.card.phrase.plain { background: var(--paper); color: var(--ink); -webkit-text-stroke: 0; font-weight: 500; line-height: 1.1; text-align: center; text-transform: none; }
+.phrase.plain span { inset: 0 7%; transform: none; }
+.phrase.plain small { font-size: calc(var(--card) * var(--size)); font-weight: 700; }
+.phrase.ORANGE { --paper: #f6a94a; }
+.phrase.YELLOW { --paper: #fbe38b; }
+.phrase.GREEN { --paper: #cfe6c0; }
 .faceless i { --bulbs: radial-gradient(circle closest-side, #fff 60%, #0000 65%); --line: linear-gradient(#fff, #fff); position: absolute; inset: 7%; display: grid; place-items: center; border-radius: calc(var(--card) * .1); background: var(--bulbs) 0 4% / 25% 22% repeat-x, var(--bulbs) 0 96% / 25% 22% repeat-x, var(--line) 0 27% / 100% 2% no-repeat, var(--line) 0 73% / 100% 2% no-repeat, #dcd016; color: #fff; font: 900 calc(var(--card) * .42)/1 Jost, sans-serif; }
 .poster .printed .phrase { --card: calc(var(--space) * .95); }
 .hand .phrases { --card: min(76px, 7.5vmax, calc(100cqw / var(--count) - var(--gap) - 1px)); }

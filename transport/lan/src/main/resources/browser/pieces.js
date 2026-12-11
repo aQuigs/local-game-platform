@@ -320,13 +320,14 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
     const phrase = pile.pieces[position];
     const said = phrase && LOOKS.PHRASE.spoken(phrase);
     const longest = phrase && Math.max(...phrase.words.split(' ').map(({ length }) => length));
+    const paper = phrase?.paper ? `plain ${phrase.paper}` : '';
 
-    return h(onclick ? 'button' : 'div', { class: `card phrase ${phrase ? '' : 'faceless'} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
-        phrase ? h('span', {}, phrase.lead && h('small', {}, phrase.lead), h('b', { style: `--size: ${Math.min(.25, 1.4 / longest)}` }, phrase.words)) : h('i', {}, '?'),
+    return h(onclick ? 'button' : 'div', { class: `card phrase ${phrase ? paper : 'faceless'} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
+        phrase ? h('span', {}, phrase.lead && h('small', { style: paper && `--size: ${Math.min(.15, 1.3 / phrase.lead.length)}` }, phrase.lead), h('b', { style: `--size: ${Math.min(paper && phrase.words.includes(' ') ? .15 : .25, 1.4 / longest, 1 / Math.sqrt(phrase.words.length))}` }, phrase.words)) : h('i', {}, '?'),
     );
 }
 
-const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 2)}` }));
+const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 4)}` }));
 
 /** As the app's PictureCardLook. */
 function drawPictureCard(pile, position, looks = '', onclick = undefined) {
@@ -345,7 +346,7 @@ const drawCoin = (pile, position, looks = '', onclick = undefined) =>
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
-    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, pick: 'Pick cards' },
+    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property }) => DEEDS[property].title },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
@@ -355,7 +356,7 @@ export const LOOKS = {
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', isHinged: true, turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
-    PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
+    PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, aspect: 1.15, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     COIN: { called: 'Cards', draw: drawCoin, pile: 'coins' },

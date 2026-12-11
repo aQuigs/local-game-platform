@@ -120,6 +120,7 @@ enum class Shade {
 /** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */
 enum class PrintedBoard(val columns: Int, val rows: Int) {
     MANSION(24, 25),
+    STREETS(24, 24),
 }
 
 /** Why a place in a pile is to be looked at. */

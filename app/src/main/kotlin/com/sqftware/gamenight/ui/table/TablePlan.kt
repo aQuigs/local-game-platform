@@ -308,6 +308,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private val abreast = if (across.size > ABREAST && board == null) (across.size + 1) / 2 else across.size
     val farTable = atSeats(across.take(abreast))
 
+    /** Whether each has so little width that they share what the table's corner takes of it. */
+    val isCrowded: Boolean = abreast > ABREAST
+
     /** A second row of them, if there are too many for one. */
     val farSecond: Strip? = across.drop(abreast).takeIf { it.isNotEmpty() }?.let { atSeats(it) }
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })

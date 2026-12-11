@@ -122,11 +122,11 @@ fun GameTable(
         // No wider than over the first row, which has more seats, so that what is said over both is as large
         val share = groups.size / plan.farTable.groups.size.toFloat()
 
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
+        Row(Modifier.padding(end = if (plan.isCrowded) corner else 0.dp), Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
                 // Clear of the corner, and a name alone still in the middle
-                val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
+                val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last() && !plan.isCrowded) corner else 0.dp)
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
@@ -151,8 +151,9 @@ fun GameTable(
 
             val room = if (plan.isBesideHand) width - BesideHand else width
             val largest = min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard))
-            val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else TableCard to OVERLAP.start
-            val card = if (it.isSpent) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
+            // Those that overlap are as wide beside a board however many there are, for that to stay where it is
+            val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else (if (plan.isTight) largest else TableCard) to OVERLAP.start
+            val card = if (it.isSpent && !plan.isTight) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
 
             Row(verticalAlignment = Alignment.Bottom) {
                 if (plan.isBesideHand) {
@@ -205,7 +206,7 @@ fun GameTable(
                         FarSeats(plan.farTable, Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (plan.hand?.look?.isAllFace == false && plan.isTight) min(maxHeight / 5, maxHeight - maxWidth - AroundBoard) else maxHeight / 5 })
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (plan.hand?.look?.isAllFace == false && plan.isTight) min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) else maxHeight / 5 })
                 }
             }
 
@@ -269,7 +270,9 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
                 // Beside a board there may be no room for any but cards, which are in play
                 if (strip in strips && (plan.board == null || strip.hasCards || middle >= Smallest)) {
-                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
+                    val clear = if (strip == plan.farTable && plan.isCrowded) Corner else 0.dp
+
+                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth - clear, name, middle).value).padding(end = clear), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
                         theirs.forEach { ScoreCards(it, ours = false, name) }
