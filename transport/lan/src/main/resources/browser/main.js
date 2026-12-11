@@ -1,4 +1,5 @@
 import './drag.js';
+import './move.js';
 import { draw } from './draw.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';

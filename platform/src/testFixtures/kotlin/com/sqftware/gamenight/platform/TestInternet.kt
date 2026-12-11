@@ -12,7 +12,7 @@ class TestInternet : Internet {
     @Volatile
     var shut: Invitation? = null
 
-    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, whileOpen: suspend (invite: String) -> T): T {
+    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (invite: String) -> Unit, whileOpen: suspend (invite: String) -> T): T {
         shut?.takeIf { address == null }?.let { throw NoWayInException(it) }
 
         return tables.open(MutableStateFlow(sign), serve) { typed -> whileOpen(INVITE + typed.single()) }

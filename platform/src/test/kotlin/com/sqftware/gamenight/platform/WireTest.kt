@@ -55,6 +55,14 @@ class WireTest {
     }
 
     @Test
+    fun aGuestIsToldTheTableHasMovedLikeThis() {
+        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, moved = "http://203.0.113.7:1/#gamenight:abc")
+
+        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"moved":"http://203.0.113.7:1/#gamenight:abc"}""", seated.written())
+        assertEquals(seated, readFromHost(seated.written()))
+    }
+
+    @Test
     fun aVoteIsTakenLikeThis() {
         val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, ballot = listOf(Candidate("War"), Candidate("Yahtzee", setOf(Seat(0), Seat(1)), PieceKind.DIE)))
 

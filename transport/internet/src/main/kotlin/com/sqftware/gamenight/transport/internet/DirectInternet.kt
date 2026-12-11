@@ -23,7 +23,7 @@ private val ASK_EVERY = 5.seconds
  * invite is a link to the [page] that a guest without the app plays on.
  */
 class DirectInternet(private val router: Router, private val port: Int = PORT, private val page: Route.() -> Unit = {}) : Internet {
-    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, whileOpen: suspend (invite: String) -> T): T {
+    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (invite: String) -> Unit, whileOpen: suspend (invite: String) -> T): T {
         val secret = Invite.newSecret()
         val way = address?.let { OpenedByHand(it.text) } ?: router
 
@@ -39,11 +39,13 @@ class DirectInternet(private val router: Router, private val port: Int = PORT, p
         return hostOverSocket(serveInvited, port, ASK_EVERY, page) { opened ->
             if (address != null && opened != port) throw IOException("The port the router was told to send on is taken")
 
-            way.opening(opened) { door -> whileOpen(Invite(door, secret, sign).link) }
+            fun inviteTo(door: Door) = Invite(door, secret, sign).link
+
+            way.keepingOpen(opened, { onMoved(inviteTo(it)) }) { whileOpen(inviteTo(it)) }
         }
     }
 
-    override fun tableAt(typed: String): OpenTable? = Invite.read(typed)?.let { OpenTable(it.code, it.sign, far = true) }
+    override fun tableAt(typed: String): OpenTable? = Invite.read(typed)?.let { OpenTable(it.code, it.sign, far = true, at = it.secret.contentToString()) }
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         val invite = Invite.read(table.id) ?: throw IOException("No invite leads to ${table.id}")

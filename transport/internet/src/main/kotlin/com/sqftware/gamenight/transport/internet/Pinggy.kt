@@ -9,6 +9,7 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -20,11 +21,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+private val LASTS = 60.minutes
 private val ANSWERED_WITHIN = 15.seconds
 private val GOODBYE = 1.seconds
 private val LOOK_EVERY = 200.milliseconds
 
-// Patient, as guests cannot follow to a new address, and a phone on mobile data is at times silent and has gone nowhere
+// Patient, as guests cannot be told of a new address once the old one is gone, and a phone on mobile data is at times silent and has gone nowhere
 private val ASK_EVERY = 15.seconds
 private const val UNANSWERED = 4
 
@@ -39,7 +41,12 @@ private val ADDRESS = Regex("""tcp://([A-Za-z0-9.-]+):([0-9]+)[^0-9]""")
  * lets anyone reach. It is asked over SSH, as https://pinggy.io/docs/tcp_tunnels has it, and gives a new address each time,
  * for an hour. Its key is not checked, as it is trusted with nothing: the lines through it are sealed.
  */
-class Pinggy(private val host: String = "free.pinggy.io", private val port: Int = 443, private val answeredWithin: Duration = ANSWERED_WITHIN) : Router {
+class Pinggy(
+    private val host: String = "free.pinggy.io",
+    private val port: Int = 443,
+    private val answeredWithin: Duration = ANSWERED_WITHIN,
+    private val lasts: Duration = LASTS,
+) : Router {
     override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T {
         val session = session()
 
@@ -102,7 +109,7 @@ class Pinggy(private val host: String = "free.pinggy.io", private val port: Int 
         val address = InetAddress.getAllByName(name).firstNotNullOfOrNull { (it as? Inet4Address)?.hostAddress }
             ?: throw IOException("$name has no IPv4 address")
 
-        return Door(address, outside.toInt())
+        return Door(address, outside.toInt(), lasts)
     }
 }
 
