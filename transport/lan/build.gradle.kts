@@ -8,6 +8,7 @@ dependencies {
     api(project(":transport:socket"))
 
     testFixturesApi(testFixtures(project(":transport:socket")))
+    testFixturesImplementation(libs.junit)
     testImplementation(testFixtures(project(":platform")))
 }
 

@@ -17,7 +17,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait.
 - **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (pieces that never overlap are as wide as fits), and text among them follows the font scale only up to 1.3.
 - **Any website can link into the app,** so a link joins by itself only a table nearby.
-- **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`).
+- **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`, and `seal.js` on the page).
 
 ## Product decisions
 
@@ -27,7 +27,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.
-- Friends elsewhere come straight to the host's home by an invite code. There is no server, so a home with no public address cannot host them.
+- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. There is no server, so a home with no public address cannot host them.
 - Every seat at one phone is offered only where seats take turns. With hands or a score sheet, the phone is passed around and shows a hand only while its player looks.
 - A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
 - A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. The host can end a game and keep the table.
@@ -62,7 +62,7 @@ scripts/emulator-lock.sh scripts/run.sh  # install and open the app (VARIANT=Rel
 scripts/screenshot.sh [name]         # → screenshots/<name>.png
 scripts/pr-media.sh <file> <caption>...  # upload shots, print the PR's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name> [pause ms]"  # a player from the Mac
-./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452
+./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452 or the invite it prints
 <python with playwright> scripts/browser-night.py  # two browsers play; first :tools:host:installDist
 # The app and players on the Mac play a real night. First assembleDebug assembleDebugAndroidTest (or assembleRelease), :tools:guest:installDist :tools:host:installDist
 scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts dominoes train uno phase10 flip7 (debug), smoke (release), silent away visit link; browser needs PYTHON=<python with playwright>

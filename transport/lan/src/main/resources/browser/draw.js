@@ -1,7 +1,8 @@
-import { appLink } from './app.js';
+import { appLink, inviteIntent } from './app.js';
 import { h, update } from './dom.js';
 import { flying } from './fly.js';
 import { LOOKS, drawPiece } from './pieces.js';
+import { invite } from './seal.js';
 import { table } from './table.js';
 
 // The longest name a table shows
@@ -24,6 +25,7 @@ function screen(state, offer, order, medium, act) {
 }
 
 function welcome(act) {
+    const toApp = invite && inviteIntent ? `intent:${invite}#${inviteIntent};S.browser_fallback_url=${encodeURIComponent(location.href)};end` : appLink;
     const join = (event) => {
         const name = event.target.elements.name.value.trim();
 
@@ -33,7 +35,7 @@ function welcome(act) {
 
     return h('form', { class: 'sheet', onsubmit: join },
         h('h1', {}, 'Game Night'),
-        appLink && h('a', { href: appLink }, 'Open in the Game Night app'),
+        toApp && h('a', { href: toApp }, 'Open in the Game Night app'),
         h('label', { for: 'name' }, 'What should friends call you?'),
         h('input', { id: 'name', name: 'name', maxlength: LONGEST_NAME, value: localStorage.getItem('name') ?? '', required: '', autofocus: '', autocomplete: 'off' }),
         h('button', { class: 'main' }, 'Join the table'),
@@ -109,14 +111,14 @@ function guideOver(place, act) {
 
 function parted({ place, parted: why }, act) {
     const host = place?.players[0] ?? 'The host';
-    const wifi = "Check that this computer is still on the same Wi-Fi as the host's phone, or on its hotspot.";
+    const network = invite ? 'Check that you are online. If the table has closed, ask for a new invite.' : "Check that this computer is still on the same Wi-Fi as the host's phone, or on its hotspot.";
     const [said, advice, again] = {
         FULL: ['The table is full.', '', 'Try again'],
         UNDER_WAY: ['A game is under way.', 'You can join once the host is back in the lobby.', 'Try again'],
         OTHER_VERSION: ["The host's phone has another version of Game Night.", 'Load this page again to get it.', 'Load again'],
         ENDED: [`${host} closed the table.`, '', 'Try again'],
-        LOST: ['Lost the connection to the table.', wifi, 'Rejoin'],
-        UNREACHABLE: ['Could not reach the table.', wifi, 'Try again'],
+        LOST: ['Lost the connection to the table.', network, 'Rejoin'],
+        UNREACHABLE: ['Could not reach the table.', network, 'Try again'],
         ELSEWHERE: ['You are at this table in another window.', '', 'Play here'],
     }[why];
 

@@ -180,6 +180,9 @@ function show() {
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not
 document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')).text());
 
+// Another invite to the same home is to another table
+addEventListener('hashchange', () => location.reload());
+
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();
 else show();

@@ -1,13 +1,15 @@
+import { SealedSocket, invite } from './seal.js';
 import { versions } from './versions.js';
 
-// How often a lost seat is asked for, how long an answer is waited for, and how long before the seat is given up
+// How long the host may take to answer. Over the internet that is longer: mobile data is at times silent for seconds
+const ANSWERED_WITHIN = invite ? 10_000 : 6_000;
+
+// How often a lost seat is asked for, and how long before it is given up
 const ASK_EVERY = 2_000;
-const ANSWERED_WITHIN = 5_000;
 const PATIENCE = 30_000;
 
-// How often the host is asked whether it is still there, and how long it may take to say so
+// How often the host is asked whether it is still there
 const CHECK_EVERY = 3_000;
-const SILENCE = 6_000;
 
 // The host closes a line in good order without a word only when its seat is taken up on another
 const SEAT_TAKEN = 1000;
@@ -54,18 +56,24 @@ export class Line {
     }
 
     #call() {
-        const socket = new WebSocket(`ws://${location.host}/table`);
+        const address = `ws://${location.host}/table`;
+        const socket = invite ? new SealedSocket(address) : new WebSocket(address);
         const unanswered = setTimeout(() => this.#down(socket), ANSWERED_WITHIN);
+        let isAnswered = false;
         this.#socket = socket;
         this.#shown = [];
 
         // The key outlives this window, so that one closed by mistake does not cost its player the seat
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key') });
         socket.onmessage = ({ data }) => {
+            // Throws at the greeting of a table elsewhere, if this page is there without an invite
+            const message = JSON.parse(data);
+
             clearTimeout(unanswered);
-            if (socket === this.#socket) this.#heard(JSON.parse(data));
+            isAnswered = true;
+            if (socket === this.#socket) this.#heard(message);
         };
-        socket.onclose = ({ code }) => this.#down(socket, code);
+        socket.onclose = ({ code }) => this.#down(socket, isAnswered && code === SEAT_TAKEN);
     }
 
     #heard(message) {
@@ -109,12 +117,12 @@ export class Line {
         return this.#shown.find(({ version }) => version >= since)?.at ?? performance.now();
     }
 
-    #down(socket, code) {
+    #down(socket, isSeatTaken = false) {
         if (socket !== this.#socket) return;
 
         const { place, returning = Date.now() } = this.state;
 
-        if (code === SEAT_TAKEN) {
+        if (isSeatTaken) {
             this.#part('ELSEWHERE');
         } else if (!place) {
             this.#part('UNREACHABLE');
@@ -132,7 +140,7 @@ export class Line {
         const socket = this.#socket;
 
         if (socket?.readyState === WebSocket.OPEN) {
-            fetch('versions.js', { signal: AbortSignal.timeout(SILENCE) }).catch(() => this.#down(socket));
+            fetch('versions.js', { signal: AbortSignal.timeout(ANSWERED_WITHIN) }).catch(() => this.#down(socket));
         }
     }
 
