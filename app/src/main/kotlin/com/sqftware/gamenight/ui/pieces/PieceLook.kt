@@ -70,10 +70,13 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.GEM -> GemLook
     PieceKind.PIN -> PinLook
     PieceKind.PAPER, PieceKind.LETTER_DIE -> WordsLook
+    PieceKind.STONE -> StoneLook
+    PieceKind.SOLDIER -> SoldierLook
 }
 
 private val GemLook = OrbLook(row = 0, "stone")
 private val PinLook = OrbLook(row = 1, "peg")
+private val StoneLook = OrbLook(row = 2, "stone")
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     @Composable

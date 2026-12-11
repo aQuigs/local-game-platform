@@ -95,6 +95,14 @@ class CueTest {
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
 
     @Test
+    fun aStoneIsHeardAsItIsPlacedAndNotBefore() {
+        fun crossing(stones: Int = 1, faded: Set<Int> = emptySet()) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, List(stones) { Orb(Dye.BLACK) }, PilePlace.Cell(0, 0, Shade.CROSSING), kind = PieceKind.STONE, faded = faded))))
+
+        assertCues(crossing(stones = 0), crossing(faded = setOf(0)))
+        assertCues(crossing(faded = setOf(0)), crossing(), Cue.STONE_MOVED)
+    }
+
+    @Test
     fun aHandfulOutOfAHollowSoundsLikeOneAndNotLikeASinglePieceOrOneTaken() {
         fun hollow(held: Int, out: Int) = shown().copy(
             view = TableView(

@@ -2,7 +2,8 @@ package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
-import com.sqftware.gamenight.table.Headshot
+import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
@@ -12,6 +13,8 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Soldier
+import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
@@ -61,9 +64,10 @@ class TravelsTest {
 
     @Test
     fun aPieceThatIsHiddenWhereItLiesHasNotBeenTurnedOver() {
-        fun board(piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = PieceKind.HEADSHOT)))
+        fun board(kind: PieceKind, piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = kind)))
 
-        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(Headshot(0, "Spy")), board(null)))
+        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(PieceKind.PIN, Orb(Dye.RED)), board(PieceKind.PIN, null)))
+        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(PieceKind.SOLDIER, Soldier(Dye.RED, SoldierRole.SPY)), board(PieceKind.SOLDIER, Soldier(Dye.RED))))
     }
 
     @Test

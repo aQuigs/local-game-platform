@@ -17,6 +17,7 @@ import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
+import com.sqftware.gamenight.games.go.Go
 import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.guesswho.GuessWho
@@ -45,6 +46,7 @@ import com.sqftware.gamenight.games.snap.Snap
 import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
+import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
@@ -75,6 +77,7 @@ val Catalog: List<Game<*>> = listOf(
     FourInARow,
     Fs,
     GinRummy,
+    Go,
     GoFish,
     Golf,
     GuessWho,
@@ -102,6 +105,7 @@ val Catalog: List<Game<*>> = listOf(
     Spades,
     Speed,
     Spoons,
+    Stratego,
     UltimateTicTacToe,
     Uno,
     War,

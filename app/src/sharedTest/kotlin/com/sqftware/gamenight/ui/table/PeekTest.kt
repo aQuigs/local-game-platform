@@ -11,20 +11,24 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.spoken
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -166,6 +170,39 @@ class PeekTest {
         links = bea to ann
         compose.waitForIdle()
         assertTrue((hand + cards("QD 9H")).none(::isSeen))
+    }
+
+    @Test
+    fun aHandIsHiddenAtOnceByTheWordsThatEndItsTurnThoughAnythingElseLeavesALastLook() {
+        val done = Move.Say("Done")
+        fun waitingOn(seat: Seat) = ann.snapshots.update { it.copy(version = it.version + 1, moves = listOf(done), offeredSince = it.version + 1, toAct = setOf(seat)) }
+
+        play()
+        button.performClick()
+        compose.makeByTouch(table.play(1))
+        waitingOn(Seat(1))
+        assertShown()
+
+        waitingOn(Seat(0))
+        compose.settle()
+        compose.onNode(hasTestTag(buttonTag(done))).performClick()
+        assertShown()
+
+        waitingOn(Seat(1))
+        assertHidden()
+    }
+
+    @Test
+    fun whatIsHiddenBesideABoardIsSoAsSoonAsItsTurnIsOver() {
+        val square = PileView(PileId("square"), "", PileLayout.STACK, emptyList(), PilePlace.Cell(0, 0), kind = PieceKind.CHECKER)
+        ann.snapshots.update { it.copy(view = it.view.copy(piles = it.view.piles + square)) }
+
+        play()
+        button.performClick()
+        assertShown()
+
+        ann.snapshots.update { it.copy(version = it.version + 1, toAct = emptySet()) }
+        assertHidden()
     }
 
     @Test

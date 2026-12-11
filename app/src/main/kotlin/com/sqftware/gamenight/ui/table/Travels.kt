@@ -55,12 +55,12 @@ fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace)
 /** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself and a card is another. */
 private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard
 
-/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves. */
+/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves, and one that is hidden is so at once. */
 fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
     val came = travels(before, now).keys
 
     return now.piles.filter { it.place is PilePlace.Cell && it.layout != PileLayout.SPREAD && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
-        .filter { it !in came && now[it] != before[it] }
+        .filter { it !in came && before[it]?.seenAlsoAs(now[it]) != now[it] }
         .mapNotNull { place -> before[place]?.let { place to it } }
         .toMap()
 }

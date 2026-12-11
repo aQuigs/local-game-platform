@@ -19,7 +19,7 @@ const GLIMPSE = 150;
 // What is heard as a piece of each kind comes to another pile
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), PAPER: sound('pen', 3), FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), PAPER: sound('pen', 3), FLAP, PORTRAIT: FLAP };
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -27,7 +27,7 @@ const MARKS = ['', '✗', '✓'];
 const CHIPS = sound('chips', 6);
 
 // What is heard with what the game says
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1) };
 
 // And as one is taken off a board, turned over on it or dropped into it
 const TAKEN = sound('taken', 3);
@@ -230,8 +230,8 @@ function comparable(before, now) {
     return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
 }
 
-/** Where every piece of a kind lies, to tell whether one has moved. A space in reach may be listed only for that. */
-const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind, pieces }) => kind === of && pieces.length).map(({ glow, chips, secret, ...pile }) => pile));
+/** Where every piece of a kind lies, to tell whether one has moved, but for any only to be looked past. A space in reach may be listed only for that. */
+const lying = (of, { view }) => JSON.stringify(view.piles.map(({ glow, chips, secret, faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ kind, pieces }) => kind === of && pieces.length));
 
 const staked = ({ view }) => JSON.stringify(view.piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
 
