@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Deed
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.svg
 
 /** The pictures on cards, as SVGs made of symbols, for whatever draws cards. */
@@ -14,8 +15,8 @@ object CardPictures {
     /** Of half of each face card, the other half being the same upside down, by the names of its rank and suit, as `KING_HEARTS`; and of a `JESTER` for the jokers. */
     val traditional: String by lazy { svg("cards/traditional") }
 
-    /** Of whole cards, as [symbolsOf] calls them, for each deck but that of playing cards. */
-    val decks: Map<Deck, String> by lazy { (Deck.entries - Deck.PLAYING).associateWith { svg("cards/${it.name.lowercase()}") } }
+    /** Of whole cards, as [symbolsOf] calls them, for each deck of [ColorCard]s. */
+    val decks: Map<Deck, String> by lazy { (Deck.entries - Deck.PLAYING - Print.sheets.keys).associateWith { svg("cards/${it.name.lowercase()}") } }
 
     /** Of what is on a [Deed], by what its property calls it, and of a `DEED` for its back. */
     val deeds: String by lazy { svg("cards/deeds") }

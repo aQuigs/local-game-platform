@@ -10,6 +10,9 @@ import kotlin.math.min
 /** Cards in a hand lie this much of a card apart: at most, where there is room, and at least, before they scroll. */
 internal val OVERLAP = PEEK..0.75f
 
+/** Cards that are all face lie side by side where they can. */
+internal val SIDE_BY_SIDE = PEEK..1.06f
+
 /** Backs, which there is nothing to read on, lie as close as they have to. */
 internal val FANNED = 0f..PEEK
 

@@ -13,7 +13,7 @@ enum class Suit(val symbol: Char) {
     val isRed: Boolean get() = this == DIAMONDS || this == HEARTS
 
     /** As a player says it. */
-    val word = name.lowercase().replaceFirstChar(Char::titlecase)
+    val word = capitalized(name)
 }
 
 /** What some cards of a deck have in common, by which a player asks for them. */

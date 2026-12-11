@@ -24,6 +24,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Say -> if (move.bid == null) move == untouched.says.singleOrNull { it.word == move.word } else move == untouched.bids[move.bid] && canChoose(move.bid)
         is Move.Roll -> move == picking(move.pile, move.kept)?.rolling
         is Move.Score -> move == untouched.scores[move.line]
+        is Move.Point -> move == untouched.points[move.seat]
     }
 
     private fun offer(pick: Pick?) = offers.getOrPut(pick) { Offer(view, moves, pick) }

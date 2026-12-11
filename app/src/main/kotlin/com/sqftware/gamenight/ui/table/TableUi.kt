@@ -32,8 +32,8 @@ data class TableUi(
 
 /** How a pile answers a touch. */
 sealed interface Touch {
-    /** The whole pile is touched, to make the one move that can mean, or to lift it. */
-    class Whole(val lifted: Boolean = false, val onTouch: () -> Unit) : Touch
+    /** The whole pile is touched, to make the one move that can mean, or to lift it. One that [isRinged] shows that it can be. */
+    class Whole(val lifted: Boolean = false, val isRinged: Boolean = true, val onTouch: () -> Unit) : Touch
 
     /** Its pieces are touched one by one, each picked or put back as [offer] allows. */
     class Pieces(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
@@ -68,7 +68,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
             pile to Touch.Pieces(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } }
         }
         val lifts = offer.lifting.map { pile -> pile to Touch.Whole(lifted = offer.pick?.from == pile) { pick(seat) { lift(pile) } } }
-        val wholes = offer.touches.map { (pile, move) -> pile to Touch.Whole { onMove(seat, move) } }
+        val wholes = offer.touches.map { (pile, move) -> pile to Touch.Whole(isRinged = move !is Move.Point) { onMove(seat, move) } }
 
         (picks + lifts + wholes).toMap()
     }
@@ -76,11 +76,13 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     // A touch on a pile that several seats here may touch, as each may slap it, would not say whose it was
     val piles = bySeat.flatMap { it.toList() }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() }
 
+    val looks = if (ui.peek?.isOpen == false) ui.view.piles.filter { it.secret.isNotEmpty() }.associate { it.id to Touch.Whole(isRinged = false, onTouch = ui.peek.toggle) } else emptyMap()
+
     fun choose(seat: Seat, move: Move?) {
         if (move == null) chosen.remove(seat) else chosen[seat] = move
     }
 
-    return Touches(offers, piles, ::choose) { seat, move ->
+    return Touches(offers, piles + looks, ::choose) { seat, move ->
         // A score was chosen for the dice as they lay
         if (move is Move.Roll) choose(seat, null)
         onMove(seat, move)

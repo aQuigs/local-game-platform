@@ -13,6 +13,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **Devices sit together only if two versions agree.** Raise `PROTOCOL` with any change to the messages that an older app could not read, and `TABLE_WIRE` with any to the moves and views in them. `WireTest` and `TableWireTest` pin both.
 - **A tap never plays into what its player has not seen.** A move answers a snapshot and goes stale (`Match.play`), and one newly offered cannot be touched for a moment (`Offered`), except where a game has no choices, as War.
 - **A race goes to whoever moved first on their own screen,** so hosting is no advantage (`HostedMatch`). That holds up every move, so only while `Game.isContested`.
+- **A secret lies face down even on its own player's screen,** until they peek, where a game says so (`PileOf.peekers`). Nothing else there may tell of it: moves, sounds or whose turn it is.
 - **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation.
 - **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait.
 - **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (pieces that never overlap are as wide as fits), and text among them follows the font scale only up to 1.3.
@@ -81,7 +82,7 @@ transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (CC0, from Kenney's packs and FSD50K; the two chimes are synthesized)
-app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html and blocks.html draw its pigs and blocks)
+app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html and court.html draw its pigs, blocks and Coup's cards)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), and music (the scores of what the app plays)
 build-logic/         # the Gradle setup modules share

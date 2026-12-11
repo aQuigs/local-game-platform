@@ -25,6 +25,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PORTRAIT(isHinged = true),
     HEADSHOT(isCard = true),
     PHRASE(isCard = true),
+    COIN,
 }
 
 @Serializable
@@ -195,6 +196,11 @@ data class Phrase(val words: String, val lead: String = "") : Piece
 @SerialName("headshot")
 data class Headshot(val picture: Int, val name: String, val aside: String = "", val traits: String? = null) : Piece
 
+/** One of many alike. */
+@Serializable
+@SerialName("coin")
+data object Coin : Piece
+
 /** A stand for a card, by the color of the card. */
 enum class Frame {
     RED,
@@ -244,4 +250,4 @@ enum class PieceColor {
     val word = capitalized(name)
 }
 
-private fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
+internal fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)

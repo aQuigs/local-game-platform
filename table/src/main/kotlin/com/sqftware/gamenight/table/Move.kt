@@ -73,6 +73,11 @@ sealed interface Move {
     @Serializable
     @SerialName("score")
     data class Score(val line: String, val points: Int) : Move
+
+    /** Points at a [seat], which is touched for it: at its name, or at any of its piles. */
+    @Serializable
+    @SerialName("point")
+    data class Point(val seat: Seat) : Move
 }
 
 /** That at least [count] dice show [face]. */

@@ -41,8 +41,8 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
 ).distinct()
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
-    // What glows makes no sound, and chips make their own
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }.map { it.copy(glow = emptyMap(), chips = emptyList()) }) }
+    // What glows makes no sound, nor does what only one seat sees, and chips make their own
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), secret = emptyList()) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
 }
@@ -55,6 +55,7 @@ private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
+    PieceKind.COIN -> Cue.COIN_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
 }

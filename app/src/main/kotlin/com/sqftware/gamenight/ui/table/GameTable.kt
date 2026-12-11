@@ -48,6 +48,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
@@ -79,6 +80,9 @@ private val Crowded = 60.dp
 
 /** The height a sheet of scores, a board or lanes leave what else is in the middle of the table. */
 private val MiddleRoom = 76.dp
+
+/** The width of what lies beside a hand. */
+private val BesideHand = 80.dp
 
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
@@ -119,7 +123,9 @@ fun GameTable(
                 // Clear of the corner, and a name alone still in the middle
                 val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, Modifier.weight(1f))
+                val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
+
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }
@@ -127,7 +133,7 @@ fun GameTable(
     @Composable
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
-            if (plan.hand?.pile?.kind == PieceKind.CARD && onOrder != null) {
+            if (plan.hand?.pile?.kind == PieceKind.CARD && ui.view.deck !in Print.sheets && onOrder != null) {
                 OrderMark(order.other, plan.hand.pile.pieces.any { it is ColorCard }, onOrder)
             }
         }
@@ -137,9 +143,15 @@ fun GameTable(
                 return@let
             }
 
-            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / it.look.aspect))
+            val room = if (plan.isBesideHand) width - BesideHand else width
+            val card = if (it.isSpent) 1.dp else handCard(it.shown.size, room - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / it.look.aspect))
 
-            Hand(it, plan.near, touches.piles[it.pile.id], card, width)
+            Row(verticalAlignment = Alignment.Bottom) {
+                if (plan.isBesideHand) {
+                    Band(plan.nearTable, touches.piles, name = 0.dp, TableCard, Modifier.size(BesideHand, card * it.look.aspect), Alignment.BottomCenter)
+                }
+                Hand(it, plan.near, touches.piles[it.pile.id], card, room)
+            }
         }
     }
 

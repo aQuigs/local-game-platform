@@ -23,6 +23,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
@@ -56,7 +58,7 @@ private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
 }
 
 /** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */
-class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val onTap: () -> Unit, val onHold: () -> Unit)
+class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val toggle: () -> Unit, val end: () -> Unit)
 
 /** The look it takes to see what this screen [hides] from the others, if anything. */
 @Composable
@@ -66,7 +68,10 @@ fun rememberPeek(hides: Boolean): Peek? {
     // One kept open ends once nothing is hidden: by then everyone looks on, and nobody has asked to see there what is dealt next
     var kept by remember(hides) { mutableStateOf(false) }
 
-    return Peek(isOpen = kept || pressed, presses, onTap = { kept = !kept }, onHold = { kept = false }).takeIf { hides }
+    // Nor is it to be seen among the recent apps, or by whoever next picks up the phone
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { kept = false }
+
+    return Peek(isOpen = kept || pressed, presses, toggle = { kept = !kept }, end = { kept = false }).takeIf { hides }
 }
 
 @Composable
@@ -83,7 +88,7 @@ fun PeekButton(peek: Peek, modifier: Modifier = Modifier) {
             .size(PeekSize)
             .clip(CircleShape)
             .background(if (peek.isOpen) colors.secondaryContainer else colors.primary)
-            .combinedClickable(peek.presses, ripple(), enabled = settled, role = Role.Button, onLongClick = peek.onHold, onClick = peek.onTap),
+            .combinedClickable(peek.presses, ripple(), enabled = settled, role = Role.Button, onLongClick = peek.end, onClick = peek.toggle),
         Alignment.Center,
     ) {
         Icon(
