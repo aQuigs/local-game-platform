@@ -142,6 +142,16 @@ class TableWireTest {
     }
 
     @Test
+    fun aTriominoIsWrittenLikeThis() {
+        val pile = PileView(PileId("0,1"), "", PileLayout.STACK, listOf(Triomino(0, 3, 5, isUp = false)), PilePlace.Cell(0, 1, Shade.TRIANGLE_DOWN, columns = 2), kind = PieceKind.TRIOMINO)
+        val written = """{"id":{"name":"0,1"},"label":"","layout":"STACK","pieces":[{"type":"triomino","first":0,"second":3,"third":5,"isUp":false}],"place":{"type":"cell","column":0,"row":1,"shade":"TRIANGLE_DOWN","columns":2},"kind":"TRIOMINO"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("3", "6")) }
+    }
+
+    @Test
     fun aPileOfNumberedTilesIsWrittenLikeThis() {
         val pile = PileView(PileId("set1"), "", PileLayout.ROW, listOf(NumberTile(TileColor.RED, 7), NumberTile(TileColor.BLACK)), kind = PieceKind.NUMBER_TILE)
         val written = """{"id":{"name":"set1"},"label":"","layout":"ROW","pieces":[{"type":"numberTile","color":"RED","number":7},{"type":"numberTile","color":"BLACK"}],"kind":"NUMBER_TILE"}"""

@@ -53,6 +53,7 @@ import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
+import com.sqftware.gamenight.games.triominoes.Triominoes
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
@@ -116,6 +117,7 @@ val Catalog: List<Game<*>> = listOf(
     Spades,
     Speed,
     Spoons,
+    Triominoes,
     Stratego,
     UltimateTicTacToe,
     Uno,

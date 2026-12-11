@@ -263,6 +263,21 @@ function drawNumberTile(pile, position, looks = '', onclick = undefined) {
         tile && h('i', {}));
 }
 
+/** As the app's TriominoFace: around its middle, each number with its foot in a corner. */
+function drawTriomino(pile, position, looks = '', onclick = undefined) {
+    const tile = pile.pieces[position];
+    const numbers = tile && [tile.first, tile.second, tile.third];
+    const turn = tile?.isUp === false ? 180 : 0;
+    const side = 'M0-50L43.3 25H-43.3Z';
+
+    return h(onclick ? 'button' : 'div', { class: `card triomino ${looks}`, onclick, 'aria-label': tile ? `tile ${numbers.join('-')}` : 'hidden tile', ...followed(pile, numbers?.toSorted().join('-')) },
+        h('svg', { viewBox: `-50 ${turn ? -28.9 : -57.7} 100 86.6` },
+            h('path', { class: 'edge', d: side, transform: `translate(0 4) rotate(${turn})` }),
+            h('path', { class: 'slab', d: side, transform: `rotate(${turn})` }),
+            numbers?.map((number, at) => h('text', { transform: `rotate(${(turn ? 120 : 180) + 120 * at})`, y: 38 }, `${number}`)),
+            tile && h('circle', { r: 4.500 })));
+}
+
 /** A piece of a board game, which its cell is clicked for. */
 function drawOnBoard(pile, position, looks, made, picture) {
     const face = LOOKS[pile.kind].spoken(pile.pieces[position]);
@@ -397,6 +412,7 @@ export const LOOKS = {
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },
+    TRIOMINO: { called: 'Tiles', draw: drawTriomino, pile: 'racked triominoes', pick: 'Pick a tile', isRacked: true, spoken: ({ first, second, third }) => `${first}-${second}-${third}` },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
     CHESSMAN: { called: 'Board', draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
@@ -419,7 +435,7 @@ export const LOOKS = {
     PAPER: { called: 'Words', pile: '' },
     PAD: { called: 'Words', pile: '' },
     LETTER_DIE: { called: 'Words', pile: '', isRolled: true },
-    LETTER_TILE: { called: 'Words', draw: drawLetterTile, pile: 'racked wooden', pick: 'Pick a tile', isRacked: true, spoken: (tile) => (!tile ? 'hidden tile' : tile.letter ? `${tile.letter} for ${tile.points}` : 'blank tile') },
+    LETTER_TILE: { called: 'Words', draw: drawLetterTile, pile: 'racked wooden', pick: 'Pick a tile', isRacked: true, isShuffled: true, spoken: (tile) => (!tile ? 'hidden tile' : tile.letter ? `${tile.letter} for ${tile.points}` : 'blank tile') },
     BAG: { called: 'Words', draw: drawBag, pile: 'bags' },
 };
 

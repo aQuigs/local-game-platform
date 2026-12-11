@@ -259,16 +259,17 @@ private fun GraphicsLayerScope.centerOn(middle: Offset) {
 @Composable
 private fun Dragged(drawn: Drawn, view: TableView) {
     val pile = view.piles.firstOrNull { it.id == drawn.drag.pile } ?: return
-    val cell = view.piles.firstOrNull { it.id == drawn.drag.over && it.place is PilePlace.Cell }?.let { drawn.piles[it.id] }
+    val over = view.piles.firstOrNull { it.id == drawn.drag.over && it.place is PilePlace.Cell }
+    val cell = over?.let { drawn.piles[it.id] }
 
     for (position in drawn.drag.positions) {
         val place = PiecePlace(pile.id, position)
         val high = drawn.cards[place]?.high ?: continue
 
         pile.kind.look.Face(
-            pile.pieces.getOrNull(position),
+            over?.turned?.get(position) ?: pile.pieces.getOrNull(position),
             with(LocalDensity.current) { ((cell?.high ?: high) / pile.kind.look.aspect).toDp() },
-            Modifier.graphicsLayer { (cell ?: drawn.dragged(place))?.let { centerOn(it.middle - drawn.corner) } }.then(if (cell == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 0.dp)),
+            Modifier.graphicsLayer { (cell ?: drawn.dragged(place))?.let { centerOn(it.middle - drawn.corner) } }.then(if (cell == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 0.dp, shape = over.cut)),
             speaks = false,
             dimmed = false,
             step = 0,

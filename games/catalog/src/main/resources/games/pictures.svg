@@ -598,6 +598,12 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" d="M24 22V29M31 15V28M38 16V28M18 32H33Q37 32 37 28.5"/>
     </symbol>
 
+    <symbol id="Triominoes" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fff3e0" stroke="#1e1b16" d="M32 4L47 30H17ZM15.500 33L30.500 59H.5ZM48.500 33L63.500 59H33.500ZM17 32H47L32 58Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2.600" d="M32 11V16M23 26L25 23M41 26L39 23M15.500 40V45M6.500 55L8.500 52M24.500 55L22.500 52M48.500 40V45M39.500 55L41.500 52M57.500 55L55.500 52M32 51V46M23 36L25 39M41 36L39 39"/>
+        <path fill="#c9a227" stroke="none" d="M30 21.500A2 2 0 1 1 34 21.500A2 2 0 1 1 30 21.500M13.500 50.500A2 2 0 1 1 17.500 50.500A2 2 0 1 1 13.500 50.500M46.500 50.500A2 2 0 1 1 50.500 50.500A2 2 0 1 1 46.500 50.500M30 40.500A2 2 0 1 1 34 40.500A2 2 0 1 1 30 40.500"/>
+    </symbol>
+
     <symbol id="UltimateTicTacToe" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="2.6" d="M24 8L24 56M40 8L40 56M8 24L56 24M8 40L56 40"/>

@@ -93,6 +93,9 @@ private val Crowded = 60.dp
 /** The height a sheet of scores, a board or lanes leave what else is in the middle of the table. */
 private val MiddleRoom = 76.dp
 
+/** As much beside a hand, if it is only what that is drawn from. */
+private val DrawnRoom = 52.dp
+
 /** Beside a board, what a card in a hand is at least as wide as, and the height that it and the hand leave all else. */
 private val HandCard = 48.dp
 private val AroundBoard = 250.dp
@@ -176,7 +179,7 @@ fun GameTable(
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
             onNotebook?.let { NotebookMark(it) }
-            if (rack?.look?.isSorted == false) {
+            if (rack?.look?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), { keep(racks[plan.near.seat].shuffled()) }) { Icon(painterResource(R.drawable.shuffle), contentDescription = null, Modifier.size(16.dp)) }
             }
             if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
@@ -253,7 +256,7 @@ fun GameTable(
                         FarthestSeats(Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (plan.hand?.look?.isAllFace == false && plan.isTight) min(maxHeight / 5, maxHeight - maxWidth - AroundBoard) else maxHeight / 5 })
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard) })
                 }
             }
 
@@ -313,7 +316,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         // Rows of cards fill the table, with no slack for a second line to take
         val wordLines = if (plan.farRows.size > 2) 2 else 1
         val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
-        val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
+        val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         val wholes = Wholes(plan.wholes, maxWidth, room)
         val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp

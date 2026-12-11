@@ -18,7 +18,7 @@ const DROP = 480;
 function look(page) {
     const piles = new Map();
 
-    for (const node of page.querySelectorAll('[data-pile]')) {
+    for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
         const { pile, count, face, of } = node.dataset;
         const { place } = node.parentElement.dataset;
 

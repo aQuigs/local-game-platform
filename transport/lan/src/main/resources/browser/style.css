@@ -365,7 +365,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 button.cell:has(.can, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
-:is(.squares, .tray, .poster, .painted) .cell .slot { flex: none; width: auto; }
+:is(.squares, .tray, .poster, .painted, .triangular) .cell .slot { flex: none; width: auto; }
 /* Over every square, for what moves or hops to be seen whole */
 .squares .cell:not(.holes) .slot { z-index: 1; }
 .squares .card.man { width: calc(var(--card) * var(--fill, .8) * var(--wide)); height: calc(var(--card) * var(--fill, .8) * var(--wide)); margin: 0; }
@@ -444,10 +444,10 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .print .light { fill: #f7f9f8; stroke: none; }
 .print .dark { fill: #1c2a38; stroke: none; }
 .slanted .cell { position: absolute; left: calc(var(--card) * var(--x)); top: calc(var(--card) * var(--y)); width: calc(var(--card) * var(--w)); height: calc(var(--card) * var(--h)); border-radius: 0; }
-:is(.slanted, .poster) .cell::before { content: none; }
+:is(.slanted, .poster, .triangular) .cell::before { content: none; }
 .slanted .cell.can::after { z-index: 1; inset: 4%; pointer-events: none; border-radius: calc(var(--card) * .12); box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
 /* Out of the way of what it stands in front of, as is one to be moved there but for its own square */
-.slanted div.cell, .slanted .cell:has(.picked) { pointer-events: none; }
+:is(.slanted, .triangular) div.cell, .slanted .cell:has(.picked) { pointer-events: none; }
 /* Two quick clicks only pick it */
 .slanted .cell:has(.picked) { animation: stay .4s; }
 @keyframes stay { from, to { pointer-events: auto; } }
@@ -648,11 +648,11 @@ button.cell:has(.can, .picked) { touch-action: none; }
     }
 }
 
-/* The bag is beside what was last said, to leave the board the height */
-.table:has(.letters):has(.hand) {
+/* What is drawn from is beside what was last said, to leave the board the height */
+.table:has(.letters, .triangular):has(.hand) {
     gap: 6px;
 
-    .board { --room: calc((100dvh - 378px) / var(--rows)); grid-column: 1 / -1; justify-self: center; }
+    .board { --room: calc((100dvh - var(--rest, 378px)) / var(--rows)); grid-column: 1 / -1; justify-self: center; }
     .shared { --card: 36px; display: grid; grid: auto auto / auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
     .shared .group { min-height: 0; }
     .hand { padding-top: 4px; }
@@ -913,6 +913,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 /* Ivory plastic, with a number in its upper half and a hollow in the lower */
 .racked { --high: 1.36; --tiers: 2; --back: #13275d; --shelf: #1d3c8f; --lip: #3f62bd; }
 .racked.wooden { --high: 1; --tiers: 1; --back: #5e3a1a; --shelf: #8f5a2b; --lip: #b98450; }
+.racked.triominoes { --high: .866; --back: #30261d; --shelf: #4a3a2c; --lip: #75685c; }
 .card.tile, .racked .card.empty { height: calc(var(--card) * var(--high)); border-radius: calc(var(--card) * .1); }
 .card.tile { flex: none; border: 0; background: linear-gradient(#fbf6e6, #efe6cc); box-shadow: inset 0 calc(var(--card) * -.06) #c9bc98, inset 0 0 0 max(1px, calc(var(--card) * .02)) #c9bc98, 0 2px 3px #0007; color: #1d1d1f; font: 900 calc(var(--card) * .66)/1 "Arial Rounded MT Bold", ui-sans-serif, system-ui, sans-serif; }
 :is(.hand, .sets) .racked .card { touch-action: none; cursor: grab; }
@@ -944,11 +945,14 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     .table .hand:has(.racked .slot:nth-child(21)) { --across: 12; }
 }
 /* On a rack, with a ledge under each row */
-.hand:has(.racked) { --across: 8; --card: min(50px, calc((100vw - 32px) / var(--across) - 1px)); }
+.hand:has(.racked) { --across: 8; --largest: 50px; --card: min(var(--largest), calc((100vw - 32px) / var(--across) - 1px)); }
 .hand:has(.racked .slot:nth-child(17)) { --across: 10; }
 .hand:has(.racked .slot:nth-child(21)) { --across: 8; }
 .hand:has(.racked .slot:nth-child(25)) { --across: 10; }
 .hand:has(.racked .slot:nth-child(31)) { --across: 12; }
+.hand:has(.triominoes .slot) { --across: 5; --largest: 62px; }
+.hand:has(.triominoes .slot:nth-child(11)) { --across: 7; }
+.table .hand:has(.triominoes .slot:nth-child(15)) { --across: 9; }
 @media (min-width: 760px) and (min-height: 521px) {
     .table .hand:has(.racked .slot) { --across: 13; }
 }
@@ -957,6 +961,46 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .hand .racked .card.empty:not(.whole) { visibility: hidden; }
 .hand .racked .slot { min-height: calc(var(--card) * var(--high)); }
 .hand .racked .cards { place-content: flex-start; width: calc((var(--card) + 1px) * var(--across)); max-width: 100%; min-height: calc(var(--row) * var(--tiers)); margin-inline: auto; column-gap: 1px; padding-bottom: var(--gap); }
+/* Ivory plastic too, with three sides and a brass pin */
+.card.triomino, .pile .cards .card.triomino { flex: none; height: calc(var(--card) * .866); border: 0; border-radius: 0; background: none; box-shadow: none; }
+.triomino svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.triomino path { stroke-width: 6; stroke-linejoin: round; }
+.triomino .edge { fill: #d0b98e; stroke: #d0b98e; }
+.triomino .slab { fill: #fdf1df; stroke: #f9ebd5; }
+.triomino text { fill: #1b1a1c; font: 700 27px ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
+.triomino circle { fill: #c9a227; stroke: #7a5c10; stroke-width: 1; }
+.stack .deep .card.triomino { filter: drop-shadow(2px 2px #b9a680) drop-shadow(2px 2px #e6d9bd); }
+.triomino:is(.picked, .whole) .edge { fill: var(--gold); stroke: var(--gold); stroke-width: 16; transform: none; }
+/* Against each other on the table itself, each over half of those beside it */
+.board.triangular { --tall: 1.732; --longest: 1.732; --least: 11px; --most: 28px; border: 0; background: none; box-shadow: none; }
+.table:has(.triangular) { --rest: 366px; }
+@media (max-width: 480px) {
+    .table:has(.triangular) .controls { flex-wrap: nowrap; }
+    .table:has(.triangular) .buttons { flex: 1 1 auto; }
+    .table:has(.triangular) .controls:has(.buttons > *) .hint { display: none; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+    .table:has(.triangular) { --rest: 344px; }
+    .table:has(.triangular):not(:has(.hand .slot:nth-child(8))) { --rest: 299px; }
+    .table .hand:has(.triominoes .slot) { --across: 7; --largest: 46px; }
+    .hand .triominoes { --tiers: 1; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+    .table .hand:has(.triominoes .slot) { --across: 7; --card: min(52px, calc((47vw - 40px) / var(--across) - 1px)); }
+    .hand .triominoes { --tiers: 1; }
+}
+@media (orientation: landscape) {
+    .table:has(.hand):has(.board.triangular) { grid-template-columns: 50vw minmax(0, 1fr); }
+    .table:has(.board):has(.hand) .board.triangular { --most: min(48px, calc(50vw / var(--columns))); }
+}
+.triangular button.cell { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.triangular button.triangle_down, .triangle_down .preview { rotate: 180deg; }
+.triangular .cell.can::after { border: 0; border-radius: 0; background: var(--gold); clip-path: polygon(50% 0, 100% 100%, 0 100%, 50% 0, 50% 24%, 18% 90%, 82% 90%, 50% 24%); }
+.triangular button.aimed { z-index: 1; clip-path: none; }
+.cell:is(.aimed, :hover):has(.preview)::after { content: none; }
+.cell:not(.aimed, :hover) .preview, .table:has(.aimed .preview) .card.picked[style*=translate] { visibility: hidden; }
+.triangular .card.triomino { width: calc(var(--card) * 2); height: calc(var(--card) * 1.732); }
+.triangular .cell.moved .slab { fill: #ffe39a; stroke: #ffe39a; }
 .lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); width: min(100%, 900px); margin: 0 auto; --tall: min(44px, calc((100vw - 190px) / 6.3), max(22px, calc((100vh - 420px) / var(--lanes) - var(--gap)))); --card: var(--tall); }
 .lane { display: flex; align-items: center; gap: 8px; min-height: var(--tall); }
 .lane > .name { flex: none; flex-flow: column; align-items: flex-start; gap: 0; width: clamp(104px, 22vw, 150px); line-height: 1.1; }
