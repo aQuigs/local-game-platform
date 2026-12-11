@@ -115,7 +115,7 @@ object Hippos : Game<HipposState> {
             notice = if (left > 0) Notice("${(left + SECOND - 1) / SECOND}") else Notice("Go!").takeIf { left > -SECOND },
             facts = state.hippos.mapIndexed { index, hippo -> Fact(colors[hippo.side], "${state.score(Seat(index))}", setOf(Seat(index))) },
             hasChoices = false,
-            ask = "Tap the pond!",
+            ask = "Tap to chomp",
         )
     }
 
