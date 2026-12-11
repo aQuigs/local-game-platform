@@ -1,0 +1,115 @@
+// What is heard of the pieces, worked out as the app's `moves` (TableCues.kt) does: a change to one is a change to both, as HeardAlikeTest
+// makes sure. It imports nothing, since that runs it without the rest of the page
+
+const RACKED = ['NUMBER_TILE', 'LETTER_TILE', 'TRIOMINO'];
+
+// What is heard as a piece of each kind comes to another pile, but for cards, which the page has no sound for, and dice, which roll.js has
+const MOVED = {
+    TILE_MOVED: ['DOMINO', ...RACKED],
+    CHECKER_MOVED: ['CHECKER', 'MARK', 'CHESSMAN', 'BLOCK', 'TOKEN', 'PEG', 'SOLDIER'],
+    FLAP_MOVED: ['FLAP', 'PORTRAIT'],
+    BAG_USED: ['BAG'],
+    COIN_MOVED: ['COIN'],
+    GEM_MOVED: ['GEM'],
+    PIN_MOVED: ['PIN'],
+    STONE_MOVED: ['STONE'],
+    MARBLE_MOVED: ['MARBLE'],
+    PEN_USED: ['PAPER'],
+};
+
+// What can be taken off a board
+const TAKEN = Object.values(MOVED).flat().filter((kind) => !RACKED.includes(kind));
+
+const write = JSON.stringify;
+const isOnBoard = ({ place }) => place?.type === 'cell';
+
+/** Whether a pile is a hollow in a board, with whatever is strewn over it. */
+const isHollow = (pile) => isOnBoard(pile) && pile.layout === 'HEAP';
+
+const placesOf = (piles) => piles.flatMap((pile, index) => pile.pieces.map((piece, at) => ({ pile, index, at, id: write(pile.id), face: piece && write(piece) })));
+
+/** Two views without what lies on their boards, where one has taken the other's place: none of that has moved. As the app's `comparable`. */
+export function comparable(before, now) {
+    const isChoosing = ({ piles }) => piles.some(({ place }) => place?.shade === 'CHOICE');
+    const hasBoard = ({ piles }) => piles.some(isOnBoard);
+    if (isChoosing(before) === isChoosing(now) && hasBoard(before) === hasBoard(now)) return [before, now];
+
+    return [before, now].map((view) => ({ ...view, piles: view.piles.filter((pile) => !isOnBoard(pile)) }));
+}
+
+/** Each piece that has come to another pile, with where it lay, as the app's `travels`. */
+function travels({ piles: before }, { piles: now, deck: table }) {
+    const [were, are] = [before, now].map(placesOf);
+    const pair = (isSame) => [...are].flatMap((to) => {
+        const from = were.find((place) => isSame(place, to));
+        if (!from) return [];
+
+        were.splice(were.indexOf(from), 1);
+        are.splice(are.indexOf(to), 1);
+        return [{ to, from }];
+    });
+    const isKnown = (from, to) => to.face && from.face === to.face;
+    const isHere = (from, to) => from.id === to.id;
+    const sortOf = ({ pile: { kind, deck = table } }) => write([kind, deck]);
+
+    // Whatever may have stayed in its pile has
+    pair((from, to) => isHere(from, to) && isKnown(from, to));
+    const known = pair(isKnown);
+    pair(isHere);
+    were.sort((one, other) => Boolean(one.face) - Boolean(other.face) || one.index - other.index || other.at - one.at);
+    are.sort((one, other) => Boolean(other.face) - Boolean(one.face));
+
+    return [...known, ...pair((from, to) => sortOf(from) === sortOf(to))];
+}
+
+/** Whether a disc that lies where another did has not come from anywhere. */
+function isTurned(before, now, traveled) {
+    const were = new Map(placesOf(before.piles).map(({ id, at, face }) => [id + at, face]));
+    const came = new Set(traveled.map(({ to }) => to.id + to.at));
+
+    return placesOf(now.piles.filter((pile) => isOnBoard(pile) && pile.layout !== 'SPREAD' && pile.kind === 'CHECKER')).some(({ id, at, face }) => {
+        const was = were.get(id + at);
+
+        return was && face && was !== face && !came.has(id + at);
+    });
+}
+
+const isTaken = ({ to, from }) => isOnBoard(from.pile) && !isOnBoard(to.pile) && !isHollow(from.pile) && TAKEN.includes(from.pile.kind);
+
+const isDropped = (traveled) => traveled.some(({ to }) => to.pile.place?.shade === 'HOLES');
+
+function isHandful(before, now) {
+    const left = new Map(now.piles.map(({ id, pieces }) => [write(id), pieces.length]));
+
+    return before.piles.some((pile) => isHollow(pile) && pile.pieces.length > 1 + (left.get(write(pile.id)) ?? 0));
+}
+
+/** Where every piece lies, to tell whether one has moved, but for any only to be looked past. A space in reach may be listed only for that. */
+const lying = ({ piles }) => write(piles.map(({ glow, chips, secret, faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
+
+function hasMoved(of, before, now) {
+    const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter(({ kind }) => kind === of) }));
+    if (lying(were) === lying(are)) return false;
+
+    const traveled = travels(were, are);
+
+    return !isDropped(traveled) && !isHandful(were, are) && (traveled.length > 0 || !isTurned(were, are, traveled));
+}
+
+const staked = ({ piles }) => write(piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
+
+/** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */
+export function heard(was, shown) {
+    const [before, now] = comparable(was, shown);
+    const traveled = travels(before, now);
+    const others = {
+        CHIPS_MOVED: staked(before) !== staked(now),
+        HANDFUL_TAKEN: isHandful(before, now),
+        PIECE_TAKEN: traveled.some(isTaken),
+        PIECE_TURNED: isTurned(before, now, traveled),
+        PIECE_DROPPED: isDropped(traveled),
+    };
+    const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
+
+    return [...moved, ...Object.keys(others).filter((cue) => others[cue])];
+}

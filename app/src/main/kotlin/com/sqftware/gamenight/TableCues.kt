@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
@@ -39,15 +40,17 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
     },
 )).distinct()
 
-private fun moves(was: TableView, shown: TableView): List<Cue> {
+/** What is heard of what has become of the pieces. The browser's page works out the same in `heard.js`. */
+internal fun moves(was: TableView, shown: TableView): List<Cue> {
     val (before, now) = comparable(was, shown)
+    val travels = travels(before, now)
 
     return PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes },
         Cue.HANDFUL_TAKEN.takeIf { isHandful(before, now) },
-        Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
-        Cue.PIECE_TURNED.takeIf { turnedOver(before, now).isNotEmpty() },
-        Cue.PIECE_DROPPED.takeIf { isDropped(before, now) },
+        Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
+        Cue.PIECE_TURNED.takeIf { isTurned(before, now, travels.keys) },
+        Cue.PIECE_DROPPED.takeIf { isDropped(now, travels.keys) },
     )
 }
 
@@ -91,11 +94,18 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.TIME_UP -> Cue.TIME_UP
 }
 
-private fun isHeardOtherwise(before: TableView, now: TableView) = isDropped(before, now) || isHandful(before, now) || turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()
+private fun isHeardOtherwise(before: TableView, now: TableView): Boolean {
+    val came = travels(before, now).keys
+
+    return isDropped(now, came) || isHandful(before, now) || came.isEmpty() && isTurned(before, now, came)
+}
+
+/** Only of a disc, which has two sides to turn. Anything else that is seen to change was put there or uncovered, and is heard at once. */
+private fun isTurned(before: TableView, now: TableView, came: Set<PiecePlace>) = turnedOver(before, now, came).keys.any { place -> now.piles.any { it.id == place.pile && it.kind == PieceKind.CHECKER } }
 
 private fun isHandful(before: TableView, now: TableView) = before.piles.any { pile -> pile.isHollow && pile.pieces.size > 1 + (now.piles.firstOrNull { it.id == pile.id }?.pieces?.size ?: 0) }
 
-private fun isDropped(before: TableView, now: TableView) = travels(before, now).keys.any { now.isUpright(it.pile) }
+private fun isDropped(now: TableView, came: Set<PiecePlace>) = came.any { now.isUpright(it.pile) }
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.

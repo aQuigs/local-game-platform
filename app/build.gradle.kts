@@ -61,6 +61,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":transport:lan")))
+    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.robolectric)
     androidAll(libs.robolectric.android)
 

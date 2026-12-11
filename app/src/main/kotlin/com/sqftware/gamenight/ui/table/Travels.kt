@@ -57,14 +57,11 @@ fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace)
 private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard && look.rack == null
 
 /** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves, and one that is hidden is so at once. */
-fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
-    val came = travels(before, now).keys
-
-    return now.piles.filter { it.place is PilePlace.Cell && it.layout != PileLayout.SPREAD && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+fun turnedOver(before: TableView, now: TableView, came: Set<PiecePlace> = travels(before, now).keys): Map<PiecePlace, Piece> =
+    now.piles.filter { it.place is PilePlace.Cell && it.layout != PileLayout.SPREAD && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
         .filter { it !in came && before[it]?.seenAlsoAs(now[it]) != now[it] }
         .mapNotNull { place -> before[place]?.let { place to it } }
         .toMap()
-}
 
 /**
  * Where each card that has come to another pile lay before, by where it lies now. One seen both times is known by its

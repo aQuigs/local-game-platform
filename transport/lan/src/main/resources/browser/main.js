@@ -1,10 +1,11 @@
 import './drag.js';
 import './move.js';
 import { draw } from './draw.js';
+import { heard } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
-import { deckOf, lookOf } from './pieces.js';
+import { deckOf } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { roll, rolled } from './roll.js';
@@ -20,26 +21,31 @@ const SETTLE = 400;
 // For a move that seats race to make: less than anyone takes to see it and click
 const GLIMPSE = 150;
 
-// What is heard as a piece of each kind comes to another pile
-const TILE = sound('tile', 4);
-const CHECKER = sound('checker', 3);
-const FLAP = sound('flap', 3);
-const PEN = sound('pen', 3);
-const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, LETTER_TILE: TILE, TRIOMINO: TILE, BAG: sound('bag', 2), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: PEN, FLAP, PORTRAIT: FLAP };
-
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
-
-const CHIPS = sound('chips', 6);
 
 // What is heard with what the game says
 const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
 
-// And as one is taken off a board, turned over on it or dropped into it
-const TAKEN = sound('taken', 3);
-const TURNED = sound('turned', 3);
-const DROPPED = sound('dropped', 3);
-const HANDFUL = sound('handful', 1);
+// And with what becomes of the pieces
+const CUES = {
+    TILE_MOVED: sound('tile', 4),
+    CHECKER_MOVED: sound('checker', 3),
+    FLAP_MOVED: sound('flap', 3),
+    BAG_USED: sound('bag', 2),
+    COIN_MOVED: sound('coin', 1),
+    GEM_MOVED: sound('gem', 1),
+    PIN_MOVED: sound('pin', 1),
+    STONE_MOVED: sound('stone', 1),
+    MARBLE_MOVED: sound('marble', 1),
+    PEN_USED: sound('pen', 3),
+    CHIPS_MOVED: sound('chips', 6),
+    HANDFUL_TAKEN: sound('handful', 1),
+    PIECE_TAKEN: sound('taken', 3),
+    PIECE_TURNED: sound('turned', 3),
+    PIECE_DROPPED: sound('dropped', 3),
+};
+
 const OVER = sound('game_over');
 
 launch();
@@ -196,7 +202,7 @@ let lines = 0;
 function drawn(drawings) {
     const now = countLines(drawings);
 
-    if (now > lines) PEN();
+    if (now > lines) CUES.PEN_USED();
     lines = now;
     showDrawings(drawings);
 }
@@ -228,26 +234,11 @@ function changed() {
         putDown();
     }
 
-    const [was, is] = comparable(last, showing);
-    const dice = rolled(was, is);
+    const dice = rolled(last, showing);
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (showing && last?.match === showing.match) {
-        const [were, are] = [was, is].map(onBoard);
-        const count = (cells) => [...cells.values()].flat().length;
-        const isTurned = [...were].every(([pile, pieces]) => are.get(pile)?.length === pieces.length) && count(were) === count(are) && JSON.stringify([...were]) !== JSON.stringify([...are]);
-
-        const isDropped = is.view.piles.some(({ id, place, pieces }) => place?.shade === 'HOLES' && pieces.length > (were.get(keyOf(id))?.length ?? 0));
-
-        const left = new Map(is.view.piles.map(({ id, pieces }) => [keyOf(id), pieces.length]));
-        const isHandful = was.view.piles.some((pile) => isHollow(pile) && pile.pieces.length > 1 + (left.get(keyOf(pile.id)) ?? 0));
-
-        if (isTurned) TURNED();
-        else if (isDropped) DROPPED();
-        else if (isHandful) HANDFUL();
-        else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, was) !== lying(kind, is)) heard();
-        if (staked(last) !== staked(showing)) CHIPS();
-        if (count(are) < count(were) && offBoard(is) > offBoard(was)) TAKEN();
+        for (const cue of heard(last.view, showing.view)) CUES[cue]();
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
@@ -257,30 +248,6 @@ function changed() {
     show();
     roll(document.getElementById('page'), dice);
 }
-
-/** What the host showed before and now, without what lies on their boards where one has taken the other's place: none of that has moved. As the app's `comparable`. */
-function comparable(before, now) {
-    const isChoosing = ({ view }) => view.piles.some(({ place }) => place?.shade === 'CHOICE');
-    const hasBoard = ({ view }) => view.piles.some(({ place }) => place?.type === 'cell');
-    if (!before || !now || (isChoosing(before) === isChoosing(now) && hasBoard(before) === hasBoard(now))) return [before, now];
-
-    return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
-}
-
-/** Where every piece of a kind lies, to tell whether one has moved, but for any only to be looked past. A space in reach may be listed only for that. */
-const lying = (of, { view }) => JSON.stringify(view.piles.map(({ glow, chips, secret, faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ kind, pieces }) => kind === of && pieces.length));
-
-const staked = ({ view }) => JSON.stringify(view.piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
-
-const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
-
-/** Whether a pile is a hollow in a board, with whatever is strewn over it. */
-const isHollow = ({ place, layout }) => place?.type === 'cell' && layout === 'HEAP';
-
-const isHeardOtherwise = ({ isRolled, isHinged, isCard, isRacked }) => isRolled || isHinged || isCard || isRacked;
-
-/** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
-const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && pile.layout !== 'SPREAD' && !isHollow(pile) && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
 
 /** Kept, since a page that shows none of a picture may let go of it. */
 const sheets = {};

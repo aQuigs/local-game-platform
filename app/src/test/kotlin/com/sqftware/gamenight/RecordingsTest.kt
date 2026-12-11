@@ -1,5 +1,6 @@
 package com.sqftware.gamenight
 
+import com.sqftware.gamenight.platform.Cue
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -10,15 +11,23 @@ private const val PACKET_MILLIS = 20
 /** What Opus makes of a packet of silence. */
 private const val SILENT_BYTES = 3
 
-class RecordingsTest {
-    /**
-     * How many milliseconds of silence a recording may start with that waits: for its piece, still seen to fall or turn over, to be
-     * about to land, or for the move that brought it about to be heard first.
-     */
-    private val waits = mapOf("flap" to 80, "turned" to 200, "dropped" to 280, "taken" to 140, "your_turn" to 240, "game_over" to 240)
+/**
+ * How many milliseconds of silence the recordings of a cue may start with, by what they are called, where it waits: for its piece, still
+ * seen to fall or turn over, to be about to land, or for the move that brought it about to be heard first.
+ */
+internal val WAITS = mapOf(
+    Cue.FLAP_MOVED to ("flap" to 80),
+    Cue.PIECE_TURNED to ("turned" to 200),
+    Cue.PIECE_DROPPED to ("dropped" to 280),
+    Cue.PIECE_TAKEN to ("taken" to 140),
+    Cue.YOUR_TURN to ("your_turn" to 240),
+    Cue.GAME_OVER to ("game_over" to 240),
+)
 
+class RecordingsTest {
     @Test
     fun aMoveIsHeardAsItIsMade() {
+        val waits = WAITS.values.toMap()
         val silences = File("../sounds/raw").listFiles { file -> !file.name.startsWith("music") }.orEmpty().associate { it.nameWithoutExtension to silence(it) }
 
         assertTrue(silences.isNotEmpty())
