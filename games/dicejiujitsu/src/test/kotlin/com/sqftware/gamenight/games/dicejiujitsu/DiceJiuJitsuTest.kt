@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
@@ -214,6 +215,7 @@ class DiceJiuJitsuTest {
     fun aQueenHasBothPickFromTheLosersHatAndTheWinnerGetsBothDice() {
         val queen = won("Q", theirs = side(hat = listOf(FOUR), graveyard = listOf(TWENTY)))
         assertEquals(listOf(FOUR, TWENTY) to listOf(FOUR, TWENTY), queen.offered(a) to queen.offered(b))
+        assertEquals("Both pick from ${b.named}'s hat and graveyard", queen.said?.text)
 
         val thrown = queen.picks(a, TWENTY).picks(b, FOUR)
         assertEquals(emptyList<Sort>(), thrown.side(b).hat)
