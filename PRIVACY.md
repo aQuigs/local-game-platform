@@ -2,10 +2,11 @@
 
 Game Night collects no personal data.
 
-- The app talks only to the devices that join the same game, directly, and to your Wi-Fi router. No server is in between.
+- The app talks only to the devices that join the same game and to your Wi-Fi router, except as the next point says.
 - A game stays on your local network unless its host taps “Invite friends elsewhere”. Then the host's router is asked to
-  let friends in over the internet, and the game is encrypted between their devices. The invite contains the host's public
-  internet address, display name and game, and whoever has it can join until the table closes.
+  let friends in over the internet, and the game is encrypted between their devices. If the router cannot, the game goes
+  through a public relay, pinggy.io, which sees the players' internet addresses. The invite contains the host's or the
+  relay's internet address, the host's display name and the game, and whoever has it can join until the table closes.
 - Local network access lets the app find, host and join tables on your Wi-Fi or hotspot, and ask your router to let
   friends in. It is used for nothing else.
 - While you are at a table, a notification shows that the game is still running. Allowing notifications is optional.
@@ -16,7 +17,7 @@ Game Night collects no personal data.
   keeps it only until the table closes.
 - A web browser used to join a table keeps the player's name and seat in that browser, and sends them only to the phone
   hosting the table.
-- There are no ads, no analytics, no accounts and no third-party services.
+- There are no ads, no analytics, no accounts and no third-party services but that relay.
 - If your phone backs up app data to your own Google account (Android's standard backup), that copy is managed by Google
   under your account settings. The developer never receives it.
 - Uninstalling the app deletes everything it stored on your phone.

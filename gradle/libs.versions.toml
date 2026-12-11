@@ -14,6 +14,8 @@ robolectric = "4.18.1"
 # The Android 17 that goes with this Robolectric: DefaultSdkProvider in its source
 robolectricAndroid = "17-robolectric-16653203-i7"
 zxing = "3.5.4"
+jsch = "2.28.9"
+sshd = "2.16.0"
 playAppUpdate = "2.1.0"
 
 [libraries]
@@ -38,6 +40,8 @@ ktor-server-cio = { group = "io.ktor", name = "ktor-server-cio", version.ref = "
 ktor-server-websockets = { group = "io.ktor", name = "ktor-server-websockets", version.ref = "ktor" }
 ktor-client-cio = { group = "io.ktor", name = "ktor-client-cio", version.ref = "ktor" }
 ktor-client-websockets = { group = "io.ktor", name = "ktor-client-websockets", version.ref = "ktor" }
+jsch = { group = "com.github.mwiede", name = "jsch", version.ref = "jsch" }
+sshd-core = { group = "org.apache.sshd", name = "sshd-core", version.ref = "sshd" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 play-app-update = { group = "com.google.android.play", name = "app-update", version.ref = "playAppUpdate" }
 android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }

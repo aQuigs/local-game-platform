@@ -115,6 +115,12 @@ enum class Shade {
 
     /** Where cards to choose from are laid out, in place of the board and all that is on it. */
     CHOICE,
+
+    /** Hollows carved in wood, for a heap in each. */
+    PIT,
+
+    /** Holes in molded plastic, for a peg in each, or four small ones for as many. */
+    PEGHOLE,
 }
 
 /** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */

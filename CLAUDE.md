@@ -29,7 +29,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.
-- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. There is no server, so a home with no public address cannot host them.
+- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. Where the host's router cannot let them in, they come through a public relay, Pinggy, which cannot read what the app sends.
 - Every seat at one phone is offered only where seats take turns. With hands or a score sheet, the phone is passed around and shows a hand only while its player looks.
 - A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
 - Everyone at a table shares one chat, which its host keeps until the table closes. It makes no sound.
@@ -82,7 +82,7 @@ platform/            # sessions: Room (host), Guest, the messages between them, 
 transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
-device/              # the ports on Android; sounds/ holds its recordings (CC0, from Kenney's packs and FSD50K; the two chimes are synthesized)
+device/              # the ports on Android; sounds/ holds its recordings (CC0, from Kenney's packs and Freesound; the two chimes are synthesized)
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html and court.html draw its pigs, blocks and Coup's cards)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), and music (the scores of what the app plays)

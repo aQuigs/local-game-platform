@@ -374,7 +374,10 @@ fun TableView.factsOf(seat: Seat?): List<String> =
     facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.map { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
 
 /** How far the card at [position] lies to the right of its place, in card widths, and so how far up, and how far turned clockwise. */
-fun PileView.lean(position: Int): Float = if (layout == PileLayout.HEAP) LEANS[position % LEANS.size] else 0f
+fun PileView.lean(position: Int): Float = if (isThrown) LEANS[position % LEANS.size] else 0f
+
+/** Whether its cards lie one on another, and not over all of a cell. */
+internal val PileView.isThrown get() = layout == PileLayout.HEAP && place !is PilePlace.Cell
 
 /** Whether it is a chain with nothing to go out from. */
 private val PileView.isLane get() = layout == PileLayout.CHAIN && place !is PilePlace.Around

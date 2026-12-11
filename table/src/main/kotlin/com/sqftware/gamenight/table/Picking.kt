@@ -119,15 +119,13 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
 
     /**
      * What touching a whole pile does, only where there is no doubt what was meant: nothing is taken while pieces are picked,
-     * and a pile that pieces are played to is touched for that alone if a button takes it.
+     * but off a board, and a pile that pieces are played to is touched for that alone if a button takes it.
      */
     val touches: Map<PileId, Move> = (buildList<Pair<PileId, Move>> {
         addAll(turned.toList())
         said.forEach { say -> say.at.mapTo(this) { it to say } }
         piles.keys.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
-        if (pick == null) {
-            takes.filterNot { take -> take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
-        }
+        takes.filterNot { take -> pick != null && take.from !in cells || take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues(::isLive)
 
     /** The piles whose pieces are touched one by one now. Where a pick can go is touched for that alone, even before it can go there. */

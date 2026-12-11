@@ -176,7 +176,8 @@ class LobbyScreenTest {
     fun aHostOnNoNetworkIsToldNobodyCanJoinInsteadOfHow() {
         host("Ann", "Bea", typed = listOf("192.168.1.23"), reachable = false)
 
-        compose.onNodeWithText("This phone is not on Wi-Fi, so nobody can join. Connect it to Wi-Fi or turn on its hotspot.").assertExists()
+        compose.onNodeWithText("This phone is not on Wi-Fi, so nobody nearby can join. Connect it to Wi-Fi or turn on its hotspot.").assertExists()
+        compose.onNodeWithText("Invite friends elsewhere").assertExists()
         compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
@@ -229,6 +230,16 @@ class LobbyScreenTest {
         host("Ann", invitation = Invitation.RouterShut(29453, "192.168.1.23", noAddress = true))
 
         compose.onNodeWithText("for someone else to host", substring = true).assertExists()
+    }
+
+    @Test
+    fun aHostWhoseRelayFailedIsToldWhyAndCanTryAgain() {
+        host("Ann", invitation = Invitation.RouterShut(29453, "192.168.1.23", relayDown = "free.pinggy.io: timeout"))
+
+        compose.onNodeWithText("did not work either: free.pinggy.io: timeout", substring = true).assertExists()
+        compose.onNodeWithText("Try again").performClick()
+
+        assertEquals(listOf<String?>(null), invited)
     }
 
     @Test

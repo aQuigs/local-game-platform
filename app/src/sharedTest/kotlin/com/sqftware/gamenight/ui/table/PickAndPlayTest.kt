@@ -149,6 +149,25 @@ class PickAndPlayTest {
     }
 
     @Test
+    fun whatHasBeenPlayedIsNoLongerPickedEvenWhereItStays() {
+        show(aboveTheSix)
+
+        card(1).performClick()
+        compose.onNodeWithText("Play to pile").performClick()
+        card(1).assertIsOn()
+
+        view = view.copy(notice = Notice("plays", ann))
+        card(1).assertIsOff()
+        card(1).performClick()
+        card(1).assertIsOn()
+
+        compose.onNodeWithText("Play to pile").performClick()
+        card(1).performClick()
+        view = view.copy(notice = null)
+        card(1).assertIsOn()
+    }
+
+    @Test
     fun severalCardsOfOnePlayArePickedTogether() {
         show(aboveTheSix)
 
