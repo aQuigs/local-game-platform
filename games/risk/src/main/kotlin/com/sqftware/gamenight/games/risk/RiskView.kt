@@ -35,7 +35,6 @@ internal fun diceCell(column: Int, dice: Int) = PilePlace.Cell(column, 21, Shade
 /** All see the same, but for their own cards and what they are asked. */
 internal fun RiskState.seenBy(seat: Seat): TableView {
     val glows = glows(seat)
-    val wins = attack.zip(defense) { ours, theirs -> ours > theirs }
 
     return TableView(
         Territory.entries.map { territory(it, glows[it]) } +
@@ -43,7 +42,7 @@ internal fun RiskState.seenBy(seat: Seat): TableView {
             dice(Piles.defense, "Defense", defense, wins.map { !it }, Dye.WHITE, column = 6) +
             PileView(Piles.set, "Last set", PileLayout.SPREAD, traded.takeLast(3).map { it.face }, setCell, kind = PieceKind.PICTURE_CARD) +
             PileView(Piles.hand(seat), "Hand", PileLayout.SPREAD, hand(seat).map { it.face }, kind = PieceKind.PICTURE_CARD),
-        contenders.outcome?.lastWord() ?: notice,
+        outcome?.lastWord() ?: notice,
         facts(),
         board = PrintedBoard.WORLD,
         ask = ask(seat),
@@ -77,13 +76,16 @@ private fun RiskState.dice(id: PileId, label: String, faces: List<Int>, wins: Li
 private val RiskCard.face get() = PictureCard(CARDS + (territory?.arm?.ordinal ?: Arm.entries.size), territory?.title ?: "Wild")
 
 private fun RiskState.glows(viewer: Seat): Map<Territory, Glow> {
-    val route = (phase as? Phase.Rolled)?.route ?: (phase as? Phase.Attacking)?.route
-    val placed = reserve(if (phase is Phase.Setup) viewer else turn).placed.takeLast(1)
+    fun battle(route: Route) = mapOf(route.from to Glow.MOVED, route.to to Glow.THREATENED)
+    fun last(seat: Seat) = reserve(seat).placed.takeLast(1).associateWith { Glow.MOVED }
 
-    return when {
-        route != null -> mapOf(route.from to Glow.MOVED, route.to to Glow.THREATENED)
-        phase is Phase.Moving -> listOf(phase.route.from, phase.route.to).associateWith { Glow.MOVED }
-        else -> placed.associateWith { Glow.MOVED }
+    return when (phase) {
+        is Phase.Setup -> last(viewer)
+        is Phase.Placing -> last(turn)
+        is Phase.Attacking -> phase.route?.let(::battle).orEmpty()
+        is Phase.Rolled -> battle(phase.route)
+        is Phase.Moving -> listOf(phase.route.from, phase.route.to).associateWith { Glow.MOVED }
+        is Phase.Fortifying -> emptyMap()
     }
 }
 
@@ -91,7 +93,7 @@ private fun RiskState.facts(): List<Fact> {
     val ofSeats = contenders.seats.flatMap { seat ->
         val cards = hand(seat).size.let { if (it == 1) "1 card" else "$it cards" }
 
-        listOf("${tokens[seat.index].name} ${ownedBy(seat).size}", if (seat in contenders.stillIn || ownedBy(seat).isNotEmpty()) cards else "out").map { Fact(it, seats = setOf(seat)) }
+        listOf("${tokens[seat.index].name} ${ownedBy(seat).size}", if (seat in contenders.stillIn) cards else "out").map { Fact(it, seats = setOf(seat)) }
     }
 
     return ofSeats + listOf(Fact("Next set", "$nextSet")).filter { rules[Risk.rising] }

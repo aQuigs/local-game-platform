@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import kotlin.math.max
 import kotlin.random.Random
@@ -43,7 +44,8 @@ object Risk : Game<RiskState> {
         val shares = max(players, 3)
         val dealt = if (rules[claim]) emptyList() else Territory.entries.shuffled(random)
         // From whoever goes last, to make up for it
-        val armies = dealt.withIndex().associate { (index, territory) -> territory to if (index % shares < players) Army(Seat((first.index - 1 - index % shares).mod(players))) else neutral(index / shares) }
+        val owners = (seats(players) - first).inTurnAfter(first).reversed() + first
+        val armies = dealt.withIndex().associate { (index, territory) -> territory to (owners.getOrNull(index % shares)?.let { Army(it) } ?: neutral(index / shares)) }
         val each = if (players == 2) 40 else 50 - 5 * players
 
         return RiskState(
@@ -63,9 +65,9 @@ object Risk : Game<RiskState> {
     /** Dice take most of it to lie still. */
     override fun pause(state: RiskState) = if ((state.phase as? Phase.Rolled)?.blitz == 0) 900.milliseconds else 700.milliseconds
 
-    override fun waitingOn(state: RiskState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
+    override fun waitingOn(state: RiskState, able: Set<Seat>) = if (state.phase is Phase.Rolled) setOf(state.turn) else able
 
     override fun view(state: RiskState, seat: Seat): TableView = state.seenBy(seat)
 
-    override fun outcome(state: RiskState): Outcome? = state.contenders.outcome
+    override fun outcome(state: RiskState): Outcome? = state.outcome
 }

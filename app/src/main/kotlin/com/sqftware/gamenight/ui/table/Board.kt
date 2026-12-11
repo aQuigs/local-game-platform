@@ -225,7 +225,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val count = if (pile.layout == PileLayout.SPREAD) pile.pieces.size.coerceAtLeast(1) else 1
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, box.height / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
+        fun widest(across: Int) = minOf(box.width / across, box.height / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * checkNotNull(print).columns / 12)
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
@@ -322,7 +322,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             val ring = if (isRinged) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, size.width * pile.kind.look.corner, inset = Ring) else Modifier
 
                             // Around a piece that covers what is printed
-                            val disc = if (board.printed != null) Modifier.glowing(why, CircleShape) else Modifier
+                            val disc = if (board.printed != null) Modifier.glowing(why, CircleShape, moved = 0.8f) else Modifier
 
                             BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).then(lifted).hopping(why, cell.column).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
@@ -393,12 +393,12 @@ private fun BoardRow(pile: PileView, owner: SeatUi?, touch: Touch?, piece: Dp, m
 }
 
 @Composable
-private fun Modifier.glowing(glow: Glow?, shape: Shape = RectangleShape): Modifier {
+private fun Modifier.glowing(glow: Glow?, shape: Shape = RectangleShape, moved: Float = 0.35f): Modifier {
     val gold = LocalTableColors.current.playable
 
     return when (glow) {
         null -> this
-        Glow.MOVED -> background(gold.copy(alpha = if (shape == CircleShape) 0.8f else 0.35f), shape)
+        Glow.MOVED -> background(gold.copy(alpha = moved), shape)
         Glow.THREATENED -> background(Brush.radialGradient(listOf(Danger, Danger.copy(alpha = 0.2f))), shape)
         Glow.WON -> background(Brush.radialGradient(listOf(gold, gold.copy(alpha = 0.3f))), shape)
     }

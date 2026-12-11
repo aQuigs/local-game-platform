@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.risk
 
+import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
@@ -33,7 +34,8 @@ internal fun RiskState.choices(seat: Seat): List<Choice<RiskState>> = when {
     seat != turn -> emptyList()
     else -> when (phase) {
         is Phase.Setup -> unclaimed.map { touching(it, "Claim") { claimed(it) } }
-        is Phase.Placing -> (if (phase.isStart || mustTrade) trading() else emptyList()) + if (mustTrade) emptyList() else placing(turn)
+        is Phase.Placing if mustTrade -> trading()
+        is Phase.Placing -> (if (phase.isStart) trading() else emptyList()) + placing(turn)
         is Phase.Attacking -> attacking(phase.route)
         is Phase.Moving -> moving(phase)
         is Phase.Fortifying -> fortifying(phase)
@@ -52,9 +54,8 @@ private fun RiskState.placing(seat: Seat): List<Choice<RiskState>> {
 
 private fun RiskState.trading(): List<Choice<RiskState>> {
     val hand = hand(turn)
-    val threes = hand.indices.flatMap { a -> (a + 1..hand.lastIndex).flatMap { b -> (b + 1..hand.lastIndex).map { c -> listOf(a, b, c) } } }
 
-    return threes.filter { hand.slice(it).isSet }.map { positions ->
+    return hand.indices.toList().choose(3).filter { hand.slice(it).isSet }.map { positions ->
         Move.Play(Piles.hand(turn), positions, Piles.set, word = "Trade for ${worth(hand.slice(positions))}").then { traded(positions) }
     }
 }
@@ -70,26 +71,23 @@ private fun RiskState.attacking(route: Route?): List<Choice<RiskState>> = buildL
         if (count(route.from) > MOST_DICE) add(Say.blitz.then { attacked(route, blitz = 1) })
     }
 
-    if (armed.any { from -> from.neighbors.any { owner(it) == turn } }) add(Say.fortify.then { copy(phase = Phase.Fortifying(route)) })
+    if (armed.any { reach(it).isNotEmpty() }) add(Say.fortify.then { copy(phase = Phase.Fortifying(route)) })
     add(endTurn.then { turnOver() })
 }
 
 private fun RiskState.moving(phase: Phase.Moving): List<Choice<RiskState>> {
-    val (route, least, fortifying) = phase
-    val (from, to) = route
-
-    fun RiskState.done() = if (fortifying == null) settled() else turnOver()
+    val (from, to) = phase.route
 
     return listOfNotNull(
-        touching(to) { moved(route) }.takeIf { count(from) > 1 },
-        touching(from) { moved(Route(to, from)).copy(phase = fortifying?.takeIf { count(to) == least + 1 } ?: phase) }.takeIf { count(to) > least },
-        Say.moveAll.then { moved(route, count(from) - 1).done() }.takeIf { count(from) > 1 },
-        Say.done.then { done() },
+        touching(to) { moved(phase.route) }.takeIf { count(from) > 1 },
+        touching(from) { movedBack(phase) }.takeIf { count(to) > phase.least },
+        Say.moveAll.then { moved(phase.route, count(from) - 1).movedIn(phase) }.takeIf { count(from) > 1 },
+        Say.done.then { movedIn(phase) },
     )
 }
 
 private fun RiskState.fortifying(phase: Phase.Fortifying): List<Choice<RiskState>> =
-    armed.flatMap { from -> reach(from).map { to -> going(from, to) { moved(it).copy(phase = Phase.Moving(it, least = count(to), phase)) } } } +
+    armed.flatMap { from -> reach(from).map { to -> going(from, to) { fortified(it, phase) } } } +
         Say.back.then { copy(phase = Phase.Attacking(phase.route)) } + endTurn.then { turnOver() }
 
 private fun touching(territory: Territory, word: String? = null, effect: () -> RiskState) = Move.Flip(territory.pile, territory.pile, word).then { effect() }

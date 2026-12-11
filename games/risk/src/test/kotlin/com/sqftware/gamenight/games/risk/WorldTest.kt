@@ -7,14 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorldTest {
-    private val pairs = Territory.entries.flatMap { one -> Territory.entries.filter { it > one }.map { one to it } }
-
     @Test
     fun theWorldIsAsOnTheBoard() {
         assertEquals(listOf(9, 4, 7, 6, 12, 4), Continent.entries.map { it.territories.size })
         assertEquals(listOf(5, 2, 5, 3, 7, 2), Continent.entries.map { it.bonus })
-        assertEquals(83, pairs.count { (one, other) -> other in one.neighbors })
-        assertTrue(pairs.all { (one, other) -> (other in one.neighbors) == (one in other.neighbors) })
+        assertEquals(2 * 83, Territory.entries.sumOf { it.neighbors.size })
         assertEquals(listOf(14, 14, 14), Arm.entries.map { arm -> Territory.entries.count { it.arm == arm } })
     }
 

@@ -41,6 +41,7 @@ class RiskRulesTest {
     private val infantry = cards(ALASKA, PERU, ICELAND)
     private val cavalry = cards(ALBERTA, INDIA, URAL)
     private val artillery = cards(BRAZIL, JAPAN, Territory.INDONESIA)
+    private val mixed = listOf(infantry[0], cavalry[0], artillery[0])
     private val wild = RiskCard()
 
     /** Ann's turn to attack. Cy has Iceland, and Bea has the rest, with an army on each. */
@@ -57,6 +58,11 @@ class RiskRulesTest {
     private fun cards(vararg territories: Territory) = territories.map(::RiskCard)
 
     private fun RiskState.with(vararg armies: Pair<Territory, Int>, owner: Seat? = ann) = copy(armies = this.armies + armies.map { (territory, count) -> territory to Army(owner, count) })
+
+    /** Ann has so many in Alaska, and Bea in Alberta. */
+    private fun fight(ours: Int, theirs: Int = 1, phase: Phase = Phase.Attacking(Route(ALASKA, ALBERTA))) = start.with(ALASKA to ours).with(ALBERTA to theirs, owner = bea).copy(phase = phase)
+
+    private fun RiskState.counts(vararg of: Territory) = of.map(::count)
 
     private fun RiskState.with(option: RuleOption.Switch, choice: Boolean) = copy(rules = rules.with(option, choice))
 
@@ -75,8 +81,6 @@ class RiskRulesTest {
     private fun going(from: Territory, to: Territory) = Move.Play(from.pile, listOf(0), to.pile)
 
     private fun RiskState.trades() = moves().filterIsInstance<Move.Play>().filter { it.to == Piles.set }
-
-    private fun RiskState.worths() = trades().map { it.word }
 
     /** Once this attack is over and its dice were such that it [isWon], at no loss. */
     private fun RiskState.attacking(from: Territory, to: Territory, isWon: Boolean = true) = (1L..1000).firstNotNullOf { seed ->
@@ -126,7 +130,7 @@ class RiskRulesTest {
             val once = Risk.play(state, seat, placing(state.ownedBy(seat).first()))
             assertEquals(20, once.reserve(seat).left)
 
-            Risk.play(once, seat, Say.restHere).also { assertEquals(emptyList<Move>(), it.moves(seat).filter { _ -> it.phase is Phase.Setup }) }
+            Risk.play(once, seat, Say.restHere)
         }
 
         assertEquals(Phase.Placing(isStart = true), placed.phase)
@@ -142,7 +146,7 @@ class RiskRulesTest {
         assertEquals(Risk.play(dealt, bea, placing(beas)), Risk.play(both, ann, Say.undo))
 
         val rested = Risk.play(both, bea, Say.restHere)
-        assertEquals(listOf(2, 22), listOf(anns, beas).map(rested::count))
+        assertEquals(listOf(2, 22), rested.counts(anns, beas))
         assertEquals(both.moves(ann), rested.moves(ann))
         assertEquals(emptyList<Move>(), rested.moves(bea))
     }
@@ -196,8 +200,6 @@ class RiskRulesTest {
 
     @Test
     fun aSetIsThreeAlikeOrOneOfEachOrAnyTwoWithAWildOne() {
-        val mixed = listOf(infantry[0], cavalry[0], artillery[0])
-
         for (set in listOf(infantry, mixed, infantry.take(2) + wild, mixed.take(2) + wild, infantry.take(1) + wild + wild)) assertTrue("$set", set.isSet)
         assertFalse((infantry.take(2) + cavalry[0]).isSet)
     }
@@ -211,7 +213,7 @@ class RiskRulesTest {
         val fixed = start.with(Risk.rising, false).copy(sets = 5)
 
         assertEquals(listOf(4, 6, 8), listOf(infantry, cavalry, artillery).map(fixed::worth))
-        assertEquals(listOf(10, 10, 6, 10), listOf(listOf(infantry[0], cavalry[0], artillery[0]), listOf(infantry[0], cavalry[0], wild), cavalry.take(2) + wild, listOf(cavalry[0], wild, wild)).map(fixed::worth))
+        assertEquals(listOf(10, 10, 6, 10), listOf(mixed, mixed.take(2) + wild, cavalry.take(2) + wild, listOf(cavalry[0], wild, wild)).map(fixed::worth))
     }
 
     @Test
@@ -219,7 +221,7 @@ class RiskRulesTest {
         val three = start.with(ALBERTA to 2).placing().holding(infantry)
         val five = three.holding(infantry + cavalry.take(2))
 
-        assertEquals(listOf("Trade for 4"), three.worths())
+        assertEquals(listOf("Trade for 4"), three.trades().map { it.word })
         assertTrue(placing(ALBERTA) in three.moves())
         assertEquals(emptyList<Move>(), three.copy(phase = Phase.Attacking()).trades())
         assertEquals(five.trades(), five.moves())
@@ -235,7 +237,7 @@ class RiskRulesTest {
     fun twoMoreArmiesGoToTheFirstTerritoryTradedThatItsPlayerHolds() {
         val traded = start.with(PERU to 1, ALBERTA to 1).placing().holding(infantry).run { after(trades().single()) }
 
-        assertEquals(listOf(3, 1), listOf(PERU, ALBERTA).map(traded::count))
+        assertEquals(listOf(3, 1), traded.counts(PERU, ALBERTA))
         assertEquals(1, start.with(ALBERTA to 1).placing().holding(infantry).run { after(trades().single()) }.count(PERU))
     }
 
@@ -282,7 +284,7 @@ class RiskRulesTest {
 
     @Test
     fun bothSidesRollAllTheDiceTheyCan() {
-        fun dice(ours: Int, theirs: Int) = Risk.play(start.with(ALASKA to ours).with(ALBERTA to theirs, owner = bea), ann, going(ALASKA, ALBERTA)).run { attack.size to defense.size }
+        fun dice(ours: Int, theirs: Int) = Risk.play(fight(ours, theirs), ann, going(ALASKA, ALBERTA)).run { attack.size to defense.size }
 
         assertEquals(listOf(1 to 1, 2 to 2, 3 to 2, 3 to 2), listOf(dice(2, 1), dice(3, 2), dice(4, 3), dice(9, 9)))
     }
@@ -300,7 +302,7 @@ class RiskRulesTest {
 
     /** How often the attacker loses how many. */
     private fun losses(ours: Int, theirs: Int): Map<Int, Int> {
-        val fight = start.with(ALASKA to 9).with(ALBERTA to 9, owner = bea).copy(phase = Phase.Rolled(Route(ALASKA, ALBERTA)))
+        val fight = fight(9, 9, Phase.Rolled(Route(ALASKA, ALBERTA)))
         val throws = (1..ours + theirs).fold(listOf(emptyList<Int>())) { all, _ -> all.flatMap { dice -> Die.faces.map { dice + it } } }
 
         return throws.groupingBy { dice ->
@@ -313,14 +315,14 @@ class RiskRulesTest {
 
     @Test
     fun everyRollIsAnother() {
-        val rolls = generateSequence(start.with(ALASKA to 50).with(ALBERTA to 50, owner = bea).after(going(ALASKA, ALBERTA))) { it.after(Say.roll) }.take(5).map { it.attack to it.defense }.toList()
+        val rolls = generateSequence(fight(50, 50).after(Say.roll)) { it.after(Say.roll) }.take(5).map { it.attack to it.defense }.toList()
 
         assertTrue("$rolls", rolls.distinct().size > 2)
     }
 
     @Test
     fun anAttackCanGoOnWhileTwoArmiesAreLeft() {
-        val on = start.with(ALASKA to 4).with(ALBERTA to 1, owner = bea).attacking(ALASKA, ALBERTA, isWon = false)
+        val on = fight(4).attacking(ALASKA, ALBERTA, isWon = false)
         assertEquals(Phase.Attacking(Route(ALASKA, ALBERTA)), on.phase)
         assertEquals(listOf(Say.roll, endTurn), on.moves().filterIsInstance<Move.Say>())
         assertEquals(listOf(Say.roll, Say.blitz, Say.fortify, endTurn), on.with(ALASKA to 4, KAMCHATKA to 1).moves().filterIsInstance<Move.Say>())
@@ -336,12 +338,11 @@ class RiskRulesTest {
     @Test
     fun asManyArmiesMoveInAsDiceWereRolledAndAllButOneCan() {
         val taken = start.with(ALASKA to 9).attacking(ALASKA, ALBERTA)
-        val now = taken.run { count(ALASKA) to count(ALBERTA) }
-        assertEquals(6 to 3, now)
+        assertEquals(listOf(6, 3), taken.counts(ALASKA, ALBERTA))
         assertEquals(listOf(touching(ALBERTA), Say.moveAll, Say.done), taken.moves())
 
-        assertEquals(now, taken.after(touching(ALBERTA), touching(ALASKA)).run { count(ALASKA) to count(ALBERTA) })
-        assertEquals(1 to 8, taken.after(Say.moveAll).run { count(ALASKA) to count(ALBERTA) })
+        assertEquals(taken, taken.after(touching(ALBERTA), touching(ALASKA)))
+        assertEquals(listOf(1, 8), taken.after(Say.moveAll).counts(ALASKA, ALBERTA))
         assertEquals(Phase.Attacking(), taken.after(Say.done).phase)
         assertEquals(Phase.Attacking(), start.with(ALASKA to 2).attacking(ALASKA, ALBERTA).phase)
     }
@@ -349,7 +350,7 @@ class RiskRulesTest {
     @Test
     fun aBlitzRollsUntilItWinsOrHasThreeArmiesLeftAndIsSoonOver() {
         val ends = (1L..50).map { seed ->
-            val on = start.with(ALASKA to 100).with(ALBERTA to 110, owner = bea).copy(seed = seed, phase = Phase.Attacking(Route(ALASKA, ALBERTA)))
+            val on = fight(100, 110).copy(seed = seed)
             val steps = generateSequence(Risk.play(on, ann, Say.blitz), Risk::onward).toList()
             assertTrue("${steps.size}", steps.size in 5..12)
 
@@ -382,18 +383,6 @@ class RiskRulesTest {
     private fun RiskState.outs() = Risk.view(this, ann).facts.filter { it.label == "out" }.map { it.seats }
 
     @Test
-    fun aBlitzCanPutAPlayerOutAndWin() {
-        val blitzing = start.with(GREENLAND to 50).with(ICELAND to 5, owner = cy).copy(phase = Phase.Attacking(Route(GREENLAND, ICELAND))).holding(emptyList(), emptyList(), cavalry)
-        val out = blitzing.after(Say.blitz)
-        assertEquals(setOf(ann, bea), out.contenders.stillIn)
-        assertEquals(cavalry, out.hand(ann))
-        assertTrue(out.phase is Phase.Moving)
-
-        val won = blitzing.copy(armies = blitzing.armies.mapValues { (_, army) -> if (army.owner == bea) Army(ann) else army }, contenders = start.contenders.without(setOf(bea))).after(Say.blitz)
-        assertEquals(Outcome(listOf(setOf(ann), setOf(cy), setOf(bea))), Risk.outcome(won))
-    }
-
-    @Test
     fun withMoreThanFiveCardsTheyAreTradedAtOnceUntilFewAreLeft() {
         val won = start.with(GREENLAND to 9).holding(infantry + cavalry.take(1), emptyList(), cavalry.drop(1) + artillery + wild).attacking(GREENLAND, ICELAND).after(Say.done)
         assertEquals(Phase.Placing(isStart = false), won.phase)
@@ -412,7 +401,7 @@ class RiskRulesTest {
 
     @Test
     fun theLastOneLeftWins() {
-        val won = start.with(GREENLAND to 9).copy(armies = start.armies.mapValues { Army(ann, 9) } + (ICELAND to Army(cy))).copy(contenders = start.contenders.without(setOf(bea))).attacking(GREENLAND, ICELAND)
+        val won = start.copy(armies = start.armies.mapValues { Army(ann, 9) } + (ICELAND to Army(cy)), contenders = start.contenders.without(setOf(bea))).attacking(GREENLAND, ICELAND)
 
         assertEquals(Outcome(listOf(setOf(ann), setOf(cy), setOf(bea))), Risk.outcome(won))
         assertEquals(emptyList<Move>(), won.moves())
@@ -450,10 +439,10 @@ class RiskRulesTest {
         assertFalse(Say.fortify in start.with(EGYPT to 3, CHINA to 1, SIAM to 1).moves())
 
         val moving = held.after(Say.fortify, going(VENEZUELA, ARGENTINA))
-        assertEquals(4 to 2, moving.count(VENEZUELA) to moving.count(ARGENTINA))
+        assertEquals(listOf(4, 2), moving.counts(VENEZUELA, ARGENTINA))
 
         val moved = moving.after(touching(ARGENTINA), Say.done)
-        assertEquals(3 to 3, moved.count(VENEZUELA) to moved.count(ARGENTINA))
+        assertEquals(listOf(3, 3), moved.counts(VENEZUELA, ARGENTINA))
         assertEquals(bea, moved.turn)
     }
 

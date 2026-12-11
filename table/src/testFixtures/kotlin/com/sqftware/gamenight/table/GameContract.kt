@@ -173,7 +173,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val tried = mutableSetOf<Any>()
 
         everyMatch { match, told ->
-            for (seen in match.seats.map(match::snapshot)) {
+            for (seen in match.able.map(match::snapshot)) {
                 val shown = seen.view.piles.associate { it.id to it.pieces }
 
                 fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true

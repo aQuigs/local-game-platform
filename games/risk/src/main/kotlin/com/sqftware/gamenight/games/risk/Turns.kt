@@ -5,6 +5,8 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.with
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
 
@@ -19,19 +21,20 @@ internal fun RiskState.claimed(territory: Territory): RiskState {
 
     return copy(
         armies = claimed + listOfNotNull(nobodys).associateWith { neutral(claimed.size / 3) },
+        reserves = reserves.with(turn, Reserve(reserve(turn).left - 1)),
         turn = contenders.seats.inTurnAfter(turn).first(),
         seed = random.nextLong(),
         notice = Notice("claims ${territory.title}", turn),
-    ).reserving(turn, Reserve(reserve(turn).left - 1))
+    )
 }
 
 /** [seat] puts so many [armies] on [territory], or takes back the last one it did. */
 internal fun RiskState.placed(seat: Seat, territory: Territory, armies: Int = 1): RiskState {
     val (left, placed) = reserve(seat)
     val now = changed(territory, armies)
-    if (armies < left) return now.reserving(seat, Reserve(left - armies, if (armies > 0) placed + territory else placed.dropLast(1)))
+    if (armies < left) return now.copy(reserves = reserves.with(seat, Reserve(left - armies, if (armies > 0) placed + territory else placed.dropLast(1))))
 
-    val done = now.reserving(seat, Reserve())
+    val done = now.copy(reserves = reserves.with(seat, Reserve()))
 
     return when {
         phase !is Phase.Setup -> done.copy(phase = Phase.Attacking())
@@ -44,9 +47,13 @@ internal fun RiskState.traded(positions: List<Int>): RiskState {
     val set = hand(turn).slice(positions)
     val worth = worth(set)
     val held = set.firstNotNullOfOrNull { card -> card.territory?.takeIf { owner(it) == turn } }
-    val traded = holding(turn, hand(turn).filterIndexed { position, _ -> position !in positions })
-        .reserving(turn, reserve(turn).run { copy(left = left + worth) })
-        .copy(traded = traded + set, sets = sets + 1, notice = Notice("trades a set for $worth", turn))
+    val traded = copy(
+        hands = hands.with(turn, hand(turn).filterIndexed { position, _ -> position !in positions }),
+        reserves = reserves.with(turn, reserve(turn).run { copy(left = left + worth) }),
+        traded = traded + set,
+        sets = sets + 1,
+        notice = Notice("trades a set for $worth", turn),
+    )
 
     return if (held == null) traded else traded.changed(held, 2).copy(notice = Notice("trades a set for $worth, and 2 in ${held.title}", turn))
 }
@@ -55,26 +62,39 @@ internal fun RiskState.attacked(route: Route, blitz: Int = 0) = rolled(Phase.Rol
 
 /** The losses are taken off. A blitz goes on, with ever more rolls at once, for even a long one to be over soon. */
 internal fun RiskState.fought(blitz: Int): RiskState =
-    generateSequence(this) { state -> (state.phase as? Phase.Rolled)?.let { state.resolved(it) } }.take(2 + (blitz - 4).coerceAtLeast(0)).last()
+    generateSequence(this) { state -> (state.phase as? Phase.Rolled)?.let { state.resolved(it) } }.take(max(2, blitz - 2)).last()
 
 internal fun RiskState.moved(route: Route, armies: Int = 1) = changed(route.from, -armies).changed(route.to, armies)
 
-/** Once all have moved in that are to. */
-internal fun RiskState.settled() = copy(phase = if (hand(turn).size > FULL_HAND) Phase.Placing(isStart = false) else Phase.Attacking())
+/** The first army fortifies along [route]. */
+internal fun RiskState.fortified(route: Route, phase: Phase.Fortifying) = moved(route).copy(phase = Phase.Moving(route, least = count(route.to), phase))
+
+/** One army goes back, and with the last of those that fortify so does the turn. */
+internal fun RiskState.movedBack(phase: Phase.Moving): RiskState {
+    val (route, least, fortifying) = phase
+    val back = moved(Route(route.to, route.from))
+
+    return if (fortifying != null && back.count(route.to) == least) back.copy(phase = fortifying) else back
+}
+
+/** Once all have moved that are to. */
+internal fun RiskState.movedIn(phase: Phase.Moving) = if (phase.fortifying == null) settled() else turnOver()
+
+private fun RiskState.settled() = copy(phase = if (hand(turn).size > FULL_HAND) Phase.Placing(isStart = false) else Phase.Attacking())
 
 internal fun RiskState.turnOver() = (if (hasTaken) drawn() else this).begun(contenders.stillIn.inTurnAfter(turn).first())
 
 private fun RiskState.begun(seat: Seat): RiskState {
     val armies = income(seat)
 
-    return copy(turn = seat, phase = Phase.Placing(isStart = true), hasTaken = false, notice = Notice("gets $armies armies", seat)).reserving(seat, Reserve(armies))
+    return copy(turn = seat, phase = Phase.Placing(isStart = true), hasTaken = false, reserves = reserves.with(seat, Reserve(armies)), notice = Notice("gets $armies armies", seat))
 }
 
 private fun RiskState.drawn(): RiskState {
     val random = Random(seed)
     val (cards, left) = if (deck.isEmpty()) traded.shuffled(random) to emptyList() else deck to traded
 
-    return holding(turn, hand(turn) + cards.take(1)).copy(deck = cards.drop(1), traded = left, seed = random.nextLong())
+    return copy(hands = hands.with(turn, hand(turn) + cards.take(1)), deck = cards.drop(1), traded = left, seed = random.nextLong())
 }
 
 private fun RiskState.rolled(roll: Phase.Rolled): RiskState {
@@ -94,12 +114,11 @@ private fun RiskState.rolled(roll: Phase.Rolled): RiskState {
 
 private fun RiskState.resolved(roll: Phase.Rolled): RiskState {
     val (route, blitz) = roll
-    val pairs = attack.zip(defense)
-    val wins = pairs.count { (ours, theirs) -> ours > theirs }
-    val losses = pairs.size - wins
-    val killed = roll.killed + wins
+    val kills = wins.count { it }
+    val losses = wins.size - kills
+    val killed = roll.killed + kills
     val lost = roll.lost + losses
-    val fought = changed(route.from, -losses).changed(route.to, -wins)
+    val fought = changed(route.from, -losses).changed(route.to, -kills)
     val left = fought.count(route.from)
 
     return when {
@@ -112,28 +131,20 @@ private fun RiskState.resolved(roll: Phase.Rolled): RiskState {
 private fun RiskState.taken(route: Route): RiskState {
     val loser = owner(route.to)
     val taken = copy(armies = armies + (route.to to Army(turn, 0)), hasTaken = true, phase = Phase.Attacking(), notice = Notice("takes ${route.to.title}", turn)).moved(route, attack.size)
-    val now = (if (loser != null && taken.ownedBy(loser).isEmpty()) taken.without(loser, route.to) else taken).wonIfEnough()
+    val now = if (loser != null && taken.ownedBy(loser).isEmpty()) taken.without(loser, route.to) else taken
 
     return when {
-        now.contenders.outcome != null -> now
+        now.outcome != null -> now
         now.count(route.from) > 1 -> now.copy(phase = Phase.Moving(route, least = attack.size))
         else -> now.settled()
     }
 }
 
 /** [loser] is out, having lost its [last]. */
-private fun RiskState.without(loser: Seat, last: Territory) = holding(turn, hand(turn) + hand(loser)).holding(loser, emptyList())
-    .copy(contenders = contenders.without(setOf(loser)), notice = Notice("takes ${last.title}, and ${loser.named} is out", turn))
-
-/** The others then place by how many they hold. */
-private fun RiskState.wonIfEnough(): RiskState {
-    if (!rules[Risk.thirty] || ownedBy(turn).size < 30) return this
-
-    return copy(contenders = (contenders.stillIn - turn).groupBy { ownedBy(it).size }.toSortedMap().values.fold(contenders) { left, seats -> left.without(seats.toSet()) })
-}
+private fun RiskState.without(loser: Seat, last: Territory) = copy(
+    hands = hands.with(turn, hand(turn) + hand(loser)).with(loser, emptyList()),
+    contenders = contenders.without(setOf(loser)),
+    notice = Notice("takes ${last.title}, and ${loser.named} is out", turn),
+)
 
 private fun RiskState.changed(territory: Territory, by: Int) = copy(armies = armies + (territory to armies.getValue(territory).run { copy(count = count + by) }))
-
-private fun RiskState.holding(seat: Seat, cards: List<RiskCard>) = copy(hands = hands.mapIndexed { index, hand -> if (index == seat.index) cards else hand })
-
-private fun RiskState.reserving(seat: Seat, reserve: Reserve) = copy(reserves = reserves.mapIndexed { index, old -> if (index == seat.index) reserve else old })

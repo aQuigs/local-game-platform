@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -424,6 +425,25 @@ class BoardTest {
         }
     }
 
+    /** On each of several phones, where a space is so wide at [least], with text at its usual size and larger. */
+    private fun onPhones(vararg least: Int, check: (space: Dp, told: String) -> Unit) {
+        val phones = listOf(DpSize(360.dp, 570.dp), DpSize(360.dp, 640.dp), DpSize(411.dp, 800.dp), DpSize(780.dp, 360.dp))
+
+        for ((held, space) in phones.zip(least.toList())) {
+            for (scale in listOf(1f, 1.3f)) {
+                phone = held
+                fontScale = scale
+                check(if (scale == 1f) space.dp else space.dp - 1.dp, "$held, text at $scale")
+            }
+        }
+    }
+
+    private fun Match<*>.assertButtonsInLine(me: Seat, told: String) {
+        val tops = snapshot(me).moves.filter { it is Move.Say || it is Move.Roll }.map { compose.onNodeWithTag(buttonTag(it)).bounds().center.y }
+
+        assertTrue("$told: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
+    }
+
     private fun Match<ClueState>.making(move: Move) = checkNotNull(play(able.single(), move, version))
 
     private fun clue(players: Int) = Match.start(Clue, players, Rules.DEFAULT, seed = 1)
@@ -434,28 +454,24 @@ class BoardTest {
         showMatch({ match })
 
         for (players in listOf(3, 6)) {
-            for ((held, space) in listOf(DpSize(360.dp, 640.dp) to 12.dp, DpSize(360.dp, 570.dp) to 10.dp, DpSize(411.dp, 800.dp) to 14.dp, DpSize(780.dp, 360.dp) to 12.dp)) {
-                for (scale in listOf(1f, 1.3f)) {
-                    phone = held
-                    fontScale = scale
-                    match = clue(players)
-                    compose.waitForIdle()
-                    val told = "$players players on $held, text at $scale"
-                    val hand = pieceTag(Clue.hand(match.able.single()), 0)
+            onPhones(10, 12, 14, 12) { space, on ->
+                match = clue(players)
+                compose.waitForIdle()
+                val told = "$players players on $on"
+                val hand = pieceTag(Clue.hand(match.able.single()), 0)
 
-                    fun at(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
-                    val (rooms, card) = listOf(Room.STUDY, Room.KITCHEN).map { at(pileTag(it.pile)) } to at(hand)
-                    val across = rooms.first().width / 7
-                    assertTrue("$told: $across a space", across >= if (scale == 1f) space else space - 1.dp)
-                    assertTrue("$told: $rooms", rooms.all { it.left >= 0.dp && it.right <= held.width && it.bottom <= held.height })
-                    assertTrue("$told: a card is $card", card.width >= 47.5.dp && card.bottom <= held.height)
+                fun at(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                val (rooms, card) = listOf(Room.STUDY, Room.KITCHEN).map { at(pileTag(it.pile)) } to at(hand)
+                val across = rooms.first().width / 7
+                assertTrue("$told: $across a space", across >= space)
+                assertTrue("$told: $rooms", rooms.all { it.left >= 0.dp && it.right <= phone.width && it.bottom <= phone.height })
+                assertTrue("$told: a card is $card", card.width >= 47.5.dp && card.bottom <= phone.height)
 
-                    match = match.making(Move.Say("Accuse"))
-                    compose.waitForIdle()
-                    assertEquals(told, card, at(hand))
-                    val choices = Deck.map { at(pileTag(Clue.choice(it))) }
-                    assertTrue("$told: $choices", choices.all { it.width >= 36.dp && it.right <= held.width && it.bottom <= held.height })
-                }
+                match = match.making(Move.Say("Accuse"))
+                compose.waitForIdle()
+                assertEquals(told, card, at(hand))
+                val choices = Deck.map { at(pileTag(Clue.choice(it))) }
+                assertTrue("$told: $choices", choices.all { it.width >= 36.dp && it.right <= phone.width && it.bottom <= phone.height })
             }
         }
     }
@@ -482,32 +498,26 @@ class BoardTest {
         var match by mutableStateOf(start.match())
         showMatch({ match })
 
-        for ((held, space) in listOf(DpSize(360.dp, 570.dp) to 8.dp, DpSize(360.dp, 640.dp) to 11.dp, DpSize(411.dp, 800.dp) to 14.dp, DpSize(780.dp, 360.dp) to 12.dp)) {
-            for (scale in listOf(1f, 1.3f)) {
-                phone = held
-                fontScale = scale
+        onPhones(8, 11, 14, 12) { space, on ->
+            fun boundsOf(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).getUnclippedBoundsInRoot()
 
-                fun boundsOf(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).getUnclippedBoundsInRoot()
+            val lies = listOf(start, one, all, jailed, buying, owing, managing, trading, pointing, told).map { state ->
+                match = state.match()
+                compose.waitForIdle()
+                val case = "${state.phase} on $on"
+                match.assertButtonsInLine(me, case)
 
-                val lies = listOf(start, one, all, jailed, buying, owing, managing, trading, pointing, told).map { state ->
-                    match = state.match()
-                    compose.waitForIdle()
-                    val case = "${state.phase} on $held, text at $scale"
-                    val tops = match.snapshot(me).moves.filter { it is Move.Say || it is Move.Roll }.map { compose.onNodeWithTag(buttonTag(it)).fetchSemanticsNode().boundsInRoot.center.y }
-                    assertTrue("$case: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
-
-                    if (state.holdings.isNotEmpty()) {
-                        val deed = compose.onNodeWithTag(pieceTag(PileId("deeds", me), 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
-                        assertTrue("$case: a deed is $deed", deed.width >= 47.5.dp && deed.bottom <= held.height)
-                    }
-
-                    boundsOf(PileId("deeds", other)).takeIf { state.holdings.size > 1 } to if (state.desk == null) boundsOf(PileId("dice")) else null
+                if (state.holdings.isNotEmpty()) {
+                    val deed = compose.onNodeWithTag(pieceTag(PileId("deeds", me), 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    assertTrue("$case: a deed is $deed", deed.width >= 47.5.dp && deed.bottom <= phone.height)
                 }
-                val deeds = lies.mapNotNull { (deeds) -> deeds }.distinct()
-                val dice = lies.mapNotNull { (_, dice) -> dice }.distinct()
-                assertTrue("$held, text at $scale: deeds at $deeds, dice at $dice", deeds.size == 1 && dice.size == 1)
-                assertTrue("$held, text at $scale: ${dice.single().width / 8} a space", dice.single().width / 8 >= if (scale == 1f) space else space - 1.dp)
+
+                boundsOf(PileId("deeds", other)).takeIf { state.holdings.size > 1 } to if (state.desk == null) boundsOf(PileId("dice")) else null
             }
+            val deeds = lies.mapNotNull { (deeds) -> deeds }.distinct()
+            val dice = lies.mapNotNull { (_, dice) -> dice }.distinct()
+            assertTrue("$on: deeds at $deeds, dice at $dice", deeds.size == 1 && dice.size == 1)
+            assertTrue("$on: ${dice.single().width / 8} a space", dice.single().width / 8 >= space)
         }
 
         match = all.match()
@@ -534,29 +544,23 @@ class BoardTest {
         var match by mutableStateOf(start.match())
         showMatch({ match })
 
-        for ((held, space) in listOf(DpSize(360.dp, 570.dp) to 20.dp, DpSize(360.dp, 640.dp) to 20.dp, DpSize(411.dp, 800.dp) to 24.dp, DpSize(780.dp, 360.dp) to 26.dp)) {
-            for (scale in listOf(1f, 1.3f)) {
-                phone = held
-                fontScale = scale
+        onPhones(20, 20, 24, 26) { space, on ->
+            val lies = listOf(start, none, trading, placing, attacking, rolled, moving, fortifying).map { state ->
+                match = state.match()
+                compose.waitForIdle()
+                val case = "${state.phase} on $on"
+                match.assertButtonsInLine(me, case)
 
-                val lies = listOf(start, none, trading, placing, attacking, rolled, moving, fortifying).map { state ->
-                    match = state.match()
-                    compose.waitForIdle()
-                    val case = "${state.phase} on $held, text at $scale"
-                    val tops = match.snapshot(me).moves.filter { it is Move.Say || it is Move.Roll }.map { compose.onNodeWithTag(buttonTag(it)).fetchSemanticsNode().boundsInRoot.center.y }
-                    assertTrue("$case: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
-
-                    state.hands.first().indices.forEach { position ->
-                        val card = compose.onNodeWithTag(pieceTag(PileId("hand", me), position), useUnmergedTree = true).getUnclippedBoundsInRoot()
-                        assertTrue("$case: a card is $card", card.width >= 47.5.dp && card.right <= held.width && card.bottom <= held.height)
-                    }
-
-                    listOf(Territory.ALASKA, Territory.EASTERN_AUSTRALIA).map { compose.onNodeWithTag(pileTag(it.pile)).getUnclippedBoundsInRoot() }
+                state.hands.first().indices.forEach { position ->
+                    val card = compose.onNodeWithTag(pieceTag(PileId("hand", me), position), useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    assertTrue("$case: a card is $card", card.width >= 47.5.dp && card.right <= phone.width && card.bottom <= phone.height)
                 }
-                assertEquals("$held, text at $scale", lies.take(1), lies.distinct())
-                val (first, last) = lies.first()
-                assertTrue("$held, text at $scale: $first to $last", first.width >= space && first.left >= 0.dp && last.right <= held.width)
+
+                listOf(Territory.ALASKA, Territory.EASTERN_AUSTRALIA).map { compose.onNodeWithTag(pileTag(it.pile)).getUnclippedBoundsInRoot() }
             }
+            assertEquals(on, lies.take(1), lies.distinct())
+            val (first, last) = lies.first()
+            assertTrue("$on: $first to $last", first.width >= space && first.left >= 0.dp && last.right <= phone.width)
         }
     }
 
