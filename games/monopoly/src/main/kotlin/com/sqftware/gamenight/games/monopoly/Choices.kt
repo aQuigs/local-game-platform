@@ -111,9 +111,10 @@ private fun MonopolyState.paying(debt: Debt) =
 
 private fun MonopolyState.desks(): List<Choice<MonopolyState>> {
     val others = stillIn - mover
+    val owned = ownedBy(mover)
 
     return listOfNotNull(
-        Say.deeds(mover).then { copy(desk = Desk.Managing()) }.takeIf { ownedBy(mover).isNotEmpty() },
+        Say.deeds(mover).then { copy(desk = Desk.Managing(owned.firstOrNull(::canBuild) ?: owned.first())) }.takeIf { owned.isNotEmpty() },
         Say.trade.then { copy(desk = others.singleOrNull()?.let { Desk.Trading(it) } ?: Desk.Pointing) }.takeIf { stillIn.any { tradable(it).isNotEmpty() || pardonsOf(it).isNotEmpty() } },
     )
 }

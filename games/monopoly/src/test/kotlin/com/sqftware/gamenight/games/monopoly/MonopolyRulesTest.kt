@@ -53,8 +53,8 @@ class MonopolyRulesTest {
     private fun MonopolyState.owning(seat: Seat, properties: List<Property>, houses: Int = 0, isMortgaged: Boolean = false) =
         owning(seat, *properties.toTypedArray(), houses = houses, isMortgaged = isMortgaged)
 
-    /** Once all that comes of it has. */
-    private fun MonopolyState.after(vararg moves: Move) = moves.fold(this) { state, move -> Monopoly.making(state, state.actor, move) }
+    /** Once all that comes of it has. A deed to pick may be picked already. */
+    private fun MonopolyState.after(vararg moves: Move) = moves.fold(this) { state, move -> if (move == (state.desk as? Desk.Managing)?.picked?.let(::picking)) state else Monopoly.making(state, state.actor, move) }
 
     private fun MonopolyState.moves() = Monopoly.legalMoves(this, actor)
 
@@ -339,6 +339,9 @@ class MonopolyRulesTest {
         assertFalse(Say.build(BALTIC) in start.owning(ann, BALTIC).work(BALTIC))
         assertFalse(Say.build(BALTIC) in start.owning(ann, BALTIC).owning(ann, MEDITERRANEAN, isMortgaged = true).work(BALTIC))
         assertFalse(start.owning(ann, DeedGroup.RAILROAD.properties).work(READING).any { it.word.startsWith("Build") })
+
+        assertEquals(Desk.Managing(MEDITERRANEAN), start.owning(ann, listOf(MEDITERRANEAN, ORIENTAL)).after(deeds).desk)
+        assertEquals(Desk.Managing(PARK_PLACE), start.owning(ann, blues + ORIENTAL).after(deeds).desk)
 
         val built = start.owning(ann, browns).after(deeds, picking(BALTIC), Say.build(BALTIC))
         assertEquals(1450, built.cash(ann))
