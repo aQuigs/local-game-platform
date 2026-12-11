@@ -46,8 +46,11 @@ fun TableView.cellsFromMove(pile: PileId): Int {
     return cells { it.glow[0] == Glow.MOVED }.minOfOrNull { maxOf(abs(it.column - here.column), abs(it.row - here.row)) } ?: 0
 }
 
-/** Whether a piece that has come [to] a place [from] another was taken off a board, where a card is only drawn. */
-fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile) && before.kindOf(from)?.isCard == false
+/** Whether it is a hollow in a board, with whatever is strewn over it. */
+val PileView.isHollow: Boolean get() = place is PilePlace.Cell && layout == PileLayout.HEAP
+
+/** Whether a piece that has come [to] a place [from] another was taken off a board, where a card is only drawn and what is in a hollow only picked up. */
+fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile) && before.kindOf(from)?.isCard == false && before.piles.none { it.id == from.pile && it.isHollow }
 
 /** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself and a card is another. */
 private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard

@@ -131,7 +131,9 @@ a { color: var(--gold); }
 .over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
 /* The last play is seen before the result covers it */
 .late { animation: appear .3s 1s both; }
-.table:has(.board) > .late { animation-delay: 2.5s; }
+.table:has(.board) > .late { display: flex; animation-delay: 2.5s; background: #0006; }
+/* And most of its board after that */
+.table:has(.board) > .late .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
 
 /* The table */
@@ -319,19 +321,19 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted, .tray) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .slanted, .tray) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .slanted, .tray) .near { justify-content: flex-end; }
+    .table:has(.squares, .slanted, .tray, .pegholes) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.squares, .slanted, .tray, .pegholes) .shared { grid-area: 1 / 1 / 4; }
+    .table:has(.squares, .slanted, .tray, .pegholes) .near { justify-content: flex-end; }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
-    .table .board.tray { --room: calc((100dvh - 64px) / var(--rows)); }
+    .table .board:is(.tray, .pegholes) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
 }
-:is(.squares, .poster) .cell { align-items: center; justify-content: center; border-radius: 0; }
+:is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
 .cell { touch-action: manipulation; }
 button.cell:has(.can, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
-:is(.squares, .tray, .poster) .cell .slot { flex: none; width: auto; }
+:is(.squares, .tray, .poster, .painted) .cell .slot { flex: none; width: auto; }
 /* Over every square, for what moves or hops to be seen whole */
 .squares .cell:not(.holes) .slot { z-index: 1; }
 .squares .card.man { width: calc(var(--card) * var(--fill, .8) * var(--wide)); height: calc(var(--card) * var(--fill, .8) * var(--wide)); margin: 0; }
@@ -398,6 +400,26 @@ button.cell:has(.can, .picked) { touch-action: none; }
 @keyframes stay { from, to { pointer-events: auto; } }
 .slanted .cell:has(.picked)::before { content: ""; inset: auto 0 0; height: calc(var(--card) * var(--base)); background: none; pointer-events: auto; }
 .slanted .cell .slot { position: absolute; left: calc(50% - var(--card) * var(--piece) / 2); bottom: calc(var(--card) * (var(--under) + var(--rise) * var(--at))); width: auto; }
+/* A board that is a picture, in which its cells show only what lies in them */
+.board.painted { --room: calc((100dvh - 300px) / var(--rows)); --longest: var(--tall); --most: 100px; }
+.painted .cell { border-radius: 99px; }
+.painted .cell::before { border-radius: inherit; background: var(--mark); }
+.painted .cell.moved { --mark: #e6b95c66; }
+.painted .cell.won { --mark: radial-gradient(var(--gold), #e6b95c4d); }
+.painted .cell .slot { z-index: 1; }
+.painted .card.man { width: calc(var(--card) * var(--fill)); height: calc(var(--card) * var(--fill)); margin: 0; }
+.painted .cell.can::after { z-index: 1; border-radius: 99px; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
+.board.pits { --room: calc((100dvh - 250px) / var(--rows)); --tall: .9; --fill: .27; border-color: #cfae7c; background: url(pits.webp) 0 0 / 100% 100%; }
+.pits .cell { margin: calc(var(--card) * .054) calc(var(--card) * .104); }
+.pits .heap > b { position: absolute; z-index: 2; top: -2px; right: -2px; min-width: 1.6em; padding: 0 .4em; border-radius: 99px; background: var(--felt); font-size: .8rem; line-height: 1.6; }
+.pits .heap .slot { --half: calc(var(--card) * var(--fill) / 2); position: absolute; left: calc(50% + var(--x) * (50% - var(--half)) - var(--half)); top: calc(50% + var(--y) * (50% - var(--half)) - var(--half)); }
+.pits.turned { --tall: 1.111; --fill: .3; --most: 130px; position: relative; isolation: isolate; background: none; }
+.pits.turned::before { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: calc(var(--card) * var(--tall) * 2); height: calc(var(--card) * 8); translate: -50% -50%; rotate: -90deg; background: url(pits.webp) 0 0 / 100% 100%; }
+.pits.turned .cell { margin: calc(var(--card) * .116) calc(var(--card) * .06); }
+.board.pegholes { --tall: .72; --fill: .65; border-color: #7a3f2d; background: url(pegholes.webp) 0 0 / 100% 100%; }
+.pegholes .cell.can::after { inset: 0 14%; }
+.pegholes .cell.can:has(.orb)::after { content: none; }
+.pegholes .cell.spread { --fill: .3; display: grid; grid: repeat(2, calc(var(--card) * var(--fill))) / repeat(2, calc(var(--card) * var(--fill))); place-content: center; gap: calc(var(--card) * .03); }
 /* A box whose tiles stand along its far side, and fold down at their feet */
 .board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - 215px - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
 .cell.lined { --die: min(56px, calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
@@ -846,6 +868,13 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .cell :is(.man, .portrait, .headshot).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .picked) { cursor: grab; }
+
+/* Seen from above, with room in its picture for a shadow */
+.card.orb { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
+.card.orb::before { content: ""; position: absolute; inset: -15%; background: url(orbs.webp) calc(var(--dye) * 100% / 7) 0 / 800% 200%; }
+.card.orb.PIN::before { background-position-y: 100%; }
+.painted .card.orb.lid { width: calc(var(--card) + 1px); height: calc(var(--card) * .7); border-radius: 0; background: linear-gradient(#d09a80 2%, #a5654a 8%, #8f5138 88%, #4e241a); }
+.card.orb.lid::before { content: none; }
 
 /* A picture has room in it for a shadow */
 .card.block { --block: calc(var(--card) * var(--piece, 1)); flex: none; width: var(--block); height: calc(var(--block) * 1.2); margin: 0; border: 0; border-radius: 30% / 25%; background: none; box-shadow: var(--ring, none); }

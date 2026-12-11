@@ -126,7 +126,7 @@
     <string name="lobby_yours">Your table</string>
     <string name="lobby_you">You</string>
     <string name="lobby_how_to_join">To join, friends connect to the same Wi-Fi as this phone, or to its hotspot, then tap “Join a table nearby”.</string>
-    <string name="lobby_no_wifi">This phone is not on Wi-Fi, so nobody can join. Connect it to Wi-Fi or turn on its hotspot.</string>
+    <string name="lobby_no_wifi">This phone is not on Wi-Fi, so nobody nearby can join. Connect it to Wi-Fi or turn on its hotspot.</string>
     <string name="lobby_typed">Table not showing up? Enter:</string>
     <string name="lobby_pages">No app? Open:</string>
     <string name="lobby_code">Show code</string>
@@ -138,6 +138,8 @@
     <string name="invite_share">Share invite</string>
     <string name="invite_router_shut">Your router did not let Game Night open a port for friends elsewhere. You can open it yourself: in your router\'s settings, forward TCP port %1$d to %2$s. Then enter your public address.</string>
     <string name="invite_no_address">Your router has no public address, so friends elsewhere may not be able to reach this phone. The surest fix is for someone else to host. If you know you have a public address, forward TCP port %1$d to %2$s, then enter it.</string>
+    <string name="invite_relay_down">The relay that friends could come through instead did not work either: %1$s</string>
+    <string name="invite_again">Try again</string>
     <string name="invite_failed">Could not let in friends elsewhere. Check that this phone is online, then try again.</string>
     <string name="invite_by_hand">Enter public address</string>
     <string name="invite_by_hand_help">To find it, search the web for “what is my IP”. It looks like 203.0.113.7</string>

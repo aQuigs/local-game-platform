@@ -29,6 +29,12 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PICTURE_CARD(isCard = true),
     COIN,
 
+    /** A little stone of glass. */
+    GEM,
+
+    /** A peg with a round head, by its color. */
+    PIN,
+
     /** All of one pile, which is a board with tracks of holes for them. */
     PEG,
 }
@@ -47,19 +53,19 @@ data class Die(val face: Int) : Piece {
 
 /**
  * A die of any make, as those of board games are, which is blank until it is rolled. A cube with spots has as many as its [face] says. Any other
- * has its face written on it, unless that is the word for a [DieColor], which shows as a spot of it, or [COLORS], or it has an [ink]: then its face
+ * has its face written on it, unless that is the word for a [Dye], which shows as a spot of it, or [COLORS], or it has an [ink]: then its face
  * is a [Rank] by its symbol, shown as on a poker die.
  */
 @Serializable
 @SerialName("oddDie")
-data class OddDie(val shape: DieShape, val color: DieColor, val face: String = "", val ink: DieColor? = null) : Piece {
+data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", val ink: Dye? = null) : Piece {
     init {
         require(face.isEmpty() || if (shape.isSpotted) face.toIntOrNull() in Die.faces else face.length <= COLORS.length) { "A die cannot show $face" }
     }
 
     companion object {
         /** What a die of colors can show. */
-        val colors = listOf(DieColor.RED, DieColor.YELLOW, DieColor.GREEN, DieColor.BLUE, DieColor.WHITE, DieColor.BLACK)
+        val colors = listOf(Dye.RED, Dye.YELLOW, Dye.GREEN, Dye.BLUE, Dye.WHITE, Dye.BLACK)
 
         /** The face of one that shows all of its [colors], as it does where it lies to be picked. */
         const val COLORS = "colors"
@@ -82,7 +88,8 @@ enum class DieShape {
     val isSpotted get() = this <= LARGE
 }
 
-enum class DieColor {
+/** What something molded is colored. */
+enum class Dye {
     RED,
     ORANGE,
     YELLOW,
@@ -130,6 +137,11 @@ data class Domino(val first: Int, val second: Int) : Piece {
 @Serializable
 @SerialName("checker")
 data class Checker(val color: PieceColor, val crowned: Boolean = false, val under: PieceColor? = null) : Piece
+
+/** A round piece with a domed top. The [PieceKind] of its pile says what it is made of. */
+@Serializable
+@SerialName("orb")
+data class Orb(val color: Dye) : Piece
 
 /** A numbered tile that is hinged in its place, where it stands up or has been shut. */
 @Serializable

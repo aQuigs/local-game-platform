@@ -6,6 +6,7 @@ import { Offer, covers, keyOf } from './offer.js';
 import { ALL_FACE, PRINTS, lookOf } from './pieces.js';
 import { roll, rolled } from './roll.js';
 import { sound } from './sound.js';
+import { isWide } from './table.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once in a game with no choices
@@ -17,7 +18,7 @@ const GLIMPSE = 150;
 // What is heard as a piece of each kind comes to another pile
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, COIN: sound('coin', 1), FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), FLAP, PORTRAIT: FLAP };
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -31,12 +32,15 @@ const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), CHEER: sound('c
 const TAKEN = sound('taken', 3);
 const TURNED = sound('turned', 3);
 const DROPPED = sound('dropped', 3);
+const HANDFUL = sound('handful', 1);
 const OVER = sound('game_over');
 
 launch();
 
 const line = new Line(changed);
 let picked = null;
+// Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
+let spent = false;
 let chosen = null;
 let reading = false;
 let noting = false;
@@ -79,6 +83,7 @@ const act = {
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (move.type === 'roll') chosen = null;
+        spent = move.type === 'play';
         line.play(move);
     },
 
@@ -90,6 +95,7 @@ const act = {
     },
 
     touch(pile, position) {
+        putDown();
         const now = offer();
         const swap = now.swap(pile, position);
 
@@ -99,6 +105,7 @@ const act = {
     },
 
     lift(pile) {
+        putDown();
         picked = offer().lift(pile);
         show();
     },
@@ -137,6 +144,11 @@ const act = {
     },
 };
 
+function putDown() {
+    if (spent) picked = null;
+    spent = false;
+}
+
 function changed() {
     const { showing, returning } = line.state;
     const { match, offeredSince, moves, promptedSince = [], view } = showing && !returning ? showing : { moves: [] };
@@ -156,6 +168,7 @@ function changed() {
         }));
         offered = { match, offeredSince };
         made = null;
+        putDown();
     }
 
     const [was, is] = comparable(last, showing);
@@ -169,8 +182,12 @@ function changed() {
 
         const isDropped = is.view.piles.some(({ id, place, pieces }) => place?.shade === 'HOLES' && pieces.length > (were.get(keyOf(id))?.length ?? 0));
 
+        const left = new Map(is.view.piles.map(({ id, pieces }) => [keyOf(id), pieces.length]));
+        const isHandful = was.view.piles.some((pile) => isHollow(pile) && pile.pieces.length > 1 + (left.get(keyOf(pile.id)) ?? 0));
+
         if (isTurned) TURNED();
         else if (isDropped) DROPPED();
+        else if (isHandful) HANDFUL();
         else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, was) !== lying(kind, is)) heard();
         if (staked(last) !== staked(showing)) CHIPS();
         if (count(are) < count(were) && offBoard(is) > offBoard(was)) TAKEN();
@@ -199,10 +216,13 @@ const staked = ({ view }) => JSON.stringify(view.piles.filter(({ chips }) => chi
 
 const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
 
+/** Whether a pile is a hollow in a board, with whatever is strewn over it. */
+const isHollow = ({ place, layout }) => place?.type === 'cell' && layout === 'HEAP';
+
 const isHeardOtherwise = ({ isRolled, isHinged, isCard }) => isRolled || isHinged || isCard;
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
-const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
+const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && !isHollow(pile) && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
 
 const hasSecrets = (view) => view.piles.some(({ secret }) => secret);
 
@@ -255,6 +275,9 @@ document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')
 
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.reload());
+
+// Some of it is laid out by that
+isWide.addEventListener('change', show);
 
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();

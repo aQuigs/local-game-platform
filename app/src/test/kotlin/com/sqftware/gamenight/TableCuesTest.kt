@@ -14,9 +14,11 @@ import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PictureCard
@@ -91,6 +93,22 @@ class CueTest {
 
     @Test
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
+
+    @Test
+    fun aHandfulOutOfAHollowSoundsLikeOneAndNotLikeASinglePieceOrOneTaken() {
+        fun hollow(held: Int, out: Int) = shown().copy(
+            view = TableView(
+                listOf(
+                    PileView(PileId("pit"), "", PileLayout.HEAP, List(held) { Orb(Dye.RED) }, PilePlace.Cell(0, 0, Shade.PIT), kind = PieceKind.GEM),
+                    PileView(PileId("hand", me), "", PileLayout.ROW, List(out) { Orb(Dye.RED) }, kind = PieceKind.GEM),
+                ),
+            ),
+        )
+
+        assertCues(hollow(held = 4, out = 0), hollow(held = 0, out = 4), Cue.HANDFUL_TAKEN)
+        assertCues(hollow(held = 1, out = 0), hollow(held = 0, out = 1), Cue.GEM_MOVED)
+        assertCues(hollow(held = 0, out = 4), hollow(held = 1, out = 3), Cue.GEM_MOVED)
+    }
 
     @Test
     fun chipsThatAreBetSoundLikeThemAndNotLikeACard() {

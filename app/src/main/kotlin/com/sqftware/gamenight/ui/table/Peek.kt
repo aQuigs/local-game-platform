@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
@@ -52,6 +53,9 @@ fun TableView.seenAlsoBy(others: List<TableView>): TableView =
     )
 
 private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
+    // Whether there is anything in a hole may be a secret too
+    if (place is PilePlace.Cell && pieces.isEmpty()) return others.firstNotNullOfOrNull { other -> other.piles.find { it.id == id && it.pieces.isNotEmpty() } } ?: this
+
     val seen = pieces.mapIndexed { position, piece -> piece.takeIf { others.all { it[PiecePlace(id, position)] != null } } }
 
     // How many are alike would tell which they are

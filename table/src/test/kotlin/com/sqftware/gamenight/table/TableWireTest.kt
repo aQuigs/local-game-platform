@@ -175,6 +175,15 @@ class TableWireTest {
     }
 
     @Test
+    fun aHeapOfOrbsInAPitIsWrittenLikeThis() {
+        val pile = PileView(PileId("Pit 1", Seat(0)), "Pit 1", PileLayout.HEAP, listOf(Orb(Dye.RED), null), PilePlace.Cell(0, 1, Shade.PIT), kind = PieceKind.GEM)
+        val written = """{"id":{"name":"Pit 1","seat":0},"label":"Pit 1","layout":"HEAP","pieces":[{"type":"orb","color":"RED"},null],"place":{"type":"cell","column":0,"row":1,"shade":"PIT"},"kind":"GEM"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
     fun aFlapIsWrittenLikeThis() {
         val pile = PileView(PileId("tile7"), "Tile 7", PileLayout.STACK, listOf(Flap(7, isUp = false)), PilePlace.Cell(6, 0), kind = PieceKind.FLAP)
         val written = """{"id":{"name":"tile7"},"label":"Tile 7","layout":"STACK","pieces":[{"type":"flap","number":7,"isUp":false}],"place":{"type":"cell","column":6,"row":0},"kind":"FLAP"}"""
@@ -223,7 +232,7 @@ class TableWireTest {
 
     @Test
     fun anOddDieIsWrittenLikeThis() {
-        val dice = listOf(OddDie(DieShape.TWENTY, DieColor.RED), OddDie(DieShape.CUBE, DieColor.WHITE, "K", DieColor.RED))
+        val dice = listOf(OddDie(DieShape.TWENTY, Dye.RED), OddDie(DieShape.CUBE, Dye.WHITE, "K", Dye.RED))
         val pile = PileView(PileId("hand"), "", PileLayout.SPREAD, dice, kind = PieceKind.DIE, counts = listOf(1, 2))
         val written = """{"id":{"name":"hand"},"label":"","layout":"SPREAD","pieces":[{"type":"oddDie","shape":"TWENTY","color":"RED"},{"type":"oddDie","shape":"CUBE","color":"WHITE","face":"K","ink":"RED"}],"kind":"DIE","counts":[1,2]}"""
 
@@ -231,7 +240,7 @@ class TableWireTest {
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
 
         for (face in listOf("x", "7")) {
-            assertThrows(IllegalArgumentException::class.java) { OddDie(DieShape.SMALL, DieColor.RED, face) }
+            assertThrows(IllegalArgumentException::class.java) { OddDie(DieShape.SMALL, Dye.RED, face) }
         }
     }
 

@@ -43,6 +43,20 @@ const SHORTEST = 3;
 // With its suits as plain type and not as emoji
 const plain = (text) => text?.replace(/[♣♦♥♠]/g, '$&\uFE0E');
 
+export const isWide = matchMedia('(orientation: landscape)');
+
+// The boards that are pictures, by the shade of their cells
+const PICTURED = { PIT: 'painted pits', PEGHOLE: 'painted pegholes' };
+
+/** Where one of a heap lies in a hollow, which may be a long one, from the middle of it to its edge, as the app's PicturedBoard has it. */
+function strewn(index, { column, row, columns, rows }) {
+    const layer = columns + rows > 2 ? 16 : 7;
+    const out = Math.sqrt((layer - index % layer - .3) / layer) * .8;
+    const turn = 2.4 * index + Math.floor(index / layer) + column * 3 + row;
+
+    return { x: out * Math.cos(turn), y: out * Math.sin(turn) };
+}
+
 const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
 const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
@@ -218,9 +232,15 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
 
     /** The board, if there is one, with each pile in its cell. All of a cell is clicked for the only piece that moves. */
     function board() {
+        const upright = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, pieces: pile.pieces.map(worded), place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } }));
+        if (!upright.length) return null;
+
+        // A long narrow one lies on its side where there is more room for it
+        const isTurned = upright[0].place.shade === 'PIT' && isWide.matches;
+        const across = Math.max(...upright.map(({ place }) => place.column + place.columns));
+        const turn = ({ row, column, rows: tall, columns: wide, ...place }) => ({ ...place, row: across - column - wide, column: row, rows: wide, columns: tall });
         // The farthest first, for what stands nearer to be in front of it
-        const cells = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, pieces: pile.pieces.map(worded), place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } })).sort((a, b) => a.place.row - b.place.row);
-        if (!cells.length) return null;
+        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => a.place.row - b.place.row);
 
         const isChoosing = cells.some(({ place }) => place.shade === 'CHOICE');
         const print = PRINTED[view.board];
@@ -251,22 +271,25 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
             const isUpright = shade === 'HOLES';
             const isMarquee = shade === 'MARQUEE';
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? -1 : 0);
+            const isHeap = pile.layout === 'HEAP';
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
             const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isWhole ? looks : ''}`;
-            const held = !pile.pieces.length ? 'empty' : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
+            const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
+            const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (tallest || 1))}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': [pile.label, held].filter(Boolean).join(', ') },
+            return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', ') },
                 isDotted && h('i', { class: 'dot' }),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
-                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
+                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))),
+                isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()}` : isChoosing ? 'choices' : slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares';
+        const sort = printed ? `printed ${view.board.toLowerCase()}` : isChoosing ? 'choices' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
-        return h('div', { class: `board ${sort}`, style: style({ columns, rows, ...slant?.size, ...(tallest && { tall: tallest, longest: tallest, ...(print && { shape: print.columns / print.rows }) }) }) }, slant?.sheet(cells), cells.map(cell));
+        return h('div', { class: `board ${sort} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...slant?.size, ...(tallest && { tall: tallest, longest: tallest, ...(print && { shape: print.columns / print.rows }) }) }) }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -322,12 +345,12 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
         const touchesPiles = offer.touchesPiles && !offer.pick;
 
         if (returning) return 'Reconnecting…';
+        if (near.toAct && isHidden && !offer.says.length) return 'Peek to pick a card';
         if (near.toAct && view.ask) return named(view.ask);
         if (offer.ready.size > 1 || [...offer.ready.keys()].some((key) => isCell(key))) return 'Click where it goes';
         if (offer.score) return '';
         if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
         if (offer.points.size) return 'Click a player';
-        if (near.toAct && isHidden && !offer.says.length) return 'Peek to pick a card';
         if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id)))).pick;
         const turn = LOOKS[view.piles.find(({ id }) => offer.touches.has(keyOf(id)))?.kind]?.turn;
         if (near.toAct && offer.turns.length && turn) return turn;

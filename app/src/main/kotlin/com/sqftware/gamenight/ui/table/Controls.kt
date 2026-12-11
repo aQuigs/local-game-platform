@@ -248,8 +248,8 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
 
     return when {
         ui.holdup?.words != null -> ui.holdup.words
-        seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
+        seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
         offer.points.isNotEmpty() -> stringResource(R.string.table_point)
         offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
         offer.score != null -> ""

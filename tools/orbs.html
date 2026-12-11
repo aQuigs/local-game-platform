@@ -1,0 +1,107 @@
+<!doctype html>
+<!--
+Draws round pieces as they are seen from above. Save the picture it shows as app/src/main/res/drawable-nodpi/orbs.webp:
+a row for each kind of piece that is an Orb, in the order of MAKES, and a column for each Dye but the last.
+-->
+<body style="margin: 0; background: #8a6a52">
+<script type="module">
+const DYES = ['#d4201a', '#e8641a', '#f2d01c', '#0e9040', '#1560c0', '#6a2aa0', '#f1efe8', '#141416'].map((code) => [1, 3, 5].map((at) => (parseInt(code.slice(at, at + 2), 16) / 255) ** 2.2));
+
+// How wide a picture is, how much larger that is than its piece, as the app's OrbFace has it, and how finely it is drawn
+const SIZE = 144;
+const ROOM = 1.3;
+const FINE = 3;
+
+const LIGHT = unit([-.5, -.62, .62]);
+const HALF = unit([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
+
+function unit(v) {
+    const length = Math.hypot(...v);
+
+    return v.map((each) => each / length);
+}
+const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
+const mix = (a, b, part) => a.map((each, at) => each + (b[at] - each) * part);
+const step = (from, to, at) => {
+    const part = Math.min(Math.max((at - from) / (to - from), 0), 1);
+
+    return part * part * (3 - 2 * part);
+};
+
+/** A window that what is glossy shines back, where it faces so. */
+const shine = ([x, y]) => step(.24, .12, Math.abs(x + .33 - (y + .42) * .15)) * step(.17, .07, Math.abs(y + .42 + x * .1));
+
+// What each kind is like where its surface faces `n`, and the shade it casts so far from the middle of that
+const MAKES = {
+    // Clear, with a twist of color in it, and light comes together on the far side
+    MARBLE: {
+        seen(dye, n) {
+            const r = Math.hypot(n[0], n[1]);
+            const gathered = Math.exp(-((n[0] - .3) ** 2 + (n[1] - .4) ** 2) * 5);
+            const twist = step(.34, .2, Math.abs(n[1] * .8 - n[0] * .5 + .22 * Math.sin(n[0] * 4.5)));
+            const clear = mix(dye, [.5, .56, .5], .2).map((each) => each * .7);
+            const colored = dye.map((each) => Math.min(each ** .8 * 1.1 + .02, 1));
+            const body = mix(mix(clear, colored, twist), colored.map((each) => each * .8 + .12), gathered * .6).map((each) => each * (1 - .75 * step(.74, .98, r)));
+            const rim = step(.84, .91, r) * step(1, .95, r) * step(.35, .9, (n[0] + n[1] * 1.2) / 1.56);
+            const white = Math.max(shine(n) * .95, rim * .45);
+
+            return [...mix(body, [1, 1, 1], white), Math.max(.8, twist, white, step(.6, .9, r))];
+        },
+        shade: .5,
+        // And through, onto what is under it
+        glow: .5,
+    },
+    PIN: {
+        seen(dye, n) {
+            const lit = Math.max(dot(n, LIGHT), 0);
+
+            return mix(dye.map((each) => each * (.3 + .85 * lit) + .012), [1, 1, 1], Math.max(dot(n, HALF), 0) ** 60 * .8 + shine(n) * .12);
+        },
+        shade: .75,
+        glow: 0,
+    },
+};
+
+function seen({ seen: facing, shade, glow }, dye, x, y) {
+    const r = Math.hypot(x, y);
+    if (r < 1) {
+        const [red, green, blue, solid = 1] = facing(dye, [x, y, Math.sqrt(1 - r * r)]);
+
+        return [red, green, blue, solid];
+    }
+
+    const under = Math.hypot(x - .1, y - .16);
+    const near = step(.92, .6, Math.hypot(x - .3, y - .4));
+
+    return [...dye.map((each) => each * glow * near), shade * step(1.2, .78, under)];
+}
+
+const canvas = document.createElement('canvas');
+const rows = Object.values(MAKES);
+[canvas.width, canvas.height] = [SIZE * DYES.length, SIZE * rows.length];
+const pen = canvas.getContext('2d');
+const image = pen.createImageData(canvas.width, canvas.height);
+
+rows.forEach((make, row) => DYES.forEach((dye, column) => {
+    for (let down = 0; down < SIZE; down += 1) {
+        for (let across = 0; across < SIZE; across += 1) {
+            const sum = [0, 0, 0, 0];
+
+            for (let part = 0; part < FINE * FINE; part += 1) {
+                const at = (pixel, off) => ((pixel + (off + .5) / FINE) / SIZE - .5) * 2 * ROOM;
+                const [r, g, b, a] = seen(make, dye, at(across, part % FINE), at(down, Math.floor(part / FINE)));
+                [r * a, g * a, b * a, a].forEach((each, index) => { sum[index] += each; });
+            }
+
+            const pixel = ((row * SIZE + down) * canvas.width + column * SIZE + across) * 4;
+            for (let index = 0; index < 3; index += 1) image.data[pixel + index] = 255 * Math.min(sum[index] / (sum[3] || 1), 1) ** (1 / 2.2);
+            image.data[pixel + 3] = 255 * sum[3] / (FINE * FINE);
+        }
+    }
+}));
+pen.putImageData(image, 0, 0);
+
+const picture = new Image();
+picture.src = canvas.toDataURL('image/webp', .92);
+document.body.append(picture);
+</script>
