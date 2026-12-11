@@ -420,10 +420,15 @@ class TableWireTest {
 
     @Test
     fun aDeedIsWrittenLikeThis() {
-        val written = """{"type":"deed","property":"ST_JAMES"}"""
+        val deeds = mapOf(
+            Deed(Property.ST_JAMES) to """{"type":"deed","property":"ST_JAMES"}""",
+            Deed(Property.ST_JAMES, isMortgaged = true) to """{"type":"deed","property":"ST_JAMES","isMortgaged":true}""",
+        )
 
-        assertEquals(written, written(Deed(Property.ST_JAMES)))
-        assertEquals(Deed(Property.ST_JAMES), Json.decodeFromString(Piece.serializer(), written))
+        for ((deed, written) in deeds) {
+            assertEquals(written, written(deed))
+            assertEquals(deed, Json.decodeFromString(Piece.serializer(), written))
+        }
     }
 
     @Test

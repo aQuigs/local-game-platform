@@ -801,29 +801,34 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* The deed to a property, as the app's DeedFace has it */
 @font-face { font-family: Jost; src: url(jost.ttf); font-weight: 100 900; }
 .card.deed, .deeds .card.empty { height: calc(var(--card) * 1.14); border-radius: calc(var(--card) * .03); }
-.card.deed { --on-band: #fff; background: #fff; font: 400 calc(var(--card) * .072)/1.15 Jost, sans-serif; letter-spacing: .02em; }
-.deed:not(.unseen) { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(var(--card) * .07); text-align: center; }
-.deed:not(.unseen)::after { content: ""; position: absolute; inset: calc(var(--card) * .04); border: 1px solid var(--ink); pointer-events: none; }
-.deed .band, .deed .pictured { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; text-transform: uppercase; white-space: nowrap; }
-.deed .band { height: calc(var(--card) * .2); border: 1px solid var(--ink); background: var(--band); color: var(--on-band); }
-.deed .pictured svg { width: calc(var(--card) * .34); }
-.deed small { color: inherit; font-size: calc(var(--card) * .042); font-weight: 500; letter-spacing: .25em; }
-.deed b { font-size: calc(var(--card) * var(--size)); font-weight: 700; }
-.deed .rent { text-transform: uppercase; }
-.deed .raises { width: 100%; padding-inline: calc(var(--card) * .06); }
-.deed .raises > span { display: flex; justify-content: space-between; white-space: nowrap; }
-.deed .terms { display: grid; }
+.card.deed { --on-band: #fff; display: flex; flex-direction: column; align-items: center; padding: calc(var(--card) * .08); background: #fff; font: 400 calc(var(--card) * .06)/1.15 Jost, sans-serif; text-align: center; white-space: pre; }
+.deed:not(.unseen, .mortgaged)::after { content: ""; position: absolute; inset: calc(var(--card) * .045); box-shadow: inset 0 0 0 calc(var(--card) * .006) var(--ink); pointer-events: none; }
+.deed .band, .deed .pictured { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+.deed .band { flex: none; height: calc(var(--card) * .18); box-shadow: inset 0 0 0 calc(var(--card) * .008) var(--ink); background: var(--band); color: var(--on-band); }
+.deed .pictured svg { width: calc(var(--card) * .32); }
+.deed .pictured b { width: 90%; box-shadow: 0 calc(var(--card) * .006) var(--ink), 0 calc(var(--card) * -.006) var(--ink); background: #fff; }
+.deed :is(b, small) { color: inherit; text-transform: uppercase; }
+.deed small { font-size: calc(var(--card) * .042); font-weight: 500; letter-spacing: .25em; }
+.deed b { font-size: calc(var(--card) * var(--size)); font-weight: 700; letter-spacing: .1em; }
+.deed .terms { display: grid; width: 100%; padding: calc(var(--card) * .035) calc(var(--card) * .05); }
+.deed .terms > span { min-height: 1.15em; }
+.deed .split { display: flex; justify-content: space-between; }
+.deed .note { font-size: calc(var(--card) * .034); white-space: normal; }
+.deed.mortgaged { justify-content: space-evenly; font-size: calc(var(--card) * .055); }
+.deed.mortgaged > span { display: grid; justify-items: center; }
+.deed .loan { font-size: calc(var(--card) * .08); }
+.deed i { width: calc(var(--card) * .018); height: calc(var(--card) * .018); border-radius: 50%; background: currentColor; }
 .card.unseen { color: #fff; }
 .unseen::before { content: ""; position: absolute; inset: calc(var(--card) * .08); background: #c8281e; }
 .unseen svg { position: absolute; inset: 0; width: 50%; margin: auto; }
-.deed.BROWN { --band: #8a5638; }
-.deed.LIGHT_BLUE { --band: #a6dcf2; --on-band: var(--ink); }
-.deed.PINK { --band: #d6408c; }
-.deed.ORANGE { --band: #f0932b; --on-band: var(--ink); }
-.deed.RED { --band: #d62f2f; }
-.deed.YELLOW { --band: #f7dc3c; --on-band: var(--ink); }
-.deed.GREEN { --band: #218c4e; }
-.deed.DARK_BLUE { --band: #1268b3; }
+.deed.BROWN { --band: #8c5237; }
+.deed.LIGHT_BLUE { --band: #aee0f5; --on-band: var(--ink); }
+.deed.PINK { --band: #d63a8e; }
+.deed.ORANGE { --band: #f0922b; --on-band: var(--ink); }
+.deed.RED { --band: #df2a2e; }
+.deed.YELLOW { --band: #fdea1d; --on-band: var(--ink); }
+.deed.GREEN { --band: #1fa352; }
+.deed.DARK_BLUE { --band: #0b6bb5; }
 
 /* Words to say, as the app's PhraseFace has them */
 .card.phrase, .phrases .card.empty { height: calc(var(--card) * 1.15); border-radius: calc(var(--card) * .04); }
@@ -831,15 +836,17 @@ body > svg { position: absolute; width: 0; height: 0; }
 .phrase span { position: absolute; inset: 0 -14% 0 7%; display: flex; flex-direction: column; justify-content: center; transform: scaleX(.8); transform-origin: left; }
 .phrase small { color: inherit; font-size: inherit; text-wrap: balance; }
 .phrase b { font-size: calc(var(--card) * var(--size)); font-weight: inherit; }
-.card.phrase.plain { background: var(--paper); color: var(--ink); -webkit-text-stroke: 0; font-weight: 500; line-height: 1.1; text-align: center; text-transform: none; }
-.phrase.plain span { inset: 0 7%; transform: none; }
-.phrase.plain small { font-size: calc(var(--card) * var(--size)); font-weight: 700; }
-.phrase.ORANGE { --paper: #f6a94a; }
-.phrase.YELLOW { --paper: #fbe38b; }
-.phrase.GREEN { --paper: #cfe6c0; }
 .faceless i { --bulbs: radial-gradient(circle closest-side, #fff 60%, #0000 65%); --line: linear-gradient(#fff, #fff); position: absolute; inset: 7%; display: grid; place-items: center; border-radius: calc(var(--card) * .1); background: var(--bulbs) 0 4% / 25% 22% repeat-x, var(--bulbs) 0 96% / 25% 22% repeat-x, var(--line) 0 27% / 100% 2% no-repeat, var(--line) 0 73% / 100% 2% no-repeat, #dcd016; color: #fff; font: 900 calc(var(--card) * .42)/1 Jost, sans-serif; }
 .poster .printed .phrase { --card: calc(var(--space) * .95); }
 .hand .phrases { --card: min(76px, 7.5vmax, calc(100cqw / var(--count) - var(--gap) - 1px)); }
+
+/* On a wide card */
+.card.slip { display: flex; flex-direction: column; height: calc(var(--card) * .6); padding: calc(var(--card) * .05); border-radius: calc(var(--card) * .03); background: var(--paper); color: var(--ink); font: 500 1em/1.2 Jost, sans-serif; text-align: center; }
+.slip > * { font-size: calc(var(--card) * var(--size)); }
+.slip span { margin: auto; text-wrap: balance; white-space: pre-line; }
+.slip.ORANGE { --paper: #f59a3e; }
+.slip.YELLOW { --paper: #fbe36b; }
+.slip.GREEN { --paper: #cfe6c0; }
 
 .card.die, .card.pig, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
