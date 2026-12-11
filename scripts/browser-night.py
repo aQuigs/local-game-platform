@@ -169,6 +169,7 @@ def shithead(browser):
         for page in (bea, cy):
             settle(page)
             page.get_by_role("button", name="Ready").click()
+        chat(bea, cy)
 
         rounds = iter(range(60))
         play([bea, cy], lambda: next(rounds, None) is None, 90)
@@ -191,6 +192,33 @@ def shithead(browser):
         again = bea.context.new_page()
         join(again, host.invite, "Bea")
         expect(bea.get_by_text("You are at this table in another window.")).to_be_visible()
+
+
+def chat(bea, cy):
+    """They talk while a game is on, and what one is typing is left alone by what the other says."""
+    bea.get_by_role("button", name="Chat").click()
+    draft = bea.get_by_label("Message everyone")
+    draft.fill("<b>Good luck</b>")
+    draft.press("Enter")
+    expect(bea.locator(".chat .mine")).to_contain_text("<b>Good luck</b>")
+
+    shot(cy, "chat-unread-phone")
+    cy.get_by_role("button", name="Chat, 1 unread").click()
+    expect(cy.locator(".chat li")).to_contain_text("Bea")
+
+    draft.fill("Still typ")
+    cy.get_by_label("Message everyone").fill("You too")
+    cy.get_by_role("button", name="Send").click()
+    expect(bea.locator(".chat li")).to_have_count(2)
+    expect(draft).to_have_value("Still typ")
+    expect(draft).to_be_focused()
+    draft.fill("")
+    shot(bea, "chat")
+    shot(cy, "chat-phone")
+
+    for page in (bea, cy):
+        page.locator(".chat").get_by_role("button", name="Close").click()
+        expect(page.get_by_role("button", name="Chat", exact=True)).to_be_visible()
 
 
 def yahtzee(browser):

@@ -34,10 +34,13 @@ enum class Parting {
 
     /** As [LOST], for a guest that has had no seat there. */
     UNREACHABLE,
+
+    /** The host has opened another table since the one the guest was invited to. Never sent either. */
+    OLD_INVITE,
 }
 
 /** Raised with any change to the messages below that an app from before it could not read, such as a new kind of message. */
-const val PROTOCOL = 2
+const val PROTOCOL = 3
 
 /** As [PROTOCOL], for the moves and views in them: any change that `TableWireTest` shows up. */
 const val TABLE_WIRE = 44
@@ -58,6 +61,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("vote")
     data class Vote(val game: String, val isFor: Boolean) : FromGuest
+
+    /** Says [text] to everyone at the table. */
+    @Serializable
+    @SerialName("say")
+    data class Say(val text: String) : FromGuest
 
     /** Answers a [FromHost.Call], once every move made up to its moment has been sent. */
     @Serializable
@@ -111,6 +119,11 @@ internal sealed interface FromHost {
     @Serializable
     @SerialName("call")
     data class Call(val match: Int, val call: Int, val upTo: Moment) : FromHost
+
+    /** What has been said at the table, sent when a guest is seated and again whenever there is more. */
+    @Serializable
+    @SerialName("said")
+    data class Said(val remarks: List<Remark>) : FromHost
 
     @Serializable
     @SerialName("parted")

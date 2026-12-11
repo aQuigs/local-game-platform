@@ -1,5 +1,6 @@
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
+import { chatButton } from './chat.js';
 import { h } from './dom.js';
 import { keyboard, typedLine } from './keyboard.js';
 import { bidOn, isNamed, keyOf } from './offer.js';
@@ -127,7 +128,7 @@ const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, and its notebook open if there are `notes`. */
-export function table({ place, showing, returning }, offer, { order, notes }, act) {
+export function table({ place, showing, returning, chat }, offer, { order, notes }, act) {
     /** What the game says, with players' names for the seats it speaks of. */
     const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
@@ -462,6 +463,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
             h('ol', { class: 'places' }, showing.places.map((tied, index) =>
                 h('li', { class: tied.includes(near.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])))))),
             h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.players[0]} to deal`),
+            chatButton(chat, act),
             h('button', { onclick: act.leave }, 'Leave'),
         ));
     }
@@ -482,7 +484,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
     const isCrowded = wholes.length || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}` },
-        h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
+        h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),

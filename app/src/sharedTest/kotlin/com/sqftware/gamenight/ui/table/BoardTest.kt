@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.layout
+import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Checker
@@ -72,7 +74,10 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.ui.chat.ChatState
+import com.sqftware.gamenight.ui.chat.LocalChat
 import kotlin.math.abs
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -398,6 +403,9 @@ class BoardTest {
         }
     }
 
+    // Which takes its room, as at any table of several phones
+    private val chat = ChatState(Chat(MutableStateFlow(emptyList()), say = {}))
+
     /** A match as the seat sees it whose turn it is, with what is [told] of it. */
     private fun showMatch(match: () -> Match<*>, told: (TableView) -> TableView = { it }) = compose.show {
         val me = match().able.single()
@@ -405,7 +413,9 @@ class BoardTest {
         val all = match().seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
-            key(all.size) { GameTable(TableUi(told(view), all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {}.takeIf { view.notebook != null }) }
+            CompositionLocalProvider(LocalChat provides chat) {
+                key(all.size) { GameTable(TableUi(told(view), all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {}.takeIf { view.notebook != null }) }
+            }
         }
     }
 

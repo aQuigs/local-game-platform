@@ -9,6 +9,8 @@ class VisitedTable internal constructor(internal val asked: OpenTable, private v
 
     val visit: StateFlow<Visit> get() = guest.visit
 
+    val chat: Chat get() = guest.chat
+
     /** The table, under the sign its host has given it since. */
     val table: OpenTable get() = asked.copy(sign = visit.value.sign ?: asked.sign)
 

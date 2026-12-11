@@ -17,10 +17,11 @@ const SEAT_TAKEN = 1000;
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there, `parted` why it is no longer at the table, and `returning` since
- * when it has been asking for its seat back.
+ * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table.
  */
 export class Line {
     state = {};
+    remarks = [];
     #onChange;
     #name;
     #socket;
@@ -50,6 +51,10 @@ export class Line {
         this.#send({ type: 'vote', game, isFor });
     }
 
+    say(text) {
+        this.#send({ type: 'say', text });
+    }
+
     leave() {
         this.#hangUp();
         this.#become({});
@@ -73,7 +78,7 @@ export class Line {
             isAnswered = true;
             if (socket === this.#socket) this.#heard(message);
         };
-        socket.onclose = ({ code }) => this.#down(socket, isAnswered && code === SEAT_TAKEN);
+        socket.onclose = ({ code, isOldInvite }) => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE');
     }
 
     #heard(message) {
@@ -89,6 +94,9 @@ export class Line {
             this.#shown.push({ version: message.version, at: performance.now() });
             if (message.timer) message.timer.end = performance.now() + message.timer.left;
             this.#become({ place, showing: message });
+        } else if (message.type === 'said') {
+            this.remarks = message.remarks;
+            this.#onChange();
         } else if (message.type === 'call') {
             this.#answer(message);
         } else if (message.type === 'parted') {
@@ -118,13 +126,14 @@ export class Line {
         return this.#shown.find(({ version }) => version >= since)?.at ?? performance.now();
     }
 
-    #down(socket, isSeatTaken = false) {
+    /** The line has gone, for good when there is a `why`. */
+    #down(socket, why) {
         if (socket !== this.#socket) return;
 
         const { place, returning = Date.now() } = this.state;
 
-        if (isSeatTaken) {
-            this.#part('ELSEWHERE');
+        if (why) {
+            this.#part(why);
         } else if (!place) {
             this.#part('UNREACHABLE');
         } else if (Date.now() - returning > PATIENCE) {

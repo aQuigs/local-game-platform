@@ -39,6 +39,7 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.MediumTabs
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.chat.ChatButton
 
 /** The [games] a host can have its table of so many [seated] play next, those of one [medium] at a time. */
 @Composable
@@ -106,7 +107,7 @@ internal fun Vote(
             footer()
         },
     ) {
-        PageTitle(stringResource(R.string.vote))
+        PageTitle(stringResource(R.string.vote)) { ChatButton() }
         Caption(stringResource(R.string.vote_text))
 
         MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, onMedium = { medium = it }) { candidate, modifier ->

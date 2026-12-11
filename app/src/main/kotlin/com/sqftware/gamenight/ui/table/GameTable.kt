@@ -66,6 +66,8 @@ import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.Wording
+import com.sqftware.gamenight.ui.chat.ChatMark
+import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
@@ -76,7 +78,7 @@ import kotlin.math.min
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
 internal const val NEARER = 1.4f
 
-/** The room that the way to read how to play takes of the table's corner. */
+/** The room that the way to read how to play takes of one of the table's far corners, and the way into the chat of the other. */
 private val Corner = 26.dp
 
 /** As much of a tablet as a table takes, in the middle of it: cards are no larger there, and would only lie farther apart. */
@@ -129,9 +131,9 @@ fun GameTable(
         ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), modifier, mark)
 
     @Composable
-    fun FarSeats(strip: Strip, corner: Dp = 0.dp, most: Int = Int.MAX_VALUE) {
+    fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
         if (strip.groups.isEmpty()) {
-            Spacer(Modifier.height(corner))
+            Spacer(Modifier.height(max(start, end)))
             return
         }
 
@@ -140,19 +142,32 @@ fun GameTable(
         // No wider than over the longer row, so that what is said over both is as large
         val share = groups.size / (plan.farSecond ?: plan.farTable).groups.size.toFloat()
 
-        // Which all give it room for alike if they have little width or are played here, unless they have piles to be over
-        val (cornerOfAll, cornerOfLast) = if (plan.sharesCorner || plan.board != null && groups.all { it.seat?.here == true }) corner to 0.dp else 0.dp to corner
+        // The corners, which all give room for alike if they have little width or are played here, unless they have piles to be over
+        val areShared = plan.sharesCorners || plan.board != null && groups.all { it.seat?.here == true }
+        val (startOfFirst, endOfLast) = if (areShared) 0.dp to 0.dp else start to end
 
-        Row(Modifier.padding(end = cornerOfAll), Arrangement.spacedBy(Gap * 2)) {
+        Row(if (areShared) Modifier.padding(start = start, end = end) else Modifier, Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
-                // Clear of the corner, and a name alone still in the middle
-                val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) cornerOfLast else 0.dp, end = if (group == groups.last()) cornerOfLast else 0.dp)
+                // Clear of the corners, and a name alone still in the middle
+                val alone = max(startOfFirst, endOfLast).takeIf { groups.size == 1 && !seat.here }
+                val clear = Modifier.padding(start = alone ?: if (group == groups.first()) startOfFirst else 0.dp, end = alone ?: if (group == groups.last()) endOfLast else 0.dp)
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
                 if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
+        }
+    }
+
+    /** The first row of them, with the way into the chat in its corner, at a table that has one. */
+    @Composable
+    fun FarthestSeats(end: Dp = 0.dp, most: Int = Int.MAX_VALUE) {
+        val chat = LocalChat.current
+
+        Box(Modifier.fillMaxWidth()) {
+            FarSeats(plan.farTable, end, most, start = if (chat == null) 0.dp else Corner)
+            chat?.let { ChatMark(it, Modifier.offset(-Out, -Out)) }
         }
     }
 
@@ -205,7 +220,7 @@ fun GameTable(
                     if (plan.board == null) {
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                             AmongTheCards {
-                                FarSeats(plan.farTable)
+                                FarthestSeats()
                                 Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
@@ -222,7 +237,7 @@ fun GameTable(
                                 }
                             } else {
                                 // All but the board, which needs all the height there is
-                                FarSeats(plan.farTable, Corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
+                                FarthestSeats(Corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
                                 Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
@@ -232,7 +247,7 @@ fun GameTable(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards {
-                        FarSeats(plan.farTable, Corner)
+                        FarthestSeats(Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (plan.hand?.look?.isAllFace == false && plan.isTight) min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) else maxHeight / 5 })
@@ -307,9 +322,10 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
                 // Beside a board there may be no room for any but cards, which are in play
                 if (strip in strips && (plan.board == null || strip.hasCards || middle >= Smallest)) {
-                    val clear = if (strip == plan.farTable && plan.sharesCorner) Corner else 0.dp
+                    val end = if (strip == plan.farTable && plan.sharesCorners) Corner else 0.dp
+                    val start = if (LocalChat.current == null) 0.dp else end
 
-                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth - clear, name, middle).value).padding(end = clear), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth - start - end, name, middle).value).padding(start = start, end = end), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
                         theirs.forEach { ScoreCards(it, ours = false, name) }

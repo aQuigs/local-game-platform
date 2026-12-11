@@ -46,7 +46,7 @@ private val ASK_EVERY = 3.seconds
 // Far more than a table of cards comes to, and little enough that a stranger on the network cannot fill the host's memory
 private const val LARGEST_MESSAGE = 256 * 1024L
 
-// A guest only asks for a seat and makes moves
+// A guest only asks for a seat, makes moves and chats
 private const val LARGEST_FROM_GUEST = 16 * 1024L
 
 // How long an end that is closing waits for the other to hear of it

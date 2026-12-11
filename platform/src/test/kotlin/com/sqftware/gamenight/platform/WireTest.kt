@@ -64,6 +64,15 @@ class WireTest {
     }
 
     @Test
+    fun theChatCrossesLikeThis() {
+        val said = FromHost.Said(listOf(Remark(number = 1, by = "Ann", text = "Hi")))
+
+        assertEquals("""{"type":"said","remarks":[{"number":1,"by":"Ann","text":"Hi"}]}""", said.written())
+        assertEquals(said, readFromHost(said.written()))
+        assertEquals("""{"type":"say","text":"Hi"}""", FromGuest.Say("Hi").written())
+    }
+
+    @Test
     fun aSnapshotCrossesWithEverythingItHolds() {
         val over = playing.copy(moves = emptyList(), toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0), Seat(2)))))
 
@@ -78,7 +87,7 @@ class WireTest {
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":2,"wire":44,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":3,"wire":44,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 

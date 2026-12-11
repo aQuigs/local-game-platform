@@ -312,8 +312,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether the names across the table have little room. */
     val isCrowded: Boolean = across.size > ABREAST
 
-    /** Whether they are in one row even so, and share what the table's corner takes of its width. */
-    val sharesCorner: Boolean = isCrowded && board != null
+    /** Whether they are in one row even so, and share what the table's corners take of its width. */
+    val sharesCorners: Boolean = isCrowded && board != null
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
     private val abreast = if (isCrowded && board == null) across.size / 2 else across.size

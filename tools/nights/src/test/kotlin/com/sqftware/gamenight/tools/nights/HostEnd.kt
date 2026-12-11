@@ -78,7 +78,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
                 }
 
                 "showing" -> untrue(message, seat ?: return "shown a game before a seat: $text", deals)?.let { return "$it: $text" }
-                "parted", "call" -> Unit
+                "parted", "call", "said" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }

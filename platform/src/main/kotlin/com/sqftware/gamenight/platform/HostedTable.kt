@@ -33,6 +33,8 @@ class HostedTable(
     /** Where the host's own player stands. */
     val place: Flow<Place> get() = room.place
 
+    val chat: Chat get() = room.chat
+
     val night: Night get() = room.night
 
     /** What a guest whose device does not find the table can type to reach it, known once the table is open. */
