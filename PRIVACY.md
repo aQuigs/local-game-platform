@@ -12,6 +12,8 @@ Game Night collects no personal data.
 - The display name you choose, how many games you have won at the table and, if you host it, the look you choose for it
   are shown to the players there. Your name, your favorite games, your house rules, your own game stats, that look and
   your sound settings are stored on your phone, in the app's private storage.
+- What you type in a table's chat is shown to everyone at that table, and to those who join it later. The host's phone
+  keeps it only until the table closes.
 - A web browser used to join a table keeps the player's name and seat in that browser, and sends them only to the phone
   hosting the table.
 - There are no ads, no analytics, no accounts and no third-party services.

@@ -100,7 +100,7 @@ a { color: var(--gold); }
     box-shadow: 0 12px 40px #0007;
     overflow-wrap: anywhere;
 }
-.sheet input { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
+:is(.sheet, .chat) input { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
 .sheet li, .rule { display: flex; justify-content: space-between; gap: 12px; }
 .players { display: grid; gap: 8px; }
 .players li { align-items: center; padding: 10px 16px; border-radius: 12px; background: var(--felt-highest); font-size: 1.15rem; }
@@ -134,12 +134,28 @@ a { color: var(--gold); }
 .table:has(.board) > .late { animation-delay: 2.5s; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
 
+/* A count of what is unread takes no room, so that nothing moves as it comes and goes */
+.door { position: relative; }
+.door[data-unread] { border-color: var(--gold); color: var(--gold); }
+.door[data-unread]::after { content: attr(data-unread); position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--gold); color: var(--ink); font-size: .75rem; line-height: 20px; font-weight: 700; text-align: center; }
+
+/* Over the end of a game too, when there is most to say */
+.chat { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 24px)); height: min(440px, 60vh); height: min(440px, 60dvh); padding: 14px; border-radius: 20px; background: var(--felt-raised); box-shadow: 0 12px 40px #000a; overflow-wrap: anywhere; }
+.chat header { display: flex; align-items: center; justify-content: space-between; }
+.chat > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow-y: auto; }
+.chat ol { display: flex; flex-direction: column; gap: 6px; margin-bottom: auto; }
+.chat li { display: flex; flex-direction: column; align-self: flex-start; max-width: 85%; padding: 6px 12px; border-radius: 14px; background: var(--felt); }
+.chat .mine { align-self: flex-end; background: var(--felt-highest); }
+.chat small { color: var(--gold); font-weight: 600; }
+.chat form { display: flex; gap: 8px; }
+.chat input { flex: 1; min-width: 0; font-size: 1rem; }
+
 /* The table */
 
 .table { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 100vh; min-height: 100dvh; padding: 10px 16px 0; }
 .table header { display: flex; align-items: center; gap: 10px; }
 .table header span { flex: 1; color: var(--soft); text-align: center; }
-.table header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
+:is(.table, .chat) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
 /* On a phone, what is said of the game has a line of its own */
 @media (max-width: 480px) {
     .table header { flex-wrap: wrap; gap: 2px 8px; }

@@ -17,10 +17,11 @@ const SEAT_TAKEN = 1000;
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there, `parted` why it is no longer at the table, and `returning` since
- * when it has been asking for its seat back.
+ * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table.
  */
 export class Line {
     state = {};
+    remarks = [];
     #onChange;
     #name;
     #socket;
@@ -48,6 +49,10 @@ export class Line {
 
     vote(game, isFor) {
         this.#send({ type: 'vote', game, isFor });
+    }
+
+    say(text) {
+        this.#send({ type: 'say', text });
     }
 
     leave() {
@@ -88,6 +93,9 @@ export class Line {
             if (showing?.match !== message.match) this.#shown = [];
             this.#shown.push({ version: message.version, at: performance.now() });
             this.#become({ place, showing: message });
+        } else if (message.type === 'said') {
+            this.remarks = message.remarks;
+            this.#onChange();
         } else if (message.type === 'call') {
             this.#answer(message);
         } else if (message.type === 'parted') {

@@ -13,7 +13,6 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,7 +29,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
-import kotlinx.coroutines.delay
+import com.sqftware.gamenight.ui.rememberSettled
 
 internal val PeekSize = 48.dp
 
@@ -79,10 +78,7 @@ fun rememberPeek(hides: Boolean): Peek? {
 fun PeekButton(peek: Peek, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     // A tap meant to hide the last player's hand must not show the next one's
-    val settled by produceState(initialValue = false) {
-        delay(SETTLE_MILLIS)
-        value = true
-    }
+    val settled = rememberSettled()
 
     Box(
         modifier
