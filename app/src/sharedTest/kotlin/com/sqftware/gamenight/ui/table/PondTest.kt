@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -61,6 +62,23 @@ class PondTest {
         compose.onNodeWithContentDescription("2 marbles left").assertExists()
         compose.onNodeWithText("Chomp").performClick()
         assertEquals(listOf<Move>(chomp), played)
+    }
+
+    @Test
+    fun aTableDrawsTheNewestPondEvenWhereNothingElseHasChanged() {
+        val link = WrittenLink(ann, view(Pond.Head(ann)), listOf(chomp))
+        compose.setContent { GameNightTheme { TableScreen(listOf(Player(ann, "Ann"), Player(Seat(1), "Bea")), listOf(link), Role.Guest("Bea", onLeave = {})) } }
+        val pond = compose.onNodeWithTag(pileTag(id))
+
+        link.snapshots.value = link.snapshots.value.copy(version = 1, view = view(Pond.Head(ann, reach = 50, isUp = true)))
+        pond.performTouchInput { down(center) }
+        link.snapshots.value = link.snapshots.value.copy(version = 2, view = view(Pond.Head(ann)))
+        pond.performTouchInput {
+            up()
+            down(center)
+        }
+
+        assertEquals(listOf<Move>(chomp), link.played)
     }
 
     @Test

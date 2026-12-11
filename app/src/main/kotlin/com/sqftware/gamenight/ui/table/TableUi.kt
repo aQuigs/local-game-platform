@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import com.sqftware.gamenight.table.Move
@@ -11,6 +12,7 @@ import com.sqftware.gamenight.table.Pick
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.ui.HideAmongRecentApps
@@ -23,7 +25,8 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
 
 /**
  * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
- * are [live], the [peek] it takes to see its hand, the [timer] that is running, if any, and what is drawn.
+ * are [live], the [peek] it takes to see its hand, the [timer] that is running, if any, and what is drawn. The [newest] snapshot may
+ * be newer than [view], for a pile that changes too often for the whole table to be drawn again.
  */
 data class TableUi(
     val view: TableView,
@@ -34,6 +37,7 @@ data class TableUi(
     val peek: Peek? = null,
     val timer: Timer? = null,
     val drawings: Drawings = Drawings(),
+    val newest: State<Snapshot?>? = null,
 )
 
 /** How a pile answers a touch. */

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.ui.pieces.OrbSheet
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
@@ -58,12 +60,14 @@ private val boards = PictureSheet(R.drawable.pond)
 private val hippos = PictureSheet(R.drawable.hippos, columns = 4, rows = 2)
 
 internal val PondBoard = Whole(aspect = 1f) { pile, ui, touches, modifier ->
-    (pile.pieces.firstOrNull() as? Pond)?.let { Ponded(pile, it, ui.seats.firstOrNull { seat -> seat.here }?.seat, touches.piles[pile.id] as? Touch.Whole, modifier) }
+    Ponded(pile, ui.newest, ui.seats.firstOrNull { it.here }?.seat, touches.piles[pile.id] as? Touch.Whole, modifier)
 }
 
-/** A pond as [seat] sits at it, all of which is touched to chomp, as the finger comes down. */
+/** A pond as [seat] sits at it, as the [newest] snapshot has it, all of which is touched to chomp, as the finger comes down. */
 @Composable
-private fun Ponded(pile: PileView, pond: Pond, seat: Seat?, touch: Touch.Whole?, modifier: Modifier) {
+private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touch: Touch.Whole?, modifier: Modifier) {
+    val pile = newest?.value?.view?.piles?.firstOrNull { it.id == table.id } ?: table
+    val pond = pile.pieces.firstOrNull() as? Pond ?: return
     val side = maxOf(pond.heads.indexOfFirst { it.seat == seat }, 0)
     val own = pond.heads.getOrNull(side)
     var isAhead by remember(own) { mutableStateOf(false) }
