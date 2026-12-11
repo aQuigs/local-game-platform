@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
 import kotlinx.coroutines.delay
 
@@ -33,10 +34,17 @@ internal val PeekSize = 48.dp
 /** What everyone may see: the faces that [others] are shown too, no secrets, and a notebook that is blank. */
 fun TableView.seenAlsoBy(others: List<TableView>): TableView =
     copy(
-        piles = piles.map { pile -> pile.copy(pieces = pile.pieces.mapIndexed { position, card -> card.takeIf { others.all { it[PiecePlace(pile.id, position)] != null } } }) },
+        piles = piles.map { it.seenAlsoBy(others) },
         facts = if (others.isEmpty()) facts else facts.filterNot { it.isSecret },
         notebook = if (others.isEmpty()) notebook else notebook?.run { copy(lines = lines.map { it.copy(marks = emptyList()) }) },
     )
+
+private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
+    val seen = pieces.mapIndexed { position, piece -> piece.takeIf { others.all { it[PiecePlace(id, position)] != null } } }
+
+    // How many are alike would tell which they are
+    return copy(pieces = seen, counts = if (seen == pieces) counts else emptyList())
+}
 
 /** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */
 class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val onTap: () -> Unit, val onHold: () -> Unit)

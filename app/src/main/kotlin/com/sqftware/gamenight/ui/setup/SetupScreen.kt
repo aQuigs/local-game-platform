@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -104,7 +105,7 @@ private fun Sharing(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onDea
     val game = setup.game
 
     Caption(stringResource(if (game.isPassedAround) R.string.setup_pass_text else R.string.setup_here_text))
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
         Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }
     }

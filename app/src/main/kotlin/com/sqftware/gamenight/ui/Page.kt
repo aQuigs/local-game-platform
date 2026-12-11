@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -94,13 +93,19 @@ private fun Modifier.fadingScroll(): Modifier {
         .verticalScroll(scroll)
 }
 
-/** What a page is called, at the head of it, with room [beside] it for a way to something more. */
+/** What a page is called, at the head of it, with a way to something more [beside] it, or under it where both do not fit. */
 @Composable
 fun PageTitle(title: String, beside: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.displaySmall)
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.displaySmall)
         beside()
     }
+}
+
+/** Buttons side by side, or on lines of their own where they do not fit on one, as on a narrow phone. */
+@Composable
+fun Buttons(modifier: Modifier = Modifier, alignment: Alignment.Horizontal = Alignment.Start, content: @Composable () -> Unit) {
+    FlowRow(modifier, Arrangement.spacedBy(12.dp, alignment), Arrangement.spacedBy(4.dp)) { content() }
 }
 
 /** A few words alone on the screen, and what to do about them. */

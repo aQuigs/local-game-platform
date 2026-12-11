@@ -71,7 +71,7 @@ data class GinRummyState(
 /** Gin Rummy: make melds of nearly a whole hand, and knock while the rest comes to less than the other seat's. */
 object GinRummy : CardGame<GinRummyState> {
     val targetOption = RuleOption.Pick("ginRummy.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
-    val knockOption = RuleOption.Pick("ginRummy.knock", "Knock with", choices = listOf(TEN, UPCARD, GIN), default = TEN, words = mapOf(TEN to "10 or less", UPCARD to "The upcard or less", GIN to "Gin only"))
+    val knockOption = RuleOption.Pick("ginRummy.knock", "Knock with", choices = listOf(TEN, UPCARD, GIN), default = TEN, words = mapOf(TEN to "10 or less", UPCARD to "Upcard or less", GIN to "Gin only"))
 
     override val name = "Gin Rummy"
     override val players = 2..2

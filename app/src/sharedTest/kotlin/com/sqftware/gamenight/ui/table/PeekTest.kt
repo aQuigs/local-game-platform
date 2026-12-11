@@ -17,9 +17,11 @@ import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Sheet
+import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.spoken
 import org.junit.Assert.assertEquals
@@ -174,6 +176,15 @@ class PeekTest {
 
         assertEquals(noting(), noting("✓", "").seenAlsoBy(listOf(noting("", ""))))
         assertEquals(noting("✓", ""), noting("✓", "").seenAlsoBy(emptyList()))
+    }
+
+    @Test
+    fun howManyAreAlikeIsHiddenWithTheHandItTellsOf() {
+        fun view(vararg hand: Card?) = TableView(listOf(PileView(table.hand(), "", PileLayout.SPREAD, hand.toList(), counts = listOf(1, 2))))
+        val mine = view(hand[0], hand[1])
+
+        assertEquals(emptyList<Int>(), mine.seenAlsoBy(listOf(view(null, null))).piles.single().counts)
+        assertEquals(mine, mine.seenAlsoBy(listOf(mine)))
     }
 
     @Test

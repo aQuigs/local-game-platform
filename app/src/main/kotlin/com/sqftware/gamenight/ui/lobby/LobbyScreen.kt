@@ -44,6 +44,7 @@ import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
@@ -109,11 +110,11 @@ fun HostLobby(
         }
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Buttons {
             OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
             OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.vote)) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+        Buttons(Modifier.fillMaxWidth(), Alignment.End) {
             OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }
             Button(onClick = onDeal, enabled = dealable) { Text(stringResource(R.string.deal)) }
         }

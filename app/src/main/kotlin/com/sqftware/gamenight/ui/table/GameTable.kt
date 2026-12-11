@@ -195,7 +195,7 @@ fun GameTable(
                 }
             }
 
-            onHowToPlay?.let { HowToPlayMark(it, Modifier.align(Alignment.TopEnd).offset(Out, -Out)) }
+            onHowToPlay?.let { AmongTheCards { HowToPlayMark(it, Modifier.align(Alignment.TopEnd).offset(Out, -Out)) } }
         }
 
         Flying(LocalFlight.current, ui.view)

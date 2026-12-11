@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
+import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -36,6 +37,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,11 +46,12 @@ import org.junit.runner.RunWith
 private object Snap : Game<WarState> by War {
     val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
     val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
+    val goal = RuleOption.Pick("snap.goal", "Goal", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
 
     override val name = "Snap"
     override val players = 2..5
-    override val options = listOf(pace, lives, jokers)
+    override val options = listOf(pace, lives, goal, jokers)
 
     override fun howToPlay(rules: Rules) = listOf("Be quick.")
 }
@@ -154,6 +157,31 @@ class SetupScreenTest {
         compose.onNodeWithText("Share this phone").assertIsDisplayed()
 
         compose.onNodeWithTag("snap.jokers").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun height(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().size.height
+
+    private fun goalHeights() = Snap.goal.choices.map { height("snap.goal:$it") }.toSet()
+
+    @Test
+    fun choicesKeepToOneLine() {
+        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(411.dp, 640.dp)))
+
+        assertEquals(setOf(height("snap.lives:3")), goalHeights())
+    }
+
+    @Test
+    fun choicesWithNoRoomForOneLineAreAllAsTall() {
+        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(200.dp, 640.dp)))
+
+        assertTrue(goalHeights().single() > height("snap.lives:3"))
+    }
+
+    @Test
+    fun aTableOfEightCanBeChosenOnTheNarrowestPhone() {
+        show(Screen.Setup(Pig, players = 8, Rules.DEFAULT, sharing = true), phone = DeviceConfigurationOverride.ForcedSize(DpSize(280.dp, 640.dp)))
+
+        compose.onNodeWithTag("players:8").performScrollTo().assertIsDisplayed()
     }
 
     @Test

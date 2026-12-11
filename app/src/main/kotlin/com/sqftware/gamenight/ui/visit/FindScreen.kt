@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.visit
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -83,7 +84,7 @@ fun FindScreen(tables: List<OpenTable>, reachable: Boolean, typed: String, isLin
             Caption(stringResource(R.string.find_nothing_yet))
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
             OutlinedButton(onClick = { entering = true }) { Text(stringResource(R.string.find_enter)) }
         }
