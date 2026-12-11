@@ -4,7 +4,8 @@ import { keyboard, typedLine } from './keyboard.js';
 import { bidOn, isNamed, keyOf } from './offer.js';
 import { paper } from './paper.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, PRINTS, SUITS, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, deckOf, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
+import { PRINTS } from './prints.js';
 import { slanted } from './slant.js';
 import { letterTray } from './tray.js';
 
@@ -332,8 +333,10 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
 
         const point = offer.points.get(seat);
 
+        const isSecret = view.facts?.some((fact) => fact.isSecret && fact.seats?.includes(seat));
+
         return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)) },
-            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', {}, facts));
+            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: isSecret ? 'secret' : '' }, facts));
     }
 
     function hint() {
@@ -343,7 +346,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
         const touchesPiles = offer.touchesPiles && !offer.pick;
 
         if (returning) return 'Reconnecting…';
-        if (near.toAct && isHidden && !offer.says.length) return 'Peek to pick a card';
+        if (near.toAct && isHidden && !showing.moves.length) return 'Peek to pick a card';
         if (near.toAct && view.ask) return named(view.ask);
         if (offer.ready.size > 1 || [...offer.ready.keys()].some((key) => isCell(key))) return 'Click where it goes';
         if (offer.score) return '';
@@ -473,7 +476,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
             h('div', { class: 'controls' },
                 seatName(near),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
-                hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[view.deck] && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
+                hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),

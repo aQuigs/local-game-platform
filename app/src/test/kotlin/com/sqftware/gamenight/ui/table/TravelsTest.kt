@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Orb
@@ -75,6 +76,13 @@ class TravelsTest {
         fun only(name: String, kind: PieceKind) = TableView(listOf(PileView(PileId(name), "", PileLayout.STACK, listOf(null), kind = kind)))
 
         assertTravels(only("face", PieceKind.PORTRAIT), only("question", PieceKind.PHRASE))
+    }
+
+    @Test
+    fun aCardNeverTravelsFromWhereOneOfAnotherDeckLay() {
+        fun only(name: String, deck: Deck) = TableView(listOf(PileView(PileId(name), "", PileLayout.ROW, listOf(null), deck = deck)))
+
+        assertTravels(only("vote", Deck.TABLEAU), only("role", Deck.LOYALTY))
     }
 
     @Test

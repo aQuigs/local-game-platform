@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isNamed
@@ -92,7 +93,7 @@ data class Spot(
     private val acesLow: Boolean = false,
     val rows: Int = 1,
     val owner: SeatUi? = null,
-    private val deck: Deck = Deck.PLAYING,
+    val deck: Deck = Deck.PLAYING,
 ) {
     val look: PieceLook get() = pile.kind.look
     private val isAllFaceCards get() = pile.kind == PieceKind.PICTURE_CARD || pile.kind == PieceKind.CARD && deck.isAllFace
@@ -296,7 +297,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deck) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it)) }
 
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null
@@ -304,19 +305,22 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far
 
+    /** Whether the names across the table have little room. */
+    val isCrowded: Boolean = across.size > ABREAST
+
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val abreast = if (across.size > ABREAST && board == null) (across.size + 1) / 2 else across.size
+    private val abreast = if (isCrowded && board == null) across.size / 2 else across.size
     val farTable = atSeats(across.take(abreast))
 
-    /** A second row of them, if there are too many for one. */
+    /** A second row of them, if there are too many for one. It is the longer, as the first has the corner to keep clear of. */
     val farSecond: Strip? = across.drop(abreast).takeIf { it.isNotEmpty() }?.let { atSeats(it) }
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = atSeats(listOf(near), isLarge = hand?.isSpent != false)
 
-    /** Whether all that lies at its seat goes beside the hand, which it does along with what lies loose. */
-    val isBesideHand: Boolean = hand != null && nearTable.groups.single().spots.any { it.loose }
+    /** Whether all that lies at its seat goes beside the hand, where that is a few cards which are all picture. */
+    val isBesideHand: Boolean = hand != null && hand.deck in Print.sheets && !nearTable.isBare
     val strips: List<Strip> = listOfNotNull(farTable, farSecond, farMiddle, shared, nearMiddle, nearTable.takeUnless { isBesideHand }).filterNot { it.isBare }
 
     /** The height that a board leaves what lies at the seats. */
@@ -339,7 +343,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 
     /** Where seats play for chips, what else they have is all there is to see, and is as large as the rest if that fits. */
-    private val isAllToSee get() = abreast < ABREAST && piles.any { it.isForChips && it.chips.isNotEmpty() && it.id.seat != null }
+    private val isAllToSee get() = maxOf(abreast, across.size - abreast) < ABREAST && piles.any { it.isForChips && it.chips.isNotEmpty() && it.id.seat != null }
 
     private fun atSeats(seats: List<SeatUi>, isLarge: Boolean = isAllToSee): Strip {
         val groups = seats.map { group(it, PilePlace.AtSeat) }
@@ -362,7 +366,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
         val owner = (pile.place as? PilePlace.Owned)?.let { place -> seats.firstOrNull { it.seat == place.seat } }
 
-        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) }, owner = owner, deck = view.deck)
+        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) }, owner = owner, deck = view.deckOf(pile))
     }
 }
 

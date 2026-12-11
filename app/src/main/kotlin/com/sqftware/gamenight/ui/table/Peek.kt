@@ -48,7 +48,7 @@ fun TableView.keptFrom(theirs: Map<Seat, TableView>): TableView = copy(
 fun TableView.seenAlsoBy(others: List<TableView>): TableView =
     copy(
         piles = piles.map { it.seenAlsoBy(others) },
-        facts = if (others.isEmpty()) facts else facts.filterNot { it.isSecret },
+        facts = if (others.isEmpty() && !hasSecrets) facts else facts.filterNot { it.isSecret },
         notebook = if (others.isEmpty()) notebook else notebook?.run { copy(lines = lines.map { it.copy(marks = emptyList()) }) },
     )
 
