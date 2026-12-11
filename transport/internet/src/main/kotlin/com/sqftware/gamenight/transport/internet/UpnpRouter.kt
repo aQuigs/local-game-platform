@@ -53,13 +53,18 @@ private val LOCATION = Regex("^location:\\s*(\\S+)", setOf(RegexOption.IGNORE_CA
 private val SERVICE = Regex("<service>.*?</service>", RegexOption.DOT_MATCHES_ALL)
 private val CONNECTION = Regex("urn:schemas-upnp-org:service:WAN(IP|PPP)Connection:[0-9]+")
 
-/** A router that opens a port when a device at home asks, as UPnP has it. Routers are looked for by asking at [search]. */
-class UpnpRouter(private val search: InetSocketAddress = InetSocketAddress("239.255.255.250", 1900)) : Router {
+/**
+ * A router that opens a port when a device at home asks, as UPnP has it. Routers are looked for by asking at [search]. One
+ * seen at another address in the [mirror] is behind a router of its internet provider's, which lets nobody in.
+ */
+class UpnpRouter(private val mirror: Mirror, private val search: InetSocketAddress = InetSocketAddress("239.255.255.250", 1900)) : Router {
     override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T = HttpClient(CIO).use { client ->
         suspend fun shut(noAddress: Boolean) = NoWayInException(Invitation.RouterShut(port, addressTowards(search.hostString), noAddress))
 
         val connections = client.connections(locations()).map { it to it.address() }
-        val (connection, address) = connections.firstNotNullOfOrNull { (found, address) -> address?.let(PublicAddress::read)?.let { found to it } }
+        val public = connections.mapNotNull { (found, address) -> address?.let(PublicAddress::read)?.let { found to it } }
+        val seen = if (public.isEmpty()) null else mirror.address()
+        val (connection, address) = public.firstOrNull { (_, address) -> seen == null || address.text == seen }
             ?: throw shut(noAddress = connections.any { (_, address) -> address != null })
         // Not given up part way, when the router might have opened the port and not yet said so
         val opened = withContext(NonCancellable) { connection.open(port) } ?: throw shut(noAddress = false)

@@ -27,7 +27,7 @@ class TableLinkTest {
 
     private val model = GameNightModel(
         thisMachine(),
-        DirectInternet(UpnpRouter()),
+        DirectInternet(UpnpRouter({ null })),
         SavedPlayerName(TestStore("name" to "Bea"), device = "Pixel 8"),
         SavedFavorites(TestStore()),
         HouseRules(TestStore()),
