@@ -17,13 +17,13 @@ function lay(cell, x, y) {
     cell.style.zIndex = x || y ? 2 : '';
 }
 
-/** The nearest space of a printed `board` that a piece can go to. */
+/** The nearest space of a printed `board` that a piece can go to, but for one that is large enough to hit. */
 function nearTo(board, x, y) {
     const far = (cell) => {
         const { left, right, top, bottom } = cell.getBoundingClientRect();
         return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
     };
-    const [nearest] = [...board?.querySelectorAll('button.whole') ?? []].sort((a, b) => far(a) - far(b));
+    const [nearest] = [...board?.querySelectorAll('button.whole.single') ?? []].sort((a, b) => far(a) - far(b));
 
     return nearest && far(nearest) < NEAR ? nearest : undefined;
 }

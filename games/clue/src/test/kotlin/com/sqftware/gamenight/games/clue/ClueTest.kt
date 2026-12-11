@@ -87,11 +87,44 @@ class ClueTest : GameContract<ClueState>(Clue) {
     fun aSeatSeesNoCardsButItsOwnThoseShownToItAndThoseToPickFrom() = everyMatch { match, told ->
         for (viewer in match.seats) {
             val state = match.state
-            val faces = Clue.view(state, viewer).piles.filterNot { it.id.name.startsWith("pick") }.flatMap { it.pieces }.filterIsInstance<PictureCard>()
+            val faces = Clue.view(state, viewer).piles.filterNot { viewer == state.turn && it.id.name.startsWith("pick") }.flatMap { it.pieces }.filterIsInstance<PictureCard>()
             val shown = state.shown.filter { it.to == viewer }.map { it.card }
             val solved = state.solution.filter { state.winner != null || state.phase is Phase.Looking && viewer == state.turn }
 
             assertEquals("$told, $viewer", emptySet<PictureCard>(), faces.toSet() - (state.handOf(viewer) + shown + solved).map { it.card }.toSet())
+            for (other in state.secretFrom(viewer)) assertEquals("$told, $viewer", Clue.view(other, viewer), Clue.view(state, viewer))
+        }
+    }
+
+    /** What might as well be so, for all that [viewer] may be told: other picks of the seat whose turn it is, and another card shown. */
+    private fun ClueState.secretFrom(viewer: Seat): List<ClueState> {
+        val naming = (phase as? Phase.Naming)?.takeIf { viewer != turn }
+        val answer = (phase as? Phase.Answered)?.shown?.takeIf { viewer != it.by && viewer != it.to }
+
+        return listOfNotNull(
+            naming?.let { copy(phase = it.copy(picked = listOf(Suspect.PLUM, Weapon.ROPE, Room.HALL))) },
+            answer?.let { seen -> copy(phase = Phase.Answered(seen.copy(card = handOf(seen.by).first { it != seen.card }))) },
+        )
+    }
+
+    @Test
+    fun aTurnGoesOnWhileWhatComesOfItHappensByItself() {
+        val suggested = entered.picking(Suspect.GREEN, Weapon.KNIFE).after(Clue.suggest)
+
+        assertEquals(Phase.Suggested, suggested.phase)
+        assertEquals(setOf(ann), Clue.waitingOn(suggested, able = emptySet()))
+    }
+
+    @Test
+    fun whatCameOfASuggestionIsToldUntilTheNextTurnIsUnderWayAndWhatItWasUntilAnother() {
+        val over = entered.suggesting(Suspect.SCARLET, Weapon.ROPE).after(Clue.endTurn)
+        assertEquals("Nobody had any", over.notice(cy))
+
+        for (move in listOf(Move.Roll(Clue.dice), Clue.accuse)) {
+            val later = over.after(move).copy(turn = cy, phase = Phase.Starting)
+
+            assertNull(later.notice(ann))
+            assertTrue(Clue.view(later, ann).facts.any { "Rope" in it.label })
         }
     }
 

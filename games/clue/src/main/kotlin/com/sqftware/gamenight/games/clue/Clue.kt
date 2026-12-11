@@ -53,8 +53,8 @@ sealed interface Phase {
 /** A [card] that [by] let [to] see. */
 data class Shown(val card: ClueCard, val by: Seat, val to: Seat)
 
-/** The [cards] that were last suggested, and who showed one of them, if anyone has. */
-data class Suggestion(val cards: List<ClueCard>, val shownBy: Seat? = null)
+/** The [cards] that were last suggested, who showed one of them, if anyone has, and whether that [isNews]. */
+data class Suggestion(val cards: List<ClueCard>, val shownBy: Seat? = null, val isNews: Boolean = true)
 
 data class ClueState(
     /** A suspect, a weapon and a room, as are all that is suggested. */
@@ -157,8 +157,8 @@ object Clue : Game<ClueState> {
         when (phase) {
             Phase.Starting -> listOfNotNull(
                 Move.Roll(Clue.dice).then { rolled() },
-                room?.passage?.let { to -> passage.then { walked(to.pile).copy(phase = Phase.Moving(spot, emptySet())) } },
-                room?.takeIf { turn in summoned }?.let { here -> suggest.then { copy(phase = Phase.Naming(listOf(here))) } },
+                room?.passage?.let { to -> passage.then { walked(to.pile).goingOn(Phase.Moving(spot, emptySet())) } },
+                room?.takeIf { turn in summoned }?.let { here -> suggest.then { goingOn(Phase.Naming(listOf(here))) } },
                 accusing(),
             )
             is Phase.Moving -> walks(phase) + listOfNotNull(ending().takeIf { spot != phase.from || phase.targets.isEmpty() }, accusing())
@@ -179,6 +179,8 @@ object Clue : Game<ClueState> {
             else -> null
         }
     }
+
+    override fun waitingOn(state: ClueState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
     override fun outcome(state: ClueState): Outcome? = state.winner?.let { Outcome(listOf(setOf(it), state.seats.toSet() - it)) }
 
@@ -248,7 +250,8 @@ object Clue : Game<ClueState> {
         phase is Phase.Showing -> if (viewer == phase.seat) Notice("needs to see a card", turn) else Notice("has a card to show", phase.seat)
         phase is Phase.Looking -> Notice("is wrong", turn)
         // Until the next turn is under way, for anyone who looked away
-        suggestion?.shownBy == null -> Notice("Nobody had any").takeIf { suggestion != null }
+        suggestion?.isNews != true -> null
+        suggestion.shownBy == null -> Notice("Nobody had any")
         else -> Notice(if (phase is Phase.Answered && viewer == turn) "shows you a card" else "showed a card", suggestion.shownBy)
     }
 
@@ -270,8 +273,10 @@ object Clue : Game<ClueState> {
         val faces = dice.map { Die.faces.random(random) }
         val taken = Suspect.entries.map(where::getValue).toSet() - spot
 
-        return copy(seed = random.nextLong(), dice = faces, rolls = rolls + 1, phase = Phase.Moving(spot, Mansion.reach(spot, faces.sum(), taken)))
+        return copy(seed = random.nextLong(), dice = faces, rolls = rolls + 1).goingOn(Phase.Moving(spot, Mansion.reach(spot, faces.sum(), taken)))
     }
+
+    private fun ClueState.goingOn(next: Phase) = copy(phase = next, suggestion = suggestion?.copy(isNews = false))
 
     private fun ClueState.walks(phase: Phase.Moving) = (phase.targets - spot).map { target ->
         Move.Play(spot, listOf(tokensOn(spot).indexOf(suspect)), target).then { walked(target) }
@@ -279,7 +284,7 @@ object Clue : Game<ClueState> {
 
     private fun ClueState.walked(to: PileId) = copy(where = where + (suspect to to))
 
-    private fun ClueState.accusing() = accuse.then { copy(phase = Phase.Naming(emptyList(), before = phase)) }
+    private fun ClueState.accusing() = accuse.then { goingOn(Phase.Naming(emptyList(), before = phase)) }
 
     private fun ClueState.ending() = endTurn.then { turnOver() }
 

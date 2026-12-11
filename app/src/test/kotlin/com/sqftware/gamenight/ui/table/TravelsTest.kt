@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
@@ -29,6 +30,16 @@ class TravelsTest {
     private infix fun String.at(position: Int) = PiecePlace(PileId(this), position)
 
     private fun assertTravels(before: TableView, now: TableView, vararg travels: Pair<PiecePlace, PiecePlace>) = assertEquals(travels.toMap(), travels(before, now))
+
+    @Test
+    fun nothingOnABoardThatTakesAnothersPlaceHasMoved() {
+        val dice = PileView(PileId("dice"), "", PileLayout.SPREAD, listOf(Die(2)), PilePlace.Cell(0, 0), kind = PieceKind.DIE, rolls = listOf(3))
+        val board = TableView(listOf(dice), board = PrintedBoard.MANSION)
+        val (before, now) = comparable(TableView(emptyList()), board)
+
+        assertEquals(emptySet<PiecePlace>(), rolled(before, now))
+        assertEquals(board to board, comparable(board, board))
+    }
 
     @Test
     fun aCardSeenBothTimesTravelsFromWhereItLay() =

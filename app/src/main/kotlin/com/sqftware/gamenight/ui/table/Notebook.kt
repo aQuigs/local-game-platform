@@ -17,13 +17,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.theme.Cloth
 import com.sqftware.gamenight.ui.theme.insideRail
-import java.util.WeakHashMap
 
 /** What a touch on a place in a notebook writes there, after what is there now. */
 private val MARKS = listOf("", "✗", "✓")
@@ -39,11 +37,18 @@ class Pencil {
     }
 }
 
-/** The marks of each seat played here, which no other device is told of. They last as long as its game. */
+/** The marks of each seat played here in the latest game, which no other device is told of. They outlast its line. */
 class Notebooks {
-    private val pencils = WeakHashMap<SeatLink, Pencil>()
+    private var latest: Any? = null
+    private val pencils = mutableMapOf<Seat, Pencil>()
 
-    operator fun get(link: SeatLink): Pencil = pencils.getOrPut(link, ::Pencil)
+    /** [match] tells the game from any other. */
+    operator fun get(match: Any?, seat: Seat): Pencil {
+        if (match != latest) pencils.clear()
+        latest = match
+
+        return pencils.getOrPut(seat, ::Pencil)
+    }
 }
 
 @Composable

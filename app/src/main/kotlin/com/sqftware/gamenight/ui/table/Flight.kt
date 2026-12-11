@@ -117,7 +117,9 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
         val before = drawn.view
 
         if (animated && before != null) {
-            flight(drawn, before, view)
+            val (was, now) = comparable(before, view)
+
+            flight(drawn, was, now)
         } else {
             Flight(drawn, emptyList())
         }

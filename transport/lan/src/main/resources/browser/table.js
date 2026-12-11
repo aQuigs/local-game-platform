@@ -238,7 +238,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
             const isMarquee = shade === 'MARQUEE';
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? -1 : 0);
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && look.isCard ? 'for-cards' : ''} ${isWhole ? looks : ''}`;
+            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && look.isCard ? 'for-cards' : ''} ${wide * tall === 1 ? 'single' : ''} ${isWhole ? looks : ''}`;
             const held = !pile.pieces.length ? 'empty' : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (printed ? 1 : CHOICE))}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
             // Clear of the frame around the middle

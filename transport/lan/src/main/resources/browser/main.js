@@ -119,7 +119,7 @@ const act = {
         const { of, marks } = notes();
         const at = `${label}:${seat}`;
 
-        sessionStorage.setItem('notes', JSON.stringify({ of, marks: { ...marks, [at]: MARKS[(MARKS.indexOf(marks[at] ?? '') + 1) % MARKS.length] } }));
+        localStorage.setItem('notes', JSON.stringify({ of, marks: { ...marks, [at]: MARKS[(MARKS.indexOf(marks[at] ?? '') + 1) % MARKS.length] } }));
         show();
     },
 };
@@ -145,18 +145,21 @@ function changed() {
         made = null;
     }
 
-    const dice = rolled(last, showing);
+    const [was, is] = comparable(last, showing);
+    const dice = rolled(was, is);
+    // A notebook is of one game
+    if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (showing && last?.match === showing.match) {
-        const [were, are] = [last, showing].map(onBoard);
+        const [were, are] = [was, is].map(onBoard);
         const count = (cells) => [...cells.values()].flat().length;
         const isTurned = [...were].every(([pile, pieces]) => are.get(pile)?.length === pieces.length) && count(were) === count(are) && JSON.stringify([...were]) !== JSON.stringify([...are]);
 
-        const isDropped = showing.view.piles.some(({ id, place, pieces }) => place?.shade === 'HOLES' && pieces.length > (were.get(keyOf(id))?.length ?? 0));
+        const isDropped = is.view.piles.some(({ id, place, pieces }) => place?.shade === 'HOLES' && pieces.length > (were.get(keyOf(id))?.length ?? 0));
 
         if (isTurned) TURNED();
         else if (isDropped) DROPPED();
-        else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, last, showing) !== lying(kind, showing, last)) heard();
-        if (count(are) < count(were) && offBoard(showing) > offBoard(last)) TAKEN();
+        else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, was) !== lying(kind, is)) heard();
+        if (count(are) < count(were) && offBoard(is) > offBoard(was)) TAKEN();
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
@@ -165,9 +168,15 @@ function changed() {
     roll(document.getElementById('page'), dice);
 }
 
-/** Where every piece of a kind lies, to tell whether one has moved since `other`. A board that comes into view or goes out of it makes no sound, nor does what lies on it. */
-const lying = (of, { view }, { view: other }) =>
-    JSON.stringify(view.piles.filter(({ kind, pieces, place }) => kind === of && pieces.length && (view.board === other.board || place?.type !== 'cell')).map(({ glow, ...pile }) => pile));
+/** What the host showed before and now, without what lies on their boards where one has taken the other's place: none of that has moved. As the app's `comparable`. */
+function comparable(before, now) {
+    if (!before || !now || before.view.board === now.view.board) return [before, now];
+
+    return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
+}
+
+/** Where every piece of a kind lies, to tell whether one has moved. A space in reach may be listed only for that. */
+const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind, pieces, place }) => kind === of && (pieces.length || place?.type !== 'cell')).map(({ glow, ...pile }) => pile));
 
 const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
 
@@ -188,7 +197,7 @@ const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (
 function notes() {
     const { place, showing } = line.state;
     const of = `${place?.key}:${showing?.match}`;
-    const kept = JSON.parse(sessionStorage.getItem('notes'));
+    const kept = JSON.parse(localStorage.getItem('notes'));
 
     return kept?.of === of ? kept : { of, marks: {} };
 }

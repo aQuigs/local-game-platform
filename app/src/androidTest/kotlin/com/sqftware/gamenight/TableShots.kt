@@ -28,6 +28,8 @@ import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
+import com.sqftware.gamenight.games.clue.Clue
+import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fourinarow.FourInARow
@@ -36,7 +38,6 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
-import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
@@ -506,6 +507,18 @@ class TableShots {
         Whosit.shoot(three, "whosit-answer") { Move.Say("No") in it.moves }
         Whosit.shoot(three, "whosit-choose") { now -> now.moves.any { it is Move.Take } }
         Whosit.shoot(three, "whosit-wrong") { it.view.notice?.text == "is wrong" }
+    }
+
+    @Test
+    fun aTurnOfClue() {
+        for (players in listOf(3, 6)) {
+            Clue.shoot(HandTable(players), "clue-$players-move") { now -> now.moves.any { it is Move.Play && it.from.name != "hand" } }
+        }
+        val three = HandTable(3)
+        Clue.shoot(three, "clue-suggest") { now -> now.view.board == null && Move.Say("Don't accuse") !in now.moves }
+        Clue.shoot(three, "clue-accuse") { Move.Say("Don't accuse") in it.moves }
+        Clue.shoot(three, "clue-show") { now -> now.moves.any { it is Move.Play && it.from.name == "hand" } }
+        Clue.shoot(three, "clue-wrong") { Move.Say("Put them back") in it.moves }
     }
 
     private val TableView.pieces get() = piles.filter { it.place is PilePlace.Cell }.sumOf { it.pieces.size }

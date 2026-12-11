@@ -32,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
+import com.sqftware.gamenight.games.clue.Mansion
 import com.sqftware.gamenight.games.clue.Room
 import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
@@ -460,9 +461,12 @@ class BoardTest {
         assertEquals(moves, played)
 
         played.clear()
-        val alone = moves.maxBy { move -> moves.minOf { other -> if (other == move) Float.MAX_VALUE else (center(other.to) - center(move.to)).getDistance() } }
-        compose.onRoot().performTouchInput { click(center(alone.to) + Offset(0f, 14.dp.toPx())) }
-        assertEquals(1, played.size)
+        val squares = moves.filter { it.to in Mansion.squares }
+        val alone = squares.maxBy { move -> moves.minOf { other -> if (other == move) Float.MAX_VALUE else (center(other.to) - center(move.to)).getDistance() } }
+        val across = compose.onNodeWithTag(pileTag(alone.to)).bounds().width
+        // Past its edge, by less than it is to the next
+        for (beside in listOf(Offset(0f, across * 0.8f), Offset(0f, -across * 0.8f))) compose.onRoot().performTouchInput { click(center(alone.to) + beside) }
+        assertEquals(listOf(alone, alone), played)
     }
 
     private fun center(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).bounds().center

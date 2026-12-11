@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright
 import com.sqftware.gamenight.ui.table.rolled
@@ -29,10 +30,7 @@ import kotlinx.coroutines.launch
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
-    *PieceKind.entries.map { kind -> kind.heard.takeIf { before != null && hasMoved(kind, before.view, now.view) } }.toTypedArray(),
-    Cue.PIECE_TAKEN.takeIf { before != null && travels(before.view, now.view).any { (to, from) -> isTaken(before.view, from, now.view, to) } },
-    Cue.PIECE_TURNED.takeIf { before != null && turnedOver(before.view, now.view).isNotEmpty() },
-    Cue.PIECE_DROPPED.takeIf { before != null && isDropped(before.view, now.view) },
+    *before?.let { comparable(it.view, now.view) }?.let { (was, view) -> moves(was, view) }.orEmpty().toTypedArray(),
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
@@ -41,9 +39,15 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
     },
 ).distinct()
 
+private fun moves(before: TableView, now: TableView): List<Cue> = PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
+    Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
+    Cue.PIECE_TURNED.takeIf { turnedOver(before, now).isNotEmpty() },
+    Cue.PIECE_DROPPED.takeIf { isDropped(before, now) },
+)
+
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
-    // A board that comes into view or goes out of it makes no sound, nor does what lies on it
-    fun isHeard(pile: PileView) = pile.kind == kind && pile.pieces.isNotEmpty() && (before.board == now.board || pile.place !is PilePlace.Cell)
+    // A space in reach may be listed only for that
+    fun isHeard(pile: PileView) = pile.kind == kind && (pile.pieces.isNotEmpty() || pile.place !is PilePlace.Cell)
 
     // What glows makes no sound
     val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter(::isHeard).map { it.copy(glow = emptyMap()) }) }

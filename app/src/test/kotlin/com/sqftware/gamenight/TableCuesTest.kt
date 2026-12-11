@@ -141,11 +141,13 @@ class CueTest {
 
     @Test
     fun onAPrintedBoardOnlyAPieceThatTravelsIsHeard() {
-        fun board(red: String, reach: List<String> = emptyList()): Snapshot {
+        fun board(red: String, reach: List<String> = emptyList(), rolls: Int = 1): Snapshot {
             fun space(name: String, pieces: List<Token>) = PileView(PileId(name), "", PileLayout.SPREAD, pieces, PilePlace.Cell(0, 0, Shade.BARE), kind = PieceKind.TOKEN)
             val spaces = listOf(Token(0, "Red"), Token(1, "Blue")).groupBy { if (it.picture == 0) red else "hall" }.map { (name, pieces) -> space(name, pieces) }
 
-            return shown().copy(view = TableView(spaces + reach.map { space(it, emptyList()) }, board = PrintedBoard.MANSION))
+            val dice = PileView(PileId("dice"), "", PileLayout.SPREAD, listOf(Die(2)), PilePlace.Cell(1, 1, Shade.BARE), kind = PieceKind.DIE, rolls = listOf(rolls))
+
+            return shown().copy(view = TableView(spaces + reach.map { space(it, emptyList()) } + dice, board = PrintedBoard.MANSION))
         }
         val cards = shown().copy(view = TableView(listOf(PileView(PileId("pick"), "", PileLayout.STACK, listOf(PictureCard(0, "Red")), PilePlace.Cell(0, 0, Shade.BARE), kind = PieceKind.PICTURE_CARD))))
 
@@ -153,6 +155,14 @@ class CueTest {
         assertCues(board("hall", reach = listOf("a1", "a2")), board("a1", reach = listOf("a2")), Cue.CHECKER_MOVED)
         assertCues(board("a1"), cards)
         assertCues(cards, board("a1"))
+        assertCues(board("a1"), board("a1", rolls = 2), Cue.DICE_ROLLED)
+    }
+
+    @Test
+    fun chipsPutWhereNothingLiesAreHeard() {
+        fun bet(vararg chips: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, emptyList(), chips = chips.toList()))))
+
+        assertCues(bet(), bet(5), Cue.CARD_MOVED)
     }
 
     @Test
