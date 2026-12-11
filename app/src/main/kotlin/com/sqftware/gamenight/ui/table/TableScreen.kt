@@ -50,7 +50,6 @@ import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
-import com.sqftware.gamenight.ui.SETTLE_MILLIS
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
@@ -70,6 +69,8 @@ sealed interface Role {
     /** While [returning], it has no line to its [host]. */
     class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
 }
+
+internal const val SETTLE_MILLIS = 400L
 
 // Less than anyone takes to see a move and touch it
 internal const val GLIMPSE_MILLIS = 150L
