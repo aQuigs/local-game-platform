@@ -14,6 +14,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **A tap never plays into what its player has not seen.** A move answers a snapshot and goes stale (`Match.play`), and one newly offered cannot be touched for a moment (`Offered`), except where a game has no choices, as War.
 - **A race goes to whoever moved first on their own screen,** so hosting is no advantage (`HostedMatch`). That holds up every move, so only while `Game.isContested`.
 - **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation.
+- **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait.
 - **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (dominoes, which never overlap, are as wide as fits), and text among them follows the font scale only up to 1.3.
 - **Any website can link into the app,** so a link joins by itself only a table nearby.
 - **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`).
