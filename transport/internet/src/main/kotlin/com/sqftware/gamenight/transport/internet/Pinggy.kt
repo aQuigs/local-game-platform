@@ -79,10 +79,9 @@ class Pinggy(private val host: String = "free.pinggy.io", private val port: Int 
     }
 
     private suspend fun Session.open(port: Int): Door {
-        val within = answeredWithin.inWholeMilliseconds.toInt()
         val heard = Heard()
 
-        connect(within)
+        connect(answeredWithin.inWholeMilliseconds.toInt())
         setPortForwardingR(null, 0, "127.0.0.1", port)
 
         // Where the address is said, and left open for as long as it is to last
@@ -90,7 +89,8 @@ class Pinggy(private val host: String = "free.pinggy.io", private val port: Int 
             setPty(false)
             setOutputStream(heard, true)
             setExtOutputStream(heard, true)
-            connect(within)
+            // Within the library's own 20 seconds. Given a deadline it waits only once, and the port's answer can come late and interrupt that
+            connect()
         }
 
         withTimeoutOrNull(answeredWithin) {
