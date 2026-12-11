@@ -1,21 +1,20 @@
 package com.sqftware.gamenight.ui.visit
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.Message
 import com.sqftware.gamenight.wordsFor
@@ -58,7 +57,7 @@ fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onLeave: 
         }
 
         if (why == Parting.LOST) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Buttons(alignment = Alignment.CenterHorizontally) {
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
                 Button(onClick = onRejoin) { Text(stringResource(R.string.parted_rejoin)) }
             }

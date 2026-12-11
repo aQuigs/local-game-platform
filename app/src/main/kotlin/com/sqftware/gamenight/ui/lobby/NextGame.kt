@@ -1,9 +1,7 @@
 package com.sqftware.gamenight.ui.lobby
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -32,6 +30,7 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameFace
 import com.sqftware.gamenight.ui.GameList
@@ -78,7 +77,7 @@ fun HostVote(place: Place, ballot: List<Candidate>, favorites: Set<String>, onVo
     }
 
     Vote(place, ballot, favorites, onVote, onBack = onCancel) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+        Buttons(Modifier.fillMaxWidth(), Alignment.End) {
             OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.vote_cancel)) }
             Button(onClick = { onPlay(leaders.random().game) }, enabled = leaders.isNotEmpty()) { Text(play) }
         }

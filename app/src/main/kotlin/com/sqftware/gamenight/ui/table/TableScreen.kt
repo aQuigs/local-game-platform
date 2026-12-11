@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -45,6 +44,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
@@ -266,31 +266,30 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(stringResource(R.string.over_title), style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                // What to do next stays in view under it, however long it is
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.over_title), style = MaterialTheme.typography.headlineSmall)
 
-                if (said != null) {
-                    Text(said.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    if (said != null) {
+                        Text(said.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    }
+
+                    outcome.places.forEachIndexed { place, seats ->
+                        val names = players.filter { it.seat in seats }.joinToString { it.name }
+                        // A place past the last one there is a word for is given as its number
+                        val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }
+
+                        Text(
+                            stringResource(R.string.over_place, ordinal, names),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (seats.any { it in mine }) FontWeight.Bold else FontWeight.Normal,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
 
-                outcome.places.forEachIndexed { place, seats ->
-                    val names = players.filter { it.seat in seats }.joinToString { it.name }
-                    // A place past the last one there is a word for is given as its number
-                    val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }
-
-                    Text(
-                        stringResource(R.string.over_place, ordinal, names),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (seats.any { it in mine }) FontWeight.Bold else FontWeight.Normal,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                next()
+                Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { next() }
             }
         }
     }
@@ -311,8 +310,7 @@ private fun WhatNext(role: Role, onLeave: () -> Unit) {
 
 @Composable
 private fun Choices(main: Int, onMain: () -> Unit, vararg others: Pair<Int, () -> Unit>) {
-    // On lines of their own where they do not fit on one, as on a narrow phone
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Buttons(alignment = Alignment.CenterHorizontally) {
         for ((other, onOther) in others) {
             OutlinedButton(onClick = onOther) { Text(stringResource(other)) }
         }
