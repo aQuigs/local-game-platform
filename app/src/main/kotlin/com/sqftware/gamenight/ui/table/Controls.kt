@@ -109,19 +109,17 @@ fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, clear: Modi
     }
 }
 
-/** So many [lines] of it, kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks before it is cut short. */
+/** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short. */
 @Composable
 fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1) {
     val style = MaterialTheme.typography.smallPrint
 
     Text(
         facts.joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
-        modifier,
-        style = style,
+        modifier.height(style.height() * lines),
+        style = style.copy(lineHeight = 1.15.em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,
-        minLines = lines,
-        maxLines = lines,
         overflow = TextOverflow.Ellipsis,
         autoSize = WholeFacts(style.fontSize),
     )
@@ -130,16 +128,16 @@ fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAl
 /** As large as [largest] while every line ends between facts. Compose's own sizing would sooner break one in two than shrink it. */
 private data class WholeFacts(private val largest: TextUnit) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
-        generateSequence(largest.value) { it - 0.5f }.first { it <= SMALLEST || performLayout(constraints, text, it.sp).isWhole }.sp
+        generateSequence(largest.value) { it - 0.5f }.first { it <= SMALLEST / fontScale || performLayout(constraints, text, it.sp).isWhole }.sp
 
     private val TextLayoutResult.isWhole: Boolean get() {
         val last = lineCount - 1
 
-        return !isLineEllipsized(last) && (0 until last).all { layoutInput.text[getLineEnd(it) - 1] in " \n" }
+        return !hasVisualOverflow && !isLineEllipsized(last) && (0 until last).all { layoutInput.text[getLineEnd(it) - 1] in " \n" }
     }
 
     private companion object {
-        const val SMALLEST = 8f
+        const val SMALLEST = 5f
     }
 }
 
@@ -238,8 +236,11 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
     val waitingOn = ui.seats.filter { it.toAct }
     val touchesPiles = offer.touchesPiles && offer.pick == null
     // Of all it is offered, as what it is to do is the same in the moment before it can be touched
-    val flipped = ui.moves[seat.seat].orEmpty().filterIsInstance<Move.Flip>().map { it.from }
+    val moves = ui.moves[seat.seat].orEmpty()
+    val flipped = moves.filterIsInstance<Move.Flip>().map { it.from }
     val turn = ui.view.piles.firstOrNull { it.id in flipped }?.kind?.look?.turn
+    val taken = moves.filterIsInstance<Move.Take>().map { it.from }
+    val choice = ui.view.piles.firstOrNull { it.place is PilePlace.Cell && it.id in taken }?.kind?.look?.pick
 
     return when {
         ui.holdup?.words != null -> ui.holdup.words
@@ -251,6 +252,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         offer.picks -> if (offer.ready.isEmpty()) stringResource(if (touchesPiles) R.string.table_pick_or_tap_pile else ui.view.piles.first { it.id in offer.sources }.kind.look.pick) else ""
         seat.toAct && offer.turns.isNotEmpty() && turn != null -> stringResource(turn)
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
+        seat.toAct && choice != null -> stringResource(choice)
         seat.toAct && !offer.isEmpty -> stringResource(if (touchesPiles || offer.turns.isNotEmpty()) R.string.table_tap_pile else R.string.table_your_turn)
         // A seat to act is waited on itself, even in the moment before what it is offered can be touched
         seat.toAct || waitingOn.isEmpty() -> ""

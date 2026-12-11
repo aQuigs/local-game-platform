@@ -49,6 +49,7 @@ import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
+import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.TestStore
@@ -494,6 +495,17 @@ class TableShots {
         pick(guess.from, *guess.positions.toIntArray())
         compose.shoot("guesswho-picked")
         GuessWho.shootWon("guesswho")
+    }
+
+    @Test
+    fun aTurnOfWhosit() {
+        for (players in listOf(3, 6)) {
+            Whosit.shoot(HandTable(players), "whosit-$players-ask") { now -> now.moves.any { it is Move.Play && it.from.name == "hand" } && now.view.facts.size > players * 3 }
+        }
+        val three = HandTable(3)
+        Whosit.shoot(three, "whosit-answer") { Move.Say("No") in it.moves }
+        Whosit.shoot(three, "whosit-choose") { now -> now.moves.any { it is Move.Take } }
+        Whosit.shoot(three, "whosit-wrong") { it.view.notice?.text == "is wrong" }
     }
 
     private val TableView.pieces get() = piles.filter { it.place is PilePlace.Cell }.sumOf { it.pieces.size }

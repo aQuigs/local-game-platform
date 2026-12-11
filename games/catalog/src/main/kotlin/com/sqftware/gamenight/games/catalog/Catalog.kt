@@ -40,6 +40,7 @@ import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
+import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 
@@ -87,5 +88,6 @@ val Catalog: List<Game<*>> = listOf(
     Uno,
     War,
     Whist,
+    Whosit,
     Yahtzee,
 ).sortedBy { it.name } + OpenPlay

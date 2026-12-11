@@ -42,8 +42,8 @@ private const val TOUCHES = 4
 /** How a question starts that shows a seat the table anew. */
 private const val SHOWN = """{"told":"""
 
-/** More than any game lasts. */
-private const val WHOLE = 100_000
+/** As long as a game is followed, since some take more sense than this to end. */
+private const val WHOLE = 4_000
 
 /** What an offer tells that follows from the rest of it, or that only makes a touch. */
 private val FOLLOWS = setOf("bids", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift")

@@ -2,6 +2,8 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.ui.pieces.look
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,13 +13,13 @@ class RackTest {
     private val width = 336.dp
     private val height = 120.dp
 
-    private fun rack(count: Int) = RackPlan.of(count, aspect = 2f, width, height)
+    private fun rack(count: Int) = RackPlan.of(count, PieceKind.DOMINO.look, width, height)
 
     @Test
     fun aHandAsDealtLiesInOneRowAndTwiceThatInTwo() = assertEquals(listOf(1, 1, 2), listOf(1, 7, 14).map { rack(it).rows })
 
     @Test
-    fun thereIsNoSecondRowForDominoesThatAreWideEnoughInOne() = assertEquals(listOf(1, 2), listOf(8, 10).map { RackPlan.of(it, aspect = 2f, 379.dp, 178.dp).rows })
+    fun thereIsNoSecondRowForDominoesThatAreWideEnoughInOne() = assertEquals(listOf(1, 2), listOf(8, 10).map { RackPlan.of(it, PieceKind.DOMINO.look, 379.dp, 178.dp).rows })
 
     @Test
     fun aDominoIsLargeEnoughToTouch() {

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -27,12 +29,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.whosit.Question
+import com.sqftware.gamenight.games.whosit.Role
+import com.sqftware.gamenight.games.whosit.Whosit
+import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.PieceColor
@@ -42,6 +49,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
@@ -336,6 +344,54 @@ class BoardTest {
                     val (far, near) = listOf(1, 0).map { compose.onNodeWithTag(pileTag(PileId("taken", Seat(it)))).fetchSemanticsNode().boundsInRoot }
                     val (top, bottom) = listOf(0, 7).map { onCell(it, it).fetchSemanticsNode().boundsInRoot }
                     assertTrue("$told: $far and $near, beside $top to $bottom", held.width > held.height || far.bottom <= top.top && near.top >= bottom.bottom)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aPrintedBoardFitsWithACardToTouchAtEachSeatAcrossFromItAndAllThatIsKnownOfThem() {
+        val yeses = (Question.entries - Question.ANY).map { it.told }.sortedByDescending { it.length }.take(10)
+        fun start(players: Int) = Match.start(Whosit, players, Rules.DEFAULT, seed = 1)
+        var match by mutableStateOf(start(4))
+
+        compose.show {
+            val me = match.able.single()
+            val seats = match.seats
+            val (_, view, moves) = match.snapshot(me)
+            val all = seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
+            val known = view.copy(facts = seats.flatMap { seat -> yeses.map { Fact(it, seats = setOf(seat)) } })
+
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
+                key(match) { GameTable(TableUi(known, all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp)) }
+            }
+        }
+
+        // With the widest hand, and the most seats
+        for (count in listOf(4, 6)) {
+            match = start(count)
+            val me = match.able.single()
+            val asks = (match.seats - me).map { Move.Play(Whosit.hand(me), listOf(0), Whosit.character(it)) }
+            compose.onNodeWithTag(pieceTag(asks.first().from, 0)).performClick()
+
+            for (held in listOf(DpSize(360.dp, 570.dp), DpSize(640.dp, 360.dp), DpSize(640.dp, 336.dp), DpSize(760.dp, 328.dp), DpSize(800.dp, 328.dp))) {
+                for (scale in listOf(1f, 1.3f)) {
+                    phone = held
+                    fontScale = scale
+                    played.clear()
+                    compose.waitForIdle()
+                    val told = "$count players on $held, text at $scale"
+
+                    fun at(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+                    val cells = listOf(Role.GANGSTER, Role.DIRECTOR).map { at(pileTag(Whosit.face(it))) }
+                    assertTrue("$told: $cells", cells.all { it.width >= 24.dp && it.right <= held.width && it.bottom <= held.height })
+                    val cards = asks.map { at(pileTag(it.to)) }
+                    assertTrue("$told: $cards", cards.all { it.width >= 24.dp && it.height >= 33.dp })
+                    val said = compose.onAllNodesWithText(yeses.first(), substring = true).fetchSemanticsNodes().map { it.layout }
+                    assertEquals(told, List(count) { false }, said.map { it.hasVisualOverflow || it.isLineEllipsized(it.lineCount - 1) })
+
+                    asks.forEach { compose.onNodeWithTag(pileTag(it.to)).performClick() }
+                    assertEquals(told, asks, played)
                 }
             }
         }

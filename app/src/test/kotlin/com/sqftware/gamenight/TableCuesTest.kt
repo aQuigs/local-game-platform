@@ -1,6 +1,12 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.whosit.Asked
+import com.sqftware.gamenight.games.whosit.Phase
+import com.sqftware.gamenight.games.whosit.Question
+import com.sqftware.gamenight.games.whosit.Role
+import com.sqftware.gamenight.games.whosit.Whosit
+import com.sqftware.gamenight.games.whosit.WhositState
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.SeatLink
@@ -12,6 +18,7 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -102,6 +109,31 @@ class CueTest {
     fun aPieceTakenOffABoardSoundsLikeItAndOneThatMovesOnItDoesNot() {
         assertCues(board("a"), board("c"), Cue.CHECKER_MOVED)
         assertCues(board("a", "b"), board("c", taken = 1), Cue.CHECKER_MOVED, Cue.PIECE_TAKEN)
+    }
+
+    @Test
+    fun aCardDrawnFromADeckOnABoardIsNotTakenOffIt() {
+        fun drawn(count: Int): Snapshot {
+            val deck = PileView(PileId("deck"), "", PileLayout.STACK, List(9 - count) { null }, PilePlace.Cell(0, 0, Shade.MARQUEE), kind = PieceKind.PHRASE)
+
+            return shown().copy(view = TableView(listOf(deck, PileView(PileId("hand", me), "", PileLayout.SPREAD, List(count) { Phrase("$it") }, kind = PieceKind.PHRASE))))
+        }
+
+        assertCues(drawn(1), drawn(2), Cue.CARD_MOVED)
+    }
+
+    @Test
+    fun aQuestionThatIsChosenSoundsLikeOneCardToEverybody() {
+        val start = WhositState(listOf(Role.SPY, Role.HERO, Role.JUDGE), List(3) { listOf(Question.ANY) }, emptyList(), turn = me, seed = 1)
+        val choosing = start.copy(hands = List(3) { emptyList() }, phase = Phase.Choosing(other))
+        val asked = choosing.copy(phase = Phase.Answering(other, Asked(Question.ANY, Question.CHILD)))
+
+        for (seat in start.seats) {
+            val (first, second, third) = listOf(start, choosing, asked).map { shown().copy(view = Whosit.view(it, seat)) }
+
+            assertCues(first, second, Cue.CARD_MOVED)
+            assertCues(second, third, Cue.CARD_MOVED)
+        }
     }
 
     @Test

@@ -27,11 +27,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
@@ -361,7 +362,7 @@ class GameTableTest {
         }
 
         fun assertEachHasALine() {
-            val far = compose.onAllNodes(hasText("Chips", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.maxLines > 1 }
+            val far = compose.onAllNodes(hasText("Chips", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.style.textAlign == TextAlign.Center }
             val wide = with(compose.density) { far.map { (it.getLineRight(0) - it.getLineLeft(0)).toDp() } }
 
             assertEquals(seats.drop(1).map { said.size }, far.map { it.lineCount })
@@ -588,8 +589,6 @@ class GameTableTest {
         compose.onNodeWithText("Waiting on Bea").assertExists()
         assertFalse(compose.onNodeWithText(name).fetchSemanticsNode().isCutShort)
     }
-
-    private val SemanticsNode.layout get() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
 
     private val SemanticsNode.said get() = config[SemanticsProperties.Text].joinToString()
 

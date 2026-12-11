@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
@@ -73,6 +74,9 @@ private val Corner = 26.dp
 private val Widest = 640.dp
 private val Tallest = 960.dp
 
+/** Beside a board, a seat across the table that is narrower than this has as much height for what is said of it. */
+private val Crowded = 60.dp
+
 /** The height a sheet of scores, a board or lanes leave what else is in the middle of the table. */
 private val MiddleRoom = 76.dp
 
@@ -98,14 +102,14 @@ fun GameTable(
         ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, hasFacts = ui.view.facts.isNotEmpty() && plan.lanes.isEmpty(), modifier, mark)
 
     @Composable
-    fun FarSeats(strip: Strip, corner: Dp = 0.dp) {
+    fun FarSeats(strip: Strip, corner: Dp = 0.dp, most: Int = Int.MAX_VALUE) {
         if (strip.groups.isEmpty()) {
             Spacer(Modifier.height(corner))
             return
         }
 
         val groups = strip.groups
-        val lines = ui.view.linesOver(strip)
+        val lines = minOf(ui.view.linesOver(strip), most)
         // No wider than over the first row, which has more seats, so that what is said over both is as large
         val share = groups.size / plan.farTable.groups.size.toFloat()
 
@@ -144,7 +148,8 @@ fun GameTable(
 
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
             if (beside) {
-                val side = maxWidth * 2 / 5
+                // A hand needs all the width that a board leaves it
+                val side = max(maxWidth * 2 / 5, if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
                     if (plan.board == null) {
@@ -167,11 +172,11 @@ fun GameTable(
                                 }
                             } else {
                                 // All but the board, which needs all the height there is
-                                FarSeats(plan.farTable, Corner)
+                                FarSeats(plan.farTable, Corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
                                 Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
-                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / 3)
+                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f))
                     }
                 }
             } else {
@@ -215,7 +220,7 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 
 /** Of one line. */
 @Composable
-private fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
+internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
 /** The cards in [strips], and any [board] amid them, with what is said of them, and the [seats] of a second row across the table. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
@@ -224,8 +229,11 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
     val name = type.pileName.height()
     val print = type.smallPrint.height()
 
+    // A board and a hand have no height to spare for a line that is never used
+    val hasFacts = ui.view.facts.any { it.seats.isEmpty() || plan.board == null || plan.hand == null }
+
     BoxWithConstraints(modifier) {
-        val lines = plan.aside.size + if (ui.view.facts.isEmpty()) 0 else 1
+        val lines = plan.aside.size + if (hasFacts) 1 else 0
         val seated = plan.farSecond?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
@@ -238,8 +246,8 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
             @Composable
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
-                // Beside a board there may be no room for them, and the board is what matters
-                if (strip in strips && (plan.board == null || middle >= Smallest)) {
+                // Beside a board there may be no room for any but cards, which are in play
+                if (strip in strips && (plan.board == null || strip.hasCards || middle >= Smallest)) {
                     Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
@@ -261,7 +269,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
-            if (ui.view.facts.isNotEmpty()) {
+            if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
             plan.aside.forEach { Aside(it) }

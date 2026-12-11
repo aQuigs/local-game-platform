@@ -36,11 +36,11 @@ fun TableView.cellsFromMove(pile: PileId): Int {
     return cells { it.glow[0] == Glow.MOVED }.minOfOrNull { maxOf(abs(it.column - here.column), abs(it.row - here.row)) } ?: 0
 }
 
-/** Whether a piece that has come [to] a place [from] another was taken off a board. */
-fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile)
+/** Whether a piece that has come [to] a place [from] another was taken off a board, where a card is only drawn. */
+fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile) && before.kindOf(from)?.isCard == false
 
-/** Whether one that changes where it lies is turned over, where dice tumble and what is hinged falls by itself. */
-private val PieceKind.isTurnedOver get() = !isRolled && !isHinged
+/** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself and a card is another. */
+private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard
 
 /** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. */
 fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
@@ -76,7 +76,9 @@ fun travels(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> {
     val arrived = come.flatMap { (pile, places) -> places.drop(left[pile].orEmpty().size) }
 
     // A face seen for the first time can only have come from where none was seen
-    return (known + arrived.sortedBy { now[it] == null }.zip(gone.sortedBy { before[it] != null })).filter { (to, from) -> to.pile != from.pile }.toMap()
+    val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.kindOf(it) }.flatMap { (kind, places) -> places.zip(gone.filter { before.kindOf(it) == kind }.sortedBy { before[it] != null }) }
+
+    return (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
 }
 
 /** Cards alike, each with where it lay: first as many as may have stayed in their piles, then the rest in the order they lie. */
@@ -85,6 +87,8 @@ private fun paired(now: List<PiecePlace>, before: List<PiecePlace>): List<Pair<P
 
     return stayed + (now - stayed.map { it.first }.toSet()).zip(before - stayed.map { it.second }.toSet())
 }
+
+private fun TableView.kindOf(place: PiecePlace): PieceKind? = piles.firstOrNull { it.id == place.pile }?.kind
 
 operator fun TableView.get(place: PiecePlace): Piece? = piles.firstOrNull { it.id == place.pile }?.pieces?.getOrNull(place.position)
 

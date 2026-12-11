@@ -9,11 +9,11 @@ sealed interface Piece
 
 /**
  * What every piece of a pile is, which can be told even from those whose faces are not seen. One that [isRolled] is so where it lies,
- * one that [isHinged] is flipped where it stands, and others move from pile to pile.
+ * one that [isHinged] is flipped where it stands, and others move from pile to pile. One that [isCard] may be held, drawn and played, even beside a board.
  */
-enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false) {
-    CARD,
-    DEED,
+enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false, val isCard: Boolean = false) {
+    CARD(isCard = true),
+    DEED(isCard = true),
     DIE(isRolled = true),
     DOMINO,
     CHECKER,
@@ -23,6 +23,8 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     CHESSMAN,
     BLOCK,
     PORTRAIT(isHinged = true),
+    HEADSHOT(isCard = true),
+    PHRASE(isCard = true),
 }
 
 @Serializable
@@ -179,6 +181,19 @@ data class Block(val color: PieceColor) : Piece
 @Serializable
 @SerialName("portrait")
 data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true) : Piece
+
+/** A card with nothing on it but [words], and what may [lead] up to them in smaller print. */
+@Serializable
+@SerialName("phrase")
+data class Phrase(val words: String, val lead: String = "") : Piece
+
+/**
+ * The [picture] of somebody, by its place among those there are, over their [name]. A card of it has what is true of them printed
+ * on it as their [traits], but a space on a board does not. Either may have an [aside] on how they answer.
+ */
+@Serializable
+@SerialName("headshot")
+data class Headshot(val picture: Int, val name: String, val aside: String = "", val traits: String? = null) : Piece
 
 /** A stand for a card, by the color of the card. */
 enum class Frame {

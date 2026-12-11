@@ -55,6 +55,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -68,6 +69,13 @@ fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
 fun pieceTag(id: PileId, position: Int) = "piece:${id.name}:${id.seat?.index ?: "table"}:$position"
 
+/** What a squared-up [pile] shows: its top piece, over the one that was until that lands. */
+internal fun Flight.topOf(pile: PileView): List<Int> {
+    val landed = if (isUnderWay) pile.pieces.indices.lastOrNull { !isArriving(PiecePlace(pile.id, it)) } else null
+
+    return listOfNotNull(landed, pile.pieces.indices.lastOrNull()).distinct()
+}
+
 /** A pile in its place, with any that lie over it or around it, in so much [height], and the name of one that is squared up, of which so much is [showing]. */
 @Composable
 fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp, height: Dp, step: Dp, showing: Dp) {
@@ -79,8 +87,6 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
     val width = spot.width(card, step)
     val flight = LocalFlight.current
-    // What a squared-up pile shows until the card that is on its way to its top lands
-    val under = if (spot.stacked && flight.isUnderWay) spot.pile.pieces.indices.lastOrNull { !flight.isArriving(PiecePlace(spot.pile.id, it)) } else null
 
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
@@ -96,7 +102,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     }
 
     @Composable
-    fun Own(modifier: Modifier = Modifier) = Row(spot.pile, (listOfNotNull(under) + spot.shown).distinct(), modifier.slot(spot.pile, card))
+    fun Own(modifier: Modifier = Modifier) = Row(spot.pile, if (spot.stacked) flight.topOf(spot.pile) else spot.shown, modifier.slot(spot.pile, card))
 
     if (spot.chains.isNotEmpty()) {
         Chains(spot, owner, touches, card) { Own(it) }
@@ -245,8 +251,8 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, and in a tray so can all the others. */
-private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, and in a tray or along a printed edge so can all the others. */
+private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade == Shade.PRINTED } == true
 
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
 private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()

@@ -7,9 +7,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import com.sqftware.gamenight.ui.pieces.PieceLook
 
-/** The widest a piece on a rack is drawn, and how wide it may be before it is worth another row. */
-private val RackPiece = 48.dp
+/** How wide a piece on a rack may be before it is worth another row. */
 private val Enough = 36.dp
 
 private const val MOST_ROWS = 2
@@ -30,18 +30,18 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
     }
 
     companion object {
-        fun of(count: Int, aspect: Float, width: Dp, height: Dp): RackPlan = (1..MOST_ROWS).map { rows ->
-            RackPlan(count, rows, minOf(RackPiece, (width + Gap) / perRow(count, rows) - Gap, ((height + Gap) / rows - Gap) / aspect), aspect)
+        fun of(count: Int, look: PieceLook, width: Dp, height: Dp): RackPlan = (1..MOST_ROWS).map { rows ->
+            RackPlan(count, rows, minOf(look.inRack, (width + Gap) / perRow(count, rows) - Gap, ((height + Gap) / rows - Gap) / look.aspect), look.aspect)
         }.maxBy { min(it.piece, Enough) }
 
         private fun perRow(count: Int, rows: Int) = ((count + rows - 1) / rows).coerceAtLeast(1)
     }
 }
 
-/** A hand of pieces that cannot lie on each other, no higher than [tallest]. */
+/** A hand of pieces that cannot lie on each other, no higher than [tallest], with room for those it has yet to draw. */
 @Composable
 fun Rack(spot: Spot, owner: SeatUi?, touch: Touch?, width: Dp, tallest: Dp) {
-    val plan = RackPlan.of(spot.shown.size, spot.look.aspect, width - HandMargin * 2, tallest)
+    val plan = RackPlan.of(spot.shown.size + spot.pile.gaps.size, spot.look, width - HandMargin * 2, tallest)
 
     PilePieces(spot.pile, spot.shown, owner, touch, plan.piece, Modifier.size(width, plan.height), countedIn = null, at = { index ->
         plan.place(index, width).let { (x, y) -> Offset(x.toPx(), y.toPx()) }

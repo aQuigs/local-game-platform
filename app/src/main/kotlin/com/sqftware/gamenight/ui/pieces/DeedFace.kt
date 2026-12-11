@@ -54,7 +54,7 @@ internal fun inkOn(color: Color) = if (color.luminance() > 0.3f) Ink else Color.
 private val BackInk = Color(0xFFC8281E)
 
 /** As near as a free one comes to what deeds are printed in. */
-private val Lettering = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map { Font(R.font.jost, it, variationSettings = FontVariation.Settings(it, FontStyle.Normal)) })
+internal val Lettering = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold, FontWeight.Black).map { Font(R.font.jost, it, variationSettings = FontVariation.Settings(it, FontStyle.Normal)) })
 
 /** The name of its property, in a band of its group's color or under a picture, over what it charges. */
 @Composable
