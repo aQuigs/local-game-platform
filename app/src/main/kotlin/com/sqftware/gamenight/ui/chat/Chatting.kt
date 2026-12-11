@@ -1,11 +1,11 @@
 package com.sqftware.gamenight.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -31,10 +31,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -42,12 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Chat
@@ -57,11 +52,6 @@ import com.sqftware.gamenight.platform.cutToShow
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.readable
-import com.sqftware.gamenight.ui.rememberSettled
-import com.sqftware.gamenight.ui.theme.insideRail
-import kotlinx.coroutines.delay
-
-private const val GLANCE_MILLIS = 5_000L
 
 const val REMARK_TAG = "remark"
 
@@ -83,43 +73,16 @@ fun Chatting(state: ChatState, me: String, returning: Boolean = false, content: 
     val last = remarks.lastOrNull()?.number ?: 0
     // A table that has begun afresh numbers from 1 again
     val read = if (state.isOpen) last else minOf(state.read, last)
-    val unread = remarks.filter { it.number > read && it.by != me }
 
     SideEffect {
         state.read = read
-        state.unread = unread.size
+        state.unread = remarks.count { it.number > read && it.by != me }
     }
 
-    Box {
-        CompositionLocalProvider(LocalChat provides state, content)
-        unread.lastOrNull()?.let { key(it.number) { Glance(it, onOpen = { state.isOpen = true }) } }
-    }
+    CompositionLocalProvider(LocalChat provides state, content)
 
     if (state.isOpen) {
         ChatSheet(state, remarks, me, returning)
-    }
-}
-
-/** A new [remark] for a moment, since a count alone is easy to miss. */
-@Composable
-private fun BoxScope.Glance(remark: Remark, onOpen: () -> Unit) {
-    val settled = rememberSettled()
-    val isOver by produceState(initialValue = false) {
-        delay(GLANCE_MILLIS)
-        value = true
-    }
-
-    if (!isOver) {
-        Surface(
-            onOpen,
-            Modifier.align(Alignment.TopCenter).insideRail().padding(top = 28.dp).widthIn(max = 300.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            enabled = settled,
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.secondary,
-            shadowElevation = 6.dp,
-        ) {
-            Text("${remark.by}: ${remark.text}", Modifier.padding(horizontal = 14.dp, vertical = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 
@@ -183,23 +146,22 @@ fun ChatButton() {
 
     TextButton(onClick = { chat.isOpen = true }) {
         Text(stringResource(R.string.chat))
-        Count(chat.unread, Modifier.padding(start = 6.dp))
+        if (chat.unread > 0) {
+            Unread(Modifier.padding(start = 6.dp)) { Text("${chat.unread}") }
+        }
     }
 }
 
-/** As [ChatButton], from a game's table. */
+/** As [ChatButton], from a game's table, where it keeps out of the way: what is unread is a dot, and nothing comes over the cards. */
 @Composable
 fun ChatMark(chat: ChatState, modifier: Modifier) {
     val described = if (chat.unread == 0) stringResource(R.string.chat) else stringResource(R.string.chat_unread, chat.unread)
 
-    BadgedBox(badge = { Count(chat.unread) }, modifier) {
+    BadgedBox(badge = { if (chat.unread > 0) Unread(Modifier.offset((-2).dp, 2.dp)) }, modifier) {
         Mark(described, { chat.isOpen = true }) { Icon(painterResource(R.drawable.ic_chat), contentDescription = null, Modifier.size(16.dp)) }
     }
 }
 
 @Composable
-private fun Count(unread: Int, modifier: Modifier = Modifier) {
-    if (unread > 0) {
-        Badge(modifier, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) { Text("$unread") }
-    }
-}
+private fun Unread(modifier: Modifier = Modifier, count: @Composable (RowScope.() -> Unit)? = null) =
+    Badge(modifier, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, count)
