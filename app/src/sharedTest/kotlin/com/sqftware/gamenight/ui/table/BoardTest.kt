@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
@@ -133,17 +134,9 @@ class BoardTest {
         assertEquals(listOf(moves.last()), played)
     }
 
-    private fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>) = drag(onCell(from.first, from.second).bounds().center, onCell(to.first, to.second).bounds().center)
+    private fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>) = compose.drag(onCell(from.first, from.second).bounds().center, onCell(to.first, to.second).bounds().center)
 
     private fun SemanticsNodeInteraction.bounds() = fetchSemanticsNode().boundsInRoot
-
-    private fun drag(start: Offset, end: Offset) {
-        // One by one, for the table to be drawn between them
-        compose.onRoot().performTouchInput { down(start) }
-        compose.onRoot().performTouchInput { moveTo((start + end) / 2f) }
-        compose.onRoot().performTouchInput { moveTo(end) }
-        compose.onRoot().performTouchInput { up() }
-    }
 
     @Test
     fun aPieceDraggedToAnotherCellMovesThere() {
@@ -274,7 +267,7 @@ class BoardTest {
         showSlanted(mapOf((1 to 3) to 3), listOf(1, 2).map { Move.Play(cell(1, 3), listOf(2), cell(it, 2)) })
         val top = onBlock(1, 3, 2).fetchSemanticsNode().boundsInRoot.center
 
-        drag(top, top + Offset(0f, onCell(1, 3).bounds().width * 0.4f))
+        compose.drag(top, top + Offset(0f, onCell(1, 3).bounds().width * 0.4f))
         assertEquals(emptyList<Move>(), played)
         compose.onNodeWithTag(pieceTag(cell(1, 3), 2)).assertIsOn()
     }
@@ -300,7 +293,7 @@ class BoardTest {
         val moves = listOf(1, 2).map { Move.Play(cell(1, 3), listOf(2), cell(it, 2)) }
         showSlanted(mapOf((1 to 3) to 3), moves)
 
-        drag(onCell(1, 3).bounds().bottomCenter - Offset(0f, 5f), onCell(1, 2).bounds().center)
+        compose.drag(onCell(1, 3).bounds().bottomCenter - Offset(0f, 5f), onCell(1, 2).bounds().center)
         assertEquals(listOf(moves.first()), played)
     }
 

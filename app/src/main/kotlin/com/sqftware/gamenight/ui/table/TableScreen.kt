@@ -114,7 +114,10 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
     val peek = rememberPeek(hides = open != peeked)
-    val hidden = peek?.isOpen == false
+    // The last look at a hand is for what a move made of it, which is nothing if it was words, or on a board that everyone watches
+    var hasSpoken by remember { mutableStateOf(false) }
+    val isDone = onlookers.isNotEmpty() && shown != null && shown.outcome == null && links.first().seat !in shown.toAct && (hasSpoken || shown.view.hasBoard)
+    val hidden = peek?.isOpen == false || isDone
 
     // What can be played would tell of the cards it can be played with
     fun openly(moves: List<Move>) = if (!hidden) moves else if (onlookers.isEmpty()) moves.filterNot { shown?.view?.isSecret(it) == true } else emptyList()
@@ -122,7 +125,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val over = shown?.outcome != null
     val resultDue by produceState(initialValue = false, over) {
         if (over) {
-            delay(if (shown.view.hasBoard) BOARD_MILLIS else LAST_PLAY_MILLIS)
+            delay(if (shown.view.hasBoard || shown.view.piles.any { it.isWhole }) BOARD_MILLIS else LAST_PLAY_MILLIS)
             value = true
         }
     }
@@ -157,9 +160,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
                     live = settled.mapValues { openly(it.value.live) },
                     peek = peek,
+                    timer = shown.timer,
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
+                    hasSpoken = move is Move.Say
                     // A seat's look at its own secrets is over with the move it was for
                     if (onlookers.isEmpty()) peek?.end()
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
@@ -173,6 +178,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         kept[game] = it
                     }
                 },
+                racks = orders?.racks ?: remember { Racks() },
                 onNotebook = { noting = true }.takeIf { pencil != null && shown.view.notebook != null && !hidden },
             )
 

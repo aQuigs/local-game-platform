@@ -16,9 +16,13 @@ data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece
  * before they were what they are. Only those that are [live] can be made yet, but what a touch means follows from them all, and so
  * never from its timing. The browser's page works out the same in `offer.js`.
  */
-class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private val live: Collection<Move> = moves, chosen: Move? = null) {
+class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Collection<Move> = moves, chosen: Move? = null) {
+    private val live = live.toSet()
     private val piles = view.piles.associate { it.id to it.pieces }
-    private val cells = view.piles.filter { it.place is PilePlace.Cell }.map { it.id }
+    private val cells = view.piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }
+
+    /** Those with no secrets, which are touched to look at them. */
+    private val open = view.piles.filter { it.secret.isEmpty() }.map { it.id }
     private val named = view.piles.filter { it.isNamed }.associate { it.id to it.label }
     private val plays = mutableListOf<Move.Play>()
 
@@ -29,6 +33,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     private val swaps = mutableListOf<Move.Swap>()
     private val rolls = mutableListOf<Move.Roll>()
     private val scored = mutableListOf<Move.Score>()
+    private val writes = mutableListOf<Move.Write>()
 
     /** The seats that can be pointed at. */
     val points = mutableMapOf<Seat, Move.Point>()
@@ -45,11 +50,22 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
                 is Move.Roll -> rolls += move
                 is Move.Score -> scored += move
                 is Move.Point -> points[move.seat] = move
+                is Move.Write -> writes += move
             }
         }
     }
 
-    val says: List<Move.Say> = said.filter { it.bid == null }
+    /** What is said by a letter alone, which has a key if there are any. */
+    val keys: Map<Char, Move.Say> = said.filter { view.hasKeyboard && it.word.singleOrNull() in Move.Write.LETTERS }.associateBy { it.word.single() }
+
+    val says: List<Move.Say> = said.filter { it.bid == null && it !in keys.values }
+
+    val write: Move.Write? = writes.firstOrNull()
+
+    /** It with as much as has been typed yet. */
+    val typed: Move.Write? = (chosen as? Move.Write)?.takeIf { it.copy(text = write?.text.orEmpty()) == write } ?: write
+
+    val written: Move.Write? = typed?.run { copy(text = text.trimEnd()) }?.takeIf { write?.covers(it) == true }
 
     /** What is said to make each bid, in the order the game gives them. They are chosen from, and only the one chosen has a button. */
     val bids: Map<Bid, Move.Say> = said.mapNotNull { say -> say.bid?.let { it to say } }.toMap()
@@ -124,7 +140,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     val touches: Map<PileId, Move> = (buildList<Pair<PileId, Move>> {
         addAll(turned.toList())
         said.forEach { say -> say.at.mapTo(this) { it to say } }
-        piles.keys.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
+        open.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
         takes.filterNot { take -> pick != null && take.from !in cells || take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues(::isLive)
 
@@ -134,7 +150,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     /** The piles that a touch now lifts. */
     val lifting: Set<PileId> = lifts - ready.keys - touches.keys
 
-    fun isLive(move: Move): Boolean = live.any { it == move || it.covers(move) }
+    fun isLive(move: Move): Boolean = move in live || live.any { it.covers(move) }
 
     /** A bid of each face or suit there is to bid on, from low to high. */
     val bidKinds: List<Bid> get() = bids.keys.distinctBy { it.copy(count = 1) }.sortedBy { it.face ?: it.suit?.ordinal ?: Suit.entries.size }
@@ -172,6 +188,13 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
         }
     }
 
+    /** What is typed once [key] has been: a letter, a space, or [BACK] for the last of them to go. */
+    fun type(key: Char): Move.Write? = typed?.run {
+        val fits = text.length < most && (key != ' ' || spaced && text.lastOrNull() in Move.Write.LETTERS)
+
+        copy(text = if (key == BACK) text.dropLast(1) else if (fits) text + key else text)
+    }
+
     /** What is picked once a pile that [lifts] has been touched: all of it, or nothing if it was picked already. */
     fun lift(pile: PileId): Pick? = piles.getValue(pile).let { Pick(pile, it.indices.toSet(), it) }.takeIf { it != pick }
 
@@ -193,6 +216,10 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
         pick?.takeIf { it.from == pile }?.run { copy(positions = positions + position) }?.takeIf(::isLive)
 
     private fun isLive(pick: Pick) = plays.any { pick in it && isLive(it) } || swaps.any { pick in it && isLive(it) }
+
+    companion object {
+        const val BACK = '\b'
+    }
 }
 
 private operator fun Move.Play.contains(pick: Pick) = from == pick.from && positions.containsAll(pick.positions) && pick.positions.size <= (most ?: positions.size)

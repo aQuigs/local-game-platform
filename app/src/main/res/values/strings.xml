@@ -10,7 +10,10 @@
     <string name="deal">Deal</string>
     <string name="dice">Dice</string>
     <string name="tiles">Tiles</string>
-    <string name="dominoes">Dominoes</string>
+    <string name="words">Words</string>
+    <string name="key_space">Space</string>
+    <string name="key_back">Delete</string>
+    <string name="time_left">%1$d:%2$02d left</string>
     <string name="not_now">Not now</string>
 
     <string name="home_playing_as">Playing as %1$s</string>
@@ -233,6 +236,10 @@
     <plurals name="checkers_described">
         <item quantity="one">%1$s, %2$d checker</item>
         <item quantity="other">%1$s, %2$d checkers</item>
+    </plurals>
+    <plurals name="tiles_described">
+        <item quantity="one">%1$s, %2$d tile</item>
+        <item quantity="other">%1$s, %2$d tiles</item>
     </plurals>
     <plurals name="flaps_described">
         <item quantity="one">%1$s</item>

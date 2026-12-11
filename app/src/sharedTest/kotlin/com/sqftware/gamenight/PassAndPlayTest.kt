@@ -61,6 +61,7 @@ class PassAndPlayTest : PhonesNearby() {
     fun aHandIsSeenOnlyOnceItsOwnPlayerShowsIt() {
         val players = sensiblePlayers(2)
         val lookers = mutableListOf<Seat>()
+        var made: Move? = null
         deal()
 
         repeat(16) {
@@ -71,7 +72,7 @@ class PassAndPlayTest : PhonesNearby() {
             if (seat != before) {
                 compose.waitForIdle()
                 if (before != null) {
-                    assertTrue("$other does not see what came of its move", hand(other).all(::isSeen))
+                    assertEquals("$other sees what came of $made", made !is Move.Say, hand(other).all(::isSeen))
                     compose.mainClock.advanceTimeBy(2_000)
                 }
                 await("the table to turn to $seat") { playing.looker == seat }
@@ -86,7 +87,7 @@ class PassAndPlayTest : PhonesNearby() {
             compose.waitForIdle()
             assertTrue("$seat does not see its own hand", hand(seat).all(::isSeen))
             assertTrue("$seat sees the hand of $other", hand(other).none(::isSeen))
-            compose.makeByTouch(checkNotNull(players[seat.index].answer(snapshot(seat))))
+            made = checkNotNull(players[seat.index].answer(snapshot(seat))).also { compose.makeByTouch(it) }
         }
 
         // Each swaps cards in turn, and then they play
@@ -119,7 +120,7 @@ class PassAndPlayTest : PhonesNearby() {
     fun handsThatAreTurnedUpAreSeenByEveryoneUntilTheNextAreDealt() {
         val players = sensiblePlayers(2)
         show(phone)
-        tap("Dominoes")
+        tap("Tiles")
         tap("Dominoes")
         tap("Share this phone")
         tap("Deal")

@@ -67,7 +67,7 @@ class TablePlanTest {
         fun rows(players: Int) = plan(players = players).run { listOfNotNull(farTable, farSecond) }.map { row -> row.groups.map { it.seat?.seat?.index } }
 
         assertEquals(listOf(listOf(1, 2, 3, 4)), rows(5))
-        assertEquals(listOf(listOf(1, 2, 3, 4), listOf(5, 6, 7)), rows(8))
+        assertEquals(listOf(listOf(1, 2, 3), listOf(4, 5, 6, 7)), rows(8))
     }
 
     @Test
@@ -177,7 +177,7 @@ class TablePlanTest {
         val board = PileView(PileId("board"), "Board", PileLayout.ROW, listOf(Peg(track = 0, hole = 0)), kind = PieceKind.PEG)
         val plan = plan(board, stack("deck"))
 
-        assertEquals(board, plan.pegBoard)
+        assertEquals(listOf(board), plan.wholes)
         assertEquals(listOf("deck"), plan.shared.groups.single().names)
     }
 

@@ -3,10 +3,13 @@ import { draw } from './draw.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
-import { ALL_FACE, PRINTS, lookOf } from './pieces.js';
+import { deckOf, lookOf } from './pieces.js';
+import { ALL_FACE, PRINTS } from './prints.js';
+import { arrange } from './rack.js';
 import { roll, rolled } from './roll.js';
 import { sound } from './sound.js';
 import { isWide } from './table.js';
+import { typedOn } from './tray.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once in a game with no choices
@@ -16,9 +19,10 @@ const SETTLE = 400;
 const GLIMPSE = 150;
 
 // What is heard as a piece of each kind comes to another pile
+const TILE = sound('tile', 4);
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: sound('pen', 3), FLAP, PORTRAIT: FLAP };
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -26,7 +30,7 @@ const MARKS = ['', '✗', '✓'];
 const CHIPS = sound('chips', 6);
 
 // What is heard with what the game says
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), CHEER: sound('cheer', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1) };
 
 // And as one is taken off a board, turned over on it or dropped into it
 const TAKEN = sound('taken', 3);
@@ -82,7 +86,7 @@ const act = {
         made = move;
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
-        if (move.type === 'roll') chosen = null;
+        if (['roll', 'write'].includes(move.type)) chosen = null;
         spent = move.type === 'play';
         line.play(move);
     },
@@ -113,6 +117,26 @@ const act = {
     choose(move) {
         chosen = move;
         show();
+    },
+
+    key(key) {
+        const now = offer();
+
+        if (now?.keys.has(key)) act.play(now.keys.get(key));
+        else if (key === 'Enter' && now?.written) act.play(now.written);
+        else if (key !== 'Enter' && now?.typed) {
+            const tray = line.state.showing.view.piles.find(({ kind }) => kind === 'LETTER_DIE');
+
+            act.choose(tray ? typedOn(tray, now.typed, key) : now.type(key));
+        }
+    },
+
+    /** Writes down what has been typed, or if it is not enough, has it all typed anew. */
+    write() {
+        const { written } = offer();
+
+        if (written) act.play(written);
+        act.choose(null);
     },
 
     sort() {
@@ -162,7 +186,7 @@ function changed() {
         const areMoved = [...before.keys()].some((move) => JSON.parse(move).type === 'say' && !written.includes(move));
 
         live = new Map(moves.map((move, index) => {
-            const held = (made && covers(move, made)) || (areMoved && move.type === 'say');
+            const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(written[index]) && promptedSince[index] == null)));
 
             return [written[index], held ? now + settle : (before.get(written[index]) ?? now + (promptedSince[index] == null ? settle : GLIMPSE))];
         }));
@@ -209,8 +233,8 @@ function comparable(before, now) {
     return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
 }
 
-/** Where every piece of a kind lies, to tell whether one has moved. A space in reach may be listed only for that. */
-const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind, pieces }) => kind === of && pieces.length).map(({ glow, chips, secret, ...pile }) => pile));
+/** Where every piece of a kind lies, to tell whether one has moved, but for any only to be looked past. A space in reach may be listed only for that. */
+const lying = (of, { view }) => JSON.stringify(view.piles.map(({ glow, chips, secret, faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ kind, pieces }) => kind === of && pieces.length));
 
 const staked = ({ view }) => JSON.stringify(view.piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
 
@@ -223,6 +247,9 @@ const isHeardOtherwise = ({ isRolled, isHinged, isCard }) => isRolled || isHinge
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
 const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && !isHollow(pile) && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
+
+/** Kept, since a page that shows none of a picture may let go of it. */
+const sheets = {};
 
 const hasSecrets = (view) => view.piles.some(({ secret }) => secret);
 
@@ -238,7 +265,7 @@ function seen() {
 
     return peeking
         ? { ...showing, isHidden, view: { ...view, piles: view.piles.map((pile) => ({ ...pile, pieces: pile.secret ?? pile.pieces })) } }
-        : { ...showing, isHidden, moves: moves.filter((move) => !isSecret(move)) };
+        : { ...showing, isHidden, view: { ...view, facts: view.facts?.filter((fact) => !isHidden || !fact.isSecret) }, moves: moves.filter((move) => !isSecret(move)) };
 }
 
 function offer() {
@@ -246,6 +273,8 @@ function offer() {
 
     return showing && new Offer(showing.view, line.state.returning ? [] : showing.moves, picked, chosen);
 }
+
+const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
 
@@ -264,8 +293,13 @@ function show() {
     const now = offer();
 
     picked = now?.pick ?? null;
-    chosen = now?.score ?? now?.bid ?? null;
-    Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck), prints: showing?.view.deck in PRINTS });
+    chosen = now?.score ?? now?.bid ?? now?.typed ?? null;
+    Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck) });
+    const piles = showing?.view.piles ?? [];
+    const hand = piles.find(({ id, layout }) => layout === 'SPREAD' && id.seat === place.seat);
+    document.documentElement.dataset.besideHand = Boolean(hand) && deckOf(hand) in PRINTS;
+    // Fetched before the first card of a deck is in play
+    for (const deck of piles.map(deckOf)) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing }, now, { reading, order: order(), medium, notes: noting && notes().marks }, act);
 }
@@ -282,6 +316,28 @@ isWide.addEventListener('change', show);
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();
 else show();
+
+// A button that is clicked does not take the focus, which it would keep as something else
+addEventListener('mousedown', (event) => {
+    if (isTyped() && event.target.closest('button')) event.preventDefault();
+});
+
+addEventListener('keydown', (event) => {
+    const { key, ctrlKey, metaKey, altKey, target } = event;
+    const presses = ['Enter', ' '].includes(key) && target.closest('button, a');
+    if (reading || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
+
+    const name = key.length === 1 ? key.toUpperCase() : key;
+    if (!isTyped() || !/^([A-Z ]|Enter|Backspace)$/.test(name)) return;
+
+    event.preventDefault();
+    act.key(name);
+});
+
+addEventListener('arrange', ({ detail }) => {
+    arrange(detail);
+    show();
+});
 
 document.addEventListener('visibilitychange', () => {
     if (document.hidden && peeking) act.peek();
