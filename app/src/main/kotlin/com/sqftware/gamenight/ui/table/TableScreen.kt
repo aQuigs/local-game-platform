@@ -122,7 +122,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val over = shown?.outcome != null
     val resultDue by produceState(initialValue = false, over) {
         if (over) {
-            delay(if (shown.view.hasBoard) BOARD_MILLIS else LAST_PLAY_MILLIS)
+            delay(if (shown.view.hasBoard || shown.view.piles.any { it.kind.drawnWhole }) BOARD_MILLIS else LAST_PLAY_MILLIS)
             value = true
         }
     }

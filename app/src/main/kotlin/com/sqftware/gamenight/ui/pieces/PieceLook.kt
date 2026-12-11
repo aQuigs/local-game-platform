@@ -36,6 +36,9 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** The widest it is drawn in a hand whose pieces do not overlap. */
     open val inRack: Dp get() = 48.dp
 
+    /** How much of the height there is a pile of them that is drawn whole may take. */
+    open val share: Float get() = 1f
+
     /** How a player is told to pick some. */
     @get:StringRes
     open val pick: Int get() = R.string.table_pick
@@ -69,6 +72,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PEG -> PegLook
     PieceKind.GEM -> GemLook
     PieceKind.PIN -> PinLook
+    PieceKind.PAPER -> PaperLook
 }
 
 private val GemLook = OrbLook(row = 0, "stone")
@@ -136,7 +140,15 @@ private object CoinLook : PieceLook(R.string.cards, aspect = 1f, corner = 0.5f, 
 }
 
 /** Its board draws it. */
-private object PegLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+private object PegLook : PieceLook(R.string.board, aspect = 11 / 36f, corner = 0.5f, R.plurals.pieces_described) {
+    override val share get() = 1 / 3f
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Unit
+}
+
+/** As is the sheet it is on. */
+private object PaperLook : PieceLook(R.string.words, aspect = 0.9f, corner = 0f, R.plurals.pieces_described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Unit
 }
