@@ -36,6 +36,7 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
+import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
@@ -60,6 +61,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -673,6 +675,19 @@ class TableShots {
         }
         PassThePigs.shoot(HandTable(8), "pigs-8") { it.view.piles.single().tally.length > 2 }
         shootTurned("pigs-8")
+    }
+
+    @Test
+    fun aBoutOfDiceJiuJitsu() {
+        val table = HandTable(2)
+        fun Snapshot.dice(name: String) = view.piles.filter { it.id.name == name }.flatMap { it.pieces }
+
+        DiceJiuJitsu.shoot(table, "jiujitsu-start") { true }
+        DiceJiuJitsu.shoot(table, "jiujitsu-won") { it.moves.singleOrNull() is Move.Say }
+        shootTurned("jiujitsu-won")
+        DiceJiuJitsu.shoot(table, "jiujitsu-war") { it.dice("dice").size > 4 }
+        DiceJiuJitsu.shoot(table, "jiujitsu-jack") { it.dice("drawn").size > 5 }
+        DiceJiuJitsu.shoot(table, "jiujitsu-queen") { it.dice("dice").any { die -> die is OddDie && die.face == "Q" } }
     }
 
     @Test

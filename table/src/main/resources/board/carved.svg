@@ -1,6 +1,6 @@
 <!--
-The pieces of board games that are carved, and not turned as a checker is: chessmen, by their roles, and marks, each in a square 100 wide.
-The app reads this file itself, so it holds only symbols, made of paths that are either a part of the piece or, as a "shine", a line on it. What
+The pieces of board games that are carved, and not turned as a checker is: chessmen, by their roles, marks and dice, each in a square 100 wide.
+The app reads this file itself, so it holds only symbols, made of paths that are either a part of the piece or, as a "shine", a line on it. The side of a die is "light" or "dark", and its face the "top". What
 those are painted with is up to whatever draws them: the gradients are the page's.
 -->
 <svg xmlns="http://www.w3.org/2000/svg">
@@ -56,5 +56,54 @@ those are painted with is up to whatever draws them: the gradients are the page'
     <symbol id="MARK_O" viewBox="0 0 100 100">
         <path d="M50 3A47 47 0 1 1 50 97A47 47 0 1 1 50 3ZM50 27A23 23 0 1 0 50 73A23 23 0 1 0 50 27Z"/>
         <path class="shine" d="M14 38A38 38 0 0 1 62 12"/>
+    </symbol>
+
+    <symbol id="DIE_CUBE" viewBox="0 0 100 100">
+        <path d="M17.8 4L82.2 4Q96 4 96 17.8L96 82.2Q96 96 82.2 96L17.8 96Q4 96 4 82.2L4 17.8Q4 4 17.8 4Z"/>
+    </symbol>
+
+    <symbol id="DIE_FOUR" viewBox="0 0 100 100">
+        <path d="M50 9L96.8 90L3.2 90Z"/>
+    </symbol>
+
+    <symbol id="DIE_EIGHT" viewBox="0 0 100 100">
+        <path d="M50 3L90.7 26.5L90.7 73.5L50 97L9.3 73.5L9.3 26.5Z"/>
+        <path class="light" d="M50 3L90.7 26.5L90.7 73.5Z"/>
+        <path class="dark" d="M90.7 73.5L50 97L9.3 73.5Z"/>
+        <path class="light" d="M9.3 73.5L9.3 26.5L50 3Z"/>
+        <path class="top" d="M50 3L90.7 73.5L9.3 73.5Z"/>
+    </symbol>
+
+    <symbol id="DIE_TEN" viewBox="0 0 100 100">
+        <path d="M50 3L94 41L94 59L50 97L6 59L6 41Z"/>
+        <path class="light" d="M50 3L94 41L94 59L78 56Z"/>
+        <path class="dark" d="M78 56L94 59L50 97L50 72Z"/>
+        <path class="dark" d="M50 72L50 97L6 59L22 56Z"/>
+        <path class="light" d="M22 56L6 59L6 41L50 3Z"/>
+        <path class="top" d="M50 3L78 56L50 72L22 56Z"/>
+    </symbol>
+
+    <symbol id="DIE_TWELVE" viewBox="0 0 100 100">
+        <path d="M50 3L77.6 12L94.7 35.5L94.7 64.5L77.6 88L50 97L22.4 88L5.3 64.5L5.3 35.5L22.4 12Z"/>
+        <path class="light" d="M50 22L50 3L77.6 12L94.7 35.5L76.6 41.3Z"/>
+        <path class="dark" d="M76.6 41.3L94.7 35.5L94.7 64.5L77.6 88L66.5 72.7Z"/>
+        <path class="dark" d="M66.5 72.7L77.6 88L50 97L22.4 88L33.5 72.7Z"/>
+        <path class="dark" d="M33.5 72.7L22.4 88L5.3 64.5L5.3 35.5L23.4 41.3Z"/>
+        <path class="light" d="M23.4 41.3L5.3 35.5L22.4 12L50 3L50 22Z"/>
+        <path class="top" d="M50 22L76.6 41.3L66.5 72.7L33.5 72.7L23.4 41.3Z"/>
+    </symbol>
+
+    <symbol id="DIE_TWENTY" viewBox="0 0 100 100">
+        <path d="M50 3L90.7 26.5L90.7 73.5L50 97L9.3 73.5L9.3 26.5Z"/>
+        <path class="light" d="M50 20L76 65L90.7 26.5Z"/>
+        <path class="dark" d="M50 20L50 3L90.7 26.5Z"/>
+        <path class="dark" d="M76 65L90.7 26.5L90.7 73.5Z"/>
+        <path class="dark" d="M76 65L24 65L50 97Z"/>
+        <path class="dark" d="M76 65L90.7 73.5L50 97Z"/>
+        <path class="dark" d="M24 65L50 97L9.3 73.5Z"/>
+        <path class="light" d="M24 65L50 20L9.3 26.5Z"/>
+        <path class="dark" d="M24 65L9.3 73.5L9.3 26.5Z"/>
+        <path class="dark" d="M50 20L9.3 26.5L50 3Z"/>
+        <path class="top" d="M50 20L76 65L24 65Z"/>
     </symbol>
 </svg>

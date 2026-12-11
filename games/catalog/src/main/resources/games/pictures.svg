@@ -77,6 +77,21 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M23.1 21.6C23.1 20.8 23.7 20.1 24.6 20.1C25.4 20.1 26.1 20.8 26.1 21.6C26.1 22.4 25.4 23.1 24.6 23.1C23.7 23.1 23.1 22.4 23.1 21.6Z"/>
     </symbol>
 
+    <symbol id="DiceJiuJitsu" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#8e2119" stroke="#1e1b16" d="M25 2L44.9 13.5L44.9 36.5L25 48L5.1 36.5L5.1 13.5Z"/>
+        <path fill="#dc5a4c" stroke="#1e1b16" d="M25 10.5L37.6 32.2L44.9 13.5Z"/>
+        <path fill="#a82a21" stroke="#1e1b16" d="M37.6 32.2L12.4 32.3L25 48Z"/>
+        <path fill="#dc5a4c" stroke="#1e1b16" d="M12.4 32.3L25 10.5L5.1 13.5Z"/>
+        <path fill="#c0362c" stroke="#1e1b16" d="M25 10.5L37.6 32.2L12.4 32.3Z"/>
+        <path fill="none" stroke="#1e1b16" d="M25.0 10.5L25.0 2.0"/>
+        <path fill="none" stroke="#1e1b16" d="M37.6 32.2L44.9 36.5"/>
+        <path fill="none" stroke="#1e1b16" d="M12.4 32.3L5.1 36.5"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="1.8" d="M19.6 24.6Q19.8 22.6 21.6 22.6Q23.4 22.6 23.4 24.4Q23.4 25.6 19.6 29.4L23.8 29.4M26.4 26Q26.4 22.6 28.4 22.6Q30.4 22.6 30.4 26Q30.4 29.4 28.4 29.4Q26.4 29.4 26.4 26Z"/>
+        <path fill="#2a5fb0" stroke="#1e1b16" d="M39 33L56 33Q61 33 61 38L61 55Q61 60 56 60L39 60Q34 60 34 55L34 38Q34 33 39 33Z"/>
+        <path fill="#fbf7ec" stroke="none" d="M44.9 46.5C44.9 45.07 46.07 43.9 47.5 43.9C48.93 43.9 50.1 45.07 50.1 46.5C50.1 47.93 48.93 49.1 47.5 49.1C46.07 49.1 44.9 47.93 44.9 46.5ZM37.9 39.5C37.9 38.07 39.07 36.9 40.5 36.9C41.93 36.9 43.1 38.07 43.1 39.5C43.1 40.93 41.93 42.1 40.5 42.1C39.07 42.1 37.9 40.93 37.9 39.5ZM51.9 53.5C51.9 52.07 53.07 50.9 54.5 50.9C55.93 50.9 57.1 52.07 57.1 53.5C57.1 54.93 55.93 56.1 54.5 56.1C53.07 56.1 51.9 54.93 51.9 53.5ZM37.9 53.5C37.9 52.07 39.07 50.9 40.5 50.9C41.93 50.9 43.1 52.07 43.1 53.5C43.1 54.93 41.93 56.1 40.5 56.1C39.07 56.1 37.9 54.93 37.9 53.5ZM51.9 39.5C51.9 38.07 53.07 36.9 54.5 36.9C55.93 36.9 57.1 38.07 57.1 39.5C57.1 40.93 55.93 42.1 54.5 42.1C53.07 42.1 51.9 40.93 51.9 39.5Z"/>
+        <path fill="#f0c43c" stroke="#1e1b16" d="M16 41L29 61L3 61Z"/>
+    </symbol>
+
     <symbol id="Dominoes" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M41.8 8.7L56.9 13Q60.4 14.1 59.4 17.6L48.7 54.7Q47.7 58.3 44.2 57.3L29.1 53Q25.6 51.9 26.6 48.4L37.3 11.3Q38.3 7.7 41.8 8.7Z"/>
         <path fill="none" stroke="#8d8778" stroke-width="1.4" d="M35 30.7L51 35.3"/>

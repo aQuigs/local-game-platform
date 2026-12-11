@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -182,12 +183,13 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
             PilePiece(pile, position, card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
+            pile.counts.getOrNull(position)?.takeIf { it > 1 }?.let { Count(it, Modifier.offset { at(index).round() }.offset(Gap, -Gap).width(card)) }
         }
 
         when {
             countedIn == null -> Unit
-            pile.kind.isRolled -> if (pile.pieces.isNotEmpty()) CountBeside(pile.pieces.size, Modifier.align(Alignment.CenterStart))
-            pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn))
+            pile.pieces.lastOrNull() is Die -> CountBeside(pile.pieces.size, Modifier.align(Alignment.CenterStart))
+            pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn).readOutWithItsPile())
         }
 
         // Two large dice leave it no room at their side
@@ -336,8 +338,7 @@ private fun Count(cards: Int, modifier: Modifier) {
             .padding(2.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = 6.dp, vertical = 1.dp)
-            .readOutWithItsPile(),
+            .padding(horizontal = 6.dp, vertical = 1.dp),
         style = MaterialTheme.typography.pileName,
         softWrap = false,
     )

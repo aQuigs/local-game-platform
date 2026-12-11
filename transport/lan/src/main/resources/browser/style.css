@@ -5,6 +5,17 @@
     --gold: #e6b95c;
     --gap: 6px;
 
+    /* What dice are dyed */
+    --orange: #e07b28;
+    --yellow: #f0c43c;
+    --green: #2f8a4a;
+    --blue: #2a5fb0;
+    --purple: #7a3fa0;
+    --white: var(--cream);
+    --black: #2c292b;
+    --ivory: #e9d9b4;
+    --colors: conic-gradient(var(--red) 0 60deg, var(--yellow) 0 120deg, var(--green) 0 180deg, var(--blue) 0 240deg, var(--white) 0 300deg, var(--black) 0);
+
     /* A card in the middle of the table. Others are measured by it */
     --base: clamp(44px, min(13vw, 10.5vh), 92px);
     --card: var(--base);
@@ -440,7 +451,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
 }
-button.card:not(.back, .empty, .die, .domino):hover { background: #fff; }
+button.card:not(.back, .empty, .die, .odd, .domino):hover { background: #fff; }
 .card.red { color: var(--red); }
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
@@ -504,6 +515,49 @@ body > svg { position: absolute; width: 0; height: 0; }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
 .card.die.back { display: grid; place-items: center; font: 700 calc(var(--card) * .6)/1 system-ui, sans-serif; }
 .spots { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
+/* As the app's OddDieFace */
+.card.odd { flex: none; display: grid; place-items: center; height: var(--card); border: 0; background: none; box-shadow: none; color: var(--written, #fff); }
+.card.odd:is(.ORANGE, .YELLOW, .WHITE, .IVORY) { color: var(--written, var(--ink)); }
+.stack .deep .odd:not(.can) { box-shadow: none; }
+.odd > * { position: absolute; scale: var(--scale, 1); }
+.odd > svg { width: 100%; height: 100%; overflow: visible; fill: var(--made); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(.02em .12em .08em #000a); }
+symbol .light { fill: #fff3; }
+symbol .dark { fill: #0003; }
+.odd .face { display: grid; place-items: center; width: 100%; height: 100%; font: 700 calc(var(--card) * var(--size, .55) * var(--fit, 1))/1 "Times New Roman", serif; translate: 0 calc(var(--card) * var(--down, 0)); }
+.odd .face.long { --fit: .86; }
+.odd .face.underlined { text-decoration: underline; }
+.odd .face.paint { width: 50%; height: 50%; border: 1px solid var(--ink); border-radius: 50%; background: var(--paint); }
+.odd .face.poker { font-size: calc(var(--card) * .24); --engraved: currentColor; --wash: 0; --thick: 18; }
+.poker .court { inset: 11% 24%; width: 52%; height: 78%; }
+.poker .spot.ACE { font-size: 3.2em; }
+.poker i { position: absolute; left: 9%; top: 6%; font-style: normal; }
+.poker i.turned { inset: auto 9% 6% auto; rotate: 180deg; }
+/* Only the lines of a picture, and not the one around it, if it is engraved */
+symbol[id$=_HEARTS] path { fill-opacity: var(--wash, 1); }
+symbol[id$=_HEARTS] path[fill="#1e1b16"] { fill: var(--engraved, #1e1b16); fill-opacity: 1; }
+symbol[id$=_HEARTS] path[stroke] { stroke: var(--engraved, #1b2547); }
+symbol[id$=_HEARTS] path[stroke]:not([stroke-width]) { stroke-width: var(--thick, 6); }
+symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
+.odd.SMALL { --scale: .6; }
+.odd.MEDIUM { --scale: .8; }
+.odd.CUBE { --scale: .87; }
+.odd.FOUR { --size: .36; --down: .11; }
+.odd.EIGHT { --size: .36; --down: .02; }
+.odd.TEN { --size: .32; --down: -.04; }
+.odd.TWELVE { --size: .28; }
+.odd.TWENTY { --size: .22; --down: .01; }
+.hand:has(.odd) { --card: min(calc(var(--base) * .9), 50px); }
+.hand:has(.odd) .dice .cards:has(> :first-child) { flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0; }
+.hand:has(.odd) .dice .cards:has(> :first-child) .slot { width: var(--card); }
+/* In two rows as long as each other, if not in one */
+@media (max-width: 620px) {
+    .hand .cards:has(.odd):has(> :nth-child(8)) { max-width: calc((var(--card) + 10px) * 6); }
+    .hand:has(.odd):has(.slot:nth-child(13)) { --card: min(50px, calc((100vw - 32px) / 9 - 10px)); }
+    .hand .cards:has(.odd):has(> :nth-child(13)) { max-width: calc((var(--card) + 10px) * 9); }
+}
+/* What is thrown is what there is to look at, even before it is seen */
+.table:has(.odd) .group > .dice.row { --card: min(21vw, 13vh, 100px); }
+.table:has(.odd) .group > .dice.row:has(.slot:nth-child(4)) { --card: min(15vw, 11vh, 80px); }
 /* A picture has room in it for a shadow */
 .card.pig { border: 0; background: none; box-shadow: none; }
 /* Fetched before there are any, which would be blank until it came */
@@ -654,6 +708,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .scores tr:not(.chosen) .penciled { font-weight: 400; opacity: .55; }
 .scores .sum { background: #b9b2a059; }
 
+.slot:has(> b) { position: relative; }
+.slot > b { position: absolute; top: -6px; right: -6px; padding: 0 6px; border-radius: 9px; background: var(--felt-highest); font-size: .75rem; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can, .chains .card.can, .track.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }

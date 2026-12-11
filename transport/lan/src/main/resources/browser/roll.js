@@ -48,6 +48,7 @@ function tumble(die, position) {
         { transform: 'none' },
     ], { duration });
     if (isPig) die.firstChild.animate(TUMBLING, { duration: duration * .8, iterationStart: position % 2 / 2 });
+    else if (die.matches('.odd')) die.querySelector('.face').animate([{ opacity: 0 }, { opacity: 0 }], { duration: duration * .8 });
     else turn(die, performance.now() + duration * .8);
 }
 
