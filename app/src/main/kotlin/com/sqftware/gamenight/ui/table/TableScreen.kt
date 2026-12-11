@@ -178,6 +178,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         kept[game] = it
                     }
                 },
+                racks = orders?.racks ?: remember { Racks() },
                 onNotebook = { noting = true }.takeIf { pencil != null && shown.view.notebook != null && !hidden },
             )
 

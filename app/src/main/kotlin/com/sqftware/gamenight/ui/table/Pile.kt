@@ -25,10 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.Piece
@@ -183,7 +186,7 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 
 /** The outline of a piece, where there is none but a pile has its place. */
 @Composable
-private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
+internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
     if (pile.pieces.isEmpty() && pile.label.isNotEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
@@ -317,6 +320,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
+            .then(if (pile.place is PilePlace.Cell) Modifier else Modifier.tinted(pile.glow[position], pile.kind.look.corner))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         speaks = step == 0 && face == piece && (piece != null || playable) && !under,
@@ -326,13 +330,27 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     )
 }
 
+/** A piece that is to be looked at, where it lies on no board. What is written on it keeps its color. */
+private fun Modifier.tinted(glow: Glow?, corner: Float): Modifier {
+    val tint = when (glow) {
+        null -> return this
+        Glow.THREATENED -> Color(0xFFFFBDB5)
+        Glow.MOVED, Glow.WON -> Color(0xFFFFE9A8)
+    }
+
+    return drawWithContent {
+        drawContent()
+        drawRoundRect(tint, cornerRadius = CornerRadius(size.width * corner), blendMode = BlendMode.Darken)
+    }
+}
+
 @Composable
 private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner)
+    return (if (picked || pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner) else this)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)

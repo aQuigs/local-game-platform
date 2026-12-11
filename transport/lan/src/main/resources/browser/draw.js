@@ -3,6 +3,7 @@ import { flying } from './fly.js';
 import { toApp } from './launch.js';
 import { LOOKS, drawPiece } from './pieces.js';
 import { invite } from './seal.js';
+import { laySets } from './sets.js';
 import { table } from './table.js';
 
 // The longest name a table shows
@@ -12,7 +13,10 @@ const LONGEST_NAME = 24;
 export function draw(page, state, offer, { reading, medium, ...mine }, act) {
     const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), reading && state.place && guideOver(state.place, act));
 
-    flying(page, () => update(page, fresh));
+    flying(page, () => {
+        update(page, fresh);
+        laySets();
+    });
 }
 
 function screen(state, offer, mine, medium, act) {

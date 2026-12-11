@@ -298,6 +298,15 @@ fun ComposeTestRule.touchPile(pile: PileId) {
     }
 }
 
+fun ComposeTestRule.drag(start: Offset, end: Offset) {
+    // One by one, for the table to be drawn between them
+    onRoot().performTouchInput { down(start) }
+    onRoot().performTouchInput { moveTo((start + end) / 2f) }
+    onRoot().performTouchInput { moveTo(end) }
+    onRoot().performTouchInput { up() }
+    waitForIdle()
+}
+
 /** Touches the card at [position] in [pile] as a player would, scrolling it out of where a long hand packs its cards first. */
 fun ComposeTestRule.touchPiece(pile: PileId, position: Int) {
     val card = hasTestTag(pieceTag(pile, position))

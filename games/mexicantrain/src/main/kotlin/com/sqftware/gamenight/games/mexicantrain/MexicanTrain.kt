@@ -131,7 +131,7 @@ object MexicanTrain : Game<MexicanTrainState> {
         val uncovered = state.uncovered?.let { Fact("Cover the", "${state.trains.getValue(it).last()}") }
         val open = state.open.map { Fact("Open", seats = setOf(it)) }
 
-        return TableView(state.hands.views(seat, isOver) + trains + middle, outcome(state)?.lastWord() ?: state.notice, listOfNotNull(round, uncovered) + state.scores.facts() + if (isOver) state.hands.facts() else open)
+        return TableView(state.hands.views(PieceKind.DOMINO, seat, isOver) + trains + middle, outcome(state)?.lastWord() ?: state.notice, listOfNotNull(round, uncovered) + state.scores.facts() + if (isOver) state.hands.facts() else open)
     }
 
     /** What lies on a train that is open. */

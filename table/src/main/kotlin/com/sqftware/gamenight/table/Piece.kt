@@ -19,6 +19,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     DEED(isCard = true),
     DIE(isRolled = true),
     DOMINO,
+    NUMBER_TILE,
     CHECKER,
     FLAP(isHinged = true),
     PIG(isRolled = true),
@@ -145,6 +146,25 @@ data class Domino(val first: Int, val second: Int) : Piece {
         fun set(highest: Int): List<Domino> = (0..highest).flatMap { high -> (0..high).map { Domino(high, it) } }
     }
 }
+
+/** A tile with a [number] on it, or with none a joker. */
+@Serializable
+@SerialName("numberTile")
+data class NumberTile(val color: TileColor, val number: Int? = null) : Piece {
+    init {
+        require(number == null || number in numbers) { "There is no $this" }
+    }
+
+    val isJoker: Boolean get() = number == null
+
+    override fun toString() = "${color.name.lowercase()} ${number ?: "joker"}"
+
+    companion object {
+        val numbers = 1..13
+    }
+}
+
+enum class TileColor { BLACK, RED, BLUE, ORANGE }
 
 /** A round piece of a board game. One that is [crowned] lies with its other side up, and one with another color [under] it is a flat disc. */
 @Serializable

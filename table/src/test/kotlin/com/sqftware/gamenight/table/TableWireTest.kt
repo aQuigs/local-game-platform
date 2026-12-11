@@ -61,7 +61,7 @@ class TableWireTest {
     fun eachWayAPileLiesIsWrittenLikeThis() {
         val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
 
-        assertEquals(listOf("STACK", "HEAP", "LOOSE", "ROW", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
+        assertEquals(listOf("STACK", "HEAP", "LOOSE", "ROW", "JOINED", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
     }
 
     @Test
@@ -138,6 +138,16 @@ class TableWireTest {
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
         assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("6", "7")) }
+    }
+
+    @Test
+    fun aPileOfNumberedTilesIsWrittenLikeThis() {
+        val pile = PileView(PileId("set1"), "", PileLayout.ROW, listOf(NumberTile(TileColor.RED, 7), NumberTile(TileColor.BLACK)), kind = PieceKind.NUMBER_TILE)
+        val written = """{"id":{"name":"set1"},"label":"","layout":"ROW","pieces":[{"type":"numberTile","color":"RED","number":7},{"type":"numberTile","color":"BLACK"}],"kind":"NUMBER_TILE"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("7", "14")) }
     }
 
     @Test

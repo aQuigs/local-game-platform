@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -30,6 +31,12 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
 
+    /** Whether a hand of them can be sorted one way or another. */
+    open val isSorted: Boolean get() = false
+
+    /** The color of the rack they are held on, if they are. Then most can be played, so that a ring around each would say nothing. */
+    open val rack: Color? get() = null
+
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 
@@ -54,6 +61,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.DEED -> DeedLook
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
+    PieceKind.NUMBER_TILE -> NumberTileLook
     PieceKind.CHECKER -> CheckerLook
     PieceKind.FLAP -> FlapLook
     PieceKind.PIG -> PigLook
@@ -81,6 +89,8 @@ private val StoneLook = OrbLook(row = 2, "stone")
 private val MarbleLook = OrbLook(row = 0, "marble")
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
+    override val isSorted get() = true
+
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
         is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
@@ -115,7 +125,7 @@ private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plu
     }
 }
 
-private object DominoLook : PieceLook(R.string.dominoes, aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
+private object DominoLook : PieceLook(R.string.tiles, aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
     override val isAllFace get() = true
     override val pick get() = R.string.table_pick_tile
 

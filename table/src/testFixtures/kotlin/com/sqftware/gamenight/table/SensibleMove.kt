@@ -13,6 +13,7 @@ import kotlin.random.Random
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
+ * It lays numbered tiles in sets, and then makes the last move there is, which is to be done.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
     val bids = moves.mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
@@ -37,6 +38,10 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     }
 
     val plays = moves.filterIsInstance<Move.Play>()
+    if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
+        return plays.flatMap(::sets).randomOrNull(random)?.takeIf { random.nextInt(3) > 0 } ?: moves.last()
+    }
+
     val onBoard = plays.filter { it.to in cells }
     if (onBoard.isNotEmpty()) {
         if (endTurn in moves) return if (random.nextBoolean()) endTurn else onBoard.random(random)
@@ -80,6 +85,27 @@ private fun Move.Play.choosing(cards: List<Piece?>, random: Random): Move.Play {
     val chosen = if (asSaid.isEmpty() || random.nextInt(4) == 0) positions.shuffled(random).take(random.nextInt(1, most + 1)) else asSaid.take(most)
 
     return copy(positions = chosen.sorted())
+}
+
+/** Of the tiles in a hand, the sets that three make, or that one would make part of. */
+private fun Snapshot.sets(play: Move.Play): List<Move.Play> {
+    fun tiles(pile: PileId) = view.piles.first { it.id == pile }.pieces.filterIsInstance<NumberTile>()
+
+    if (play.from.seat == null) return emptyList()
+
+    val there = tiles(play.to)
+    val held = tiles(play.from)
+    fun after(one: Int) = play.positions.filter { it > one && (held[it].number == held[one].number || held[it].color == held[one].color) }
+    val few = if (there.isNotEmpty()) play.positions.map(::listOf) else play.positions.flatMap { a -> after(a).flatMap { b -> after(b).map { listOf(a, b, it) } } }
+
+    return few.filter { positions -> (there + positions.map(held::get)).isSet }.map { play.copy(positions = it) }
+}
+
+private val List<NumberTile>.isSet: Boolean get() {
+    val numbers = mapNotNull { it.number }.sorted()
+    val colors = distinctBy { it.color }.size
+
+    return numbers.size == size && (numbers.distinct().size == 1 && colors == size || colors == 1 && numbers.zipWithNext().all { (lower, higher) -> higher == lower + 1 })
 }
 
 private val Piece.height: Int? get() = when (this) {

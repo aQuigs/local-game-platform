@@ -34,7 +34,7 @@ sealed interface Move {
 
         override fun covers(move: Move): Boolean = when {
             most == null -> this == move
-            else -> move is Play && copy(positions = move.positions) == move && move.positions.size in 1..most && positions.containsAll(move.positions)
+            else -> move is Play && from == move.from && to == move.to && most == move.most && word == move.word && move.positions.size in 1..most && positions.containsAll(move.positions)
         }
     }
 

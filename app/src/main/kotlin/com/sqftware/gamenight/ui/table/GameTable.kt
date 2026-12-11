@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,9 +47,11 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
@@ -56,6 +60,7 @@ import com.sqftware.gamenight.table.SideScore
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.TileColor
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
@@ -64,6 +69,7 @@ import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
+import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.min
 
@@ -87,6 +93,9 @@ private val MiddleRoom = 76.dp
 private val HandCard = 48.dp
 private val AroundBoard = 250.dp
 
+/** The height that sets leave what lies at the seats across the table. */
+private val BesideSets = 48.dp
+
 /** The width of what lies beside a hand. */
 private val BesideHand = 80.dp
 
@@ -102,11 +111,18 @@ fun GameTable(
     onHowToPlay: (() -> Unit)? = null,
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
+    racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
 ) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
-    val plan = TablePlan(ui.view, ui.seats, order)
+    val plan = TablePlan(ui.view, ui.seats, order, racks)
     val touches = rememberTouches(ui, onMove)
+    val drawn = LocalFlight.current.drawn
+    val rack = plan.hand?.takeIf { it.look.rack != null }
+
+    fun keep(hand: List<Piece?>) = racks.set(plan.near.seat, hand)
+
+    SideEffect { if (rack == null) racks.clear() else rack.run { keep(racks[plan.near.seat].keeping(shown.map(pile.pieces::get), isLaying = pile.gaps.isNotEmpty())) } }
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
@@ -144,8 +160,13 @@ fun GameTable(
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
             onNotebook?.let { NotebookMark(it) }
-            if (plan.hand?.pile?.kind == PieceKind.CARD && plan.hand.deck !in Print.sheets && onOrder != null) {
-                OrderMark(order.other, plan.hand.pile.pieces.any { it is ColorCard }, onOrder)
+            if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
+                val colors = plan.hand.pile.run { if (kind == PieceKind.NUMBER_TILE) TileColor.entries.map { it.ink } else if (pieces.any { it is ColorCard }) CardColor.entries.map { it.ink } else null }
+
+                OrderMark(order.other, colors) { by ->
+                    rack?.run { keep(pile.pieces.sortedWith(by.comparator(ui.view.acesLow))) }
+                    onOrder(by)
+                }
             }
         }
         plan.hand?.let {
@@ -168,7 +189,10 @@ fun GameTable(
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize(), Alignment.Center) {
+    val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
+    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, plan.sets, next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
+
+    BoxWithConstraints(modifier.fillMaxSize().then(dragged), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
@@ -222,10 +246,10 @@ fun GameTable(
 }
 
 @Composable
-private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> Unit) = when (to) {
-    HandOrder.RANK -> Mark(stringResource(if (colored) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
-    HandOrder.SUIT -> Mark(stringResource(if (colored) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
-        if (colored) ColorsMark(Modifier.size(16.dp)) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
+private fun OrderMark(to: HandOrder, colors: List<Color>?, onOrder: (HandOrder) -> Unit) = when (to) {
+    HandOrder.RANK -> Mark(stringResource(if (colors != null) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
+    HandOrder.SUIT -> Mark(stringResource(if (colors != null) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
+        if (colors != null) ColorsMark(Modifier.size(16.dp), colors) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
     }
 }
 
@@ -273,7 +297,8 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val wholes = Wholes(plan.wholes, maxWidth, room)
         val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes, name, strips)
+        val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
@@ -297,6 +322,9 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             plan.farSecond?.let {
                 seats(it)
                 Across(it, Alignment.TopCenter)
+            }
+            if (plan.sets.isNotEmpty()) {
+                Sets(plan.sets, touches.piles, Modifier.fillMaxWidth().height(sets - Gap))
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
             if (plan.wholes.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
