@@ -35,13 +35,14 @@ sealed interface Phase {
     /** [route] is the last attack, if it can go on. */
     data class Attacking(val route: Route? = null) : Phase
 
-    /** The losses are yet to be taken off. [blitz] is how many rolls in a row this makes, or 0 where only one was asked for. */
-    data class Rolled(val route: Route, val blitz: Int = 0) : Phase
+    /** The losses are yet to be taken off. [blitz] is how many rolls in a row this makes, or 0 where only one was asked for. [killed] and [lost] are of those before it. */
+    data class Rolled(val route: Route, val blitz: Int = 0, val killed: Int = 0, val lost: Int = 0) : Phase
 
-    /** At [least] so many have to be where [route] leads. The turn then ends if it [isLast]. */
-    data class Moving(val route: Route, val least: Int, val isLast: Boolean) : Phase
+    /** At [least] so many have to be where [route] leads. If it is for [fortifying], the turn then ends, unless all are taken back. */
+    data class Moving(val route: Route, val least: Int, val fortifying: Fortifying? = null) : Phase
 
-    data object Fortifying : Phase
+    /** [route] is the attack to go back to. */
+    data class Fortifying(val route: Route? = null) : Phase
 }
 
 data class RiskState(

@@ -91,7 +91,7 @@ private fun RiskState.facts(): List<Fact> {
     val ofSeats = contenders.seats.flatMap { seat ->
         val cards = hand(seat).size.let { if (it == 1) "1 card" else "$it cards" }
 
-        listOf("${tokens[seat.index].name} ${ownedBy(seat).size}", if (seat in contenders.stillIn) cards else "out").map { Fact(it, seats = setOf(seat)) }
+        listOf("${tokens[seat.index].name} ${ownedBy(seat).size}", if (seat in contenders.stillIn || ownedBy(seat).isNotEmpty()) cards else "out").map { Fact(it, seats = setOf(seat)) }
     }
 
     return ofSeats + listOf(Fact("Next set", "$nextSet")).filter { rules[Risk.rising] }
@@ -103,7 +103,7 @@ private fun RiskState.ask(seat: Seat): String = when (phase) {
     is Phase.Setup, is Phase.Placing -> "Place ${armies(reserve(seat).left)}"
     is Phase.Attacking -> "Attack or stop"
     is Phase.Moving -> "Tap to move more"
-    Phase.Fortifying -> "Fortify from where?"
+    is Phase.Fortifying -> "Fortify from where?"
     is Phase.Rolled -> ""
 }.takeIf { phase is Phase.Setup || seat == turn }.orEmpty()
 

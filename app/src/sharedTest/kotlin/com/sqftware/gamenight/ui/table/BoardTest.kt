@@ -529,8 +529,8 @@ class BoardTest {
         val placing = trading.copy(hands = List(6) { cards.take(4) }, reserves = List(6) { Reserve(5, listOf(route.from)) })
         val attacking = five.copy(phase = RiskPhase.Attacking(route))
         val rolled = five.copy(phase = RiskPhase.Rolled(route))
-        val moving = five.copy(phase = RiskPhase.Moving(route, least = 3, isLast = false))
-        val fortifying = five.copy(phase = RiskPhase.Fortifying)
+        val moving = five.copy(phase = RiskPhase.Moving(route, least = 3))
+        val fortifying = five.copy(phase = RiskPhase.Fortifying())
         var match by mutableStateOf(start.match())
         showMatch({ match })
 

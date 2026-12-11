@@ -51,7 +51,7 @@ internal fun RiskState.traded(positions: List<Int>): RiskState {
     return if (held == null) traded else traded.changed(held, 2).copy(notice = Notice("trades a set for $worth, and 2 in ${held.title}", turn))
 }
 
-internal fun RiskState.attacked(route: Route, blitz: Int = 0) = rolled(route, blitz).copy(notice = Notice("attacks ${route.to.title} from ${route.from.title}", turn))
+internal fun RiskState.attacked(route: Route, blitz: Int = 0) = rolled(Phase.Rolled(route, blitz)).copy(notice = Notice("attacks ${route.to.title} from ${route.from.title}", turn))
 
 /** The losses are taken off. A blitz goes on, with ever more rolls at once, for even a long one to be over soon. */
 internal fun RiskState.fought(blitz: Int): RiskState =
@@ -59,15 +59,8 @@ internal fun RiskState.fought(blitz: Int): RiskState =
 
 internal fun RiskState.moved(route: Route, armies: Int = 1) = changed(route.from, -armies).changed(route.to, armies)
 
-/** More may follow along [route], if any are left to. */
-internal fun RiskState.entering(route: Route, least: Int, isLast: Boolean) = if (count(route.from) > 1) copy(phase = Phase.Moving(route, least, isLast)) else settled(isLast)
-
-/** Once all have moved that are to. */
-internal fun RiskState.settled(isLast: Boolean) = when {
-    isLast -> turnOver()
-    hand(turn).size > FULL_HAND -> copy(phase = Phase.Placing(isStart = false))
-    else -> copy(phase = Phase.Attacking())
-}
+/** Once all have moved in that are to. */
+internal fun RiskState.settled() = copy(phase = if (hand(turn).size > FULL_HAND) Phase.Placing(isStart = false) else Phase.Attacking())
 
 internal fun RiskState.turnOver() = (if (hasTaken) drawn() else this).begun(contenders.stillIn.inTurnAfter(turn).first())
 
@@ -84,32 +77,35 @@ private fun RiskState.drawn(): RiskState {
     return holding(turn, hand(turn) + cards.take(1)).copy(deck = cards.drop(1), traded = left, seed = random.nextLong())
 }
 
-private fun RiskState.rolled(route: Route, blitz: Int): RiskState {
+private fun RiskState.rolled(roll: Phase.Rolled): RiskState {
     val random = Random(seed)
+    val (from, to) = roll.route
 
     fun roll(dice: Int) = List(dice) { Die.faces.random(random) }.sortedDescending()
 
     return copy(
-        attack = roll(min(MOST_DICE, count(route.from) - 1)),
-        defense = roll(min(2, count(route.to))),
+        attack = roll(min(MOST_DICE, count(from) - 1)),
+        defense = roll(min(2, count(to))),
         rolls = rolls + 1,
         seed = random.nextLong(),
-        phase = Phase.Rolled(route, blitz),
+        phase = roll,
     )
 }
 
 private fun RiskState.resolved(roll: Phase.Rolled): RiskState {
     val (route, blitz) = roll
     val pairs = attack.zip(defense)
-    val killed = pairs.count { (ours, theirs) -> ours > theirs }
-    val lost = pairs.size - killed
-    val fought = changed(route.from, -lost).changed(route.to, -killed).copy(notice = Notice("kills $killed, loses $lost", turn))
+    val wins = pairs.count { (ours, theirs) -> ours > theirs }
+    val losses = pairs.size - wins
+    val killed = roll.killed + wins
+    val lost = roll.lost + losses
+    val fought = changed(route.from, -losses).changed(route.to, -wins)
     val left = fought.count(route.from)
 
     return when {
         fought.count(route.to) == 0 -> fought.taken(route)
-        blitz > 0 && left > MOST_DICE -> fought.rolled(route, blitz + 1)
-        else -> fought.copy(phase = Phase.Attacking(route.takeIf { left > 1 }))
+        blitz > 0 && left > MOST_DICE -> fought.rolled(Phase.Rolled(route, blitz + 1, killed, lost))
+        else -> fought.copy(phase = Phase.Attacking(route.takeIf { left > 1 }), notice = Notice("kills $killed, loses $lost", turn))
     }
 }
 
@@ -118,7 +114,11 @@ private fun RiskState.taken(route: Route): RiskState {
     val taken = copy(armies = armies + (route.to to Army(turn, 0)), hasTaken = true, phase = Phase.Attacking(), notice = Notice("takes ${route.to.title}", turn)).moved(route, attack.size)
     val now = (if (loser != null && taken.ownedBy(loser).isEmpty()) taken.without(loser, route.to) else taken).wonIfEnough()
 
-    return if (now.contenders.outcome == null) now.entering(route, least = attack.size, isLast = false) else now
+    return when {
+        now.contenders.outcome != null -> now
+        now.count(route.from) > 1 -> now.copy(phase = Phase.Moving(route, least = attack.size))
+        else -> now.settled()
+    }
 }
 
 /** [loser] is out, having lost its [last]. */

@@ -35,7 +35,7 @@ internal fun RiskState.choices(seat: Seat): List<Choice<RiskState>> = when {
         is Phase.Placing -> (if (phase.isStart || mustTrade) trading() else emptyList()) + if (mustTrade) emptyList() else placing(turn)
         is Phase.Attacking -> attacking(phase.route)
         is Phase.Moving -> moving(phase)
-        Phase.Fortifying -> fortifying()
+        is Phase.Fortifying -> fortifying(phase)
         is Phase.Rolled -> emptyList()
     }
 }
@@ -68,24 +68,27 @@ private fun RiskState.attacking(route: Route?): List<Choice<RiskState>> = buildL
         if (count(route.from) > MOST_DICE) add(Say.blitz.then { attacked(route, blitz = 1) })
     }
 
-    if (armed.any { from -> from.neighbors.any { owner(it) == turn } }) add(Say.fortify.then { copy(phase = Phase.Fortifying) })
+    if (armed.any { from -> from.neighbors.any { owner(it) == turn } }) add(Say.fortify.then { copy(phase = Phase.Fortifying(route)) })
     add(endTurn.then { turnOver() })
 }
 
 private fun RiskState.moving(phase: Phase.Moving): List<Choice<RiskState>> {
-    val (from, to) = phase.route
+    val (route, least, fortifying) = phase
+    val (from, to) = route
+
+    fun RiskState.done() = if (fortifying == null) settled() else turnOver()
 
     return listOfNotNull(
-        touching(to) { moved(phase.route) }.takeIf { count(from) > 1 },
-        touching(from) { moved(Route(to, from)) }.takeIf { count(to) > phase.least },
-        Say.done.then { settled(phase.isLast) },
-        Say.moveAll.then { moved(phase.route, count(from) - 1).settled(phase.isLast) }.takeIf { count(from) > 1 },
+        touching(to) { moved(route) }.takeIf { count(from) > 1 },
+        touching(from) { moved(Route(to, from)).copy(phase = fortifying?.takeIf { count(to) == least + 1 } ?: phase) }.takeIf { count(to) > least },
+        Say.done.then { done() },
+        Say.moveAll.then { moved(route, count(from) - 1).done() }.takeIf { count(from) > 1 },
     )
 }
 
-private fun RiskState.fortifying(): List<Choice<RiskState>> =
-    armed.flatMap { from -> reach(from).map { to -> going(from, to) { moved(it).entering(it, least = count(to), isLast = true) } } } +
-        Say.back.then { copy(phase = Phase.Attacking()) } + endTurn.then { turnOver() }
+private fun RiskState.fortifying(phase: Phase.Fortifying): List<Choice<RiskState>> =
+    armed.flatMap { from -> reach(from).map { to -> going(from, to) { moved(it).copy(phase = Phase.Moving(it, least = count(to), phase)) } } } +
+        Say.back.then { copy(phase = Phase.Attacking(phase.route)) } + endTurn.then { turnOver() }
 
 private fun touching(territory: Territory, word: String? = null, effect: () -> RiskState) = Move.Flip(territory.pile, territory.pile, word).then { effect() }
 

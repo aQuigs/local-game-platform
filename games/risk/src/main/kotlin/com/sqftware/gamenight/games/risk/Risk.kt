@@ -34,14 +34,16 @@ object Risk : Game<RiskState> {
         "When you take a territory, at least as many armies move in as you rolled dice. One always stays behind.",
         "Last, you can fortify: move armies once to ${if (rules[anywhere]) "any territory you can get to through your own" else "a territory of yours next to them"}. If you took a territory this turn, you get a card.",
         "At the start of your turn, you can trade in three cards that are alike or all different for armies. A wild card can be anything. ${if (rules[rising]) "Each set anyone trades in is worth more than the last." else "Three infantry are worth 4, three cavalry 6, three artillery 8, and one of each 10."} If you hold a territory they show, two more armies go there. With five cards, you have to trade.",
-        "When you take a player's last territory, they're out and you get their cards. With two players, a neutral army that never attacks is in your way.",
+        "When you take a player's last territory, they're out and you get their cards. If you then have six or more, you trade right away. With two players, a neutral army that never attacks is in your way.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): RiskState {
         val random = Random(seed)
+        val first = seats(players).random(random)
         val shares = max(players, 3)
         val dealt = if (rules[claim]) emptyList() else Territory.entries.shuffled(random)
-        val armies = dealt.withIndex().associate { (index, territory) -> territory to if (index % shares < players) Army(Seat(index % shares)) else neutral(index / shares) }
+        // From whoever goes last, to make up for it
+        val armies = dealt.withIndex().associate { (index, territory) -> territory to if (index % shares < players) Army(Seat((first.index - 1 - index % shares).mod(players))) else neutral(index / shares) }
         val each = if (players == 2) 40 else 50 - 5 * players
 
         return RiskState(
@@ -49,7 +51,7 @@ object Risk : Game<RiskState> {
             armies,
             seats(players).map { seat -> Reserve(each - armies.values.count { it.owner == seat }) },
             (Territory.entries.map(::RiskCard) + List(2) { RiskCard() }).shuffled(random),
-            turn = seats(players).random(random),
+            turn = first,
             seed = random.nextLong(),
         )
     }
