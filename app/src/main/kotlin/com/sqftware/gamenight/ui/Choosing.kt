@@ -1,10 +1,16 @@
 package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -12,11 +18,13 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private const val GRAY = 0.38f
@@ -52,16 +60,20 @@ fun <T> Choices(
     val plain = SegmentedButtonDefaults.colors()
     val gray = plain.copy(inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
 
-    SingleChoiceSegmentedButtonRow(modifier) {
-        choices.forEachIndexed { position, choice ->
-            SegmentedButton(
-                selected = choice == chosen,
-                onClick = { onChoose(choice) },
-                shape = SegmentedButtonDefaults.itemShape(position, choices.size),
-                modifier = Modifier.testTag("$tag:$choice"),
-                colors = if (isGray(choice)) gray else plain,
-            ) {
-                Text(title(choice))
+    // All are as tall as the tallest. The room Material keeps around each to touch it is kept around the row instead, or they would fill it
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        SingleChoiceSegmentedButtonRow(modifier.padding(vertical = 4.dp).height(IntrinsicSize.Min)) {
+            choices.forEachIndexed { position, choice ->
+                SegmentedButton(
+                    selected = choice == chosen,
+                    onClick = { onChoose(choice) },
+                    shape = SegmentedButtonDefaults.itemShape(position, choices.size),
+                    modifier = Modifier.fillMaxHeight().testTag("$tag:$choice"),
+                    colors = if (isGray(choice)) gray else plain,
+                ) {
+                    // The row is as narrow as its words allow, so they ask for one line
+                    Text(title(choice), Modifier.width(IntrinsicSize.Max))
+                }
             }
         }
     }

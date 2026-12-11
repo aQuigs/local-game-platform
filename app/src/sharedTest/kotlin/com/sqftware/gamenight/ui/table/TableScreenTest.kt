@@ -137,13 +137,13 @@ class TableScreenTest {
     }
 
     @Test
-    fun aFullTablesResultCanBeReadToItsEndOnAPhoneHeldSideways() {
+    fun aFullTablesResultScrollsOverWhatToDoNextOnAPhoneHeldSideways() {
         val four = List(4) { Player(Seat(it), "Player ${it + 1}") }
         val link = stillTable(bea, four.map { it.seat }, Outcome(four.map { setOf(it.seat) }))
 
         compose.setContent {
             GameNightTheme {
-                DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(640.dp, 280.dp))) {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(640.dp, 340.dp))) {
                     TableScreen(four, listOf(link), guest)
                 }
             }
@@ -151,7 +151,8 @@ class TableScreenTest {
 
         awaitTheResult()
 
-        compose.onNodeWithText("Leave").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Leave").assertIsDisplayed()
+        compose.onNodeWithText("4th Player 4").performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,7 +83,7 @@ fun FootTally(tally: String, card: Dp, modifier: Modifier) {
 
     Text(
         tally,
-        modifier.offset(y = Gap).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite }.background(LocalTableColors.current.playable, CircleShape).padding(horizontal = Gap),
+        modifier.offset(y = Gap).wrapContentWidth(unbounded = true).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite }.background(LocalTableColors.current.playable, CircleShape).padding(horizontal = Gap),
         color = MaterialTheme.colorScheme.onPrimary,
         fontSize = with(LocalDensity.current) { max(card * ON_CARD, Legible).toSp() },
         lineHeight = 1.35.em,

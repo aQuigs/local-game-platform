@@ -1,10 +1,11 @@
 package com.sqftware.gamenight.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
@@ -80,10 +82,12 @@ fun HomeScreen(
         Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
         OutlinedButton(onClick = { pasting = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_invite)) }
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onStats, Modifier.weight(1f)) { Text(stringResource(R.string.stats_title)) }
-            OutlinedButton(onClick = onLook, Modifier.weight(1f)) { Text(stringResource(R.string.look_title)) }
-            OutlinedButton(onClick = onSound, Modifier.weight(1f)) { Text(stringResource(R.string.sound_title)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((title, onOpen) in listOf(R.string.stats_title to onStats, R.string.look_title to onLook, R.string.sound_title to onSound)) {
+                OutlinedButton(onClick = onOpen, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
+                    Text(stringResource(title), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, MaterialTheme.typography.labelLarge.fontSize))
+                }
+            }
         }
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
