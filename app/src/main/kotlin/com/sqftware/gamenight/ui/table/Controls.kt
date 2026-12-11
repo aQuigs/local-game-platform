@@ -172,7 +172,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
         val inline = !narrow && fits(says + others, line)
 
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
-        Column(Modifier.keepingHeight(shared || bidding != null || ui.view.piles.any { it.secret.isNotEmpty() }), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
+        Column(Modifier.keepingHeight(shared || bidding != null || ui.view.piles.any { it.secret.isNotEmpty() }, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
@@ -270,10 +270,10 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
 private fun oneOf(names: List<String>): String =
     ListFormatter.getInstance(LocalConfiguration.current.locales[0], ListFormatter.Type.OR, ListFormatter.Width.WIDE).format(names)
 
-/** As tall as it has been at its tallest while that was [kept], so that the cards beside it stay where they are as what it holds comes and goes. */
+/** As tall as it has been at its tallest while that was [kept], so that the cards beside it stay where they are as what it holds comes and goes, for as long as [during] is the same. */
 @Composable
-private fun Modifier.keepingHeight(kept: Boolean): Modifier {
-    val tallest = remember { intArrayOf(0) }
+private fun Modifier.keepingHeight(kept: Boolean, during: Any): Modifier {
+    val tallest = remember(during) { intArrayOf(0) }
 
     return layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minHeight = constraints.constrainHeight(tallest[0])))

@@ -138,8 +138,11 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
 
     fun isLive(move: Move): Boolean = live.any { it == move || it.covers(move) }
 
-    /** Of the bids there are on [face], the one whose count is nearest to [count]. */
-    fun nearest(count: Int, face: Int): Bid? = bids.keys.filter { it.face == face }.minByOrNull { abs(it.count - count) }
+    /** A bid of each face or suit there is to bid on, from low to high. */
+    val bidKinds: List<Bid> get() = bids.keys.distinctBy { it.copy(count = 1) }.sortedBy { it.face ?: it.suit?.ordinal ?: Suit.entries.size }
+
+    /** Of the bids there are like [kind], the one whose count is nearest to [count]. */
+    fun nearest(count: Int, kind: Bid): Bid? = bids.keys.filter(kind::isLike).minByOrNull { abs(it.count - count) }
 
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 

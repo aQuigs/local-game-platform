@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { keyOf } from './offer.js';
 
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
-const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
+export const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
 const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A', JOKER: '★︎' };
 const PICTURED = ['JACK', 'QUEEN', 'KING', 'JOKER'];
 
@@ -345,6 +345,8 @@ export const LOOKS = {
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
     COIN: { called: 'Cards', draw: drawCoin, pile: 'coins' },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
+    // Drawn by its board
+    PEG: { called: 'Board', pile: '' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

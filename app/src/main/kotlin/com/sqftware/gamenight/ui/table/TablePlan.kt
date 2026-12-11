@@ -241,8 +241,10 @@ class Line(val spots: List<Spot>, private val joined: Boolean, clear: Boolean, r
 
     fun between(step: Dp, card: Dp): Dp = if (joined) step - card else Gap
 
+    val heightInCards: Float get() = spots.maxOf { it.heightInCards }
+
     /** How high [spot] is. Beside a heap it is as high, to lie level with it. */
-    fun heightInCards(spot: Spot): Float = if (spots.any { it.heaped }) spots.maxOf { it.heightInCards } else spot.heightInCards
+    fun heightInCards(spot: Spot): Float = if (spots.any { it.heaped }) heightInCards else spot.heightInCards
 }
 
 /** Those of one owner together, over one name. */
@@ -255,13 +257,14 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
     /**
      * On so many lines, with those of one owner on the same, unless there are chains among them: those lie on one of their own, so that
      * nothing moves aside as they grow. So does each of several rows of pieces that lie clear of each other, which would look like one,
-     * and what lies loose at a seat, under its cards.
+     * what lies loose at a seat, under its cards, and what everyone plays to in the middle, under what only lies there.
      */
     fun inLines(count: Int, clear: Boolean): List<Line> {
         val (chained, others) = spots.partition { it.chains.isNotEmpty() }
         val lines = when {
             chained.isNotEmpty() -> listOf(chained, others).filter { it.isNotEmpty() }
             seat != null && spots.any { it.loose } -> spots.partition { !it.loose }.toList().filter { it.isNotEmpty() }
+            seat == null && spots.any { it.pile.place == PilePlace.InMiddle } -> spots.partition { it.pile.place != PilePlace.InMiddle }.toList().filter { it.isNotEmpty() }
             spots.all { it.isAllFace && it.pile.layout == PileLayout.ROW } -> spots.map(::listOf)
             else -> spots.byOwner.run { chunked(maxOf(ceil(size / count.toFloat()).toInt(), 1)) }.map { it.flatten() }
         }
@@ -284,7 +287,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
         chains.firstOrNull()?.let { Lane(it, seat, hand) }
     }
-    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet()
+    val pegBoard: PileView? = view.piles.firstOrNull { it.kind == PieceKind.PEG }
+    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it != pegBoard } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet()
     val board: Board? = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().ifEmpty { null }?.let(::Board)
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
     private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
@@ -424,7 +428,7 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
 
     private fun List<Line>.words(name: Dp) = Gap * (size - 1) + name * count { line -> line.spots.any { it.named || it.owner != null } }
 
-    private val List<Line>.heightInCards get() = sum { line -> line.spots.maxOf { it.heightInCards } }
+    private val List<Line>.heightInCards get() = sum { it.heightInCards }
 }
 
 private fun <T> List<T>.sum(of: (T) -> Float): Float = fold(0f) { sum, each -> sum + of(each) }

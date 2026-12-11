@@ -12,6 +12,8 @@ dependencies {
 tasks.withType<Test>().configureEach {
     // However many nights are played, the rest of the machine has work of its own to do, such as running an emulator
     jvmArgs("-XX:ActiveProcessorCount=2")
+    // A night keeps all that its phones were sent, which is a lot when a game with a big board goes on and on
+    maxHeapSize = "1g"
     // So that a run is a fresh one whenever what it is asked to play changes
     listOf("NIGHTS", "FIRST_NIGHT").forEach { inputs.property(it, providers.environmentVariable(it).orElse("")) }
     testLogging.showStandardStreams = providers.environmentVariable("NIGHTS").isPresent

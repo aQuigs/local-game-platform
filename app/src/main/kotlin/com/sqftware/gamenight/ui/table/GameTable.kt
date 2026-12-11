@@ -250,9 +250,10 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
+        val pegged = if (plan.pegBoard == null) 0.dp else min(maxWidth / PEG_BOARD_ASPECT, room / 3) + Gap
         val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - boarded - lanes, name, strips)
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - pegged - boarded - lanes, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
@@ -278,6 +279,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
                 Across(it, Alignment.TopCenter)
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
+            plan.pegBoard?.let { PegBoard(it, touches.piles[it.id], Modifier.height(pegged - Gap).align(Alignment.CenterHorizontally)) }
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
@@ -329,5 +331,8 @@ private fun Aside(pile: PileView) {
 
 private val suits = Regex("[${Suit.entries.joinToString("") { "${it.symbol}" }}]")
 
-/** A notice as it is said in [wording]: of the player called [name], when it is about one. Its suits are plain type: a phone's own emoji for the black ones hardly shows on the felt. */
-fun Notice.about(name: String?, wording: Wording): String = listOfNotNull(name, wording.of(text).replace(suits, "$0\uFE0E")).joinToString(" ")
+/** With its suits as plain type: a phone's own emoji for the black ones hardly shows on the felt. */
+fun String.withPlainSuits(): String = replace(suits, "$0\uFE0E")
+
+/** A notice as it is said in [wording]: of the player called [name], when it is about one. */
+fun Notice.about(name: String?, wording: Wording): String = listOfNotNull(name, wording.of(text).withPlainSuits()).joinToString(" ")

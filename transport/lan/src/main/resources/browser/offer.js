@@ -11,6 +11,9 @@ const isPickOf = (swap, { from, positions }) => positions.length === 1 && isEnd(
 
 const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position)) && pick.positions.length <= (play.most ?? play.positions.length);
 
+/** What a bid is on, in words that sort from low to high. */
+export const bidOn = ({ face, suit }) => `${face ?? suit ?? 'no trump'}`;
+
 const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
@@ -80,11 +83,18 @@ export class Offer {
         this.touches = new Map([...once, ...this.ready]);
     }
 
-    /** Of the bids on `face`, the one whose count is nearest to `count`. */
-    nearest(count, face) {
+    /** A bid of each face or suit there is to bid on, from low to high. */
+    get bidKinds() {
+        const kinds = new Map(this.bids.map(({ bid }) => [bidOn(bid), bid]));
+
+        return [...kinds.keys()].sort().map((on) => kinds.get(on));
+    }
+
+    /** Of the bids like `kind`, the one whose count is nearest to `count`. */
+    nearest(count, kind) {
         const off = (say) => Math.abs(say.bid.count - count);
 
-        return this.bids.filter((say) => say.bid.face === face).sort((a, b) => off(a) - off(b))[0];
+        return this.bids.filter((say) => bidOn(say.bid) === bidOn(kind)).sort((a, b) => off(a) - off(b))[0];
     }
 
     isPicked(pile, position) {

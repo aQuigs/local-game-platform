@@ -113,6 +113,16 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
     /** Turns [id] over where it lies, so that it shows its cards to [faces] from now on, laid out as a [layout]. */
     fun turned(id: PileId, faces: Faces, layout: PileLayout = pile(id).layout): TableOf<C> = TableOf(piles + (id to pile(id).copy(faces = faces, layout = layout)))
 
+    /** Makes [id], which lies in the middle of the table, [seat]'s from now on. */
+    fun owned(id: PileId, seat: Seat): TableOf<C> = TableOf(piles + (id to pile(id).copy(place = PilePlace.Owned(seat))))
+
+    /** Leaves a gap in the row [id] wherever two cards side by side are [apart]. */
+    fun spaced(id: PileId, apart: (C, C) -> Boolean): TableOf<C> {
+        val ends = this[id].zipWithNext(apart).withIndex().filter { it.value }.map { it.index + 1 }
+
+        return TableOf(piles + (id to pile(id).copy(gaps = ends.mapIndexedTo(mutableSetOf()) { before, end -> end + before })))
+    }
+
     fun faces(id: PileId): Faces = pile(id).faces
 
     /** The piles as [seat] sees them, with the chips staked on each. */

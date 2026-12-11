@@ -80,7 +80,7 @@ class BidTest {
 
     private fun step(described: String) = compose.onNodeWithContentDescription(described)
 
-    private fun face(face: Int) = compose.onNodeWithTag(bidFaceTag(face))
+    private fun face(face: Int) = compose.onNodeWithTag(bidTag(Bid(1, face)))
 
     /** A die at a seat, which is read out only if its face is seen. */
     private fun die(seat: Seat, position: Int) = compose.onNodeWithTag(pieceTag(PileId("dice", seat), position), useUnmergedTree = true)
@@ -92,7 +92,7 @@ class BidTest {
         show()
 
         face(5).assertIsSelected()
-        step("Fewer dice").assertIsNotEnabled()
+        step("Fewer").assertIsNotEnabled()
         compose.onNodeWithText("Bid 2 of 5").assertExists()
         compose.onNodeWithText("Bid 2 of 6").assertDoesNotExist()
 
@@ -104,7 +104,7 @@ class BidTest {
     fun aBidIsChosenByItsCountAndItsFaceAndMadeByItsButton() {
         show()
 
-        step("More dice").performClick()
+        step("More").performClick()
         face(6).performClick()
         compose.onNodeWithText("Bid 3 of 6").performClick()
 
@@ -117,11 +117,11 @@ class BidTest {
 
         face(2).performClick()
         face(2).assertIsSelected()
-        step("Fewer dice").assertIsNotEnabled()
+        step("Fewer").assertIsNotEnabled()
         compose.onNodeWithText("Bid 3 of 2").assertExists()
 
-        repeat(2) { step("More dice").performClick() }
-        step("More dice").assertIsNotEnabled()
+        repeat(2) { step("More").performClick() }
+        step("More").assertIsNotEnabled()
         compose.onNodeWithText("Bid 5 of 2").assertExists()
     }
 
@@ -132,7 +132,7 @@ class BidTest {
 
         moves = emptyList()
         compose.waitForIdle()
-        step("More dice").assertDoesNotExist()
+        step("More").assertDoesNotExist()
 
         moves = overTwoFours
         compose.waitForIdle()
@@ -188,7 +188,7 @@ class BidTest {
         compose.show { TableScreen(players, listOf(WrittenLink(ann, annsView, overTwoFours)), Role.OnePhone(onPlayAgain = {}, onLeave = {}), onlookers = listOf(WrittenLink(bea, beasView))) }
         compose.settle()
         die(ann, 1).assert(unseen)
-        step("More dice").assertDoesNotExist()
+        step("More").assertDoesNotExist()
 
         step("Show hand").performClick()
         compose.settle()
@@ -196,7 +196,7 @@ class BidTest {
         face(6).performClick()
 
         step("Hide hand").performClick()
-        step("More dice").assertDoesNotExist()
+        step("More").assertDoesNotExist()
         step("Show hand").performClick()
         face(6).assertIsSelected()
     }

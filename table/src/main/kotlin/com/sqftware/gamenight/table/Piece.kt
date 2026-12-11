@@ -26,6 +26,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     HEADSHOT(isCard = true),
     PHRASE(isCard = true),
     COIN,
+
+    /** All of one pile, which is a board with tracks of holes for them. */
+    PEG,
 }
 
 @Serializable
@@ -238,6 +241,11 @@ enum class Person {
     /** As a player says it. */
     val word = capitalized(name)
 }
+
+/** In a hole of one of the three tracks of a board: 0 and -1 are where it starts, and 121 ends every track. */
+@Serializable
+@SerialName("peg")
+data class Peg(val track: Int, val hole: Int) : Piece
 
 enum class PieceColor {
     WHITE,

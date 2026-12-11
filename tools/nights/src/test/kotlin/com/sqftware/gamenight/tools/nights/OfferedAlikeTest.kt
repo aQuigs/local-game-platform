@@ -46,7 +46,7 @@ private const val SHOWN = """{"told":"""
 private const val WHOLE = 4_000
 
 /** What an offer tells that follows from the rest of it, or that only makes a touch. */
-private val FOLLOWS = setOf("bids", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift")
+private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift")
 
 /** What a seat can do is worked out by `Offer` for the app and by `offer.js` for the page, which must come to the same. */
 class OfferedAlikeTest {
@@ -165,7 +165,7 @@ class OfferedAlikeTest {
             "says" to says,
             "pressed" to pressed,
             "bid" to bids[bid],
-            "nearest" to bid?.let { (count) -> Die.faces.flatMap { face -> (-1..1).map { bids[nearest(count + it, face)] } } },
+            "nearest" to bid?.let { (count) -> bidKinds.flatMap { kind -> (-1..1).map { bids[nearest(count + it, kind)] } } },
             "scores" to scores.values,
             "score" to score,
             "keeps" to keeps,
