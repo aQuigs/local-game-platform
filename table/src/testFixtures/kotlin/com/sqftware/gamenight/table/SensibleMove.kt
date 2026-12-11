@@ -10,7 +10,7 @@ import kotlin.random.Random
  * says something else, as to call the last bid, and mostly passes if it can. Before any of that, it mostly lays what it can, as many cards at once as it
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
- * any but all of them. On a board it moves while it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
+ * any but all of them. What it writes is any letters. On a board it moves while it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
     val bids = moves.mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
@@ -57,7 +57,11 @@ fun Snapshot.sensibleMove(random: Random): Move? {
 
     val move = (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)
 
-    return if (move is Move.Play && move.most != null) move.choosing(seen.getValue(move.from), random) else move
+    return when {
+        move is Move.Play && move.most != null -> move.choosing(seen.getValue(move.from), random)
+        move is Move.Write -> move.copy(text = List(random.nextInt(move.least, move.most + 1)) { Move.Write.LETTERS.random(random) }.joinToString(""))
+        else -> move
+    }
 }
 
 private val endings = EarlyEnd.entries.flatMap { listOf(it.ask, it.yes) }

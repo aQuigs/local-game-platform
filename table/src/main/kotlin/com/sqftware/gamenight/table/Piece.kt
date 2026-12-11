@@ -9,9 +9,9 @@ sealed interface Piece
 
 /**
  * What every piece of a pile is, which can be told even from those whose faces are not seen. One that [isRolled] is so where it lies,
- * one that [isHinged] is flipped where it stands, and others move from pile to pile. One that [isCard] may be held, drawn and played, even beside a board.
+ * one that [isHinged] is flipped where it stands, and others move from pile to pile. One that [isCard] may be held, drawn and played, even beside a board. A pile of those that are [drawnWhole] is drawn as one thing.
  */
-enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false, val isCard: Boolean = false) {
+enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false, val isCard: Boolean = false, val drawnWhole: Boolean = false) {
     CARD(isCard = true),
     DEED(isCard = true),
     DIE(isRolled = true),
@@ -35,8 +35,11 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** A peg with a round head, by its color. */
     PIN,
 
-    /** All of one pile, which is a board with tracks of holes for them. */
-    PEG,
+    /** In a board with tracks of holes for them. */
+    PEG(drawnWhole = true),
+
+    /** Put down on a sheet of paper. */
+    PAPER(drawnWhole = true),
 }
 
 @Serializable
@@ -270,6 +273,29 @@ enum class Person {
 @Serializable
 @SerialName("peg")
 data class Peg(val track: Int, val hole: Int) : Piece
+
+/** A line of handwriting, in which each `_` is a blank to fill in. One that [isCrossed] has a line through it. */
+@Serializable
+@SerialName("written")
+data class Written(val text: String, val isCrossed: Boolean = false) : Piece {
+    init {
+        require(text.length <= Move.Write.LONGEST) { "Too long for a line: $text" }
+    }
+}
+
+/** A drawing of a gallows and whoever hangs from it, by how many of its [strokes] are there yet. */
+@Serializable
+@SerialName("gallows")
+data class Gallows(val strokes: Int) : Piece {
+    init {
+        require(strokes in 0..STROKES) { "A gallows has no $strokes strokes" }
+    }
+
+    companion object {
+        /** All there are: the ground, the post, the beam and the rope, then a head, a body, two arms and two legs. */
+        const val STROKES = 10
+    }
+}
 
 enum class PieceColor {
     WHITE,

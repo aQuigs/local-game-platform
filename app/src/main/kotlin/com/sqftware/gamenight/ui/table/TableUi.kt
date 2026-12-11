@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.HideAmongRecentApps
 
 /**
  * A seat as the table shows it. [here] is a seat played on this device, whose piles can be touched, and [away] one whose
@@ -44,8 +45,8 @@ sealed interface Touch {
 /** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. */
 fun Touch?.mover(pile: PileView): Int = (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
 
-/** What each seat played on this device is offered, how that has the piles answer a touch, and how a seat chooses a bid or a score, or makes a move. */
-class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onMove: (Seat, Move) -> Unit)
+/** What each seat played on this device is offered, how that has the piles answer a touch, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. */
+class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onKey: (Seat, Char) -> Unit, val onMove: (Seat, Move) -> Unit)
 
 @Composable
 fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
@@ -59,7 +60,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     SideEffect {
         offers.forEach { (seat, offer) ->
             if (offer.pick == null) picked.remove(seat)
-            if (chosen[seat] !in ui.moves[seat].orEmpty() && ui.peek?.isOpen != false) chosen.remove(seat)
+            if (chosen[seat] !in ui.moves[seat].orEmpty() + offer.typed && ui.peek?.isOpen != false) chosen.remove(seat)
         }
     }
 
@@ -77,6 +78,8 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     }
 
     fun make(seat: Seat, move: Move) {
+        // A score was chosen for the dice as they lay, and what was typed may be a secret
+        if (move is Move.Roll || move is Move.Write) chosen.remove(seat)
         if (move is Move.Play) spent += seat
         onMove(seat, move)
     }
@@ -100,9 +103,13 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         if (move == null) chosen.remove(seat) else chosen[seat] = move
     }
 
-    return Touches(offers, piles + looks, ::choose) { seat, move ->
-        // A score was chosen for the dice as they lay
-        if (move is Move.Roll) choose(seat, null)
-        make(seat, move)
+    fun key(seat: Seat, key: Char) {
+        val now = offer(seat)
+
+        now.type(key)?.let { choose(seat, it) } ?: now.keys[key]?.takeIf(now::isLive)?.let { make(seat, it) }
     }
+
+    if (ui.view.hasKeyboard) HideAmongRecentApps()
+
+    return Touches(offers, piles + looks, ::choose, ::key, ::make)
 }

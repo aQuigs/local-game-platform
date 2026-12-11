@@ -182,6 +182,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                         is Move.Roll -> move.pile.holds(move.kept)
                         is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
                         is Move.Point -> move.seat in match.seats
+                        is Move.Write -> move.text.isEmpty() || move.covers(move)
                     }
                 }
                 assertEquals(told, emptyList<Move>(), amiss)
