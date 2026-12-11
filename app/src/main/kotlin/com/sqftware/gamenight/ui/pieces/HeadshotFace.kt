@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,24 +20,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Headshot
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.Role
 
 private const val COLUMNS = 5
-private val sheet = PictureSheet(R.drawable.headshots, COLUMNS, rows = 4, room = 1f)
+private const val ROWS = 4
+private val sheet = PictureSheet(R.drawable.headshots, COLUMNS, ROWS, room = 1f)
 
 /** How high the band over a space on a board is, and it with its square picture, for its width. */
 private const val BAND = 0.17f
@@ -50,13 +47,12 @@ private val Title = TextStyle(Ink, fontWeight = FontWeight.Medium, fontFamily = 
 
 internal object HeadshotLook : PieceLook(R.string.board, aspect = 1.4f, corner = 0.05f, R.plurals.pieces_described) {
     override val isCounted get() = false
-    override val atSeat get() = 0.9f
     override val pick get() = R.string.table_pick_face
 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val shot = piece as? Headshot
-        val said = (shot?.role?.word ?: "Face-down card").takeIf { speaks }
+        val said = (shot?.name?.shown() ?: "Face-down card").takeIf { speaks }
 
         if (shot != null && shot.traits == null) {
             Space(shot, width, modifier.clearAndSetSemantics { if (said != null) contentDescription = said })
@@ -71,43 +67,41 @@ internal object HeadshotLook : PieceLook(R.string.board, aspect = 1.4f, corner =
 private fun Space(shot: Headshot, width: Dp, modifier: Modifier) {
     val band = width * BAND
     val side = if (shot.aside.isEmpty()) 0.dp else band
-    val name = shot.role.word
+    val name = shot.name.shown()
 
     Box(modifier.size(width, width * SPACE_ASPECT).clip(RoundedCornerShape(width * 0.08f)).background(Ink)) {
-        Likeness(shot.role, width, Modifier.absolutePadding(left = side, top = band).fillMaxSize().clip(RoundedCornerShape(width * 0.02f)), Alignment.Center)
+        Likeness(shot.picture, width, Modifier.absolutePadding(left = side, top = band).fillMaxSize().clip(RoundedCornerShape(width * 0.02f)), Alignment.Center)
         Box(Modifier.absolutePadding(left = side).size(width - side, band), Alignment.Center) { PrintedLine(name, width * minOf(0.14f, 1.6f / name.length), Title.copy(Color.White)) }
-        Box(Modifier.width(side).fillMaxHeight(), Alignment.Center) {
-            PrintedLine(shot.aside, width * 0.09f, Title.copy(Color.White, fontWeight = FontWeight.Bold), Modifier.wrapContentSize(unbounded = true).rotate(-90f))
+        if (shot.aside.isNotEmpty()) Box(Modifier.width(side).fillMaxHeight(), Alignment.Center) {
+            PrintedLine(shot.aside.shown(), width * 0.09f, Title.copy(Color.White, fontWeight = FontWeight.Bold), Modifier.wrapContentSize(unbounded = true).rotate(-90f))
         }
     }
 }
 
 @Composable
 private fun HeadshotCard(shot: Headshot, width: Dp) {
-    val traits = shot.traits.orEmpty()
+    val traits = shot.traits.orEmpty().lines().filter { it.isNotBlank() }.map { it.shown(longest = 40) }
+    val size = width * minOf(0.09f, 1.9f / (traits.maxOfOrNull { it.length } ?: 1))
 
     Column(Modifier.fillMaxSize().background(Color.White).padding(top = width * 0.06f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Likeness(shot.role, width * 0.88f, Modifier.size(width * 0.88f, width * 0.8f).clip(RoundedCornerShape(width * 0.08f)), Alignment.TopCenter)
+        Likeness(shot.picture, width * 0.88f, Modifier.size(width * 0.88f, width * 0.8f).clip(RoundedCornerShape(width * 0.08f)), Alignment.TopCenter)
 
         Row(Modifier.padding(top = width * 0.01f), Arrangement.spacedBy(width * 0.02f), Alignment.Bottom) {
-            PrintedLine(shot.role.word, width * 0.115f, Title)
-            if (shot.aside.isNotEmpty()) PrintedLine("(${shot.aside})", width * 0.058f, TextStyle(Ink, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic))
+            PrintedLine(shot.name.shown(), width * 0.115f, Title)
+            if (shot.aside.isNotEmpty()) PrintedLine("(${shot.aside.shown()})", width * 0.058f, TextStyle(Ink, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic))
         }
 
-        Text(
-            traits,
-            Modifier.wrapContentSize(unbounded = true),
-            style = TextStyle(Print, with(LocalDensity.current) { (width * minOf(0.09f, 1.9f / traits.lines().maxOf { it.length })).toSp() }, textAlign = TextAlign.Center, lineHeight = 1.15.em),
-        )
+        for (line in traits) PrintedLine(line, size, TextStyle(Print))
     }
 }
 
 /** As much of the picture, so [wide], as [modifier] leaves room for. */
 @Composable
-private fun Likeness(role: Role, wide: Dp, modifier: Modifier, alignment: Alignment) {
-    val picture = sheet.read(LocalResources.current)
+private fun Likeness(picture: Int, wide: Dp, modifier: Modifier, alignment: Alignment) {
+    val pictures = sheet.read(LocalResources.current)
+    val (row, column) = picture.mod(COLUMNS * ROWS).let { it / COLUMNS to it % COLUMNS }
 
     Box(modifier) {
-        Box(Modifier.wrapContentSize(alignment, unbounded = true).size(wide).drawBehind { with(sheet) { draw(picture, role.ordinal % COLUMNS, role.ordinal / COLUMNS) } })
+        Box(Modifier.wrapContentSize(alignment, unbounded = true).size(wide).drawBehind { with(sheet) { draw(pictures, column, row) } })
     }
 }

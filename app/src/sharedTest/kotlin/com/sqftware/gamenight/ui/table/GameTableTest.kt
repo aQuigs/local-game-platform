@@ -27,12 +27,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
@@ -570,8 +570,6 @@ class GameTableTest {
         compose.onNodeWithText("Waiting on Bea").assertExists()
         assertFalse(compose.onNodeWithText(name).fetchSemanticsNode().isCutShort)
     }
-
-    private val SemanticsNode.layout get() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
 
     private val SemanticsNode.said get() = config[SemanticsProperties.Text].joinToString()
 

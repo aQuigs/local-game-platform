@@ -105,11 +105,10 @@ fun FarSeat(seat: SeatUi, view: TableView, lines: Int, clear: Modifier, modifier
 @Composable
 fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1) {
     val style = MaterialTheme.typography.smallPrint
-    val height = with(LocalDensity.current) { style.lineHeight.toDp() } * lines
 
     Text(
         facts.joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
-        modifier.height(height),
+        modifier.height(style.height() * lines),
         style = style.copy(lineHeight = 1.15.em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,

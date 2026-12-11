@@ -9,11 +9,11 @@ sealed interface Piece
 
 /**
  * What every piece of a pile is, which can be told even from those whose faces are not seen. One that [isRolled] is so where it lies,
- * one that [isHinged] is flipped where it stands, and others move from pile to pile.
+ * one that [isHinged] is flipped where it stands, and others move from pile to pile. One that [isCard] may be held, drawn and played, even beside a board.
  */
-enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false) {
-    CARD,
-    DEED,
+enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false, val isCard: Boolean = false) {
+    CARD(isCard = true),
+    DEED(isCard = true),
     DIE(isRolled = true),
     DOMINO,
     CHECKER,
@@ -23,8 +23,8 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     CHESSMAN,
     BLOCK,
     PORTRAIT(isHinged = true),
-    HEADSHOT,
-    PHRASE,
+    HEADSHOT(isCard = true),
+    PHRASE(isCard = true),
 }
 
 @Serializable
@@ -135,39 +135,12 @@ data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Bool
 data class Phrase(val words: String, val lead: String = "") : Piece
 
 /**
- * A picture of someone in a [role], with its name. A card of it has what is true of them printed on it as their [traits], but
- * a space on a board does not. Either may have an [aside] on how they answer.
+ * The [picture] of somebody, by its place among those there are, over their [name]. A card of it has what is true of them printed
+ * on it as their [traits], but a space on a board does not. Either may have an [aside] on how they answer.
  */
 @Serializable
 @SerialName("headshot")
-data class Headshot(val role: Role, val aside: String = "", val traits: String? = null) : Piece
-
-/** In the order of their pictures. */
-enum class Role {
-    GANGSTER,
-    DANCER,
-    COWBOY,
-    STARLET,
-    JUDGE,
-    CENSOR,
-    DETECTIVE,
-    SINGER,
-    GENIUS,
-    VAMPIRE,
-    DIRECTOR,
-    STUNT_MAN,
-    FOOTBALL_PLAYER,
-    MUSICAL_STAR,
-    WAITER,
-    SPY,
-    HERO,
-    GEISHA_GIRL,
-    ROCK_STAR,
-    SUPER_WOMAN,
-    ;
-
-    val word = capitalized(name)
-}
+data class Headshot(val picture: Int, val name: String, val aside: String = "", val traits: String? = null) : Piece
 
 /** A stand for a card, by the color of the card. */
 enum class Frame {
@@ -218,4 +191,4 @@ enum class PieceColor {
     val word = capitalized(name)
 }
 
-private fun capitalized(name: String) = name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::titlecase) }
+private fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)

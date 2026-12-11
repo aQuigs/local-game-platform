@@ -110,7 +110,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val name = id.getValue("name").jsonPrimitive.content.trimEnd(Char::isDigit)
         val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
-        val open = isOnBoard || name in OPEN || (name in OWN && (!hasHands || turnedUp || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
+        val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (!hasHands || turnedUp || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
 
         pile.jsonObject.getValue("pieces").jsonArray.firstOrNull { !open && it !is JsonNull }?.let { "$it in $id" }
     }

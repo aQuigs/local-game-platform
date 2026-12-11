@@ -213,7 +213,7 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 
 /** Of one line. */
 @Composable
-private fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
+internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
 /** The cards in [strips], and any [board] amid them, with what is said of them, and the [seats] of a second row across the table. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
@@ -239,8 +239,8 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
             @Composable
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
-                // Beside a board there may be no room for them, and the board is what matters, unless a hand is played to them
-                if (strip in strips && (plan.board == null || plan.hand != null || middle >= Smallest)) {
+                // Beside a board there may be no room for any but cards, which are in play
+                if (strip in strips && (plan.board == null || strip.hasCards || middle >= Smallest)) {
                     Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)

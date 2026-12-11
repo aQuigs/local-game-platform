@@ -32,9 +32,6 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** The widest it is drawn in a hand whose pieces do not overlap. */
     open val inRack: Dp get() = 48.dp
 
-    /** The widest it is at a seat beside a board, for the width of a card in the middle: most have only been taken off that, or are yet to go on it. */
-    open val atSeat: Float get() = 0.4f
-
     /** How a player is told to pick some. */
     @get:StringRes
     open val pick: Int get() = R.string.table_pick

@@ -146,7 +146,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         const { pile: kind, isRolled } = lookOf(pile);
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}` },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}`, style: style({ count: slots.length }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}`, 'data-tally': pile.tally }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isRolled ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             chips(pile),
@@ -215,7 +215,7 @@ export function table({ place, showing, returning }, offer, order, act) {
             const isWhole = looks.startsWith('whole');
             const isUpright = shade === 'HOLES';
             const isMarquee = shade === 'MARQUEE';
-            const shown = [...pile.pieces.keys()].slice(isMarquee && pile.layout === 'STACK' ? -1 : 0);
+            const shown = [...pile.pieces.keys()].slice(lookOf(pile).isCard && pile.layout === 'STACK' ? -1 : 0);
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
             const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
             const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${pile.pieces[top] ? lookOf(pile).spoken(pile.pieces[top]) : 'face down'}`.toLowerCase() : 'empty';
@@ -229,7 +229,7 @@ export function table({ place, showing, returning }, offer, order, act) {
                 shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        const sort = slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares';
+        const sort = slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares';
 
         return h('div', { class: `board ${sort}`, style: style({ columns, rows, ...slant?.size }) }, slant?.sheet(cells), cells.map(cell));
     }

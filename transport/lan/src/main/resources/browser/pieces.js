@@ -209,8 +209,8 @@ function drawFlap(pile, position) {
 // In the order of their columns in pigs.webp
 const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTER: 'trotter', SNOUTER: 'snouter', JOWLER: 'leaning jowler' };
 
-/** Where in pigs.webp a picture is. */
-export const pictureAt = (column, row) => `${column * 20}% ${row * 100 / 3}%`;
+/** Where a picture is among four rows of them. */
+export const pictureAt = (column, row, columns = 6) => `${column * 100 / (columns - 1)}% ${row * 100 / 3}%`;
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
@@ -236,20 +236,15 @@ function drawPortrait(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-// In the order of their pictures in headshots.webp, five to a row
-const ROLES = ['GANGSTER', 'DANCER', 'COWBOY', 'STARLET', 'JUDGE', 'CENSOR', 'DETECTIVE', 'SINGER', 'GENIUS', 'VAMPIRE', 'DIRECTOR', 'STUNT_MAN', 'FOOTBALL_PLAYER', 'MUSICAL_STAR', 'WAITER', 'SPY', 'HERO', 'GEISHA_GIRL', 'ROCK_STAR', 'SUPER_WOMAN'];
-
 /** As the app's HeadshotFace. */
 function drawHeadshot(pile, position, looks = '', onclick = undefined) {
-    const { role, aside, traits } = pile.pieces[position] ?? {};
-    const name = role && LOOKS.HEADSHOT.spoken({ role });
-    const isSpace = role && traits === undefined;
-    const index = ROLES.indexOf(role);
+    const { picture, name, aside, traits } = pile.pieces[position] ?? {};
+    const isSpace = name && traits === undefined;
     const longest = Math.max(...(traits ?? '').split('\n').map(({ length }) => length));
 
-    return h(onclick ? 'button' : 'div', { class: `card headshot ${isSpace ? 'space' : ''} ${role ? '' : 'faceless'} ${aside ? 'told' : ''} ${looks}`, onclick, 'aria-label': onclick && (name ?? 'face-down card') },
-        h('i', { style: `--x: ${index % 5 * 25}%; --y: ${Math.floor(index / 5) * 100 / 3}%` }, !role && '?'),
-        role && h('div', {}, h('b', { style: `--size: ${Math.min(.14, 1.6 / name.length)}` }, name), aside && h('small', {}, isSpace ? aside : `(${aside})`)),
+    return h(onclick ? 'button' : 'div', { class: `card headshot ${isSpace ? 'space' : ''} ${name ? '' : 'faceless'} ${aside ? 'told' : ''} ${looks}`, onclick, 'aria-label': onclick && (name ?? 'face-down card') },
+        h('i', { style: name && `--picture: ${pictureAt(picture % 5, Math.floor(picture / 5) % 4, 5)}` }, !name && '?'),
+        name && h('div', {}, h('b', { style: `--size: ${Math.min(.14, 1.6 / name.length)}` }, name), aside && h('small', {}, isSpace ? aside : `(${aside})`)),
         traits && h('span', { style: `--size: ${Math.min(.09, 1.6 / longest)}` }, traits),
     );
 }
@@ -267,8 +262,8 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
 
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
-    CARD: { called: 'Cards', draw: drawCard, pile: '', pick: 'Pick cards', isSorted: true },
-    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', pick: 'Pick cards' },
+    CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
+    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, pick: 'Pick cards' },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
@@ -277,8 +272,8 @@ export const LOOKS = {
     BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${color === 'WHITE' ? 'light' : 'dark'} block` },
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', isHinged: true, turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
-    HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', pick: 'Click a face', spoken: ({ role }) => role.replace('_', ' ').toLowerCase() },
-    PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', pick: 'Pick a question', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
+    HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
+    PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
 };
 

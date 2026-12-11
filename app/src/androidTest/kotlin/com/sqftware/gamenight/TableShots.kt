@@ -497,10 +497,8 @@ class TableShots {
 
     @Test
     fun aTurnOfWhosit() {
-        fun Snapshot.offers(pile: String) = moves.any { it is Move.Play && it.from.name == pile }
-
         for (players in listOf(3, 6)) {
-            Whosit.shoot(HandTable(players), "whosit-$players-ask") { it.offers("hand") && it.view.facts.size > players * 3 }
+            Whosit.shoot(HandTable(players), "whosit-$players-ask") { now -> now.moves.any { it is Move.Play && it.from.name == "hand" } && now.view.facts.size > players * 3 }
         }
         val three = HandTable(3)
         Whosit.shoot(three, "whosit-answer") { Move.Say("No") in it.moves }

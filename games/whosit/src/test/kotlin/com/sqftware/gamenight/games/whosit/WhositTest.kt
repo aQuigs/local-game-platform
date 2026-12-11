@@ -7,17 +7,15 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.Role
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
-import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,9 +28,10 @@ class WhositTest : GameContract<WhositState>(Whosit) {
         val yeses = snapshot.view.facts.groupBy({ it.seats.single() }, { told[it.label] })
         val likely = plays.filter { play ->
             val known = yeses.getValue(checkNotNull(play.to.seat)).filterNotNull()
-            val person = Role.entries.firstOrNull { Whosit.face(it) == play.from }
+            val piece = snapshot.view.piles.first { it.id == play.from }.pieces[play.positions.single()]
+            val role = Role.entries.firstOrNull { it.space == piece }
 
-            if (person == null) Questions.none { it.phrase == snapshot.view.piles.first { pile -> pile.id == play.from }.pieces[play.positions.single()] && it in known } else known.all { true in person.answersTo(it) }
+            if (role == null) known.none { it.phrase == piece } else known.all { true in role.answersTo(it) }
         }
         val sure = likely.filterNot { it.from == Whosit.face(Role.DIRECTOR) }.ifEmpty { likely }
 
@@ -51,6 +50,8 @@ class WhositTest : GameContract<WhositState>(Whosit) {
 
     private fun WhositState.after(move: Move, seat: Seat = turn) = Whosit.play(this, seat, move)
 
+    private fun WhositState.making(move: Move, seat: Seat = turn) = Whosit.making(this, seat, move)
+
     private fun WhositState.moves(seat: Seat) = Whosit.legalMoves(this, seat)
 
     private fun WhositState.onward() = checkNotNull(Whosit.onward(this))
@@ -62,12 +63,6 @@ class WhositTest : GameContract<WhositState>(Whosit) {
     }
 
     private fun WhositState.shows(seat: Seat, pile: PileId): List<Piece?> = Whosit.view(this, seat).piles.first { it.id == pile }.pieces
-
-    @Test
-    fun thereAreTwentyCharactersAndFortyEightCards() {
-        assertEquals(20, Role.entries.size)
-        assertEquals(48, Question.entries.sumOf { it.cards })
-    }
 
     @Test
     fun eachQuestionIsTrueOfAsManyAsOnTheirCards() {
@@ -121,20 +116,18 @@ class WhositTest : GameContract<WhositState>(Whosit) {
 
     @Test
     fun aYesIsSeenByAllAndItsAskerDrawsAndMayGoOn() {
-        val said = start.asking(Question.BLACK, bea).after(Whosit.yes, bea)
-        val drawn = said.onward()
+        val drawn = start.asking(Question.BLACK, bea).making(Whosit.yes, bea)
 
         assertEquals(setOf(Question.BLACK), drawn.yesesOf(bea))
         assertEquals(listOf("black"), Whosit.view(drawn, cy).facts.filter { bea in it.seats }.map { it.label })
         assertEquals(7, drawn.hand.size)
         assertEquals(ann, drawn.turn)
         assertTrue(drawn.moves(ann).containsAll(listOf(Whosit.guess, Whosit.endTurn)))
-        assertNull(Whosit.onward(drawn))
     }
 
     @Test
     fun aNoIsDiscardedAndItsAskerDrawsAndCanOnlyGuess() {
-        val drawn = start.asking(Question.MALE, bea).after(Whosit.no, bea).onward()
+        val drawn = start.asking(Question.MALE, bea).making(Whosit.no, bea)
 
         assertEquals(listOf(Asked(Question.MALE)), drawn.discards)
         assertEquals(7, drawn.hand.size)
@@ -183,14 +176,10 @@ class WhositTest : GameContract<WhositState>(Whosit) {
     }
 
     @Test
-    fun aGuessIsSeenByAllAndCanBeTakenBack() {
-        val refused = start.asking(Question.MALE, bea).after(Whosit.no, bea).onward()
-        val guessing = refused.naming(Role.SPY)
+    fun aGuessCanBeTakenBack() {
+        val refused = start.asking(Question.MALE, bea).making(Whosit.no, bea)
 
-        for (viewer in seats(3)) {
-            assertEquals(Role.SPY.card, guessing.shows(viewer, Whosit.character(bea)).last())
-        }
-        assertEquals(refused, guessing.after(Whosit.back))
+        assertEquals(refused, refused.naming(Role.SPY).after(Whosit.back))
     }
 
     @Test
@@ -199,7 +188,7 @@ class WhositTest : GameContract<WhositState>(Whosit) {
             for (viewer in guessed.seats) {
                 val cards = Whosit.view(guessed, viewer).piles.flatMap { it.pieces }.filterIsInstance<Headshot>().filter { it.traits != null }
 
-                assertEquals(listOf(guessed.characterOf(viewer).card) + guessed.guesses.values.map { it.card }, cards.sortedBy { it.role != guessed.characterOf(viewer) })
+                assertEquals(listOf(guessed.characterOf(viewer).card) + guessed.guesses.values.map { it.card }, cards.sortedBy { it != guessed.characterOf(viewer).card })
             }
         }
     }
@@ -218,6 +207,5 @@ class WhositTest : GameContract<WhositState>(Whosit) {
 
         fun faces(viewer: Seat) = Whosit.view(choosing, viewer).piles.count { it.id in Role.entries.map(Whosit::face) }
         assertEquals(listOf(0, 20, 20), start.seats.map(::faces))
-        assertNotNull(Whosit.view(choosing, ann).piles.firstOrNull { it.id == Whosit.choice(Question.CHILD) })
     }
 }

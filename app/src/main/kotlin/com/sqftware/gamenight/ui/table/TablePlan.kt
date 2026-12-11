@@ -57,8 +57,9 @@ internal val HeapSize = Size(1.9f, 2f)
 private const val MOST_IN_ROW = 3
 internal const val ROWS_APART = 0.12f
 
-/** How wide what lies at a seat can at least be beside a board, for the width of a card in the middle. */
+/** How wide what lies at a seat is beside a board, for the width of a card in the middle: it has only been taken off that, or is yet to go on it. Cards are in play, and wider if they can be. */
 private const val BESIDE_BOARD = 0.4f
+private const val CARDS_BESIDE_BOARD = 0.9f
 
 /** More seats than this across the table take two rows, unless a board has the height. */
 private const val ABREAST = 4
@@ -203,6 +204,8 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
     }
 }
 
+private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pile.kind.isCard } }
+
 /** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
 class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
@@ -230,14 +233,14 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
     private val abreast = if (across.size > ABREAST && board == null) (across.size + 1) / 2 else across.size
-    val farTable = farRow(across.take(abreast))
+    val farTable = atSeats(across.take(abreast))
 
     /** A second row of them, if there are too many for one. */
-    val farSecond: Strip? = across.drop(abreast).takeIf { it.isNotEmpty() }?.let(::farRow)
+    val farSecond: Strip? = across.drop(abreast).takeIf { it.isNotEmpty() }?.let { atSeats(it) }
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
-    val nearTable = atSeats(listOf(near), scale = if (hand?.shown.isNullOrEmpty()) 1f else 1 / NEARER)
+    val nearTable = atSeats(listOf(near), isLarge = hand?.shown.isNullOrEmpty())
     val strips: List<Strip> = listOfNotNull(farTable, farSecond, farMiddle, shared, nearMiddle, nearTable).filterNot { it.isBare }
 
     /** The height that a board leaves what lies at the seats. */
@@ -259,12 +262,10 @@ class TablePlan(view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrd
 
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 
-    private fun farRow(seats: List<SeatUi>) = atSeats(seats, scale = 1 / NEARER)
-
-    private fun atSeats(seats: List<SeatUi>, scale: Float): Strip {
+    private fun atSeats(seats: List<SeatUi>, isLarge: Boolean = false): Strip {
         val groups = seats.map { group(it, PilePlace.AtSeat) }
 
-        return Strip(groups, if (board == null) scale else groups.flatMap { it.spots }.maxOfOrNull { it.look.atSeat } ?: scale)
+        return Strip(groups, if (board != null) if (groups.hasCards) CARDS_BESIDE_BOARD else BESIDE_BOARD else if (isLarge) 1f else 1 / NEARER)
     }
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
@@ -307,6 +308,7 @@ data class Fit(val lines: Int, val card: Dp, val most: Int = Int.MAX_VALUE)
 class Strip(val groups: List<Group>, private val scale: Float = 1f) {
     private val laid = groups.filter { it.spots.isNotEmpty() }
     val isBare: Boolean get() = laid.isEmpty()
+    val hasCards: Boolean get() = laid.hasCards
 
     // Beside other piles, one whose cards lay clear of each other would look like several. Those joined look like one as it is
     private val clear = laid.sumOf { if (it.joined) 1 else it.spots.size } <= 1

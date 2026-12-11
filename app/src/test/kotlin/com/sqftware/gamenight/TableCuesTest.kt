@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.games.whosit.Asked
 import com.sqftware.gamenight.games.whosit.Phase
 import com.sqftware.gamenight.games.whosit.Question
+import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.whosit.WhositState
 import com.sqftware.gamenight.platform.Cue
@@ -24,7 +25,6 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Role
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot

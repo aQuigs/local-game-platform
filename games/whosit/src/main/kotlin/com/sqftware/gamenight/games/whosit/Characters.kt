@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.whosit
 
 import com.sqftware.gamenight.table.Headshot
 import com.sqftware.gamenight.table.Phrase
-import com.sqftware.gamenight.table.Role
 
 /**
  * What is asked, as it was printed in 1976, on so many [cards]: a [lead] up to the [words] that matter. The answer is yes for
@@ -36,6 +35,34 @@ enum class Question(private val lead: String, private val words: String, val car
 
 /** The questions that a card for [Question.ANY] can ask. */
 internal val Questions = Question.entries - Question.ANY
+
+/** Who anyone may be, in the order of their pictures and, clockwise, of their spaces on the board. */
+enum class Role {
+    GANGSTER,
+    DANCER,
+    COWBOY,
+    STARLET,
+    JUDGE,
+    CENSOR,
+    DETECTIVE,
+    SINGER,
+    GENIUS,
+    VAMPIRE,
+    DIRECTOR,
+    STUNT_MAN,
+    FOOTBALL_PLAYER,
+    MUSICAL_STAR,
+    WAITER,
+    SPY,
+    HERO,
+    GEISHA_GIRL,
+    ROCK_STAR,
+    SUPER_WOMAN,
+    ;
+
+    /** As a player says it. */
+    val word = name.split('_').joinToString(" ") { it.take(1) + it.drop(1).lowercase() }
+}
 
 /** What is printed on a character's card. */
 internal val Role.traits: String get() = when (this) {
@@ -78,6 +105,6 @@ private val Role.asides get() = when (this) {
 }
 
 /** Their space on the board. */
-internal val Role.space get() = Headshot(this, asides.first)
+internal val Role.space get() = Headshot(ordinal, word, asides.first)
 
-internal val Role.card get() = Headshot(this, asides.second, traits)
+internal val Role.card get() = Headshot(ordinal, word, asides.second, traits)

@@ -9,16 +9,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextGeometricTransform
@@ -42,7 +48,7 @@ private val Poster = TextStyle(fontWeight = FontWeight.Black, fontFamily = Lette
 internal object PhraseLook : PieceLook(R.string.cards, aspect = 1.15f, corner = 0.04f, R.plurals.pile_described) {
     override val isAllFace get() = true
     override val inRack get() = 64.dp
-    override val pick get() = R.string.table_pick_question
+    override val pick get() = R.string.table_pick_card
 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
@@ -66,12 +72,14 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
 
 /** Sized from what it is printed on. No font that comes with the app is as fat as this, so its outline is drawn too. */
 @Composable
-internal fun PosterText(words: String, size: Dp, color: Color) = Box {
-    with(LocalDensity.current) {
-        for (drawn in listOf(Fill, Stroke((size * 0.045f).toPx(), join = StrokeJoin.Round))) {
-            Text(words.uppercase(), style = Poster.copy(color, size.toSp(), drawStyle = drawn))
-        }
+internal fun PosterText(words: String, size: Dp, color: Color) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val outlined = Modifier.drawWithContent {
+        drawContent()
+        layout?.let { drawText(it, drawStyle = Stroke((size * 0.045f).toPx(), join = StrokeJoin.Round)) }
     }
+
+    Text(words.uppercase(), outlined, onTextLayout = { layout = it }, style = Poster.copy(color, with(LocalDensity.current) { size.toSp() }))
 }
 
 /** As a marquee: between two rows of light bulbs, a question mark. */

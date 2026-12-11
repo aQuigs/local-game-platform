@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
-import com.sqftware.gamenight.table.Role
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
@@ -64,7 +63,7 @@ class TravelsTest {
     fun aPieceThatIsHiddenWhereItLiesHasNotBeenTurnedOver() {
         fun board(piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = PieceKind.HEADSHOT)))
 
-        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(Headshot(Role.SPY)), board(null)))
+        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(Headshot(0, "Spy")), board(null)))
     }
 
     @Test
