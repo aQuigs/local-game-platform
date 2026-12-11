@@ -341,6 +341,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M32 22L36 34H28Z"/>
     </symbol>
 
+    <symbol id="Mahjong" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1e8a55" stroke="#1e1b16" d="M7 8H27Q30 8 30 11V53Q30 56 27 56H7Q4 56 4 53V11Q4 8 7 8ZM37 8H57Q60 8 60 11V53Q60 56 57 56H37Q34 56 34 53V11Q34 8 37 8Z"/>
+        <path fill="#fbfaf5" stroke="#1e1b16" d="M7 8H27Q30 8 30 11V45Q30 48 27 48H7Q4 48 4 45V11Q4 8 7 8ZM37 8H57Q60 8 60 11V45Q60 48 57 48H37Q34 48 34 45V11Q34 8 37 8Z"/>
+        <path fill="none" stroke="#c01f2c" stroke-width="3.4" d="M9.5 20H24.5V31H9.5ZM17 13V42"/>
+        <path fill="none" stroke="#0f7a3d" stroke-width="3" d="M47 18A10 10 0 1 1 46.9 18Z"/>
+        <path fill="none" stroke="#1f4fa8" stroke-width="2.4" d="M47 22.5A5.5 5.5 0 1 1 46.9 22.5Z"/>
+        <path fill="#c01f2c" stroke="none" d="M47 26A2 2 0 1 1 46.9 26Z"/>
+    </symbol>
+
     <symbol id="Mancala" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#dcae74" stroke="#1e1b16" d="M8 16L56 16Q60 16 60 20L60 44Q60 48 56 48L8 48Q4 48 4 44L4 20Q4 16 8 16Z"/>
         <path fill="#8a5a2c" stroke="#1e1b16" stroke-width="1.4" d="M7 25Q7 20 10.5 20Q14 20 14 25L14 39Q14 44 10.5 44Q7 44 7 39Z"/>

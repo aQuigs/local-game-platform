@@ -590,6 +590,9 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .board.laid { --least: 0px; --most: 150px; border: 0; background: none; box-shadow: none; }
 .board.laid .cell { display: grid; }
 .laid .slot { grid-area: 1 / 1; }
+.board.laid .cell.spread { display: flex; }
+.board.laid .cell.spread:has(.slot:empty) { align-content: flex-start; }
+.laid .spread .slot { grid-area: auto; min-width: var(--card); }
 .table:has(.laid) .hint { font-size: .85rem; line-height: 1.1; white-space: normal; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
@@ -732,7 +735,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 }
 
 /* What is drawn from is beside what was last said, to leave the board the height */
-.table:has(.letters, .triangular):has(.hand) {
+.table:has(.letters, .triangular, .laid):has(.hand) {
     gap: 6px;
 
     .board { --room: calc((100dvh - var(--rest, 378px)) / var(--rows)); grid-column: 1 / -1; justify-self: center; }
@@ -1061,6 +1064,37 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .hand .racked .card.empty:not(.whole) { visibility: hidden; }
 .hand .racked .slot { min-height: calc(var(--card) * var(--high)); }
 .hand .racked .cards { place-content: flex-start; width: calc((var(--card) + 1px) * var(--across)); max-width: 100%; min-height: calc(var(--row) * var(--tiers)); margin-inline: auto; column-gap: 1px; padding-bottom: var(--gap); }
+/* White on a green back, with what it is carved in it */
+.racked.mahjongs { --high: 1.333; --back: #0a3520; --shelf: #0d4a2c; --lip: #2f7a55; }
+.card.mahjong { flex: none; height: calc(var(--card) * 1.333); border: 0; border-radius: calc(var(--card) * .1); background: #fbfaf5; box-shadow: inset 0 calc(var(--card) * -.05) #1e8a55, inset 0 calc(var(--card) * -.1) #d9d4c4, var(--ring, 0 1px 3px #0008); }
+.card.mahjong.back { background: #1e8a55; box-shadow: inset 0 calc(var(--card) * -.05) #d9d4c4, inset 0 calc(var(--card) * -.1) #0f5c36, 0 1px 3px #0008; }
+.mahjong i { position: absolute; inset: 4% 5% 11%; background: url(mahjong.webp) calc(var(--column) * 100% / 8) calc(var(--row) * 100% / 5) / 900% 600%; }
+.hand:has(.mahjongs .slot) { --across: 7; }
+.table:has(.laid):has(.hand) {
+    --rest: 400px;
+
+    .notice { grid-column: 1 / -1; }
+
+    @media (max-height: 700px) and (orientation: portrait) {
+        --rest: 436px;
+    }
+    @media (max-width: 480px) {
+        .buttons:has(> :nth-child(4)) { justify-content: flex-end; gap: 4px; }
+        .buttons:has(> :nth-child(4)) button { padding-inline: 6px; font-size: .8rem; }
+        .buttons:has(> :nth-child(5)) button { padding-inline: 4px; font-size: .7rem; }
+    }
+    @media (orientation: landscape) {
+        .board { --most: calc(58vw / var(--columns)); }
+        .notice.cheered { font-size: 1.15rem; }
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+        :is(.far .group, header strong, .sort, .hint) { display: none; }
+        .hand:has(.mahjongs .slot) { --card: 30px; }
+        .far .name { font-size: .85rem; white-space: nowrap; }
+    }
+}
+.cell.across .card { rotate: 90deg; }
+.laid .stack .mahjong.back:is(.slot + .slot *) { translate: 0 -14%; }
 /* Ivory plastic too, with three sides and a brass pin */
 .card.triomino, .pile .cards .card.triomino { flex: none; height: calc(var(--card) * .866); border: 0; border-radius: 0; background: none; box-shadow: none; }
 .triomino svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.views
+import com.sqftware.gamenight.table.without
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 

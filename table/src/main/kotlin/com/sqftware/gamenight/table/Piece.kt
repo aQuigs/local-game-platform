@@ -20,6 +20,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     DIE(isRolled = true),
     DOMINO,
     NUMBER_TILE,
+    MAHJONG_TILE,
     TRIOMINO,
     CHECKER,
     FLAP(isHinged = true),
@@ -191,6 +192,31 @@ data class NumberTile(val color: TileColor, val number: Int? = null) : Piece {
 }
 
 enum class TileColor { BLACK, RED, BLUE, ORANGE }
+
+/** A tile of Mahjong, by its place in its [suit], counted from 1. */
+@Serializable
+@SerialName("mahjongTile")
+data class MahjongTile(val suit: MahjongSuit, val number: Int) : Piece {
+    init {
+        require(number in 1..suit.size) { "There is no $number of $suit" }
+    }
+
+    override fun toString() = suit.names.getOrElse(number - 1) { "$number of ${suit.name.lowercase()}" }
+}
+
+/** Nine in a row, or each with a name of its own. The flowers are of the seats in turn from east, twice. */
+enum class MahjongSuit(vararg val names: String) {
+    CHARACTERS,
+    BAMBOO,
+    CIRCLES,
+    WINDS("east wind", "south wind", "west wind", "north wind"),
+    DRAGONS("red dragon", "green dragon", "white dragon"),
+    FLOWERS("plum flower", "orchid", "chrysanthemum", "bamboo plant", "spring", "summer", "autumn", "winter"),
+    ;
+
+    val isNumbered: Boolean get() = names.isEmpty()
+    val size: Int get() = if (isNumbered) 9 else names.size
+}
 
 /** A three-sided tile with a number in each corner, clockwise from the one it points up with, or where it points down from the left of the two on top. */
 @Serializable

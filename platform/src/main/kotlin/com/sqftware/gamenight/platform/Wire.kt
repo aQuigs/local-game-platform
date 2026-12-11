@@ -43,7 +43,7 @@ enum class Parting {
 const val PROTOCOL = 4
 
 /** As [PROTOCOL], for the moves and views in them: any change that `TableWireTest` shows up. */
-const val TABLE_WIRE = 55
+const val TABLE_WIRE = 56
 
 @Serializable
 internal sealed interface FromGuest {

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deed
+import com.sqftware.gamenight.table.MahjongTile
 import com.sqftware.gamenight.table.NumberTile
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Rank
@@ -18,6 +19,7 @@ private fun Piece?.height(acesLow: Boolean): Int = when (this) {
     is Card -> if (acesLow && rank == Rank.ACE) -1 else rank.ordinal
     is ColorCard -> sign.ordinal * (ColorCard.numbers.last + 1) + number
     is NumberTile -> number ?: Int.MAX_VALUE
+    is MahjongTile -> number
     is Deed -> property.ordinal
     else -> -1
 }
@@ -26,6 +28,7 @@ private fun Piece?.height(acesLow: Boolean): Int = when (this) {
 private val Piece?.kind: Int get() = when (this) {
     is Card -> SUITS.indexOf(suit) + if (isJoker) SUITS.size else 0
     is ColorCard -> color?.ordinal ?: CardColor.entries.size
+    is MahjongTile -> suit.ordinal
     is NumberTile -> color.ordinal + if (isJoker) TileColor.entries.size else 0
     else -> -1
 }

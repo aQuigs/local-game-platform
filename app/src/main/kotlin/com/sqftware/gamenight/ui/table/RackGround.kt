@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.without
 
 /** How far from a pile something is still dropped on it, in heights of a piece. */
 private const val NEAR = 0.37f
@@ -33,7 +34,7 @@ class Racks {
 /** This order of a hand, now that it is shown as [hand]. While its player [isLaying] some of it, what has left keeps its place, to be taken back. */
 fun List<Piece?>.keeping(hand: List<Piece?>, isLaying: Boolean): List<Piece?> = when {
     !isLaying || hand.isNotEmpty() && none(hand::contains) -> hand
-    else -> this + hand.toMutableList().also { forEach(it::remove) }
+    else -> this + hand.without(this)
 }
 
 /** These positions of [hand] with those of its pieces that are [kept] in an order first, each of several alike in a place of its own. */

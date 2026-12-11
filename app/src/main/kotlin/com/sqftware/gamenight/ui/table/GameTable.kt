@@ -55,7 +55,6 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
@@ -63,7 +62,6 @@ import com.sqftware.gamenight.table.SideScore
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.TileColor
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
@@ -185,7 +183,7 @@ fun GameTable(
                 Mark(stringResource(R.string.table_shuffle), { keep(racks[plan.near.seat].shuffled()) }) { Icon(painterResource(R.drawable.shuffle), contentDescription = null, Modifier.size(16.dp)) }
             }
             if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
-                val colors = plan.hand.pile.run { if (kind == PieceKind.NUMBER_TILE) TileColor.entries.map { it.ink } else if (pieces.any { it is ColorCard }) CardColor.entries.map { it.ink } else null }
+                val colors = plan.hand.look.colors ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->
                     rack?.run { keep(pile.pieces.sortedWith(by.comparator(ui.view.acesLow))) }
@@ -262,7 +260,7 @@ fun GameTable(
                         FarthestSeats(Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
                 }
             }
 

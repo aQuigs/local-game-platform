@@ -2,6 +2,7 @@ package com.sqftware.gamenight.table
 
 import com.sqftware.gamenight.words.LetterGrid
 import com.sqftware.gamenight.words.WordList
+import kotlin.math.abs
 import kotlin.random.Random
 
 /**
@@ -13,7 +14,7 @@ import kotlin.random.Random
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
- * It lays numbered tiles in sets, and then makes the last move there is, which is to be done.
+ * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
     val bids = moves.mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
@@ -43,6 +44,12 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     val plays = moves.filterIsInstance<Move.Play>()
     if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
         return plays.flatMap(::sets).randomOrNull(random)?.takeIf { random.nextInt(3) > 0 } ?: moves.last()
+    }
+
+    if (view.piles.any { it.kind == PieceKind.MAHJONG_TILE } && random.nextInt(4) > 0) {
+        val held = view.piles.firstOrNull { pile -> plays.any { it.from == pile.id } }?.pieces.orEmpty().filterIsInstance<MahjongTile>()
+
+        return moves.firstOrNull().takeIf { it is Move.Say } ?: plays.minByOrNull { play -> held.sumOf { it.fits(held[play.positions.single()]) } }
     }
 
     val onBoard = plays.filter { it.to in cells }
@@ -100,6 +107,13 @@ private fun Snapshot.sets(play: Move.Play): List<Move.Play> {
     val few = if (there.isNotEmpty()) play.positions.map(::listOf) else play.positions.flatMap { a -> after(a).flatMap { b -> after(b).map { listOf(a, b, it) } } }
 
     return few.filter { positions -> (there + positions.map(held::get)).isSet }.map { play.copy(positions = it) }
+}
+
+/** How near these two are to a set. */
+private fun MahjongTile.fits(other: MahjongTile): Int = when {
+    this == other -> 3
+    suit != other.suit || !suit.isNumbered -> 0
+    else -> maxOf(0, 3 - abs(number - other.number))
 }
 
 private val List<NumberTile>.isSet: Boolean get() {

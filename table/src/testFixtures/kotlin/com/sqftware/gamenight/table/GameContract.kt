@@ -87,7 +87,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver(match: Match<S>, told: String) {
         if (match.onward == null) {
             assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
-            assertEquals("$told: waits on ${match.toAct}", match.outcome == null, match.toAct.isNotEmpty())
+            assertTrue("$told: waits on ${match.toAct}", match.timer != null || (match.outcome == null) == match.toAct.isNotEmpty())
         }
     }
 
@@ -267,7 +267,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 continue
             }
 
-            if (match.toAct.isEmpty()) {
+            if (match.toAct.isEmpty() && match.timer == null) {
                 throw AssertionError("$description: not over, yet it waits on nobody at version ${match.version}")
             }
 
@@ -291,5 +291,5 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 }
 
-/** Whether the time of its timer, if it has one, is up by chance: one so short that it is never waited for is up as often as not. */
-fun Match<*>.isTimeUp(random: Random): Boolean = timer?.let { random.nextInt(if (it < 1.seconds) 2 else 20) == 0 } == true
+/** Whether the time of its timer, if it has one, is up by chance, or because nobody can move until it is: one so short that it is never waited for is up as often as not. */
+fun Match<*>.isTimeUp(random: Random): Boolean = timer?.let { able.isEmpty() || random.nextInt(if (it < 1.seconds) 2 else 20) == 0 } == true

@@ -58,16 +58,28 @@ const TILES = ['BLACK', 'RED', 'BLUE', 'ORANGE'];
 const isNumbered = (piece) => piece?.type === 'numberTile';
 const tileColor = ({ color, number }) => TILES.indexOf(color) + (number ? 0 : TILES.length);
 
+// As the app's MahjongSuit, in the order of the rows of mahjong.webp
+const MAHJONG = {
+    CHARACTERS: [],
+    BAMBOO: [],
+    CIRCLES: [],
+    WINDS: ['east wind', 'south wind', 'west wind', 'north wind'],
+    DRAGONS: ['red dragon', 'green dragon', 'white dragon'],
+    FLOWERS: ['plum flower', 'orchid', 'chrysanthemum', 'bamboo plant', 'spring', 'summer', 'autumn', 'winter'],
+};
+const isMahjong = (piece) => piece?.type === 'mahjongTile';
+const mahjongRow = ({ suit: row }) => Object.keys(MAHJONG).indexOf(row);
+
 const height = (card, acesLow) => (acesLow && card?.rank === 'ACE' ? -1 : rank(card));
 
 // What a hand is sorted by
 export const ORDERS = {
-    rank: (card, acesLow) => (isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
-    suit: (card, acesLow) => (isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
+    rank: (card, acesLow) => (isMahjong(card) ? card.number * 10 + mahjongRow(card) : isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
+    suit: (card, acesLow) => (isMahjong(card) ? mahjongRow(card) * 10 + card.number : isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
 };
 
 /** What a hand can be sorted by, as its player would say it. */
-export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
+export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : hand.pieces.some(isMahjong) ? { rank: 'number', suit: 'suit' } : { rank: 'rank', suit: 'suit' });
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
@@ -277,6 +289,17 @@ function drawNumberTile(pile, position, looks = '', onclick = undefined) {
         tile && h('i', {}));
 }
 
+const mahjongName = ({ suit: row, number }) => MAHJONG[row][number - 1] ?? `${number} of ${row.toLowerCase()}`;
+
+/** As the app's MahjongTileFace. */
+function drawMahjongTile(pile, position, looks = '', onclick = undefined) {
+    const tile = pile.pieces[position];
+    const said = tile && mahjongName(tile);
+
+    return h(onclick ? 'button' : 'div', { class: `card mahjong ${tile ? '' : 'back'} ${looks}`, onclick, 'aria-label': said ?? 'hidden tile', ...followed(pile, said) },
+        tile && h('i', { style: `--column: ${tile.number - 1}; --row: ${mahjongRow(tile)}` }));
+}
+
 /** As the app's TriominoFace: around its middle, each number with its foot in a corner. */
 function drawTriomino(pile, position, looks = '', onclick = undefined) {
     const tile = pile.pieces[position];
@@ -471,6 +494,7 @@ export const LOOKS = {
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },
+    MAHJONG_TILE: { called: 'Tiles', draw: drawMahjongTile, pile: 'racked mahjongs', aspect: 4 / 3, isThick: true, pick: 'Pick a tile', isSorted: true, isRacked: true, spoken: mahjongName },
     TRIOMINO: { called: 'Tiles', draw: drawTriomino, pile: 'racked triominoes', pick: 'Pick a tile', isRacked: true, spoken: ({ first, second, third }) => `${first}-${second}-${third}` },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
