@@ -365,6 +365,55 @@ class RiskRulesTest {
         assertEquals(setOf(ann, bea), ends.map { it.owner(ALBERTA) }.toSet())
     }
 
+    private fun picking(ours: Int, theirs: Int) = fight(ours, theirs).with(Risk.defense, true)
+
+    @Test
+    fun theDefenderPicksTheirDiceOnceTheySeeTheAttackWhereTheyDo() {
+        val asked = Risk.play(picking(4, 3), ann, Say.roll)
+        fun RiskState.dice() = Risk.view(this, ann).piles.filter { it.id in listOf(Piles.attack, Piles.defense) }
+
+        assertEquals(listOf(emptyList(), listOf(Say.dice(1), Say.dice(2)), emptyList()), asked.contenders.seats.map { asked.moves(it) })
+        assertEquals(listOf("", "Pick your dice", ""), asked.contenders.seats.map { Risk.view(asked, it).ask })
+        assertEquals(setOf(bea), Risk.waitingOn(asked, setOf(bea)))
+        assertEquals(null, Risk.onward(asked))
+        assertEquals(listOf(3, 0), asked.dice().map { it.pieces.size })
+        assertTrue(asked.dice().all { it.faded.isEmpty() })
+
+        for (dice in 1..2) {
+            val rolled = Risk.play(asked, bea, Say.dice(dice))
+            assertEquals(asked.dice().first(), rolled.dice().first())
+            assertEquals(dice, rolled.defense.size)
+
+            val fought = checkNotNull(Risk.onward(rolled))
+            assertEquals(7 - dice, fought.counts(ALASKA, ALBERTA).sum())
+            assertEquals(Phase.Attacking(Route(ALASKA, ALBERTA)), fought.phase)
+        }
+    }
+
+    @Test
+    fun theDefenderIsNotAskedWhereItMakesNoDifference() {
+        fun RiskState.defense() = Risk.play(this, ann, Say.roll).defense.size
+
+        assertEquals(0, picking(3, 2).defense())
+        assertEquals(listOf(2, 1), listOf(picking(2, 2), picking(9, 1)).map { it.defense() })
+        assertEquals(listOf(2, 2), listOf(picking(9, 9).with(ALBERTA to 9, owner = null), fight(9, 9)).map { it.defense() })
+    }
+
+    @Test
+    fun aBlitzAsksTheDefenderEachTimeAndGoesOnByItself() {
+        val ends = (1L..50).map { seed ->
+            val on = picking(20, 20).copy(seed = seed)
+            val steps = generateSequence(Risk.play(on, ann, Say.blitz)) { Risk.onward(it) ?: it.moves(bea).lastOrNull()?.let { dice -> Risk.play(it, bea, dice) } }.toList()
+            val (asked, others) = steps.dropLast(1).partition { it.mover == bea }
+
+            assertTrue("${asked.size}", asked.size > 8)
+            assertTrue(others.all { it.mover == null })
+            steps.last().also { assertTrue(it.owner(ALBERTA) == ann || it.count(ALASKA) <= 3) }
+        }
+
+        assertEquals(setOf(ann, bea), ends.map { it.owner(ALBERTA) }.toSet())
+    }
+
     // Being out
 
     @Test

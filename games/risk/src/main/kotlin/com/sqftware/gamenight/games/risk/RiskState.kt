@@ -36,7 +36,7 @@ sealed interface Phase {
     /** [route] is the last attack, if it can go on. */
     data class Attacking(val route: Route? = null) : Phase
 
-    /** The losses are yet to be taken off. [blitz] is how many rolls in a row this makes, or 0 where only one was asked for. [killed] and [lost] are of those before it. */
+    /** The losses are yet to be taken off, once there is a defense. [blitz] is how many rolls in a row this makes, or 0 where only one was asked for. [killed] and [lost] are of those before it. */
     data class Rolled(val route: Route, val blitz: Int = 0, val killed: Int = 0, val lost: Int = 0) : Phase
 
     /** At [least] so many have to be where [route] leads. If it is for [fortifying], the turn then ends, unless all are taken back. */
@@ -73,6 +73,15 @@ data class RiskState(
 
     /** The territories that armies can leave. */
     val armed get() = ownedBy(turn).filter { count(it) > 1 }
+
+    /** Whoever picks how many dice to defend with, where that makes a difference. */
+    val defender get() = (phase as? Phase.Rolled)?.route?.to?.takeIf { rules[Risk.defense] && attack.size > 1 && count(it) > 1 }?.let(::owner)
+
+    /** Whose move it is, once all armies are placed. */
+    val mover get() = if (phase is Phase.Rolled) defender.takeIf { defense.isEmpty() } else turn
+
+    /** The roll that all the dice are down for. */
+    val battle get() = (phase as? Phase.Rolled)?.takeIf { defense.isNotEmpty() }
 
     /** Whether armies can't be placed before a trade. */
     val mustTrade get() = hand(turn).size >= FULL_HAND

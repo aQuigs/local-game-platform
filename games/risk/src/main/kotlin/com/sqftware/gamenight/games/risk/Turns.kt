@@ -62,7 +62,7 @@ internal fun RiskState.attacked(route: Route, blitz: Int = 0) = rolled(Phase.Rol
 
 /** The losses are taken off. A blitz goes on, with ever more rolls at once, for even a long one to be over soon. */
 internal fun RiskState.fought(blitz: Int): RiskState =
-    generateSequence(this) { state -> (state.phase as? Phase.Rolled)?.let { state.resolved(it) } }.take(max(2, blitz - 2)).last()
+    generateSequence(this) { state -> state.battle?.let { state.resolved(it) } }.take(max(2, blitz - 2)).last()
 
 internal fun RiskState.moved(route: Route, armies: Int = 1) = changed(route.from, -armies).changed(route.to, armies)
 
@@ -100,17 +100,18 @@ private fun RiskState.drawn(): RiskState {
 private fun RiskState.rolled(roll: Phase.Rolled): RiskState {
     val random = Random(seed)
     val (from, to) = roll.route
+    val attacked = copy(attack = random.dice(min(MOST_DICE, count(from) - 1)), defense = emptyList(), rolls = rolls + 1, seed = random.nextLong(), phase = roll)
 
-    fun roll(dice: Int) = List(dice) { Die.faces.random(random) }.sortedDescending()
-
-    return copy(
-        attack = roll(min(MOST_DICE, count(from) - 1)),
-        defense = roll(min(2, count(to))),
-        rolls = rolls + 1,
-        seed = random.nextLong(),
-        phase = roll,
-    )
+    return if (attacked.defender == null) attacked.defended(min(2, count(to))) else attacked
 }
+
+internal fun RiskState.defended(dice: Int): RiskState {
+    val random = Random(seed)
+
+    return copy(defense = random.dice(dice), seed = random.nextLong())
+}
+
+private fun Random.dice(count: Int) = List(count) { Die.faces.random(this) }.sortedDescending()
 
 private fun RiskState.resolved(roll: Phase.Rolled): RiskState {
     val (route, blitz) = roll

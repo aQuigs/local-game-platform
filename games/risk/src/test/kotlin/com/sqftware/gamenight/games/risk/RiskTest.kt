@@ -2,6 +2,8 @@ package com.sqftware.gamenight.games.risk
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Snapshot
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -11,6 +13,9 @@ import org.junit.Test
 class RiskTest : GameContract<RiskState>(Risk) {
     // Games are long, and there are many sizes of table
     override val seeds = 1L..1L
+
+    // Or armies grow without end, and a blitz asks their owner hundreds of times
+    override fun alongside(option: RuleOption<*>) = if (option == Risk.defense) Rules.DEFAULT.with(Risk.thirty, true) else Rules.DEFAULT
 
     /** Attacks wherever it has more armies, all the way, and trades when it can. Two who are careful would never be done. */
     override fun choose(snapshot: Snapshot, random: Random): Move {

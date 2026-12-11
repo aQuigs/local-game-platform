@@ -17,6 +17,8 @@ internal object Say {
     val back = Move.Say("Back")
     val done = Move.Say("Done")
     val moveAll = Move.Say("Move all")
+
+    fun dice(count: Int) = Move.Say(if (count == 1) "1 die" else "$count dice")
 }
 
 internal object Piles {
@@ -31,7 +33,7 @@ internal object Piles {
 
 internal fun RiskState.choices(seat: Seat): List<Choice<RiskState>> = when {
     phase is Phase.Setup && unclaimed.isEmpty() -> placing(seat)
-    seat != turn -> emptyList()
+    seat != mover -> emptyList()
     else -> when (phase) {
         is Phase.Setup -> unclaimed.map { touching(it, "Claim") { claimed(it) } }
         is Phase.Placing if mustTrade -> trading()
@@ -39,7 +41,7 @@ internal fun RiskState.choices(seat: Seat): List<Choice<RiskState>> = when {
         is Phase.Attacking -> attacking(phase.route)
         is Phase.Moving -> moving(phase)
         is Phase.Fortifying -> fortifying(phase)
-        is Phase.Rolled -> emptyList()
+        is Phase.Rolled -> (1..2).map { dice -> Say.dice(dice).then { defended(dice) } }
     }
 }
 

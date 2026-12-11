@@ -105,7 +105,8 @@ private fun RiskState.ask(seat: Seat): String = when (phase) {
     is Phase.Setup, is Phase.Placing -> "Place ${armies(reserve(seat).left)}"
     is Phase.Attacking -> "Attack or stop"
     is Phase.Moving -> "Tap to move more"
-    is Phase.Rolled, is Phase.Fortifying -> ""
-}.takeIf { phase is Phase.Setup || seat == turn }.orEmpty()
+    is Phase.Rolled -> "Pick your dice"
+    is Phase.Fortifying -> ""
+}.takeIf { phase is Phase.Setup || seat == mover || seat == defender }.orEmpty()
 
 private fun armies(count: Int) = if (count == 1) "1 army" else "$count armies"
