@@ -305,6 +305,7 @@
     <string name="table_peek">Tap or hold to look</string>
     <string name="table_show">Show hand</string>
     <string name="table_hide">Hide hand</string>
+    <string name="table_shuffle">Shuffle</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
     <string name="table_by_number">Sort by number</string>

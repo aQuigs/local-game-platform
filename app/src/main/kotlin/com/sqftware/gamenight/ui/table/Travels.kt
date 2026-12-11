@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
 
 private val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
@@ -49,11 +50,11 @@ fun TableView.cellsFromMove(pile: PileId): Int {
 /** Whether it is a hollow in a board, with whatever is strewn over it. */
 val PileView.isHollow: Boolean get() = place is PilePlace.Cell && layout == PileLayout.HEAP
 
-/** Whether a piece that has come [to] a place [from] another was taken off a board, where a card is only drawn and what is in a hollow only picked up. */
-fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile) && before.kindOf(from)?.isCard == false && before.piles.none { it.id == from.pile && it.isHollow }
+/** Whether a piece that has come [to] a place [from] another was taken off a board, where a card is only drawn, what is in a hollow only picked up and what goes on a rack only taken back. */
+fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile) && before.kindOf(from)?.run { !isCard && look.rack == null } == true && before.piles.none { it.id == from.pile && it.isHollow }
 
-/** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself and a card is another. */
-private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard
+/** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself, and a card is another, or what goes on a rack. */
+private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard && look.rack == null
 
 /** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves, and one that is hidden is so at once. */
 fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
@@ -68,15 +69,15 @@ fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
 /**
  * Where each card that has come to another pile lay before, by where it lies now. One seen both times is known by its
  * face. Of the rest there is only how many each pile has lost, from where there is now a gap or else off its top, and
- * gained onto it.
+ * gained onto it. Of several alike, those [dropped] have left.
  */
-fun travels(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> {
+fun travels(before: TableView, now: TableView, dropped: (PiecePlace) -> Boolean = { false }): Map<PiecePlace, PiecePlace> {
     // In each pile, where there is a gap now comes last, so that cards which may have stayed are found elsewhere first
     val lay = before.travelPiles.flatMap { pile ->
         val gaps = now.piles.firstOrNull { it.id == pile.id }?.gaps.orEmpty()
         val places = pile.places
 
-        pile.pieces.indices.sortedBy { places[it] in gaps }.map { PiecePlace(pile.id, it) }
+        pile.pieces.indices.sortedBy { places[it] in gaps }.map { PiecePlace(pile.id, it) }.sortedBy(dropped)
     }
     val were = before.seen(lay)
     val are = now.seen(now.places())

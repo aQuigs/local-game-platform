@@ -43,6 +43,7 @@ import com.sqftware.gamenight.games.resistance.Resistance
 import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
+import com.sqftware.gamenight.games.scrabble.Scrabble
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.slapjack.Slapjack
@@ -99,7 +100,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(Backgammon, Blackjack, Checkers, Chess, ChineseCheckers, FourInARow, Go, Golf, Mancala, NoccaNocca, Reversi, UltimateTicTacToe, War), open)
-        assertEquals(listOf(Bridge, Clue, Cribbage, DiceJiuJitsu, Dominoes, Euchre, Flip7, GinRummy, GoFish, GuessWho, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Mastermind, MexicanTrain, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Rummikub, Rummy, Shithead, ShutTheBox, Spades, Stratego, Whosit, Yahtzee), passed)
+        assertEquals(listOf(Bridge, Clue, Cribbage, DiceJiuJitsu, Dominoes, Euchre, Flip7, GinRummy, GoFish, GuessWho, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Mastermind, MexicanTrain, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Rummikub, Rummy, Scrabble, Shithead, ShutTheBox, Spades, Stratego, Whosit, Yahtzee), passed)
     }
 
     @Test

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -174,6 +176,9 @@ fun GameTable(
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
             onNotebook?.let { NotebookMark(it) }
+            if (rack?.look?.isSorted == false) {
+                Mark(stringResource(R.string.table_shuffle), { keep(racks[plan.near.seat].shuffled()) }) { Icon(painterResource(R.drawable.shuffle), contentDescription = null, Modifier.size(16.dp)) }
+            }
             if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
                 val colors = plan.hand.pile.run { if (kind == PieceKind.NUMBER_TILE) TileColor.entries.map { it.ink } else if (pieces.any { it is ColorCard }) CardColor.entries.map { it.ink } else null }
 
@@ -204,7 +209,7 @@ fun GameTable(
     }
 
     val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
-    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, plan.sets, next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
+    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, plan.sets + plan.board?.cells?.values.orEmpty(), next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
 
     BoxWithConstraints(modifier.fillMaxSize().then(dragged), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
@@ -344,7 +349,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             if (plan.wholes.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
-            Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
+            Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }

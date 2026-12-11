@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -47,24 +48,25 @@ fun keyTag(key: Char) = "key:$key"
 
 /**
  * Keys to call a letter or to type with. They are the table's own and not the device's, which would suggest words to whoever is to
- * find them, and learn those that are secret.
+ * find them, and learn those that are secret. Where that [isOver] a board, they lie on it, for it to stay as large as it is.
  */
 @Composable
-fun Keyboard(offer: Offer, onKey: (Char) -> Unit) {
+fun Keyboard(offer: Offer, onKey: (Char) -> Unit, isOver: Boolean) {
     val typed = offer.typed
+    val over = if (isOver) Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(KeyGap * 2) else Modifier
 
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(KeyGap), Alignment.CenterHorizontally) {
-        TypedLine(typed)
+    Column(over.fillMaxWidth(), Arrangement.spacedBy(KeyGap), Alignment.CenterHorizontally) {
+        if (!isOver) TypedLine(typed)
         for (row in Rows) {
             // For its keys to be as wide as those over them
-            Row(Modifier.fillMaxWidth(if (row.length == 9) 0.9f else 1f), Arrangement.spacedBy(KeyGap)) {
-                val isLast = row == Rows.last()
+            val isEdited = row == Rows.last() && typed != null
 
-                if (isLast) Key(' ', "␣", stringResource(R.string.key_space), typed?.spaced == true, onKey, 1.5f)
+            Row(Modifier.fillMaxWidth(if (isEdited) 1f else row.length / 10f), Arrangement.spacedBy(KeyGap)) {
+                if (isEdited) Key(' ', "␣", stringResource(R.string.key_space), typed?.spaced == true, onKey, 1.5f)
                 for (letter in row) {
                     Key(letter, "$letter", "$letter", typed != null || offer.keys[letter]?.let(offer::isLive) == true, onKey)
                 }
-                if (isLast) Key(Offer.BACK, "⌫", stringResource(R.string.key_back), typed != null, onKey, 1.5f)
+                if (isEdited) Key(Offer.BACK, "⌫", stringResource(R.string.key_back), isLive = true, onKey, 1.5f)
             }
         }
     }

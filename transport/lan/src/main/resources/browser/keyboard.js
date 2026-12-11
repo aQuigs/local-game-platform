@@ -20,8 +20,8 @@ export function keyboard({ typed, keys }, act) {
     return h('div', { class: 'keyboard' },
         typedLine(typed),
         ROWS.map((row, at) => h('div', {},
-            at === 2 && button(' ', 'wide', typed?.spaced, 'Space'),
+            at === 2 && typed && button(' ', 'wide', typed.spaced, 'Space'),
             [...row].map(letter),
-            at === 2 && button('Backspace', 'wide', typed))),
+            at === 2 && typed && button('Backspace', 'wide', true))),
     );
 }

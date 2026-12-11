@@ -43,6 +43,7 @@ import com.sqftware.gamenight.games.resistance.Resistance
 import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
+import com.sqftware.gamenight.games.scrabble.Scrabble
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.slapjack.Slapjack
@@ -106,6 +107,7 @@ val Catalog: List<Game<*>> = listOf(
     Reversi,
     Rummikub,
     Rummy,
+    Scrabble,
     Shithead,
     ShutTheBox,
     Slapjack,

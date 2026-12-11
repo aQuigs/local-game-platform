@@ -135,6 +135,15 @@ enum class Shade {
     /** On a wooden board, a hollow for one marble. */
     DIMPLE,
 
+    /** Of a board for letter tiles, with white lines between its squares, and those where a letter or a word counts for more. */
+    LETTERS,
+    DOUBLE_LETTER,
+    TRIPLE_LETTER,
+    DOUBLE_WORD,
+    TRIPLE_WORD,
+
+    /** A [DOUBLE_WORD] with a star, in the middle of it. */
+    STAR,
 }
 
 /** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */

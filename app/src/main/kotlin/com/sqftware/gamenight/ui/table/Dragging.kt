@@ -34,6 +34,9 @@ class Drag {
     var by: Offset by mutableStateOf(Offset.Zero)
     var isDropped: Boolean by mutableStateOf(false)
 
+    /** Where they would go if they were dropped now. */
+    var over: PileId? by mutableStateOf(null)
+
     fun holds(place: PiecePlace) = place.pile == pile && place.position in positions
 
     fun pickUp(piece: PiecePlace?) {
@@ -42,6 +45,7 @@ class Drag {
         positions = listOfNotNull(piece?.position)
         by = Offset.Zero
         isDropped = false
+        over = null
     }
 
     fun putBack() = pickUp(null)
@@ -49,6 +53,9 @@ class Drag {
 
 /** Where pieces lie that can be dragged. */
 interface DragGround {
+    /** How far from the finger a piece is held, for it to be seen. */
+    val lift: Offset get() = Offset.Zero
+
     fun pieceAt(at: Offset): PiecePlace?
 
     /** Where a piece [from] its place is dropped, having been dragged so far [by]. */
@@ -62,6 +69,13 @@ interface DragGround {
 
     /** Moves the pieces at [positions] of such a pile to where they are dropped. */
     fun arrange(positions: List<Int>, at: Offset) = Unit
+}
+
+/** Lets go of what is picked, piece by piece, if it [canGoTo] a pile, which keeps those there from being picked. */
+private fun Map<PileId, Touch>.unpick(canGoTo: PileId) {
+    val pick = values.firstNotNullOfOrNull { (it as? Touch.Pieces)?.offer?.pick }?.takeIf { this[canGoTo] is Touch.Whole } ?: return
+
+    (this[pick.from] as? Touch.Pieces)?.onTouch?.invoke(pick.positions.first())
 }
 
 /** Lets a piece that lies on [ground] be dragged as well as touched: it is picked as it is dragged off, and goes where it is dropped, if it can. */
@@ -93,7 +107,8 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             var hasPicked = false
 
             fun pick() {
-                val touch = touch().takeUnless { isTouched } ?: return
+                if (isTouched) return
+                val touch = touch() ?: return now.unpick(canGoTo = from.pile)
 
                 isTouched = true
                 hasPicked = !touch.offer.isPicked(from.pile, from.position)
@@ -102,7 +117,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             }
 
             drag.pickUp(from)
-            drag.by = last.position - down.position
+            drag.by = last.position - down.position + lies.lift
             pick()
 
             val isDropped = try {
@@ -110,6 +125,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
                     pick()
                     drag.by += change.positionChange()
                     last = change
+                    drag.over = lies.pileAt(last.position, from, drag.by)?.takeIf { isTouched && now[it] is Touch.Whole }
                     change.consume()
                 }
             } catch (cancelled: CancellationException) {

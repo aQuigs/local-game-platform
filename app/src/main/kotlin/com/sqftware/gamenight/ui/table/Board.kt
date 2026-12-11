@@ -198,6 +198,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         marquee != null -> marquee.ground
         pictured != null -> pictured
         cells.keys.any { it.dye != null } -> Ground(Black, aspect = 1f)
+        cells.keys.any { it.shade.print != null } -> LetterGround
         else -> cells.keys.firstNotNullOfOrNull { it.shade.plastic }?.let { Ground(it, hides = true) } ?: Ground(if (cells.keys.any { it.isUpright }) Front.last() else Ridge) { Modifier.walnut() }
     }
     private val aspect = ground.aspect ?: cells.values.maxOf { it.kind.look.aspect }
@@ -330,7 +331,10 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> pile to spread.all.toRect() }, touches, least.toSize()) }
             val framed = board.ground.run { Modifier.background(edge, RoundedCornerShape(Gap)).padding(frame).size(whole).then(surface(size)) }
 
-            Box((if (board.slant == null) framed else Modifier.size(whole)).dragging(drag, ground, touches), AbsoluteAlignment.TopLeft) {
+            // Those that can go back to a rack are dragged about all of the table
+            val dragged = if (board.cells.values.any { it.kind.look.rack != null }) Modifier else Modifier.dragging(drag, ground, touches)
+
+            Box((if (board.slant == null) framed else Modifier.size(whole)).then(dragged), AbsoluteAlignment.TopLeft) {
                 // The spaces of a printed board have nothing to paint, and are too small to do without a touch beside them
                 if (board.printed == null) {
                     // Of a picture, which has the rest on it, only those that glow
@@ -353,10 +357,13 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             Box(at(flat.cell).then(marked), if (dye != null && pile.pieces.isNotEmpty()) Alignment.TopCenter else Alignment.Center) {
                                 if (cell.shade == Shade.MARQUEE) MarqueeLabel(pile, flat.piece)
                                 if (dye != null) PrintedLine(pile.label.shown(), flat.cell.width * minOf(0.4f, 1.5f / pile.label.length), TextStyle(if (dye == Dye.BLACK) Color.White else Black, fontFamily = FontFamily.Serif))
+                                if (cell.shade.print != null) SquareLabel(cell.shade, size.width)
                             }
                         }
                         for ((cell, pile) in drawn) {
-                            Box(at(board.flat(cell, pile, size, whole).cell).ruled(board.isDotted(cell), left = board.isParted(cell, across = 1), top = board.isParted(cell, down = 1)))
+                            val flat = at(board.flat(cell, pile, size, whole).cell)
+
+                            Box(if (cell.shade.print != null) flat.toothed(cell.shade) else flat.ruled(board.isDotted(cell), left = board.isParted(cell, across = 1), top = board.isParted(cell, down = 1)))
                         }
                     }
                     // Where nothing takes it, a touch would go to a cell beside that has something to, so narrow are they.
@@ -560,6 +567,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.CHOICE, Shade.FIELD -> return this
         Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
         Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)
+        Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))
         Shade.RED_TRAY, Shade.BLUE_TRAY -> return padding(Frame).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(Frame))
     }
     if (isSquare) {

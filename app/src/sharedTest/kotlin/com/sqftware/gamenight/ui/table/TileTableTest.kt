@@ -108,13 +108,17 @@ class TileTableTest {
     }
 
     @Test
-    fun aDragDoesNothingWithWhatElseIsPicked() {
-        show(listOf(Move.Play(hand, listOf(0, 1, 2), spare, most = 3), Move.Play(run, listOf(2), hand), Move.Play(run, listOf(2), spare)))
+    fun aDragIsOnlyOfWhatIsDraggedWhateverElseIsPicked() {
+        val lay = Move.Play(hand, listOf(0, 1, 2), spare, most = 3)
+        show(listOf(lay, Move.Play(run, listOf(2), hand), Move.Play(run, listOf(2), spare)))
 
         onTile(run, 2).performClick()
         compose.drag(middle(hand, 0), middle(hand, 2) + Offset(5f, 0f))
-        compose.drag(middle(hand, 0), middle(group, 1) + Offset(0f, onTile(group, 1).fetchSemanticsNode().size.height * 1.5f))
         assertEquals(emptyList<Move>(), played)
+
+        onTile(run, 2).performClick()
+        compose.drag(middle(hand, 0), middle(group, 1) + Offset(0f, onTile(group, 1).fetchSemanticsNode().size.height * 1.5f))
+        assertEquals(listOf(lay.copy(positions = listOf(0))), played)
     }
 
     @Test

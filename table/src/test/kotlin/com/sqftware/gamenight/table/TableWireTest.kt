@@ -240,6 +240,12 @@ class TableWireTest {
     fun aLetterDieIsWrittenLikeThis() = assertEquals("""{"type":"letterDie","letters":"QU","turns":3}""", written(LetterDie("QU", turns = 3)))
 
     @Test
+    fun aLetterTileIsWrittenLikeThis() {
+        assertEquals("""{"type":"letterTile","letter":"Q","points":10}""", written(LetterTile('Q', points = 10)))
+        assertEquals("""{"type":"letterTile","letter":null,"points":0}""", written(LetterTile.BLANK))
+    }
+
+    @Test
     fun aPegIsWrittenLikeThis() = assertEquals("""{"type":"peg","track":1,"hole":-1}""", written(Peg(track = 1, hole = -1)))
 
     @Test
