@@ -98,6 +98,15 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun onward(state: Step<S>) =
         game.onward(state.state)?.let { Step(state.deal, state.version + 1, it, seat = null, move = null, before = state) }
 
+    // At once, where a timer is run by the night
+    override fun pause(state: Step<S>) = Duration.ZERO
+
+    override fun timer(state: Step<S>) = game.timer(state.state)
+
+    override fun showsTimer(state: Step<S>) = false
+
+    override fun timeUp(state: Step<S>) = Step(state.deal, state.version + 1, game.timeUp(state.state), seat = null, move = null, before = state)
+
     override fun view(state: Step<S>, seat: Seat): TableView {
         state.deal.reached(state)
 

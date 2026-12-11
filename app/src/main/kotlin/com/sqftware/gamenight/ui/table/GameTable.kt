@@ -227,19 +227,21 @@ fun GameTable(
                 val side = max(max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
-                    if (plan.board == null) {
+                    if (!plan.isBoardBeside) {
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                             AmongTheCards {
                                 FarthestSeats()
-                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.strips - plan.nearTable, board = null, plan.wholes, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
+                    } else if (plan.board == null) {
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Wholes(plan.wholes, maxWidth, maxHeight).Draw(ui, touches) }
                     } else {
                         BoardCells(plan.board.lengthwise(), ui.seats, touches.piles, Modifier.weight(1f).fillMaxHeight())
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
-                            if (plan.board == null) {
+                            if (!plan.isBoardBeside) {
                                 Box(Modifier.weight(1f), Alignment.BottomCenter) {
                                     if (plan.nearTable in plan.strips) {
                                         Band(plan.nearTable, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter)
@@ -248,7 +250,7 @@ fun GameTable(
                             } else {
                                 // All but the board, which needs all the height there is
                                 FarthestSeats(Corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
-                                Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.strips, board = null, if (plan.board == null) emptyList() else plan.wholes, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
                         NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null)
@@ -258,7 +260,7 @@ fun GameTable(
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards {
                         FarthestSeats(Corner)
-                        Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                        Strips(plan, plan.strips, plan.board, plan.wholes, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
                 }
@@ -304,9 +306,9 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 @Composable
 internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
-/** The cards in [strips], and any [board] amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. */
+/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
-private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, whole: List<PileView>, ui: TableUi, touches: Touches, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val print = type.smallPrint.height()
@@ -322,7 +324,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
-        val wholes = Wholes(plan.wholes, maxWidth, room)
+        val wholes = Wholes(whole, maxWidth, room)
         val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
@@ -358,7 +360,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
                 Sets(plan.sets, touches.piles, Modifier.fillMaxWidth().height(sets - Gap))
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
-            if (plan.wholes.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
+            if (whole.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))

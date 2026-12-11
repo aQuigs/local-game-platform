@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
@@ -93,6 +94,13 @@ class CueTest {
 
     @Test
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
+
+    @Test
+    fun whatRollsInAPondIsNotHeard() {
+        fun pond(x: Int, reach: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Pond(listOf(Pond.Marble(x, 0)), listOf(Pond.Head(me, reach)))), kind = PieceKind.POND))))
+
+        assertCues(pond(x = 0, reach = 0), pond(x = 9, reach = 50))
+    }
 
     @Test
     fun aStoneIsHeardAsItIsPlacedAndNotBefore() {

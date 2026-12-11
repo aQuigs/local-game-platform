@@ -133,9 +133,9 @@ a { color: var(--gold); }
 .over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
 /* The last play is seen before the result covers it */
 .late { animation: appear .3s 1s both; }
-.table:has(.board, .paper, .pad, .peg-board) > .late { display: flex; animation-delay: 2.5s; background: #0006; }
+.table:has(.board, .paper, .pad, .peg-board, .pond) > .late { display: flex; animation-delay: 2.5s; background: #0006; }
 /* And most of its board after that */
-.table:has(.board, .paper, .pad, .peg-board) > .late .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
+.table:has(.board, .paper, .pad, .peg-board, .pond) > .late .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
 
 /* A count of what is unread takes no room, so that nothing moves as it comes and goes */
@@ -345,19 +345,19 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk) .near { justify-content: flex-end; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk, .pond) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk, .pond) .shared { grid-area: 1 / 1 / 4; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk, .pond) .near { justify-content: flex-end; }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board:is(.tray, .cardboard, .painted:not(.pits)) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; max-width: 46vw; }
-    .table:has(.shared .desk) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .desk, .pond) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
-    .table:has(.desk, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk) header strong { flex: 1; }
-    .table:has(.desk, .laid) header span { order: 1; flex-basis: 100%; }
+    .table:has(.desk, .pond, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
+    .table:has(.desk, .pond, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
+    .table:has(.desk, .pond) header strong { flex: 1; }
+    .table:has(.desk, .pond, .laid) header span { order: 1; flex-basis: 100%; }
     .table:has(.desk, .cardboard, .laid) .far:has(> :nth-child(4)) > .seat { flex: 0 0 30%; }
     .keyboard button { height: 36px; }
 }
@@ -1360,3 +1360,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .card.block.red { --cube: #d3302f; }
 .card.block.yellow { --cube: #f0c43c; }
 .cardboard em { position: absolute; inset: 0; display: grid; place-items: center; color: #23201b; font: 600 calc(var(--space) * var(--wide) * min(.4, 1.5 / var(--letters))) Georgia, serif; }
+
+.table:has(.pond) .shared { flex: 1 0 190px; container-type: size; }
+.pond { width: min(100cqw, 100cqh - 2.4rem); touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.pond :is(.marble, .head) { transition: transform 66ms linear; }

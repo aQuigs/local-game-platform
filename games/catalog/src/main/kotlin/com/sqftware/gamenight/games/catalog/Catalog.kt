@@ -25,6 +25,7 @@ import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.hippos.Hippos
 import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
@@ -95,6 +96,7 @@ val Catalog: List<Game<*>> = listOf(
     GuessWho,
     Hangman,
     Hearts,
+    Hippos,
     IndianPoker,
     Kings,
     LiarsDice,

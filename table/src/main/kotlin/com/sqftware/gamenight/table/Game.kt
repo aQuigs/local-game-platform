@@ -100,7 +100,7 @@ interface Game<S> {
     /** How long that moment is. */
     fun pause(state: S): Duration = 1.seconds
 
-    /** How long seats have from when this last changed until their [timeUp], or null while nothing is timed. */
+    /** How long seats have from when this last changed, or from their last [timeUp], until the next, or null while nothing is timed. */
     fun timer(state: S): Duration? = null
 
     /** Whether seats see how much of that they have left. */

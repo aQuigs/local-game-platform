@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.table
 
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -261,7 +262,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 throw AssertionError("$description: not over, yet it waits on nobody at version ${match.version}")
             }
 
-            if (match.timer != null && random.nextInt(20) == 0) {
+            if (match.isTimeUp(random)) {
                 match = match.timeUp()
                 yield(match)
                 continue
@@ -280,3 +281,6 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 }
+
+/** Whether the time of its timer, if it has one, is up by chance: one so short that it is never waited for is up as often as not. */
+fun Match<*>.isTimeUp(random: Random): Boolean = timer?.let { random.nextInt(if (it < 1.seconds) 2 else 20) == 0 } == true

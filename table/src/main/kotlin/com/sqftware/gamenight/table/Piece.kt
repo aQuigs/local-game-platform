@@ -66,6 +66,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** Unseen in a cloth bag, to be drawn from it. */
     BAG,
+
+    /** With all that is in it. */
+    POND,
 }
 
 @Serializable
@@ -431,6 +434,22 @@ data class LetterDie(val letters: String, val turns: Int) : Piece {
     init {
         require(letters.length in 1..2 && letters.all { it in Move.Write.LETTERS } && turns in 0..3) { "No die shows $letters turned $turns times" }
     }
+}
+
+/**
+ * A round pond in a square board, whose [heads] reach in from the middles of its sides, clockwise from the bottom, for the [marbles] that
+ * roll in it or lie on the board around it. Each is always in the same place in the list.
+ */
+@Serializable
+@SerialName("pond")
+data class Pond(val marbles: List<Marble>, val heads: List<Head>) : Piece {
+    /** In thousandths of the board from its middle. */
+    @Serializable
+    data class Marble(val x: Int, val y: Int, val isGold: Boolean = false)
+
+    /** Whose it is, if anyone's, how far out it is, in hundredths, and whether it is over the marbles. */
+    @Serializable
+    data class Head(val seat: Seat? = null, val reach: Int = 0, val isUp: Boolean = false)
 }
 
 /** A tile that is worth so many [points], with a [letter] on it unless it is blank. A blank one that stands for a letter is worth none. */

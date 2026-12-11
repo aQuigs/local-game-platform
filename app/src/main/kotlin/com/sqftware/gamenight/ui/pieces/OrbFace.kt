@@ -22,7 +22,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
 
-private val sheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 3, room = 1.3f)
+internal val OrbSheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 3, room = 1.3f)
 
 /** The lid over pegs that are not seen, and how wide it is over each, for the width of that. */
 private val Lid = arrayOf(0.02f to Color(0xFFD09A80), 0.08f to Color(0xFFA5654A), 0.88f to Color(0xFF8F5138), 1f to Color(0xFF4E241A))
@@ -39,7 +39,7 @@ internal class OrbLook(private val row: Int, private val noun: String) : PieceLo
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val orb = piece as? Orb
-        val picture = sheet.read(LocalResources.current)
+        val picture = OrbSheet.read(LocalResources.current)
 
         Box(
             modifier
@@ -47,7 +47,7 @@ internal class OrbLook(private val row: Int, private val noun: String) : PieceLo
                 // Not in a layer of its own, which would cut off its shadow
                 .graphicsLayer(alpha = if (dimmed) 0.45f else 1f, compositingStrategy = CompositingStrategy.ModulateAlpha)
                 .scale(if (orb?.isMark == true) MARK else 1f)
-                .drawBehind { if (orb == null) lid() else with(sheet) { draw(picture, orb.color.ordinal, row) } }
+                .drawBehind { if (orb == null) lid() else with(OrbSheet) { draw(picture, orb.color.ordinal, row) } }
                 .clearAndSetSemantics { if (speaks && orb != null) contentDescription = "${orb.color.word.replaceFirstChar(Char::titlecase)} ${if (orb.isMark) "mark" else noun}" },
         )
     }

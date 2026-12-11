@@ -666,6 +666,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#e6b95c" stroke="#1e1b16" d="M11.3 49C12.8 47.4 15.3 47.2 16.9 48.7C18.6 50.2 18.7 52.7 17.2 54.4C15.8 56 13.2 56.1 11.6 54.7C9.9 53.2 9.8 50.7 11.3 49Z"/>
     </symbol>
 
+    <symbol id="HungryHungryHippos" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#d5301f" stroke="#1e1b16" d="M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32Z"/>
+        <path fill="#27b552" stroke="#1e1b16" d="M22 40H42V58Q32 61 22 58Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M47 52A4 4 0 1 1 55 52A4 4 0 1 1 47 52ZM9 51A4 4 0 1 1 17 51A4 4 0 1 1 9 51Z"/>
+        <path fill="#27b552" stroke="#1e1b16" d="M18 8Q11 9 12 18Q13 23 16 25Q12 30 14 37Q17 46 32 46Q47 46 50 37Q52 30 48 25Q51 23 52 18Q53 9 46 8Q32 4 18 8Z"/>
+        <path fill="#1f9645" stroke="#1e1b16" d="M14 38Q8 37 8 42Q12 46 18 42ZM50 38Q56 37 56 42Q52 46 46 42Z"/>
+        <path fill="#1f9645" stroke="none" d="M19 14A4 4 0 1 1 27 14A4 4 0 1 1 19 14ZM37 14A4 4 0 1 1 45 14A4 4 0 1 1 37 14Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M19 30A6 6 0 1 1 31 30A6 6 0 1 1 19 30ZM33 30A6 6 0 1 1 45 30A6 6 0 1 1 33 30Z"/>
+        <path fill="#1e1b16" stroke="none" d="M23 29A3 3 0 1 1 29 29A3 3 0 1 1 23 29ZM35 29A3 3 0 1 1 41 29A3 3 0 1 1 35 29Z"/>
+    </symbol>
+
     <symbol id="Werewolf" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#26252d" stroke="#1e1b16" d="M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32Z"/>
         <path fill="#f3e9c8" stroke="none" d="M40 15A8 8 0 1 1 56 15A8 8 0 1 1 40 15Z"/>

@@ -171,7 +171,7 @@ class Room(
         val staying = now.withoutTheGone().withoutVotes()
         val number = now.deals + 1
         val match = Match.start(now.game, staying.members.size, now.rules, seeds())
-        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, onOver = { over(number, it) })
+        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, { pause, next -> pace.after(pause) { if (!isPutAway(number)) next() } }, onOver = { over(number, it) })
 
         return staying.copy(dealt = Dealt(number, hosted), deals = number)
     }
@@ -179,6 +179,9 @@ class Room(
     /** The host's own player needs no asking, with no line for a move to be on its way along. */
     private suspend fun hearOut(match: Int, rivals: Set<Seat>, upTo: Moment) =
         seating.value.members.filterIndexed { seat, _ -> Seat(seat) in rivals }.mapNotNull { it.line?.hearOut(match, upTo) }.joinAll()
+
+    /** For nothing to happen by itself from then on. */
+    private fun isPutAway(match: Int) = seating.value.run { deals >= match && dealt?.number != match }
 
     /** Counts a game that has ended, unless it was put away first. */
     private fun over(number: Int, outcome: Outcome) =

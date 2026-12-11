@@ -25,6 +25,7 @@ import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.hippos.Hippos
 import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
@@ -66,6 +67,7 @@ import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.isTimeUp
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -110,7 +112,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
@@ -132,7 +134,7 @@ class CatalogTest {
         var match = Match.start(this, players, Rules.DEFAULT, seed)
 
         while (match.outcome == null && match.version < LONGEST) {
-            match = match.onward ?: match.able.random(random).let { seat ->
+            match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else match.able.random(random).let { seat ->
                 checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
             }
         }

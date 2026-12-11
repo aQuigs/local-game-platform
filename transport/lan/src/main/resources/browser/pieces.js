@@ -465,6 +465,7 @@ export const LOOKS = {
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
     // Drawn by its board
     PEG: { called: 'Board', pile: '' },
+    POND: { called: 'Board', pile: '' },
     PAPER: { called: 'Words', pile: '' },
     PAD: { called: 'Words', pile: '' },
     LETTER_DIE: { called: 'Words', pile: '', isRolled: true },

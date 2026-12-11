@@ -90,7 +90,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PICTURE_CARD -> PictureCardLook
     PieceKind.BADGE -> BadgeLook
     PieceKind.COIN -> CoinLook
-    PieceKind.PEG -> PegLook
+    PieceKind.PEG, PieceKind.POND -> PegLook
     PieceKind.GEM -> GemLook
     PieceKind.PIN -> PinLook
     PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE -> WordsLook

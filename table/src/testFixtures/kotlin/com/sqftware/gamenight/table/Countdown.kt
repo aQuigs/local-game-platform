@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.table
 
+import kotlin.time.Duration.Companion.minutes
+
 /**
  * The smallest game that has turns, a house rule and an end, for testing without a real game's rules:
  * seats take turns removing 1 or 2 from a count, and whoever takes the last one wins.
@@ -35,6 +37,17 @@ object Scramble : Game<Countdown.State> by Countdown {
     override val players = 2..8
 
     override fun choices(state: Countdown.State, seat: Seat) = Countdown.takes(state, seat)
+}
+
+/** As [Countdown], except that there is less and less time after time, and nobody wins what that takes last. */
+object Dwindling : Game<Countdown.State> by Countdown {
+    override val players = 1..3
+
+    override fun timer(state: Countdown.State) = 1.minutes
+
+    override fun timeUp(state: Countdown.State) = state.copy(left = state.left - 1)
+
+    override fun outcome(state: Countdown.State) = if (state.left > 0) null else Outcome(listOf(seats(state.players).toSet()))
 }
 
 fun taking(count: Int): Move = Move.Say("$count")

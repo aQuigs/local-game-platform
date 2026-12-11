@@ -59,7 +59,7 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
 }
 
 /** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
-private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
+private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD && it.kind != PieceKind.POND }
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
 
@@ -75,7 +75,7 @@ private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.PIN -> Cue.PIN_MOVED
     PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
-    PieceKind.MARBLE -> Cue.MARBLE_MOVED
+    PieceKind.MARBLE, PieceKind.POND -> Cue.MARBLE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
