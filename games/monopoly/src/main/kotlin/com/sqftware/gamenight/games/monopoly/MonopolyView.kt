@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.monopoly
 
-import com.sqftware.gamenight.games.monopoly.MonopolyState.Companion.HOTEL
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
@@ -28,7 +27,7 @@ import kotlin.math.abs
 internal fun MonopolyState.seenBy(seat: Seat): TableView {
     val laidOut = when {
         desk is Desk.Managing -> toManage(desk)
-        desk is Desk.Trading && desk.with != null -> toTrade(desk, desk.with)
+        desk is Desk.Trading -> toTrade(desk)
         else -> board()
     }
 
@@ -48,8 +47,6 @@ private fun MonopolyState.deeds(owner: Seat, isOwn: Boolean): PileView {
 
     return PileView(PileId("deeds", owner), "Deeds", if (isOwn) PileLayout.SPREAD else PileLayout.ROW, owned.map(::Deed), kind = PieceKind.DEED, faded = owned.indices.filterTo(mutableSetOf()) { isMortgaged(owned[it]) })
 }
-
-private fun MonopolyState.isMortgaged(property: Property) = holdings[property]?.isMortgaged == true
 
 // Pictures of tokens, after those of other games
 private val tokens = listOf("Car", "Boat", "Tree", "Bell", "Kite", "Mug", "Key", "Balloon").mapIndexed { index, name -> Token(12 + index, name) }
@@ -85,7 +82,7 @@ private fun MonopolyState.board(): List<PileView> {
     val built = holdings.keys.map { property -> tokens(PileId("houses ${property.name}"), "Houses on ${property.title}", buildings(property), building(Board.spot(Space.Lot(property)))) }
 
     return (spaces + built + tokens(PileId("jail"), "Jail", jailed.map { tokens[it.index] }, jail)).filter { it.pieces.isNotEmpty() } +
-        pile(Piles.dice, "Dice", PieceKind.DIE, dice.map(::Die), tray).copy(rolls = dice.map { rolls }) +
+        PileView(Piles.dice, "Dice", PileLayout.SPREAD, dice.map(::Die), tray, kind = PieceKind.DIE, rolls = dice.map { rolls }) +
         inMiddle()
 }
 
@@ -93,11 +90,11 @@ private fun MonopolyState.buildings(property: Property) = houses(property).let {
 
 /** The card drawn, or the deed for sale. */
 private fun MonopolyState.inMiddle(): PileView {
-    if (phase is Phase.Drawn) return pile(PileId("card"), "", PieceKind.PHRASE, listOf(Phrase(phase.card.words, phase.pile.title, phase.pile.paper)), middle)
+    if (phase is Phase.Drawn) return PileView(PileId("card"), "", PileLayout.SPREAD, listOf(Phrase(piles.getValue(phase.pile).first().words, phase.pile.title, phase.pile.paper)), middle, kind = PieceKind.PHRASE)
 
     val onOffer = auction?.property ?: (phase as? Phase.Buying)?.property
 
-    return pile(PileId("offer"), "", PieceKind.DEED, listOfNotNull(onOffer).map(::Deed), middle)
+    return PileView(PileId("offer"), "", PileLayout.SPREAD, listOfNotNull(onOffer).map(::Deed), middle, kind = PieceKind.DEED)
 }
 
 private val DrawPile.paper get() = if (this == DrawPile.CHANCE) Paper.ORANGE else Paper.YELLOW
@@ -114,42 +111,39 @@ private fun choice(column: Int, row: Int, columns: Int = 1, rows: Int = 1) = Cel
 private fun MonopolyState.toManage(desk: Desk.Managing): List<PileView> {
     val owned = ownedBy(mover)
     val top = rows(owned.size, ACROSS)
-    val cards = owned.mapIndexed { index, property -> card(Piles.of(property), Deed(property).takeIf { property != desk.picked }, choice(index % ACROSS, index / ACROSS), isFaded = isMortgaged(property)) }
-    val picked = card(Piles.picked, desk.picked?.let(::Deed), choice(0, top, ACROSS - 2, DOWN - top), isFaded = desk.picked?.let(::isMortgaged) == true)
+    val cards = owned.map { property -> card(Piles.of(property), Deed(property).takeIf { property != desk.picked }, isFaded = isMortgaged(property)) }
+    val picked = card(Piles.picked, desk.picked?.let(::Deed), isFaded = desk.picked?.let(::isMortgaged) == true)
 
-    return cards + picked + tokens(PileId("built"), "Built", desk.picked?.let { buildings(it) }.orEmpty(), choice(ACROSS - 2, top, 2, DOWN - top))
+    return cards.laid(ACROSS) + picked.copy(place = choice(0, top, ACROSS - 2, DOWN - top)) +
+        tokens(PileId("built"), "Built", desk.picked?.let { buildings(it) }.orEmpty(), choice(ACROSS - 2, top, 2, DOWN - top))
 }
 
-private class Choosable(val pile: PileId, val piece: Piece, val isIn: Boolean)
-
 /** All that could be traded, the mover's over the other's, with what is no part of the trade faded. */
-private fun MonopolyState.toTrade(trade: Desk.Trading, with: Seat): List<PileView> {
-    val sides = listOf(mover to notes, with to notes.map { -it }).map { (seat, amounts) ->
-        amounts.map { Choosable(Piles.cash(it), Phrase(abs(it).dollars, "${seat.named} adds", Paper.GREEN), isIn = true) } +
-            pardonsOf(seat).map { Choosable(Piles.of(it), Phrase(MonopolyCard.Pardon.words, it.title, it.paper), it in trade.pardons) } +
-            tradable(seat).map { Choosable(Piles.of(it), Deed(it), it in trade.properties) }
+private fun MonopolyState.toTrade(trade: Desk.Trading): List<PileView> {
+    val sides = listOf(mover to notes, trade.with to notes.map { -it }).map { (seat, amounts) ->
+        amounts.map { card(Piles.cash(it), Phrase(abs(it).dollars, "${seat.named} adds", Paper.GREEN)) } +
+            pardonsOf(seat).map { card(Piles.of(it), Phrase(MonopolyCard.Pardon.words, it.title, it.paper), isFaded = it !in trade.pardons) } +
+            tradable(seat).map { card(Piles.of(it), Deed(it), isFaded = it !in trade.properties) }
     }
+    val (ours, theirs) = sides
     // As few as leave them room for all of their rows, which are no longer than a row is wide
     val across = (DOWN - 2..ACROSS).first { across -> sides.sumOf { rows(it.size, across) } < across }
 
-    return sides.zip(listOf(0, rows(sides.first().size, across))).flatMap { (side, top) ->
-        side.mapIndexed { index, each -> card(each.pile, each.piece, choice(index % across, top + index / across), isFaded = !each.isIn) }
-    }
+    return ours.laid(across) + theirs.laid(across, top = rows(ours.size, across))
 }
 
-private fun card(id: PileId, piece: Piece?, place: Cell, isFaded: Boolean) =
-    pile(id, "", if (piece is Phrase) PieceKind.PHRASE else PieceKind.DEED, listOfNotNull(piece), place, PileLayout.STACK).copy(faded = if (isFaded) setOf(0) else emptySet())
+private fun List<PileView>.laid(across: Int, top: Int = 0) = mapIndexed { index, card -> card.copy(place = choice(index % across, top + index / across)) }
 
-private fun tokens(id: PileId, label: String, tokens: List<Token>, place: Cell) = pile(id, label, PieceKind.TOKEN, tokens, place)
+private fun card(id: PileId, piece: Piece?, isFaded: Boolean = false) =
+    PileView(id, "", PileLayout.STACK, listOfNotNull(piece), kind = if (piece is Phrase) PieceKind.PHRASE else PieceKind.DEED, faded = if (isFaded) setOf(0) else emptySet())
 
-private fun pile(id: PileId, label: String, kind: PieceKind, pieces: List<Piece>, place: Cell, layout: PileLayout = PileLayout.SPREAD) = PileView(id, label, layout, pieces, place, kind = kind)
+private fun tokens(id: PileId, label: String, tokens: List<Token>, place: Cell) = PileView(id, label, PileLayout.SPREAD, tokens, place, kind = PieceKind.TOKEN)
 
 /** There is always something said of the whole table, so that its line is. */
 private fun MonopolyState.facts(): List<Fact> {
     val ofSeats = contenders.seats.flatMap { seat -> listOf(tokens[seat.index].name, if (seat in stillIn) cash(seat).dollars else "out").map { Fact(it, seats = setOf(seat)) } }
-    val trade = desk as? Desk.Trading
     val ofAll = when {
-        trade?.with != null -> terms(trade, mover, trade.with)
+        desk is Desk.Trading -> terms(desk)
         auction != null -> listOf(Fact("High bid", auction.by?.let { "${auction.high.dollars} by ${it.named}" } ?: "none"))
         else -> listOf(Fact("Houses left", "$housesLeft"), Fact("Hotels left", "$hotelsLeft"))
     }
@@ -158,20 +152,19 @@ private fun MonopolyState.facts(): List<Fact> {
 }
 
 /** What each side of a trade gives. */
-private fun MonopolyState.terms(trade: Desk.Trading, from: Seat, with: Seat) = listOf(from to trade.cash, with to -trade.cash).map { (seat, cash) ->
+private fun MonopolyState.terms(trade: Desk.Trading) = listOf(mover to trade.cash, trade.with to -trade.cash).map { (seat, cash) ->
     val deeds = trade.properties.filter { it in ownedBy(seat) }.map { if (isMortgaged(it)) "${it.title} (mortgaged)" else it.title }
-    val goods = deeds + (trade.pardons intersect pardonsOf(seat)).map { "a jail card" } + listOf(cash).filter { it > 0 }.map { it.dollars }
+    val goods = listOf(cash).filter { it > 0 }.map { it.dollars } + deeds + (trade.pardons intersect pardonsOf(seat)).map { "a jail card" }
 
     Fact("${seat.named} gives", goods.joinToString().ifEmpty { "nothing" })
 }
 
 private fun MonopolyState.ask(): String {
-    val trade = desk as? Desk.Trading
     val debt = debts.firstOrNull()
 
     return when {
-        trade?.isOffered == true -> "Trade with ${mover.named}?"
-        trade != null -> if (trade.with == null) "Trade with whom?" else "Pick what to trade"
+        desk is Desk.Trading -> if (desk.isOffered) "Trade with ${mover.named}?" else "Pick what to trade"
+        desk is Desk.Pointing -> "Trade with whom?"
         debt != null -> "You owe ${debt.to?.named ?: "the bank"} ${debt.amount.dollars}"
         desk is Desk.Managing -> "Pick a deed"
         auction != null -> "Bid on ${auction.property.title}?"

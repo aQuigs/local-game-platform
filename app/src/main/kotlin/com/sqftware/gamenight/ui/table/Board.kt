@@ -243,11 +243,11 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return DpSize(cell.width * extent.width, if (isLined) (height - frame * 2).coerceIn(least, least + cell.height) else least)
     }
 
-    /** How wide it is with its frame, if it is as high as [room]. A printed board and what is laid out in its place take as much, for a hand to stay where it is. */
+    /** How wide it is with its frame, if it is as high as [room]. A printed board and what is laid out in its place take as much, for all to stay where it is. */
     fun width(room: Dp): Dp = if (print != null) room else cell(Dp.Infinity, room).width * extent.width + frame * 2
 
     /** How much of [room] it takes with its frame. */
-    fun height(width: Dp, room: Dp): Dp = size(cell(width, room), room).height + frame * 2
+    fun height(width: Dp, room: Dp): Dp = frame * 2 + if (print != null) min((width - frame * 2) / print.columns, (room - frame * 2) / print.rows) * print.rows else size(cell(width, room), room).height
 }
 
 @Composable

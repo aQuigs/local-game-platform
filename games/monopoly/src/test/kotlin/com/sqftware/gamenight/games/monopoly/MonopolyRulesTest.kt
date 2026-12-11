@@ -41,9 +41,9 @@ class MonopolyRulesTest {
     /** Ann's turn. The cards are yet to be shuffled. */
     private val start = MonopolyState(Rules.DEFAULT, List(3) { Player() }, DrawPile.entries.associateWith { it.cards }, seed = 1, turn = ann)
 
-    private fun MonopolyState.having(seat: Seat, change: Player.() -> Player) = copy(players = players.mapIndexed { index, player -> if (index == seat.index) player.change() else player })
+    private fun MonopolyState.withoutCy() = copy(contenders = contenders.without(setOf(cy)))
 
-    private fun MonopolyState.rich(seat: Seat, cash: Int) = having(seat) { copy(cash = cash) }
+    private fun MonopolyState.rich(seat: Seat, cash: Int) = changed(seat) { copy(cash = cash) }
 
     private fun MonopolyState.owning(seat: Seat, vararg properties: Property, houses: Int = 0, isMortgaged: Boolean = false) =
         copy(holdings = holdings + properties.associateWith { Holding(seat, houses, isMortgaged) })
@@ -62,7 +62,7 @@ class MonopolyRulesTest {
         return copy(seed = seed).after(roll)
     }
 
-    private fun MonopolyState.landing(spot: Int, seat: Seat = turn) = having(seat) { copy(spot = spot) }.copy(turn = seat, phase = Phase.Moved()).let { generateSequence(it, Monopoly::onward).last() }
+    private fun MonopolyState.landing(spot: Int, seat: Seat = turn) = changed(seat) { copy(spot = spot) }.copy(turn = seat, phase = Phase.Moved()).let { generateSequence(it, Monopoly::onward).last() }
 
     private fun MonopolyState.landing(property: Property) = landing(Board.spot(Space.Lot(property)))
 
@@ -77,7 +77,7 @@ class MonopolyRulesTest {
 
     private fun adding(amount: Int) = Move.Flip(Piles.cash(amount), Piles.cash(amount))
 
-    private fun bid(amount: Int) = Say.bid(amount)
+    private fun mortgaging(property: Property) = arrayOf(Say.deeds, picking(property), Say.mortgage(property), Say.done)
 
     /** What [property] can have done to it. */
     private fun MonopolyState.work(property: Property) = after(Say.deeds, picking(property)).moves().filterIsInstance<Move.Say>() - Say.done
@@ -96,7 +96,7 @@ class MonopolyRulesTest {
 
     @Test
     fun passingOrLandingOnGoPaysButMovingBackPastItDoesNot() {
-        assertEquals(1700, start.having(ann) { copy(spot = 38) }.owning(ann, VERMONT).rolling(4, 6).cash(ann))
+        assertEquals(1700, start.changed(ann) { copy(spot = 38) }.owning(ann, VERMONT).rolling(4, 6).cash(ann))
         assertEquals(1700, start.drawing(MonopolyCard.GoTo(0)).cash(ann))
         assertEquals(1300, start.drawing(MonopolyCard.Back(3)).cash(ann))
     }
@@ -123,7 +123,7 @@ class MonopolyRulesTest {
 
     // Jail
 
-    private val jailed = start.having(ann) { copy(spot = Board.jail, jailed = 0) }
+    private val jailed = start.changed(ann) { copy(spot = Board.jail, jailed = 0) }
 
     @Test
     fun doublesLeaveJailWithNoExtraRoll() {
@@ -139,18 +139,28 @@ class MonopolyRulesTest {
         assertEquals(Player(1500, Board.jail, jailed = 1), failed.player(ann))
         assertEquals(Phase.Ending, failed.phase)
 
-        val third = jailed.having(ann) { copy(jailed = 2) }.rolling(1, 2)
+        val third = jailed.changed(ann) { copy(jailed = 2) }.rolling(1, 2)
         assertEquals(Player(1450, 13), third.player(ann))
         assertEquals(Phase.Buying(Property.STATES), third.phase)
     }
 
     @Test
     fun whoeverCannotPayAfterTheThirdRollRaisesItFirst() {
-        val stuck = jailed.having(ann) { copy(cash = 10, jailed = 2) }.owning(ann, READING).rolling(1, 2)
+        val stuck = jailed.changed(ann) { copy(cash = 10, jailed = 2) }.owning(ann, READING).rolling(1, 2)
         assertEquals(listOf(Say.deeds, Say.trade), stuck.moves())
 
-        val paid = stuck.after(Say.deeds, picking(READING), Say.mortgage(READING), Say.done, Say.pay(Debt(ann, null, 50)))
+        val paid = stuck.after(*mortgaging(READING), Say.pay(50))
         assertEquals(Player(60, 13), paid.player(ann))
+    }
+
+    @Test
+    fun nobodyIsWaitedOnOnceThatHasEndedTheGame() {
+        val broke = jailed.changed(ann) { copy(cash = 10, jailed = 2) }.rolling(1, 2)
+        val over = broke.withoutCy().after(Say.bankrupt)
+
+        assertEquals(setOf(bea), over.outcome?.places?.first())
+        assertNull(Monopoly.onward(over))
+        assertEquals(emptySet<Seat>(), Monopoly.waitingOn(over, able = emptySet()))
     }
 
     @Test
@@ -168,7 +178,7 @@ class MonopolyRulesTest {
     }
 
     @Test
-    fun rentIsCollectedInJail() = assertEquals(1502, start.owning(bea, MEDITERRANEAN).having(bea) { copy(jailed = 1) }.landing(MEDITERRANEAN).cash(bea))
+    fun rentIsCollectedInJail() = assertEquals(1502, start.owning(bea, MEDITERRANEAN).changed(bea) { copy(jailed = 1) }.landing(MEDITERRANEAN).cash(bea))
 
     // Rent
 
@@ -228,10 +238,8 @@ class MonopolyRulesTest {
 
     @Test
     fun everyoneStillInPaysOrIsPaid() {
-        val twoLeft = start.copy(contenders = start.contenders.without(setOf(cy)))
-
         assertEquals(listOf(1400, 1550, 1550), start.drawing(MonopolyCard.Treat(50)).players.map { it.cash })
-        assertEquals(listOf(1510, 1490, 1500), twoLeft.drawing(MonopolyCard.Collect(10)).players.map { it.cash })
+        assertEquals(listOf(1510, 1490, 1500), start.withoutCy().drawing(MonopolyCard.Collect(10)).players.map { it.cash })
     }
 
     @Test
@@ -239,11 +247,11 @@ class MonopolyRulesTest {
         val owed = start.rich(bea, 5).rich(cy, 5).owning(bea, READING).owning(cy, SHORT_LINE).drawing(MonopolyCard.Collect(10))
         assertEquals(bea, owed.actor)
 
-        val next = owed.after(Say.deeds, picking(READING), Say.mortgage(READING), Say.done, Say.pay(owed.debts.first()))
+        val next = owed.after(*mortgaging(READING), Say.pay(10))
         assertEquals(cy, next.actor)
         assertEquals(1510, next.cash(ann))
 
-        val last = next.after(Say.deeds, picking(SHORT_LINE), Say.mortgage(SHORT_LINE), Say.done, Say.pay(next.debts.first()))
+        val last = next.after(*mortgaging(SHORT_LINE), Say.pay(10))
         assertEquals(ann, last.actor)
         assertEquals(1520, last.cash(ann))
     }
@@ -281,11 +289,11 @@ class MonopolyRulesTest {
     fun anAuctionGoesAroundFromTheLeftUntilOneIsLeft() {
         val opened = buying.after(Say.auction)
         assertEquals(bea, opened.actor)
-        assertEquals(listOf(bid(1), bid(10), bid(100), Say.pass), opened.moves())
+        assertEquals(listOf(Say.bid(1), Say.bid(10), Say.bid(100), Say.pass), opened.moves())
 
-        val raised = opened.after(bid(10), Say.pass, bid(20))
+        val raised = opened.after(Say.bid(10), Say.pass, Say.bid(20))
         assertEquals(bea, raised.actor)
-        assertEquals(listOf(bid(21), bid(30), bid(120), Say.pass), raised.moves())
+        assertEquals(listOf(Say.bid(21), Say.bid(30), Say.bid(120), Say.pass), raised.moves())
 
         val sold = raised.after(Say.pass)
         assertEquals(Holding(ann), sold.holdings[BALTIC])
@@ -298,18 +306,18 @@ class MonopolyRulesTest {
         val last = buying.after(Say.auction, Say.pass, Say.pass)
         assertEquals(ann, last.actor)
 
-        assertEquals(1499, last.after(bid(1)).cash(ann))
+        assertEquals(1499, last.after(Say.bid(1)).cash(ann))
         assertEquals(emptyMap<Property, Holding>(), last.after(Say.pass).holdings)
     }
 
     @Test
     fun whoeverCannotBeatTheBidIsOutOfTheAuction() {
         val opened = buying.rich(cy, 50).rich(bea, 105).after(Say.auction)
-        assertEquals(listOf(bid(1), bid(10), bid(100), Say.pass), opened.moves())
+        assertEquals(listOf(Say.bid(1), Say.bid(10), Say.bid(100), Say.pass), opened.moves())
 
-        assertEquals(ann, opened.after(bid(100)).actor)
-        assertEquals(Holding(bea), opened.after(bid(100), Say.pass).holdings[BALTIC])
-        assertEquals(listOf(bid(101), Say.pass), opened.after(bid(100)).rich(ann, 105).moves())
+        assertEquals(ann, opened.after(Say.bid(100)).actor)
+        assertEquals(Holding(bea), opened.after(Say.bid(100), Say.pass).holdings[BALTIC])
+        assertEquals(listOf(Say.bid(101), Say.pass), opened.after(Say.bid(100)).rich(ann, 105).moves())
     }
 
     @Test
@@ -395,10 +403,10 @@ class MonopolyRulesTest {
         assertEquals(listOf(Say.sell(25)), owed.work(BALTIC))
         assertEquals(emptyList<Move>(), owed.rich(ann, 2000).work(SHORT_LINE))
 
-        val raised = owed.after(Say.deeds, picking(READING), Say.mortgage(READING), Say.done)
-        assertEquals(listOf(Say.pay(Debt(ann, bea, 100)), Say.deeds, Say.trade), raised.moves())
+        val raised = owed.after(*mortgaging(READING))
+        assertEquals(listOf(Say.pay(100), Say.deeds, Say.trade), raised.moves())
 
-        val paid = raised.after(Say.pay(Debt(ann, bea, 100)))
+        val paid = raised.after(Say.pay(100))
         assertEquals(listOf(10, 1600), listOf(ann, bea).map(paid::cash))
         assertTrue(endTurn in paid.moves())
     }
@@ -432,7 +440,7 @@ class MonopolyRulesTest {
         assertEquals(listOf(bea, cy), first.auction?.bidders)
         assertEquals(listOf(MonopolyCard.Pardon), first.piles[DrawPile.CHEST])
 
-        val second = first.after(bid(10), Say.pass)
+        val second = first.after(Say.bid(10), Say.pass)
         assertEquals(Holding(bea), second.holdings[READING])
         assertEquals(SHORT_LINE, second.auction?.property)
 
@@ -462,7 +470,7 @@ class MonopolyRulesTest {
 
     @Test
     fun theLastOneInWins() {
-        val end = owing.copy(contenders = start.contenders.without(setOf(cy))).landing(BOARDWALK).after(Say.bankrupt)
+        val end = owing.withoutCy().landing(BOARDWALK).after(Say.bankrupt)
 
         assertEquals(Outcome(listOf(setOf(bea), setOf(ann), setOf(cy))), Monopoly.outcome(end))
     }
@@ -501,6 +509,15 @@ class MonopolyRulesTest {
     }
 
     @Test
+    fun anOfferCanBeWithdrawnWhileTheOtherIsWaitedOn() {
+        val offered = start.owning(ann, READING).copy(desk = Desk.Trading(bea, setOf(READING), isOffered = true))
+
+        assertEquals(setOf(bea), Monopoly.waitingOn(offered, able = setOf(ann, bea)))
+        assertEquals(listOf(Say.cancel), Monopoly.legalMoves(offered, ann))
+        assertNull(Monopoly.making(offered, ann, Say.cancel).desk)
+    }
+
+    @Test
     fun aTradeIsOfMoreThanMoneyAndOfNoMoreThanThereIs() {
         assertFalse(Say.offer in trading.after(adding(100)).moves())
         assertFalse(Say.offer in trading.after(touching(BALTIC), touching(BALTIC)).moves())
@@ -527,7 +544,7 @@ class MonopolyRulesTest {
 
     @Test
     fun withTwoLeftThereIsNobodyToChoose() =
-        assertTrue(touching(BALTIC) in traders.copy(contenders = start.contenders.without(setOf(cy))).after(Say.trade).moves())
+        assertTrue(touching(BALTIC) in traders.withoutCy().after(Say.trade).moves())
 
     @Test
     fun aDebtCanBeRaisedByATradeWhoseTakerMayThenOweForAMortgage() {
@@ -535,7 +552,7 @@ class MonopolyRulesTest {
         val traded = owed.after(Say.trade, Move.Point(cy), touching(ATLANTIC), adding(-100), Say.offer, Say.accept)
         assertEquals(listOf(Debt(ann, bea, 100), Debt(cy, null, 13)), traded.debts)
 
-        val paid = traded.after(Say.pay(traded.debts.first()))
+        val paid = traded.after(Say.pay(100))
         assertEquals(cy, paid.actor)
         assertEquals(listOf(Say.bankrupt, Say.deeds, Say.trade), paid.moves())
     }

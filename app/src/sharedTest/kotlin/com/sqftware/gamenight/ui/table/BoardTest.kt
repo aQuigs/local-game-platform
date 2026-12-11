@@ -7,12 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -39,6 +36,7 @@ import com.sqftware.gamenight.games.clue.Mansion
 import com.sqftware.gamenight.games.clue.Room
 import com.sqftware.gamenight.games.monopoly.Board as Streets
 import com.sqftware.gamenight.games.monopoly.Debt
+import com.sqftware.gamenight.games.monopoly.Desk
 import com.sqftware.gamenight.games.monopoly.Holding
 import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.monopoly.MonopolyState
@@ -464,7 +462,10 @@ class BoardTest {
         val all = start.copy(holdings = Property.entries.withIndex().associate { (index, property) -> property to Holding(Seat((me.index + index % 3 * (index % 7)) % 8)) })
         val jailed = all.copy(players = start.players.map { it.copy(spot = Streets.jail, jailed = 0) })
         val buying = all.copy(holdings = all.holdings - Property.BOARDWALK, phase = Phase.Buying(Property.BOARDWALK))
-        val owing = all.copy(debts = listOf(Debt(me, Seat((me.index + 1) % 8), 4000)))
+        val other = Seat((me.index + 1) % 8)
+        val owing = all.copy(debts = listOf(Debt(me, other, 4000)))
+        val managing = all.copy(desk = Desk.Managing())
+        val trading = all.copy(desk = Desk.Trading(other))
         var match by mutableStateOf(start.match())
         showMatch({ match })
 
@@ -473,22 +474,26 @@ class BoardTest {
                 phone = held
                 fontScale = scale
 
-                val dice = listOf(start, one, all, jailed, buying, owing).map { state ->
+                fun boundsOf(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).getUnclippedBoundsInRoot()
+
+                val lies = listOf(start, one, all, jailed, buying, owing, managing, trading).map { state ->
                     match = state.match()
                     compose.waitForIdle()
                     val told = "${state.phase} on $held, text at $scale"
-                    val tops = compose.onAllNodes(SemanticsMatcher("a button") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("button:") == true }).fetchSemanticsNodes().map { it.boundsInRoot.center.y }
-                    assertTrue("$told: buttons at $tops", tops.isNotEmpty() && tops.all { abs(it - tops.first()) < 1 })
+                    val tops = match.snapshot(me).moves.filter { it is Move.Say || it is Move.Roll }.map { compose.onNodeWithTag(buttonTag(it)).fetchSemanticsNode().boundsInRoot.center.y }
+                    assertTrue("$told: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
 
                     if (state.holdings.isNotEmpty()) {
                         val deed = compose.onNodeWithTag(pieceTag(PileId("deeds", me), 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
                         assertTrue("$told: a deed is $deed", deed.width >= 47.5.dp && deed.bottom <= held.height)
                     }
 
-                    compose.onNodeWithTag(pileTag(PileId("dice"))).getUnclippedBoundsInRoot()
+                    boundsOf(PileId("deeds", other)).takeIf { state.holdings.size > 1 } to if (state.desk == null) boundsOf(PileId("dice")) else null
                 }
-                assertEquals("$held, text at $scale", 1, dice.distinct().size)
-                assertTrue("$held, text at $scale: ${dice.first().width / 8} a space", dice.first().width / 8 >= if (scale == 1f) space else space - 1.dp)
+                val deeds = lies.mapNotNull { (deeds) -> deeds }.distinct()
+                val dice = lies.mapNotNull { (_, dice) -> dice }.distinct()
+                assertTrue("$held, text at $scale: deeds at $deeds, dice at $dice", deeds.size == 1 && dice.size == 1)
+                assertTrue("$held, text at $scale: ${dice.single().width / 8} a space", dice.single().width / 8 >= if (scale == 1f) space else space - 1.dp)
             }
         }
     }

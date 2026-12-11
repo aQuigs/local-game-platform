@@ -130,7 +130,7 @@ fun GameTable(
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }

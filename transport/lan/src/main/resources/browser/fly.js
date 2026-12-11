@@ -132,7 +132,7 @@ function pay(before, page) {
  */
 export function flying(page, change) {
     const [before, held] = [look(page), purses(page)];
-    const isChoosing = () => Boolean(page.querySelector('.board.choices'));
+    const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
     change();
     // Nothing has come from a board to the cards that take its place

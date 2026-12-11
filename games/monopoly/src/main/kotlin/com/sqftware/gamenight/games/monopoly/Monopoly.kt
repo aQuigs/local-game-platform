@@ -30,10 +30,10 @@ object Monopoly : Game<MonopolyState> {
         if (rules[shortGame]) "Buy property and charge rent for it. Everyone starts with $1,500 and two properties. When the first player goes bankrupt, whoever is richest wins." else "Buy property, charge rent for it, and drive everyone else bankrupt. Everyone starts with $1,500, and the last one left wins.",
         "On your turn, roll the dice and move. You collect $200 when you land on GO or pass it. After doubles you go again, but three in a row send you to jail.",
         "Land on a property nobody owns, and you can buy it. ${if (rules[auctions]) "If you don't, it goes to whoever bids the most for it, which can still be you." else "If you don't, it stays with the bank."} Land on someone else's, and you pay them rent.",
-        "Own every property of a color, and its rent doubles. You can then build houses there, tapping Deeds, as evenly as you can: four on each, then a hotel. The bank has 32 houses and 12 hotels, and buys them back at half price.",
+        "Own every property of a color, which usually takes a trade, and its rent doubles. You can then build houses there, tapping Deeds, as evenly as you can: four on each, then a hotel. The bank has 32 houses and 12 hotels, and buys them back at half price.",
         "If you need money, mortgage a property that has no buildings on its color. Nobody pays rent for it until you pay that back, with 10% on top. You can trade properties too, and pay 10% for a mortgaged one you're given.",
         "To get out of jail, roll doubles, use a card or pay $50. After three tries you have to pay.",
-        if (rules[parkingPot]) "Taxes and fines go in a pot, and whoever lands on Free Parking collects it." else "Nothing happens on Free Parking.",
+        if (rules[parkingPot]) "Taxes, fines and fees go in a pot, and whoever lands on Free Parking collects it." else "Nothing happens on Free Parking.",
         "If you can't pay what you owe, you're out, and all you have goes to whoever you owe.",
     )
 
@@ -51,14 +51,14 @@ object Monopoly : Game<MonopolyState> {
         )
     }
 
-    override fun choices(state: MonopolyState, seat: Seat): List<Choice<MonopolyState>> = if (seat == state.actor) state.choices() else emptyList()
+    override fun choices(state: MonopolyState, seat: Seat): List<Choice<MonopolyState>> = if (seat == state.actor) state.choices() else state.withdrawing(seat)
 
     override fun onward(state: MonopolyState): MonopolyState? = state.step()
 
     /** A card takes a while to read. */
     override fun pause(state: MonopolyState) = if (state.phase is Phase.Drawn) 4.seconds else 1.seconds
 
-    override fun waitingOn(state: MonopolyState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
+    override fun waitingOn(state: MonopolyState, able: Set<Seat>) = if (onward(state) == null) able intersect setOf(state.actor) else setOf(state.turn)
 
     override fun view(state: MonopolyState, seat: Seat): TableView = state.seenBy(seat)
 

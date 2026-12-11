@@ -30,8 +30,6 @@ enum class DrawPile(val title: String) {
     CHEST("Community Chest"),
 }
 
-val Property.isStreet: Boolean get() = group.house > 0
-
 val DeedGroup.properties: List<Property> get() = Property.entries.filter { it.group == this }
 
 /** The spaces from GO on, where a seat stands on one by its number. */

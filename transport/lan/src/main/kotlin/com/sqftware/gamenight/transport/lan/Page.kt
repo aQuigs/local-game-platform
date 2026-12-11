@@ -3,6 +3,7 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
@@ -77,10 +78,11 @@ fun Route.page(browsers: Browsers) {
 
     FILES.forEach { (file, type) -> send(file, type) }
     RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
-    listOf("blocks.webp", "court.webp", "headshots.webp", "mansion.webp", "orbs.webp", "pegholes.webp", "picturecardback.webp", "picturecards.webp", "pigs.webp", "pits.webp", "streets.webp", "tokens.webp").forEach { send(it, ContentType.Image.WEBP) }
+    (listOf("blocks", "court", "headshots", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "tokens") + PrintedBoard.entries.map { it.name.lowercase() }).forEach { send("$it.webp", ContentType.Image.WEBP) }
     send("jost.ttf", ContentType.Font.Ttf)
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
+    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, rows: ${it.rows} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/app.js", ContentType.Text.JavaScript) {
         """

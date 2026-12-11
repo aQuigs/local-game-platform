@@ -10,26 +10,24 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.placedByHighest
 
+internal const val HOTEL = 5
+internal const val BAIL = 50
+
 /** How far a turn has come. */
 sealed interface Phase {
     data object Starting : Phase
 
     data object Rolled : Phase
 
-    data class Moved(val charge: Charge = Charge.USUAL) : Phase
+    /** [isNearest] where a card sent them to the nearest of a kind, which costs more. */
+    data class Moved(val isNearest: Boolean = false) : Phase
 
-    data class Drawn(val pile: DrawPile, val card: MonopolyCard) : Phase
+    /** The card is still on top of [pile]. */
+    data class Drawn(val pile: DrawPile) : Phase
 
     data class Buying(val property: Property) : Phase
 
     data object Ending : Phase
-}
-
-/** What whoever lands on another's property pays: the rent, or more where a card sent them. */
-enum class Charge {
-    USUAL,
-    DOUBLE,
-    TENFOLD,
 }
 
 /** [jailed] is how often it has failed to roll doubles in jail, or null out of it. */
@@ -42,15 +40,20 @@ data class Holding(val owner: Seat, val houses: Int = 0, val isMortgaged: Boolea
 data class Debt(val from: Seat, val to: Seat?, val amount: Int)
 
 /** [bidders] are those still in, from the one to bid next, with whoever made the [high] bid last. */
-data class Auction(val property: Property, val bidders: List<Seat>, val high: Int = 0, val by: Seat? = null)
+data class Auction(val property: Property, val bidders: List<Seat>, val high: Int = 0) {
+    val by: Seat? get() = bidders.lastOrNull()?.takeIf { high > 0 }
+}
 
 /** What a seat does with what it owns, in the middle of its turn or of paying a debt. */
 sealed interface Desk {
     data class Managing(val picked: Property? = null) : Desk
 
+    /** At whom to trade with. */
+    data object Pointing : Desk
+
     /** All of [properties] and [pardons] change hands, and [cash] goes to [with], or comes from them where it is less than nothing. */
     data class Trading(
-        val with: Seat? = null,
+        val with: Seat,
         val properties: Set<Property> = emptySet(),
         val pardons: Set<DrawPile> = emptySet(),
         val cash: Int = 0,
@@ -95,6 +98,8 @@ data class MonopolyState(
 
     /** Whether whoever is to act can only do what raises money. */
     val isOwing get() = debts.isNotEmpty()
+
+    val isDouble get() = dice.distinct().size == 1
 
     val housesLeft get() = 32 - holdings.values.sumOf { if (it.houses < HOTEL) it.houses else 0 }
     val hotelsLeft get() = 12 - holdings.values.count { it.houses == HOTEL }
@@ -153,14 +158,7 @@ data class MonopolyState(
     fun canMortgage(property: Property) = !isMortgaged(property) && !hasBuildings(property.group)
 
     fun canLift(property: Property) = isMortgaged(property) && !isOwing && cash(mover) >= property.mortgage + property.interest
-
-    companion object {
-        const val HOTEL = 5
-        const val BAIL = 50
-    }
 }
-
-val Property.mortgage get() = price / 2
 
 /** What the bank is paid to lift its mortgage, or by whoever is given it with one, rounded up. */
 val Property.interest get() = (mortgage + 9) / 10

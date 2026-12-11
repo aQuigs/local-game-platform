@@ -1,15 +1,15 @@
 package com.sqftware.gamenight.games.monopoly
 
-import com.sqftware.gamenight.games.monopoly.MonopolyState.Companion.BAIL
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.then
 
 internal object Say {
-    val bail = Move.Say("Pay ${BAIL.dollars}")
+    val bail = pay(BAIL)
     val useCard = Move.Say("Use card")
     val auction = Move.Say("Auction")
     val leave = Move.Say("Don't buy")
@@ -27,7 +27,7 @@ internal object Say {
 
     fun bid(amount: Int) = Move.Say(amount.dollars)
 
-    fun pay(debt: Debt) = Move.Say("Pay ${debt.amount.dollars}")
+    fun pay(amount: Int) = Move.Say("Pay ${amount.dollars}")
 
     fun build(property: Property) = Move.Say("Build ${property.group.house.dollars}")
 
@@ -44,9 +44,8 @@ internal object Piles {
     /** Where a property lies once it is picked to do something with. */
     val picked = PileId("picked")
 
-    fun of(property: Property) = PileId("pick ${property.name}")
-
-    fun of(pardon: DrawPile) = PileId("pick ${pardon.name}")
+    /** A property, or the pile of a jail card. */
+    fun of(each: Enum<*>) = PileId("pick ${each.name}")
 
     /** Adds so much to what is traded for, or where it is less than nothing, to what is asked for. */
     fun cash(amount: Int) = PileId("cash $amount")
@@ -61,12 +60,17 @@ internal fun MonopolyState.choices(): List<Choice<MonopolyState>> {
 
     return when {
         desk is Desk.Managing -> managing(desk)
+        desk is Desk.Pointing -> (stillIn - mover).map { seat -> Move.Point(seat).then { copy(desk = Desk.Trading(seat)) } } + Say.cancel.then { copy(desk = null) }
         desk is Desk.Trading -> trading(desk)
         debt != null -> paying(debt) + desks()
         auction != null -> bids(auction)
         else -> playing()
     }
 }
+
+/** Whoever has offered a trade may think better of it, as when the other has left. */
+internal fun MonopolyState.withdrawing(seat: Seat): List<Choice<MonopolyState>> =
+    if (seat == mover && (desk as? Desk.Trading)?.isOffered == true) listOf(Say.cancel.then { copy(desk = null) }) else emptyList()
 
 private fun MonopolyState.playing(): List<Choice<MonopolyState>> = when (phase) {
     Phase.Starting -> listOf(Move.Roll(Piles.dice).then { rolled() }) + leavingJail() + desks().filter { pardonsOf(turn).isEmpty() || player(turn).jailed == null }
@@ -89,12 +93,12 @@ private fun MonopolyState.bids(auction: Auction): List<Choice<MonopolyState>> {
     val seat = auction.bidders.first()
     val others = auction.bidders.drop(1)
 
-    return notes.map { auction.high + it }.filter { it <= cash(seat) }.map { amount -> Say.bid(amount).then { bidding(auction.copy(bidders = others + seat, high = amount, by = seat)) } } +
+    return notes.map { auction.high + it }.filter { it <= cash(seat) }.map { amount -> Say.bid(amount).then { bidding(auction.copy(bidders = others + seat, high = amount)) } } +
         Say.pass.then { bidding(auction.copy(bidders = others)) }
 }
 
 private fun MonopolyState.paying(debt: Debt) = listOfNotNull(
-    Say.pay(debt).then { settled() }.takeIf { cash(debt.from) >= debt.amount },
+    Say.pay(debt.amount).then { settled() }.takeIf { cash(debt.from) >= debt.amount },
     Say.bankrupt.then { bankrupted() }.takeIf { raisable(debt.from) < debt.amount },
 )
 
@@ -103,7 +107,7 @@ private fun MonopolyState.desks(): List<Choice<MonopolyState>> {
 
     return listOfNotNull(
         Say.deeds.then { copy(desk = Desk.Managing()) }.takeIf { ownedBy(mover).isNotEmpty() },
-        Say.trade.then { copy(desk = Desk.Trading(others.singleOrNull())) }.takeIf { stillIn.any { tradable(it).isNotEmpty() || pardonsOf(it).isNotEmpty() } },
+        Say.trade.then { copy(desk = others.singleOrNull()?.let { Desk.Trading(it) } ?: Desk.Pointing) }.takeIf { stillIn.any { tradable(it).isNotEmpty() || pardonsOf(it).isNotEmpty() } },
     )
 }
 
@@ -120,25 +124,21 @@ private fun MonopolyState.work(property: Property) = listOfNotNull(
     Say.lift(property).then { lifted(property) }.takeIf { canLift(property) },
 )
 
-private fun MonopolyState.trading(trade: Desk.Trading): List<Choice<MonopolyState>> {
-    val with = trade.with
-
-    return when {
-        with == null -> (stillIn - mover).map { seat -> Move.Point(seat).then { copy(desk = Desk.Trading(seat)) } } + Say.cancel.then { copy(desk = null) }
-        trade.isOffered -> listOf(
-            Say.accept.then { traded(trade) },
-            Say.decline.then { copy(desk = trade.copy(isOffered = false)) },
-        )
-        else -> buildList {
-            for (property in tradable(mover) + tradable(with)) add(touching(Piles.of(property), trade.copy(properties = trade.properties.toggled(property))))
-            for (pile in pardonsOf(mover) + pardonsOf(with)) add(touching(Piles.of(pile), trade.copy(pardons = trade.pardons.toggled(pile))))
-            for (amount in notes + notes.map { -it }) {
-                if (trade.cash + amount in -cash(with)..cash(mover)) add(touching(Piles.cash(amount), trade.copy(cash = trade.cash + amount)))
-            }
-
-            if (trade.properties.isNotEmpty() || trade.pardons.isNotEmpty()) add(Say.offer.then { copy(desk = trade.copy(isOffered = true)) })
-            add(Say.cancel.then { copy(desk = null) })
+private fun MonopolyState.trading(trade: Desk.Trading): List<Choice<MonopolyState>> = if (trade.isOffered) {
+    listOf(
+        Say.accept.then { traded(trade) },
+        Say.decline.then { copy(desk = trade.copy(isOffered = false)) },
+    )
+} else {
+    buildList {
+        for (property in tradable(mover) + tradable(trade.with)) add(touching(Piles.of(property), trade.copy(properties = trade.properties.toggled(property))))
+        for (pile in pardonsOf(mover) + pardonsOf(trade.with)) add(touching(Piles.of(pile), trade.copy(pardons = trade.pardons.toggled(pile))))
+        for (amount in notes + notes.map { -it }) {
+            if (trade.cash + amount in -cash(trade.with)..cash(mover)) add(touching(Piles.cash(amount), trade.copy(cash = trade.cash + amount)))
         }
+
+        if (trade.properties.isNotEmpty() || trade.pardons.isNotEmpty()) add(Say.offer.then { copy(desk = trade.copy(isOffered = true)) })
+        add(Say.cancel.then { copy(desk = null) })
     }
 }
 

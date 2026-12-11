@@ -1,3 +1,4 @@
+import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
 import { bidOn, isNamed, keyOf } from './offer.js';
@@ -24,9 +25,6 @@ const HEAP = 1.9;
 // The most that are drawn of pieces that lie loose, as there
 const LOOSE = 12;
 const lean = (pile, position) => (pile.layout === 'HEAP' && position !== undefined ? `--lean: ${LEANS[position % LEANS.length]}` : undefined);
-
-// How many spaces the boards that are printed all over have, as the app's PrintedBoard
-const PRINTED = { MANSION: { columns: 24, rows: 25 }, STREETS: { columns: 24, rows: 24 } };
 
 // Which way one pile lies from another: so far to the right and so far down
 const DIRECTIONS = { UP: [0, -1], UP_RIGHT: [1, -1], RIGHT: [1, 0], DOWN_RIGHT: [1, 1], DOWN: [0, 1], DOWN_LEFT: [-1, 1], LEFT: [-1, 0], UP_LEFT: [-1, -1] };
@@ -123,7 +121,14 @@ const style = (values) => Object.entries(values).map(([name, value]) => `--${nam
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, and its notebook open if there are `notes`. */
 export function table({ place, showing, returning }, offer, { order, notes }, act) {
-    const { view, isHidden } = showing;
+    /** What the game says, with players' names for the seats it speaks of. */
+    const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
+
+    /** What is printed on a piece, likewise. */
+    const worded = (piece) => (piece?.type === 'phrase' ? { ...piece, words: named(piece.words), lead: named(piece.lead) } : piece);
+
+    const { isHidden } = showing;
+    const view = { ...showing.view, piles: showing.view.piles.map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };
     const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
     const near = seats[place.seat];
     const far = [...seats.slice(place.seat + 1), ...seats.slice(0, place.seat)];
@@ -134,12 +139,6 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
     const lanes = view.piles.filter((pile) => pile.layout === 'CHAIN' && placeOf(pile) === 'seat');
 
     const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && where.includes(placeOf(pile)));
-
-    /** What the game says, with players' names for the seats it speaks of. */
-    const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
-
-    /** What is printed on a piece, likewise. */
-    const worded = (piece) => (piece?.type === 'phrase' ? { ...piece, words: named(piece.words), lead: named(piece.lead) } : piece);
 
     const isCell = (key) => view.piles.some((pile) => placeOf(pile) === 'cell' && keyOf(pile.id) === key);
 
@@ -232,7 +231,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
 
     /** The board, if there is one, with each pile in its cell. All of a cell is clicked for the only piece that moves. */
     function board() {
-        const upright = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, pieces: pile.pieces.map(worded), place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } }));
+        const upright = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } }));
         if (!upright.length) return null;
 
         // A long narrow one lies on its side where there is more room for it
@@ -287,9 +286,12 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()}` : isChoosing ? 'choices' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
+        const sort = printed ? 'printed' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
-        return h('div', { class: `board ${sort} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...slant?.size, ...(tallest && { tall: tallest, longest: tallest, ...(print && { shape: print.columns / print.rows }) }) }) }, slant?.sheet(cells), cells.map(cell));
+        // In the room of the board that they take the place of, for all to stay where it is
+        if (isChoosing) return h('div', { class: 'board around', style: style(print) }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
+
+        return h('div', { class: `board ${sort} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }) }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */

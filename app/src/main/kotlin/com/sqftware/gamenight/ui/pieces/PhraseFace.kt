@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.cutToShow
+import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
@@ -60,7 +61,7 @@ internal object PhraseLook : PieceLook(R.string.cards, aspect = 1.15f, corner = 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val phrase = piece as? Phrase
-        val said = if (phrase == null) "Face-down card" else LocalWording.current.of("${phrase.lead} ${phrase.words}".trim())
+        val said = if (phrase == null) "Face-down card" else LocalWording.current.of("${phrase.lead} ${phrase.words}".trim()).shown(LONGEST)
 
         CardFrame(isBack = false, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) { if (phrase == null) MarqueeBack(width) else PhraseFace(phrase, width) }
     }

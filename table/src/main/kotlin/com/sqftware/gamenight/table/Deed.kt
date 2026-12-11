@@ -53,6 +53,11 @@ enum class Property(val title: String, val group: DeedGroup, val price: Int, var
     WATER_WORKS("Water Works", DeedGroup.UTILITY, 150),
     ;
 
+    /** Whether it can be built on. */
+    val isStreet: Boolean get() = group.house > 0
+
+    val mortgage: Int get() = price / 2
+
     /** What is pictured on its deed, if anything, as `CardPictures` calls it. */
     val picture: String? get() = when (group) {
         DeedGroup.RAILROAD -> group.name
@@ -80,8 +85,8 @@ enum class Property(val title: String, val group: DeedGroup, val price: Int, var
     /** What else there is to know of it. */
     val terms: List<String> get() = listOfNotNull(
         rents.lastOrNull()?.let { "Hotel $$it" },
-        "Mortgage $${price / 2}",
-        "Houses $${group.house} each".takeIf { group.house > 0 },
+        "Mortgage $$mortgage",
+        "Houses $${group.house} each".takeIf { isStreet },
     )
 }
 
