@@ -36,6 +36,7 @@ import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.ratscrew.RatScrew
 import com.sqftware.gamenight.games.reversi.Reversi
+import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
@@ -60,10 +61,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogTest {
-    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, and in Monopoly, what to trade and build on. */
+    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, and in Risk, where to mass their armies. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
-        for (game in Catalog - setOf(Monopoly, Whosit)) {
+        for (game in Catalog - setOf(Monopoly, Risk, Whosit)) {
             for (players in game.players) {
                 for (seed in 1L..2L) {
                     assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
@@ -92,7 +93,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(Backgammon, Blackjack, Checkers, Chess, FourInARow, Golf, Mancala, NoccaNocca, Reversi, UltimateTicTacToe, War), open)
-        assertEquals(listOf(Bridge, Clue, Cribbage, DiceJiuJitsu, Dominoes, Euchre, Flip7, GinRummy, GoFish, GuessWho, Hearts, IndianPoker, Kings, Whist, LiarsDice, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Rummy, Shithead, ShutTheBox, Spades, Whosit, Yahtzee), passed)
+        assertEquals(listOf(Bridge, Clue, Cribbage, DiceJiuJitsu, Dominoes, Euchre, Flip7, GinRummy, GoFish, GuessWho, Hearts, IndianPoker, Kings, Whist, LiarsDice, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummy, Shithead, ShutTheBox, Spades, Whosit, Yahtzee), passed)
     }
 
     @Test

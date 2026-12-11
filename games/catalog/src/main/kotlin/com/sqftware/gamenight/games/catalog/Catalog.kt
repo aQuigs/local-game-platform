@@ -36,6 +36,7 @@ import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.ratscrew.RatScrew
 import com.sqftware.gamenight.games.reversi.Reversi
+import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
@@ -92,6 +93,7 @@ val Catalog: List<Game<*>> = listOf(
     PsychologicalJiuJitsu,
     RatScrew,
     Reversi,
+    Risk,
     Rummy,
     Shithead,
     ShutTheBox,

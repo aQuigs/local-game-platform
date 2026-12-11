@@ -450,6 +450,11 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#2c292b" stroke="#1e1b16" stroke-width="1.6" d="M9.6 32C9.6 28.5 12.5 25.6 16 25.6C19.5 25.6 22.4 28.5 22.4 32C22.4 35.5 19.5 38.4 16 38.4C12.5 38.4 9.6 35.5 9.6 32Z"/>
     </symbol>
 
+    <symbol id="Risk" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#c9402f" stroke="#1e1b16" d="M14 8H50Q56 8 56 14V50Q56 56 50 56H14Q8 56 8 50V14Q8 8 14 8Z"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="10" d="M20 20L20 20M44 20L44 20M32 32L32 32M20 44L20 44M44 44L44 44"/>
+    </symbol>
+
     <symbol id="Rummy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M1.4 21.2L20.9 14.9Q24 13.9 25 16.9L34.7 46.7Q35.7 49.8 32.6 50.8L13.1 57.1Q10 58.1 9 55.1L-0.7 25.3Q-1.7 22.2 1.4 21.2Z"/>
         <path fill="none" stroke="#c0362c" stroke-width="2.7" d="M8.5 23.7L10.5 30C11.7 33.7 7.3 35.2 6.1 31.6"/>

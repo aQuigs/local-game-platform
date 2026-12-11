@@ -127,6 +127,7 @@ enum class Shade {
 enum class PrintedBoard(val columns: Int, val rows: Int) {
     MANSION(24, 25),
     STREETS(24, 24),
+    WORLD(48, 36),
 }
 
 /** Why a place in a pile is to be looked at. */
