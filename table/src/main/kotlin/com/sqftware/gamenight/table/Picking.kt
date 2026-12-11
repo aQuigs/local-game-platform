@@ -104,8 +104,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
         played + laid
     }.orEmpty()
 
-    /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board. */
-    val played: Move.Play? = (ready.values.singleOrNull() as? Move.Play)?.takeIf { it.to !in cells }
+    /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. */
+    val played: Move.Play? = (ready.values.singleOrNull() as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
 
     /** The roll of all the dice that are not picked, unless that is none. */
     val rolling: Move.Roll? = roll?.copy(kept = pick?.takeIf { it.from == roll.pile }?.positions.orEmpty().sorted())?.takeIf { it.kept.size < piles[it.pile].orEmpty().size }

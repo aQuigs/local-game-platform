@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -155,7 +156,8 @@ fun GameTable(
             val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else (if (plan.isTight) largest else TableCard) to OVERLAP.start
             val card = if (it.isSpent && !plan.isTight) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
 
-            Row(verticalAlignment = Alignment.Bottom) {
+            // Likewise, those side by side have as much height however many there are
+            Row(Modifier.heightIn(min = if (plan.isTight) largest * it.look.aspect else 0.dp), verticalAlignment = Alignment.Bottom) {
                 if (plan.isBesideHand) {
                     Band(plan.nearTable, touches.piles, name = 0.dp, TableCard, Modifier.size(BesideHand, card * it.look.aspect), Alignment.BottomCenter)
                 }

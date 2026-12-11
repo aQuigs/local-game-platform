@@ -41,6 +41,8 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -57,6 +59,8 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
+import com.sqftware.gamenight.ui.pieces.Lettering
+import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -191,7 +195,11 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
             PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
-            pile.counts.getOrNull(position)?.takeIf { it > 1 }?.let { Count(it, Modifier.offset { at(index).round() }.offset(Gap, -Gap).width(card)) }
+            pile.counts.getOrNull(position)?.let { count ->
+                val over = Modifier.offset { at(index).round() }
+
+                if (pile.place is PilePlace.Cell) Plate(count, card, over.offset(y = card * (pile.kind.look.aspect - PLATE))) else if (count > 1) Count(count, over.offset(Gap, -Gap).width(card))
+            }
         }
 
         when {
@@ -355,6 +363,17 @@ private fun CountBeside(pieces: Int, modifier: Modifier) {
     val beside = Modifier.offset(-Gap).width(0.dp).wrapContentWidth(Alignment.End, unbounded = true)
 
     Text(stringResource(R.string.dice_count, pieces), modifier.then(beside).readOutWithItsPile(), style = MaterialTheme.typography.headlineLarge, softWrap = false)
+}
+
+/** How high that of a piece on a board is, for the width of the piece. */
+private const val PLATE = 0.5f
+
+/** How many a piece on a board stands for, across its foot, so as to cover nothing beside it. */
+@Composable
+private fun Plate(count: Int, piece: Dp, modifier: Modifier) {
+    Box(modifier.size(piece, piece * PLATE).background(Color(0xD0141414), RoundedCornerShape(piece * 0.15f)).readOutWithItsPile(), Alignment.Center) {
+        PrintedLine("$count", piece * PLATE * 0.96f, TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering))
+    }
 }
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them. */

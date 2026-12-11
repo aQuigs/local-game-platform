@@ -101,7 +101,7 @@ private fun RiskState.ask(seat: Seat): String = when (phase) {
     is Phase.Setup if unclaimed.isNotEmpty() -> "Claim a territory"
     is Phase.Placing if mustTrade -> "Trade in three cards"
     is Phase.Setup, is Phase.Placing -> "Place ${armies(reserve(seat).left)}"
-    is Phase.Attacking -> "Attack, or end your turn"
+    is Phase.Attacking -> "Attack or stop"
     is Phase.Moving -> "Tap to move more"
     Phase.Fortifying -> "Fortify from where?"
     is Phase.Rolled -> ""

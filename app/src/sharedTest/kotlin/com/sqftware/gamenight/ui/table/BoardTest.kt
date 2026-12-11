@@ -41,6 +41,14 @@ import com.sqftware.gamenight.games.monopoly.Holding
 import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.monopoly.MonopolyState
 import com.sqftware.gamenight.games.monopoly.Phase
+import com.sqftware.gamenight.games.risk.Army
+import com.sqftware.gamenight.games.risk.Phase as RiskPhase
+import com.sqftware.gamenight.games.risk.Reserve
+import com.sqftware.gamenight.games.risk.Risk
+import com.sqftware.gamenight.games.risk.RiskCard
+import com.sqftware.gamenight.games.risk.RiskState
+import com.sqftware.gamenight.games.risk.Route
+import com.sqftware.gamenight.games.risk.Territory
 import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
@@ -407,7 +415,7 @@ class BoardTest {
 
     /** A match as the seat sees it whose turn it is, with what is [told] of it. */
     private fun showMatch(match: () -> Match<*>, told: (TableView) -> TableView = { it }) = compose.show {
-        val me = match().able.single()
+        val me = match().toAct.first()
         val (_, view, moves) = match().snapshot(me)
         val all = match().seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
 
@@ -452,8 +460,10 @@ class BoardTest {
         }
     }
 
-    /** A match of Monopoly that has come to this. */
-    private fun MonopolyState.match() = Match.start(object : Game<MonopolyState> by Monopoly { override fun start(players: Int, rules: Rules, seed: Long) = this@match }, players.size, rules, seed = 1)
+    /** A match that has come to [state]. */
+    private fun <S> Game<S>.matchAt(state: S, players: Int) = Match.start(object : Game<S> by this { override fun start(players: Int, rules: Rules, seed: Long) = state }, players, Rules.DEFAULT, seed = 1)
+
+    private fun MonopolyState.match() = Monopoly.matchAt(this, players.size)
 
     @Test
     fun aBoardWithDeedsAtEverySeatFitsAndStaysAsDeedsAndButtonsComeAndGo() {
@@ -503,6 +513,67 @@ class BoardTest {
         match = all.match()
         compose.onNodeWithTag(pileTag(PileId("deeds", me))).performClick()
         assertEquals(listOf(Move.Say("Deeds", at = listOf(PileId("deeds", me)))), played)
+    }
+
+    private fun RiskState.match() = Risk.matchAt(this, reserves.size)
+
+    @Test
+    fun aMapFitsWithAHandAndStaysThroughEveryPartOfATurn() {
+        val me = Seat(0)
+        val start = Risk.start(6, Rules.DEFAULT, seed = 1).copy(turn = me)
+        val route = start.ownedBy(me).firstNotNullOf { from -> from.neighbors.firstOrNull { start.owner(it) != me }?.let { Route(from, it) } }
+        val cards = Territory.entries.drop(5).take(5).map(::RiskCard)
+        val none = start.copy(armies = start.armies.mapValues { (_, army) -> army.copy(count = 12) }, reserves = List(6) { Reserve() }, phase = RiskPhase.Attacking(), attack = listOf(6, 5, 1), defense = listOf(6, 2), notice = Notice("takes Northwest Territory, and Christopher Alexander is out"))
+        val five = none.copy(hands = List(6) { cards })
+        val trading = five.copy(phase = RiskPhase.Placing(isStart = true), traded = cards.take(3))
+        val placing = trading.copy(hands = List(6) { cards.take(4) }, reserves = List(6) { Reserve(5, listOf(route.from)) })
+        val attacking = five.copy(phase = RiskPhase.Attacking(route))
+        val rolled = five.copy(phase = RiskPhase.Rolled(route))
+        val moving = five.copy(phase = RiskPhase.Moving(route, least = 3, isLast = false))
+        val fortifying = five.copy(phase = RiskPhase.Fortifying)
+        var match by mutableStateOf(start.match())
+        showMatch({ match })
+
+        for ((held, space) in listOf(DpSize(360.dp, 570.dp) to 23.dp, DpSize(360.dp, 640.dp) to 25.dp, DpSize(411.dp, 800.dp) to 29.dp, DpSize(780.dp, 360.dp) to 24.dp)) {
+            for (scale in listOf(1f, 1.3f)) {
+                phone = held
+                fontScale = scale
+
+                val lies = listOf(start, none, trading, placing, attacking, rolled, moving, fortifying).map { state ->
+                    match = state.match()
+                    compose.waitForIdle()
+                    val case = "${state.phase} on $held, text at $scale"
+                    val tops = match.snapshot(me).moves.filter { it is Move.Say || it is Move.Roll }.map { compose.onNodeWithTag(buttonTag(it)).fetchSemanticsNode().boundsInRoot.center.y }
+                    assertTrue("$case: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
+
+                    state.hands.first().indices.forEach { position ->
+                        val card = compose.onNodeWithTag(pieceTag(PileId("hand", me), position), useUnmergedTree = true).getUnclippedBoundsInRoot()
+                        assertTrue("$case: a card is $card", card.width >= 47.5.dp && card.right <= held.width && card.bottom <= held.height)
+                    }
+
+                    listOf(Territory.ALASKA, Territory.EASTERN_AUSTRALIA).map { compose.onNodeWithTag(pileTag(it.pile)).getUnclippedBoundsInRoot() }
+                }
+                assertEquals("$held, text at $scale", lies.take(1), lies.distinct())
+                val (first, last) = lies.first()
+                assertTrue("$held, text at $scale: $first to $last", first.width >= space && first.left >= 0.dp && last.right <= held.width)
+            }
+        }
+    }
+
+    @Test
+    fun aPieceOnAMapIsPickedByATouchBesideItAndGoesToOneBesideAnother() {
+        val from = listOf(Territory.ARGENTINA, Territory.ALASKA)
+        val start = Risk.start(3, Rules.DEFAULT, seed = 1).copy(turn = Seat(0), phase = RiskPhase.Attacking())
+        val match = start.copy(armies = Territory.entries.associateWith { if (it in from) Army(Seat(0), 5) else Army(Seat(1)) }).match()
+        showMatch({ match })
+
+        fun beside(territory: Territory) = center(territory.pile) + Offset(compose.onNodeWithTag(pileTag(territory.pile)).bounds().width * 0.7f, 0f)
+        compose.onRoot().performTouchInput { click(beside(Territory.ARGENTINA)) }
+        compose.onNodeWithTag(pieceTag(Territory.ARGENTINA.pile, 0)).assertIsOn()
+
+        compose.onRoot().performTouchInput { click(beside(Territory.BRAZIL)) }
+        drag(center(Territory.ALASKA.pile), center(Territory.KAMCHATKA.pile))
+        assertEquals(listOf(Territory.ARGENTINA to Territory.BRAZIL, Territory.ALASKA to Territory.KAMCHATKA).map { (one, other) -> Move.Play(one.pile, listOf(0), other.pile) }, played)
     }
 
     @Test

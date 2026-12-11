@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -210,13 +211,13 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
 
-    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or two cells wide if they are not cards. */
+    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or a twelfth of the board if they are not cards. */
     private fun inRows(pile: PileView, size: DpSize, box: DpRect): Spread {
         val aspect = pile.kind.look.aspect
         val count = if (pile.layout == PileLayout.SPREAD) pile.pieces.size.coerceAtLeast(1) else 1
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, box.height / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * 2)
+        fun widest(across: Int) = minOf(box.width / across, box.height / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
@@ -305,7 +306,10 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             val lifted = if (drag.pile == pile.id || isRinged) Modifier.zIndex(1f) else Modifier
                             val ring = if (isRinged) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, size.width * pile.kind.look.corner, inset = Ring) else Modifier
 
-                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).then(lifted).hopping(why, cell.column).then(ring))
+                            // Around a piece that covers what is printed
+                            val disc = if (board.printed != null) Modifier.glowing(why, CircleShape) else Modifier
+
+                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).then(lifted).hopping(why, cell.column).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }
@@ -369,14 +373,14 @@ private fun BoardRow(pile: PileView, owner: SeatUi?, touch: Touch?, piece: Dp, m
 }
 
 @Composable
-private fun Modifier.glowing(glow: Glow?): Modifier {
+private fun Modifier.glowing(glow: Glow?, shape: Shape = RectangleShape): Modifier {
     val gold = LocalTableColors.current.playable
 
     return when (glow) {
         null -> this
-        Glow.MOVED -> background(gold.copy(alpha = 0.35f))
-        Glow.THREATENED -> background(Brush.radialGradient(listOf(Danger, Danger.copy(alpha = 0.2f))))
-        Glow.WON -> background(Brush.radialGradient(listOf(gold, gold.copy(alpha = 0.3f))))
+        Glow.MOVED -> background(gold.copy(alpha = if (shape == CircleShape) 0.8f else 0.35f), shape)
+        Glow.THREATENED -> background(Brush.radialGradient(listOf(Danger, Danger.copy(alpha = 0.2f))), shape)
+        Glow.WON -> background(Brush.radialGradient(listOf(gold, gold.copy(alpha = 0.3f))), shape)
     }
 }
 

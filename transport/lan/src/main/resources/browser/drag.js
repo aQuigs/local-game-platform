@@ -17,26 +17,26 @@ function lay(cell, x, y) {
     cell.style.zIndex = x || y ? 2 : '';
 }
 
-/** The nearest space of a printed `board` that a piece can go to, if it is near enough. */
-function nearTo(board, x, y) {
+/** The nearest of the `spaces` of a printed `board`, if it is near enough. */
+function nearTo(board, x, y, spaces) {
     const far = (cell) => {
         const { left, right, top, bottom } = cell.getBoundingClientRect();
         return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
     };
     const isNear = (cell) => far(cell) < (TOUCHABLE - Math.min(cell.offsetWidth, cell.offsetHeight)) / 2;
 
-    return [...board?.querySelectorAll('button.whole') ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
+    return [...board?.querySelectorAll(spaces) ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
 }
 
 addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
-    if (isTrusted && !target.closest?.('button')) nearTo(target.closest?.('.board.printed'), clientX, clientY)?.click();
+    if (isTrusted && !target.closest?.('button')) nearTo(target.closest?.('.board.printed'), clientX, clientY, 'button.cell')?.click();
 });
 
 /** The cell to drop on at a point of the window, where others may stand in front of it. What is dragged there is over it, and not to be found. */
 function cellAt(x, y) {
     const cells = document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).filter(Boolean);
 
-    return cells.find((cell) => cell.matches('button.whole')) ?? nearTo(document.querySelector('.board.printed'), x, y) ?? cells[0];
+    return cells.find((cell) => cell.matches('button.whole')) ?? nearTo(document.querySelector('.board.printed'), x, y, 'button.whole') ?? cells[0];
 }
 
 /**
