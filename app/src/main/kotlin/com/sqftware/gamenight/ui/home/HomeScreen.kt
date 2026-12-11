@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,12 +32,14 @@ import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.ui.GameList
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.copiedText
+import com.sqftware.gamenight.wordsFor
 
 const val INVITE_TAG = "invite"
 
@@ -55,7 +58,9 @@ fun HomeScreen(
     onFavorite: (Game<*>, Boolean) -> Unit,
     onJoin: () -> Unit,
     invitedTo: (String) -> OpenTable?,
+    considered: OpenTable?,
     onAccept: (OpenTable) -> Unit,
+    onConsidered: () -> Unit,
     onStats: () -> Unit,
     onLook: () -> Unit,
     onSound: () -> Unit,
@@ -136,8 +141,18 @@ fun HomeScreen(
         NameDialog(stringResource(R.string.name_ask), "", stringResource(R.string.name_help), stringResource(R.string.name_skip), onSave = onRename, onDismiss = { onRename("") })
     }
 
+    if (considered != null) {
+        OfferDialog(
+            stringResource(R.string.invite_consider, LocalResources.current.wordsFor(considered).table),
+            LocalWording.current.of(considered.sign?.game.orEmpty()),
+            stringResource(R.string.address_join),
+            onAccept = { onAccept(considered) },
+            onDismiss = onConsidered,
+        )
+    }
+
     // Found a moment after the app opens, when the player may be typing already
-    if (offersUpdate && !renaming && !pasting && !asksName) {
+    if (offersUpdate && !renaming && !pasting && !asksName && considered == null) {
         OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
     }
 }

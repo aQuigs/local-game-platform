@@ -65,7 +65,7 @@ scripts/pr-media.sh <file> <caption>...  # upload shots, print the PR's media ta
 ./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452 or the invite it prints
 <python with playwright> scripts/browser-night.py  # two browsers play; first :tools:host:installDist
 # The app and players on the Mac play a real night. First assembleDebug assembleDebugAndroidTest (or assembleRelease), :tools:guest:installDist :tools:host:installDist
-scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts dominoes train uno phase10 flip7 (debug), smoke (release), silent away visit link; browser needs PYTHON=<python with playwright>
+scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts dominoes train uno phase10 flip7 (debug), smoke (release), silent away visit link invited; browser needs PYTHON=<python with playwright>
 ```
 
 ## Layout

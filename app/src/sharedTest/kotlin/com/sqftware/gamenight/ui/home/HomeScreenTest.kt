@@ -36,6 +36,7 @@ class HomeScreenTest {
     private var looks = 0
     private var sounds = 0
     private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
+    private var considered by mutableStateOf<OpenTable?>(null)
     private var offersUpdate by mutableStateOf(false)
     private val accepted = mutableListOf<OpenTable>()
 
@@ -53,7 +54,9 @@ class HomeScreenTest {
             onFavorite = { _, _ -> },
             onJoin = { joins++ },
             invitedTo = { text -> anns.takeIf { it.id in text } },
+            considered = considered,
             onAccept = { accepted += it },
+            onConsidered = { considered = null },
             onStats = { stats++ },
             onLook = { looks++ },
             onSound = { sounds++ },
@@ -76,6 +79,21 @@ class HomeScreenTest {
         compose.onNodeWithText("Join").performClick()
 
         assertEquals(listOf(anns), accepted)
+    }
+
+    @Test
+    fun aPlayerIsAskedAboutATableLinkedToFromElsewhere() {
+        show()
+
+        considered = anns
+        compose.onNodeWithText("Join Ann's table?").assertExists()
+        compose.onNodeWithText("Not now").performClick()
+        assertEquals(emptyList<OpenTable>(), accepted)
+
+        considered = anns
+        compose.onNodeWithText("Join").performClick()
+        assertEquals(listOf(anns), accepted)
+        assertEquals(null, considered)
     }
 
     @Test

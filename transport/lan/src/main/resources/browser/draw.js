@@ -1,6 +1,6 @@
-import { appLink, inviteIntent } from './app.js';
 import { h, update } from './dom.js';
 import { flying } from './fly.js';
+import { toApp } from './launch.js';
 import { LOOKS, drawPiece } from './pieces.js';
 import { invite } from './seal.js';
 import { table } from './table.js';
@@ -25,7 +25,6 @@ function screen(state, offer, order, medium, act) {
 }
 
 function welcome(act) {
-    const toApp = invite && inviteIntent ? `intent:${invite}#${inviteIntent};S.browser_fallback_url=${encodeURIComponent(location.href)};end` : appLink;
     const join = (event) => {
         const name = event.target.elements.name.value.trim();
 

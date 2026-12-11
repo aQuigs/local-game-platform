@@ -78,6 +78,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                         val visit = { noticed { model.visit(errand.table) } }
                         if (errand.table.far) visit() else nearby(visit)
                     }
+                    is Errand.Consider -> model.considered = errand.table
                 }
             }
 
@@ -96,7 +97,9 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 onFavorite = model::favorite,
                 onJoin = { model.begin(Errand.Join())?.let(go) },
                 invitedTo = model::tableAt,
+                considered = model.considered,
                 onAccept = { model.begin(Errand.Accept(it))?.let(go) },
+                onConsidered = { model.considered = null },
                 onStats = model::stats,
                 onLook = model::changeLook,
                 onSound = model::changeSound,

@@ -23,6 +23,7 @@ private val FILES = mapOf(
     "style.css" to ContentType.Text.CSS,
     "main.js" to ContentType.Text.JavaScript,
     "line.js" to ContentType.Text.JavaScript,
+    "launch.js" to ContentType.Text.JavaScript,
     "seal.js" to ContentType.Text.JavaScript,
     "sjcl.js" to ContentType.Text.JavaScript,
     "offer.js" to ContentType.Text.JavaScript,
@@ -81,7 +82,11 @@ fun Route.page(browsers: Browsers) {
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/app.js", ContentType.Text.JavaScript) {
-        "export const appLink = '${linkToApp(browsers).orEmpty()}';\nexport const inviteIntent = '${if (isAndroid) intentTo(browsers) else ""}';\n"
+        """
+        export const appLink = '${linkToApp(browsers).orEmpty()}';
+        export const inviteIntent = '${if (isAndroid) intentTo(browsers) else ""}';
+        export const opensAppsUnasked = $opensAppsUnasked;
+        """.trimIndent()
     }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }

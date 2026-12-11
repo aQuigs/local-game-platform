@@ -17,7 +17,7 @@ fun errandOf(link: String, tableAt: (String) -> OpenTable?): Errand {
     return when {
         // A link can be of any length, and the device keeps what is filled in while the app is out of sight: too much crashes the app
         table == null -> Errand.Join(typed.cutToShow())
-        table.far -> Errand.Join(table.id)
+        table.far -> Errand.Consider(table)
         else -> Errand.Accept(table)
     }
 }
