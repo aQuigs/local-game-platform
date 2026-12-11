@@ -19,7 +19,7 @@ const FLAP = sound('flap', 3);
 const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, FLAP, PORTRAIT: FLAP };
 
 // What is heard with what the game says
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), CHEER: sound('cheer', 1) };
 
 // And as one is taken off a board, turned over on it or dropped into it
 const TAKEN = sound('taken', 3);
@@ -115,11 +115,14 @@ function changed() {
         const before = match === offered.match ? live : new Map();
         const now = performance.now();
         const settle = view?.hasChoices === false ? 0 : SETTLE;
+        const written = moves.map((move) => JSON.stringify(move));
+        // The buttons beside a word that has gone may now be where it was, with a click meant for it on its way
+        const areMoved = [...before.keys()].some((move) => JSON.parse(move).type === 'say' && !written.includes(move));
 
         live = new Map(moves.map((move, index) => {
-            const written = JSON.stringify(move);
+            const held = (made && covers(move, made)) || (areMoved && move.type === 'say');
 
-            return [written, made && covers(move, made) ? now + settle : (before.get(written) ?? now + (promptedSince[index] == null ? settle : GLIMPSE))];
+            return [written[index], held ? now + settle : (before.get(written[index]) ?? now + (promptedSince[index] == null ? settle : GLIMPSE))];
         }));
         offered = { match, offeredSince };
         made = null;
@@ -159,7 +162,7 @@ function offer() {
     return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, chosen);
 }
 
-const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? 'rank';
+const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
 
 function show() {
     const { place, showing } = line.state;

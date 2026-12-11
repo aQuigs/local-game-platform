@@ -539,10 +539,10 @@ class PickAndPlayTest {
 
     @Test
     fun anotherSeatsLongRowOfBacksIsAFewBacksAndACount() {
-        show(emptyList(), table.view(hand = "3C", down = 5, others = { Holding(hand = 9, up = "KD 3S 8H", down = 2) }))
+        show(emptyList(), table.view(hand = "3C", down = 5, others = { Holding(hand = 13, up = "KD 3S 8H", down = 2) }))
 
-        assertEquals(3, cardsIn(table.hand(bea)))
-        compose.onNodeWithTag(pileTag(table.hand(bea))).assertTextEquals("9")
+        assertEquals(10, cardsIn(table.hand(bea)))
+        compose.onNodeWithTag(pileTag(table.hand(bea))).assertTextEquals("13")
         assertEquals(2, cardsIn(table.down(bea)))
         // Cards on the table are each drawn, however many there are
         assertEquals(5, cardsIn(table.down()))

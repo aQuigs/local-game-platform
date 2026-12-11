@@ -26,7 +26,7 @@ internal val HandMargin = Ring * 2
 fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
     val margin = if (spot.fanned) 0.dp else HandMargin
     val density = LocalDensity.current
-    val spread = with(density) { HandSpread(spot.shown.size, card.toPx(), (width - margin * 2).toPx()) }
+    val spread = with(density) { HandSpread(spot.shown.size, card.toPx(), (width - margin * 2).toPx(), if (spot.fanned) FANNED else OVERLAP) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
 

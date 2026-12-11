@@ -151,6 +151,9 @@ enum class Sound {
 
     /** Of a chance taken once too often. */
     BUST,
+
+    /** Of one that came off. What is said with it is said large. */
+    CHEER,
 }
 
 /**
@@ -173,7 +176,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game], and [acesLow] for how a hand is sorted. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -184,5 +187,6 @@ data class TableView(
     val hasChoices: Boolean = true,
     val sheet: Sheet? = null,
     val acesLow: Boolean = false,
+    val bySuit: Boolean = false,
     val deck: Deck = Deck.PLAYING,
 )

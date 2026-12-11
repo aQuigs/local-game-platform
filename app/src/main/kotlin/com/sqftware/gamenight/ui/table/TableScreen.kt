@@ -119,7 +119,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
-    var order by remember { mutableStateOf(orders?.get(game) ?: HandOrder.RANK) }
+    var order by remember { mutableStateOf(orders?.get(game)) }
 
     BackHandler {
         when (role) {
@@ -155,7 +155,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 },
                 Modifier.insideRail(),
                 onHowToPlay = { reading = true }.takeUnless { guide.isEmpty },
-                order,
+                order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->
                     {
                         order = it
