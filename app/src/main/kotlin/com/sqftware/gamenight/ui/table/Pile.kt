@@ -252,8 +252,10 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
     if (!whole.isRinged) return this
 
     val isSquare = pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK
+    // A hollow is as round as can be
+    val corner = if (pile.place is PilePlace.Cell && pile.layout == PileLayout.HEAP) 3f else pile.kind.look.corner
 
-    return ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * pile.kind.look.corner, inset = if (isSquare) card * (1 / IN_SQUARE - 1) / 2 else 0.dp)
+    return ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset = if (isSquare) card * (1 / IN_SQUARE - 1) / 2 else 0.dp)
 }
 
 /** Plain to see on any floor. */
@@ -263,10 +265,10 @@ private val WashEdge = Color(0xFF4A2A00)
 private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
-private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { layout == PileLayout.HEAP || isAmongOthers }
+private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, and in a tray, along a printed edge or among cards to choose from so can all the others. */
-private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade == Shade.PRINTED || shade == Shade.CHOICE } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge or among cards to choose from so can all the others, and a peg in its hole is only taken back. */
+private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
@@ -285,8 +287,12 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)
     val face = turning?.faceOf(piece) ?: piece
-    // A column or a tower is read out by its count and its top piece
-    val under = pile.place is PilePlace.Cell && pile.layout != PileLayout.ROW && pile.layout != PileLayout.SPREAD && position < pile.pieces.lastIndex
+    // A column or a tower is read out by its count and its top piece, and what is strewn about by its count
+    val under = pile.place is PilePlace.Cell && when (pile.layout) {
+        PileLayout.ROW, PileLayout.SPREAD -> false
+        PileLayout.HEAP -> true
+        else -> position < pile.pieces.lastIndex
+    }
     val step = tumble?.step ?: 0
 
     pile.kind.look.Face(

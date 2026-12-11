@@ -292,6 +292,16 @@ const drawChessman = (pile, position, looks = '') => drawOnBoard(pile, position,
 
 const drawBlock = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'block');
 
+// In the order of their columns in orbs.webp
+const DYES = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'WHITE', 'BLACK'];
+
+/** One that is not seen is under a lid. */
+function drawOrb(pile, position, looks = '') {
+    const { color } = pile.pieces[position] ?? {};
+
+    return h('div', { class: `card man orb ${pile.kind} ${color ? '' : 'lid'} ${looks}`, style: `--dye: ${DYES.indexOf(color)}`, ...followed(pile, color) });
+}
+
 /** One that stands in a frame is clicked by its cell, and others for themselves. */
 function drawPortrait(pile, position, looks = '', onclick = undefined) {
     const { person, frame = 'loose', isUp = true } = pile.pieces[position] ?? {};
@@ -359,6 +369,8 @@ export const LOOKS = {
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     COIN: { called: 'Cards', draw: drawCoin, pile: 'coins' },
+    GEM: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} stone` },
+    PIN: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} peg` },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
     // Drawn by its board
     PEG: { called: 'Board', pile: '' },

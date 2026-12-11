@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
+import com.sqftware.gamenight.table.wonByCount
 import kotlin.random.Random
 
 private val board = SquareBoard(8)
@@ -134,10 +135,8 @@ object Reversi : Game<ReversiState> {
     }
 
     private fun ReversiState.ended(): ReversiState {
-        val counts = seats(2).associateWith { count(it) }
-        val winners = counts.filterValues { it == counts.values.max() }.keys
-        val score = counts.values.sortedDescending().joinToString(" to ")
+        val (winners, said) = wonByCount { count(it) }
 
-        return copy(winners = winners, said = if (winners.size == 2) Notice("It's a tie, $score") else Notice("wins, $score", winners.single()))
+        return copy(winners = winners, said = said)
     }
 }

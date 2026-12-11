@@ -24,6 +24,8 @@ import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
+import com.sqftware.gamenight.games.mancala.Mancala
+import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
@@ -77,6 +79,8 @@ val Catalog: List<Game<*>> = listOf(
     IndianPoker,
     Kings,
     LiarsDice,
+    Mancala,
+    Mastermind,
     MexicanTrain,
     NoccaNocca,
     OldMaid,
