@@ -86,6 +86,8 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.BUST -> Cue.BUST
     Sound.BLAST -> Cue.BLAST
     Sound.CHEER -> Cue.CHEER
+    Sound.NIGHTFALL -> Cue.NIGHTFALL
+    Sound.DAWN -> Cue.DAWN
     Sound.TIME_UP -> Cue.TIME_UP
 }
 
@@ -101,7 +103,7 @@ private fun isDropped(before: TableView, now: TableView) = travels(before, now).
  */
 private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
 
-private val TableView.seatsWithPieces: List<Seat> get() = piles.filter { it.pieces.isNotEmpty() }.mapNotNull { it.id.seat }
+private val TableView.seatsWithPieces: List<Seat> get() = solid.mapNotNull { it.id.seat }
 
 /** Gives a player the cues of the games played on this phone, as their [settings] have it. */
 class TableCues(private val settings: () -> CueSettings) {

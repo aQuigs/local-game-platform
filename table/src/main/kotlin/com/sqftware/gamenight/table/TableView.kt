@@ -220,6 +220,9 @@ enum class Sound {
 
     /** Of time running out. */
     TIME_UP,
+
+    NIGHTFALL,
+    DAWN,
 }
 
 /**
@@ -261,7 +264,10 @@ data class TableView(
     val hasKeyboard: Boolean = false,
     val draws: Int? = null,
 ) {
-    val hasSecrets: Boolean get() = piles.any { it.secret.isNotEmpty() }
+    /** The piles in which there is more to see by peeking. */
+    val secrets: List<PileId> get() = piles.filter { it.secret.isNotEmpty() }.map { it.id }
+
+    val hasSecrets: Boolean get() = secrets.isNotEmpty()
 
     /** The numbers of the sketches that its seat sees. */
     val sketches: Set<Int> get() = piles.flatMap { it.pieces }.filterIsInstance<Sketch>().mapTo(mutableSetOf()) { it.number }
@@ -269,9 +275,12 @@ data class TableView(
     /** What the cards of [pile] are of. */
     fun deckOf(pile: PileView): Deck = pile.deck ?: deck
 
-    /** As its seat sees it while it peeks. */
-    val peeked: TableView get() = copy(piles = piles.map { if (it.secret.isEmpty()) it else it.copy(pieces = it.secret) })
+    /** As its seat sees it while it peeks, when what is secret takes the place of what everyone knows of the same seat. */
+    val peeked: TableView get() = if (!hasSecrets) this else copy(
+        piles = piles.map { if (it.secret.isEmpty()) it else it.copy(pieces = it.secret) },
+        facts = facts.filter { fact -> fact.isSecret || facts.none { it.isSecret && it.seats.any(fact.seats::contains) } },
+    )
 
     /** Whether [move] is made with pieces that are only seen by peeking, so that what can be made would tell of them. */
-    fun isSecret(move: Move): Boolean = piles.any { it.secret.isNotEmpty() && (move as? Move.Play)?.from == it.id }
+    fun isSecret(move: Move): Boolean = (move as? Move.Play)?.from in secrets
 }

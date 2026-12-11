@@ -114,7 +114,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
-    val peek = rememberPeek(hides = open != peeked)
+    val peek = rememberPeek(hides = open != peeked, shown?.view?.secrets.orEmpty())
     // The last look at a hand is for what a move made of it, which is nothing if it was words, or on a board that everyone watches
     var hasSpoken by remember { mutableStateOf(false) }
     val isDone = onlookers.isNotEmpty() && shown != null && shown.outcome == null && links.first().seat !in shown.toAct && (hasSpoken || shown.view.hasBoard)

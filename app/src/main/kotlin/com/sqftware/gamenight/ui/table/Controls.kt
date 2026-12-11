@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -198,7 +199,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
                 if (ui.view.hasKeyboard) Keyboard(offer, onKey, isOver = ui.view.hasBoard) else if (ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }) TypedLine(offer.typed)
 
                 Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
-                    ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
+                    ui.peek?.let { key(it.presses) { PeekButton(it, Modifier.align(Alignment.Bottom)) } }
                     Column(Modifier.weight(1f).pointing(onPoint)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
                             mark()

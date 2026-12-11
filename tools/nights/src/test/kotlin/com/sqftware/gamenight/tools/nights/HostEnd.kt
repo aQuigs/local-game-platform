@@ -104,6 +104,13 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         return expected.firstOrNull { (key, value) -> (showing[key] ?: JsonNull) != value }?.let { "$told has the wrong ${it.first}, not ${it.second}" }
     }
 
+    /** Whether who [seat] was is known, as it is once they have died: they may then know who everyone is. */
+    private fun isKnown(view: JsonElement, seat: Seat) = view.jsonObject.getValue("piles").jsonArray.any { pile ->
+        val id = pile.jsonObject.getValue("id").jsonObject
+
+        id.getValue("name").jsonPrimitive.content == "role" && id["seat"]?.jsonPrimitive?.intOrNull == seat.index && pile.jsonObject.getValue("pieces").jsonArray.none { it is JsonNull }
+    }
+
     /** A card in a pile [seat] may not see, by what the games' players would say and not by what their rules do. */
     private fun hidden(view: JsonElement, seat: Seat, isOpen: Boolean): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
         val id = pile.jsonObject.getValue("id").jsonObject
@@ -112,7 +119,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
         val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
-        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn }
+        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) }
 
         seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
     }

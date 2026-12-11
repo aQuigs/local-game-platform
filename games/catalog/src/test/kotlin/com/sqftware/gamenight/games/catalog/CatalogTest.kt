@@ -55,6 +55,7 @@ import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -105,7 +106,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Bs, Boggle, Coup, RatScrew, Fs, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Bs, Boggle, Coup, RatScrew, Fs, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test

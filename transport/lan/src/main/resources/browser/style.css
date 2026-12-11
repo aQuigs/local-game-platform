@@ -128,6 +128,7 @@ a { color: var(--gold); }
 .worths { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; color: var(--cream); overflow-wrap: normal; }
 .worths .pieces { display: flex; justify-content: center; --card: 36px; }
 .rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }
+.rule > :last-child { flex: none; max-width: 50%; }
 
 .over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
 /* The last play is seen before the result covers it */
@@ -185,11 +186,11 @@ a { color: var(--gold); }
 @keyframes cheer { from { scale: .5; } }
 
 .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; overflow-wrap: anywhere; }
-.far .name { max-width: 100%; }
+.far .name { position: relative; max-width: 100%; }
 .far .name span { overflow: hidden; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
-/* It comes and goes with a peek, so it moves nothing */
-.far .name:has(> .secret) { position: relative; }
-.far .name > .secret { position: absolute; z-index: 1; top: 100%; padding: 0 .5em; border-radius: 99px; background: var(--gold); color: var(--ink); font-weight: 700; white-space: nowrap; }
+/* It comes and goes, as with a peek, so it moves nothing */
+[data-beside-hand=true] .far .facts { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50%; overflow: hidden; max-width: 20vw; padding: 0 .5em; border-radius: 99px; background: var(--tag, var(--felt)); white-space: nowrap; text-overflow: ellipsis; }
+.far .secret { --tag: var(--gold); color: var(--ink); font-weight: 700; }
 .name.to-act span { color: var(--gold); font-weight: 700; }
 .name.to-act span::before { content: "● "; font-size: .7em; vertical-align: .15em; }
 .name.away span { opacity: .6; }
@@ -750,6 +751,8 @@ body > svg { position: absolute; width: 0; height: 0; }
 [data-beside-hand=true] .far .name small { flex: none; }
 [data-beside-hand=true] .hint { flex: 1; min-width: 0; line-height: 1.2; }
 [data-beside-hand=true] .far { --card: min(var(--base), calc((100vw - 40px) / var(--seats) / 2.4)); }
+[data-beside-hand=true] .far:has(> :nth-child(11)) { flex-wrap: wrap; --card: min(var(--base), calc((100vw - 40px) / 8 / 2.4)); }
+[data-beside-hand=true] .far:has(> :nth-child(11)) .seat { flex-basis: 11%; }
 [data-deck=TABLEAU] .far { --card: min(var(--base), calc((100vw - 40px) / var(--seats) / 2.4), 7vh); }
 [data-deck=TABLEAU] .far .group { flex-direction: column; align-items: center; gap: 2px; }
 [data-deck=TABLEAU] .far .row { min-height: calc(var(--card) * 1.4); }

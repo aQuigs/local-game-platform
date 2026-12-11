@@ -141,8 +141,8 @@ fun GameTable(
 
         val groups = strip.groups
         val lines = minOf(ui.view.linesOver(strip), most)
-        // No wider than over the longer row, so that what is said over both is as large
-        val share = groups.size / (plan.farSecond ?: plan.farTable).groups.size.toFloat()
+        // No wider than over the longest row, so that what is said over each is as large
+        val share = groups.size / plan.farRows.last().groups.size.toFloat()
 
         // The corner, which all that are played here give room for alike, unless they have piles to be over
         val (endOfAll, endOfLast) = if (plan.board != null && groups.all { it.seat?.here == true }) end to 0.dp else 0.dp to end
@@ -276,11 +276,11 @@ private fun OrderMark(to: HandOrder, colors: List<Color>?, onOrder: (HandOrder) 
 private val Smallest = 12.dp
 
 /**
- * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room. A secret
- * comes and goes with a peek, so it gets no room of its own.
+ * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
+ * cards that are all picture need all of it.
  */
 private fun TableView.linesOver(strip: Strip) = when {
-    facts.isEmpty() || hasSecrets && facts.all { it.seats.isEmpty() || it.isSecret } -> 1
+    facts.isEmpty() || deck in Print.sheets -> 1
     board != null -> 2
     else -> strip.groups.size / 2 + 1
 }
@@ -297,7 +297,7 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 @Composable
 internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
-/** The cards in [strips], and any [board] amid them, with what is said of them, and the [seats] of a second row across the table. Each strip has the height its cards need, and what is over is shared out. */
+/** The cards in [strips], and any [board] amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
 private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
@@ -309,8 +309,10 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (hasFacts) 1 else 0
-        val seated = plan.farSecond?.let { type.seatName.height() + print * ui.view.linesOver(it) + Gap } ?: 0.dp
-        val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
+        val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.height() + print * ui.view.linesOver(strip) + Gap }
+        // Rows of cards fill the table, with no slack for a second line to take
+        val wordLines = if (plan.farRows.size > 2) 2 else 1
+        val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         val wholes = Wholes(plan.wholes, maxWidth, room)
@@ -338,7 +340,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
                 Lanes(plan.lanes, ui.view, touches.piles, Modifier.height(lanes - Gap))
             }
             Across(plan.farTable, Alignment.TopCenter)
-            plan.farSecond?.let {
+            plan.farRows.drop(1).forEach {
                 seats(it)
                 Across(it, Alignment.TopCenter)
             }
@@ -349,7 +351,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             if (plan.wholes.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
-            Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
+            Words(ui.view.notice, ui.seats, wordLines, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
@@ -373,7 +375,7 @@ fun AmongTheCards(content: @Composable () -> Unit) {
 
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line. */
 @Composable
-private fun Words(notice: Notice?, seats: List<SeatUi>, modifier: Modifier) {
+private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, modifier: Modifier) {
     val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
     val style = MaterialTheme.typography.titleMedium
     val cheered = notice?.sound == Sound.CHEER
@@ -386,6 +388,7 @@ private fun Words(notice: Notice?, seats: List<SeatUi>, modifier: Modifier) {
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
         maxLines = if (cheered) 1 else Int.MAX_VALUE,
+        minLines = if (cheered) 1 else lines,
         autoSize = if (cheered) TextAutoSize.StepBased(style.fontSize * 0.6f, style.lineHeight * 0.85f) else null,
     )
 }
