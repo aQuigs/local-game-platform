@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -35,18 +36,28 @@ import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
 import com.sqftware.gamenight.games.clue.Mansion
 import com.sqftware.gamenight.games.clue.Room
+import com.sqftware.gamenight.games.monopoly.Board as Streets
+import com.sqftware.gamenight.games.monopoly.Debt
+import com.sqftware.gamenight.games.monopoly.Desk
+import com.sqftware.gamenight.games.monopoly.Holding
+import com.sqftware.gamenight.games.monopoly.Monopoly
+import com.sqftware.gamenight.games.monopoly.MonopolyState
+import com.sqftware.gamenight.games.monopoly.Phase
 import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.layout
+import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
@@ -56,12 +67,17 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.ui.chat.ChatState
+import com.sqftware.gamenight.ui.chat.LocalChat
+import kotlin.math.abs
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -387,6 +403,9 @@ class BoardTest {
         }
     }
 
+    // Which takes its room, as at any table of several phones
+    private val chat = ChatState(Chat(MutableStateFlow(emptyList()), say = {}))
+
     /** A match as the seat sees it whose turn it is, with what is [told] of it. */
     private fun showMatch(match: () -> Match<*>, told: (TableView) -> TableView = { it }) = compose.show {
         val me = match().able.single()
@@ -394,7 +413,9 @@ class BoardTest {
         val all = match().seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
-            key(all.size) { GameTable(TableUi(told(view), all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {}.takeIf { view.notebook != null }) }
+            CompositionLocalProvider(LocalChat provides chat) {
+                key(all.size) { GameTable(TableUi(told(view), all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {}.takeIf { view.notebook != null }) }
+            }
         }
     }
 
@@ -432,6 +453,59 @@ class BoardTest {
                 }
             }
         }
+    }
+
+    /** A match of Monopoly that has come to this. */
+    private fun MonopolyState.match() = Match.start(object : Game<MonopolyState> by Monopoly { override fun start(players: Int, rules: Rules, seed: Long) = this@match }, players.size, rules, seed = 1)
+
+    @Test
+    fun aBoardWithDeedsAtEverySeatFitsAndStaysAsDeedsAndButtonsComeAndGo() {
+        val start = Monopoly.start(8, Rules.DEFAULT, seed = 1)
+        val me = start.turn
+        val one = start.copy(holdings = mapOf(Property.READING to Holding(me)))
+        val all = start.copy(holdings = Property.entries.withIndex().associate { (index, property) -> property to Holding(Seat((me.index + index % 3 * (index % 7)) % 8)) })
+        val jailed = all.copy(players = start.players.map { it.copy(spot = Streets.jail, jailed = 0) })
+        val buying = all.copy(holdings = all.holdings - Property.BOARDWALK, phase = Phase.Buying(Property.BOARDWALK))
+        val other = Seat((me.index + 1) % 8)
+        val owing = all.copy(debts = listOf(Debt(me, other, 4000)))
+        val managing = all.copy(desk = Desk.Managing())
+        val trading = all.copy(desk = Desk.Trading(other, properties = all.ownedBy(other).toSet()))
+        val pointing = all.copy(desk = Desk.Pointing)
+        val told = all.copy(notice = Notice("Christopher Alexander lands on North Carolina Ave., which is mortgaged"))
+        var match by mutableStateOf(start.match())
+        showMatch({ match })
+
+        for ((held, space) in listOf(DpSize(360.dp, 570.dp) to 8.dp, DpSize(360.dp, 640.dp) to 11.dp, DpSize(411.dp, 800.dp) to 14.dp, DpSize(780.dp, 360.dp) to 12.dp)) {
+            for (scale in listOf(1f, 1.3f)) {
+                phone = held
+                fontScale = scale
+
+                fun boundsOf(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).getUnclippedBoundsInRoot()
+
+                val lies = listOf(start, one, all, jailed, buying, owing, managing, trading, pointing, told).map { state ->
+                    match = state.match()
+                    compose.waitForIdle()
+                    val case = "${state.phase} on $held, text at $scale"
+                    val tops = match.snapshot(me).moves.filter { it is Move.Say || it is Move.Roll }.map { compose.onNodeWithTag(buttonTag(it)).fetchSemanticsNode().boundsInRoot.center.y }
+                    assertTrue("$case: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
+
+                    if (state.holdings.isNotEmpty()) {
+                        val deed = compose.onNodeWithTag(pieceTag(PileId("deeds", me), 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
+                        assertTrue("$case: a deed is $deed", deed.width >= 47.5.dp && deed.bottom <= held.height)
+                    }
+
+                    boundsOf(PileId("deeds", other)).takeIf { state.holdings.size > 1 } to if (state.desk == null) boundsOf(PileId("dice")) else null
+                }
+                val deeds = lies.mapNotNull { (deeds) -> deeds }.distinct()
+                val dice = lies.mapNotNull { (_, dice) -> dice }.distinct()
+                assertTrue("$held, text at $scale: deeds at $deeds, dice at $dice", deeds.size == 1 && dice.size == 1)
+                assertTrue("$held, text at $scale: ${dice.single().width / 8} a space", dice.single().width / 8 >= if (scale == 1f) space else space - 1.dp)
+            }
+        }
+
+        match = all.match()
+        compose.onNodeWithTag(pileTag(PileId("deeds", me))).performClick()
+        assertEquals(listOf(Move.Say("Deeds", at = listOf(PileId("deeds", me)))), played)
     }
 
     @Test

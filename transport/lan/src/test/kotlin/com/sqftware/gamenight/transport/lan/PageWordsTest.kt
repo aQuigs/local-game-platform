@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.PrintedBoard
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.elementDescriptors
@@ -44,9 +43,6 @@ class PageWordsTest {
 
     @Test
     fun everyPlaceOfAPile() = assertNamed("table.js", PilePlace.serializer().names()) { "'$it'" }
-
-    @Test
-    fun everyPrintedBoard() = assertNamed("table.js", PrintedBoard.entries.map { "$it: { columns: ${it.columns}, rows: ${it.rows} }" }) { it }
 
     @Test
     fun everyLayoutButTheOneWithNothingToIt() = assertNamed("table.js", (PileLayout.entries - PileLayout.ROW).map { it.name }) { "'$it'" }

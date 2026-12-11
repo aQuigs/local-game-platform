@@ -392,6 +392,12 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#e6b95c" stroke="#1e1b16" stroke-width="1.2" d="M46 51C46 49.3 47.3 48 49 48C50.7 48 52 49.3 52 51C52 52.7 50.7 54 49 54C47.3 54 46 52.7 46 51Z"/>
     </symbol>
 
+    <symbol id="Monopoly" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#3d9a4f" stroke="#1e1b16" d="M12 30H52V56H12Z"/>
+        <path fill="#2f7a3e" stroke="#1e1b16" d="M6 32L32 8L58 32Z"/>
+        <path fill="#1e1b16" stroke="none" d="M27 56V42H37V56Z"/>
+    </symbol>
+
     <symbol id="NoccaNocca" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#9fb8b5" stroke="#1e1b16" d="M13 30L51 30Q53 30 53.6 32L60 57Q60.6 60 57.5 60L6.5 60Q3.4 60 4 57L10.4 32Q11 30 13 30Z"/>
         <path fill="none" stroke="#4a5f63" stroke-width="1.4" d="M8.5 44L55.5 44"/>

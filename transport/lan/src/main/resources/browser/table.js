@@ -1,3 +1,4 @@
+import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
 import { h } from './dom.js';
@@ -31,10 +32,6 @@ const HEAP = 1.9;
 // The most that are drawn of pieces that lie loose, as there
 const LOOSE = 12;
 const lean = (pile, position) => (pile.layout === 'HEAP' && position !== undefined ? `--lean: ${LEANS[position % LEANS.length]}` : undefined);
-
-// How many spaces the boards that are printed all over have, as the app's PrintedBoard, and how tall a card to choose is there, in spaces
-const PRINTED = { MANSION: { columns: 24, rows: 25 } };
-const CHOICE = 1.56;
 
 // Which way one pile lies from another: so far to the right and so far down
 const DIRECTIONS = { UP: [0, -1], UP_RIGHT: [1, -1], RIGHT: [1, 0], DOWN_RIGHT: [1, 1], DOWN: [0, 1], DOWN_LEFT: [-1, 1], LEFT: [-1, 0], UP_LEFT: [-1, -1] };
@@ -136,7 +133,14 @@ const style = (values) => Object.entries(values).map(([name, value]) => `--${nam
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, and its notebook open if there are `notes`. */
 export function table({ place, showing, returning, chat }, offer, { order, notes }, act) {
-    const { view, isHidden } = showing;
+    /** What the game says, with players' names for the seats it speaks of. */
+    const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
+
+    /** What is printed on a piece, likewise. */
+    const worded = (piece) => (piece?.type === 'phrase' ? { ...piece, words: named(piece.words), lead: named(piece.lead) } : piece);
+
+    const { isHidden } = showing;
+    const view = { ...showing.view, piles: showing.view.piles.map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };
     const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
     const near = seats[place.seat];
     const far = [...seats.slice(place.seat + 1), ...seats.slice(0, place.seat)];
@@ -147,9 +151,6 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     const lanes = view.piles.filter((pile) => pile.layout === 'CHAIN' && placeOf(pile) === 'seat');
 
     const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && !isSet(pile) && !(pile.kind in whole) && where.includes(placeOf(pile)));
-
-    /** What the game says, with players' names for the seats it speaks of. */
-    const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
     const isCell = (key) => view.piles.some((pile) => placeOf(pile) === 'cell' && keyOf(pile.id) === key);
 
@@ -258,9 +259,12 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => a.place.row - b.place.row);
 
         const isChoosing = cells.some(({ place }) => place.shade === 'CHOICE');
-        const printed = !isChoosing && PRINTED[view.board];
+        const print = PRINTED[view.board];
+        const printed = !isChoosing && print;
         const rows = printed ? printed.rows : Math.max(...cells.map(({ place }) => place.row + place.rows));
         const columns = printed ? printed.columns : Math.max(...cells.map(({ place }) => place.column + place.columns));
+        // Of a card to choose, with a little room around it
+        const tallest = isChoosing && 1.04 * Math.max(...cells.map((pile) => lookOf(pile).aspect ?? 1));
         const isLong = cells.some(({ layout, place }) => layout === 'COLUMN' && place.rows === 1);
         const slant = cells.some(({ place }) => place.shade === 'SHEET') ? slanted(columns, rows) : null;
 
@@ -291,7 +295,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''}`;
             const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
-            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (printed ? 1 : CHOICE))}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
+            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (tallest || 1))}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
@@ -305,10 +309,14 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()}` : isChoosing ? 'choices' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => place.shade === 'BARE') ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
+        const sort = printed ? 'printed' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => place.shade === 'BARE') ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
+
+        // In the room of the board that they take the place of, for all to stay where it is
+        if (isChoosing) return h('div', { class: 'board around', style: style(print) }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
+
         const { aspect } = lookOf(cells[0]);
 
-        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size }) }, slant?.sheet(cells), cells.map(cell));
+        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }) }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -490,7 +498,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     const isCrowded = wholes.length || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}` },
-        h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
+        h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),

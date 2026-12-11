@@ -3,8 +3,8 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The properties that make a set: those of a color, the railroads or the utilities. */
-enum class DeedGroup(internal val house: Int = 0) : Group {
+/** The properties that make a set: those of a color, the railroads or the utilities. A [house] costs so much on any of a color. */
+enum class DeedGroup(val house: Int = 0) : Group {
     BROWN(house = 50),
     LIGHT_BLUE(house = 50),
     PINK(house = 100),
@@ -22,7 +22,7 @@ enum class DeedGroup(internal val house: Int = 0) : Group {
 }
 
 /** A hand is sorted in this order. A street's [rents] are for its bare ground, then each house up to four, then a hotel. */
-enum class Property(val title: String, val group: DeedGroup, private val price: Int, private vararg val rents: Int) {
+enum class Property(val title: String, val group: DeedGroup, val price: Int, vararg val rents: Int) {
     MEDITERRANEAN("Mediterranean Avenue", DeedGroup.BROWN, 60, 2, 10, 30, 90, 160, 250),
     BALTIC("Baltic Avenue", DeedGroup.BROWN, 60, 4, 20, 60, 180, 320, 450),
     ORIENTAL("Oriental Avenue", DeedGroup.LIGHT_BLUE, 100, 6, 30, 90, 270, 400, 550),
@@ -53,6 +53,11 @@ enum class Property(val title: String, val group: DeedGroup, private val price: 
     WATER_WORKS("Water Works", DeedGroup.UTILITY, 150),
     ;
 
+    /** Whether it can be built on. */
+    val isStreet: Boolean get() = group.house > 0
+
+    val mortgage: Int get() = price / 2
+
     /** What is pictured on its deed, if anything, as `CardPictures` calls it. */
     val picture: String? get() = when (group) {
         DeedGroup.RAILROAD -> group.name
@@ -63,32 +68,22 @@ enum class Property(val title: String, val group: DeedGroup, private val price: 
     /** Its name as its deed has room for it. */
     val heading: String get() = title.replace("Avenue", "Ave.")
 
-    /** What is charged for it alone. */
-    val rent: String get() = when (group) {
-        DeedGroup.RAILROAD -> "Rent $25"
-        DeedGroup.UTILITY -> "Rent 4 × dice"
-        else -> "Rent $${rents.first()}"
+    /** The lines under that. One with a tab is at the left up to there and at the right after it, and others are in the middle. */
+    val terms: List<String> get() = when (group) {
+        DeedGroup.RAILROAD -> listOf("Rent\t$25.", "If 2 R.R.’s are owned\t50.", "If 3    ”      ”      ”\t100.", "If 4    ”      ”      ”\t200.", "", "Mortgage Value\t$$mortgage.")
+        DeedGroup.UTILITY -> listOf("If one utility is owned,\t", "rent is 4 times the amount\t", "shown on the dice.\t", "If both are owned, rent is\t", "10 times that amount.\t", "", "Mortgage Value\t$$mortgage.")
+        else -> listOf("RENT $${rents.first()}.", "With 1 House\t$  ${rents[1]}.") + (2..4).map { "With $it Houses\t${rents[it]}." } +
+            listOf("With HOTEL $${rents.last()}.", "Mortgage Value $$mortgage.", "Houses cost $${group.house}. each", "Hotels, $${group.house}. plus 4 houses")
     }
 
-    /** What is charged for it with more, such as houses. */
-    val raises: List<Pair<String, String>> get() = when (group) {
-        DeedGroup.RAILROAD -> listOf("2 railroads" to "$50", "3 railroads" to "$100", "4 railroads" to "$200")
-        DeedGroup.UTILITY -> listOf("Both" to "10 × dice")
-        else -> listOf("1 house", "2 houses", "3 houses", "4 houses").zip(rents.drop(1).map { "$$it" })
-    }
-
-    /** What else there is to know of it. */
-    val terms: List<String> get() = listOfNotNull(
-        rents.lastOrNull()?.let { "Hotel $$it" },
-        "Mortgage $${price / 2}",
-        "Houses $${group.house} each".takeIf { group.house > 0 },
-    )
+    /** In small print at the foot of it. */
+    val note: String get() = if (isStreet) "If a player owns ALL the lots of a color group, the rent is doubled on those without houses." else ""
 }
 
-/** The card for a [property]. */
+/** The card for a [property], which lies on its face while that [isMortgaged]. */
 @Serializable
 @SerialName("deed")
-data class Deed(val property: Property) : Piece {
+data class Deed(val property: Property, val isMortgaged: Boolean = false) : Piece {
     val group: DeedGroup get() = property.group
 
     override fun toString() = property.title

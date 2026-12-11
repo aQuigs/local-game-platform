@@ -273,6 +273,7 @@ class TableWireTest {
         val written = listOf(
             Headshot(15, "Spy", "Always Lies", traits = "Female") to """{"type":"headshot","picture":15,"name":"Spy","aside":"Always Lies","traits":"Female"}""",
             Phrase("male", lead = "Are you") to """{"type":"phrase","words":"male","lead":"Are you"}""",
+            Phrase("$10", paper = Paper.GREEN) to """{"type":"phrase","words":"$10","paper":"GREEN"}""",
             PictureCard(11, "Wrench") to """{"type":"pictureCard","picture":11,"name":"Wrench"}""",
             Token(11, "Wrench") to """{"type":"token","picture":11,"name":"Wrench"}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
@@ -419,10 +420,15 @@ class TableWireTest {
 
     @Test
     fun aDeedIsWrittenLikeThis() {
-        val written = """{"type":"deed","property":"ST_JAMES"}"""
+        val deeds = mapOf(
+            Deed(Property.ST_JAMES) to """{"type":"deed","property":"ST_JAMES"}""",
+            Deed(Property.ST_JAMES, isMortgaged = true) to """{"type":"deed","property":"ST_JAMES","isMortgaged":true}""",
+        )
 
-        assertEquals(written, written(Deed(Property.ST_JAMES)))
-        assertEquals(Deed(Property.ST_JAMES), Json.decodeFromString(Piece.serializer(), written))
+        for ((deed, written) in deeds) {
+            assertEquals(written, written(deed))
+            assertEquals(deed, Json.decodeFromString(Piece.serializer(), written))
+        }
     }
 
     @Test

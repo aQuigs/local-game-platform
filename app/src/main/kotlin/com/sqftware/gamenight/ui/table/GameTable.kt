@@ -147,19 +147,20 @@ fun GameTable(
         // No wider than over the longest row, so that what is said over each is as large
         val share = groups.size / plan.farRows.last().groups.size.toFloat()
 
-        // The corner, which all that are played here give room for alike, unless they have piles to be over
-        val (endOfAll, endOfLast) = if (plan.board != null && groups.all { it.seat?.here == true }) end to 0.dp else 0.dp to end
+        // The corners, which all give room for alike if they have little width or are played here, unless they have piles to be over
+        val areShared = plan.sharesCorners || plan.board != null && groups.all { it.seat?.here == true }
+        val (startOfFirst, endOfLast) = if (areShared) 0.dp to 0.dp else start to end
 
-        Row(Modifier.padding(end = endOfAll), Arrangement.spacedBy(Gap * 2)) {
+        Row(if (areShared) Modifier.padding(start = start, end = end) else Modifier, Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
                 // Clear of the corners, and a name alone still in the middle
-                val alone = max(start, endOfLast).takeIf { groups.size == 1 && !seat.here }
-                val clear = Modifier.padding(start = alone ?: if (group == groups.first()) start else 0.dp, end = alone ?: if (group == groups.last()) endOfLast else 0.dp)
+                val alone = max(startOfFirst, endOfLast).takeIf { groups.size == 1 && !seat.here }
+                val clear = Modifier.padding(start = alone ?: if (group == groups.first()) startOfFirst else 0.dp, end = alone ?: if (group == groups.last()) endOfLast else 0.dp)
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }
@@ -199,8 +200,9 @@ fun GameTable(
 
             val room = if (plan.isBesideHand) width - BesideHand else width
             val largest = min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard))
-            val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else TableCard to OVERLAP.start
-            val card = if (it.isSpent) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
+            // Those that overlap are as wide beside a board however many there are, for that to stay where it is
+            val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else (if (plan.isTight) largest else TableCard) to OVERLAP.start
+            val card = if (it.isSpent && !plan.isTight) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
 
             Row(verticalAlignment = Alignment.Bottom) {
                 if (plan.isBesideHand) {
@@ -256,7 +258,7 @@ fun GameTable(
                         FarthestSeats(Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard) })
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
                 }
             }
 
@@ -330,7 +332,10 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
                 // Beside a board there may be no room for any but cards, which are in play
                 if (strip in strips && (plan.board == null || strip.hasCards || middle >= Smallest)) {
-                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
+                    val end = if (strip == plan.farTable && plan.sharesCorners) Corner else 0.dp
+                    val start = if (LocalChat.current == null) 0.dp else end
+
+                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth - start - end, name, middle).value).padding(start = start, end = end), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
                         theirs.forEach { ScoreCards(it, ours = false, name) }
@@ -354,7 +359,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             if (plan.wholes.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
-            Words(ui.view.notice, ui.seats, wordLines, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
+            Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
@@ -376,23 +381,23 @@ fun AmongTheCards(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), content)
 }
 
-/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line. */
+/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line, and what [isShort] of room shrinks to fit on it. */
 @Composable
-private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, modifier: Modifier) {
+private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boolean, modifier: Modifier) {
     val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
     val style = MaterialTheme.typography.titleMedium
     val cheered = notice?.sound == Sound.CHEER
 
     Text(
         words,
-        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
+        modifier.fillMaxWidth().then(if (isShort) Modifier.height(style.height()) else Modifier).semantics { liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
         color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
         style = style,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
-        maxLines = if (cheered) 1 else Int.MAX_VALUE,
-        minLines = if (cheered) 1 else lines,
-        autoSize = if (cheered) TextAutoSize.StepBased(style.fontSize * 0.6f, style.lineHeight * 0.85f) else null,
+        maxLines = if (cheered || isShort) 1 else Int.MAX_VALUE,
+        minLines = if (cheered || isShort) 1 else lines,
+        autoSize = if (cheered || isShort) TextAutoSize.StepBased(style.fontSize * 0.45f, if (cheered) style.lineHeight * 0.85f else style.fontSize) else null,
     )
 }
 

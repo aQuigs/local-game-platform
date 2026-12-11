@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -93,7 +95,7 @@ fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, crowded: Bo
             fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
-            autoSize = MaterialTheme.typography.seatName.fontSize.let { if (lines > 1) WholeWords(it) else TextAutoSize.StepBased(SmallestName, it, 0.5.sp) },
+            autoSize = MaterialTheme.typography.seatName.let { if (lines > 1) WholeWords(it, rememberTextMeasurer()) else TextAutoSize.StepBased(SmallestName, it.fontSize, 0.5.sp) },
         )
     }
 }
@@ -101,16 +103,19 @@ fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, crowded: Bo
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
 
-/** A seat played elsewhere, by name, which may be [crowded] and is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width. It is touched to point at it, if it can be. */
+/** A seat played elsewhere, by name, which may be [crowded] and is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. It is touched to point at it, if it can be. */
 @Composable
-fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, crowded: Boolean, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
-    val away = stringResource(R.string.table_away).takeIf { seat.away }
-    val partner = stringResource(R.string.table_partner).takeIf { seat.seat in view.partners }
+fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolean, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
+    val away = stringResource(R.string.table_away)
+    val partner = stringResource(R.string.table_partner)
+
+    fun isPartner(of: SeatUi) = of.seat in ui.view.partners
+    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) }) + ui.view.factsOf(of.seat)
 
     Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, partner != null, crowded = crowded) }
-        val isSecret = view.facts.any { it.isSecret && seat.seat in it.seats }
-        SmallPrint(listOfNotNull(away, partner) + view.factsOf(seat.seat), Modifier.fillMaxWidth(share), lines = lines, isSecret = isSecret)
+        Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, isPartner(seat), crowded = crowded) }
+        val isSecret = ui.view.facts.any { it.isSecret && seat.seat in it.seats }
+        SmallPrint(facts(seat), Modifier.fillMaxWidth(share), lines = lines, isSecret = isSecret, beside = ui.seats.filterNot { it.here }.map(::facts))
     }
 }
 
@@ -119,27 +124,29 @@ private fun Modifier.pointing(onPoint: (() -> Unit)?) = if (onPoint == null) thi
 @Composable
 private fun Modifier.ringed(isPointedAt: Boolean) = if (isPointedAt) ringed(Ring, LocalTableColors.current.playable, corner = 12.dp, inset = 1.dp).padding(horizontal = 5.dp) else this
 
-/** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short. */
+/** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short, and so do those [beside] it. */
 @Composable
-fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1, isSecret: Boolean = false) {
-    val style = MaterialTheme.typography.smallPrint
+fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1, isSecret: Boolean = false, beside: List<List<String>> = emptyList()) {
+    val style = MaterialTheme.typography.smallPrint.copy(lineHeight = 1.15.em)
     val wording = LocalWording.current
 
+    fun said(facts: List<String>) = facts.map(wording::of).joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· ")
+
     Text(
-        facts.map(wording::of).joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
-        modifier.height(style.height() * lines),
-        style = style.copy(lineHeight = 1.15.em),
+        said(facts),
+        modifier.height(MaterialTheme.typography.smallPrint.height() * lines),
+        style = style,
         color = if (isSecret) LocalTableColors.current.playable else MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,
         overflow = TextOverflow.Ellipsis,
-        autoSize = WholeWords(style.fontSize),
+        autoSize = WholeWords(style, rememberTextMeasurer(), beside.map(::said)),
     )
 }
 
-/** As large as [largest] while every line ends between words, of which a fact is one. Compose's own sizing would sooner break one in two than shrink it. */
-private data class WholeWords(private val largest: TextUnit) : TextAutoSize {
+/** As large as in [style] while every line ends between words, of which a fact is one, as do those of what is [beside] it. Compose's own sizing would sooner break one in two than shrink it. */
+private data class WholeWords(private val style: TextStyle, private val measurer: TextMeasurer, private val beside: List<String> = emptyList()) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
-        generateSequence(largest.value) { it - 0.5f }.first { it <= SMALLEST / fontScale || performLayout(constraints, text, it.sp).isWhole }.sp
+        generateSequence(style.fontSize.value) { it - 0.5f }.first { size -> size <= SMALLEST / fontScale || performLayout(constraints, text, size.sp).isWhole && beside.all { measurer.measure(it, style.copy(fontSize = size.sp), constraints = constraints).isWhole } }.sp
 
     private val TextLayoutResult.isWhole: Boolean get() {
         val last = lineCount - 1

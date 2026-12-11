@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -27,17 +28,25 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.cutToShow
+import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.ui.LocalWording
+import kotlin.math.sqrt
 
 /** How many light bulbs are along the top of a back, and along its foot. */
 private const val BULBS = 4
+
+/** What is printed on one may be whatever another phone sends. */
+private const val LONGEST = 120
 
 private val BackInk = Color(0xFFDCD016)
 private val PosterInk = Color(0xFF1F35C4)
@@ -45,7 +54,7 @@ private val PosterInk = Color(0xFF1F35C4)
 /** Narrow for how fat it is. */
 private val Poster = TextStyle(fontWeight = FontWeight.Black, fontFamily = Lettering, lineHeight = 1.em, letterSpacing = 0.03.em, lineBreak = LineBreak.Heading, textGeometricTransform = TextGeometricTransform(scaleX = 0.74f))
 
-internal object PhraseLook : PieceLook(R.string.cards, aspect = 1.15f, corner = 0.04f, R.plurals.pile_described) {
+internal class PhraseLook(aspect: Float) : PieceLook(R.string.cards, aspect, corner = 0.04f, R.plurals.pile_described) {
     override val isAllFace get() = true
     override val inRack get() = 64.dp
     override val pick get() = R.string.table_pick_card
@@ -53,7 +62,7 @@ internal object PhraseLook : PieceLook(R.string.cards, aspect = 1.15f, corner = 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val phrase = piece as? Phrase
-        val said = if (phrase == null) "Face-down card" else "${phrase.lead} ${phrase.words}".trim()
+        val said = if (phrase == null) "Face-down card" else LocalWording.current.of("${phrase.lead} ${phrase.words}".replace('\n', ' ')).shown(LONGEST)
 
         CardFrame(isBack = false, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) { if (phrase == null) MarqueeBack(width) else PhraseFace(phrase, width) }
     }
@@ -61,14 +70,35 @@ internal object PhraseLook : PieceLook(R.string.cards, aspect = 1.15f, corner = 
 
 @Composable
 private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
-    val wording = LocalWording.current
-    val longest = phrase.words.split(' ').maxOf { it.length }
+    val (lead, words) = listOf(phrase.lead, phrase.words).map { LocalWording.current.of(it).cutToShow(LONGEST) }
+    val card = Modifier.matchParentSize().background(phrase.paper.color)
 
-    Column(Modifier.matchParentSize().background(Color.White).padding(width * 0.07f), Arrangement.Center) {
-        if (phrase.lead.isNotEmpty()) PosterText(wording.of(phrase.lead), width * 0.15f, PosterInk)
-        PosterText(wording.of(phrase.words), width * minOf(0.25f, 1.4f / longest), PosterInk)
+    if (phrase.paper == Paper.POSTER) {
+        Column(card.padding(width * 0.07f), Arrangement.Center) {
+            if (lead.isNotEmpty()) PosterText(lead, width * 0.15f, PosterInk)
+            PosterText(words, width * minOf(0.25f, 1.4f / words.split(' ').maxOf { it.length }), PosterInk)
+        }
+    } else {
+        val isAmount = ' ' !in words
+
+        Column(card.padding(width * 0.05f), horizontalAlignment = Alignment.CenterHorizontally) {
+            PlainText(lead, width * if (isAmount) minOf(0.15f, 1.6f / lead.length) else minOf(0.095f, 1.3f / lead.length), FontWeight.Bold)
+            // For all of them to fit
+            Box(Modifier.fillMaxSize(), Alignment.Center) { PlainText(words, width * minOf(if (isAmount) 0.2f else 0.09f, 0.6f / sqrt(words.length.toFloat())), FontWeight.Medium) }
+        }
     }
 }
+
+private val Paper.color get() = when (this) {
+    Paper.POSTER -> Color.White
+    Paper.ORANGE -> Color(0xFFF59A3E)
+    Paper.YELLOW -> Color(0xFFFBE36B)
+    Paper.GREEN -> Color(0xFFCFE6C0)
+}
+
+@Composable
+private fun PlainText(words: String, size: Dp, weight: FontWeight) =
+    Text(words, style = TextStyle(Ink, with(LocalDensity.current) { size.toSp() }, weight, fontFamily = Lettering, lineHeight = 1.15.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading))
 
 /** Sized from what it is printed on. No font that comes with the app is as fat as this, so its outline is drawn too. */
 @Composable

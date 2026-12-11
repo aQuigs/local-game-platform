@@ -154,6 +154,7 @@ enum class Shade {
 /** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */
 enum class PrintedBoard(val columns: Int, val rows: Int) {
     MANSION(24, 25),
+    STREETS(24, 24),
 }
 
 /** Why a place in a pile is to be looked at. */
@@ -251,7 +252,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, beside which its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type. Its seat [draws] on the [Sketch] of that number, if any. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type. Its seat [draws] on the [Sketch] of that number, if any. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,

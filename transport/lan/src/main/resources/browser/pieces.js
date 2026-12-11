@@ -177,18 +177,27 @@ function drawDeckCard(pile, card, looks, onclick) {
 
 /** As the app's DeedFace. */
 function drawDeed(pile, position, looks = '', onclick = undefined) {
-    const deed = DEEDS[pile.pieces[position]?.property];
+    const { property, isMortgaged } = pile.pieces[position] ?? {};
+    const deed = DEEDS[property];
     const symbol = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
     if (!deed) return h(onclick ? 'button' : 'div', { class: `card deed unseen ${looks}`, onclick, 'aria-label': 'face-down card', ...followed(pile) }, symbol('DEED'));
 
-    const { title, heading, group, picture, rent, raises, terms } = deed;
+    const { title, heading, group, picture, terms, note, mortgage } = deed;
+    const name = (words, largest, room) => h('b', { style: `--size: ${Math.min(largest, room / words.length)}` }, words);
+    const face = () => [
+        h('span', { class: picture ? 'pictured' : 'band' }, picture ? symbol(picture) : h('small', {}, 'Title deed'), name(heading, .068, 1.02)),
+        h('span', { class: 'terms' }, terms.map((term) => h('span', { class: term.includes('\t') && 'split' }, term.split('\t').map((part) => h('span', {}, part))))),
+        h('span', { class: 'note' }, note),
+    ];
+    const back = () => [
+        h('span', {}, title.split(/ (?=\S+$)/).map((words, at) => name(words, at ? .07 : .095, .95))),
+        h('i'),
+        h('span', { class: 'loan' }, `MORTGAGED\nFOR $${mortgage}`),
+        h('i'),
+        h('span', {}, 'Card must be turned this side\nup if property is mortgaged'),
+    ];
 
-    return h(onclick ? 'button' : 'div', { class: `card deed ${group} ${looks}`, onclick, 'aria-label': `${title}, ${group.replace('_', ' ').toLowerCase()}`, ...followed(pile, title) },
-        h('span', { class: picture ? 'pictured' : 'band' }, picture ? symbol(picture) : h('small', {}, 'Title deed'), h('b', { style: `--size: ${Math.min(0.076, 1.12 / heading.length)}` }, heading)),
-        h('span', { class: 'rent' }, rent),
-        h('span', { class: 'raises' }, raises.map(([what, charge]) => h('span', {}, what, h('span', {}, charge)))),
-        h('span', { class: 'terms' }, terms.map((term) => h('span', {}, term))),
-    );
+    return h(onclick ? 'button' : 'div', { class: `card deed ${isMortgaged ? 'mortgaged' : group} ${looks}`, onclick, 'aria-label': LOOKS.DEED.spoken(pile.pieces[position]), ...followed(pile, title) }, isMortgaged ? back() : face());
 }
 
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
@@ -373,7 +382,19 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 2)}` }));
+/** One that is wide, likewise. */
+function drawSlip(pile, position, looks = '', onclick = undefined) {
+    const { lead, words, paper } = pile.pieces[position];
+    const said = LOOKS.SLIP.spoken(pile.pieces[position]);
+    const isAmount = !words.includes(' ');
+
+    return h(onclick ? 'button' : 'div', { class: `card slip ${paper} ${looks}`, onclick, 'aria-label': said, ...followed(pile, said) },
+        h('b', { style: `--size: ${isAmount ? Math.min(.15, 1.6 / lead.length) : Math.min(.095, 1.3 / lead.length)}` }, lead),
+        h('span', { style: `--size: ${Math.min(isAmount ? .2 : .09, .6 / Math.sqrt(words.length))}` }, words),
+    );
+}
+
+const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 4)}` }));
 
 /** As the app's PictureCardLook. */
 function drawPictureCard(pile, position, looks = '', onclick = undefined) {
@@ -418,7 +439,7 @@ const drawBag = (pile, position, looks = '', onclick = undefined) =>
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
-    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, pick: 'Pick cards' },
+    DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },
@@ -430,7 +451,8 @@ export const LOOKS = {
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', isHinged: true, turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
-    PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
+    PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, aspect: 1.15, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
+    SLIP: { called: 'Cards', draw: drawSlip, pile: 'slips', isCard: true, aspect: .6, pick: 'Pick a card', spoken: ({ lead, words }) => `${lead} ${words}` },
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { called: 'Cards', draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },

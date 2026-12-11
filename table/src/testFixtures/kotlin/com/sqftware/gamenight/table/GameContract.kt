@@ -109,7 +109,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun seatsSeeDifferentCardsOnlyInAGameThatHasHands() {
-        val differ = playthroughs().any { it.matches.any { match -> match.seats.distinctBy { seat -> match.snapshot(seat).view.peeked.piles.associate { it.id to it.pieces } }.size > 1 } }
+        // A pile that only some see is laid out for them to choose from, unless it has secrets
+        val differ = playthroughs().any {
+            it.matches.any { match ->
+                val views = match.seats.map { seat -> match.snapshot(seat).view }
+
+                views.any { view -> view.hasSecrets } || views.flatMap { view -> view.peeked.piles }.groupBy({ pile -> pile.id }, { pile -> pile.pieces }).values.any { seen -> seen.distinct().size > 1 }
+            }
+        }
 
         assertEquals("${game.name} has hands", game.hasHands, differ)
     }

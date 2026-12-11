@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
@@ -51,7 +52,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "blocks", "crossings9", "crossings13", "crossings19", "dimples", "field", "headshots", "mansion", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "soldiers", "tokens") + Print.sheets.keys.map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "blocks", "crossings9", "crossings13", "crossings19", "dimples", "field", "headshots", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "soldiers", "tokens") + (PrintedBoard.entries + Print.sheets.keys).map { it.name.lowercase() }
 
 private val RECORDINGS = listOf("dice", "chips").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
     listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
@@ -94,6 +95,7 @@ fun Route.page(browsers: Browsers) {
     send("jost.ttf", ContentType.Font.Ttf)
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
+    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, rows: ${it.rows} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
     serve("/app.js", ContentType.Text.JavaScript) {
@@ -115,10 +117,9 @@ private val prints = """
 
 /** Every property, in the order a hand is sorted by, and what is on its deed. */
 private val deeds get() = Property.entries.joinToString("\n", "export const DEEDS = {\n", "\n};\n") { property ->
-    val raises = property.raises.joinToString { (what, charge) -> "['$what', '$charge']" }
     val terms = property.terms.joinToString { "'$it'" }
 
-    "    ${property.name}: { title: '${property.title}', heading: '${property.heading}', group: '${property.group}', picture: '${property.picture.orEmpty()}', rent: '${property.rent}', raises: [$raises], terms: [$terms] },"
+    "    ${property.name}: { title: '${property.title}', heading: '${property.heading}', group: '${property.group}', picture: '${property.picture.orEmpty()}', terms: [$terms], note: '${property.note}', mortgage: ${property.mortgage} },"
 }
 
 /** Opens the app at this table, on an Android phone that has it, and the page on one that does not. */
