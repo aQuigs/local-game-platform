@@ -1,8 +1,11 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.taking
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -92,14 +95,16 @@ class GuestTest {
     @Test
     fun aGuideIsCutToFitWhateverTheHostSends() = runTest {
         val rules = listOf(HouseRule.Switch("A\n" + "x".repeat(100), on = true), HouseRule.Pick(" B\u2028 ", "\u0000" + "y".repeat(100)))
+        val worths = List(50) { Worth("C\n" + "x".repeat(100), " D\u2028 ", PieceKind.DIE, List(50) { Die(1) }) }
         visiting()
 
-        host.send(seated.copy(guide = Guide(List(50) { "Play\n" + "z".repeat(5_000) }, rules + List(50) { rules.first() })).written())
+        host.send(seated.copy(guide = Guide(List(50) { "Play\n" + "z".repeat(5_000) }, rules + List(50) { rules.first() }, worths)).written())
 
         val guide = guest.visit.first { it.place != null }.place!!.guide
         assertEquals(List(20) { "Play" + "z".repeat(996) }, guide.howToPlay)
         assertEquals(20, guide.rules.size)
         assertEquals(listOf(HouseRule.Switch("A" + "x".repeat(79), on = true), HouseRule.Pick("B", "y".repeat(24))), guide.rules.take(2))
+        assertEquals(List(20) { Worth("C" + "x".repeat(79), "D", PieceKind.DIE, List(6) { Die(1) }) }, guide.worths)
     }
 
     @Test

@@ -51,6 +51,18 @@ class PassThePigsTest : GameContract<LuckState>(PassThePigs) {
     fun pigsThatTouchLoseTheWholeScore() = assertEquals(Roll.LosesAll("is makin' bacon"), count(SNOUTER, SNOUTER, isTouching = true))
 
     @Test
+    fun whatEachRollIsWorthCanBeLookedUp() {
+        val worths = PassThePigs.worths(Rules.DEFAULT)
+        val expected = listOf(
+            "Sider: 1", "Razorback: 5, two for 20", "Trotter: 5, two for 20", "Snouter: 10, two for 40", "Leaning Jowler: 15, two for 60",
+            "Pig out: Lose the turn", "Makin' bacon: Lose it all",
+        )
+
+        assertEquals(expected, worths.map { "${it.name}: ${it.worth}" })
+        assertEquals(worths.dropLast(1), PassThePigs.worths(Rules.DEFAULT.with(PassThePigs.touchingOption, false)))
+    }
+
+    @Test
     fun pigsLandOnTheirSidesMoreThanInAnyPoseAndOnTheirJowlsLeast() {
         val landed = rolls(Rules.DEFAULT).flatten().groupingBy { it.pose }.eachCount()
 

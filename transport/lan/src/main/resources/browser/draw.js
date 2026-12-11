@@ -1,7 +1,7 @@
 import { appLink } from './app.js';
 import { h, update } from './dom.js';
 import { flying } from './fly.js';
-import { LOOKS } from './pieces.js';
+import { LOOKS, drawPiece } from './pieces.js';
 import { table } from './table.js';
 
 // The longest name a table shows
@@ -90,10 +90,12 @@ function standings({ standings: tonight = [] }) {
     );
 }
 
-function guide({ guide: { howToPlay = [], rules = [] } = {} }) {
+function guide({ guide: { howToPlay = [], rules = [], worths = [] } = {} }) {
     const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
+    const drawn = ({ kind, pieces }) => h('span', { class: 'pieces' }, pieces.map((_, position) => drawPiece({ id: { name: 'worth' }, kind, pieces }, position)));
 
     return h('div', { class: 'guide' },
+        worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         howToPlay.length > 0 && h('h3', {}, 'How to play'),
         howToPlay.map((paragraph) => h('p', {}, paragraph)),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),

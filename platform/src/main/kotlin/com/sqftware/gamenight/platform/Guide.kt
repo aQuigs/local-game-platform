@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Worth
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -10,10 +11,11 @@ import kotlinx.serialization.Serializable
 private const val MOST_ENTRIES = 20
 private const val LONGEST_PARAGRAPH = 1_000
 private const val LONGEST_LABEL = 80
+private const val MOST_PIECES = 6
 
 /** How a game is played at one table, for its players to read. */
 @Serializable
-data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList()) {
+data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList(), val worths: List<Worth> = emptyList()) {
     /** As it is at the table of a host whose app does not say. */
     val isEmpty get() = howToPlay.isEmpty() && rules.isEmpty()
 }
@@ -39,6 +41,7 @@ fun Game<*>.guide(rules: Rules) = Guide(
             is RuleOption.Pick -> HouseRule.Pick(option.label, option.said(rules[option]))
         }
     },
+    worths(rules),
 )
 
 /** A guide sent by another device, made fit for a screen. */
@@ -50,4 +53,5 @@ internal fun Guide.shown() = Guide(
             is HouseRule.Pick -> HouseRule.Pick(rule.label.shown(LONGEST_LABEL), rule.choice.shown())
         }
     },
+    worths.take(MOST_ENTRIES).map { it.copy(name = it.name.shown(LONGEST_LABEL), worth = it.worth.shown(LONGEST_LABEL), pieces = it.pieces.take(MOST_PIECES)) },
 )
