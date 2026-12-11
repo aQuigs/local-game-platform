@@ -116,7 +116,7 @@ object Dominoes : Game<DominoesState> {
         val undrawn = dominoPile(boneyard, "Boneyard", if (state.rules[drawOption]) PileLayout.STACK else PileLayout.ASIDE, state.boneyard.map { null })
 
         return TableView(
-            state.hands.views(seat, isOver) + started + arms + undrawn,
+            state.hands.views(PieceKind.DOMINO, seat, isOver) + started + arms + undrawn,
             outcome(state)?.lastWord() ?: state.notice,
             state.scores.facts() + if (isOver) state.hands.facts() else emptyList(),
         )

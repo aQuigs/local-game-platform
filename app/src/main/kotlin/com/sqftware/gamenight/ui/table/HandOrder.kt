@@ -5,9 +5,11 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deed
+import com.sqftware.gamenight.table.NumberTile
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TileColor
 
 /** Black and red by turns, so that where one suit ends and the next begins can be seen. */
 private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)
@@ -15,6 +17,7 @@ private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)
 private fun Piece?.height(acesLow: Boolean): Int = when (this) {
     is Card -> if (acesLow && rank == Rank.ACE) -1 else rank.ordinal
     is ColorCard -> sign.ordinal * (ColorCard.numbers.last + 1) + number
+    is NumberTile -> number ?: Int.MAX_VALUE
     is Deed -> property.ordinal
     else -> -1
 }
@@ -23,6 +26,7 @@ private fun Piece?.height(acesLow: Boolean): Int = when (this) {
 private val Piece?.kind: Int get() = when (this) {
     is Card -> SUITS.indexOf(suit) + if (isJoker) SUITS.size else 0
     is ColorCard -> color?.ordinal ?: CardColor.entries.size
+    is NumberTile -> color.ordinal + if (isJoker) TileColor.entries.size else 0
     else -> -1
 }
 
@@ -40,6 +44,8 @@ enum class HandOrder {
 
 /** What a hand of each game was last sorted by on this device, if its player has ever said. */
 class HandOrders(private val store: KeyValueStore) {
+    val racks = Racks()
+
     operator fun get(game: String): HandOrder? = HandOrder.entries.firstOrNull { it.name == store[game] }
 
     operator fun set(game: String, order: HandOrder) {

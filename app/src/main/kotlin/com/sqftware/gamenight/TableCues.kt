@@ -53,28 +53,37 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
     // What glows makes no sound, nor does what only one seat sees or a space that is listed only to be in reach, and chips make their own
     val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), secret = emptyList()) }) }
 
-    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
+    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
+
+/** Without what is only to be looked past, as a stone that is yet to be placed. */
+private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() }
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.PICTURE_CARD -> Cue.CARD_MOVED
-    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.TOKEN -> Cue.CHECKER_MOVED
+    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
-    PieceKind.DOMINO -> Cue.TILE_MOVED
+    PieceKind.DOMINO, PieceKind.NUMBER_TILE -> Cue.TILE_MOVED
     PieceKind.COIN -> Cue.COIN_MOVED
     PieceKind.GEM -> Cue.GEM_MOVED
     PieceKind.PIN -> Cue.PIN_MOVED
+    PieceKind.PAPER -> Cue.PEN_USED
+    PieceKind.STONE -> Cue.STONE_MOVED
+    PieceKind.MARBLE -> Cue.MARBLE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
+    PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
 }
 
 private val Sound.cue: Cue get() = when (this) {
     Sound.KNOCK -> Cue.KNOCK
     Sound.BUST -> Cue.BUST
+    Sound.BLAST -> Cue.BLAST
     Sound.CHEER -> Cue.CHEER
+    Sound.TIME_UP -> Cue.TIME_UP
 }
 
 private fun isHeardOtherwise(before: TableView, now: TableView) = isDropped(before, now) || isHandful(before, now) || turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()

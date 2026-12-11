@@ -47,7 +47,7 @@ fun TableView.keptFrom(theirs: Map<Seat, TableView>): TableView = copy(
 fun TableView.seenAlsoBy(others: List<TableView>): TableView =
     copy(
         piles = piles.map { it.seenAlsoBy(others) },
-        facts = if (others.isEmpty()) facts else facts.filterNot { it.isSecret },
+        facts = if (others.isEmpty() && !hasSecrets) facts else facts.filterNot { it.isSecret },
         notebook = if (others.isEmpty()) notebook else notebook?.run { copy(lines = lines.map { it.copy(marks = emptyList()) }) },
     )
 
@@ -55,7 +55,7 @@ private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
     // Whether there is anything in a hole may be a secret too
     if (place is PilePlace.Cell && pieces.isEmpty()) return others.firstNotNullOfOrNull { other -> other.piles.find { it.id == id && it.pieces.isNotEmpty() } } ?: this
 
-    val seen = pieces.mapIndexed { position, piece -> piece.takeIf { others.all { it[PiecePlace(id, position)] != null } } }
+    val seen = pieces.mapIndexed { position, piece -> others.fold(piece) { seen, other -> seen?.seenAlsoAs(other[PiecePlace(id, position)]) } }
 
     // How many are alike would tell which they are
     return copy(pieces = seen, counts = if (seen == pieces) counts else emptyList())

@@ -169,13 +169,13 @@ class HostedNightTest {
     /** Pieces that are no cards, and piles that are touched by any of theirs. */
     @Test
     fun aHostPlaysAGameOfDominoesToItsEndWithItsGuests() {
-        tap("Dominoes")
+        tap("Tiles")
         playsToItsEnd("Dominoes", "50")
     }
 
     @Test
     fun aHostPlaysAGameOfMexicanTrainToItsEndWithItsGuests() {
-        tap("Dominoes")
+        tap("Tiles")
         playsToItsEnd("Mexican Train", "3")
     }
 

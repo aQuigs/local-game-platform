@@ -19,6 +19,9 @@ enum class PileLayout {
     /** Side by side, with every piece showing. */
     ROW,
 
+    /** Side by side and touching, as a set that tiles are added to. Those that no seat owns have the middle of the table. */
+    JOINED,
+
     /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
     SPREAD,
 
@@ -121,6 +124,15 @@ enum class Shade {
 
     /** Holes in molded plastic, for a peg in each, or four small ones for as many. */
     PEGHOLE,
+
+    /** On a wooden board, where two lines cross. */
+    CROSSING,
+
+    /** On a map of open country, where anything that is not a cell is water. */
+    FIELD,
+
+    /** On a wooden board, a hollow for one marble. */
+    DIMPLE,
 }
 
 /** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */
@@ -147,7 +159,8 @@ enum class Glow {
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
  * that was kept, whatever they show. [counts] are how many alike lie at each of its positions, where that is not one. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
  * of its positions, where an empty cell of a board has the first. [secret] is what its seat sees in place of [pieces] while it
- * peeks, where there is more to see: on the device's screen those lie as anyone nearby may see them.
+ * peeks, where there is more to see: on the device's screen those lie as anyone nearby may see them. [deck] is what its cards are of, where
+ * that is not the table's.
  */
 @Serializable
 data class PileView(
@@ -165,6 +178,7 @@ data class PileView(
     val tally: String = "",
     val glow: Map<Int, Glow> = emptyMap(),
     val secret: List<Piece?> = emptyList(),
+    val deck: Deck? = null,
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)
@@ -189,6 +203,12 @@ enum class Sound {
 
     /** Of one that came off. What is said with it is said large. */
     CHEER,
+
+    /** Of something that has blown up. */
+    BLAST,
+
+    /** Of time running out. */
+    TIME_UP,
 }
 
 /**
@@ -211,7 +231,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, beside which its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, beside which its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -227,7 +247,13 @@ data class TableView(
     val board: PrintedBoard? = null,
     val notebook: Sheet? = null,
     val ask: String = "",
+    val hasKeyboard: Boolean = false,
 ) {
+    val hasSecrets: Boolean get() = piles.any { it.secret.isNotEmpty() }
+
+    /** What the cards of [pile] are of. */
+    fun deckOf(pile: PileView): Deck = pile.deck ?: deck
+
     /** As its seat sees it while it peeks. */
     val peeked: TableView get() = copy(piles = piles.map { if (it.secret.isEmpty()) it else it.copy(pieces = it.secret) })
 

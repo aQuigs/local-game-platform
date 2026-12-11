@@ -92,6 +92,7 @@ export class Line {
         } else if (message.type === 'showing') {
             if (showing?.match !== message.match) this.#shown = [];
             this.#shown.push({ version: message.version, at: performance.now() });
+            if (message.timer) message.timer.end = performance.now() + message.timer.left;
             this.#become({ place, showing: message });
         } else if (message.type === 'said') {
             this.remarks = message.remarks;

@@ -55,6 +55,17 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
+    /** Checks that nobody who does not peek could tell the state of [match] from [other]. */
+    protected fun assertAlikeWithoutAPeek(match: Match<S>, other: S, told: String) = match.seats.forEach { seat ->
+        val (shown, instead) = listOf(match.state, other).map { state ->
+            val view = game.view(state, seat)
+
+            view.copy(piles = view.piles.map { it.copy(secret = emptyList()) }, facts = view.facts.filterNot { it.isSecret }) to game.legalMoves(state, seat).filterNot(view::isSecret)
+        }
+
+        assertEquals("$told, $seat", shown, instead)
+    }
+
     @Test
     fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() = everyMatch { match, told ->
         if (match.onward == null) {
@@ -182,6 +193,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                         is Move.Roll -> move.pile.holds(move.kept)
                         is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
                         is Move.Point -> move.seat in match.seats
+                        is Move.Write -> move.text.isEmpty() || move.covers(move)
                     }
                 }
                 assertEquals(told, emptyList<Move>(), amiss)
@@ -239,6 +251,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
             if (match.toAct.isEmpty()) {
                 throw AssertionError("$description: not over, yet it waits on nobody at version ${match.version}")
+            }
+
+            if (match.timer != null && random.nextInt(20) == 0) {
+                match = match.timeUp()
+                yield(match)
+                continue
             }
 
             val seat = match.able.random(random)

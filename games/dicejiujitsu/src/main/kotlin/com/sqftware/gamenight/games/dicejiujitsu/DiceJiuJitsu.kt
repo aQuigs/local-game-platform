@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -320,7 +321,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     }
 
     private fun DiceJiuJitsuState.squareOffFrom(owner: Seat) =
-        with(owner) { copy(hat = hat + graveyard, graveyard = emptyList()) }.copy(squareOff = owner, said = Notice("has to supply both dice", owner)).picking(both)
+        with(owner) { copy(hat = hat + graveyard, graveyard = emptyList()) }.copy(squareOff = owner, said = Notice("Both pick from ${owner.named}'s hat and graveyard")).picking(both)
 
     /** A queen turns the square-off around. */
     private fun DiceJiuJitsuState.afterLastResort(): DiceJiuJitsuState {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,9 +47,11 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
@@ -55,6 +60,8 @@ import com.sqftware.gamenight.table.SideScore
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.TileColor
+import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
@@ -64,6 +71,7 @@ import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
+import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.min
 
@@ -87,6 +95,9 @@ private val MiddleRoom = 76.dp
 private val HandCard = 48.dp
 private val AroundBoard = 250.dp
 
+/** The height that sets leave what lies at the seats across the table. */
+private val BesideSets = 48.dp
+
 /** The width of what lies beside a hand. */
 private val BesideHand = 80.dp
 
@@ -102,15 +113,22 @@ fun GameTable(
     onHowToPlay: (() -> Unit)? = null,
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
+    racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
 ) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
-    val plan = TablePlan(ui.view, ui.seats, order)
+    val plan = TablePlan(ui.view, ui.seats, order, racks)
     val touches = rememberTouches(ui, onMove)
+    val drawn = LocalFlight.current.drawn
+    val rack = plan.hand?.takeIf { it.look.rack != null }
+
+    fun keep(hand: List<Piece?>) = racks.set(plan.near.seat, hand)
+
+    SideEffect { if (rack == null) racks.clear() else rack.run { keep(racks[plan.near.seat].keeping(shown.map(pile.pieces::get), isLaying = pile.gaps.isNotEmpty())) } }
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), modifier, mark)
+        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), modifier, mark)
 
     @Composable
     fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
@@ -121,19 +139,22 @@ fun GameTable(
 
         val groups = strip.groups
         val lines = minOf(ui.view.linesOver(strip), most)
-        // No wider than over the first row, which has more seats, so that what is said over both is as large
-        val share = groups.size / plan.farTable.groups.size.toFloat()
+        // No wider than over the longer row, so that what is said over both is as large
+        val share = groups.size / (plan.farSecond ?: plan.farTable).groups.size.toFloat()
 
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
+        // The corner, which all that are played here give room for alike, unless they have piles to be over
+        val (endOfAll, endOfLast) = if (plan.board != null && groups.all { it.seat?.here == true }) end to 0.dp else 0.dp to end
+
+        Row(Modifier.padding(end = endOfAll), Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
                 // Clear of the corners, and a name alone still in the middle
-                val alone = max(start, end).takeIf { groups.size == 1 && !seat.here }
-                val clear = Modifier.padding(start = alone ?: if (group == groups.first()) start else 0.dp, end = alone ?: if (group == groups.last()) end else 0.dp)
+                val alone = max(start, endOfLast).takeIf { groups.size == 1 && !seat.here }
+                val clear = Modifier.padding(start = alone ?: if (group == groups.first()) start else 0.dp, end = alone ?: if (group == groups.last()) endOfLast else 0.dp)
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }
@@ -153,8 +174,13 @@ fun GameTable(
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
             onNotebook?.let { NotebookMark(it) }
-            if (plan.hand?.pile?.kind == PieceKind.CARD && ui.view.deck !in Print.sheets && onOrder != null) {
-                OrderMark(order.other, plan.hand.pile.pieces.any { it is ColorCard }, onOrder)
+            if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
+                val colors = plan.hand.pile.run { if (kind == PieceKind.NUMBER_TILE) TileColor.entries.map { it.ink } else if (pieces.any { it is ColorCard }) CardColor.entries.map { it.ink } else null }
+
+                OrderMark(order.other, colors) { by ->
+                    rack?.run { keep(pile.pieces.sortedWith(by.comparator(ui.view.acesLow))) }
+                    onOrder(by)
+                }
             }
         }
         plan.hand?.let {
@@ -177,7 +203,10 @@ fun GameTable(
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize(), Alignment.Center) {
+    val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
+    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, plan.sets, next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
+
+    BoxWithConstraints(modifier.fillMaxSize().then(dragged), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
@@ -194,7 +223,7 @@ fun GameTable(
                             }
                         }
                     } else {
-                        BoardCells(plan.board, ui.seats, touches.piles, Modifier.weight(1f).fillMaxHeight())
+                        BoardCells(plan.board.lengthwise(), ui.seats, touches.piles, Modifier.weight(1f).fillMaxHeight())
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
@@ -231,18 +260,25 @@ fun GameTable(
 }
 
 @Composable
-private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> Unit) = when (to) {
-    HandOrder.RANK -> Mark(stringResource(if (colored) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
-    HandOrder.SUIT -> Mark(stringResource(if (colored) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
-        if (colored) ColorsMark(Modifier.size(16.dp)) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
+private fun OrderMark(to: HandOrder, colors: List<Color>?, onOrder: (HandOrder) -> Unit) = when (to) {
+    HandOrder.RANK -> Mark(stringResource(if (colors != null) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
+    HandOrder.SUIT -> Mark(stringResource(if (colors != null) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
+        if (colors != null) ColorsMark(Modifier.size(16.dp), colors) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
     }
 }
 
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
 
-/** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room. */
-private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else if (board != null) 2 else strip.groups.size / 2 + 1
+/**
+ * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room. A secret
+ * comes and goes with a peek, so it gets no room of its own.
+ */
+private fun TableView.linesOver(strip: Strip) = when {
+    facts.isEmpty() || hasSecrets && facts.all { it.seats.isEmpty() || it.isSecret } -> 1
+    board != null -> 2
+    else -> strip.groups.size / 2 + 1
+}
 
 /** How a seat's name, what is said of it or of the table, and a pile's name are written. */
 internal val Typography.seatName get() = titleMedium.copy(lineHeight = 20.sp)
@@ -272,10 +308,11 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
-        val pegged = if (plan.pegBoard == null) 0.dp else min(maxWidth / PEG_BOARD_ASPECT, room / 3) + Gap
+        val wholes = Wholes(plan.wholes, maxWidth, room)
         val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - pegged - boarded - lanes, name, strips)
+        val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
@@ -300,8 +337,11 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
                 seats(it)
                 Across(it, Alignment.TopCenter)
             }
+            if (plan.sets.isNotEmpty()) {
+                Sets(plan.sets, touches.piles, Modifier.fillMaxWidth().height(sets - Gap))
+            }
             Across(plan.farMiddle, Alignment.BottomCenter)
-            plan.pegBoard?.let { PegBoard(it, touches.piles[it.id], Modifier.height(pegged - Gap).align(Alignment.CenterHorizontally)) }
+            if (plan.wholes.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
