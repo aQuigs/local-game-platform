@@ -6,7 +6,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.settle
@@ -79,6 +81,38 @@ class SecretsTest {
         compose.waitForIdle()
         assertEquals(listOf<Move>(lose), link.played)
         assertFalse(isSeen)
+    }
+
+    @Test
+    fun aPeekAtOnesOwnEndsOnceOthersAreToBeSeenInstead() {
+        val link = show()
+        compose.onNode(hasContentDescription("Show hand")).performClick()
+        compose.waitForIdle()
+        assertTrue(isSeen)
+
+        link.turnTheTable()
+        assertFalse(isSeen)
+    }
+
+    @Test
+    fun soDoesOneThatIsHeld() {
+        val link = show()
+        compose.onNode(hasContentDescription("Show hand")).performTouchInput { down(center) }
+        compose.waitUntil { isSeen }
+
+        link.turnTheTable()
+        assertFalse(isSeen)
+        compose.onRoot().performTouchInput { up() }
+        compose.settle()
+        assertFalse(isSeen)
+    }
+
+    /** Bea's are the secrets now. */
+    private fun WrittenLink.turnTheTable() {
+        val (mine, hers) = view.piles.takeLast(2)
+
+        snapshots.value = snapshots.value.copy(view = view.copy(piles = listOf(mine.copy(secret = emptyList()), hers.copy(secret = mine.secret))))
+        compose.waitForIdle()
     }
 
     @Test

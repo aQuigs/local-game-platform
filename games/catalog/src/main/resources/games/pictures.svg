@@ -633,6 +633,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#e6b95c" stroke="#1e1b16" d="M11.3 49C12.8 47.4 15.3 47.2 16.9 48.7C18.6 50.2 18.7 52.7 17.2 54.4C15.8 56 13.2 56.1 11.6 54.7C9.9 53.2 9.8 50.7 11.3 49Z"/>
     </symbol>
 
+    <symbol id="Werewolf" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#26252d" stroke="#1e1b16" d="M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32Z"/>
+        <path fill="#f3e9c8" stroke="none" d="M40 15A8 8 0 1 1 56 15A8 8 0 1 1 40 15Z"/>
+        <path fill="#8d8a94" stroke="#1e1b16" d="M18 11L25 20Q32 17.5 39 20L46 11L48.5 29L53 36L47 37.5L44.5 44L38.5 46L32 56L25.5 46L19.5 44L17 37.5L11 36L15.5 29Z"/>
+        <path fill="#f2b93b" stroke="#1e1b16" stroke-width="1.5" d="M20.5 29L29.5 33.5L23 36ZM43.5 29L34.5 33.5L41 36Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" d="M28.5 47.5H35.5L32 52.5Z"/>
+    </symbol>
+
     <symbol id="Whosit" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#3d4fb8" stroke="#1e1b16" d="M9 5L55 5Q60 5 60 10L60 54Q60 59 55 59L9 59Q4 59 4 54L4 10Q4 5 9 5Z"/>
         <path fill="#e6d23c" stroke="#1e1b16" d="M15 14L49 14Q51 14 51 16L51 48Q51 50 49 50L15 50Q13 50 13 48L13 16Q13 14 15 14Z"/>

@@ -352,7 +352,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const isSecret = view.facts?.some((fact) => fact.isSecret && fact.seats?.includes(seat));
 
         return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)) },
-            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: isSecret ? 'secret' : '' }, facts));
+            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
     }
 
     function hint() {

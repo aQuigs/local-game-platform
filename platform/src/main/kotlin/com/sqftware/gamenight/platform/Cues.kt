@@ -45,6 +45,8 @@ enum class Cue {
     BUST,
     BLAST,
     CHEER,
+    NIGHTFALL,
+    DAWN,
     TIME_UP,
     YOUR_TURN,
     GAME_OVER,

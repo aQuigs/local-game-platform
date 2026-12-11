@@ -33,7 +33,7 @@ const MARKS = ['', '✗', '✓'];
 const CHIPS = sound('chips', 6);
 
 // What is heard with what the game says
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
 
 // And as one is taken off a board, turned over on it or dropped into it
 const TAKEN = sound('taken', 3);
@@ -251,8 +251,8 @@ function changed() {
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
-    // Nobody has asked to see what is dealt next
-    if (!showing || last?.match !== showing.match || !hasSecrets(showing.view)) peeking = false;
+    // Nobody has asked to see what is dealt next, or what another pile hides
+    if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     last = showing;
     show();
     roll(document.getElementById('page'), dice);
@@ -285,7 +285,10 @@ const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.ty
 /** Kept, since a page that shows none of a picture may let go of it. */
 const sheets = {};
 
-const hasSecrets = (view) => view.piles.some(({ secret }) => secret);
+const secrets = (view) => view.piles.filter(({ secret }) => secret).map(({ id }) => keyOf(id)).join();
+
+/** As the app's `peeked`. */
+const peekedFacts = ({ facts = [] }) => facts.filter(({ isSecret, seats }) => isSecret || !facts.some((fact) => fact.isSecret && fact.seats?.some((seat) => seats?.includes(seat))));
 
 /** What the table shows, as this seat sees it while it peeks, or else without the moves that would tell of what it would see. If it has secrets, `isHidden` says whether they are. */
 function seen() {
@@ -295,10 +298,10 @@ function seen() {
     const { view, moves } = showing;
     const isSecret = ({ type, from }) => type === 'play' && view.piles.some(({ id, secret }) => secret && keyOf(id) === keyOf(from));
 
-    const isHidden = hasSecrets(view) ? !peeking : undefined;
+    const isHidden = secrets(view) ? !peeking : undefined;
 
     return peeking
-        ? { ...showing, isHidden, view: { ...view, piles: view.piles.map((pile) => ({ ...pile, pieces: pile.secret ?? pile.pieces })) } }
+        ? { ...showing, isHidden, view: { ...view, facts: peekedFacts(view), piles: view.piles.map((pile) => ({ ...pile, pieces: pile.secret ?? pile.pieces })) } }
         : { ...showing, isHidden, view: { ...view, facts: view.facts?.filter((fact) => !isHidden || !fact.isSecret) }, moves: moves.filter((move) => !isSecret(move)) };
 }
 

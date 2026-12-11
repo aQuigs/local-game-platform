@@ -55,6 +55,7 @@ import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -119,6 +120,7 @@ val Catalog: List<Game<*>> = listOf(
     UltimateTicTacToe,
     Uno,
     War,
+    Werewolf,
     Whist,
     Whosit,
     Yahtzee,
