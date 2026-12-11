@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.table.comparable
+import com.sqftware.gamenight.ui.table.isHollow
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright
 import com.sqftware.gamenight.ui.table.rolled
@@ -41,6 +42,7 @@ private fun moves(was: TableView, shown: TableView): List<Cue> {
 
     return PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes },
+        Cue.HANDFUL_TAKEN.takeIf { isHandful(before, now) },
         Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
         Cue.PIECE_TURNED.takeIf { turnedOver(before, now).isNotEmpty() },
         Cue.PIECE_DROPPED.takeIf { isDropped(before, now) },
@@ -63,6 +65,8 @@ private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
     PieceKind.COIN -> Cue.COIN_MOVED
+    PieceKind.GEM -> Cue.GEM_MOVED
+    PieceKind.PIN -> Cue.PIN_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
 }
@@ -73,7 +77,9 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.CHEER -> Cue.CHEER
 }
 
-private fun isHeardOtherwise(before: TableView, now: TableView) = isDropped(before, now) || turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()
+private fun isHeardOtherwise(before: TableView, now: TableView) = isDropped(before, now) || isHandful(before, now) || turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()
+
+private fun isHandful(before: TableView, now: TableView) = before.piles.any { pile -> pile.isHollow && pile.pieces.size > 1 + (now.piles.firstOrNull { it.id == pile.id }?.pieces?.size ?: 0) }
 
 private fun isDropped(before: TableView, now: TableView) = travels(before, now).keys.any { now.isUpright(it.pile) }
 

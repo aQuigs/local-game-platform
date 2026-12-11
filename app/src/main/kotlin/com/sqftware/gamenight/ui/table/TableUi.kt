@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -62,9 +63,22 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         }
     }
 
+    // Those whose pick has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
+    val spent = remember { mutableSetOf<Seat>() }
+    LaunchedEffect(ui.view) {
+        picked -= spent
+        spent.clear()
+    }
+
     // Worked out from what is picked as the touch lands: two may land before the table is drawn again
     fun pick(seat: Seat, touched: Offer.() -> Pick?) {
+        if (spent.remove(seat)) picked.remove(seat)
         offer(seat).touched()?.let { picked[seat] = it } ?: picked.remove(seat)
+    }
+
+    fun make(seat: Seat, move: Move) {
+        if (move is Move.Play) spent += seat
+        onMove(seat, move)
     }
 
     val bySeat = offers.map { (seat, offer) ->
@@ -72,7 +86,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
             pile to Touch.Pieces(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } }
         }
         val lifts = offer.lifting.map { pile -> pile to Touch.Whole(lifted = offer.pick?.from == pile) { pick(seat) { lift(pile) } } }
-        val wholes = offer.touches.map { (pile, move) -> pile to Touch.Whole(isRinged = move !is Move.Point) { onMove(seat, move) } }
+        val wholes = offer.touches.map { (pile, move) -> pile to Touch.Whole(isRinged = move !is Move.Point) { make(seat, move) } }
 
         (picks + lifts + wholes).toMap()
     }
@@ -89,6 +103,6 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     return Touches(offers, piles + looks, ::choose) { seat, move ->
         // A score was chosen for the dice as they lay
         if (move is Move.Roll) choose(seat, null)
-        onMove(seat, move)
+        make(seat, move)
     }
 }

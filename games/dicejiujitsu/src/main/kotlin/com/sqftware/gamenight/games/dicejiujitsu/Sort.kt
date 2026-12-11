@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.games.dicejiujitsu
 
-import com.sqftware.gamenight.table.DieColor
 import com.sqftware.gamenight.table.DieShape
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Rank
 
@@ -12,29 +12,29 @@ private val vowels = setOf("A", "E")
 /** The faces of a card die, with an ace as the lowest. */
 internal val ranks = listOf(Rank.ACE, Rank.NINE, Rank.TEN, Rank.JACK, Rank.QUEEN, Rank.KING).associateBy { it.symbol }
 
-private val inks = mapOf("A" to DieColor.BLACK, "9" to DieColor.BLACK, "10" to DieColor.RED, "J" to DieColor.BLUE, "Q" to DieColor.GREEN, "K" to DieColor.RED)
+private val inks = mapOf("A" to Dye.BLACK, "9" to Dye.BLACK, "10" to Dye.RED, "J" to Dye.BLUE, "Q" to Dye.GREEN, "K" to Dye.RED)
 
 /** A sort of die, with its [faces] from the lowest up, and how many of it a seat starts with among [ten] dice, and among [twenty]. */
-enum class Sort(val shape: DieShape, val color: DieColor, val faces: List<String>, val ten: Int = 0, val twenty: Int = 1) {
-    LARGE_RED(DieShape.LARGE, DieColor.RED, upTo(6), ten = 1),
-    LARGE_WHITE(DieShape.LARGE, DieColor.WHITE, upTo(6)),
-    MEDIUM_BLUE(DieShape.MEDIUM, DieColor.BLUE, upTo(6), ten = 1),
-    MEDIUM_GREEN(DieShape.MEDIUM, DieColor.GREEN, upTo(6), twenty = 2),
-    MEDIUM_BLACK(DieShape.MEDIUM, DieColor.BLACK, upTo(6), twenty = 2),
-    SMALL_ORANGE(DieShape.SMALL, DieColor.ORANGE, upTo(6)),
-    SMALL_PURPLE(DieShape.SMALL, DieColor.PURPLE, upTo(6)),
-    SMALL_YELLOW(DieShape.SMALL, DieColor.YELLOW, upTo(6), ten = 1),
-    DOUBLING(DieShape.CUBE, DieColor.WHITE, listOf("2", "4", "8", "16", "32", "64"), ten = 1),
-    FOUR(DieShape.FOUR, DieColor.YELLOW, upTo(4)),
-    EIGHT(DieShape.EIGHT, DieColor.BLUE, upTo(8), ten = 1),
-    TEN(DieShape.TEN, DieColor.BLACK, upTo(9) + "0"),
-    TWELVE(DieShape.TWELVE, DieColor.GREEN, upTo(12), ten = 1),
-    TWENTY(DieShape.TWENTY, DieColor.RED, upTo(20), ten = 1),
-    COLORS(DieShape.CUBE, DieColor.WHITE, OddDie.colors.map { it.word }, ten = 1),
+enum class Sort(val shape: DieShape, val color: Dye, val faces: List<String>, val ten: Int = 0, val twenty: Int = 1) {
+    LARGE_RED(DieShape.LARGE, Dye.RED, upTo(6), ten = 1),
+    LARGE_WHITE(DieShape.LARGE, Dye.WHITE, upTo(6)),
+    MEDIUM_BLUE(DieShape.MEDIUM, Dye.BLUE, upTo(6), ten = 1),
+    MEDIUM_GREEN(DieShape.MEDIUM, Dye.GREEN, upTo(6), twenty = 2),
+    MEDIUM_BLACK(DieShape.MEDIUM, Dye.BLACK, upTo(6), twenty = 2),
+    SMALL_ORANGE(DieShape.SMALL, Dye.ORANGE, upTo(6)),
+    SMALL_PURPLE(DieShape.SMALL, Dye.PURPLE, upTo(6)),
+    SMALL_YELLOW(DieShape.SMALL, Dye.YELLOW, upTo(6), ten = 1),
+    DOUBLING(DieShape.CUBE, Dye.WHITE, listOf("2", "4", "8", "16", "32", "64"), ten = 1),
+    FOUR(DieShape.FOUR, Dye.YELLOW, upTo(4)),
+    EIGHT(DieShape.EIGHT, Dye.BLUE, upTo(8), ten = 1),
+    TEN(DieShape.TEN, Dye.BLACK, upTo(9) + "0"),
+    TWELVE(DieShape.TWELVE, Dye.GREEN, upTo(12), ten = 1),
+    TWENTY(DieShape.TWENTY, Dye.RED, upTo(20), ten = 1),
+    COLORS(DieShape.CUBE, Dye.WHITE, OddDie.colors.map { it.word }, ten = 1),
 
     /** Of a color that no color die shows, so that the two are never a match. */
-    LETTERS(DieShape.CUBE, DieColor.IVORY, listOf("N", "R", "S", "T", "A", "E"), ten = 1),
-    CARDS(DieShape.CUBE, DieColor.WHITE, ranks.keys.toList(), ten = 1, twenty = 2),
+    LETTERS(DieShape.CUBE, Dye.IVORY, listOf("N", "R", "S", "T", "A", "E"), ten = 1),
+    CARDS(DieShape.CUBE, Dye.WHITE, ranks.keys.toList(), ten = 1, twenty = 2),
     ;
 
     fun showing(face: String) = OddDie(shape, color, face, inks[face].takeIf { this == CARDS })
@@ -54,9 +54,9 @@ data class Thrown(val sort: Sort, val face: String) {
     val number get() = if (sort == Sort.TEN && face == "0") 10 else if (isCard) ranks.getValue(face).aceLow else face.toIntOrNull() ?: 0
 
     /** What a color die has to show to match it. */
-    val color get() = when (val color = if (sort == Sort.COLORS) DieColor.valueOf(face.uppercase()) else inks[face].takeIf { isCard } ?: sort.color) {
-        DieColor.ORANGE -> DieColor.RED
-        DieColor.PURPLE -> DieColor.BLUE
+    val color get() = when (val color = if (sort == Sort.COLORS) Dye.valueOf(face.uppercase()) else inks[face].takeIf { isCard } ?: sort.color) {
+        Dye.ORANGE -> Dye.RED
+        Dye.PURPLE -> Dye.BLUE
         else -> color
     }
 }

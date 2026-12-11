@@ -28,24 +28,24 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.DieColor
 import com.sqftware.gamenight.table.DieShape
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Paints
 import org.w3c.dom.Element
 
-private val DieColor.paint: Color get() = when (this) {
-    DieColor.RED -> Color(0xFFC0362C)
-    DieColor.ORANGE -> Color(0xFFE07B28)
-    DieColor.YELLOW -> Color(0xFFF0C43C)
-    DieColor.GREEN -> Color(0xFF2F8A4A)
-    DieColor.BLUE -> Color(0xFF2A5FB0)
-    DieColor.PURPLE -> Color(0xFF7A3FA0)
-    DieColor.WHITE -> Color(0xFFFBF7EC)
-    DieColor.BLACK -> Color(0xFF2C292B)
-    DieColor.IVORY -> Color(0xFFE9D9B4)
+private val Dye.paint: Color get() = when (this) {
+    Dye.RED -> Color(0xFFC0362C)
+    Dye.ORANGE -> Color(0xFFE07B28)
+    Dye.YELLOW -> Color(0xFFF0C43C)
+    Dye.GREEN -> Color(0xFF2F8A4A)
+    Dye.BLUE -> Color(0xFF2A5FB0)
+    Dye.PURPLE -> Color(0xFF7A3FA0)
+    Dye.WHITE -> Color(0xFFFBF7EC)
+    Dye.BLACK -> Color(0xFF2C292B)
+    Dye.IVORY -> Color(0xFFE9D9B4)
 }
 
 /** How large a cube is, for the room a die has. */
@@ -109,7 +109,7 @@ fun OddDieFace(die: OddDie, width: Dp, modifier: Modifier, said: String?, dimmed
 
 /** A playing card, as a poker die has it: marks, or someone engraved in one color. */
 @Composable
-private fun PokerFace(rank: Rank, ink: DieColor, width: Dp) {
+private fun PokerFace(rank: Rank, ink: Dye, width: Dp) {
     val suits = mapOf(Rank.ACE to Suit.SPADES, Rank.TEN to Suit.DIAMONDS, Rank.NINE to Suit.CLUBS)
     val card = Card(rank, suits[rank] ?: Suit.HEARTS)
     val half = traditionalPicture(card)?.drawnIn(ink) { path -> engraving(path, SolidColor(ink.paint)) }
