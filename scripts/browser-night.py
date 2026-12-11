@@ -235,7 +235,7 @@ def pile(name, label, cards, layout="STACK", seat=None, **more):
 
 
 def scripted(browser):
-    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles."""
+    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles, a map."""
     ranks = "TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE".split()
     hand = [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, ["HEARTS", "SPADES", "DIAMONDS", "CLUBS"] * 4)]
     piles = [pile("hand", "Hand", hand, "SPREAD", 1)]
@@ -263,6 +263,10 @@ def scripted(browser):
     slap = {"type": "take", "from": {"name": "row1"}, "to": {"name": "hand", "seat": 1}, "word": "Slap"}
     few = {"type": "play", "from": {"name": "hand", "seat": 1}, "positions": [*range(13)], "to": {"name": "row1"}, "most": 2, "word": "Play as 6s"}
     turns = [{"type": "flip", "from": {"name": name, "seat": 1}, "to": {"name": name, "seat": 1}} for name in ("lower", "upper")]
+
+    cells = {"mine": (8, 12), "theirs": (8, 7), "apart": (4, 4)}
+    country = [pile(name, name, [{"type": "token", "picture": 22, "name": "Red"}], "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "BARE", "columns": 4, "rows": 4}, kind="TOKEN") for name, (column, row) in cells.items()]
+    attack = {"type": "play", "from": {"name": "mine"}, "positions": [0], "to": {"name": "theirs"}}
 
     with hosting("war", 1) as (address, _):
         for size, viewport in {"laptop": LAPTOP, "phone": PHONE}.items():
@@ -339,6 +343,28 @@ def scripted(browser):
             page.locator(BUTTON).click()
 
             assert [message.get("move") for message in sent[1:]] == [says[-1], plays[2], lifts[1], slap, {**few, "positions": [2, 4]}, *turns, turns[0], says[0]], sent
+
+            # What is done on one piece on a map is never for one beside it
+            line.send(json.dumps(showing(7.5, [attack]) | {"view": {"piles": country, "board": "WORLD"}}))
+            settle(page)
+            mine, theirs, apart = (page.locator(f".cell[aria-label^={name}]").bounding_box() for name in cells)
+            at = [(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2) for box in (mine, theirs)] + [(apart["x"] + apart["width"] - 2, apart["y"] + apart["height"] - 2)]
+            made = len(sent)
+            for x, y in (at[0], at[2], at[0]):
+                page.mouse.click(x, y)
+            page.mouse.move(*at[0])
+            page.mouse.down()
+            page.mouse.move(*at[2], steps=5)
+            page.mouse.up()
+            page.wait_for_timeout(100)
+            assert not any("move" in message for message in sent[made:]), sent[made:]
+            shot(page, f"map-{size}")
+            page.mouse.move(*at[0])
+            page.mouse.down()
+            page.mouse.move(*at[1], steps=5)
+            page.mouse.up()
+            page.wait_for_timeout(50)
+            assert sent[-1]["move"] == attack, sent[-1]
 
             # A move that players race to make is held only until it could have been seen
             grab = {"type": "say", "word": "Grab"}

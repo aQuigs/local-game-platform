@@ -10,6 +10,9 @@ const TOUCHABLE = 48;
 /** The piece of a cell that moves: its top one, unless it is spread out. */
 const moverOf = (cell) => cell.querySelector('.slot > .card:is(.can, .picked)') ?? cell.querySelector('.slot:last-child > .card');
 
+/** What a click or a drop on is never for a cell beside it, even where they are small, as in the app. */
+const SOLID = '.cell:not(.small) .slot:not(:has(.die))';
+
 function lay(cell, x, y) {
     const piece = moverOf(cell);
 
@@ -29,14 +32,15 @@ function nearTo(board, x, y, spaces) {
 }
 
 addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
-    if (isTrusted && !target.closest?.('button')) nearTo(target.closest?.('.board.printed'), clientX, clientY, 'button.cell')?.click();
+    if (isTrusted && !target.closest?.(`button, ${SOLID}`)) nearTo(target.closest?.('.board.printed'), clientX, clientY, 'button.cell')?.click();
 });
 
 /** The cell to drop on at a point of the window, where others may stand in front of it. What is dragged there is over it, and not to be found. */
 function cellAt(x, y) {
-    const cells = document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).filter(Boolean);
+    const nodes = document.elementsFromPoint(x, y);
+    const cells = nodes.map((node) => node.closest('.cell')).filter(Boolean);
 
-    return cells.find((cell) => cell.matches('button.whole')) ?? nearTo(document.querySelector('.board.printed'), x, y, 'button.whole') ?? cells[0];
+    return cells.find((cell) => cell.matches('button.whole')) ?? (nodes.some((node) => node.matches(SOLID)) ? null : nearTo(document.querySelector('.board.printed'), x, y, 'button.whole')) ?? cells[0];
 }
 
 /**

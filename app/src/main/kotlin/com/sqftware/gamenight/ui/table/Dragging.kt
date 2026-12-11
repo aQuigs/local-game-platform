@@ -38,9 +38,9 @@ class Drag {
     }
 }
 
-/** Lets a piece of any of [piles], which lie on a board of this [size], the farthest first, be dragged as well as touched: it is picked as it is dragged off, and goes where it is dropped, if it can. Where they may be too [small][isSmall] to hit, one is also hit from as near as it can be touched. */
+/** Lets a piece of any of [piles], which lie on a board of this [size], the farthest first, be dragged as well as touched: it is picked as it is dragged off, and goes where it is dropped, if it can. Where they may be too small to hit, one is also hit from as near as it can be touched, but for what is [solid]. */
 @Composable
-fun Modifier.dragging(drag: Drag, piles: List<Pair<PileView, DpRect>>, size: DpSize, touches: Map<PileId, Touch>, isSmall: Boolean = false): Modifier {
+fun Modifier.dragging(drag: Drag, piles: List<Pair<PileView, DpRect>>, size: DpSize, touches: Map<PileId, Touch>, solid: List<DpRect>? = null): Modifier {
     val now by rememberUpdatedState(touches)
 
     LaunchedEffect(drag.isDropped) {
@@ -61,7 +61,7 @@ fun Modifier.dragging(drag: Drag, piles: List<Pair<PileView, DpRect>>, size: DpS
         // What stands in front of something is out of the way of it
         fun under(at: Offset, isSought: (Touch?) -> Boolean): Pair<PileView, DpRect>? {
             val hit = piles.filter { (_, box) -> at in box.toRect() }
-            fun nearby() = piles.filter { (pile, box) -> isSmall && isSought(now[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.toRect().center - at).getDistance() }
+            fun nearby() = if (solid == null || solid.any { at in it.toRect() }) null else piles.filter { (pile, box) -> isSought(now[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.toRect().center - at).getDistance() }
 
             return hit.lastOrNull { (pile, _) -> isSought(now[pile.id]) } ?: nearby() ?: hit.lastOrNull()
         }

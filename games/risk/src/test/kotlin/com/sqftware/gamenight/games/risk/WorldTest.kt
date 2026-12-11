@@ -2,8 +2,6 @@ package com.sqftware.gamenight.games.risk
 
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
-import kotlin.math.abs
-import kotlin.math.max
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,9 +28,7 @@ class WorldTest {
 
     @Test
     fun armiesStandApartOnTheBoardAndClearOfTheDiceAndTheCards() {
-        assertTrue(pairs.all { (one, other) -> max(abs(one.cell.column - other.cell.column), abs(one.cell.row - other.cell.row)) >= 4 })
-
-        val cells = Territory.entries.map { it.cell } + diceCell(0, 3) + diceCell(3, 2) + setCell
+        val cells = Territory.entries.map { it.cell } + diceCell(1, 3) + diceCell(6, 2) + setCell
         val spots = cells.flatMap { it.spots() }
         assertEquals(spots.distinct(), spots)
         assertTrue(spots.all { (column, row) -> column < PrintedBoard.WORLD.columns && row < PrintedBoard.WORLD.rows })

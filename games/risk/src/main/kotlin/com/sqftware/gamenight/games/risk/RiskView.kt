@@ -25,12 +25,12 @@ private val tokens = listOf("Red", "Blue", "Green", "Yellow", "Black", "Pink", "
 private const val CARDS = 21
 
 /** How many cells across a die is. */
-private const val DIE = 3
+private const val DIE = 4
 
-internal val setCell = PilePlace.Cell(16, 29, Shade.BARE, columns = 7, rows = 6)
+internal val setCell = PilePlace.Cell(23, 29, Shade.BARE, columns = 7, rows = 5)
 
 /** As long as so many [dice], for each to lie level with the one it is compared to. */
-internal fun diceCell(column: Int, dice: Int) = PilePlace.Cell(column, 25, Shade.BARE, DIE, DIE * max(dice, 1))
+internal fun diceCell(column: Int, dice: Int) = PilePlace.Cell(column, 21, Shade.BARE, DIE, DIE * max(dice, 1))
 
 /** All see the same, but for their own cards and what they are asked. */
 internal fun RiskState.seenBy(seat: Seat): TableView {
@@ -39,8 +39,8 @@ internal fun RiskState.seenBy(seat: Seat): TableView {
 
     return TableView(
         Territory.entries.map { territory(it, glows[it]) } +
-            dice(Piles.attack, "Attack", attack, wins, Dye.RED, column = 0) +
-            dice(Piles.defense, "Defense", defense, wins.map { !it }, Dye.WHITE, column = DIE) +
+            dice(Piles.attack, "Attack", attack, wins, Dye.RED, column = 1) +
+            dice(Piles.defense, "Defense", defense, wins.map { !it }, Dye.WHITE, column = 6) +
             PileView(Piles.set, "Last set", PileLayout.SPREAD, traded.takeLast(3).map { it.face }, setCell, kind = PieceKind.PICTURE_CARD) +
             PileView(Piles.hand(seat), "Hand", PileLayout.SPREAD, hand(seat).map { it.face }, kind = PieceKind.PICTURE_CARD),
         contenders.outcome?.lastWord() ?: notice,
@@ -103,8 +103,7 @@ private fun RiskState.ask(seat: Seat): String = when (phase) {
     is Phase.Setup, is Phase.Placing -> "Place ${armies(reserve(seat).left)}"
     is Phase.Attacking -> "Attack or stop"
     is Phase.Moving -> "Tap to move more"
-    is Phase.Fortifying -> "Fortify from where?"
-    is Phase.Rolled -> ""
+    is Phase.Rolled, is Phase.Fortifying -> ""
 }.takeIf { phase is Phase.Setup || seat == turn }.orEmpty()
 
 private fun armies(count: Int) = if (count == 1) "1 army" else "$count armies"

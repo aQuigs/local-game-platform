@@ -282,11 +282,11 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
             return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', ') },
                 isDotted && h('i', { class: 'dot' }),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
-                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''), pile.counts && h('b', { class: 'plate' }, `${pile.counts[position]}`))),
+                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''), pile.counts && h('b', { class: 'plate', style: `--digits: ${`${pile.counts[position]}`.length}` }, `${pile.counts[position]}`))),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
 
-        const sort = printed ? 'printed' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
+        const sort = printed ? `printed ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
         // In the room of the board that they take the place of, for all to stay where it is
         if (isChoosing) return h('div', { class: 'board around', style: style(print) }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));

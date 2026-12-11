@@ -558,7 +558,10 @@ button.cell:has(.can, .picked) { touch-action: none; }
         gap: 6px 24px;
 
         .board { --room: calc((100dvh - 74px) / var(--rows)); --most: 9.5vw; }
-        .board:is(.printed, .around) { --most: calc(66vw / var(--columns)); }
+        .board.wide { --most: calc(min(66vw, 100vw - 340px) / var(--columns)); }
+        /* On one line in what that leaves them on a phone */
+        &:has(.wide) .buttons { flex: 0 0 100%; flex-wrap: nowrap; }
+        &:has(.wide) .buttons button { padding-inline: min(16px, 1vw); white-space: nowrap; }
         .shared { grid-area: 1 / 1 / 4; }
         .near { justify-content: flex-end; }
         .far .group { --card: clamp(36px, 10dvh, 76px); }
@@ -927,7 +930,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .slot:has(> b) { position: relative; }
 .slot > b { position: absolute; top: -6px; right: -6px; padding: 0 6px; border-radius: 9px; background: var(--felt-highest); font-size: .75rem; }
 /* On a board, across the foot of its piece, so as to cover nothing beside it */
-.slot > .plate { inset: auto 0 0; z-index: 1; padding: 0; border-radius: calc(var(--card) * .15); background: #141414d0; color: #fff; font: 700 calc(var(--card) * .48)/1.04 Jost, sans-serif; text-align: center; pointer-events: none; }
+.slot > .plate { inset: auto 0 0; z-index: 1; padding: 0; border-radius: calc(var(--card) * .15); background: #141414d0; color: #fff; font: 700 calc(var(--card) * min(.66, 1.66 / var(--digits)))/calc(var(--card) * .5) Jost, sans-serif; text-align: center; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can, .chains .card.can, .track.can, .peg-board.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }

@@ -63,6 +63,7 @@ import com.sqftware.gamenight.ui.pieces.Lettering
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import kotlin.math.min
 
 /** How far a picked card stands out of its pile. */
 internal val Lift = 10.dp
@@ -372,7 +373,7 @@ private const val PLATE = 0.5f
 @Composable
 private fun Plate(count: Int, piece: Dp, modifier: Modifier) {
     Box(modifier.size(piece, piece * PLATE).background(Color(0xD0141414), RoundedCornerShape(piece * 0.15f)).readOutWithItsPile(), Alignment.Center) {
-        PrintedLine("$count", piece * PLATE * 0.96f, TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering))
+        PrintedLine("$count", piece * min(0.66f, 1.66f / "$count".length), TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering))
     }
 }
 

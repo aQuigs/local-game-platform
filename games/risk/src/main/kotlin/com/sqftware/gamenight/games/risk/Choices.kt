@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.then
 internal object Say {
     val undo = Move.Say("Undo")
     val restHere = Move.Say("Rest here")
+    val roll = Move.Say("Roll")
     val blitz = Move.Say("Blitz")
     val fortify = Move.Say("Fortify")
     val back = Move.Say("Back")
@@ -64,7 +65,8 @@ private fun RiskState.attacking(route: Route?): List<Choice<RiskState>> = buildL
     }
 
     if (route != null) {
-        add(Move.Roll(Piles.attack).then { attacked(route) })
+        // A word, since a roll's button is last, where the next may be one that can't be taken back
+        add(Say.roll.then { attacked(route) })
         if (count(route.from) > MOST_DICE) add(Say.blitz.then { attacked(route, blitz = 1) })
     }
 
@@ -81,8 +83,8 @@ private fun RiskState.moving(phase: Phase.Moving): List<Choice<RiskState>> {
     return listOfNotNull(
         touching(to) { moved(route) }.takeIf { count(from) > 1 },
         touching(from) { moved(Route(to, from)).copy(phase = fortifying?.takeIf { count(to) == least + 1 } ?: phase) }.takeIf { count(to) > least },
-        Say.done.then { done() },
         Say.moveAll.then { moved(route, count(from) - 1).done() }.takeIf { count(from) > 1 },
+        Say.done.then { done() },
     )
 }
 

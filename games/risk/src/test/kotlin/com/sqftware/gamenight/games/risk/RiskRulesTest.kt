@@ -37,7 +37,6 @@ class RiskRulesTest {
     private val ann = Seat(0)
     private val bea = Seat(1)
     private val cy = Seat(2)
-    private val roll = Move.Roll(Piles.attack)
 
     private val infantry = cards(ALASKA, PERU, ICELAND)
     private val cavalry = cards(ALBERTA, INDIA, URAL)
@@ -314,7 +313,7 @@ class RiskRulesTest {
 
     @Test
     fun everyRollIsAnother() {
-        val rolls = generateSequence(start.with(ALASKA to 50).with(ALBERTA to 50, owner = bea).after(going(ALASKA, ALBERTA))) { it.after(roll) }.take(5).map { it.attack to it.defense }.toList()
+        val rolls = generateSequence(start.with(ALASKA to 50).with(ALBERTA to 50, owner = bea).after(going(ALASKA, ALBERTA))) { it.after(Say.roll) }.take(5).map { it.attack to it.defense }.toList()
 
         assertTrue("$rolls", rolls.distinct().size > 2)
     }
@@ -323,15 +322,15 @@ class RiskRulesTest {
     fun anAttackCanGoOnWhileTwoArmiesAreLeft() {
         val on = start.with(ALASKA to 4).with(ALBERTA to 1, owner = bea).attacking(ALASKA, ALBERTA, isWon = false)
         assertEquals(Phase.Attacking(Route(ALASKA, ALBERTA)), on.phase)
-        assertTrue(roll in on.moves())
-        assertFalse(Say.blitz in on.moves())
+        assertEquals(listOf(Say.roll, endTurn), on.moves().filterIsInstance<Move.Say>())
+        assertEquals(listOf(Say.roll, Say.blitz, Say.fortify, endTurn), on.with(ALASKA to 4, KAMCHATKA to 1).moves().filterIsInstance<Move.Say>())
 
         val view = Risk.view(on, bea).piles.associateBy { it.id }
         assertEquals(listOf(Glow.MOVED, Glow.THREATENED), listOf(ALASKA, ALBERTA).map { view.getValue(it.pile).glow[0] })
         assertEquals(listOf(setOf(0, 1, 2), emptySet()), listOf(Piles.attack, Piles.defense).map { view.getValue(it).faded })
 
         val over = start.with(ALASKA to 2, ONTARIO to 9).attacking(ALASKA, ALBERTA, isWon = false)
-        assertFalse(roll in over.moves())
+        assertFalse(Say.roll in over.moves())
     }
 
     @Test
@@ -339,7 +338,7 @@ class RiskRulesTest {
         val taken = start.with(ALASKA to 9).attacking(ALASKA, ALBERTA)
         val now = taken.run { count(ALASKA) to count(ALBERTA) }
         assertEquals(6 to 3, now)
-        assertEquals(listOf(touching(ALBERTA), Say.done, Say.moveAll), taken.moves())
+        assertEquals(listOf(touching(ALBERTA), Say.moveAll, Say.done), taken.moves())
 
         assertEquals(now, taken.after(touching(ALBERTA), touching(ALASKA)).run { count(ALASKA) to count(ALBERTA) })
         assertEquals(1 to 8, taken.after(Say.moveAll).run { count(ALASKA) to count(ALBERTA) })

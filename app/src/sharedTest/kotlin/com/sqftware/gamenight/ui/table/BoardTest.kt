@@ -534,7 +534,7 @@ class BoardTest {
         var match by mutableStateOf(start.match())
         showMatch({ match })
 
-        for ((held, space) in listOf(DpSize(360.dp, 570.dp) to 23.dp, DpSize(360.dp, 640.dp) to 25.dp, DpSize(411.dp, 800.dp) to 29.dp, DpSize(780.dp, 360.dp) to 24.dp)) {
+        for ((held, space) in listOf(DpSize(360.dp, 570.dp) to 20.dp, DpSize(360.dp, 640.dp) to 20.dp, DpSize(411.dp, 800.dp) to 24.dp, DpSize(780.dp, 360.dp) to 26.dp)) {
             for (scale in listOf(1f, 1.3f)) {
                 phone = held
                 fontScale = scale
@@ -560,12 +560,31 @@ class BoardTest {
         }
     }
 
+    private fun showAttackFrom(vararg mine: Territory) {
+        val start = Risk.start(3, Rules.DEFAULT, seed = 1).copy(turn = Seat(0), phase = RiskPhase.Attacking())
+        val match = start.copy(armies = Territory.entries.associateWith { if (it in mine) Army(Seat(0), 5) else Army(Seat(1)) }).match()
+
+        showMatch({ match })
+    }
+
+    @Test
+    fun aTouchOrDropOnAPieceOnAMapIsNeverForOneBesideIt() {
+        val (from, to) = Territory.EASTERN_US.pile to Territory.ONTARIO.pile
+        showAttackFrom(Territory.EASTERN_US)
+
+        val edge = compose.onNodeWithTag(pieceTag(Territory.ALBERTA.pile, 0), useUnmergedTree = true).bounds().centerRight - Offset(2f, 0f)
+        compose.onNodeWithTag(pileTag(from)).performClick()
+        compose.onRoot().performTouchInput { click(edge) }
+        drag(center(from), edge)
+        assertEquals(emptyList<Move>(), played)
+
+        compose.onNodeWithTag(pileTag(to)).performClick()
+        assertEquals(listOf(Move.Play(from, listOf(0), to)), played)
+    }
+
     @Test
     fun aPieceOnAMapIsPickedByATouchBesideItAndGoesToOneBesideAnother() {
-        val from = listOf(Territory.ARGENTINA, Territory.ALASKA)
-        val start = Risk.start(3, Rules.DEFAULT, seed = 1).copy(turn = Seat(0), phase = RiskPhase.Attacking())
-        val match = start.copy(armies = Territory.entries.associateWith { if (it in from) Army(Seat(0), 5) else Army(Seat(1)) }).match()
-        showMatch({ match })
+        showAttackFrom(Territory.ARGENTINA, Territory.ALASKA)
 
         fun beside(territory: Territory) = center(territory.pile) + Offset(compose.onNodeWithTag(pileTag(territory.pile)).bounds().width * 0.7f, 0f)
         compose.onRoot().performTouchInput { click(beside(Territory.ARGENTINA)) }
