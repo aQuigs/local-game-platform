@@ -15,7 +15,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
    - Correct: does it play as the sources say, with every item of the real table in it?
    - Simple: what could go, or be said with what exists?
    - Extensible: which other games would use each new construct as it is? One that only this game would use belongs in its module.
-6. **Build** it by the recipes in `CLAUDE.md`.
+6. **Build** it by the recipes in `CLAUDE.md`. You cannot hear, so use the sounds there are. Where none fits, find CC0 recordings of the real thing, never synthesize one, and have the owner pick from a page that plays several before the PR.
 7. **Code review:** the adversarial review and `/simplify`, before any playtest, since emulator time is the slow part.
 8. **Playtest,** below. Fix what it finds, and play that part again.
 9. **PR.** Its decisions include the variants and anything left out of the real table.
@@ -28,7 +28,7 @@ Play whole games yourself, move by move, against players run from the Mac, looki
 
 - Does the app do something a player would want to do themselves, such as taking the cards they won or laying down a set?
 - Does anything happen unseen, such as a first roll that is already rolled or cards that are never turned up?
-- Side by side with the photos, does it look like the real game? Does it sound like it?
+- Side by side with the photos, does it look like the real game?
 - Is anyone kept waiting or tapping for nothing, such as a delay with no choice to make or a hand that is already decided?
 - Is it always plain whose turn it is, what just happened, who is with whom and where a score came from?
 
