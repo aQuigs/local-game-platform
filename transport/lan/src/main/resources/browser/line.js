@@ -1,3 +1,4 @@
+import { moveTo } from './move.js';
 import { SealedSocket, invite } from './seal.js';
 import { versions } from './versions.js';
 
@@ -89,6 +90,7 @@ export class Line {
 
             localStorage.setItem('key', message.key);
             this.#become({ place: message, showing: sameGame ? showing : undefined });
+            if (message.moved) moveTo(message.moved);
         } else if (message.type === 'showing') {
             if (showing?.match !== message.match) this.#shown = [];
             this.#shown.push({ version: message.version, at: performance.now() });

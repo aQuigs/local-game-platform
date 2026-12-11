@@ -22,8 +22,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
@@ -215,11 +217,11 @@ class Room(
      */
     fun close() = seating.update { it.copy(members = it.members.take(1), dealt = null, open = false) }
 
-    /** Looks after one device's line until it goes down, or until the device is turned away. */
-    suspend fun serve(connection: Connection) = coroutineScope {
+    /** Looks after one device's line until it goes down, or until the device is turned away. It is told the invite to where the table has [moved]. */
+    suspend fun serve(connection: Connection, moved: Flow<String?> = flowOf(null)) = coroutineScope {
         val line = Line(connection, serving = this)
         var seated = false
-        launch { follow(line) }
+        launch { follow(line, moved) }
         launch { relay(line) }
 
         try {
@@ -284,15 +286,15 @@ class Room(
     }
 
     /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call and the chat is sent on its line. */
-    private suspend fun follow(line: Line) {
-        seating.collectLatest { now ->
+    private suspend fun follow(line: Line, moved: Flow<String?>) {
+        seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
             val key = now.members.getOrNull(seat)?.key
 
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
-                line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, look, now.ballot).written())
+                line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, look, now.ballot, moved).written())
                 now.dealt?.run { match.links[seat].snapshots.collect { line.connection.send(it.showing(number).written()) } }
             }
         }

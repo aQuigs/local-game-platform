@@ -388,7 +388,14 @@ def scripted(browser):
             assert {"type": "heard", "call": 5} in sent, sent
             assert page.evaluate("document.querySelector('#page b')") is None, "a name was read as markup"
 
-            line.send(json.dumps({"type": "parted", "why": "FULL"}))
+            # A page that follows its table to another address asks there for the seat it had
+            there = address.replace("127.0.0.1", "localhost")
+            line.send(json.dumps(seated | {"moved": f"{there}#"}))
+            page.wait_for_url(f"{there}#")
+            page.wait_for_timeout(500)
+            assert (sent[-1]["type"], sent[-1]["name"], sent[-1]["key"]) == ("join", "Bea", "k"), sent[-1]
+
+            lines[-1].send(json.dumps({"type": "parted", "why": "FULL"}))
             expect(page.get_by_text("The table is full.")).to_be_visible()
 
 

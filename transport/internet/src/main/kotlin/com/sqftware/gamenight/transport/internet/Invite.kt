@@ -8,6 +8,7 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.util.Base64
+import kotlin.time.Duration
 
 private const val VERSION = 1
 private const val SECRET_BYTES = 16
@@ -15,8 +16,8 @@ private const val SECRET_BYTES = 16
 // Found anywhere in what is pasted: a friend is sent the code in a message, and is likely to copy all of it
 private val CODE = Regex("gamenight:([A-Za-z0-9_-]+)")
 
-/** Where on the internet a table is reached. */
-data class Door(val host: String, val port: Int)
+/** Where on the internet a table is reached, for as long as that [lasts]. */
+data class Door(val host: String, val port: Int, val lasts: Duration = Duration.INFINITE)
 
 /** What gets a friend in at a table: where it is, the [secret] that both ends of a line to it prove they know, and its sign. */
 internal class Invite(val door: Door, val secret: ByteArray, val sign: Sign) {

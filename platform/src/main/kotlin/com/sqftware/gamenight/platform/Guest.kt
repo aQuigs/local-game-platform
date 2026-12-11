@@ -11,6 +11,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -20,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -86,6 +90,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
     private val said = MutableStateFlow(emptyList<Remark>())
     private var link: Link? = null
 
+    // The invite to where the table last moved
+    private val moved = MutableStateFlow<String?>(null)
+
     val chat = Chat(said) { outbox.trySend(FromGuest.Say(it).written()) }
 
     val visit: StateFlow<Visit> = standing.asStateFlow()
@@ -98,12 +105,33 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
 
     /**
      * As [join], except that once seated, a guest whose line goes down asks for its seat back, for as long as [patience],
-     * each time over a new line from [reach], which fails as [Route.visit] does if there is none to be had.
+     * each time over a new line from [reach], which fails as [Route.visit] does if there is none to be had. [follows] is given
+     * the invite to a table that has moved, and answers whether [reach] leads elsewhere from then on.
      */
-    suspend fun stay(name: String, key: String?, patience: Duration, reach: suspend (suspend (Connection) -> Unit) -> Unit) = untilParted(key) {
-        suspend fun visit(key: String?) {
+    suspend fun stay(name: String, key: String?, patience: Duration, follows: (invite: String) -> Boolean = { false }, reach: suspend (suspend (Connection) -> Unit) -> Unit) = untilParted(key) {
+        suspend fun visit(before: Job? = null) {
+            // Where the table has moved, the next line is had before this one is let go
+            suspend fun followOn(line: Connection) = coroutineScope {
+                val following = launch { follow(line, name, standing.value.key ?: key) }
+                val moving = launch {
+                    moved.filterNotNull().first(follows)
+                    visit(before = following)
+
+                    while (following.isActive) {
+                        delay(ASK_EVERY)
+                        visit(before = following)
+                    }
+                }
+
+                following.join()
+                if (!following.isCancelled) moving.cancel()
+            }
+
             try {
-                reach { line -> follow(line, name, key) }
+                reach { line ->
+                    before?.cancelAndJoin()
+                    followOn(line)
+                }
             } catch (old: OldInviteException) {
                 parted(Parting.OLD_INVITE)
             } catch (unreachable: IOException) {
@@ -111,7 +139,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
             }
         }
 
-        visit(key)
+        visit()
 
         while (standing.value.run { place != null && parted == null && !returning }) {
             standing.update { it.copy(returning = true) }
@@ -119,7 +147,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
             unlessStillReturningAfter(patience) {
                 while (standing.value.returning) {
                     delay(ASK_EVERY)
-                    unlessStillReturningAfter(ANSWERED_WITHIN) { visit(standing.value.key) }
+                    unlessStillReturningAfter(ANSWERED_WITHIN) { visit() }
                 }
             }
         }
@@ -187,6 +215,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
                 val match = message.match?.let { matchName(message.key, it) }
                 val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown())
                 standing.value = Visit(place, message.key)
+                message.moved?.let { moved.value = it }
             }
 
             is FromHost.Showing -> standing.value.place?.let { place ->
