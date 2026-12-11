@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Mark
+import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 
@@ -80,9 +81,13 @@ private object DeedLook : PieceLook(R.string.cards, aspect = 1.14f, corner = 0.0
 
 private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plurals.dice_described) {
     override val isAllFace get() = true
+    override val pick get() = R.string.table_pick_die
 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        // An odd one's face is not seen on its way
+        if (piece is OddDie) return OddDieFace(if (step == 0) piece else piece.copy(face = ""), width, modifier, piece.spoken().takeIf { speaks }, dimmed)
+
         val die = piece as? Die
         // On its way it never shows the same face twice in a row, nor its own
         val shown = if (die == null || step == 0) die else (Die.faces - die.face).let { others -> Die(others[step * 2 % others.size]) }

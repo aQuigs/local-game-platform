@@ -75,8 +75,9 @@ private val PIPS = mapOf(
     Rank.TEN to Columns(FOUR_EACH, listOf(1 / 6f, 5 / 6f)),
 )
 
+/** The marks of a number card, in columns so far from the middle and so [tall], for its width. */
 @Composable
-private fun Pips(card: Card, ink: Color) {
+internal fun Pips(card: Card, ink: Color, apart: Float = 0.17f, tall: Float = 0.95f) {
     val columns = PIPS.getValue(card.rank)
 
     Canvas(Modifier.fillMaxSize()) {
@@ -84,7 +85,7 @@ private fun Pips(card: Card, ink: Color) {
         val mark = card.suit.shape(side)
 
         fun column(across: Float, down: List<Float>) = down.forEach { at ->
-            val middle = Offset(size.width * across, size.height / 2 + size.width * 0.95f * (at - 0.5f))
+            val middle = Offset(size.width * across, size.height / 2 + size.width * tall * (at - 0.5f))
 
             withTransform({
                 if (at > 0.5f) rotate(180f, middle)
@@ -92,8 +93,8 @@ private fun Pips(card: Card, ink: Color) {
             }) { drawPath(mark, ink) }
         }
 
-        column(0.33f, columns.sides)
+        column(0.5f - apart, columns.sides)
         column(0.5f, columns.middle)
-        column(0.67f, columns.sides)
+        column(0.5f + apart, columns.sides)
     }
 }

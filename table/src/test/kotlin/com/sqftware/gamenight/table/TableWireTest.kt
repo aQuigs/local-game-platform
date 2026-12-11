@@ -197,6 +197,20 @@ class TableWireTest {
     }
 
     @Test
+    fun anOddDieIsWrittenLikeThis() {
+        val dice = listOf(OddDie(DieShape.TWENTY, DieColor.RED), OddDie(DieShape.CUBE, DieColor.WHITE, "K", DieColor.RED))
+        val pile = PileView(PileId("hand"), "", PileLayout.SPREAD, dice, kind = PieceKind.DIE, counts = listOf(1, 2))
+        val written = """{"id":{"name":"hand"},"label":"","layout":"SPREAD","pieces":[{"type":"oddDie","shape":"TWENTY","color":"RED"},{"type":"oddDie","shape":"CUBE","color":"WHITE","face":"K","ink":"RED"}],"kind":"DIE","counts":[1,2]}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+
+        for (face in listOf("x", "7")) {
+            assertThrows(IllegalArgumentException::class.java) { OddDie(DieShape.SMALL, DieColor.RED, face) }
+        }
+    }
+
+    @Test
     fun whatAPileComesToIsWrittenLikeThis() {
         val pile = PileView(PileId("dice"), "", PileLayout.ROW, emptyList(), tally = "+17")
         val written = """{"id":{"name":"dice"},"label":"","layout":"ROW","pieces":[],"tally":"+17"}"""

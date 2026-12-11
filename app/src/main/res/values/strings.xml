@@ -260,6 +260,7 @@
     <string name="table_score_hint">Tap a line to score on</string>
     <string name="table_your_turn">Your turn</string>
     <string name="table_pick">Pick cards</string>
+    <string name="table_pick_die">Pick a die</string>
     <string name="table_pick_tile">Pick a tile</string>
     <string name="table_pick_checker">Tap a checker</string>
     <string name="table_turn_checker">Tap the ones to flip</string>

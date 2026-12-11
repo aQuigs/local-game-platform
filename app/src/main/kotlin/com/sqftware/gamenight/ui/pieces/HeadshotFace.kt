@@ -41,7 +41,6 @@ private val sheet = PictureSheet(R.drawable.headshots, COLUMNS, ROWS, room = 1f)
 private const val BAND = 0.17f
 internal const val SPACE_ASPECT = 1 + BAND
 
-private val Ink = Color(0xFF131118)
 private val Print = Color(0xFF45444A)
 private val Title = TextStyle(Ink, fontWeight = FontWeight.Medium, fontFamily = Lettering)
 

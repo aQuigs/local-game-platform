@@ -142,13 +142,16 @@ export function table({ place, showing, returning }, offer, order, act) {
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: 'slot', 'data-place': place, style: lean(pile, lower[place]) },
             lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && (pile.label ? emptyPlace(...touch(clicked)) : emptyPlace('unnamed')),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
+            pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
         ));
 
-        const { pile: kind, isRolled } = lookOf(pile);
+        const { pile: kind } = lookOf(pile);
+        // As of a bid
+        const isCountedBeside = pile.pieces[0]?.type === 'die';
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}`, style: style({ count: slots.length }) },
-            h('div', { class: `cards ${pile.pieces.length > 1 && !isRolled ? 'deep' : ''}`, 'data-tally': pile.tally }, isRolled && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
-            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isRolled ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
+            h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, 'data-tally': pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
+            (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             chips(pile),
         );
     }

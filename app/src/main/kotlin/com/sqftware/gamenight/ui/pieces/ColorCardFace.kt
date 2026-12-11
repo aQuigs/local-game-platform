@@ -2,12 +2,10 @@ package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
@@ -31,10 +29,12 @@ internal fun DeckCard(card: ColorCard?) {
     }
 }
 
-/** Every color at once. */
+/** Every one of [colors] at once. */
 @Composable
-internal fun ColorsMark(size: Dp) {
-    Canvas(Modifier.size(size)) {
-        for (color in CardColor.entries) drawArc(color.ink, startAngle = 90f * color.ordinal, sweepAngle = 90f, useCenter = true)
+internal fun ColorsMark(modifier: Modifier, colors: List<Color> = CardColor.entries.map { it.ink }) {
+    val sweep = 360f / colors.size
+
+    Canvas(modifier) {
+        colors.forEachIndexed { index, color -> drawArc(color, startAngle = sweep * index, sweepAngle = sweep, useCenter = true) }
     }
 }

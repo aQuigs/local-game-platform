@@ -83,15 +83,18 @@ function traditionalFace(card, symbol, corner) {
         return [h('svg', { class: 'picture jester', viewBox: '0 0 458 671' }, h('use', { href: '#JESTER' })), word(''), word('turned')];
     }
 
-    const [sides, middle] = SPOTS[card.rank] ?? [[], []];
-    const column = (across, down) => down.map((at) => h('span', { class: `spot ${at > 1 / 2 ? 'down' : ''} ${card.rank}`, style: `left: ${across}%; top: ${50 + 68 * (at - 1 / 2)}%` }, symbol));
-    const half = (turn) => h('use', { href: `#${card.rank}_${card.suit}`, transform: `rotate(${turn} 650 1000)` });
+    return [marked(card.rank, card.suit, 17, 68), corner(''), corner('turned')].flat();
+}
 
-    return [
-        PICTURED.includes(card.rank) && h('svg', { class: 'picture court', viewBox: '0 0 1300 2000', preserveAspectRatio: 'none' }, half(0), half(180)),
-        column(33, sides), column(50, middle), column(67, sides),
-        corner(''), corner('turned'),
-    ].flat();
+/** Someone's picture, or marks in columns so far `apart` from the middle and so `tall`, in hundredths. */
+function marked(rank, suit, apart, tall) {
+    const half = (turn) => h('use', { href: `#${rank}_${suit}`, transform: `rotate(${turn} 650 1000)` });
+    if (PICTURED.includes(rank)) return [h('svg', { class: 'picture court', viewBox: '0 0 1300 2000', preserveAspectRatio: 'none' }, half(0), half(180))];
+
+    const [sides, middle] = SPOTS[rank];
+    const column = (across, down) => down.map((at) => h('span', { class: `spot ${at > 1 / 2 ? 'down' : ''} ${rank}`, style: `left: ${across}%; top: ${50 + tall * (at - 1 / 2)}%` }, SUITS[suit]));
+
+    return [column(50 - apart, sides), column(50, middle), column(50 + apart, sides)].flat();
 }
 
 export const dieAt = ({ id }, position) => `${keyOf(id)}/${position}`;
@@ -175,8 +178,41 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     );
 }
 
-const drawTableDie = (pile, position, looks = '', onclick = undefined) =>
-    drawDie(pile.pieces[position]?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place: dieAt(pile, position) });
+// As the app's OddDieFace
+const isSpotted = (shape) => ['SMALL', 'MEDIUM', 'LARGE'].includes(shape);
+
+function pokerFace(face) {
+    const rank = Object.keys(RANKS).find((each) => RANKS[each] === face);
+    const suit = { ACE: 'SPADES', TEN: 'DIAMONDS', NINE: 'CLUBS' }[rank] ?? 'HEARTS';
+
+    return h('span', { class: 'face poker' }, marked(rank, suit, 22, 62), PICTURED.includes(rank) && ['', 'turned'].map((way) => h('i', { class: way }, face)));
+}
+
+function oddFace(shape, face) {
+    if (isSpotted(shape)) return h('span', { class: 'face' }, drawSpots(Number(face)));
+    if (/^[a-z]+$/.test(face)) return h('span', { class: 'face paint', style: `--paint: var(--${face})` });
+
+    return h('span', { class: `face ${face.length > 1 ? 'long' : ''} ${/^[69]$/.test(face) && shape !== 'CUBE' ? 'underlined' : ''}` }, face);
+}
+
+function drawOddDie({ shape, color, face = '', ink }, looks, onclick, place) {
+    const [made, word] = [shape, color].map((name) => name.toLowerCase());
+    const name = isSpotted(shape) ? `${made} ${word} die` : shape === 'CUBE' ? `${word} die` : `${word} ${made}-sided die`;
+    const dyes = `--made: var(--${word}); ${ink ? `--written: var(--${ink.toLowerCase()})` : ''}`;
+
+    return h(onclick ? 'button' : 'div', { class: `card odd ${shape} ${color} ${looks}`, style: dyes, onclick, 'aria-label': face ? `${name} showing ${face}` : name, 'data-die': place, 'data-face': face || undefined },
+        carved(`DIE_${isSpotted(shape) ? 'CUBE' : shape}`),
+        face && (ink ? pokerFace(face) : oddFace(shape, face)),
+    );
+}
+
+function drawTableDie(pile, position, looks = '', onclick = undefined) {
+    const die = pile.pieces[position];
+    const place = dieAt(pile, position);
+    if (die?.type === 'oddDie') return drawOddDie(die, looks, onclick, place);
+
+    return drawDie(die?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place });
+}
 
 function drawDomino(pile, position, looks = '', onclick = undefined) {
     const tile = pile.pieces[position];
@@ -267,7 +303,7 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
     DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, pick: 'Pick cards' },
-    DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true },
+    DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die' },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
