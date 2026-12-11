@@ -29,7 +29,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.
-- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. There is no server, so a home with no public address cannot host them.
+- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. Where the host's router cannot let them in, they come through a public relay, Pinggy, which cannot read what the app sends.
 - Every seat at one phone is offered only where seats take turns. With hands or a score sheet, the phone is passed around and shows a hand only while its player looks.
 - A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
 - A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. The host can end a game and keep the table.

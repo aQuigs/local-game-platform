@@ -12,8 +12,8 @@ class PublicAddress private constructor(val text: String) {
         fun read(typed: String): PublicAddress? {
             val numbers = IPV4.matchEntire(typed.trim())?.groupValues?.drop(1)?.map(String::toInt)?.takeIf { all -> all.all { it <= 255 } } ?: return null
             val address = InetAddress.getByAddress(ByteArray(4) { numbers[it].toByte() })
-            // What an internet provider gives homes that share one public address between them
-            val shared = numbers[0] == 100 && numbers[1] in 64..127
+            // What an internet provider gives homes that share one public address between them, a mobile one the second
+            val shared = numbers[0] == 100 && numbers[1] in 64..127 || numbers.take(3) == listOf(192, 0, 0)
             val private = address.isSiteLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress
 
             return PublicAddress(numbers.joinToString(".")).takeUnless { shared || private || numbers[0] == 0 || numbers[0] >= 224 }
@@ -31,8 +31,9 @@ sealed interface Invitation {
     /**
      * The router would not let friends in by itself. Its owner can have it, by sending [port] on to this device, at
      * [device], unless the home has no public address, as it may not when the router does not know of one: [noAddress].
+     * [relayDown] is why no relay could be used instead, in words for whoever can make something of them.
      */
-    data class RouterShut(val port: Int, val device: String, val noAddress: Boolean = false) : Invitation
+    data class RouterShut(val port: Int, val device: String, val noAddress: Boolean = false, val relayDown: String? = null) : Invitation
 
     data object Failed : Invitation
 }
@@ -40,11 +41,11 @@ sealed interface Invitation {
 /** Friends who are not nearby cannot be let in. */
 class NoWayInException(val why: Invitation) : IOException("$why")
 
-/** How a table is opened to devices anywhere, with no server in between: they come to the host's own home. */
+/** How a table is opened to devices anywhere. */
 interface Internet : Route {
     /**
      * Opens a table for as long as [whileOpen] runs, handing [serve] a line to each device that comes with the invite
-     * [whileOpen] is given. The router is asked to let them in, unless its owner has seen to that and says its [address].
+     * [whileOpen] is given. The router is asked to let them in, or failing that a relay, unless its owner has seen to that and says its [address].
      */
     suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, whileOpen: suspend (invite: String) -> T): T
 }

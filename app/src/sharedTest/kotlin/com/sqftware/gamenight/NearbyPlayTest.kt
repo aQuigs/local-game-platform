@@ -227,7 +227,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("Back")
         hostByTouch()
         neighborhood.reachable.value = false
-        await("word that nobody can join") { compose.shows(hasText("nobody can join", substring = true)) }
+        await("word that nobody nearby can join") { compose.shows(hasText("nobody nearby can join", substring = true)) }
         assertEquals("the table stays open", "War", theTable().sign?.game)
         neighborhood.reachable.value = true
         await("how to join again") { compose.shows(hasText("Join a table nearby", substring = true)) }
