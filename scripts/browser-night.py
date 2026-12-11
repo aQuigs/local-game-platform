@@ -451,7 +451,7 @@ def dice(browser):
             shot(cy, f"roll-{times}")
             bea.wait_for_timeout(1_500)
             for page in (bea, cy):
-                lie = page.evaluate("[...document.querySelectorAll('[data-die][data-face]')].map((die) => [Number(die.dataset.face), die.children.length])")
+                lie = page.evaluate("[...document.querySelectorAll('[data-die][data-face]')].map((die) => [Number(die.dataset.face), die.querySelectorAll('circle').length])")
                 assert all(face == spots for face, spots in lie), f"dice show other faces than they were rolled to: {lie}"
 
         rolled(1)
