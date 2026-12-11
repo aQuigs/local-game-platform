@@ -41,6 +41,9 @@ sealed interface Invitation {
 /** Friends who are not nearby cannot be let in. */
 class NoWayInException(val why: Invitation) : IOException("$why")
 
+/** Where an invite leads there is now another table, which it lets nobody in at. */
+class OldInviteException : IOException("The table is not the one invited to")
+
 /** How a table is opened to devices anywhere. */
 interface Internet : Route {
     /**
