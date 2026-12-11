@@ -181,6 +181,12 @@
     <string name="vote_play_winner">Play the winner</string>
     <string name="vote_break_tie">Break the tie</string>
 
+    <string name="chat">Chat</string>
+    <string name="chat_unread">Chat, %1$d unread</string>
+    <string name="chat_empty">Nobody has said anything yet.</string>
+    <string name="chat_hint">Message everyone</string>
+    <string name="chat_send">Send</string>
+
     <string name="find_title">Join a table</string>
     <string name="find_looking">Looking for tables nearby…</string>
     <string name="find_no_wifi">This phone is not on Wi-Fi.</string>

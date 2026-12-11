@@ -83,7 +83,10 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
     // A move is made from a screen, which cannot wait on the line, so it is queued for the one coroutine that sends
     private val outbox = Channel<String>(Channel.UNLIMITED)
     private val standing = MutableStateFlow(Visit())
+    private val said = MutableStateFlow(emptyList<Remark>())
     private var link: Link? = null
+
+    val chat = Chat(said) { outbox.trySend(FromGuest.Say(it).written()) }
 
     val visit: StateFlow<Visit> = standing.asStateFlow()
 
@@ -198,6 +201,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
                     standing.update { it.copy(place = place.copy(link = link)) }
                 }
             }
+
+            is FromHost.Said -> said.value = message.remarks.shown()
 
             is FromHost.Parted -> return parted(message.why)
 

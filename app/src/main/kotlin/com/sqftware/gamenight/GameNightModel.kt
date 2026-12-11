@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.Wording
+import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.table.Notebooks
 import com.sqftware.gamenight.ui.theme.Look
@@ -83,6 +84,7 @@ sealed interface Screen {
     /** A table hosted on this phone, where what [setup] says is played. */
     class Hosting(setup: Setup, val table: HostedTable) : Screen {
         var setup: Setup by mutableStateOf(setup)
+        val chat = ChatState(table.chat)
 
         /** Whether the host is picking another game, which is [next] once it is picked and has yet to be set up. */
         var changing: Boolean by mutableStateOf(false)
@@ -99,7 +101,9 @@ sealed interface Screen {
     }
 
     /** [from] is the screen the visit came of. */
-    class Visiting(val visited: VisitedTable, val from: Screen) : Screen
+    class Visiting(val visited: VisitedTable, val from: Screen) : Screen {
+        val chat = ChatState(visited.chat)
+    }
 }
 
 /** The links to the seats played on this phone, game after game. There are none between games, or while its line is down. */

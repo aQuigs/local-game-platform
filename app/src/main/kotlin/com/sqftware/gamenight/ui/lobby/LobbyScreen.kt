@@ -53,6 +53,7 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.Tallies
+import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.qr.QrCode
 
@@ -266,7 +267,10 @@ private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() 
 
     Page {
         GameTitle(place.game, place.guide)
-        Text(whose, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(whose, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ChatButton()
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             place.players.forEachIndexed { index, name -> PlayerRow(Seat(index), name, here = index == place.seat.index) }

@@ -1,0 +1,33 @@
+import { h } from './dom.js';
+
+// The longest remark a table shows
+const LONGEST = 200;
+
+export function chatButton({ unread }, act) {
+    return h('button', { class: 'door', onclick: act.chat, 'data-unread': unread || undefined, 'aria-label': unread ? `Chat, ${unread} unread` : 'Chat' }, 'Chat');
+}
+
+/** What everyone says to each other, beside whatever else is on the page. */
+export function chatPanel({ place, chat: { remarks }, returning }, act) {
+    const me = place.players[place.seat];
+
+    const send = (event) => {
+        const { remark } = event.target.elements;
+
+        event.preventDefault();
+        if (returning || !remark.value.trim()) return;
+
+        act.say(remark.value);
+        remark.value = '';
+    };
+
+    return h('aside', { class: 'chat' },
+        h('header', {}, h('strong', {}, 'Chat'), h('button', { onclick: act.chat }, 'Close')),
+        // Turned upside down by style.css, which keeps it scrolled to what was said last
+        h('div', {}, h('ol', { 'aria-live': 'polite' }, remarks.map(({ by, text }) => h('li', { class: by === me ? 'mine' : '' }, h('small', {}, by === me ? 'You' : by), h('span', {}, text))))),
+        h('form', { onsubmit: send },
+            h('input', { name: 'remark', maxlength: LONGEST, placeholder: returning ? 'Reconnecting…' : 'Message everyone', 'aria-label': 'Message everyone', autocomplete: 'off', enterkeyhint: 'send' }),
+            h('button', { class: 'main' }, 'Send'),
+        ),
+    );
+}

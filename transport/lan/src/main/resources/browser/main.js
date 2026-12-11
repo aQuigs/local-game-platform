@@ -48,6 +48,9 @@ let spent = false;
 let chosen = null;
 let reading = false;
 let noting = false;
+let chatting = false;
+// The number of the last remark that has been read
+let read = 0;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
 // Which games are looked through in a vote
@@ -166,6 +169,13 @@ const act = {
         localStorage.setItem('notes', JSON.stringify({ of, marks: { ...marks, [at]: MARKS[(MARKS.indexOf(marks[at] ?? '') + 1) % MARKS.length] } }));
         show();
     },
+
+    chat() {
+        chatting = !chatting;
+        show();
+    },
+
+    say: (text) => line.say(text),
 };
 
 function putDown() {
@@ -276,6 +286,16 @@ function offer() {
 
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
+function chat() {
+    const { remarks, state: { place } } = line;
+    const last = remarks.at(-1)?.number ?? 0;
+
+    // Another table begins again at 1
+    read = chatting ? last : Math.min(read, last);
+
+    return { remarks, unread: remarks.filter(({ number, by }) => number > read && by !== place?.players[place.seat]).length };
+}
+
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
 
 /** What this seat has marked in its notebook in this game. */
@@ -301,7 +321,7 @@ function show() {
     // Fetched before the first card of a deck is in play
     for (const deck of piles.map(deckOf)) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing }, now, { reading, order: order(), medium, notes: noting && notes().marks }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, notes: noting && notes().marks }, act);
 }
 
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not

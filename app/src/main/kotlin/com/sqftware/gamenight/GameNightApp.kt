@@ -22,6 +22,7 @@ import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
+import com.sqftware.gamenight.ui.chat.Chatting
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.ChangeGameScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
@@ -180,8 +181,14 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 
 @Composable
 private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (String) -> Unit) {
+    val place = screen.table.place.collectAsState(initial = null).value ?: return
+
+    Chatting(screen.chat, place.me) { Hosted(screen, place, model, onTell) }
+}
+
+@Composable
+private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, onTell: (String) -> Unit) {
     val table = screen.table
-    val place = table.place.collectAsState(initial = null).value ?: return
     val link = place.link
     val ballot = place.ballot
     val next = screen.next
@@ -254,12 +261,14 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
 
             place == null -> JoiningScreen(table, onLeave = model::home)
 
-            link == null -> GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
+            else -> Chatting(screen.chat, place.me, visit.returning) {
+                if (link == null) {
+                    GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
+                } else {
+                    val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-            else -> {
-                val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
-
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+                    TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+                }
             }
         }
     }
