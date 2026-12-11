@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.device.DeviceCues
+import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.device.PlayUpdates
@@ -73,8 +74,10 @@ class MainActivity : ComponentActivity() {
 
         cues = DeviceCues(window.decorView)
 
+        val music = DeviceMusic(applicationContext)
+
         setContent {
-            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues) }
+            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues, music) }
         }
 
         // A link already followed is still the activity's when it is rebuilt, or opened again from the recent apps

@@ -79,6 +79,7 @@
     <string name="sound_title">Sound</string>
     <string name="sound_sounds">Sounds</string>
     <string name="sound_turn">My turn sound</string>
+    <string name="sound_music">Music</string>
     <string name="sound_vibration">Vibration</string>
     <string name="sound_reminder">Remind me it\'s my turn after</string>
     <string name="sound_reminder_off">Off</string>

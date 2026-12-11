@@ -34,6 +34,7 @@ class SoundScreenTest {
 
         compose.onNodeWithTag("sound").assertIsOn().performClick()
         compose.onNodeWithTag("turnSound").assertIsOn().performClick()
+        compose.onNodeWithTag("music").assertIsOn().performClick()
         compose.onNodeWithTag("vibration").assertIsOff().performClick()
         compose.onNodeWithText("45 sec").assertIsSelected()
         compose.tap("20 sec")
@@ -43,6 +44,7 @@ class SoundScreenTest {
             listOf(
                 settings.copy(sound = false),
                 settings.copy(turnSound = false),
+                settings.copy(music = false),
                 settings.copy(vibration = true),
                 settings.copy(reminder = 20.seconds),
                 settings.copy(reminder = null),

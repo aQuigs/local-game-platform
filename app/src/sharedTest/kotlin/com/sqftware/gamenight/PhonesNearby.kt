@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.TestInternet
+import com.sqftware.gamenight.platform.TestMusic
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
@@ -58,6 +59,7 @@ abstract class PhonesNearby {
     protected val network = TestAccess()
     protected val notices = TestAccess()
     protected val updates = TestUpdates()
+    protected val music = TestMusic()
     private val phones = mutableListOf<GameNightModel>()
     private val strangers = CoroutineScope(Dispatchers.Default)
 
@@ -110,7 +112,7 @@ abstract class PhonesNearby {
     protected fun show(phone: GameNightModel) = compose.runOnUiThread {
         compose.activity.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides Refusals) {
-                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, TestCues()) }
+                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, TestCues(), music) }
             }
         }
     }
