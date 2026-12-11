@@ -4,6 +4,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private const val SOUND = "sound"
+private const val MUSIC = "music"
 private const val TURN_SOUND = "turnSound"
 private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
@@ -14,6 +15,7 @@ enum class Cue {
     TILE_MOVED,
     CHECKER_MOVED,
     FLAP_MOVED,
+    CHIPS_MOVED,
 
     /** A piece has been taken off a board. */
     PIECE_TAKEN,
@@ -48,10 +50,16 @@ interface Cues {
 }
 
 /**
- * Which cues a player wants. Of the sounds, the one for their turn also takes [turnSound].
+ * Which cues a player wants, and whether [music] with them. Of the sounds, the one for their turn also takes [turnSound].
  * One kept waiting on is reminded each time another [reminder] goes by, unless that is null.
  */
-data class CueSettings(val sound: Boolean = true, val turnSound: Boolean = true, val vibration: Boolean = true, val reminder: Duration? = null) {
+data class CueSettings(
+    val sound: Boolean = true,
+    val turnSound: Boolean = true,
+    val vibration: Boolean = true,
+    val reminder: Duration? = null,
+    val music: Boolean = true,
+) {
     fun isHeard(cue: Cue): Boolean = sound && (turnSound || cue != Cue.YOUR_TURN)
 
     companion object {
@@ -67,11 +75,14 @@ class SavedCueSettings(private val store: KeyValueStore) {
             turnSound = store[TURN_SOUND]?.toBooleanStrictOrNull() ?: true,
             vibration = store[VIBRATION]?.toBooleanStrictOrNull() ?: true,
             reminder = store[REMINDER]?.toIntOrNull()?.seconds.takeIf { it in CueSettings.reminders },
+            // A player who wanted quiet before there was music still does
+            music = (store[MUSIC] ?: store[SOUND])?.toBooleanStrictOrNull() ?: true,
         )
         set(chosen) {
             store[SOUND] = chosen.sound.toString()
             store[TURN_SOUND] = chosen.turnSound.toString()
             store[VIBRATION] = chosen.vibration.toString()
+            store[MUSIC] = chosen.music.toString()
             store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString()
         }
 }

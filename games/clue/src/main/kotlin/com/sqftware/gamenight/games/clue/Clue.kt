@@ -206,7 +206,7 @@ object Clue : Game<ClueState> {
         val inReach = (phase as? Phase.Moving)?.takeIf { viewer == turn }?.targets.orEmpty()
         val rooms = Room.entries.map { room -> pile(room.pile, room.word, PieceKind.TOKEN, tokensOn(room.pile).map { it.token }, room.cell) }
         val hallway = (where.values + inReach).distinct().mapNotNull { Mansion.squares[it] }.map { square -> square.holding(tokensOn(square.pile).map { it.token }, PieceKind.TOKEN, Mansion.cell(square)) }
-        val tray = pile(Clue.dice, "Dice", PieceKind.DIE, dice.map(::Die), trayCell).copy(faded = if (phase is Phase.Starting) dice.indices.toSet() else emptySet(), rolls = dice.map { rolls })
+        val tray = pile(Clue.dice, "Dice", PieceKind.DIE, dice.map(::Die), trayCell).copy(rolls = dice.map { rolls })
 
         return rooms + hallway + tray + cards(viewer)
     }

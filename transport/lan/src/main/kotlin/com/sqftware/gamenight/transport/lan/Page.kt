@@ -34,7 +34,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val RECORDINGS = (1..6).map { "dice_$it.ogg" } + (1..4).map { "tile_$it.ogg" } +
+private val RECORDINGS = listOf("dice", "chips").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
     listOf("checker", "flap", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "game_over.ogg")
 
 /**

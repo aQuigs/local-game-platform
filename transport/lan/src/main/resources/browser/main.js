@@ -21,6 +21,8 @@ const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHEC
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
 
+const CHIPS = sound('chips', 6);
+
 // What is heard with what the game says
 const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), CHEER: sound('cheer', 1) };
 
@@ -159,6 +161,7 @@ function changed() {
         if (isTurned) TURNED();
         else if (isDropped) DROPPED();
         else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, was) !== lying(kind, is)) heard();
+        if (staked(last) !== staked(showing)) CHIPS();
         if (count(are) < count(were) && offBoard(is) > offBoard(was)) TAKEN();
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
@@ -177,7 +180,9 @@ function comparable(before, now) {
 }
 
 /** Where every piece of a kind lies, to tell whether one has moved. A space in reach may be listed only for that. */
-const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind, pieces, place }) => kind === of && (pieces.length || place?.type !== 'cell')).map(({ glow, ...pile }) => pile));
+const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind, pieces }) => kind === of && pieces.length).map(({ glow, chips, ...pile }) => pile));
+
+const staked = ({ view }) => JSON.stringify(view.piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
 
 const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
 

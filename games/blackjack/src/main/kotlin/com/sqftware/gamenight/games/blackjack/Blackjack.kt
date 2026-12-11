@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.chips
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
@@ -218,7 +219,7 @@ object Blackjack : CardGame<BlackjackState> {
     }
 
     /** Once the dealer has played, what each hand gets back. */
-    override fun stakes(state: BlackjackState): Map<PileId, Int> = state.bets.keys.associateWith { if (state.won == null) state.staked(it) else state.returned(it) }
+    override fun stakes(state: BlackjackState): Map<PileId, List<Int>> = state.bets.keys.associateWith { chips(if (state.won == null) state.staked(it) else state.returned(it)) }
 
     override fun choices(state: BlackjackState, seat: Seat): List<Choice<BlackjackState>> = when {
         state.won != null -> listOf(nextHand.then { state.cleared() }).filter { state.chips.getValue(seat) > 0 }

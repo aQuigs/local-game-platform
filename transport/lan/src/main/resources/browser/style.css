@@ -213,9 +213,11 @@ a { color: var(--gold); }
 .fives > div { position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--card) * var(--x)) calc(-50% + var(--card) * var(--y)); rotate: calc(var(--turn) * 1deg); }
 
 /* What is bet on a pile, on the corner where its cards show least. The first chip is the lowest */
-.pile:has(> .chips) { position: relative; }
+.pile:has(> .chips), .for-chips { position: relative; }
 .chips { position: absolute; left: calc(var(--card) * -.1); bottom: calc(var(--card) * -.1); display: flex; flex-direction: column-reverse; pointer-events: none; }
 .chip {
+    /* Or those in a column that is reversed are painted from its top */
+    position: relative;
     --chip: #e9e4d6;
     --mark: #2b3a67;
     width: calc(var(--card) * .55);
@@ -225,6 +227,21 @@ a { color: var(--gold); }
     box-shadow: 0 0 0 1px #0006, 0 calc(var(--card) * .06) 0 color-mix(in srgb, var(--chip), #000 50%), 0 calc(var(--card) * .09) 4px #0008;
 }
 .chip + .chip { margin-bottom: calc(var(--card) * -.48); }
+.thrown { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+/* Under the card of its seat, which is what there is to see */
+.table:has(.stacks > *) .far { --card: min(12.5vh, calc((100vw - 40px) / var(--seats) / 1.7)); }
+.table:has(.stacks > *) .near > .group { --card: min(12.5vh, 18vw); }
+.far .group:has(> .for-chips) { flex-direction: column; align-items: center; }
+.far .for-chips .card.empty { height: calc(var(--card) * 1.2); }
+.for-chips .card.empty { border: none; border-radius: 45%; }
+/* In the middle of a place for chips alone, or at the top of it under a card. Two stacks fit side by side, and more are smaller */
+.stacks { position: absolute; inset: 0; display: flex; align-items: flex-end; align-self: center; justify-content: center; height: fit-content; margin: auto; scale: min(var(--large, 1), 1.9 * var(--large, 1) / var(--stacks)); pointer-events: none; }
+/* The pot, with room around it for larger ones */
+.shared .for-chips { --large: 1.5; margin-inline: calc(var(--card) * .4); }
+.shared .for-chips .card { scale: 1.7 1.2; }
+.far .stacks { margin-top: 0; transform-origin: top; }
+.stacks .chips, .thrown .chips { position: static; animation: none; }
+.thrown { display: grid; place-content: center; }
 .of-5 { --chip: #b8322a; --mark: var(--cream); }
 .of-25 { --chip: #23784a; --mark: var(--cream); }
 .of-100 { --chip: #26262b; --mark: var(--cream); }
@@ -846,6 +863,7 @@ button.card.can:hover { transform: translateY(-4px); }
     .far:has(> :nth-child(4):last-child):has(.dice) .seat { flex-basis: 40%; }
     /* So do more than four of any, which are too narrow to read in one, where no hand needs the height */
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 13.6)); }
+    .table:not(:has(.hand, .dice)):has(.stacks > *) .far:has(> :nth-child(5)) { --card: min(9vh, calc((100vw - 40px) / 7.2)); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 22%; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span { font-weight: inherit; }

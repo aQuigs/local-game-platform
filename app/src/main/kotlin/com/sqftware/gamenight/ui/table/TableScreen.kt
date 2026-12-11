@@ -142,7 +142,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         Box(Modifier.fillMaxSize()) {
             GameTable(
                 TableUi(
-                    view = if (hidden) checkNotNull(open) else shown.view,
+                    view = if (hidden) checkNotNull(open) else shown.view.keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
                     // What can be played would tell of the cards it can be played with
                     moves = if (hidden) emptyMap() else settled.mapValues { it.value.moves },

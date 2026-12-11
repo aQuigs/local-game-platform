@@ -1,7 +1,7 @@
 import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
 import { isNamed, keyOf } from './offer.js';
-import { LOOKS, ORDERS, drawCard, drawDie, drawPiece, lookOf, orderWords } from './pieces.js';
+import { LOOKS, ORDERS, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
 import { slanted } from './slant.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
@@ -11,9 +11,6 @@ const CLOSE = .45;
 
 // A hand whose cards are not seen is drawn as at most this many backs
 const FAN = 10;
-
-// At most this many chips of a bet are drawn, as in the app
-const CHIPS = 10;
 
 // How the upper of two fives lies on the lower by how many marks of it show, as the app's ScoreCards has it: so far right and down, and turned
 const COVERS = [[0, 0, 0], [.225, .135, 30], [0, .26, 90], [0, .74, 90], [.7, .74, 90], [.8, 0, 0]];
@@ -152,24 +149,22 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
         const lower = alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: 'slot', 'data-place': place, style: lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && (pile.label ? emptyPlace(...touch(clicked)) : emptyPlace('unnamed')),
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) && emptyPlace(...(pile.label || touch(clicked).length ? touch(clicked) : ['unnamed'])),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
         ));
 
         const { pile: kind } = lookOf(pile);
+        // Only a place for chips, as a pot is
+        const isForChips = !pile.label && !pile.pieces.length;
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''}`, style: style({ count: slots.length }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), style: style({ count: slots.length }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, 'data-tally': pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
-            chips(pile),
+            isForChips ? drawStacks(pile.chips) : drawChips(pile.chips),
         );
-    }
-
-    function chips(pile) {
-        return pile.chips?.length && h('div', { class: 'chips' }, pile.chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` })));
     }
 
     /** A row with a seat, what it holds and how its chain ends, or with a chain that is nobody's. What it holds once that is turned up takes the chain's place. */
@@ -183,7 +178,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
         return h('div', { class: 'lane' },
             seat ? seatName(seat) : h('div', { class: 'name' }, h('span', {}, chain.label)),
             h('div', { class: isTurnedUp ? 'turned-up' : 'held' }, isTurnedUp ? group(held) : held.filter(isFanned).flatMap((pile) => [spot(pile), h('small', {}, pile.pieces.length)])),
-            !isTurnedUp && h('button', { class: `track ${looks}`, onclick, disabled: !onclick, 'aria-label': onclick && `${seat?.name ?? ''} ${chain.label}`.trim() }, chips(chain), tiles),
+            !isTurnedUp && h('button', { class: `track ${looks}`, onclick, disabled: !onclick, 'aria-label': onclick && `${seat?.name ?? ''} ${chain.label}`.trim() }, drawChips(chain.chips), tiles),
         );
     }
 

@@ -140,4 +140,13 @@ class HandSpreadTest {
 
     @Test
     fun whereEvenTheLargestThereIsRoomForAreSmallerThanThatTheHandIsOfThem() = assertEquals(50.dp, handCard(30, phone, TableCard, largest = 50.dp))
+
+    @Test
+    fun cardsThatAreToLieApartAreNarrowerInstead() {
+        val card = handCard(6, phone, smallest = 48.dp, largest, apart = 1.06f)
+
+        assertTrue("$card", card > 48.dp && card < size(6))
+        assertFalse(HandSpread(6, card.value, phone.value, 0f..1.06f).maxScroll > 0)
+        assertEquals(card.value * 1.06f, HandSpread(6, card.value, phone.value, 0f..1.06f).run { x(1, 0f) - x(0, 0f) }, 0.1f)
+    }
 }

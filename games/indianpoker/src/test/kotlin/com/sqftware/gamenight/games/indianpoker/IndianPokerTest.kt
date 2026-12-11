@@ -1,0 +1,197 @@
+package com.sqftware.gamenight.games.indianpoker
+
+import com.sqftware.gamenight.cards.CardGameContract
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.indianpoker.IndianPoker.allIn
+import com.sqftware.gamenight.games.indianpoker.IndianPoker.ante
+import com.sqftware.gamenight.games.indianpoker.IndianPoker.check
+import com.sqftware.gamenight.games.indianpoker.IndianPoker.fold
+import com.sqftware.gamenight.games.indianpoker.IndianPoker.shuffle
+import com.sqftware.gamenight.games.indianpoker.IndianPoker.take
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.seats
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class IndianPokerContractTest : CardGameContract<IndianPokerState>(IndianPoker) {
+    @Test
+    fun noChipIsEverMadeOrLost() = everyMatch { match, told ->
+        val state = match.state
+
+        assertTrue(told, state.chips.values.all { it >= 0 })
+        assertEquals(told, match.seats.size * state.rules[IndianPoker.chipsOption], IndianPoker.stakes(state).values.sumOf { it.sum() })
+    }
+
+    @Test
+    fun nobodyStillInSeesTheirOwnCardUntilTheBettingIsOver() = everyMatch { match, told ->
+        for (seat in if (match.state.won.isEmpty()) match.state.bets.keys - match.state.folded else emptySet()) {
+            assertEquals("$told, $seat", listOf(null), match.snapshot(seat).view.piles.single { it.id == IndianPoker.card(seat) }.pieces)
+        }
+    }
+}
+
+/** The last seat deals the first hand, so seat a bets first. */
+class IndianPokerTest {
+    private val a = Seat(0)
+    private val b = Seat(1)
+    private val c = Seat(2)
+
+    /** A hand in which each seat has the card given, and is about to bet, with so many chips after its ante. */
+    private fun hand(text: String, chips: List<Int>? = null, rules: Rules = Rules.DEFAULT): IndianPokerState {
+        val held = cards(text)
+        val everyone = seats(held.size)
+        val dealt = everyone.fold(IndianPoker.start(held.size, rules, seed = 1)) { state, seat -> state.making(seat, ante(seat)) }
+
+        val given = everyone.fold(dealt.table.gathered(IndianPoker.deck)) { table, seat -> table.move(IndianPoker.deck, listOf(table[IndianPoker.deck].indexOf(held[seat.index])), IndianPoker.card(seat)) }
+        val left = chips?.let { everyone.zip(it).toMap() } ?: dealt.chips
+
+        return dealt.copy(table = given, chips = left, toBet = dealt.toBet.filter { left.getValue(it) > 0 })
+    }
+
+    private fun IndianPokerState.making(seat: Seat, vararg moves: Move) = moves.fold(this) { state, move -> IndianPoker.making(state, seat, move) }
+
+    private fun IndianPokerState.offered(seat: Seat) = IndianPoker.legalMoves(this, seat)
+
+    private fun IndianPokerState.seen(by: Seat) = seats(chips.size).map { seat -> IndianPoker.view(this, by).piles.single { it.id == IndianPoker.card(seat) }.pieces.singleOrNull() }
+
+    private val IndianPokerState.inPot get() = IndianPoker.stakes(this).getValue(IndianPoker.pot).sum()
+
+    private fun say(word: String) = Move.Say(word)
+
+    @Test
+    fun eachPlayerAntesForACardThatAllOthersSeeAndNobodyBetsUntilEveryoneHasOne() {
+        val two = IndianPoker.start(players = 3, Rules.DEFAULT, seed = 1).run { making(c, ante(c)).making(a, ante(a)) }
+        val (first, third) = listOf(a, c).map { two.table[IndianPoker.card(it)].single() }
+
+        assertEquals(listOf(null, null, third), two.seen(by = a))
+        assertEquals(listOf(first, null, third), two.seen(by = b))
+        assertEquals(listOf(emptyList(), listOf(ante(b)), emptyList()), seats(3).map { two.offered(it) })
+
+        val all = two.making(b, ante(b))
+
+        assertEquals(3, all.inPot)
+        assertEquals(listOf(check, say("Bet 1"), say("Bet 5")), all.offered(a))
+        assertEquals(emptyList<Move>(), all.offered(b))
+    }
+
+    @Test
+    fun theLastBetIsSeenBeforeTheCardsAndWhatNobodyMatchedIsThenGivenBack() {
+        val bet = hand("AC KD", chips = listOf(15, 3)).making(a, say("Bet 5"))
+        val called = IndianPoker.play(bet, b, allIn)
+
+        assertEquals(listOf(10, 0, 10), listOf(called.chips[a], called.chips[b], called.inPot))
+        assertEquals(Notice("is all in", b), IndianPoker.notice(called, a))
+        assertEquals(12, IndianPoker.onward(called)?.chips?.get(a))
+    }
+
+    @Test
+    fun ifEveryoneChecksTheHighestCardWinsTheAntes() {
+        val over = hand("9C AD KS").making(a, check).making(b, check).making(c, check)
+
+        assertEquals(cards("9C AD KS"), over.seen(by = a))
+        assertEquals(Notice("wins with the A♦", b), IndianPoker.notice(over, a))
+        assertEquals(listOf(emptyList(), listOf(take(3)), emptyList()), seats(3).map { over.offered(it) })
+        assertEquals(mapOf(a to 19, b to 22, c to 19), over.making(b, take(3)).chips)
+    }
+
+    @Test
+    fun aBetIsCalledRaisedOrFoldedToUntilAllHavePutInTheSame() {
+        val bet = hand("9C AD KS").making(a, check).making(b, say("Bet 1"))
+
+        assertEquals(listOf(fold, say("Call 1"), say("Raise 1"), say("Raise 5")), bet.offered(c))
+
+        val raised = bet.making(c, say("Raise 5"))
+
+        assertEquals(listOf(fold, say("Call 6"), say("Raise 1"), say("Raise 5")), raised.offered(a))
+
+        val called = raised.making(a, fold).making(b, say("Call 5"))
+
+        assertEquals(mapOf(b to 15), called.won)
+    }
+
+    @Test
+    fun whoeverFoldsSeesTheirCardAndTheLastOneInWinsWithAnyCard() {
+        val folded = hand("AC 2D KS").making(a, check).making(b, say("Bet 5")).making(c, fold)
+
+        assertEquals(listOf(null, null, cards("KS").single()), listOf(a, b, c).map { folded.seen(by = it)[2] })
+        assertEquals(emptyMap<Seat, Int>(), folded.won)
+
+        val won = folded.making(a, fold)
+
+        assertEquals(Notice("wins, as everyone else folded", b), IndianPoker.notice(won, a))
+        // The 5 that nobody matched were never at stake
+        assertEquals(mapOf(b to 3), won.won)
+        assertEquals(19, won.chips[b])
+    }
+
+    @Test
+    fun aTieSplitsThePotWithTheOddChipToTheFirstFromTheDealersLeft() {
+        val tied = hand("KC KD 2S").making(a, check).making(b, check).making(c, check)
+
+        assertEquals(mapOf(a to 2, b to 1), tied.won)
+        assertEquals(Notice("It's a tie, so the pot is split"), IndianPoker.notice(tied, a))
+
+        assertEquals(listOf(listOf(take(2)), listOf(take(1)), emptyList()), seats(3).map { tied.offered(it) })
+        assertEquals(2, tied.making(b, take(1)).inPot)
+    }
+
+    @Test
+    fun aSeatThatIsAllInWinsFromEachOtherOnlyAsMuchAsItPutIn() {
+        val bet = hand("AC KD 2S", chips = listOf(2, 10, 10)).making(a, check).making(b, say("Bet 5")).making(c, say("Call 5"))
+
+        assertEquals(listOf(fold, allIn), bet.offered(a))
+
+        val over = bet.making(a, allIn)
+
+        assertEquals(mapOf(a to 9, b to 6), over.won)
+        assertEquals(Notice("wins 9 with the A♣", a), IndianPoker.notice(over, a))
+    }
+
+    @Test
+    fun nobodyIsAskedToBetAgainstSeatsThatAreAllIn() {
+        val allIns = hand("AC KD 2S", chips = listOf(5, 5, 20)).making(a, allIn).making(b, allIn)
+
+        assertEquals(listOf(fold, say("Call 5")), allIns.offered(c))
+        assertEquals(mapOf(a to 18), allIns.making(c, say("Call 5")).won)
+    }
+
+    @Test
+    fun theSmallestAndTheBiggestRaiseAreOfferedOrAllAPlayerHas() {
+        fun offered(biggest: Int, chips: Int) = hand("AC KD", listOf(chips, 20), Rules.DEFAULT.with(IndianPoker.raiseOption, biggest)).offered(a).drop(1)
+
+        assertEquals(listOf(say("Bet 1")), offered(biggest = 1, chips = 20))
+        assertEquals(listOf(say("Bet 1"), say("Bet 2")), offered(biggest = 2, chips = 20))
+        assertEquals(listOf(say("Bet 1"), allIn), offered(biggest = 5, chips = 2))
+        assertEquals(listOf(say("Bet 1"), say("Bet 5"), allIn), offered(biggest = Int.MAX_VALUE, chips = 20))
+    }
+
+    @Test
+    fun theAnteOfAnEndlessGameGoesUpAndIsAllThatAPlayerShortOfItHas() {
+        val start = IndianPoker.start(players = 2, Rules.DEFAULT.with(IndianPoker.handsOption, 0), seed = 1).copy(hand = 21)
+        val short = start.copy(chips = mapOf(a to 38, b to 2))
+
+        assertEquals(listOf(ante(a, 3), ante(b, 2)), seats(2).flatMap { short.offered(it) })
+        assertEquals("what b could not match goes back", 4, short.making(a, ante(a, 3)).making(b, ante(b, 2)).inPot)
+    }
+
+    @Test
+    fun aPlayerWithoutChipsIsOutAndTheDealPassesOnUntilTheMostChipsWinAfterTheLastHand() {
+        val over = hand("AC KD 2S", chips = listOf(5, 20, 5)).copy(hand = 9).making(a, allIn).making(b, fold).making(c, allIn).making(a, take(13))
+
+        assertEquals(setOf(a, b), over.contenders.stillIn)
+        assertEquals(a, over.dealer)
+        assertEquals(listOf(listOf(shuffle), emptyList(), emptyList()), seats(3).map { over.offered(it) })
+        assertEquals(listOf(listOf(ante(a)), listOf(ante(b)), emptyList()), over.making(a, shuffle).run { seats(3).map { offered(it) } })
+        assertNull(IndianPoker.outcome(over))
+        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), IndianPoker.outcome(over.copy(hand = 11)))
+    }
+}

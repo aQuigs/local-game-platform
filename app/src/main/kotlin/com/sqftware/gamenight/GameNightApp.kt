@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Cues
+import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
@@ -43,10 +44,10 @@ import com.sqftware.gamenight.ui.visit.PartedScreen
 
 /**
  * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
- * before sitting at a table, where [cues] tell of what happens.
+ * before sitting at a table, where [cues] tell of what happens and there may be [music].
  */
 @Composable
-fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues) {
+fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music) {
     val nearby = network.required()
     val noticed = notices.optional()
     val context = LocalContext.current
@@ -59,6 +60,12 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
     // Standing by takes power, so it stops while the app is out of sight
     LaunchedEffect(model.screen, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.tableCues.standBy(model.screen.games, cues) }
+    }
+
+    if (model.cues.music && model.screen.hasMusic) {
+        LaunchedEffect(lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play() }
+        }
     }
 
     // Each time the app is opened, since it may stay running in the background for days

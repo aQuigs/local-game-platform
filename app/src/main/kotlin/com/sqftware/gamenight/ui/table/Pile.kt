@@ -56,6 +56,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -200,7 +201,11 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
 
         // Two large dice leave it no room at their side
         if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, above = card > TableCard)
-        Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
+        if (!pile.isForChips) {
+            Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
+        } else if (pile.chips.isNotEmpty()) {
+            ChipStacks(pile.chips, card * CHIP, card, Modifier.align(Alignment.Center).testTag(chipsTag(pile.id)))
+        }
     }
 }
 

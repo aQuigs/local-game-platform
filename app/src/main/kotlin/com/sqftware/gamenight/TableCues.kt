@@ -5,8 +5,6 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
-import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
@@ -42,6 +40,7 @@ private fun moves(was: TableView, shown: TableView): List<Cue> {
     val (before, now) = comparable(was, shown)
 
     return PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
+        Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes },
         Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
         Cue.PIECE_TURNED.takeIf { turnedOver(before, now).isNotEmpty() },
         Cue.PIECE_DROPPED.takeIf { isDropped(before, now) },
@@ -49,14 +48,13 @@ private fun moves(was: TableView, shown: TableView): List<Cue> {
 }
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
-    // A space in reach may be listed only for that
-    fun isHeard(pile: PileView) = pile.kind == kind && (pile.pieces.isNotEmpty() || pile.place !is PilePlace.Cell)
-
-    // What glows makes no sound
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter(::isHeard).map { it.copy(glow = emptyMap()) }) }
+    // What glows makes no sound, nor does a space that is listed only to be in reach, and chips make their own
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList()) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
 }
+
+private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {

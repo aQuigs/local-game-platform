@@ -93,6 +93,14 @@ class CueTest {
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
 
     @Test
+    fun chipsThatAreBetSoundLikeThemAndNotLikeACard() {
+        fun staked(vararg chips: Int) = shown().copy(view = TableView(listOf(PileView(pile, "Hand", PileLayout.ROW, cards("7H"), chips = chips.toList()))))
+
+        assertCues(staked(), staked(5), Cue.CHIPS_MOVED)
+        assertCues(staked(5), staked(5))
+    }
+
+    @Test
     fun aTileThatIsShutClacks() {
         fun box(isUp: Boolean) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Flap(7, isUp)), PilePlace.Cell(0, 0), kind = PieceKind.FLAP))))
 
@@ -156,13 +164,6 @@ class CueTest {
         assertCues(board("a1"), cards)
         assertCues(cards, board("a1"))
         assertCues(board("a1"), board("a1", rolls = 2), Cue.DICE_ROLLED)
-    }
-
-    @Test
-    fun chipsPutWhereNothingLiesAreHeard() {
-        fun bet(vararg chips: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, emptyList(), chips = chips.toList()))))
-
-        assertCues(bet(), bet(5), Cue.CARD_MOVED)
     }
 
     @Test

@@ -17,6 +17,7 @@ import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
@@ -128,6 +129,22 @@ class PeekTest {
         compose.waitForIdle()
         ann.snapshots.value = dealt.copy(version = 2)
         assertHidden()
+    }
+
+    @Test
+    fun aCardThatAllButItsPlayerMaySeeIsHiddenOnceThePhoneIsTheirs() {
+        fun held(card: Card?) = PileView(PileId("held", Seat(1)), "Card", PileLayout.ROW, listOf(card))
+        val king = cards("KH").single()
+        ann.snapshots.value = ann.snapshots.value.run { copy(view = view.copy(piles = view.piles + held(king))) }
+        bea.snapshots.value = bea.snapshots.value.run { copy(view = view.copy(piles = view.piles + held(null))) }
+        play()
+        button.performClick()
+        assertShown()
+        assertTrue(isSeen(king))
+
+        ann.snapshots.value = ann.snapshots.value.copy(version = 1, moves = emptyList(), toAct = setOf(Seat(1)))
+        assertShown()
+        assertFalse(isSeen(king))
     }
 
     @Test

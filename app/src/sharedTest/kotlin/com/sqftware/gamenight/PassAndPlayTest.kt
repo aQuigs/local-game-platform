@@ -76,7 +76,7 @@ class PassAndPlayTest : PhonesNearby() {
                 }
                 await("the table to turn to $seat") { playing.looker == seat }
                 assertTrue("a hand is seen before it is shown", (hand(seat) + hand(other)).none(::isSeen))
-                assertTrue(compose.shows("Tap or hold to see your hand"))
+                assertTrue(compose.shows("Tap or hold to look"))
                 shoot("pass-hidden-$it")
                 press("Show hand")
                 shoot("pass-shown-$it")

@@ -157,6 +157,9 @@ data class PileView(
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)
+
+    /** Whether it can only be a place for chips, as a pot is, with neither a name nor pieces. */
+    val isForChips: Boolean get() = label.isEmpty() && pieces.isEmpty()
 }
 
 internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pieces + gaps.size) - gaps

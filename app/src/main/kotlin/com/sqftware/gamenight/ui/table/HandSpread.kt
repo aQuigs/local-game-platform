@@ -16,8 +16,8 @@ internal val FANNED = 0f..PEEK
 /** How much of the screen the cards packed at its sides may take between them. */
 private const val PACKED = 0.4f
 
-/** How wide the cards are in a hand of [count] across [width]: as wide as leaves them all spread, within these bounds. */
-fun handCard(count: Int, width: Dp, smallest: Dp, largest: Dp): Dp = min(largest, max(smallest, width / (1 + OVERLAP.start * (count - 1))))
+/** How wide the cards are in a hand of [count] across [width]: as wide as leaves them all spread, or so far [apart], within these bounds. */
+fun handCard(count: Int, width: Dp, smallest: Dp, largest: Dp, apart: Float = OVERLAP.start): Dp = min(largest, max(smallest, width / (1 + apart * (count - 1))))
 
 /**
  * Where a hand of [count] cards, each [card] wide, lies across a screen [width] wide. Too many to fit are spread in its

@@ -143,7 +143,9 @@ fun GameTable(
                 return@let
             }
 
-            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard)))
+            val whole = it.look.apart.takeIf { apart -> apart >= 1 }
+            val largest = min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard))
+            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, if (whole == null) TableCard else HandCard, largest, whole ?: OVERLAP.start)
 
             Hand(it, plan.near, touches.piles[it.pile.id], card, width)
         }

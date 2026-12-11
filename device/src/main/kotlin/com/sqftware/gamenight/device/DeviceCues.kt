@@ -20,12 +20,7 @@ private const val TAG = "DeviceCues"
 class DeviceCues(private val window: View) : Cues, AutoCloseable {
     private val pool = SoundPool.Builder()
         .setMaxStreams(5)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build(),
-        )
+        .setAudioAttributes(gameAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION))
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
 
@@ -69,6 +64,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         Cue.TILE_MOVED -> listOf(R.raw.tile_1, R.raw.tile_2, R.raw.tile_3, R.raw.tile_4)
         Cue.CHECKER_MOVED -> listOf(R.raw.checker_1, R.raw.checker_2, R.raw.checker_3)
         Cue.FLAP_MOVED -> listOf(R.raw.flap_1, R.raw.flap_2, R.raw.flap_3)
+        Cue.CHIPS_MOVED -> listOf(R.raw.chips_1, R.raw.chips_2, R.raw.chips_3, R.raw.chips_4, R.raw.chips_5, R.raw.chips_6)
         Cue.KNOCK -> listOf(R.raw.knock_1)
         Cue.BUST -> listOf(R.raw.bust_1)
         // It starts with a moment of silence, for the piece that took it to land

@@ -38,8 +38,8 @@ interface DeckGame<S, C : Piece> : Game<S> {
     /** Whether most players would sort a hand by its suits or colors, rather than by how high its cards are. */
     val isSortedBySuit: Boolean get() = false
 
-    /** What is bet on each pile, which lies on it in chips for everyone to see. */
-    fun stakes(state: S): Map<PileId, Int> = emptyMap()
+    /** What each chip that lies on a pile is worth, from the bottom, for everyone to see. */
+    fun stakes(state: S): Map<PileId, List<Int>> = emptyMap()
 
     /** Scores that the table shows on cards, each as a [SideScore], beside the piles in the middle of it. */
     fun scoreCards(state: S): Scores = emptyMap()
