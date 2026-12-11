@@ -16,13 +16,18 @@ class GameContractTest {
         override val moveLimit = 200
     }
 
+    private fun assertFails(game: Game<Countdown.State>, check: GameContract<Countdown.State>.() -> MatchCheck<Countdown.State>) {
+        assertThrows(AssertionError::class.java) { contractFor(game).run { everyMatch(check()) } }
+        assertThrows(AssertionError::class.java) { contractFor(game).everyMatchHoldsToTheContract() }
+    }
+
     @Test
     fun aGameThatNeverEndsFails() {
         val endless = object : Broken() {
             override fun choices(state: Countdown.State, seat: Seat) = Countdown.choices(state, seat).map { it.move.then { state.copy(turn = Seat((seat.index + 1) % state.players)) } }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(endless).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
+        assertFails(endless) { { _, _ -> } }
     }
 
     @Test
@@ -31,7 +36,7 @@ class GameContractTest {
             override fun choices(state: Countdown.State, seat: Seat) = emptyList<Choice<Countdown.State>>()
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(stuck).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
+        assertFails(stuck) { { _, _ -> } }
     }
 
     @Test
@@ -41,7 +46,7 @@ class GameContractTest {
                 override fun waitingOn(state: Countdown.State, able: Set<Seat>) = waits
             }
 
-            assertThrows(AssertionError::class.java) { contractFor(idle).theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() }
+            assertFails(idle) { ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver }
         }
     }
 
@@ -51,7 +56,7 @@ class GameContractTest {
             override fun outcome(state: Countdown.State) = state.winner?.let { Outcome(listOf(setOf(it))) }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(forgetful).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
+        assertFails(forgetful) { ::theEndPlacesEverySeatOnceAndLeavesNoMoves }
     }
 
     @Test
@@ -111,6 +116,6 @@ class GameContractTest {
             override fun start(players: Int, rules: Rules, seed: Long) = Countdown.start(players, rules, seed + deals++)
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(fickle).theSameSeedAndMovesGiveTheSameGame() }
+        assertThrows(AssertionError::class.java) { contractFor(fickle).everyMatchHoldsToTheContract() }
     }
 }

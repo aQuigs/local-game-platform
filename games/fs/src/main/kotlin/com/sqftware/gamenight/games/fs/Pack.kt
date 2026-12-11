@@ -26,7 +26,9 @@ internal interface Pack {
     val glimpse: String
 }
 
-internal val Rules.pack: Pack get() = if (this[Fs.properties]) Properties else PlayingCards(this[Fs.setOption])
+private val playingCards = Fs.setOption.choices.associateWith(::PlayingCards)
+
+internal val Rules.pack: Pack get() = if (this[Fs.properties]) Properties else playingCards.getValue(this[Fs.setOption])
 
 internal val Piece.group: Group get() = if (this is Deed) group else (this as Card).rank
 

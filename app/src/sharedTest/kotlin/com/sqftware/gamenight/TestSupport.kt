@@ -352,14 +352,19 @@ fun ComposeTestRule.playUntil(over: () -> Boolean = { shows("Game over") }, stal
 
 private val LONGEST_GAME = 4.minutes
 
+/** Whether a picture is being taken of the screen. */
+var isPictured = false
+    private set
+
 /** What is [drawn], which is the whole screen unless told otherwise. */
 fun ComposeTestRule.pixels(drawn: SemanticsNodeInteraction = onRoot()): PixelMap {
     val window = drawn.fetchSemanticsNode().root as ViewRootForTest
 
-    // Drawn afresh, since Robolectric can leave a window that has just opened blank until something in it changes
+    isPictured = true
+    // Drawn afresh, since Robolectric draws nothing that is not pictured
     runOnUiThread { window.view.invalidate() }
 
-    return drawn.captureToImage().toPixelMap()
+    return drawn.captureToImage().toPixelMap().also { isPictured = false }
 }
 
 /** Whether this run was asked for pictures. */

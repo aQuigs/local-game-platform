@@ -2,8 +2,12 @@ package com.sqftware.gamenight.table
 
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+/** Checks a match, and is told what to call it should it fail. */
+typealias MatchCheck<S> = (match: Match<S>, told: String) -> Unit
 
 /**
  * What every game must hold to, whatever its rules. A game's tests extend this, and it plays the game at random at every
@@ -33,26 +37,39 @@ abstract class GameContract<S>(private val game: Game<S>) {
      */
     protected open fun choose(snapshot: Snapshot, random: Random): Move = snapshot.moves.random(random)
 
-    @Test
-    fun theSameSeedAndMovesGiveTheSameGame() {
-        for (playthrough in playthroughs()) {
-            val once = playthrough.matches.map { it.state }.toList()
-            val again = playthrough.matches.map { it.state }.toList()
+    /** Made together of each match of [playthrough], since playing takes longer than checking. */
+    protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
+        theSameSeedAndMovesGiveTheSameGame(playthrough),
+        ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
+        ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
+        ::everySeatSeesTheSameCardsInAGameWithoutHands,
+        ::aGameWithNoChoicesNeverOffersASeatTwoMoves,
+        ::seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns,
+        ::aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat,
+        ::aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner,
+        ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
+        ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
+    )
 
-            assertEquals(playthrough.description, once, again)
-        }
+    @Test
+    fun everyMatchHoldsToTheContract() = playthroughs().forEach { playthrough ->
+        val checks = checks(playthrough)
+
+        playthrough.everyMatch { match, told -> checks.forEach { it(match, told) } }
     }
 
-    @Test
-    fun randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() {
-        for (playthrough in playthroughs()) {
-            val end = playthrough.matches.last()
-            val places = checkNotNull(end.outcome).places
+    private fun theSameSeedAndMovesGiveTheSameGame(playthrough: Playthrough<S>): MatchCheck<S> {
+        val again = playthrough.matches.iterator()
 
-            assertEquals(playthrough.description, end.seats, places.flatten().sortedBy { it.index })
-            assertTrue("${playthrough.description}: a place with no seat in it", places.none { it.isEmpty() })
-            assertEquals("${playthrough.description}: moves left after the end", emptySet<Seat>(), end.able)
-        }
+        return { match, told -> assertEquals(told, match.state, again.next().state) }
+    }
+
+    fun theEndPlacesEverySeatOnceAndLeavesNoMoves(match: Match<S>, told: String) {
+        val places = match.outcome?.places ?: return
+
+        assertEquals(told, match.seats, places.flatten().sortedBy { it.index })
+        assertTrue("$told: a place with no seat in it", places.none { it.isEmpty() })
+        assertEquals("$told: moves left after the end", emptySet<Seat>(), match.able)
     }
 
     /** Checks that nobody who does not peek could tell the state of [match] from [other]. */
@@ -66,8 +83,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals("$told, $seat", shown, instead)
     }
 
-    @Test
-    fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() = everyMatch { match, told ->
+    fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver(match: Match<S>, told: String) {
         if (match.onward == null) {
             assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
             assertEquals("$told: waits on ${match.toAct}", match.outcome == null, match.toAct.isNotEmpty())
@@ -108,40 +124,37 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     @Test
-    fun seatsSeeDifferentCardsOnlyInAGameThatHasHands() {
-        // A pile that only some see is laid out for them to choose from, unless it has secrets or is a seat's own
-        val differ = playthroughs().any {
-            it.matches.any { match ->
-                val views = match.seats.map { seat -> match.snapshot(seat).view }
-                val seen = views.flatMap { view -> view.peeked.piles }.groupBy({ pile -> pile.id }, { pile -> pile.pieces })
-
-                views.any { view -> view.hasSecrets } || seen.any { (id, each) -> each.distinct().size > 1 || id.seat != null && each.size < views.size && each.any { pieces -> pieces.isNotEmpty() } }
-            }
-        }
-
-        assertEquals("${game.name} has hands", game.hasHands, differ)
+    fun seatsSeeDifferentCardsInAGameThatHasHands() {
+        if (game.hasHands) assertTrue(game.name, playthroughs().any { it.matches.any(::seatsSeeDifferentCards) })
     }
 
-    @Test
-    fun aGameWithNoChoicesNeverOffersASeatTwoMoves() {
+    fun everySeatSeesTheSameCardsInAGameWithoutHands(match: Match<S>, told: String) {
+        if (!game.hasHands) assertFalse(told, seatsSeeDifferentCards(match))
+    }
+
+    private fun seatsSeeDifferentCards(match: Match<S>): Boolean {
+        val views = match.seats.map { match.snapshot(it).view }
+        val seen = views.flatMap { it.peeked.piles }.groupBy({ it.id }, { it.pieces })
+
+        // A pile that only some see is laid out for them to choose from, unless it has secrets or is a seat's own
+        return views.any { it.hasSecrets } || seen.any { (id, each) -> each.distinct().size > 1 || id.seat != null && each.size < views.size && each.any { it.isNotEmpty() } }
+    }
+
+    fun aGameWithNoChoicesNeverOffersASeatTwoMoves(match: Match<S>, told: String) {
         if (game.hasChoices) return
 
-        everyMatch { match, told -> match.seats.forEach { assertTrue("$told, $it", match.snapshot(it).moves.size <= 1) } }
+        match.seats.forEach { assertTrue("$told, $it", match.snapshot(it).moves.size <= 1) }
     }
 
-    @Test
-    fun seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns() {
+    fun seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns(match: Match<S>, told: String) {
         if (game.hasHands || !game.takesTurns) return
 
-        everyMatch { match, told ->
-            val reached = match.seats.flatMap { seat -> match.snapshot(seat).moves.filterIsInstance<Move.Take>().map { it.from }.distinct() }
-            assertEquals(told, reached.distinct(), reached)
-        }
+        val reached = match.seats.flatMap { seat -> match.snapshot(seat).moves.filterIsInstance<Move.Take>().map { it.from }.distinct() }
+        assertEquals(told, reached.distinct(), reached)
     }
 
     /** A table screen draws such a pile with the one it lies on, so over any other it would not be drawn at all. */
-    @Test
-    fun aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat() = everyMatch { match, told ->
+    fun aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat(match: Match<S>, told: String) {
         val piles = match.snapshot(match.seats.first()).view.piles
         val over = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { pile to it.pile } }
 
@@ -153,8 +166,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     /** As for a pile over another. */
-    @Test
-    fun aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner() = everyMatch { match, told ->
+    fun aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner(match: Match<S>, told: String) {
         val piles = match.snapshot(match.seats.first()).view.piles
         val around = piles.mapNotNull { pile -> (pile.place as? PilePlace.Around)?.let { pile to it } }
 
@@ -167,8 +179,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     /** As a table lays out a row for each seat. */
-    @Test
-    fun aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile() = everyMatch { match, told ->
+    fun aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile(match: Match<S>, told: String) {
         val view = match.snapshot(match.seats.first()).view
         val (straight, others) = view.piles.partition { it.layout == PileLayout.CHAIN && it.place !is PilePlace.Around }
         val owners = straight.map { it.id.seat }
@@ -180,43 +191,41 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertTrue(told, straight.isEmpty() || view.sheet == null)
     }
 
-    @Test
-    fun everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() {
-        // What the slow checks turn on, so that each is made once
-        val tried = mutableSetOf<Any>()
+    // What the slow checks turn on, so that each is made once
+    private val tried = mutableSetOf<Any>()
 
-        everyMatch { match, told ->
-            for (seen in match.able.map(match::snapshot)) {
-                val shown = seen.view.piles.associate { it.id to it.pieces }
+    fun everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice(match: Match<S>, told: String) {
+        for (seen in match.able.map(match::snapshot)) {
+            val shown = seen.view.piles.associate { it.id to it.pieces }
 
-                fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true
+            fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true
 
-                val amiss = seen.moves.filterNot { move ->
-                    when (move) {
-                        is Move.Flip -> move.from in shown && move.to in shown
-                        is Move.Play -> move.from.holds(move.positions) && move.to in shown
-                        is Move.Take -> move.from in shown && move.to in shown
-                        is Move.Swap -> move.from.holds(listOf(move.position)) && move.with.holds(listOf(move.other))
-                        is Move.Say -> true
-                        is Move.Roll -> move.pile.holds(move.kept)
-                        is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
-                        is Move.Point -> move.seat in match.seats
-                        is Move.Write -> move.text.isEmpty() || move.covers(move)
-                    }
+            val amiss = seen.moves.filterNot { move ->
+                when (move) {
+                    is Move.Flip -> move.from in shown && move.to in shown
+                    is Move.Play -> move.from.holds(move.positions) && move.to in shown
+                    is Move.Take -> move.from in shown && move.to in shown
+                    is Move.Swap -> move.from.holds(listOf(move.position)) && move.with.holds(listOf(move.other))
+                    is Move.Say -> true
+                    is Move.Roll -> move.pile.holds(move.kept)
+                    is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
+                    is Move.Point -> move.seat in match.seats
+                    is Move.Write -> move.text.isEmpty() || move.covers(move)
                 }
-                assertEquals(told, emptyList<Move>(), amiss)
+            }
+            assertEquals(told, emptyList<Move>(), amiss)
 
-                if (tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
-                    assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> seen.moves.count { it == move || it.covers(move) } > 1 })
-                    assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
-                }
+            if (tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
+                assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> seen.moves.count { it == move || it.covers(move) } > 1 })
+                assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
             }
         }
     }
 
-    /** Runs [check] on every match of every playthrough, with what to call it should it fail. */
-    protected fun everyMatch(check: (match: Match<S>, told: String) -> Unit) =
-        playthroughs().forEach { game -> game.matches.forEach { check(it, "${game.description}, version ${it.version}") } }
+    /** Runs [check] on every match of every playthrough. */
+    fun everyMatch(check: MatchCheck<S>) = playthroughs().forEach { it.everyMatch(check) }
+
+    private fun Playthrough<S>.everyMatch(check: MatchCheck<S>) = matches.forEach { check(it, "$description, version ${it.version}") }
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {

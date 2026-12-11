@@ -3,6 +3,8 @@ package com.sqftware.gamenight.cards
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Rules
 import org.junit.Assert.assertEquals
@@ -21,13 +23,13 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     /** A card as it lies in its pile, for one that a view marks, as a wild with the color named for it. */
     protected open fun unmarked(card: Piece?): Piece? = card
 
-    @Test
-    fun theTableAlwaysHoldsExactlyThePack() {
-        for (playthrough in playthroughs()) {
-            val whole = pack(playthrough.players, playthrough.rules).sortedBy { it.toString() }
+    override fun checks(playthrough: Playthrough<S>) =
+        super.checks(playthrough) + theTableAlwaysHoldsExactly(pack(playthrough.players, playthrough.rules)) + ::aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows
 
-            playthrough.matches.forEach { assertEquals(playthrough.description, whole, game.table(it.state).cards.sortedBy { card -> card.toString() }) }
-        }
+    fun theTableAlwaysHoldsExactly(pack: List<C>): MatchCheck<S> {
+        val whole = pack.groupingBy { it }.eachCount()
+
+        return { match, told -> assertEquals(told, whole, game.table(match.state).cards.groupingBy { it }.eachCount()) }
     }
 
     @Test
@@ -51,8 +53,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
      * Holds a game that builds its own view to what its piles' faces allow. Which piles a game deals face down is the
      * game's own rule, and its own tests say what each seat should see.
      */
-    @Test
-    fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
+    fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows(match: Match<S>, told: String) {
         for (seat in match.seats) {
             val lying = game.table(match.state).viewFor(seat, game.stakes(match.state))
             // What is not of its deck, as a board, is for its view to say
