@@ -30,10 +30,11 @@ class UpnpRouterTest {
     private val home = InetAddress.getLoopbackAddress()
     private val door = DatagramSocket(InetSocketAddress(home, 0))
     private val web = HttpServer.create(InetSocketAddress(home, 0), 0)
-    private val router = UpnpRouter(InetSocketAddress(home, door.localPort))
+    private val router = UpnpRouter({ seen }, InetSocketAddress(home, door.localPort))
 
     private val ports = mutableMapOf<String, String>()
     private var address = "203.0.113.7"
+    private var seen: String? = "203.0.113.7"
     private var taken = emptySet<String>()
     private var leases = true
 
@@ -163,6 +164,23 @@ class UpnpRouterTest {
 
         assertEquals(Invitation.RouterShut(4000, "127.0.0.1", noAddress = true), whyNot())
         assertEquals(emptyMap<String, String>(), ports)
+    }
+
+    @Test
+    fun aRouterSeenAtAnotherAddressThanItsOwnIsShut() {
+        seen = "198.51.100.9"
+        plugIn()
+
+        assertEquals(Invitation.RouterShut(4000, "127.0.0.1", noAddress = true), whyNot())
+        assertEquals(emptyMap<String, String>(), ports)
+    }
+
+    @Test
+    fun aRouterIsBelievedWhenNothingSaysWhereItIsSeen() = runBlocking {
+        seen = null
+        plugIn()
+
+        router.opening(4000) { at -> assertEquals(Door("203.0.113.7", 4000), at) }
     }
 
     @Test

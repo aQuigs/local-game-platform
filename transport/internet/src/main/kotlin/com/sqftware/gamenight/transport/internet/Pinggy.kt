@@ -5,8 +5,6 @@ import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
 import java.io.IOException
 import java.io.OutputStream
-import java.net.Inet4Address
-import java.net.InetAddress
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -105,11 +103,7 @@ class Pinggy(
         }
         val (name, outside) = ADDRESS.find(heard.text)?.destructured ?: throw IOException("no address in “${heard.text.trim().take(MOST_SHOWN)}”")
 
-        // An invite has room for no other kind of address
-        val address = InetAddress.getAllByName(name).firstNotNullOfOrNull { (it as? Inet4Address)?.hostAddress }
-            ?: throw IOException("$name has no IPv4 address")
-
-        return Door(address, outside.toInt(), lasts)
+        return Door(ipv4(name), outside.toInt(), lasts)
     }
 }
 

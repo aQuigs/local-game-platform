@@ -117,10 +117,9 @@ private val prints = """
 
 /** Every property, in the order a hand is sorted by, and what is on its deed. */
 private val deeds get() = Property.entries.joinToString("\n", "export const DEEDS = {\n", "\n};\n") { property ->
-    val raises = property.raises.joinToString { (what, charge) -> "['$what', '$charge']" }
     val terms = property.terms.joinToString { "'$it'" }
 
-    "    ${property.name}: { title: '${property.title}', heading: '${property.heading}', group: '${property.group}', picture: '${property.picture.orEmpty()}', rent: '${property.rent}', raises: [$raises], terms: [$terms] },"
+    "    ${property.name}: { title: '${property.title}', heading: '${property.heading}', group: '${property.group}', picture: '${property.picture.orEmpty()}', terms: [$terms], note: '${property.note}', mortgage: ${property.mortgage} },"
 }
 
 /** Opens the app at this table, on an Android phone that has it, and the page on one that does not. */

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
@@ -363,16 +364,15 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                     Box(board.slant?.lay(size.width) ?: Modifier, AbsoluteAlignment.TopLeft) {
                         for ((cell, pile) in drawn) {
                             val dye = cell.dye
+                            val flat = board.flat(cell, pile, size, whole)
                             val marked = when {
                                 pile.layout == PileLayout.ROW -> Modifier.lined()
                                 dye == Dye.BLACK -> Modifier
                                 dye != null -> Modifier.background(dye.print).border(Dp.Hairline, Color.White)
                                 board.slant != null -> Modifier.printed(cell, board.isFar(cell)).glowing(glow(cell, pile).takeIf { cell.columns == 1 })
-                                cell.shade == Shade.CHOICE -> if (pile.glow.isEmpty()) Modifier else Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = Ring)
+                                cell.shade == Shade.CHOICE -> if (pile.glow.isEmpty()) Modifier else Modifier.requiredSize(flat.piece, flat.piece * pile.kind.look.aspect).ringed(Ring * 2, LocalTableColors.current.playable, corner = Ring)
                                 else -> Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))
                             }
-
-                            val flat = board.flat(cell, pile, size, whole)
 
                             Box(at(flat.cell).then(marked), if (dye != null && pile.pieces.isNotEmpty()) Alignment.TopCenter else Alignment.Center) {
                                 if (cell.shade == Shade.MARQUEE) MarqueeLabel(pile, flat.piece)

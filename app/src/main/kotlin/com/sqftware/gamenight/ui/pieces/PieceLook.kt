@@ -84,7 +84,8 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.BLOCK -> BlockLook
     PieceKind.PORTRAIT -> PortraitLook
     PieceKind.HEADSHOT -> HeadshotLook
-    PieceKind.PHRASE -> PhraseLook
+    PieceKind.PHRASE -> PosterLook
+    PieceKind.SLIP -> SlipLook
     PieceKind.TOKEN -> TokenLook
     PieceKind.PICTURE_CARD -> PictureCardLook
     PieceKind.BADGE -> BadgeLook
@@ -100,6 +101,8 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.BAG -> BagLook
 }
 
+private val PosterLook = PhraseLook(aspect = 1.15f)
+private val SlipLook = PhraseLook(aspect = 0.6f)
 private val GemLook = OrbLook(row = 0, "stone")
 private val PinLook = OrbLook(row = 1, "peg")
 private val StoneLook = OrbLook(row = 2, "stone")
@@ -121,7 +124,9 @@ private object DeedLook : PieceLook(R.string.cards, aspect = 1.14f, corner = 0.0
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val deed = piece as? Deed
 
-        CardFrame(isBack = false, width, modifier, deed.spoken().takeIf { speaks }, dimmed, aspect, corner) { if (deed == null) DeedBack(width) else DeedFace(deed, width) }
+        CardFrame(isBack = false, width, modifier, deed.spoken().takeIf { speaks }, dimmed, aspect, corner) {
+            if (deed == null) DeedBack(width) else if (deed.isMortgaged) MortgagedFace(deed.property, width) else DeedFace(deed.property, width)
+        }
     }
 }
 

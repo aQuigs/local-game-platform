@@ -30,6 +30,10 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PORTRAIT(isHinged = true),
     HEADSHOT(isCard = true),
     PHRASE(isCard = true),
+
+    /** A phrase on a card that is wider than it is tall. */
+    SLIP(isCard = true),
+
     TOKEN,
     PICTURE_CARD(isCard = true),
     BADGE(isCard = true),
