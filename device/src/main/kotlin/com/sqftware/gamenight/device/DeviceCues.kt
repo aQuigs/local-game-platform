@@ -69,6 +69,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         Cue.GEM_MOVED -> listOf(R.raw.gem_1)
         Cue.PIN_MOVED -> listOf(R.raw.pin_1)
         Cue.STONE_MOVED -> listOf(R.raw.stone_1)
+        Cue.MARBLE_MOVED -> listOf(R.raw.marble_1)
         Cue.HANDFUL_TAKEN -> listOf(R.raw.handful_1)
         Cue.PEN_USED -> listOf(R.raw.pen_1, R.raw.pen_2, R.raw.pen_3)
         Cue.TRAY_SHAKEN -> listOf(R.raw.tray_1)

@@ -124,11 +124,14 @@ fun GameTable(
         // No wider than over the first row, which has more seats, so that what is said over both is as large
         val share = groups.size / plan.farTable.groups.size.toFloat()
 
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
+        // Which all that are played here give it room for alike, unless they have piles to be over
+        val (cornerOfAll, cornerOfLast) = if (plan.board != null && groups.all { it.seat?.here == true }) corner to 0.dp else 0.dp to corner
+
+        Row(Modifier.padding(end = cornerOfAll), Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
                 // Clear of the corner, and a name alone still in the middle
-                val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
+                val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) cornerOfLast else 0.dp, end = if (group == groups.last()) cornerOfLast else 0.dp)
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 

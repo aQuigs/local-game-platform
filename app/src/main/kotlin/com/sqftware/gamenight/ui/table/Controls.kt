@@ -73,9 +73,9 @@ import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-/** A seat's name, marked while the table waits on it. A [partner]'s stands out from the others'. */
+/** A seat's name, in so many [lines], marked while the table waits on it. A [partner]'s stands out from the others'. */
 @Composable
-fun SeatName(seat: SeatUi, partner: Boolean = false) {
+fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1) {
     Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
         if (seat.toAct) {
             val waiting = waitingWords(listOf(seat))
@@ -89,9 +89,9 @@ fun SeatName(seat: SeatUi, partner: Boolean = false) {
             color = if (partner) MaterialTheme.colorScheme.onSecondary else Color.Unspecified,
             style = MaterialTheme.typography.seatName,
             fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(SmallestName, MaterialTheme.typography.seatName.fontSize, 0.5.sp),
+            autoSize = MaterialTheme.typography.seatName.fontSize.let { if (lines > 1) WholeWords(it) else TextAutoSize.StepBased(SmallestName, it, 0.5.sp) },
         )
     }
 }
@@ -126,12 +126,12 @@ fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAl
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,
         overflow = TextOverflow.Ellipsis,
-        autoSize = WholeFacts(style.fontSize),
+        autoSize = WholeWords(style.fontSize),
     )
 }
 
-/** As large as [largest] while every line ends between facts. Compose's own sizing would sooner break one in two than shrink it. */
-private data class WholeFacts(private val largest: TextUnit) : TextAutoSize {
+/** As large as [largest] while every line ends between words, of which a fact is one. Compose's own sizing would sooner break one in two than shrink it. */
+private data class WholeWords(private val largest: TextUnit) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
         generateSequence(largest.value) { it - 0.5f }.first { it <= SMALLEST / fontScale || performLayout(constraints, text, it.sp).isWhole }.sp
 
@@ -150,6 +150,9 @@ private data class WholeFacts(private val largest: TextUnit) : TextAutoSize {
 private val Narrow = 240.dp
 private const val NARROW_WORDS = 2
 
+/** Those around a board that are narrower than this have room for no more than a name, in two lines. */
+private val OnlyNamed = 80.dp
+
 /** How far in from a button's sides its words are, from where there is little room to where there is enough, and how small words may be drawn for the sake of it. */
 private val ButtonMargin = 4.dp..14.dp
 private const val SMALLER = 0.75f
@@ -165,6 +168,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth
         val narrow = width < Narrow
+        val onlyNamed = width < OnlyNamed && ui.view.hasBoard
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
         val wording = LocalWording.current
         val bidding = offer.bids[offer.bid]
@@ -192,9 +196,9 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
                     Column(Modifier.weight(1f)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
                             mark()
-                            SeatName(seat)
+                            SeatName(seat, lines = if (onlyNamed) 2 else 1)
                         }
-                        if (controlled) {
+                        if (controlled && !onlyNamed) {
                             Hint(hint(seat, ui, offer))
                         }
                     }

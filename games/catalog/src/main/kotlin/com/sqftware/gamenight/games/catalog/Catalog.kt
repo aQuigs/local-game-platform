@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
+import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.coup.Coup
 import com.sqftware.gamenight.games.cribbage.Cribbage
@@ -67,6 +68,7 @@ val Catalog: List<Game<*>> = listOf(
     Bridge,
     Checkers,
     Chess,
+    ChineseCheckers,
     Clue,
     Coup,
     Cribbage,
