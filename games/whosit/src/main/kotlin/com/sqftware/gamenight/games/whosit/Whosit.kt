@@ -18,9 +18,11 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 
 /** A [card] that has been used to ask a [question], which one for [Question.ANY] has not got on it. */
@@ -93,7 +95,6 @@ object Whosit : Game<WhositState> {
     internal val no = Move.Say("No")
     internal val guess = Move.Say("Guess")
     internal val back = Move.Say("Don't guess")
-    internal val endTurn = Move.Say("End turn")
 
     internal val deck = PileId("deck")
     internal val discards = PileId("discards")
@@ -158,7 +159,7 @@ object Whosit : Game<WhositState> {
         }
     }
 
-    override fun outcome(state: WhositState): Outcome? = state.winner?.let { Outcome(listOf(setOf(it), state.others.toSet())) }
+    override fun outcome(state: WhositState): Outcome? = wonBy(setOfNotNull(state.winner), state.seats.size)
 
     override fun view(state: WhositState, seat: Seat): TableView = with(state) {
         val isChoosing = phase is Phase.Choosing && seat == turn

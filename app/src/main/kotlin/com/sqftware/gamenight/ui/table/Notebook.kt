@@ -3,24 +3,17 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.ui.Mark
-import com.sqftware.gamenight.ui.theme.Cloth
+import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.theme.insideRail
 
 /** What a touch on a place in a notebook writes there, after what is there now. */
@@ -52,15 +45,13 @@ class Notebooks {
 }
 
 @Composable
-internal fun NotebookMark(onOpen: () -> Unit) = Mark(stringResource(R.string.notebook), onOpen) { Text("✎", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge) }
+internal fun NotebookMark(onOpen: () -> Unit) = Mark(stringResource(R.string.notebook), "✎", onOpen)
 
 /** What a seat has seen for itself, over the whole screen, to add to with a [pencil]. */
 @Composable
-fun Notebook(sheet: Sheet, seats: List<SeatUi>, pencil: Pencil, onClose: () -> Unit) = Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-    Cloth {
-        Column(Modifier.fillMaxSize().insideRail().padding(12.dp), Arrangement.spacedBy(Gap)) {
-            ScoreSheet(sheet, seats, Modifier.weight(1f), pencil = pencil)
-            Button(onClick = onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.how_to_play_close)) }
-        }
+fun Notebook(sheet: Sheet, seats: List<SeatUi>, pencil: Pencil, onClose: () -> Unit) = OverAll(onClose) { close ->
+    Column(Modifier.fillMaxSize().insideRail().padding(12.dp), Arrangement.spacedBy(Gap)) {
+        ScoreSheet(sheet, seats, Modifier.weight(1f), pencil = pencil)
+        close()
     }
 }

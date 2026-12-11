@@ -149,7 +149,7 @@ class CueTest {
 
             return shown().copy(view = TableView(spaces + reach.map { space(it, emptyList()) } + dice, board = PrintedBoard.MANSION))
         }
-        val cards = shown().copy(view = TableView(listOf(PileView(PileId("pick"), "", PileLayout.STACK, listOf(PictureCard(0, "Red")), PilePlace.Cell(0, 0, Shade.BARE), kind = PieceKind.PICTURE_CARD))))
+        val cards = shown().copy(view = TableView(listOf(PileView(PileId("pick"), "", PileLayout.STACK, listOf(PictureCard(0, "Red")), PilePlace.Cell(0, 0, Shade.CHOICE), kind = PieceKind.PICTURE_CARD)), board = PrintedBoard.MANSION))
 
         assertCues(board("hall"), board("hall", reach = listOf("a1", "a2")))
         assertCues(board("hall", reach = listOf("a1", "a2")), board("a1", reach = listOf("a2")), Cue.CHECKER_MOVED)

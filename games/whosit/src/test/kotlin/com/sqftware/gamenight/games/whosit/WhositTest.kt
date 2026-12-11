@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
@@ -122,7 +123,7 @@ class WhositTest : GameContract<WhositState>(Whosit) {
         assertEquals(listOf("black"), Whosit.view(drawn, cy).facts.filter { bea in it.seats }.map { it.label })
         assertEquals(7, drawn.hand.size)
         assertEquals(ann, drawn.turn)
-        assertTrue(drawn.moves(ann).containsAll(listOf(Whosit.guess, Whosit.endTurn)))
+        assertTrue(drawn.moves(ann).containsAll(listOf(Whosit.guess, endTurn)))
     }
 
     @Test
@@ -131,14 +132,14 @@ class WhositTest : GameContract<WhositState>(Whosit) {
 
         assertEquals(listOf(Asked(Question.MALE)), drawn.discards)
         assertEquals(7, drawn.hand.size)
-        assertEquals(listOf(Whosit.guess, Whosit.endTurn), drawn.moves(ann))
-        assertEquals(bea, drawn.after(Whosit.endTurn).turn)
+        assertEquals(listOf(Whosit.guess, endTurn), drawn.moves(ann))
+        assertEquals(bea, drawn.after(endTurn).turn)
     }
 
     @Test
     fun aTurnCannotEndBeforeAnythingIsAskedUnlessThereIsNothingToAsk() {
-        assertFalse(Whosit.endTurn in start.moves(ann))
-        assertEquals(listOf(Whosit.guess, Whosit.endTurn), table(Role.VAMPIRE, Role.JUDGE, Role.WAITER, hand = emptyList(), deck = emptyList()).moves(ann))
+        assertFalse(endTurn in start.moves(ann))
+        assertEquals(listOf(Whosit.guess, endTurn), table(Role.VAMPIRE, Role.JUDGE, Role.WAITER, hand = emptyList(), deck = emptyList()).moves(ann))
     }
 
     @Test
@@ -172,7 +173,7 @@ class WhositTest : GameContract<WhositState>(Whosit) {
         assertNull(Whosit.outcome(wrong))
         assertEquals(listOf("1 yes", "1 no"), wrong.shows(ann, Whosit.asked).map { (it as Phrase).words })
         assertEquals(listOf(null, null), wrong.shows(bea, Whosit.asked))
-        assertEquals(listOf(Whosit.endTurn), wrong.moves(ann))
+        assertEquals(listOf(endTurn), wrong.moves(ann))
     }
 
     @Test

@@ -29,21 +29,24 @@ import kotlinx.coroutines.launch
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
-fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
-    *before?.let { comparable(it.view, now.view) }?.let { (was, view) -> moves(was, view) }.orEmpty().toTypedArray(),
+fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.let { moves(it.view, now.view) }.orEmpty() + listOfNotNull(
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
         seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
         else -> null
     },
-).distinct()
+)).distinct()
 
-private fun moves(before: TableView, now: TableView): List<Cue> = PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
-    Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
-    Cue.PIECE_TURNED.takeIf { turnedOver(before, now).isNotEmpty() },
-    Cue.PIECE_DROPPED.takeIf { isDropped(before, now) },
-)
+private fun moves(was: TableView, shown: TableView): List<Cue> {
+    val (before, now) = comparable(was, shown)
+
+    return PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
+        Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
+        Cue.PIECE_TURNED.takeIf { turnedOver(before, now).isNotEmpty() },
+        Cue.PIECE_DROPPED.takeIf { isDropped(before, now) },
+    )
+}
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
     // A space in reach may be listed only for that

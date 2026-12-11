@@ -170,7 +170,8 @@ function changed() {
 
 /** What the host showed before and now, without what lies on their boards where one has taken the other's place: none of that has moved. As the app's `comparable`. */
 function comparable(before, now) {
-    if (!before || !now || before.view.board === now.view.board) return [before, now];
+    const isChoosing = ({ view }) => view.piles.some(({ place }) => place?.shade === 'CHOICE');
+    if (!before || !now || isChoosing(before) === isChoosing(now)) return [before, now];
 
     return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
 }

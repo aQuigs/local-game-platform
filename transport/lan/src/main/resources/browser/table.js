@@ -212,9 +212,10 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
         const cells = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } })).sort((a, b) => a.place.row - b.place.row);
         if (!cells.length) return null;
 
-        const printed = PRINTED[view.board];
-        const rows = printed?.rows ?? Math.max(...cells.map(({ place }) => place.row + place.rows));
-        const columns = printed?.columns ?? Math.max(...cells.map(({ place }) => place.column + place.columns));
+        const isChoosing = cells.some(({ place }) => place.shade === 'CHOICE');
+        const printed = !isChoosing && PRINTED[view.board];
+        const rows = printed ? printed.rows : Math.max(...cells.map(({ place }) => place.row + place.rows));
+        const columns = printed ? printed.columns : Math.max(...cells.map(({ place }) => place.column + place.columns));
         const isLong = cells.some(({ layout, place }) => layout === 'COLUMN' && place.rows === 1);
         const slant = cells.some(({ place }) => place.shade === 'SHEET') ? slanted(columns, rows) : null;
 
@@ -230,7 +231,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
             const moves = pile.pieces.findLastIndex((_, position) => offer.canPlay(keyOf(pile.id), position));
             const top = moves < 0 ? last : moves;
             const [looks = '', onclick] = touch(pile, top);
-            const isBare = shade === 'BARE';
+            const isBare = isChoosing || shade === 'BARE';
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
@@ -238,7 +239,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
             const isMarquee = shade === 'MARQUEE';
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? -1 : 0);
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && look.isCard ? 'for-cards' : ''} ${wide * tall === 1 ? 'single' : ''} ${isWhole ? looks : ''}`;
+            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isWhole ? looks : ''}`;
             const held = !pile.pieces.length ? 'empty' : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (printed ? 1 : CHOICE))}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
             // Clear of the frame around the middle
@@ -250,7 +251,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
                 shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()}` : cells.every(({ place }) => place.shade === 'BARE') ? 'choices' : slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares';
+        const sort = printed ? `printed ${view.board.toLowerCase()}` : isChoosing ? 'choices' : slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares';
 
         return h('div', { class: `board ${sort}`, style: style({ columns, rows, ...slant?.size }) }, slant?.sheet(cells), cells.map(cell));
     }
@@ -404,7 +405,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
     const scores = (ours) => (view.scores ?? []).filter(({ side }) => side.includes(near.seat) === ours).map((score) => scoreCards(score, ours ? 'Us' : 'Them'));
     const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.pieces.length).map((pile) => `${pile.label}: ${pile.pieces.length}`);
 
-    return h('div', { class: 'table' },
+    return h('div', { class: `table ${view.board ? 'pictured' : ''}` },
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),

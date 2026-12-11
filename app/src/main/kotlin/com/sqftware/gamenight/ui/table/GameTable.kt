@@ -143,7 +143,7 @@ fun GameTable(
                 return@let
             }
 
-            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, if (plan.isTight) max(tallest / it.look.aspect, HandCard) else tallest / it.look.aspect))
+            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard)))
 
             Hand(it, plan.near, touches.piles[it.pile.id], card, width)
         }
@@ -213,8 +213,8 @@ private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> U
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
 
-/** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. What there is to know where there is a notebook is kept there. */
-private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else if (notebook != null) 2 else strip.groups.size / 2 + 1
+/** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room. */
+private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else if (board != null) 2 else strip.groups.size / 2 + 1
 
 /** How a seat's name, what is said of it or of the table, and a pile's name are written. */
 internal val Typography.seatName get() = titleMedium.copy(lineHeight = 20.sp)

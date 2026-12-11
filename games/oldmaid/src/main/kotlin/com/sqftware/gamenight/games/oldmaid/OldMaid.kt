@@ -4,7 +4,6 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
@@ -20,6 +19,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then

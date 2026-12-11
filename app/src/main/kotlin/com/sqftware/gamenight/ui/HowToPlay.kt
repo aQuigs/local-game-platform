@@ -58,8 +58,12 @@ fun GameTitle(game: String, guide: Guide) {
 /** The way to read how a game is played from its table, where there is no room for the words. */
 @Composable
 fun HowToPlayMark(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    Mark(stringResource(R.string.how_to_play), onOpen, modifier) { Text("?", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge) }
+    Mark(stringResource(R.string.how_to_play), "?", onOpen, modifier)
 }
+
+@Composable
+fun Mark(described: String, sign: String, onTouch: () -> Unit, modifier: Modifier = Modifier) =
+    Mark(described, onTouch, modifier) { Text(sign, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge) }
 
 /** A control for a table, where there is no room for the words it is [described] by. */
 @Composable
@@ -70,29 +74,33 @@ fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, 
     }
 }
 
+/** Over the whole screen, with a button to close it somewhere in its [content]. */
+@Composable
+fun OverAll(onClose: () -> Unit, content: @Composable (close: @Composable () -> Unit) -> Unit) = Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+    Cloth { content { Button(onClick = onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.how_to_play_close)) } } }
+}
+
 /** How [game] is played at this table, over the whole screen. */
 @Composable
 fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
     val wording = LocalWording.current
 
-    Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Cloth {
-            Page(footer = { Button(onClick = onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.how_to_play_close)) } }) {
-                Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
+    OverAll(onClose) { close ->
+        Page(footer = { close() }) {
+            Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
 
-                for (worth in guide.worths) {
-                    WorthRow(worth)
-                }
-                for (paragraph in guide.howToPlay) {
-                    Text(wording.of(paragraph), style = MaterialTheme.typography.bodyLarge)
-                }
+            for (worth in guide.worths) {
+                WorthRow(worth)
+            }
+            for (paragraph in guide.howToPlay) {
+                Text(wording.of(paragraph), style = MaterialTheme.typography.bodyLarge)
+            }
 
-                if (guide.rules.isNotEmpty()) {
-                    Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                }
-                for (rule in guide.rules) {
-                    RuleRow(rule)
-                }
+            if (guide.rules.isNotEmpty()) {
+                Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            }
+            for (rule in guide.rules) {
+                RuleRow(rule)
             }
         }
     }

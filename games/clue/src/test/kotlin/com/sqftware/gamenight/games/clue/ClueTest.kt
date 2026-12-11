@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
@@ -20,7 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClueTest : GameContract<ClueState>(Clue) {
-    /** Seldom accuses, for most of the game to be suggestions, but then mostly goes through with it. */
+    /** Seldom accuses, for most of the game to be suggestions, but then mostly goes through with it. Half the time it gets on with its turn. */
     override fun choose(snapshot: Snapshot, random: Random): Move {
         val isAccusing = Clue.back in snapshot.moves
         val unlikely = if (isAccusing) Clue.back else Clue.accuse
@@ -29,9 +30,11 @@ class ClueTest : GameContract<ClueState>(Clue) {
         return when {
             likely.isEmpty() || random.nextInt(20) == 0 -> snapshot.moves.random(random)
             isAccusing && Clue.accuse in likely -> Clue.accuse
-            else -> likely.random(random)
+            else -> likely.filter { it.settles }.takeIf { random.nextBoolean() }.orEmpty().ifEmpty { likely }.random(random)
         }
     }
+
+    private val Move.settles get() = this == Clue.suggest || this == endTurn || this is Move.Play && Room.entries.any { it.pile == to }
 
     private val ann = Seat(0)
     private val bea = Seat(1)
@@ -87,23 +90,24 @@ class ClueTest : GameContract<ClueState>(Clue) {
     fun aSeatSeesNoCardsButItsOwnThoseShownToItAndThoseToPickFrom() = everyMatch { match, told ->
         for (viewer in match.seats) {
             val state = match.state
-            val faces = Clue.view(state, viewer).piles.filterNot { viewer == state.turn && it.id.name.startsWith("pick") }.flatMap { it.pieces }.filterIsInstance<PictureCard>()
+            val view = Clue.view(state, viewer)
+            val faces = view.piles.filterNot { viewer == state.turn && it.id.name.startsWith("pick") }.flatMap { it.pieces }.filterIsInstance<PictureCard>()
             val shown = state.shown.filter { it.to == viewer }.map { it.card }
             val solved = state.solution.filter { state.winner != null || state.phase is Phase.Looking && viewer == state.turn }
 
             assertEquals("$told, $viewer", emptySet<PictureCard>(), faces.toSet() - (state.handOf(viewer) + shown + solved).map { it.card }.toSet())
-            for (other in state.secretFrom(viewer)) assertEquals("$told, $viewer", Clue.view(other, viewer), Clue.view(state, viewer))
+            for (other in state.secretFrom(viewer)) assertEquals("$told, $viewer", Clue.view(other, viewer), view)
         }
     }
 
     /** What might as well be so, for all that [viewer] may be told: other picks of the seat whose turn it is, and another card shown. */
     private fun ClueState.secretFrom(viewer: Seat): List<ClueState> {
         val naming = (phase as? Phase.Naming)?.takeIf { viewer != turn }
-        val answer = (phase as? Phase.Answered)?.shown?.takeIf { viewer != it.by && viewer != it.to }
+        val answer = onShow?.takeIf { viewer != it.by && viewer != it.to }
 
         return listOfNotNull(
             naming?.let { copy(phase = it.copy(picked = listOf(Suspect.PLUM, Weapon.ROPE, Room.HALL))) },
-            answer?.let { seen -> copy(phase = Phase.Answered(seen.copy(card = handOf(seen.by).first { it != seen.card }))) },
+            answer?.let { seen -> copy(suggestion = suggestion.copy(shown = seen.copy(card = handOf(seen.by).first { it != seen.card }))) },
         )
     }
 
@@ -117,7 +121,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
 
     @Test
     fun whatCameOfASuggestionIsToldUntilTheNextTurnIsUnderWayAndWhatItWasUntilAnother() {
-        val over = entered.suggesting(Suspect.SCARLET, Weapon.ROPE).after(Clue.endTurn)
+        val over = entered.suggesting(Suspect.SCARLET, Weapon.ROPE).after(endTurn)
         assertEquals("Nobody had any", over.notice(cy))
 
         for (move in listOf(Move.Roll(Clue.dice), Clue.accuse)) {
@@ -148,10 +152,10 @@ class ClueTest : GameContract<ClueState>(Clue) {
         val hall = Mansion.squares.keys.first()
         val squares = Mansion.reach(hall, 2, emptySet()).filter { it in Mansion.squares }
         val moving = start.copy(where = start.where + (Suspect.SCARLET to hall), phase = Phase.Moving(hall, squares.toSet() + Room.LOUNGE.pile))
-        assertFalse(Clue.endTurn in moving.moves())
+        assertFalse(endTurn in moving.moves())
 
         val walked = moving.after(Move.Play(hall, listOf(0), squares.first()))
-        assertTrue(Clue.endTurn in walked.moves())
+        assertTrue(endTurn in walked.moves())
         assertEquals(squares.drop(1).toSet() + Room.LOUNGE.pile, walked.moves().filterIsInstance<Move.Play>().map { it.to }.toSet())
 
         val inside = walked.making(Move.Play(squares.first(), listOf(0), Room.LOUNGE.pile))
@@ -159,7 +163,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
     }
 
     @Test
-    fun withNowhereToGoTheTurnCanOnlyEnd() = assertEquals(listOf(Clue.endTurn, Clue.accuse), start.copy(phase = Phase.Moving(Room.LOUNGE.pile, emptySet())).moves())
+    fun withNowhereToGoTheTurnCanOnlyEnd() = assertEquals(listOf(endTurn, Clue.accuse), start.copy(phase = Phase.Moving(Room.LOUNGE.pile, emptySet())).moves())
 
     @Test
     fun pickingAnotherOfTheSameSortReplacesIt() {
@@ -174,9 +178,9 @@ class ClueTest : GameContract<ClueState>(Clue) {
         val suggested = entered.suggesting(Suspect.MUSTARD, Weapon.KNIFE)
         assertEquals(setOf(Suspect.SCARLET, Suspect.MUSTARD, Weapon.KNIFE), suggested.tokensOn(Room.CONSERVATORY.pile).toSet())
 
-        val next = suggested.copy(phase = Phase.Answered(null)).after(Clue.endTurn)
+        val next = suggested.copy(phase = Phase.Answered).after(endTurn)
         assertTrue(Clue.suggest in next.moves(bea))
-        assertFalse(bea in next.copy(phase = Phase.Answered(null)).after(Clue.endTurn).summoned)
+        assertFalse(bea in next.copy(phase = Phase.Answered).after(endTurn).summoned)
     }
 
     @Test
@@ -195,15 +199,15 @@ class ClueTest : GameContract<ClueState>(Clue) {
         val shown = asked.showing(Weapon.WRENCH, cy)
         assertEquals(listOf(Weapon.WRENCH.card, null, Weapon.WRENCH.card), shown.seats.map { shown.shows(it, Clue.shown).single() })
         assertEquals(listOf("shows you a card", "showed a card", "showed a card"), shown.seats.map { shown.notice(it) })
-        assertEquals(listOf(Clue.endTurn, Clue.accuse), shown.moves())
+        assertEquals(listOf(endTurn, Clue.accuse), shown.moves())
     }
 
     @Test
     fun whenNobodyHasAnyTheAskerMayEndTheTurnOrAccuse() {
         val asked = entered.suggesting(Suspect.SCARLET, Weapon.ROPE)
 
-        assertEquals(Phase.Answered(null), asked.phase)
-        assertEquals(listOf(Clue.endTurn, Clue.accuse), asked.moves())
+        assertEquals(Phase.Answered, asked.phase)
+        assertEquals(listOf(endTurn, Clue.accuse), asked.moves())
     }
 
     @Test
@@ -224,7 +228,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
         assertNull(Clue.outcome(out))
         assertEquals(setOf(ann), out.out)
         assertEquals(bea, out.turn)
-        assertEquals(bea, out.copy(turn = cy, phase = Phase.Answered(null)).after(Clue.endTurn).turn)
+        assertEquals(bea, out.copy(turn = cy, phase = Phase.Answered).after(endTurn).turn)
 
         val asked = out.copy(phase = Phase.Naming(listOf(Room.STUDY))).suggesting(Suspect.PEACOCK, Weapon.ROPE)
         assertEquals(Phase.Showing(ann), asked.phase)

@@ -128,9 +128,10 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
 
                 if (pencil != null && mark(seat).isEmpty() && !written.sum) {
                     val place = "${written.label}, ${seat.name}"
+                    val sign = pencil[written.label, seat.seat]
 
-                    Box(across.fillMaxHeight().testTag(markTag(written.label, seat.seat)).clickable { pencil.touch(written.label, seat.seat) }.semantics { contentDescription = "$place ${pencil[written.label, seat.seat]}".trim() }, Alignment.Center) {
-                        Words(pencil[written.label, seat.seat], Modifier.fillMaxWidth(), TextAlign.Center, bold = true, ink.copy(alpha = PENCIL))
+                    Box(across.fillMaxHeight().testTag(markTag(written.label, seat.seat)).clickable { pencil.touch(written.label, seat.seat) }.semantics { contentDescription = "$place $sign".trim() }, Alignment.Center) {
+                        if (sign.isNotEmpty()) Words(sign, Modifier.fillMaxWidth(), TextAlign.Center, bold = true, ink.copy(alpha = PENCIL))
                     }
                 } else {
                     Words(penciled?.toString() ?: mark(seat), across, TextAlign.Center, bold = penciled == null || chosen, ink)

@@ -109,6 +109,9 @@ enum class Shade {
 
     /** With nothing of its own to see, as a space of a [PrintedBoard] is. */
     BARE,
+
+    /** Where cards to choose from are laid out, in place of the board and all that is on it. */
+    CHOICE,
 }
 
 /** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */

@@ -21,9 +21,12 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.dealtOut
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 
 /** How far the turn of a seat has come. */
@@ -43,8 +46,8 @@ sealed interface Phase {
 
     data class Showing(val seat: Seat) : Phase
 
-    /** Whoever was the first to have any has [shown] one, if anyone did. */
-    data class Answered(val shown: Shown?) : Phase
+    /** Whoever was the first to have any has shown one, if anyone did. */
+    data object Answered : Phase
 
     /** It looks at what really happened, having [accused]. */
     data class Looking(val accused: List<ClueCard>) : Phase
@@ -53,8 +56,8 @@ sealed interface Phase {
 /** A [card] that [by] let [to] see. */
 data class Shown(val card: ClueCard, val by: Seat, val to: Seat)
 
-/** The [cards] that were last suggested, who showed one of them, if anyone has, and whether that [isNews]. */
-data class Suggestion(val cards: List<ClueCard>, val shownBy: Seat? = null, val isNews: Boolean = true)
+/** The [cards] that were last suggested, which of them was [shown], if any, and whether that [isNews]. */
+data class Suggestion(val cards: List<ClueCard> = emptyList(), val shown: Shown? = null, val isNews: Boolean = false)
 
 data class ClueState(
     /** A suspect, a weapon and a room, as are all that is suggested. */
@@ -73,7 +76,7 @@ data class ClueState(
     val out: Set<Seat> = emptySet(),
     /** Those whom others have suggested into another room since their last turn. */
     val summoned: Set<Seat> = emptySet(),
-    val suggestion: Suggestion? = null,
+    val suggestion: Suggestion = Suggestion(),
     val shown: Set<Shown> = emptySet(),
     val winner: Seat? = null,
 ) {
@@ -83,6 +86,9 @@ data class ClueState(
     /** Where the seat whose turn it is stands, and the room that is. */
     val spot get() = where.getValue(suspect)
     val room get() = Room.entries.firstOrNull { it.pile == spot }
+
+    /** The card that lies on the table. */
+    val onShow get() = suggestion.shown?.takeIf { phase == Phase.Answered }
 
     fun suspectOf(seat: Seat) = Suspect.entries[(seat.index - first.index).mod(hands.size)]
 
@@ -106,7 +112,6 @@ object Clue : Game<ClueState> {
     internal val accuse = Move.Say("Accuse")
     internal val back = Move.Say("Don't accuse")
     internal val putBack = Move.Say("Put them back")
-    internal val endTurn = Move.Say("End turn")
 
     val dice = PileId("dice")
 
@@ -139,11 +144,10 @@ object Clue : Game<ClueState> {
     override fun start(players: Int, rules: Rules, seed: Long): ClueState {
         val random = Random(seed)
         val solution = listOf(Suspect.entries, Weapon.entries, Room.entries).map { it.random(random) }
-        val dealt = (Deck - solution.toSet()).shuffled(random).withIndex().groupBy({ it.index % players }, { it.value })
 
         return ClueState(
             solution,
-            seats(players).map { seat -> dealt.getValue(seat.index).sortedBy(Deck::indexOf) },
+            (Deck - solution.toSet()).shuffled(random).dealtOut(players).map { hand -> hand.sortedBy(Deck::indexOf) },
             Mansion.starts + Weapon.entries.zip(Room.entries.shuffled(random)) { weapon, room -> weapon to room.pile },
             first = seats(players).random(random),
             seed = random.nextLong(),
@@ -164,7 +168,7 @@ object Clue : Game<ClueState> {
             is Phase.Moving -> walks(phase) + listOfNotNull(ending().takeIf { spot != phase.from || phase.targets.isEmpty() }, accusing())
             is Phase.Naming -> names(phase) + naming(phase)
             is Phase.Showing -> shows(phase.seat)
-            is Phase.Answered -> listOf(ending(), accusing())
+            Phase.Answered -> listOf(ending(), accusing())
             is Phase.Looking -> listOf(putBack.then { mistaken() })
             Phase.Suggested, is Phase.Passed -> emptyList()
         }
@@ -182,24 +186,24 @@ object Clue : Game<ClueState> {
 
     override fun waitingOn(state: ClueState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
-    override fun outcome(state: ClueState): Outcome? = state.winner?.let { Outcome(listOf(setOf(it), state.seats.toSet() - it)) }
+    override fun outcome(state: ClueState): Outcome? = wonBy(setOfNotNull(state.winner), state.hands.size)
 
     override fun view(state: ClueState, seat: Seat): TableView = with(state) {
         val naming = (phase as? Phase.Naming)?.takeIf { seat == turn }
-        val away = (phase as? Phase.Answered)?.shown?.takeIf { it.by == seat }?.card
+        val away = onShow?.takeIf { it.by == seat }?.card
         val hand = PileView(hand(seat), "Hand", PileLayout.SPREAD, (handOf(seat) - setOfNotNull(away)).map { it.card }, kind = PieceKind.PICTURE_CARD)
 
         TableView(
             (if (naming == null) board(seat) else toPickFrom(naming)) + hand,
             notice(seat),
             facts(seat),
-            board = PrintedBoard.MANSION.takeIf { naming == null },
+            board = PrintedBoard.MANSION,
             notebook = notebook(seat),
         )
     }
 
     private fun ClueState.board(viewer: Seat): List<PileView> {
-        val inReach = (phase as? Phase.Moving)?.targets.orEmpty().takeIf { viewer == turn }.orEmpty()
+        val inReach = (phase as? Phase.Moving)?.takeIf { viewer == turn }?.targets.orEmpty()
         val rooms = Room.entries.map { room -> pile(room.pile, room.word, PieceKind.TOKEN, tokensOn(room.pile).map { it.token }, room.cell) }
         val hallway = (where.values + inReach).distinct().mapNotNull { Mansion.squares[it] }.map { square -> square.holding(tokensOn(square.pile).map { it.token }, PieceKind.TOKEN, Mansion.cell(square)) }
         val tray = pile(Clue.dice, "Dice", PieceKind.DIE, dice.map(::Die), trayCell).copy(faded = if (phase is Phase.Starting) dice.indices.toSet() else emptySet(), rolls = dice.map { rolls })
@@ -213,18 +217,16 @@ object Clue : Game<ClueState> {
             return pile(Clue.solution, "", PieceKind.PICTURE_CARD, solution.map { card -> card.card.takeIf { viewer == turn || winner != null } }, solutionCell)
         }
 
-        val seen = (phase as? Phase.Answered)?.shown
-
-        return pile(Clue.shown, "", PieceKind.PICTURE_CARD, if (seen == null) emptyList() else listOf(seen.card.card.takeIf { viewer == seen.to || viewer == seen.by }), cardCell)
+        return pile(Clue.shown, "", PieceKind.PICTURE_CARD, listOfNotNull(onShow).map { seen -> seen.card.card.takeIf { viewer == seen.to || viewer == seen.by } }, cardCell)
     }
 
     private fun toPickFrom(naming: Phase.Naming): List<PileView> {
         val across = if (naming.before == null) Suspect.entries.size else 7
         val cards = naming.choosable.mapIndexed { index, card ->
-            pile(choice(card), "", PieceKind.PICTURE_CARD, listOf(card.card).filter { card !in naming.picked }, PilePlace.Cell(index % across, index / across, Shade.BARE), PileLayout.STACK)
+            pile(choice(card), "", PieceKind.PICTURE_CARD, listOf(card.card).filter { card !in naming.picked }, PilePlace.Cell(index % across, index / across, Shade.CHOICE), PileLayout.STACK)
         }
 
-        return cards + pile(picked, "", PieceKind.PICTURE_CARD, naming.picked.sortedBy(Deck::indexOf).map { it.card }, PilePlace.Cell(0, cards.size / across, Shade.BARE, columns = across))
+        return cards + pile(picked, "", PieceKind.PICTURE_CARD, naming.picked.map { it.card }, PilePlace.Cell(0, cards.size / across, Shade.CHOICE, columns = across))
     }
 
     private fun pile(id: PileId, label: String, kind: PieceKind, pieces: List<Piece?>, place: PilePlace, layout: PileLayout = PileLayout.SPREAD) = PileView(id, label, layout, pieces, place, kind = kind)
@@ -235,13 +237,13 @@ object Clue : Game<ClueState> {
             val cards = "${handOf(seat).size} cards"
             listOf(suspectOf(seat).word.substringAfter(' '), if (seat in out) "out, $cards" else cards).map { Fact(it, seats = setOf(seat)) }
         }
-        val named = (phase as? Phase.Looking)?.accused ?: suggestion?.cards.orEmpty()
+        val named = (phase as? Phase.Looking)?.accused ?: suggestion.cards
 
         return others + Fact("You are", suspectOf(viewer).word) + listOf(Fact(named.joinToString { it.word })).filter { named.isNotEmpty() }
     }
 
     private fun ClueState.notice(viewer: Seat): Notice? = when {
-        winner != null -> Notice(if (winner == turn && winner !in out) "solved it!" else "is the only one left", winner)
+        winner != null -> Notice(if (winner == turn) "solved it!" else "is the only one left", winner)
         phase is Phase.Naming && viewer == turn -> Notice(if (phase.before == null) "Who did it, and with what?" else "Who did it, with what, and where?")
         phase is Phase.Naming -> Notice(if (phase.before == null) "is suggesting…" else "is accusing…", turn)
         phase is Phase.Moving -> if (phase.targets.isNotEmpty()) Notice("rolls ${dice.sum()}", turn) else Notice(if (spot == phase.from) "can't move" else "takes the secret passage", turn)
@@ -250,9 +252,9 @@ object Clue : Game<ClueState> {
         phase is Phase.Showing -> if (viewer == phase.seat) Notice("needs to see a card", turn) else Notice("has a card to show", phase.seat)
         phase is Phase.Looking -> Notice("is wrong", turn)
         // Until the next turn is under way, for anyone who looked away
-        suggestion?.isNews != true -> null
-        suggestion.shownBy == null -> Notice("Nobody had any")
-        else -> Notice(if (phase is Phase.Answered && viewer == turn) "shows you a card" else "showed a card", suggestion.shownBy)
+        !suggestion.isNews -> null
+        suggestion.shown == null -> Notice("Nobody had any")
+        else -> Notice(if (onShow?.to == viewer) "shows you a card" else "showed a card", suggestion.shown.by)
     }
 
     /** The cards that [viewer] knows are another's, or its own. */
@@ -276,7 +278,7 @@ object Clue : Game<ClueState> {
         return copy(seed = random.nextLong(), dice = faces, rolls = rolls + 1).goingOn(Phase.Moving(spot, Mansion.reach(spot, faces.sum(), taken)))
     }
 
-    private fun ClueState.goingOn(next: Phase) = copy(phase = next, suggestion = suggestion?.copy(isNews = false))
+    private fun ClueState.goingOn(next: Phase) = copy(phase = next, suggestion = suggestion.copy(isNews = false))
 
     private fun ClueState.walks(phase: Phase.Moving) = (phase.targets - spot).map { target ->
         Move.Play(spot, listOf(tokensOn(spot).indexOf(suspect)), target).then { walked(target) }
@@ -289,23 +291,23 @@ object Clue : Game<ClueState> {
     private fun ClueState.ending() = endTurn.then { turnOver() }
 
     private fun ClueState.names(phase: Phase.Naming) = (phase.choosable - phase.picked.toSet()).map { card ->
-        Move.Take(choice(card), picked).then { copy(phase = phase.copy(picked = phase.picked.filterNot { it.javaClass == card.javaClass } + card)) }
+        Move.Take(choice(card), picked).then { copy(phase = phase.copy(picked = (phase.picked.filterNot { it.javaClass == card.javaClass } + card).sortedBy(Deck::indexOf))) }
     }
 
     private fun ClueState.naming(phase: Phase.Naming): List<Choice<ClueState>> {
-        val cards = phase.picked.sortedBy(Deck::indexOf)
-        val isWhole = cards.size == solution.size
+        val isWhole = phase.picked.size == solution.size
 
-        return if (phase.before == null) {
-            listOf(suggest.then { copy(suggestion = Suggestion(cards), phase = Phase.Suggested) }).filter { isWhole }
-        } else {
-            listOfNotNull(back.then { copy(phase = phase.before) }, accuse.then { accused(cards) }.takeIf { isWhole })
-        }
+        return listOfNotNull(
+            phase.before?.let { before -> back.then { copy(phase = before) } },
+            (if (phase.before == null) suggest.then { suggested(phase.picked) } else accuse.then { accused(phase.picked) }).takeIf { isWhole },
+        )
     }
 
+    private fun ClueState.suggested(cards: List<ClueCard>) = copy(suggestion = Suggestion(cards, isNews = true), phase = Phase.Suggested)
+
     private fun ClueState.gathered(): ClueState {
-        val moved = suggestion?.cards.orEmpty().filter { it !is Room && where[it] != spot }
-        val others = seats.filter { it != turn && suspectOf(it) in moved }
+        val moved = suggestion.cards.filter { it !is Room && where[it] != spot }
+        val others = seats.filter { suspectOf(it) in moved }
 
         return copy(where = where + moved.associateWith { spot }, summoned = summoned + others)
     }
@@ -313,22 +315,22 @@ object Clue : Game<ClueState> {
     private fun ClueState.askedAfter(seat: Seat): ClueState {
         val asked = seats.inTurnAfter(seat).first()
 
-        return copy(phase = if (asked == turn) Phase.Answered(shown = null) else if (matches(asked).isEmpty()) Phase.Passed(asked) else Phase.Showing(asked))
+        return copy(phase = if (asked == turn) Phase.Answered else if (matches(asked).isEmpty()) Phase.Passed(asked) else Phase.Showing(asked))
     }
 
-    private fun ClueState.matches(seat: Seat) = handOf(seat).filter { it in suggestion?.cards.orEmpty() }
+    private fun ClueState.matches(seat: Seat) = handOf(seat).filter { it in suggestion.cards }
 
     private fun ClueState.shows(seat: Seat) = matches(seat).map { card ->
         val seen = Shown(card, seat, turn)
 
-        Move.Play(hand(seat), listOf(handOf(seat).indexOf(card)), Clue.shown).then { copy(shown = shown + seen, suggestion = suggestion?.copy(shownBy = seat), phase = Phase.Answered(seen)) }
+        Move.Play(hand(seat), listOf(handOf(seat).indexOf(card)), Clue.shown).then { copy(shown = shown + seen, suggestion = suggestion.copy(shown = seen), phase = Phase.Answered) }
     }
 
     private fun ClueState.accused(cards: List<ClueCard>) = copy(winner = turn.takeIf { cards == solution }, phase = Phase.Looking(cards))
 
     /** Whoever is out is not to block a door. */
     private fun ClueState.mistaken(): ClueState {
-        val now = copy(out = out + turn, where = where + listOfNotNull(Mansion.doors[spot]).associate { suspect to it.pile })
+        val now = walked(Mansion.doors[spot]?.pile ?: spot).copy(out = out + turn)
         val last = (seats - now.out).singleOrNull()
 
         return if (last == null) now.turnOver() else now.copy(winner = last)

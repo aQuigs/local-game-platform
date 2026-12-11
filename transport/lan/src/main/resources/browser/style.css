@@ -467,7 +467,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
 .cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015); }
-.cell.bare.can:not(.for-cards)::after { border: 1px solid #0009; border-radius: 0; background: var(--gold); opacity: .8; }
+.cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 
@@ -475,11 +475,11 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .card.token { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .token i { position: absolute; inset: 0; background-image: url(tokens.webp); background-size: 600% 200%; }
 .card.pictureCard, .pictureCards .card.empty { height: calc(var(--card) * 1.5); border-radius: calc(var(--card) * .06); }
-.card.pictureCard { background: #e9e2d0; font: 700 calc(var(--card) * .16)/1 Jost, sans-serif; overflow: hidden; }
-.pictureCard b { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: calc(var(--card) * .4); font-size: calc(var(--card) * var(--size)); white-space: nowrap; }
+.card.pictureCard { background: #faf9f5; font: 700 calc(var(--card) * .16)/1 Jost, sans-serif; overflow: hidden; }
+.pictureCard b { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: calc(var(--card) * .44); font-size: calc(var(--card) * var(--size)); line-height: 1.1; text-align: center; white-space: pre; }
 .pictureCard i { position: absolute; inset: auto 0 calc(var(--card) * .06); height: var(--card); background-image: url(picturecards.webp); background-size: 700% 300%; }
-.card.pictureCard.unseen { background: #2b5d46; }
-.pictureCard.unseen::before { border: calc(var(--card) * .02) solid #7fa58f; border-radius: calc(var(--card) * .05); background: none; }
+.card.pictureCard.unseen { background: url(picturecardback.webp) center / 100% 100%; }
+.pictureCard.unseen::before { content: none; }
 
 /* Beside a board, a hand takes one row, and there is room for what is known of each seat, for the board to stay where it is */
 .table:has(.board):has(.hand) {
@@ -502,27 +502,30 @@ button.cell:has(.can, .picked) { touch-action: none; }
         .near { justify-content: flex-end; }
         .far .group { --card: clamp(36px, 10dvh, 76px); }
     }
-}
 
-/* What was last said takes two lines whether there is any or not, and what is laid out in place of a printed board is as wide, for all to stay where it is */
-.table:has(.printed, .choices) header { flex-wrap: wrap; gap: 2px 8px; }
-.table:has(.printed, .choices) .far .name { text-align: center; }
-.table:has(.printed, .choices) header strong { flex: 1; }
-.table:has(.printed, .choices) header span { display: block; order: 1; flex-basis: 100%; min-height: 2.6em; line-height: 1.3; }
-@media (orientation: portrait) {
-    .table:has(.printed, .choices) .hand.hand { --card: min(72px, 8.5dvh, calc(100cqw / 6 - 5px)); }
-}
-@media (max-width: 480px) {
-    .table:has(.printed, .choices) .buttons.buttons button { padding-inline: 8px; font-size: .9rem; }
-}
-@media (max-height: 700px) and (orientation: portrait) {
-    .table:has(.printed, .choices) header span { min-height: 2.4em; font-size: .85rem; line-height: 1.2; }
-    .table:has(.printed, .choices):has(.hand) .far.far .name.name { min-height: 3.6em; }
-    .table:has(.printed, .choices) .near { padding-bottom: 2px; }
-    .table:has(.printed, .choices) .hand.hand { padding-top: 2px; --card: 48px; }
-}
-@media (orientation: landscape) {
-    .table:has(.hand) .board.board.choices { --most: calc((100dvh - 74px) * .96 / var(--columns)); }
+    /* What was last said takes two lines whether there is any or not, and what is laid out in place of a printed board is as wide, for all to stay where it is */
+    &.pictured {
+        & header { flex-wrap: wrap; gap: 2px 8px; }
+        & header strong { flex: 1; }
+        & header span { display: block; order: 1; flex-basis: 100%; min-height: 2.6em; line-height: 1.3; }
+        .far .name { text-align: center; }
+
+        @media (orientation: portrait) {
+            .hand { --card: min(72px, 8.5dvh, calc(100cqw / 6 - 5px)); }
+        }
+        @media (max-width: 480px) {
+            .buttons button { padding-inline: 8px; font-size: .9rem; }
+        }
+        @media (max-height: 700px) and (orientation: portrait) {
+            & header span { min-height: 2.4em; font-size: .85rem; line-height: 1.2; }
+            .far .name { min-height: 3.6em; }
+            .near { padding-bottom: 2px; }
+            .hand { padding-top: 2px; --card: 48px; }
+        }
+        @media (orientation: landscape) {
+            .board.choices { --most: calc((100dvh - 74px) * .96 / var(--columns)); }
+        }
+    }
 }
 
 /* Short of room, each lies on the one before */

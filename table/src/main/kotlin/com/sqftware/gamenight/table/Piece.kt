@@ -257,3 +257,6 @@ enum class PieceColor {
 }
 
 private fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
+
+/** Shares out all of these among [hands], one at a time and in turn, so that the first few may get one more than the rest. */
+fun <T> List<T>.dealtOut(hands: Int): List<List<T>> = List(hands) { hand -> filterIndexed { position, _ -> position % hands == hand } }

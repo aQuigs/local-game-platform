@@ -8,13 +8,16 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import kotlin.math.abs
 
 private val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
 
 /** [before] and [now] without what lies on their boards, where one has taken the other's place: none of that has moved. */
-fun comparable(before: TableView, now: TableView): Pair<TableView, TableView> = if (before.board == now.board) before to now else before.offBoard to now.offBoard
+fun comparable(before: TableView, now: TableView): Pair<TableView, TableView> = if (before.isChoosing == now.isChoosing) before to now else before.offBoard to now.offBoard
+
+private val TableView.isChoosing get() = piles.any { (it.place as? PilePlace.Cell)?.shade == Shade.CHOICE }
 
 private val TableView.offBoard get() = copy(piles = piles.filterNot { it.place is PilePlace.Cell })
 

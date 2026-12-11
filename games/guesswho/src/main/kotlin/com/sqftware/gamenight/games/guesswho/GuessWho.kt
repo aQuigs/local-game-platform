@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -65,7 +66,6 @@ object GuessWho : Game<GuessWhoState> {
 
     internal val guess = Move.Say("Guess")
     internal val back = Move.Say("Don't guess")
-    internal val endTurn = Move.Say("End turn")
 
     /** How many stand in a row of a tray, which in the last has room for its own seat's card. */
     private const val ACROSS = 5

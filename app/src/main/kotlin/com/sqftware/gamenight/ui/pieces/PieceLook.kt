@@ -27,6 +27,9 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
 
+    /** How far apart they lie in a hand with room for it, in widths of one: enough to tell each by. */
+    open val apart: Float get() = 0.75f
+
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 

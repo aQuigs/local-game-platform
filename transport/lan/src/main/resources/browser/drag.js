@@ -4,8 +4,8 @@ const SLOP = 6;
 // How long a piece stays where it was dropped for the host to say that it may lie there
 const DROPPED = 1000;
 
-// How far from a space of a printed board, in pixels, a click or a drop is still meant for it: the spaces are too small to hit
-const NEAR = 20;
+// How large a space of a printed board is to a click or a drop, in pixels, if it is smaller than that
+const TOUCHABLE = 48;
 
 /** The piece of a cell that moves: its top one, unless it is spread out. */
 const moverOf = (cell) => cell.querySelector('.slot > .card:is(.can, .picked)') ?? cell.querySelector('.slot:last-child > .card');
@@ -17,15 +17,15 @@ function lay(cell, x, y) {
     cell.style.zIndex = x || y ? 2 : '';
 }
 
-/** The nearest space of a printed `board` that a piece can go to, but for one that is large enough to hit. */
+/** The nearest space of a printed `board` that a piece can go to, if it is near enough. */
 function nearTo(board, x, y) {
     const far = (cell) => {
         const { left, right, top, bottom } = cell.getBoundingClientRect();
         return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
     };
-    const [nearest] = [...board?.querySelectorAll('button.whole.single') ?? []].sort((a, b) => far(a) - far(b));
+    const isNear = (cell) => far(cell) < (TOUCHABLE - Math.min(cell.offsetWidth, cell.offsetHeight)) / 2;
 
-    return nearest && far(nearest) < NEAR ? nearest : undefined;
+    return [...board?.querySelectorAll('button.whole') ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
 }
 
 addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {

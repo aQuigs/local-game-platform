@@ -112,7 +112,9 @@ object Mansion {
         arrows[mark]?.let { (across, up) -> square.pile to Room.entries.first { it.mark == marks[square.toward(across, up)] } }
     }.toMap()
 
-    private val beside: Map<PileId, List<PileId>> = squares.mapValues { (_, square) -> arrows.values.map { (across, up) -> square.toward(across, up).pile }.filter { it in squares } }
+    /** The squares next to each, and those in front of each room. */
+    private val beside: Map<PileId, List<PileId>> =
+        squares.mapValues { (_, square) -> arrows.values.map { (across, up) -> square.toward(across, up).pile }.filter { it in squares } } + doors.keys.groupBy { doors.getValue(it).pile }
 
     fun cell(square: Square): PilePlace.Cell = board.cell(square, isTurned = false, Shade.BARE)
 
@@ -135,10 +137,6 @@ object Mansion {
             }
         }
 
-        if (from in squares) walk(from, steps) else doors.filter { (square, room) -> room.pile == from && square !in taken }.keys.forEach { door ->
-            walked += door
-            walk(door, steps - 1)
-            walked -= door
-        }
+        walk(from, steps)
     }
 }

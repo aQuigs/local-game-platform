@@ -248,14 +248,14 @@ function drawFlap(pile, position) {
 // In the order of their columns in pigs.webp
 const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTER: 'trotter', SNOUTER: 'snouter', JOWLER: 'leaning jowler' };
 
-/** Where a picture is among four rows of them. */
-export const pictureAt = (column, row, columns = 6) => `${column * 100 / (columns - 1)}% ${row * 100 / 3}%`;
+/** Where a picture is among so many `across` and `down`. */
+export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / (down - 1)}%`;
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
 
     return h('div', { class: `card pig ${isTurned ? 'turned' : ''} ${isTouching ? 'touching' : ''}`, role: 'img', 'aria-label': `pig: ${POSES[pose]}`, 'data-die': dieAt(pile, position), 'data-face': pose },
-        h('i', { style: `background-position: ${pictureAt(Object.keys(POSES).indexOf(pose), isTurned ? 1 : 0)}` }),
+        h('i', { style: `background-position: ${pictureAt(Object.keys(POSES).indexOf(pose) + (isTurned ? 6 : 0), 6, 4)}` }),
     );
 }
 
@@ -282,7 +282,7 @@ function drawHeadshot(pile, position, looks = '', onclick = undefined) {
     const longest = Math.max(...(traits ?? '').split('\n').map(({ length }) => length));
 
     return h(onclick ? 'button' : 'div', { class: `card headshot ${isSpace ? 'space' : ''} ${name ? '' : 'faceless'} ${aside ? 'told' : ''} ${looks}`, onclick, 'aria-label': onclick && (name ?? 'face-down card') },
-        h('i', { style: name && `--picture: ${pictureAt(picture % 5, Math.floor(picture / 5) % 4, 5)}` }, !name && '?'),
+        h('i', { style: name && `--picture: ${pictureAt(picture, 5, 4)}` }, !name && '?'),
         name && h('div', {}, h('b', { style: `--size: ${Math.min(.14, 1.6 / name.length)}` }, name), aside && h('small', {}, isSpace ? aside : `(${aside})`)),
         traits && h('span', { style: `--size: ${Math.min(.09, 1.6 / longest)}` }, traits),
     );
@@ -299,17 +299,16 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: pictured(pile.pieces[position].picture, 6, 2) }));
-
-/** Where a picture is among so many `across` and `down`. */
-const pictured = (picture, across, down) => `background-position: ${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / (down - 1)}%`;
+const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 2)}` }));
 
 /** As the app's PictureCardLook. */
 function drawPictureCard(pile, position, looks = '', onclick = undefined) {
     const { picture, name } = pile.pieces[position] ?? {};
+    // A word to a line, to be read in a hand
+    const words = name?.replace(' ', '\n').split('\n');
 
     return h(onclick ? 'button' : 'div', { class: `card pictureCard ${name ? '' : 'unseen'} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) },
-        name && [h('b', { style: `--size: ${Math.min(.16, 1.7 / name.length)}` }, name), h('i', { style: pictured(picture, 7, 3) })],
+        name && [h('b', { style: `--size: ${Math.min(.19, 1.65 / Math.max(...words.map(({ length }) => length)))}` }, words.join('\n')), h('i', { style: `background-position: ${pictureAt(picture, 7, 3)}` })],
     );
 }
 

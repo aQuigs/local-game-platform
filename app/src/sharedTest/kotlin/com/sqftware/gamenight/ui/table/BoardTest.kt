@@ -362,17 +362,7 @@ class BoardTest {
         fun start(players: Int) = Match.start(Whosit, players, Rules.DEFAULT, seed = 1)
         var match by mutableStateOf(start(4))
 
-        compose.show {
-            val me = match.able.single()
-            val seats = match.seats
-            val (_, view, moves) = match.snapshot(me)
-            val all = seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
-            val known = view.copy(facts = seats.flatMap { seat -> yeses.map { Fact(it, seats = setOf(seat)) } })
-
-            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
-                key(match) { GameTable(TableUi(known, all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp)) }
-            }
-        }
+        showMatch({ match }) { view -> view.copy(facts = match.seats.flatMap { seat -> yeses.map { Fact(it, seats = setOf(seat)) } }) }
 
         // With the widest hand, and the most seats
         for (count in listOf(4, 6)) {
@@ -404,14 +394,14 @@ class BoardTest {
         }
     }
 
-    /** A game of Clue at the start of a turn, as its seat sees it. */
-    private fun showClue(match: () -> Match<ClueState>) = compose.show {
+    /** A match as the seat sees it whose turn it is, with what is [told] of it. */
+    private fun showMatch(match: () -> Match<*>, told: (TableView) -> TableView = { it }) = compose.show {
         val me = match().able.single()
         val (_, view, moves) = match().snapshot(me)
         val all = match().seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
-            GameTable(TableUi(view, all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {})
+            key(all.size) { GameTable(TableUi(told(view), all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {}.takeIf { view.notebook != null }) }
         }
     }
 
@@ -422,7 +412,7 @@ class BoardTest {
     @Test
     fun aBoardOfManySpacesFitsWithAHandToTouchAndTheHandStaysAsCardsTakeItsPlace() {
         var match by mutableStateOf(clue(6))
-        showClue { match }
+        showMatch({ match })
 
         for (players in listOf(3, 6)) {
             for ((held, space) in listOf(DpSize(360.dp, 640.dp) to 12.dp, DpSize(360.dp, 570.dp) to 10.dp, DpSize(411.dp, 800.dp) to 14.dp, DpSize(780.dp, 360.dp) to 12.dp)) {
@@ -455,7 +445,7 @@ class BoardTest {
     fun aTouchOnASpaceInReachOrJustBesideItMovesThere() {
         val rolled = clue(3).making(Move.Roll(Clue.dice))
         val moves = rolled.snapshot(rolled.able.single()).moves.filterIsInstance<Move.Play>()
-        showClue { rolled }
+        showMatch({ rolled })
 
         moves.forEach { compose.onNodeWithTag(pileTag(it.to)).performClick() }
         assertEquals(moves, played)

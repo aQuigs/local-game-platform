@@ -120,7 +120,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
-    var noting by rememberSaveable { mutableStateOf(false) }
+    var noting by rememberSaveable(hidden) { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
 
     BackHandler {
@@ -178,10 +178,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         Leaving(role, over, onStay = { leaving = false })
     }
     val notebook = shown?.view?.notebook
-    LaunchedEffect(hidden) {
-        if (hidden) noting = false
-    }
-    if (noting && !hidden && notebook != null && pencil != null) {
+    if (noting && notebook != null && pencil != null) {
         Notebook(notebook, players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat in snapshots) }, pencil(links.first().seat), onClose = { noting = false })
     }
     if (reading) {

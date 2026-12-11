@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -112,7 +113,7 @@ object Speed : CardGame<SpeedState> {
 
     override fun notice(state: SpeedState, seat: Seat) = outcome(state)?.lastWord() ?: if (state.isStuck) Notice("Nobody can play") else null
 
-    override fun outcome(state: SpeedState): Outcome? = state.winner?.let { winner -> Outcome(listOf(setOf(winner), everyone.toSet() - winner)) }
+    override fun outcome(state: SpeedState): Outcome? = wonBy(setOfNotNull(state.winner))
 
     override fun choices(state: SpeedState, seat: Seat): List<Choice<SpeedState>> = when {
         state.isStuck -> listOf(ask.then { state.asking(seat) }).filter { seat !in state.asked }

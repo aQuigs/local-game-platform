@@ -36,7 +36,6 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     val plays = moves.filterIsInstance<Move.Play>()
     val cells = view.piles.filter { it.place is PilePlace.Cell }.map { it.id }
     val onBoard = plays.filter { it.to in cells }
-    val endTurn = Move.Say("End turn")
     if (onBoard.isNotEmpty()) {
         return if (endTurn in moves && random.nextBoolean()) endTurn else onBoard.random(random)
     }

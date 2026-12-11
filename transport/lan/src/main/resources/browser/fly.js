@@ -97,10 +97,11 @@ function moved(before, now) {
  */
 export function flying(page, change) {
     const before = look(page);
-    const board = page.querySelector('.board')?.className;
+    const isChoosing = () => Boolean(page.querySelector('.board.choices'));
+    const wasChoosing = isChoosing();
     change();
-    // Nothing has come from one board to another that takes its place
-    if (board && page.querySelector('.board')?.className !== board) return;
+    // Nothing has come from a board to the cards that take its place
+    if (isChoosing() !== wasChoosing) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const now = look(page);

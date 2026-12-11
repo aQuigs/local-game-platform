@@ -12,15 +12,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import kotlinx.coroutines.delay
 
@@ -40,12 +38,9 @@ class Drag {
     }
 }
 
-/** Whether it lies in one space of a board, where what takes up several is large enough to hit. */
-private val PileView.isSmall get() = (place as? PilePlace.Cell)?.run { columns * rows } == 1
-
-/** Lets a piece of any of [piles], which lie on a board of this [size], the farthest first, be dragged as well as touched: it is picked as it is dragged off, and goes where it is dropped, or within [reach] of there, if it can. */
+/** Lets a piece of any of [piles], which lie on a board of this [size], the farthest first, be dragged as well as touched: it is picked as it is dragged off, and goes where it is dropped, if it can. Where they may be too [small][isSmall] to hit, one is also hit from as near as it can be touched. */
 @Composable
-fun Modifier.dragging(drag: Drag, piles: List<Pair<PileView, DpRect>>, size: DpSize, touches: Map<PileId, Touch>, reach: Dp = 0.dp): Modifier {
+fun Modifier.dragging(drag: Drag, piles: List<Pair<PileView, DpRect>>, size: DpSize, touches: Map<PileId, Touch>, isSmall: Boolean = false): Modifier {
     val now by rememberUpdatedState(touches)
 
     LaunchedEffect(drag.isDropped) {
@@ -56,10 +51,17 @@ fun Modifier.dragging(drag: Drag, piles: List<Pair<PileView, DpRect>>, size: DpS
     }
 
     return pointerInput(drag, size) {
+        fun touchable(box: DpRect): Rect = with(box.toRect()) {
+            val least = viewConfiguration.minimumTouchTargetSize.toSize()
+            val (across, down) = maxOf(0f, least.width - width) / 2 to maxOf(0f, least.height - height) / 2
+
+            Rect(left - across, top - down, right + across, bottom + down)
+        }
+
         // What stands in front of something is out of the way of it
         fun under(at: Offset, isSought: (Touch?) -> Boolean): Pair<PileView, DpRect>? {
             val hit = piles.filter { (_, box) -> at in box.toRect() }
-            fun nearby() = piles.filter { (pile, box) -> pile.isSmall && isSought(now[pile.id]) && at in box.toRect().inflate(reach.toPx()) }.minByOrNull { (_, box) -> (box.toRect().center - at).getDistance() }
+            fun nearby() = piles.filter { (pile, box) -> isSmall && isSought(now[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.toRect().center - at).getDistance() }
 
             return hit.lastOrNull { (pile, _) -> isSought(now[pile.id]) } ?: nearby() ?: hit.lastOrNull()
         }
