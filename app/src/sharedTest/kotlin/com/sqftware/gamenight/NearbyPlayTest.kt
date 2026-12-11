@@ -32,6 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -186,6 +187,31 @@ class NearbyPlayTest : PhonesNearby() {
         shoot("parted-ended")
         tap("OK")
         compose.onNodeWithText("Host a game").assertExists()
+    }
+
+    @Test
+    fun onlyTheHostsPhonePlaysMusicAndOnlyInSightAndIfItsPlayerWantsIt() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+
+        show(ann)
+        assertFalse("music at home", music.isPlaying)
+        hostByTouch()
+        await("music at the table") { music.isPlaying }
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertFalse("music out of sight", music.isPlaying)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        await("music back in sight") { music.isPlaying }
+
+        ann.does { change(cues.copy(music = false)) }
+        await("the music off") { !music.isPlaying }
+
+        show(bea)
+        joinByTouch("Ann")
+        awaitText("Waiting for Ann to deal")
+        compose.waitForIdle()
+        assertFalse("music on a guest's phone", music.isPlaying)
     }
 
     @Test

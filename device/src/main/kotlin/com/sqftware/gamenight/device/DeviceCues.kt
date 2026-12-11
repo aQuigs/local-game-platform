@@ -20,12 +20,7 @@ private const val TAG = "DeviceCues"
 class DeviceCues(private val window: View) : Cues, AutoCloseable {
     private val pool = SoundPool.Builder()
         .setMaxStreams(5)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build(),
-        )
+        .setAudioAttributes(gameAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION))
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
 

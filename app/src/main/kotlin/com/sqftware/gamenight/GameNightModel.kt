@@ -109,6 +109,9 @@ val Screen.games: Flow<List<SeatLink>> get() = when (this) {
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }
 
+/** Only the phone that hosts a table plays music, or several would at once. The sound screen does too, to let its switch be heard. */
+val Screen.hasMusic: Boolean get() = this is Screen.Playing || this is Screen.Hosting || this == Screen.Sound
+
 private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.parted == null)
 
 /** What a player sets out to do from home. */
