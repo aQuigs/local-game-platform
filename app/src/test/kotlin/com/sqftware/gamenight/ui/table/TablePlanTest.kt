@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Notice
@@ -44,8 +45,8 @@ class TablePlanTest {
 
     private fun stack(name: String, seat: Seat? = null) = PileView(PileId(name, seat), name, PileLayout.STACK, List(9) { null })
 
-    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK) =
-        TablePlan(TableView(piles.toList()), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
+    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING) =
+        TablePlan(TableView(piles.toList(), deck = deck), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
 
     private val Group.names get() = spots.map { it.pile.id.name }
 
@@ -227,6 +228,21 @@ class TablePlanTest {
 
         assertEquals("few enough for one row", 3, spots(players = 3, count = 3).last().places)
         assertEquals("the only seat across the table", 5, spots(players = 2, count = 5).last().places)
+    }
+
+    @Test
+    fun cardsThatAreAllFaceLieClearOfEachOtherInAsManyRowsAsTheyTakeAndEachPileOnALineOfItsOwn() {
+        fun seats(deck: Deck) = plan(*seats(3).flatMap { listOf(down(it, 1), down(it, 7).copy(id = PileId("numbers", it))) }.toTypedArray(), players = 3, deck = deck).run { nearTable.groups + farTable.groups }
+
+        val (near, far) = seats(Deck.DECO)
+        assertEquals(listOf(7 to 1, 3 to 3), listOf(near, far).map { it.spots.last() }.map { it.places to it.rows })
+        assertTrue("each row on the foot of the one above", far.spots.last().heightInCards < CARD_ASPECT * 3)
+
+        val lines = near.inLines(1, clear = false)
+        assertEquals(listOf(1, 1), lines.map { it.spots.size })
+        assertTrue(lines.last().run { step(300.dp, widest(300.dp, overlapping = true)) >= widest(300.dp, overlapping = true) })
+
+        assertEquals("of any other deck", 1, seats(Deck.OVAL).last().run { inLines(1, clear = false).size * spots.last().rows })
     }
 
     @Test

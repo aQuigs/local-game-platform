@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -142,9 +143,9 @@ class SpoonsTest {
 
         over.assertTold("has no spoon and is out", a)
         assertEquals("0", over.spoonsLeft())
-        assertEquals(listOf(emptyList(), listOf(Spoons.nextRound), listOf(Spoons.nextRound)), over.offered())
+        assertEquals(listOf(emptyList(), listOf(nextRound), listOf(nextRound)), over.offered())
 
-        val next = over.making(b, Spoons.nextRound)
+        val next = over.making(b, nextRound)
 
         assertEquals(listOf(0, 4, 4), seats(3).map { next.table[Spoons.hand(it)].size })
         assertEquals("1", next.spoonsLeft())
@@ -171,9 +172,9 @@ class SpoonsTest {
 
         over.assertTold("has no spoon", a)
         assertTrue(Fact("Lost", "1 of 2", setOf(a)) in Spoons.facts(over, b))
-        assertEquals(List(3) { listOf(Spoons.nextRound) }, over.offered())
+        assertEquals(List(3) { listOf(nextRound) }, over.offered())
 
-        val next = over.making(a, Spoons.nextRound)
+        val next = over.making(a, nextRound)
         assertEquals(listOf(4, 4, 4), seats(3).map { next.table[Spoons.hand(it)].size })
 
         val out = game(c = "7C 7D 7H 7S").copy(lives = 2, lost = next.lost).grabbing(c).grabbing(b)

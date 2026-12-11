@@ -130,6 +130,17 @@ class PickingTest {
     }
 
     @Test
+    fun piecesOfNobodysThatAreAllThereIsToPlayToSeveralPilesArePickedAlready() {
+        val both = listOf(play(0, from = heap, to = laid), play(0, from = heap, to = other))
+
+        assertEquals(both.associateBy { it.to }, Offer(view(), both).touches)
+        for (moves in listOf(listOf(play(1), play(1, to = other)), both.take(1), both + play(3), both + Move.Say("Pass"), both + Move.Take(heap, hand))) {
+            assertNull(Offer(view(), moves).pick)
+        }
+        assertNull(Offer(view(), both, live = emptyList()).pick)
+    }
+
+    @Test
     fun aPileAPickCanGoToIsTouchedForThatWhateverElseItCouldBeTouchedFor() {
         val turn = Move.Flip(heap, heap)
         val moves = listOf(play(1), turn, play(1, to = unseen), play(0, from = unseen, to = other))

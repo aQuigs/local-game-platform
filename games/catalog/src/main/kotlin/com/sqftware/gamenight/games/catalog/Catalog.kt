@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
@@ -53,6 +54,7 @@ val Catalog: List<Game<*>> = listOf(
     Chess,
     Dominoes,
     Euchre,
+    Flip7,
     FourInARow,
     Fs,
     GinRummy,

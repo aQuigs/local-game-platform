@@ -54,7 +54,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     @Test
     fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
         for (seat in match.seats) {
-            val shown = match.snapshot(seat).view.piles.map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked)) }
+            val shown = match.snapshot(seat).view.piles.map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "") }
             val due = game.table(match.state).viewFor(seat, game.stakes(match.state)).filter { pile -> pile.pieces.isNotEmpty() || shown.any { it.id == pile.id } }
 
             assertEquals("$told, $seat", due, shown)

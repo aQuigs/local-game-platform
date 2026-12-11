@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -86,7 +87,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
         fun Density.at(index: Int) = when {
             spot.stacked || spot.heaped -> Offset.Zero
-            spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * (spot.look.aspect + ROWS_APART) * it.y).toPx()) }
+            spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * spot.rowStep * it.y).toPx()) }
             else -> Offset((step * places[index]).toPx(), 0f)
         }
 
@@ -190,7 +191,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         }
 
         // Two large dice leave it no room at their side
-        Tally(pile.tally, above = card > TableCard)
+        if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, above = card > TableCard)
         Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
     }
 }

@@ -89,9 +89,13 @@ fun SeatName(seat: SeatUi, partner: Boolean = false) {
             fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(SmallestName, MaterialTheme.typography.seatName.fontSize, 0.5.sp),
         )
     }
 }
+
+/** A name shrinks to this before it is cut short. */
+private val SmallestName = 11.sp
 
 /** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width. */
 @Composable

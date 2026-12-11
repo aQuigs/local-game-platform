@@ -122,6 +122,13 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M46.5 30.5C46.5 29.4 47.4 28.5 48.5 28.5C49.6 28.5 50.5 29.4 50.5 30.5C50.5 31.6 49.6 32.5 48.5 32.5C47.4 32.5 46.5 31.6 46.5 30.5Z"/>
     </symbol>
 
+    <symbol id="Flip" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2fb5c0" stroke="#1e1b16" d="M4.8 15.6L29 9.5Q32.9 8.6 33.9 12.5L43.1 49.3Q44.1 53.2 40.2 54.2L15.9 60.2Q12 61.2 11.1 57.3L1.9 20.4Q0.9 16.6 4.8 15.6Z"/>
+        <path fill="#fbf3df" stroke="#1e1b16" d="M25.8 5.4L54.6 9Q59 9.5 58.5 14L53.2 56.7Q52.7 61.1 48.2 60.6L19.4 57Q15 56.5 15.5 52L20.8 9.3Q21.3 4.9 25.8 5.4Z"/>
+        <path fill="none" stroke="#e3ab35" stroke-width="1.6" d="M27.8 9.7L51.6 12.6L51.2 15.6L54.2 16L49.6 53.7L46.6 53.3L46.2 56.3L22.4 53.4L22.8 50.4L19.8 50L24.4 12.3L27.4 12.7Z"/>
+        <path fill="#ef6a6f" stroke="#1e1b16" d="M29.4 17L48.8 19.3L48 25.3L37.7 48.2L30.7 47.3L40.6 25L28.6 23.5Z"/>
+    </symbol>
+
     <symbol id="FourinaRow" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2259c4" stroke="#1e1b16" d="M9 8L55 8Q60 8 60 13L60 51Q60 56 55 56L9 56Q4 56 4 51L4 13Q4 8 9 8Z"/>
         <path fill="#0f2648" stroke="#1e1b16" stroke-width="1.6" d="M7.3 17.5C7.3 14.6 9.6 12.3 12.5 12.3C15.4 12.3 17.7 14.6 17.7 17.5C17.7 20.4 15.4 22.7 12.5 22.7C9.6 22.7 7.3 20.4 7.3 17.5Z"/>
