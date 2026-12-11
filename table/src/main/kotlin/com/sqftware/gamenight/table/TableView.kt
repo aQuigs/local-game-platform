@@ -81,7 +81,7 @@ sealed interface PilePlace {
      * On the table's board, which is as large as its cells make it: so many across and so many down, as it lies in front of the
      * seat whose view it is. One that takes up several [columns] or [rows] of those is at the first of each, and a [PileLayout.ROW]
      * has all of its row, as dice thrown onto the board. A [PileLayout.SPREAD] has its pieces side by side in rows. A heavy line parts it from those in another [part] of the board.
-     * One with a [dye] is printed in it on a black board, with its pile's label.
+     * One with a [dye] is printed in it on a black board, with its pile's label, which is all there is of a black one.
      */
     @Serializable
     @SerialName("cell")

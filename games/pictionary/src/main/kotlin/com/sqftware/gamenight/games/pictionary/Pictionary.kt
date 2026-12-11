@@ -3,6 +3,8 @@ package com.sqftware.gamenight.games.pictionary
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
@@ -214,24 +216,31 @@ object Pictionary : Game<PictionaryState> {
         Stage.DRAW, Stage.LATE, Stage.READ, Stage.OVER -> null
     }
 
-    /** The squares wind up the board from its near left corner, nine in a row and then one between it and the next. */
+    /** The squares wind around the edge of the board, from the top of its middle and back, with the die inside. */
     private fun PictionaryState.board(): List<PileView> {
-        val rows = last / LEG * 2 + 1
+        val path = paths.getValue(rules[squaresOption])
+        val (column, row) = path.first()
+        val room = if (path.size == FULL) 4 else 2
 
-        val path = (0..last).map { number ->
-            val (leg, along) = number / LEG to number % LEG
-            val right = minOf(along, ACROSS - 1)
-            val place = PilePlace.Cell(if (leg % 2 == 0) right else ACROSS - 1 - right, rows - 1 - leg * 2 - along / ACROSS, dye = categoryOf(number).color)
+        val spaces = path.mapIndexed { number, (column, row) ->
             val label = if (number == 0) "Start" else if (number == last) "Finish" else categoryOf(number).mark
 
-            PileView(square(number), label, PileLayout.SPREAD, TEAMS.filterIndexed { team, _ -> squares[team] == number }.map(::Block), place, kind = PieceKind.BLOCK)
+            PileView(square(number), label, PileLayout.SPREAD, TEAMS.filterIndexed { team, _ -> squares[team] == number }.map(::Block), PilePlace.Cell(column, row, dye = categoryOf(number).color), kind = PieceKind.BLOCK)
         }
 
-        return path + PileView(die, "Die", PileLayout.SPREAD, listOf(Die(rolled)), PilePlace.Cell(0, 0, Shade.BARE, columns = 2, rows = 2), kind = PieceKind.DIE, rolls = listOf(rolls))
+        return spaces +
+            PileView(PileId("title"), name, PileLayout.SPREAD, emptyList(), PilePlace.Cell(column - 3, row + 1, columns = 5, dye = Dye.BLACK), kind = PieceKind.BLOCK) +
+            PileView(die, "Die", PileLayout.SPREAD, listOf(Die(rolled)), PilePlace.Cell(column - 2, row + 2, Shade.BARE, columns = 3, rows = room), kind = PieceKind.DIE, rolls = listOf(rolls))
     }
 
-    private const val ACROSS = 9
-    private const val LEG = ACROSS + 1
+    private val ways = mapOf('U' to Direction.UP, 'D' to Direction.DOWN, 'L' to Direction.LEFT, 'R' to Direction.RIGHT)
+    private val paths = mapOf(
+        FULL to path(5 to 2, "UURRRDDDDLLDDRRDDDDDLLLUUULLDDDLLLUUUUURRUULLUUUURRRDD"),
+        SHORT to path(4 to 2, "UURRDDDDDDDDLLUULLDDLLUUUUUUUURRDD"),
+    )
+
+    /** The column and row of each square, from those of the first and which way each next one is. */
+    private fun path(first: Pair<Int, Int>, turns: String) = turns.map(ways::getValue).runningFold(first) { (column, row), way -> column + way.x to row + way.y }
 
     /** A pad for each team that draws, with that of [seat] first. Whoever draws on it finds their card there when they peek, and it lies on top until they start. */
     private fun PictionaryState.pads(seat: Seat): List<PileView> = artists.sortedByDescending { it.team == seat.team }.map { artist ->

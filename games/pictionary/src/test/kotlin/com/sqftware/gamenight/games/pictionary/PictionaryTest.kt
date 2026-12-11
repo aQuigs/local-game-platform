@@ -4,6 +4,7 @@ import com.sqftware.gamenight.games.pictionary.Pictionary.word
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceColor
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sketch
@@ -14,6 +15,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Assert.assertEquals
@@ -158,6 +160,19 @@ class PictionaryTest : GameContract<PictionaryState>(Pictionary) {
 
         val missed = dealt(red = allPlay).allDrawing().timeUp.next
         assertEquals(listOf(Pictionary.takeCard), Pictionary.legalMoves(missed, dee))
+    }
+
+    @Test
+    fun eachSquareIsBesideOnlyTheOnesBeforeAndAfterIt() {
+        for (count in Pictionary.squaresOption.choices) {
+            val state = Pictionary.start(4, Rules.DEFAULT.with(Pictionary.squaresOption, count), seed = 0)
+            val piles = state.view(ann).piles.associateBy { it.id }
+            val path = List(count) { piles.getValue(Pictionary.square(it)).place as PilePlace.Cell }
+
+            for ((at, square) in path.withIndex()) for ((to, other) in path.withIndex()) {
+                assertEquals("$at and $to", abs(at - to) <= 1, abs(square.column - other.column) + abs(square.row - other.row) <= 1)
+            }
+        }
     }
 
     @Test

@@ -342,6 +342,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             val dye = cell.dye
                             val marked = when {
                                 pile.layout == PileLayout.ROW -> Modifier.lined()
+                                dye == Dye.BLACK -> Modifier
                                 dye != null -> Modifier.background(dye.print).border(Dp.Hairline, Color.White)
                                 board.slant != null -> Modifier.printed(cell, board.isFar(cell)).glowing(glow(cell, pile).takeIf { cell.columns == 1 })
                                 else -> Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))
@@ -351,7 +352,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
 
                             Box(at(flat.cell).then(marked), if (dye != null && pile.pieces.isNotEmpty()) Alignment.TopCenter else Alignment.Center) {
                                 if (cell.shade == Shade.MARQUEE) MarqueeLabel(pile, flat.piece)
-                                if (dye != null) PrintedLine(pile.label.shown(), size.width * minOf(0.4f, 1.5f / pile.label.length), TextStyle(Black, fontFamily = FontFamily.Serif))
+                                if (dye != null) PrintedLine(pile.label.shown(), flat.cell.width * minOf(0.4f, 1.5f / pile.label.length), TextStyle(if (dye == Dye.BLACK) Color.White else Black, fontFamily = FontFamily.Serif))
                             }
                         }
                         for ((cell, pile) in drawn) {

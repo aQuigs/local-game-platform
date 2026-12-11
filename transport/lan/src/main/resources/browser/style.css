@@ -1164,8 +1164,10 @@ button.card.can:hover { transform: translateY(-4px); }
 .printed-ORANGE { background: #e0bf95; }
 .printed-GREEN { background: #55b894; }
 .printed-RED { background: #d95a66; }
-.board.cardboard { --space: var(--card); --least: 22px; border-color: #14151c; background: #14151c; }
+.board.cardboard { --space: var(--card); border-color: #14151c; background: #14151c; }
 .cardboard [class*=printed-] { outline: 1px solid #f4f1e8; outline-offset: -1px; }
+.cardboard .printed-BLACK { outline: 0; }
+.cardboard .printed-BLACK em { color: #fff; }
 /* A piece leaves the print on its square to be read */
 .cardboard [class*=printed-]:has(.block) { align-content: flex-end; }
 .cardboard [class*=printed-]:has(.block) em { place-items: start center; }
@@ -1175,4 +1177,4 @@ button.card.can:hover { transform: translateY(-4px); }
 .card.block:is(.red, .yellow)::before { content: none; }
 .card.block.red { --cube: #d3302f; }
 .card.block.yellow { --cube: #f0c43c; }
-.cardboard em { position: absolute; inset: 0; display: grid; place-items: center; color: #23201b; font: 600 calc(var(--card) * min(.4, 1.5 / var(--letters))) Georgia, serif; }
+.cardboard em { position: absolute; inset: 0; display: grid; place-items: center; color: #23201b; font: 600 calc(var(--space) * var(--wide) * min(.4, 1.5 / var(--letters))) Georgia, serif; }
