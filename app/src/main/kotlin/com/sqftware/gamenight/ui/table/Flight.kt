@@ -34,6 +34,8 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
+import com.sqftware.gamenight.ui.pieces.ChipStack
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.PI
 import kotlin.math.pow
@@ -41,6 +43,9 @@ import kotlin.math.sin
 
 /** Short, since it is heard from its start: a piece that was dragged is already there. */
 private const val FLIGHT_MILLIS = 200
+
+/** Chips are thrown farther than most cards go. */
+private const val PAYMENT_MILLIS = 400
 
 /** How long a move takes that also takes a piece off a board. */
 private const val TAKING_MILLIS = FLIGHT_MILLIS * 2
@@ -83,14 +88,14 @@ class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val spa
 }
 
 /**
- * The cards on their way since the table last changed, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It is only a drawing: each card
+ * The cards on their way since the table last changed, the chips [thrown] from where they were, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: Map<Payment, Lie> = emptyMap()) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<PiecePlace, Tumble>()
     val progress = Animatable(0f)
-    val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
+    val isUnderWay: Boolean by derivedStateOf { (legs.isNotEmpty() || thrown.isNotEmpty()) && progress.value < 1f }
 
     /** Whether what a move has come to can be told, since all of it has been seen. */
     val isSeen: Boolean by derivedStateOf { (legs.isEmpty() && dropped.isEmpty() || progress.value >= 1f) && turnings.values.all { it.isDone } }
@@ -145,13 +150,15 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f)
 
     val turnings = turnedOver(before, now).mapValues { (place, was) -> Turning(was, ahead = (now.cellsFromMove(place.pile) - 1).coerceAtLeast(0)) }
+    val thrown = payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { payment to it } }.toMap()
     val millis = when {
+        thrown.isNotEmpty() -> PAYMENT_MILLIS
         dropped.isNotEmpty() -> DROP_MILLIS
         isTaking -> TAKING_MILLIS
         else -> FLIGHT_MILLIS
     }
 
-    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis)
+    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis, thrown)
 }
 
 /** Draws the cards on their way, over the whole table. */
@@ -194,6 +201,19 @@ fun Flying(flight: Flight, view: TableView) {
                     speaks = false,
                     dimmed = false,
                     step = 0,
+                )
+            }
+
+            for ((payment, from) in flight.thrown) {
+                ChipStack(
+                    payment.chips,
+                    with(LocalDensity.current) { (from.high / CARD_ASPECT * CHIP).toDp() },
+                    Modifier.graphicsLayer {
+                        val at = from.toward(flight.drawn.piles[payment.to] ?: from, FastOutSlowInEasing.transform(flight.progress.value))
+
+                        translationX = at.middle.x - corner.x - size.width / 2
+                        translationY = at.middle.y - corner.y - size.height / 2
+                    },
                 )
             }
         }

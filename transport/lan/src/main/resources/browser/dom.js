@@ -34,8 +34,8 @@ export function update(old, fresh) {
     old.onsubmit = fresh.onsubmit;
 
     const children = [...fresh.childNodes];
-    // What is drawn over a piece as it turns goes by itself
-    const were = [...old.childNodes].filter((node) => !node.matches?.('.was'));
+    // What is drawn over a piece as it turns, and chips on their way, go by themselves
+    const were = [...old.childNodes].filter((node) => !node.matches?.('.was, .thrown'));
     were.splice(children.length).forEach((node) => node.remove());
     children.forEach((child, index) => {
         if (were[index]) update(were[index], child);

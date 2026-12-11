@@ -10,5 +10,6 @@ class ChipsTest {
         assertEquals(listOf(5), chips(5))
         assertEquals(listOf(5, 5, 1), chips(11))
         assertEquals(listOf(500, 100, 25, 5, 1), chips(631))
+        assertEquals(List(6) { 5 }, chips(30, most = 5))
     }
 }

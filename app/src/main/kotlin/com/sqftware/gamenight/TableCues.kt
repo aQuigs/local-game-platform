@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
  */
 fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
     *PieceKind.entries.map { kind -> kind.heard.takeIf { before != null && hasMoved(kind, before.view, now.view) } }.toTypedArray(),
+    Cue.CHIPS_MOVED.takeIf { before != null && before.view.stakes != now.view.stakes },
     Cue.PIECE_TAKEN.takeIf { before != null && travels(before.view, now.view).any { (to, from) -> isTaken(before.view, from, now.view, to) } },
     Cue.PIECE_TURNED.takeIf { before != null && turnedOver(before.view, now.view).isNotEmpty() },
     Cue.PIECE_DROPPED.takeIf { before != null && isDropped(before.view, now.view) },
@@ -40,11 +41,13 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
 ).distinct()
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
-    // What glows makes no sound
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }.map { it.copy(glow = emptyMap()) }) }
+    // What glows makes no sound, and chips make their own
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }.map { it.copy(glow = emptyMap(), chips = emptyList()) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
 }
+
+private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {

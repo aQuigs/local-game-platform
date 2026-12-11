@@ -46,7 +46,7 @@ class BlackjackContractTest : CardGameContract<BlackjackState>(Blackjack) {
 
         for (seat in match.seats) {
             val staked = state.bets.filterKeys { it.seat == seat }.values.sum() + (state.insurance[seat] ?: 0)
-            val lying = Blackjack.stakes(state).filterKeys { it.seat == seat }.values.sum()
+            val lying = Blackjack.stakes(state).filterKeys { it.seat == seat }.values.sumOf { it.sum() }
 
             assertEquals("$told, $seat", staked + (state.won?.get(seat) ?: 0), lying)
         }

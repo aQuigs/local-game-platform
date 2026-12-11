@@ -1,5 +1,11 @@
+import { h } from './dom.js';
+import { drawChips } from './pieces.js';
+
 // How long a move takes, as in the app's Flight.kt
 const FLIGHT = 200;
+
+// Chips are thrown farther than most cards go
+const PAYMENT = 400;
 
 // How long a piece takes to be turned over, and how much later each in a line is than the one before
 const TURN = 400;
@@ -91,14 +97,45 @@ function moved(before, now) {
     return new Map(come.map(({ node, face }) => [node, take((card) => card.face === face)]));
 }
 
+/** What lies in each place for chips, by its key. */
+const purses = (page) => new Map([...page.querySelectorAll('[data-purse]')].map((node) => {
+    const chips = node.dataset.chips.split(' ').map(Number);
+
+    return [node.dataset.purse, { node, worth: chips.reduce((sum, each) => sum + each, 0), most: Math.max(...chips), box: node.getBoundingClientRect() }];
+}));
+
+/** As few chips as are worth so much, from the bottom, as the app's `chips` has it. */
+function chips(amount, most) {
+    const worth = [500, 100, 25, 5, 1].find((each) => each <= Math.min(amount, most));
+
+    return worth ? [worth, ...chips(amount - worth, most)] : [];
+}
+
+/** Throws chips from each place that has fewer of them than it had to those that have more. */
+function pay(before, page) {
+    const now = [...purses(page)].filter(([key]) => before.has(key)).map(([key, purse]) => ({ ...purse, was: before.get(key) }));
+    const gained = now.filter(({ worth, was }) => worth > was.worth);
+
+    for (const { worth: left, was } of now.filter(({ worth, was }) => worth < was.worth)) {
+        for (const { node, worth, box, was: had } of gained) {
+            const thrown = h('div', { class: 'thrown' }, drawChips(chips(Math.min(was.worth - left, worth - had.worth), was.most)));
+
+            node.append(thrown);
+            thrown.animate([{ translate: `${was.box.x - box.x}px ${was.box.y - box.y}px` }, { translate: '0 0' }], { duration: PAYMENT, easing: 'ease-out' }).finished.then(() => thrown.remove(), () => {});
+        }
+    }
+}
+
 /**
  * Draws the page again by `change`, then shows each card that has come to another pile on its way there. One seen both
  * times is known by its face, and any other comes from a pile that has lost some, where one seen is now missing or a place is empty if it can.
  */
 export function flying(page, change) {
-    const before = look(page);
+    const [before, held] = [look(page), purses(page)];
     change();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    pay(held, page);
 
     const now = look(page);
     const come = moved(before, now);
