@@ -34,7 +34,7 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
-        seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
+        seat != null && (now.isTurnOf(seat) && before?.isTurnOf(seat) != true || before != null && now.hasPassedTo(seat, before)) -> Cue.YOUR_TURN
         else -> null
     },
 )).distinct()
@@ -65,7 +65,7 @@ private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.asso
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {
-    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.PICTURE_CARD -> Cue.CARD_MOVED
+    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Cue.CARD_MOVED
     PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
     PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.LETTER_TILE, PieceKind.TRIOMINO -> Cue.TILE_MOVED
@@ -102,6 +102,9 @@ private fun isDropped(before: TableView, now: TableView) = travels(before, now).
  * Where every seat is, as to turn a card each, nobody is kept waiting.
  */
 private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
+
+/** Whether the table has come to wait on [seat], and no longer does on another, where no piles tell of any. */
+private fun Snapshot.hasPassedTo(seat: Seat, before: Snapshot): Boolean = view.seatsWithPieces.isEmpty() && seat in toAct - before.toAct && (before.toAct - toAct).isNotEmpty()
 
 private val TableView.seatsWithPieces: List<Seat> get() = solid.mapNotNull { it.id.seat }
 

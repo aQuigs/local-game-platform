@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.seats
@@ -70,6 +71,13 @@ class TablePlanTest {
         assertEquals(listOf(listOf(1, 2, 3), listOf(4, 5, 6, 7)), rows(8))
         assertEquals(listOf(3, 4, 4), rows(12).map { it.size })
         assertEquals(listOf(5, 5, 5), rows(16).map { it.size })
+    }
+
+    @Test
+    fun aBoardHasTheHeightOfASecondRowOfSeatsButWhatIsLaidOutOnTheTableDoesNot() {
+        fun rows(shade: Shade) = plan(stack("word").copy(place = PilePlace.Cell(0, 0, shade)), players = 8).farRows.size
+
+        assertEquals(1 to 2, rows(Shade.PLAIN) to rows(Shade.BARE))
     }
 
     @Test

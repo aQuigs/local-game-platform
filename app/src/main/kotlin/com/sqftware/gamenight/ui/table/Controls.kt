@@ -153,7 +153,7 @@ private data class WholeWords(private val largest: TextUnit) : TextAutoSize {
 }
 
 /** Seats narrower than this have what they can say over their names, so many words to a line. */
-private val Narrow = 240.dp
+internal val Narrow = 240.dp
 private const val NARROW_WORDS = 2
 
 /** Those around a board that are narrower than this have room for no more than a name, in two lines. */
@@ -164,9 +164,12 @@ private val ButtonMargin = 4.dp..14.dp
 private const val SMALLER = 0.75f
 private val ButtonWidth = 56.dp
 
-/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose] or typed through [onKey]. Its facts are left out where its lane has them. */
+/** The narrowest a button is easily touched among others. */
+private val LeastButton = 36.dp
+
+/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose] or typed through [onKey]. Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to
     val controlled = !shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty
@@ -180,11 +183,12 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
         val bidding = offer.bids[offer.bid]
         val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null) }
         val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
-        val inline = !narrow && fits(says + others, line)
+        // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
+        val keepsHeight = shared || bidding != null || ui.view.hasSecrets
+        val inline = !narrow && fits(says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
         val onPoint = offer.points[seat.seat]?.takeIf(offer::isLive)?.let { { onMove(it) } }
 
-        // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
-        Column(Modifier.keepingHeight(shared || bidding != null || ui.view.hasSecrets, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
+        Column(Modifier.keepingHeight(keepsHeight && !isBesideBoard, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
@@ -330,10 +334,10 @@ private fun widths(presses: List<Press>): List<Dp> {
 
 private fun between(presses: List<Press>): Dp = Gap * (presses.size - 1)
 
-/** Whether the words of [presses] can be read on one line in so much [room]. */
+/** Whether the words of [presses] can be read on one line in so much [room], each in a button at least so wide. */
 @Composable
-private fun fits(presses: List<Press>, room: Dp): Boolean =
-    widths(presses).fold(between(presses)) { sum, words -> sum + words * SMALLER + ButtonMargin.start * 2 } <= room
+private fun fits(presses: List<Press>, room: Dp, least: Dp): Boolean =
+    widths(presses).fold(between(presses)) { sum, words -> sum + maxOf(words * SMALLER + ButtonMargin.start * 2, least) } <= room
 
 /** [presses] on one line, so that the cards stay where they are as these change. Short of [room], their margins shrink, and then their words. */
 @Composable

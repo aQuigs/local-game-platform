@@ -275,6 +275,7 @@ class TableWireTest {
             Phrase("male", lead = "Are you") to """{"type":"phrase","words":"male","lead":"Are you"}""",
             PictureCard(11, "Wrench") to """{"type":"pictureCard","picture":11,"name":"Wrench"}""",
             Token(11, "Wrench") to """{"type":"token","picture":11,"name":"Wrench"}""",
+            Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 
         for ((piece, text) in written) {

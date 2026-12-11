@@ -196,9 +196,13 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
     val pictured = cells.keys.firstNotNullOfOrNull { it.shade.pictured(columns) }
 
+    /** Whether there is no board to see, only what is laid out in rows. */
+    val isLaid = printed == null && cells.keys.all { it.shade == Shade.BARE && it.dye == null }
+
     val ground = when {
         printed != null -> Ground(Ridge, aspect = 1f) { Modifier.pictured(printed) }
         slant != null -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
+        isLaid -> Ground(Color.Transparent, frame = 0.dp)
         marquee != null -> marquee.ground
         cells.keys.any { it.isTriangle } -> Ground(Color.Transparent, frame = 0.dp, aspect = sqrt(3f), most = HalfTriangle)
         pictured != null -> pictured

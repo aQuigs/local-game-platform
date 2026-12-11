@@ -115,7 +115,7 @@ enum class Shade {
     PRINTED,
     MARQUEE,
 
-    /** With nothing of its own to see, as a space of a [PrintedBoard] is. */
+    /** With nothing of its own to see, as a space of a [PrintedBoard] is. Where all are, there is no board, and what lies there is laid out on the table. */
     BARE,
 
     /** Where cards to choose from are laid out, in place of the board and all that is on it. */
