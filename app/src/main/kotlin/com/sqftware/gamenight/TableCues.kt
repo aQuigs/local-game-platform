@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright
 import com.sqftware.gamenight.ui.table.rolled
@@ -26,22 +27,28 @@ import kotlinx.coroutines.launch
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
-fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNull(
-    *PieceKind.entries.map { kind -> kind.heard.takeIf { before != null && hasMoved(kind, before.view, now.view) } }.toTypedArray(),
-    Cue.CHIPS_MOVED.takeIf { before != null && before.view.stakes != now.view.stakes },
-    Cue.PIECE_TAKEN.takeIf { before != null && travels(before.view, now.view).any { (to, from) -> isTaken(before.view, from, now.view, to) } },
-    Cue.PIECE_TURNED.takeIf { before != null && turnedOver(before.view, now.view).isNotEmpty() },
-    Cue.PIECE_DROPPED.takeIf { before != null && isDropped(before.view, now.view) },
+fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.let { moves(it.view, now.view) }.orEmpty() + listOfNotNull(
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
         seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
         else -> null
     },
-).distinct()
+)).distinct()
+
+private fun moves(was: TableView, shown: TableView): List<Cue> {
+    val (before, now) = comparable(was, shown)
+
+    return PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
+        Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes },
+        Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
+        Cue.PIECE_TURNED.takeIf { turnedOver(before, now).isNotEmpty() },
+        Cue.PIECE_DROPPED.takeIf { isDropped(before, now) },
+    )
+}
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
-    // What glows makes no sound, nor does what only one seat sees, and chips make their own
+    // What glows makes no sound, nor does what only one seat sees or a space that is listed only to be in reach, and chips make their own
     val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), secret = emptyList()) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
@@ -51,8 +58,8 @@ private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.asso
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {
-    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE -> Cue.CARD_MOVED
-    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG -> Cue.CHECKER_MOVED
+    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.PICTURE_CARD -> Cue.CARD_MOVED
+    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.TOKEN -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
     PieceKind.COIN -> Cue.COIN_MOVED

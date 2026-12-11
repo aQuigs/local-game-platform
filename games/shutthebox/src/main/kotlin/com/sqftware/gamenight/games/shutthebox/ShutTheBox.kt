@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 
 /** What a turn has come to. */
@@ -142,7 +143,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     override fun outcome(state: ShutTheBoxState) = ending(state).takeIf { state.stage == Stage.DONE }
 
     private fun ending(state: ShutTheBoxState): Outcome? = when {
-        state.rounds == 1 && state.isShut -> state.turnAt(state.turns - 1).let { winner -> Outcome(listOf(setOf(winner), seats(state.players).toSet() - winner)) }
+        state.rounds == 1 && state.isShut -> wonBy(setOf(state.turnAt(state.turns - 1)), state.players)
         state.turns == state.rounds * state.players -> state.scores.outcome(lowestWins = true)
         else -> null
     }

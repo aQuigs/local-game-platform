@@ -99,6 +99,7 @@
     </plurals>
 
     <string name="how_to_play">How to play</string>
+    <string name="notebook">Notebook</string>
     <string name="how_to_play_rules">House rules at this table</string>
     <string name="how_to_play_on">On</string>
     <string name="how_to_play_off">Off</string>

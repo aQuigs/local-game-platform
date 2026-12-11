@@ -6,12 +6,21 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import kotlin.math.abs
 
 private val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
+
+/** [before] and [now] without what lies on their boards, where one has taken the other's place: none of that has moved. */
+fun comparable(before: TableView, now: TableView): Pair<TableView, TableView> = if (before.isChoosing == now.isChoosing) before to now else before.offBoard to now.offBoard
+
+private val TableView.isChoosing get() = piles.any { (it.place as? PilePlace.Cell)?.shade == Shade.CHOICE }
+
+private val TableView.offBoard get() = copy(piles = piles.filterNot { it.place is PilePlace.Cell })
 
 /** The dice that have been rolled since [before]. */
 fun rolled(before: TableView, now: TableView): Set<PiecePlace> {
@@ -43,11 +52,11 @@ fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace)
 /** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself and a card is another. */
 private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard
 
-/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. */
+/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves. */
 fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
     val came = travels(before, now).keys
 
-    return now.piles.filter { it.place is PilePlace.Cell && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+    return now.piles.filter { it.place is PilePlace.Cell && it.layout != PileLayout.SPREAD && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
         .filter { it !in came && now[it] != before[it] }
         .mapNotNull { place -> before[place]?.let { place to it } }
         .toMap()

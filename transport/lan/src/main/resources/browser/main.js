@@ -17,7 +17,10 @@ const GLIMPSE = 150;
 // What is heard as a piece of each kind comes to another pile
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, PEG: CHECKER, COIN: sound('coin', 1), FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, COIN: sound('coin', 1), FLAP, PORTRAIT: FLAP };
+
+// What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
+const MARKS = ['', '✗', '✓'];
 
 const CHIPS = sound('chips', 6);
 
@@ -36,6 +39,7 @@ const line = new Line(changed);
 let picked = null;
 let chosen = null;
 let reading = false;
+let noting = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
 // Which games are looked through in a vote
@@ -118,6 +122,19 @@ const act = {
         reading = !reading;
         show();
     },
+
+    note() {
+        noting = !noting;
+        show();
+    },
+
+    mark(label, seat) {
+        const { of, marks } = notes();
+        const at = `${label}:${seat}`;
+
+        localStorage.setItem('notes', JSON.stringify({ of, marks: { ...marks, [at]: MARKS[(MARKS.indexOf(marks[at] ?? '') + 1) % MARKS.length] } }));
+        show();
+    },
 };
 
 function changed() {
@@ -141,19 +158,22 @@ function changed() {
         made = null;
     }
 
-    const dice = rolled(last, showing);
+    const [was, is] = comparable(last, showing);
+    const dice = rolled(was, is);
+    // A notebook is of one game
+    if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (showing && last?.match === showing.match) {
-        const [were, are] = [last, showing].map(onBoard);
+        const [were, are] = [was, is].map(onBoard);
         const count = (cells) => [...cells.values()].flat().length;
         const isTurned = [...were].every(([pile, pieces]) => are.get(pile)?.length === pieces.length) && count(were) === count(are) && JSON.stringify([...were]) !== JSON.stringify([...are]);
 
-        const isDropped = showing.view.piles.some(({ id, place, pieces }) => place?.shade === 'HOLES' && pieces.length > (were.get(keyOf(id))?.length ?? 0));
+        const isDropped = is.view.piles.some(({ id, place, pieces }) => place?.shade === 'HOLES' && pieces.length > (were.get(keyOf(id))?.length ?? 0));
 
         if (isTurned) TURNED();
         else if (isDropped) DROPPED();
-        else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, last) !== lying(kind, showing)) heard();
+        else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, was) !== lying(kind, is)) heard();
         if (staked(last) !== staked(showing)) CHIPS();
-        if (count(are) < count(were) && offBoard(showing) > offBoard(last)) TAKEN();
+        if (count(are) < count(were) && offBoard(is) > offBoard(was)) TAKEN();
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
@@ -164,8 +184,16 @@ function changed() {
     roll(document.getElementById('page'), dice);
 }
 
-/** Where every piece of a kind lies, to tell whether one has moved. */
-const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind }) => kind === of).map(({ glow, chips, secret, ...pile }) => pile));
+/** What the host showed before and now, without what lies on their boards where one has taken the other's place: none of that has moved. As the app's `comparable`. */
+function comparable(before, now) {
+    const isChoosing = ({ view }) => view.piles.some(({ place }) => place?.shade === 'CHOICE');
+    if (!before || !now || isChoosing(before) === isChoosing(now)) return [before, now];
+
+    return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
+}
+
+/** Where every piece of a kind lies, to tell whether one has moved. A space in reach may be listed only for that. */
+const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind, pieces }) => kind === of && pieces.length).map(({ glow, chips, secret, ...pile }) => pile));
 
 const staked = ({ view }) => JSON.stringify(view.piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
 
@@ -201,6 +229,15 @@ function offer() {
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
 
+/** What this seat has marked in its notebook in this game. */
+function notes() {
+    const { place, showing } = line.state;
+    const of = `${place?.key}:${showing?.match}`;
+    const kept = JSON.parse(localStorage.getItem('notes'));
+
+    return kept?.of === of ? kept : { of, marks: {} };
+}
+
 function show() {
     const { place } = line.state;
     const showing = seen();
@@ -210,7 +247,7 @@ function show() {
     chosen = now?.score ?? now?.bid ?? null;
     Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck), prints: showing?.view.deck in PRINTS });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing }, now, { reading, order: order(), medium }, act);
+    draw(document.getElementById('page'), { ...line.state, showing }, now, { reading, order: order(), medium, notes: noting && notes().marks }, act);
 }
 
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not

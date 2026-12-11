@@ -25,6 +25,8 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PORTRAIT(isHinged = true),
     HEADSHOT(isCard = true),
     PHRASE(isCard = true),
+    TOKEN,
+    PICTURE_CARD(isCard = true),
     COIN,
 
     /** All of one pile, which is a board with tracks of holes for them. */
@@ -199,6 +201,16 @@ data class Phrase(val words: String, val lead: String = "") : Piece
 @SerialName("headshot")
 data class Headshot(val picture: Int, val name: String, val aside: String = "", val traits: String? = null) : Piece
 
+/** A small thing that stands on a board, as its [picture] by its place among those there are. */
+@Serializable
+@SerialName("token")
+data class Token(val picture: Int, val name: String) : Piece
+
+/** A card with a [picture] on it, by its place among those there are, under its [name]. */
+@Serializable
+@SerialName("pictureCard")
+data class PictureCard(val picture: Int, val name: String) : Piece
+
 /** One of many alike. */
 @Serializable
 @SerialName("coin")
@@ -259,3 +271,6 @@ enum class PieceColor {
 }
 
 internal fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
+
+/** Shares out all of these among [hands], one at a time and in turn, so that the first few may get one more than the rest. */
+fun <T> List<T>.dealtOut(hands: Int): List<List<T>> = List(hands) { hand -> filterIndexed { position, _ -> position % hands == hand } }

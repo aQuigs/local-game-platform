@@ -77,7 +77,7 @@ fun Route.page(browsers: Browsers) {
 
     FILES.forEach { (file, type) -> send(file, type) }
     RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
-    listOf("blocks.webp", "court.webp", "headshots.webp", "pigs.webp").forEach { send(it, ContentType.Image.WEBP) }
+    listOf("blocks.webp", "court.webp", "headshots.webp", "mansion.webp", "picturecardback.webp", "picturecards.webp", "pigs.webp", "tokens.webp").forEach { send(it, ContentType.Image.WEBP) }
     send("jost.ttf", ContentType.Font.Ttf)
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }

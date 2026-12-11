@@ -201,6 +201,8 @@ class TableWireTest {
         val written = listOf(
             Headshot(15, "Spy", "Always Lies", traits = "Female") to """{"type":"headshot","picture":15,"name":"Spy","aside":"Always Lies","traits":"Female"}""",
             Phrase("male", lead = "Are you") to """{"type":"phrase","words":"male","lead":"Are you"}""",
+            PictureCard(11, "Wrench") to """{"type":"pictureCard","picture":11,"name":"Wrench"}""",
+            Token(11, "Wrench") to """{"type":"token","picture":11,"name":"Wrench"}""",
         )
 
         for ((piece, text) in written) {
@@ -280,6 +282,15 @@ class TableWireTest {
     fun aSheetOfScoresIsWrittenLikeThis() {
         val view = TableView(emptyList(), sheet = Sheet(listOf(SheetLine("Sixes", listOf("18", "")), SheetLine("Total", listOf("18", "0"), sum = true))))
         val written = """{"piles":[],"sheet":{"lines":[{"label":"Sixes","marks":["18",""]},{"label":"Total","marks":["18","0"],"sum":true}]}}"""
+
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
+    }
+
+    @Test
+    fun aPrintedBoardAndANotebookAreWrittenLikeThis() {
+        val view = TableView(emptyList(), board = PrintedBoard.MANSION, notebook = Sheet(listOf(SheetLine("Rope", listOf("", "✓")))))
+        val written = """{"piles":[],"board":"MANSION","notebook":{"lines":[{"label":"Rope","marks":["","✓"]}]}}"""
 
         assertEquals(written, Json.encodeToString(TableView.serializer(), view))
         assertEquals(view, Json.decodeFromString(TableView.serializer(), written))

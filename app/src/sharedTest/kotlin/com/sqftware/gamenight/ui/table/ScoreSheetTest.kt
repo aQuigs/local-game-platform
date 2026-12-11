@@ -164,4 +164,19 @@ class ScoreSheetTest {
             assertTrue("$size: lines of $height and dice of $die", height >= 18.dp && die >= 30.dp)
         }
     }
+
+    @Test
+    fun aTouchInANotebookMarksAPlaceWithNothingWrittenThere() {
+        val (ann, bea) = seats(2)
+        val sheet = Sheet(listOf(SheetLine("Weapons", emptyList(), sum = true), SheetLine("Rope", listOf("✓", ""))))
+        val pencil = Pencil()
+        compose.show { ScoreSheet(sheet, listOf(ann, bea).map { SeatUi(it, "Player", toAct = false, here = it == ann) }, pencil = pencil) }
+
+        val marks = List(3) {
+            compose.onNodeWithTag(markTag("Rope", bea)).performClick()
+            pencil["Rope", bea]
+        }
+        assertEquals(listOf("✗", "✓", ""), marks)
+        assertFalse(compose.shows(hasTestTag(markTag("Rope", ann))) || compose.shows(hasTestTag(markTag("Weapons", bea))))
+    }
 }

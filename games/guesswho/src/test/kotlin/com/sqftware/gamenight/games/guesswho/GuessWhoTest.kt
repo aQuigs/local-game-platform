@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.play
@@ -79,7 +80,7 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
     fun onlyTheSeatWhoseTurnItIsCanMoveUntilItEndsIt() {
         assertEquals(emptyList<Move>(), start.moves(bea))
 
-        val next = start.after(GuessWho.endTurn)
+        val next = start.after(endTurn)
         assertEquals(bea, next.turn)
         assertEquals(emptyList<Move>(), next.moves(ann))
     }

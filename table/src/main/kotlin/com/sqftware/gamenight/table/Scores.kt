@@ -8,6 +8,7 @@ val partners: List<Set<Seat>> = listOf(setOf(Seat(0), Seat(2)), setOf(Seat(1), S
 
 val nextHand = Move.Say("Next hand")
 val nextRound = Move.Say("Next round")
+val endTurn = Move.Say("End turn")
 
 fun Scores.adding(points: (side: Set<Seat>) -> Int): Scores = mapValues { (side, score) -> score + points(side) }
 

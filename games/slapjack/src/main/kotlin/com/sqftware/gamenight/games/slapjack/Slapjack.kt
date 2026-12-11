@@ -2,12 +2,12 @@ package com.sqftware.gamenight.games.slapjack
 
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
-import com.sqftware.gamenight.cards.dealtOut
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.dealtOut
 import kotlin.random.Random
 
 /**

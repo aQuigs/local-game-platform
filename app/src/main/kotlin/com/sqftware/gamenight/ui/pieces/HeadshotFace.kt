@@ -17,10 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
@@ -33,9 +31,7 @@ import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Headshot
 import com.sqftware.gamenight.table.Piece
 
-private const val COLUMNS = 5
-private const val ROWS = 4
-private val sheet = PictureSheet(R.drawable.headshots, COLUMNS, ROWS, room = 1f)
+private val sheet = PictureSheet(R.drawable.headshots, columns = 5, rows = 4)
 
 /** How high the band over a space on a board is, and it with its square picture, for its width. */
 private const val BAND = 0.17f
@@ -96,11 +92,6 @@ private fun HeadshotCard(shot: Headshot, width: Dp) {
 
 /** As much of the picture, so [wide], as [modifier] leaves room for. */
 @Composable
-private fun Likeness(picture: Int, wide: Dp, modifier: Modifier, alignment: Alignment) {
-    val pictures = sheet.read(LocalResources.current)
-    val (row, column) = picture.mod(COLUMNS * ROWS).let { it / COLUMNS to it % COLUMNS }
-
-    Box(modifier) {
-        Box(Modifier.wrapContentSize(alignment, unbounded = true).size(wide).drawBehind { with(sheet) { draw(pictures, column, row) } })
-    }
+private fun Likeness(picture: Int, wide: Dp, modifier: Modifier, alignment: Alignment) = Box(modifier) {
+    Box(Modifier.wrapContentSize(alignment, unbounded = true).size(wide).pictured(sheet, picture))
 }

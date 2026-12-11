@@ -1,0 +1,75 @@
+package com.sqftware.gamenight.ui.pieces
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.PictureCard
+import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Token
+
+private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 2)
+private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 3)
+private val back = PictureSheet(R.drawable.picturecardback)
+private val mansion = PictureSheet(R.drawable.mansion)
+
+private val Paper = Color(0xFFFAF9F5)
+
+internal object TokenLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+    override val isCounted get() = false
+    override val pick get() = R.string.table_pick_piece
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val token = piece as? Token ?: return
+        val said = token.name.shown().takeIf { speaks }
+
+        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(tokens, token.picture))
+    }
+}
+
+internal object PictureCardLook : PieceLook(R.string.cards, aspect = 1.5f, corner = 0.06f, R.plurals.pile_described) {
+    override val pick get() = R.string.table_pick_card
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val card = piece as? PictureCard
+        val name = card?.name?.shown()
+
+        CardFrame(isBack = false, width, modifier, (name ?: "Face-down card").takeIf { speaks }, dimmed, aspect, corner) {
+            if (card == null || name == null) {
+                Box(Modifier.fillMaxSize().pictured(back))
+            } else {
+                Column(Modifier.fillMaxSize().background(Paper), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) {
+                    // A word to a line, to be read in a hand
+                    val words = name.split(' ', limit = 2)
+                    val size = width * minOf(0.19f, 1.65f / words.maxOf { it.length })
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        for (word in words) PrintedLine(word, size, TextStyle(Ink, fontWeight = FontWeight.Bold, fontFamily = Lettering))
+                    }
+                    Box(Modifier.size(width).pictured(cards, card.picture))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
+    PrintedBoard.MANSION -> pictured(mansion)
+}

@@ -21,6 +21,8 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sheet
+import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.spoken
 import org.junit.Assert.assertEquals
@@ -183,6 +185,14 @@ class PeekTest {
 
         assertEquals(listOf(score), view.seenAlsoBy(listOf(TableView(emptyList()))).facts)
         assertEquals(view, view.seenAlsoBy(emptyList()))
+    }
+
+    @Test
+    fun aNotebookIsBlankToOnlookers() {
+        fun noting(vararg marks: String) = TableView(emptyList(), notebook = Sheet(listOf(SheetLine("Rope", marks.toList()))))
+
+        assertEquals(noting(), noting("✓", "").seenAlsoBy(listOf(noting("", ""))))
+        assertEquals(noting("✓", ""), noting("✓", "").seenAlsoBy(emptyList()))
     }
 
     @Test

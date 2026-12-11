@@ -275,14 +275,14 @@ function drawFlap(pile, position) {
 // In the order of their columns in pigs.webp
 const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTER: 'trotter', SNOUTER: 'snouter', JOWLER: 'leaning jowler' };
 
-/** Where a picture is among four rows of them. */
-export const pictureAt = (column, row, columns = 6) => `${column * 100 / (columns - 1)}% ${row * 100 / 3}%`;
+/** Where a picture is among so many `across` and `down`. */
+export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / (down - 1)}%`;
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
 
     return h('div', { class: `card pig ${isTurned ? 'turned' : ''} ${isTouching ? 'touching' : ''}`, role: 'img', 'aria-label': `pig: ${POSES[pose]}`, 'data-die': dieAt(pile, position), 'data-face': pose },
-        h('i', { style: `background-position: ${pictureAt(Object.keys(POSES).indexOf(pose), isTurned ? 1 : 0)}` }),
+        h('i', { style: `background-position: ${pictureAt(Object.keys(POSES).indexOf(pose) + (isTurned ? 6 : 0), 6, 4)}` }),
     );
 }
 
@@ -309,7 +309,7 @@ function drawHeadshot(pile, position, looks = '', onclick = undefined) {
     const longest = Math.max(...(traits ?? '').split('\n').map(({ length }) => length));
 
     return h(onclick ? 'button' : 'div', { class: `card headshot ${isSpace ? 'space' : ''} ${name ? '' : 'faceless'} ${aside ? 'told' : ''} ${looks}`, onclick, 'aria-label': onclick && (name ?? 'face-down card') },
-        h('i', { style: name && `--picture: ${pictureAt(picture % 5, Math.floor(picture / 5) % 4, 5)}` }, !name && '?'),
+        h('i', { style: name && `--picture: ${pictureAt(picture, 5, 4)}` }, !name && '?'),
         name && h('div', {}, h('b', { style: `--size: ${Math.min(.14, 1.6 / name.length)}` }, name), aside && h('small', {}, isSpace ? aside : `(${aside})`)),
         traits && h('span', { style: `--size: ${Math.min(.09, 1.6 / longest)}` }, traits),
     );
@@ -326,6 +326,19 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 2)}` }));
+
+/** As the app's PictureCardLook. */
+function drawPictureCard(pile, position, looks = '', onclick = undefined) {
+    const { picture, name } = pile.pieces[position] ?? {};
+    // A word to a line, to be read in a hand
+    const words = name?.replace(' ', '\n').split('\n');
+
+    return h(onclick ? 'button' : 'div', { class: `card pictureCard ${name ? '' : 'unseen'} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) },
+        name && [h('b', { style: `--size: ${Math.min(.19, 1.65 / Math.max(...words.map(({ length }) => length)))}` }, words.join('\n')), h('i', { style: `background-position: ${pictureAt(picture, 7, 3)}` })],
+    );
+}
+
 const drawCoin = (pile, position, looks = '', onclick = undefined) =>
     h(onclick ? 'button' : 'div', { class: `card coin ${looks}`, onclick, 'aria-label': 'coin', ...followed(pile, 'coin') }, carved('COIN'));
 
@@ -333,7 +346,7 @@ const drawCoin = (pile, position, looks = '', onclick = undefined) =>
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
     DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, pick: 'Pick cards' },
-    DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die' },
+    DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
@@ -343,6 +356,8 @@ export const LOOKS = {
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
+    TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
+    PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     COIN: { called: 'Cards', draw: drawCoin, pile: 'coins' },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
     // Drawn by its board

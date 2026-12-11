@@ -25,6 +25,10 @@ const HEAP = 1.9;
 const LOOSE = 12;
 const lean = (pile, position) => (pile.layout === 'HEAP' && position !== undefined ? `--lean: ${LEANS[position % LEANS.length]}` : undefined);
 
+// How many spaces the boards that are printed all over have, as the app's PrintedBoard, and how tall a card to choose is there, in spaces
+const PRINTED = { MANSION: { columns: 24, rows: 25 } };
+const CHOICE = 1.56;
+
 // Which way one pile lies from another: so far to the right and so far down
 const DIRECTIONS = { UP: [0, -1], UP_RIGHT: [1, -1], RIGHT: [1, 0], DOWN_RIGHT: [1, 1], DOWN: [0, 1], DOWN_LEFT: [-1, 1], LEFT: [-1, 0], UP_LEFT: [-1, -1] };
 
@@ -94,10 +98,18 @@ function laid(around, most) {
 /** Whether there is room for cards that can be read, as style.css has it. */
 const isReadable = ({ room: { left, right, up, down } }) => Math.min((innerWidth - 40) / (left + right), (.71 * innerHeight - 250) / (up + down)) >= READABLE;
 
+/** How wide each piece of a pile is, side by side in rows in a cell so `wide` and `tall`, as the app's Board has it. */
+function inRows({ layout, pieces }, { isCard, aspect = 1 }, wide, tall) {
+    const count = layout === 'SPREAD' ? Math.max(pieces.length, 1) : 1;
+    const widest = (across) => Math.min(wide / across, tall / (Math.ceil(count / across) * aspect));
+
+    return Math.min(Math.max(...Array.from({ length: count }, (_, at) => widest(at + 1))), isCard ? Infinity : 2);
+}
+
 const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
-/** Any game's table, with this seat nearest and the others across from it, and its hand sorted by `order`. */
-export function table({ place, showing, returning }, offer, order, act) {
+/** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, and its notebook open if there are `notes`. */
+export function table({ place, showing, returning }, offer, { order, notes }, act) {
     const { view, isHidden } = showing;
     const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
     const near = seats[place.seat];
@@ -202,14 +214,16 @@ export function table({ place, showing, returning }, offer, order, act) {
         return h('div', { class: 'wheel chains dominoes', style: style(room) }, h('div', { style: style({ x: 0, y: 0, turn: 0 }) }, spot(pile)), tiles.map(tile));
     }
 
-    /** The board, if there is one, with each pile in its cell. All of a cell is clicked for its top piece, since that is the only one that moves. */
+    /** The board, if there is one, with each pile in its cell. All of a cell is clicked for the only piece that moves. */
     function board() {
         // The farthest first, for what stands nearer to be in front of it
         const cells = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } })).sort((a, b) => a.place.row - b.place.row);
         if (!cells.length) return null;
 
-        const rows = Math.max(...cells.map(({ place }) => place.row + place.rows));
-        const columns = Math.max(...cells.map(({ place }) => place.column + place.columns));
+        const isChoosing = cells.some(({ place }) => place.shade === 'CHOICE');
+        const printed = !isChoosing && PRINTED[view.board];
+        const rows = printed ? printed.rows : Math.max(...cells.map(({ place }) => place.row + place.rows));
+        const columns = printed ? printed.columns : Math.max(...cells.map(({ place }) => place.column + place.columns));
         const isLong = cells.some(({ layout, place }) => layout === 'COLUMN' && place.rows === 1);
         const slant = cells.some(({ place }) => place.shade === 'SHEET') ? slanted(columns, rows) : null;
 
@@ -221,26 +235,31 @@ export function table({ place, showing, returning }, offer, order, act) {
 
             const isDotted = shade === 'FELT' && [2, columns - 2].includes(column) && [2, rows - 2].includes(row);
             const lines = `${column && partAt(column - 1, row) !== part ? 'line-left' : ''} ${row && partAt(column, row - 1) !== part ? 'line-top' : ''}`;
-            const top = pile.pieces.length - 1;
+            const last = pile.pieces.length - 1;
+            const moves = pile.pieces.findLastIndex((_, position) => offer.canPlay(keyOf(pile.id), position));
+            const top = moves < 0 ? last : moves;
             const [looks = '', onclick] = touch(pile, top);
+            const isBare = isChoosing || shade === 'BARE';
+            const look = lookOf(pile);
+            const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
             const isUpright = shade === 'HOLES';
             const isMarquee = shade === 'MARQUEE';
-            const shown = [...pile.pieces.keys()].slice(lookOf(pile).isCard && pile.layout === 'STACK' ? -1 : 0);
+            const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? -1 : 0);
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isWhole ? looks : ''}`;
-            const held = pile.pieces.length ? `${top ? `${top + 1} ` : ''}${pile.pieces[top] ? lookOf(pile).spoken(pile.pieces[top]) : 'face down'}`.toLowerCase() : 'empty';
-            const lies = `--column: ${column}; --wide: ${wide}; ${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
+            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isWhole ? looks : ''}`;
+            const held = !pile.pieces.length ? 'empty' : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
+            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (printed ? 1 : CHOICE))}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': `${pile.label}, ${held}` },
+            return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': [pile.label, held].filter(Boolean).join(', ') },
                 isDotted && h('i', { class: 'dot' }),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
                 shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))));
         }
 
-        const sort = slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares';
+        const sort = printed ? `printed ${view.board.toLowerCase()}` : isChoosing ? 'choices' : slant ? 'slanted' : isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares';
 
         return h('div', { class: `board ${sort}`, style: style({ columns, rows, ...slant?.size }) }, slant?.sheet(cells), cells.map(cell));
     }
@@ -340,23 +359,24 @@ export function table({ place, showing, returning }, offer, order, act) {
         );
     }
 
-    /** What every seat has scored, with what each line would be worth to this one penciled in. */
-    function scoreSheet() {
+    /** What every seat has scored, with what each line would be worth to this one penciled in, or what it knows, with what it has `marked` itself where it knows nothing. */
+    function scoreSheet(sheet, marked = null) {
         const columns = [near, ...far];
 
         function line({ label, marks, sum }) {
             const score = offer.scores.get(label);
             const chosen = score && score === offer.score;
-            const cells = columns.map(({ seat }) => (score && seat === near.seat ? h('td', { class: 'penciled' }, `${score.points}`) : h('td', { class: /[♦♥]/.test(marks[seat]) ? 'red' : '' }, plain(marks[seat]))));
+            const noted = (seat, name) => h('td', {}, h('button', { class: 'penciled', 'aria-label': `${label}, ${name} ${marked[`${label}:${seat}`] ?? ''}`.trim(), onclick: () => act.mark(label, seat) }, marked[`${label}:${seat}`]));
+            const cells = columns.map(({ seat, name }) => (score && seat === near.seat ? h('td', { class: 'penciled' }, `${score.points}`) : marked && !sum && !marks[seat] ? noted(seat, name) : h('td', { class: /[♦♥]/.test(marks[seat]) ? 'red' : '' }, plain(marks[seat]))));
 
             return h('tr', { class: `${sum ? 'sum' : ''} ${chosen ? 'chosen' : score ? 'can' : ''}`, onclick: score && (() => act.choose(chosen ? null : score)) },
                 // A click on it is one on its line
                 h('th', {}, score ? h('button', { 'aria-pressed': `${Boolean(chosen)}` }, label) : label), cells);
         }
 
-        return h('table', { class: 'scores', style: `--lines: ${view.sheet.lines.length + 1}` },
+        return h('table', { class: 'scores', style: `--lines: ${sheet.lines.length + 1}` },
             h('tr', {}, h('th', {}), columns.map(({ name, toAct, away }) => h('td', { class: `${toAct ? 'to-act' : ''} ${away ? 'penciled' : ''}` }, name))),
-            view.sheet.lines.map(line),
+            sheet.lines.map(line),
         );
     }
 
@@ -414,9 +434,9 @@ export function table({ place, showing, returning }, offer, order, act) {
     // A board of pegs, or a hand laid down in the middle, takes the height of another row
     const isCrowded = pegs || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
-    return h('div', { class: `table ${isCrowded ? 'crowded' : ''}` },
-        h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
-        view.sheet ? scoreSheet() : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
+    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}` },
+        h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
+        view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), pegs && pegBoard(pegs, touch(pegs)[1]), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
@@ -433,5 +453,6 @@ export function table({ place, showing, returning }, offer, order, act) {
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),
         showing.places && result(),
+        notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),
     );
 }
