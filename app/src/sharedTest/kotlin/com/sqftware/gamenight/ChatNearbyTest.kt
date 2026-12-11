@@ -47,7 +47,7 @@ class ChatNearbyTest : PhonesNearby() {
         bea.joins()
         awaitText("Bea")
         bea.says("Anyone there?")
-        awaitText("Bea: Anyone there?")
+        awaitText("1")
         shoot("chat-unread-lobby")
 
         tap("Chat")

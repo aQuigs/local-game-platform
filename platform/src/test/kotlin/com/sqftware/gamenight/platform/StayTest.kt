@@ -9,6 +9,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -35,11 +36,13 @@ class StayTest {
     // When each line was asked for, and the ends of those there were
     private val asked = mutableListOf<Long>()
     private val ends = mutableListOf<TestLine>()
+    private val moved = MutableStateFlow<String?>(null)
+    private val followed = mutableListOf<String>()
 
     private suspend fun TestScope.reachTheRoom(visit: suspend (Connection) -> Unit) {
         val (hostEnd, guestEnd) = connectedLines()
         ends += guestEnd
-        backgroundScope.launch { room.serve(hostEnd) }
+        backgroundScope.launch { room.serve(hostEnd, moved) }
 
         try {
             visit(guestEnd)
@@ -51,7 +54,7 @@ class StayTest {
     /** A guest that reaches the room by [reach], which is told how many times it has been asked. */
     private fun TestScope.stay(reach: suspend (times: Int, visit: suspend (Connection) -> Unit) -> Unit = { _, visit -> reachTheRoom(visit) }) =
         backgroundScope.launch {
-            guest.stay("Bea", key = null, patience = 30.seconds) { visit ->
+            guest.stay("Bea", key = null, patience = 30.seconds, follows = { it != followed.lastOrNull() && followed.add(it) }) { visit ->
                 asked += currentTime
                 reach(asked.size, visit)
             }
@@ -66,6 +69,44 @@ class StayTest {
         room.deal()
 
         return guest.link()
+    }
+
+    @Test
+    fun aGuestFollowsATableThatMovesInTheLobbyAndInAGameWithoutLosingItsSeat() = runTest {
+        stay()
+        val inTheLobby = now
+        moved.value = "there"
+        runCurrent()
+        assertEquals(inTheLobby, now)
+
+        val link = dealt()
+        val inTheGame = now
+        moved.value = "elsewhere"
+        runCurrent()
+        assertEquals(inTheGame, now)
+        assertSame(link, guest.link())
+
+        dropTheLine()
+        advanceTimeBy(3.seconds)
+        assertEquals(inTheGame, now)
+        assertEquals(listOf("there", "elsewhere"), followed)
+        assertEquals(4, ends.size)
+    }
+
+    @Test
+    fun aGuestStaysWhereItIsUntilItReachesWhereTheTableMoved() = runTest {
+        stay { times, visit -> if (times == 2) throw IOException("not yet") else reachTheRoom(visit) }
+        dealt()
+        val before = now
+
+        moved.value = "there"
+        runCurrent()
+        assertEquals(before, now)
+        assertEquals(1, ends.size)
+
+        advanceTimeBy(3.seconds)
+        assertEquals(before, now)
+        assertEquals(2, ends.size)
     }
 
     @Test

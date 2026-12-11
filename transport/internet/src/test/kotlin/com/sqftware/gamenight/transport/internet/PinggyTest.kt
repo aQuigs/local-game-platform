@@ -1,20 +1,32 @@
 package com.sqftware.gamenight.transport.internet
 
+import com.sqftware.gamenight.platform.HostedTable
+import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.platform.TestPresence
+import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.platform.place
 import com.sqftware.gamenight.platform.visit
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.transport.socket.freePort
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.apache.sshd.common.forward.PortForwardingEventListener
 import org.apache.sshd.common.session.Session
@@ -38,7 +50,7 @@ class PinggyTest {
     @get:Rule
     val deadline = hardDeadline()
 
-    private val opened = CompletableFuture<Int>()
+    private val opened = ConcurrentHashMap<Session, CompletableFuture<Int>>()
     private var says: (port: Int) -> String = { "You are not authenticated.\r\n\r\ntcp://localhost:$it\r\n" }
 
     private val server = SshServer.setUpDefaultServer().apply {
@@ -56,7 +68,7 @@ class PinggyTest {
                 bound: SshdSocketAddress?,
                 reason: Throwable?,
             ) {
-                bound?.let { opened.complete(it.port) }
+                bound?.let { portOf(session!!).complete(it.port) }
             }
         })
         start()
@@ -70,7 +82,7 @@ class PinggyTest {
         }
 
         override fun start(channel: ChannelSession, environment: Environment) {
-            opened.thenAccept {
+            portOf(channel.session).thenAccept {
                 out.write(says(it).toByteArray())
                 out.flush()
             }
@@ -85,11 +97,13 @@ class PinggyTest {
         override fun destroy(channel: ChannelSession) = Unit
     }
 
+    private fun portOf(session: Session) = opened.computeIfAbsent(session) { CompletableFuture() }
+
     private val pinggy = Pinggy("127.0.0.1", server.port)
     private val room = Room(Countdown, host = "Ann")
     private val internet = DirectInternet(pinggy, freePort())
 
-    private suspend fun <T> open(whileOpen: suspend (String) -> T) = internet.open(Sign("Ann", Countdown.name), address = null, room::serve, whileOpen)
+    private suspend fun <T> open(whileOpen: suspend (String) -> T) = internet.open(Sign("Ann", Countdown.name), address = null, room::serve, whileOpen = whileOpen)
 
     @After
     fun unplug() = server.stop(true)
@@ -97,7 +111,7 @@ class PinggyTest {
     @Test
     fun aGuestIsSeatedThroughIt() = runBlocking(Dispatchers.Default) {
         open { invite ->
-            assertEquals(Door("127.0.0.1", opened.get()), Invite.read(invite)!!.door)
+            assertEquals(Door("127.0.0.1", opened.values.single().get()), Invite.read(invite)!!.door)
 
             val (bea, visiting) = visit(internet, internet.tableAt(invite)!!, "Bea")
             assertEquals(listOf("Ann", "Bea"), bea.place().players)
@@ -105,6 +119,36 @@ class PinggyTest {
         }
 
         while (server.activeSessions.isNotEmpty()) delay(50)
+    }
+
+    @Test
+    fun aGuestPlaysOnPastTheTimeItsAddressLasts() = runBlocking(Dispatchers.Default) {
+        val ann = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
+        // So the next is opened after a second
+        val internet = DirectInternet(Pinggy("127.0.0.1", server.port, lasts = 10.minutes + 1.seconds), freePort())
+        val hosting = launch { ann.invite(internet) }
+        val invites = ann.invitation.filterIsInstance<Invitation.Open>()
+        val invite = invites.first().code
+
+        val visits = Visits()
+        val bea = visits.to(internet.tableAt(invite)!!)
+        val visiting = launch { bea.stay("Bea", Duration.ZERO, internet, TestPresence()) }
+        val key = bea.visit.first { it.place != null }.key
+        ann.deal()
+
+        val moved = invites.first { it.code != invite }.code
+        while (bea.table.id != internet.tableAt(moved)!!.id) delay(50)
+        delay(1.seconds)
+        opened.entries.single { it.value.get() == Invite.read(invite)!!.door.port }.key.close(true)
+        delay(1.seconds)
+
+        bea.visit.value.run { assertEquals(listOf(key, null, false), listOf(this.key, parted, returning)) }
+        assertEquals(emptySet<Seat>(), ann.place.first().away)
+        assertEquals("the old invite leads there too", bea.table.id, visits.to(internet.tableAt(invite)!!).table.id)
+
+        ann.leave()
+        visiting.cancel()
+        hosting.join()
     }
 
     @Test

@@ -7,8 +7,11 @@ import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -138,6 +141,18 @@ class VisitedTableTest {
 
         assertEquals(Seat(1), back.now.place?.seat)
         assertNotNull(back.now.place?.link)
+    }
+
+    @Test
+    fun aHostNearbyCannotSendAGuestElsewhere() = runTest {
+        val room = Room(Countdown, host = "Ann")
+        backgroundScope.launch { neighborhood.open(MutableStateFlow(Sign("Ann", Countdown.name)), { room.serve(it, flowOf("10.0.0.9")) }) { awaitCancellation() } }
+        runCurrent()
+
+        val bea = visit()
+
+        assertNotNull(bea.now.place)
+        assertEquals(found(), bea.table.asked)
     }
 
     @Test

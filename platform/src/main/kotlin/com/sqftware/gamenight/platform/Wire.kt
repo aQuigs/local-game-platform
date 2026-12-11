@@ -82,7 +82,7 @@ internal data class TimeLeft(val lasts: Long, val left: Long) {
 
 @Serializable
 internal sealed interface FromHost {
-    /** Where a guest stands, sent when it is seated and again whenever the table changes. */
+    /** Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on. */
     @Serializable
     @SerialName("seated")
     data class Seated(
@@ -96,6 +96,7 @@ internal sealed interface FromHost {
         val standings: List<Standing> = emptyList(),
         val look: Map<String, String> = emptyMap(),
         val ballot: List<Candidate>? = null,
+        val moved: String? = null,
     ) : FromHost
 
     @Serializable

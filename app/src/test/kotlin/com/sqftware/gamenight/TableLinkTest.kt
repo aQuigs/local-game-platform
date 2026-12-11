@@ -60,8 +60,10 @@ class TableLinkTest {
 
     @Test
     fun anInviteIsReadFromALinkAsFromAMessageAndIsForThePlayerToDecide() {
-        assertEquals(true, model.tableAt("Join my table! $invite")?.far)
-        assertEquals(Errand.Consider(OpenTable(invite, Sign("Ann", "War"), far = true)), follow(invite))
+        val table = model.tableAt("Join my table! $invite")!!
+
+        assertEquals(OpenTable(invite, Sign("Ann", "War"), far = true, at = table.at), table)
+        assertEquals(Errand.Consider(table), follow(invite))
     }
 
     /** What is filled in is kept by the device while the app is out of sight, and more than it has room for would crash the app. */
