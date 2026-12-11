@@ -127,6 +127,9 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
 /** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
 const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined });
 
+/** The decks with nothing in the corners of their cards, as the app's `Deck` has it. */
+export const ALL_FACE = ['DECO'];
+
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
 function drawDeckCard(pile, card, looks, onclick) {
     const { deck } = document.documentElement.dataset;

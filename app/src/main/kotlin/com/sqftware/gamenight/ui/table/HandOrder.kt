@@ -38,9 +38,9 @@ enum class HandOrder {
         if (this == RANK) compareBy({ it.height(acesLow) }, { (it as? Card)?.suit?.ordinal ?: it.kind }) else compareBy({ it.kind }, { it.height(acesLow) })
 }
 
-/** What a hand of each game was last sorted by on this device. */
+/** What a hand of each game was last sorted by on this device, if its player has ever said. */
 class HandOrders(private val store: KeyValueStore) {
-    operator fun get(game: String): HandOrder = HandOrder.entries.firstOrNull { it.name == store[game] } ?: HandOrder.RANK
+    operator fun get(game: String): HandOrder? = HandOrder.entries.firstOrNull { it.name == store[game] }
 
     operator fun set(game: String, order: HandOrder) {
         store[game] = order.name

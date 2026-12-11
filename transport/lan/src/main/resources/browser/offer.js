@@ -59,7 +59,7 @@ export class Offer {
         this.pressed = whole.filter((take) => pressed.has(from(take)));
         this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
 
-        this.pick = this.#kept(picked) ?? (picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked)) || this.#swaps.some((swap) => isPickOf(swap, picked))) ? picked : this.#inHand(view));
+        this.pick = this.#kept(picked) ?? (picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked)) || this.#swaps.some((swap) => isPickOf(swap, picked))) ? picked : this.#inHand(view, moves));
         this.rolling = this.#rolling(view);
         this.onlyTurn = flips.length === 1 && onlyTurns ? flips[0] : null;
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
@@ -124,12 +124,16 @@ export class Offer {
         return this.pick?.from === pile ? null : { from: pile, positions: [], among: this.#cards.get(pile) };
     }
 
-    #inHand(view) {
-        const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
-        const [first] = this.#plays;
-        const isOnly = first?.positions.length === 1 && !this.#swaps.length && this.#plays.every((play) => cells.has(keyOf(play.to)) && isSame([play.from, play.positions], [first.from, first.positions]));
+    #inHand(view, moves) {
+        const plays = this.#plays;
+        const [first] = plays;
+        if (!first || !plays.every(({ from, positions }) => isSame([from, positions], [first.from, first.positions]))) return null;
 
-        return isOnly ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;
+        const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
+        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)));
+        const isForegone = first.from.seat === undefined && plays.length > 1 && plays.length === moves.length && plays.every(({ most }) => !most);
+
+        return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;
     }
 
     #canKeep(pile, position) {

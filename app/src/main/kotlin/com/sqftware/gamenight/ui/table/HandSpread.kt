@@ -10,6 +10,9 @@ import kotlin.math.min
 /** Cards in a hand lie this much of a card apart: at most, where there is room, and at least, before they scroll. */
 internal val OVERLAP = PEEK..0.75f
 
+/** Backs, which there is nothing to read on, lie as close as they have to. */
+internal val FANNED = 0f..PEEK
+
 /** How much of the screen the cards packed at its sides may take between them. */
 private const val PACKED = 0.4f
 
@@ -19,10 +22,11 @@ fun handCard(count: Int, width: Dp, smallest: Dp, largest: Dp): Dp = min(largest
 /**
  * Where a hand of [count] cards, each [card] wide, lies across a screen [width] wide. Too many to fit are spread in its
  * middle and packed at each side that more of them lie on, so that all of them are always on the screen.
+ * Each lies [overlap] of a card from the next.
  */
-data class HandSpread(private val count: Int, private val card: Float, private val width: Float) {
+data class HandSpread(private val count: Int, private val card: Float, private val width: Float, private val overlap: ClosedFloatingPointRange<Float> = OVERLAP) {
     private val reach = max(width - card, 0f)
-    private val step = (reach / max(count - 1, 1)).coerceIn(card * OVERLAP.start, card * OVERLAP.endInclusive)
+    private val step = (reach / max(count - 1, 1)).coerceIn(card * overlap.start, card * overlap.endInclusive)
     private val slack = reach - step * (count - 1)
     private val tight = reach * PACKED / max(count, 1)
 

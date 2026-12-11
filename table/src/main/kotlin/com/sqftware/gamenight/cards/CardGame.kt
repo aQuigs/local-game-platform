@@ -35,6 +35,9 @@ interface DeckGame<S, C : Piece> : Game<S> {
     /** Whether a hand is best sorted with its aces low. */
     fun hasLowAces(state: S): Boolean = false
 
+    /** Whether most players would sort a hand by its suits or colors, rather than by how high its cards are. */
+    val isSortedBySuit: Boolean get() = false
+
     /** What is bet on each pile, which lies on it in chips for everyone to see. */
     fun stakes(state: S): Map<PileId, Int> = emptyMap()
 
@@ -46,6 +49,6 @@ interface DeckGame<S, C : Piece> : Game<S> {
         // What a seat shares with its partners is said once, of the seat
         val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
 
-        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), deck = playedWith)
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), bySuit = isSortedBySuit, deck = playedWith)
     }
 }

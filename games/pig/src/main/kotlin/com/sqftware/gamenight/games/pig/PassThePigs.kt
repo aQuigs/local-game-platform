@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Pig as LittlePig
 import com.sqftware.gamenight.table.PigPose
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Worth
 import kotlin.random.Random
 
 /** Each pose as many times as a real pig has been counted to land in it, in a thousand rolls or so. */
@@ -25,12 +26,20 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
     override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
         "Be the first to ${rules[targetOption]} points.",
         "On your turn, roll the two pigs as many times as you like. Each roll adds points for how they land.",
-        "A pig on its back is a Razorback, for 5. On its feet, it's a Trotter, for 5. On its snout and front feet, it's a Snouter, for 10. On its snout, an ear and a foot, it's a Leaning Jowler, for 15.",
-        "A pig on its side adds nothing. Two pigs in the same pose score double: 20 for two Razorbacks or Trotters, 40 for two Snouters, and 60 for two Leaning Jowlers.",
+        "Two pigs in different poses score for both, and one on its side adds nothing.",
         "Both pigs on the same side are a Sider, for 1. But if one shows its dot and the other doesn't, you pig out: you lose all your points for the turn, and pass the pigs.",
         "If the pigs touch, you're makin' bacon: you lose your whole score.".takeIf { rules[touchingOption] },
         "Pass the pigs before that happens, and your points for the turn are added to your score.",
     )
+
+    override fun worths(rules: Rules): List<Worth> = buildList {
+        add(worth("Sider", "1", PigPose.DOT, PigPose.DOT))
+        PigPose.entries.filter { it.points > 0 }.mapTo(this) { worth(it.word, "${it.points}, two for ${points(it, it)}", it) }
+        add(worth("Pig out", "Lose the turn", PigPose.DOT, PigPose.PLAIN))
+        if (rules[touchingOption]) add(worth("Makin' bacon", "Lose it all", PigPose.DOT, PigPose.TROTTER, isTouching = true))
+    }
+
+    private fun worth(name: String, worth: String, vararg poses: PigPose, isTouching: Boolean = false) = Worth(name, worth, PieceKind.PIG, pigs(poses.asList(), isTouching))
 
     override fun unrolled(rules: Rules): List<Piece> = pigs(listOf(PigPose.TROTTER, PigPose.TROTTER))
 
@@ -41,7 +50,7 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
         val pigs = dice.map { it as LittlePig }
         val (one, other) = pigs.map { it.pose }
         val posed = listOf(one, other).filter { it.points > 0 }
-        val points = posed.sumOf { it.points } * if (one == other) 2 else 1
+        val points = points(one, other)
 
         return when {
             pigs.any { it.isTouching } -> Roll.LosesAll("is makin' bacon")
@@ -53,6 +62,8 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
     }
 
     internal fun pigs(poses: List<PigPose>, isTouching: Boolean = false) = poses.mapIndexed { index, pose -> LittlePig(pose, isTurned = index == 1, isTouching = isTouching) }
+
+    private fun points(one: PigPose, other: PigPose) = (one.points + other.points) * if (one == other) 2 else 1
 
     /** By itself. */
     private val PigPose.points get() = when (this) {

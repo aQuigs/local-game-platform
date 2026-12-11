@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,11 +17,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.platform.Guide
+import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
@@ -179,6 +184,16 @@ class HeldUpTableTest {
 
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithText("Turn a card.").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatPiecesAreWorthCanBeLookedUpAtTheTable() {
+        show(host, toAct = setOf(0), guide = PassThePigs.guide(Rules.DEFAULT))
+
+        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.shoot("worths")
+
+        compose.onNode(hasText("Razorback") and hasText("5, two for 20")).assertIsDisplayed()
     }
 
     @Test

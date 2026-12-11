@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Notice
@@ -44,8 +45,8 @@ class TablePlanTest {
 
     private fun stack(name: String, seat: Seat? = null) = PileView(PileId(name, seat), name, PileLayout.STACK, List(9) { null })
 
-    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK) =
-        TablePlan(TableView(piles.toList()), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
+    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING) =
+        TablePlan(TableView(piles.toList(), deck = deck), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
 
     private val Group.names get() = spots.map { it.pile.id.name }
 
@@ -89,11 +90,11 @@ class TablePlanTest {
 
     @Test
     fun aHandIsFannedOnlyWhereItsCardsAreNotSeen() {
-        val plan = plan(hand(ann, seven), hand(bea, null, null, null, null, null))
+        val plan = plan(hand(ann, seven), hand(bea, *arrayOfNulls(12)))
 
         val fan = plan.farTable.groups.single().spots.single()
         assertTrue(fan.fanned)
-        assertEquals(listOf(0, 1, 2), fan.shown)
+        assertEquals((0..9).toList(), fan.shown)
 
         assertFalse(plan(hand(bea, seven)).farTable.groups.single().spots.single().fanned)
         assertNull(plan(stack("deck", ann)).hand)
@@ -127,7 +128,7 @@ class TablePlanTest {
         val orders = HandOrders(TestStore())
         orders["Hearts"] = HandOrder.SUIT
 
-        assertEquals(listOf(HandOrder.SUIT, HandOrder.RANK), listOf(orders["Hearts"], orders["War"]))
+        assertEquals(listOf(HandOrder.SUIT, null), listOf(orders["Hearts"], orders["War"]))
     }
 
     @Test
@@ -230,6 +231,21 @@ class TablePlanTest {
     }
 
     @Test
+    fun cardsThatAreAllFaceLieClearOfEachOtherInAsManyRowsAsTheyTakeAndEachPileOnALineOfItsOwn() {
+        fun seats(deck: Deck) = plan(*seats(3).flatMap { listOf(down(it, 1), down(it, 7).copy(id = PileId("numbers", it))) }.toTypedArray(), players = 3, deck = deck).run { nearTable.groups + farTable.groups }
+
+        val (near, far) = seats(Deck.DECO)
+        assertEquals(listOf(7 to 1, 3 to 3), listOf(near, far).map { it.spots.last() }.map { it.places to it.rows })
+        assertTrue("each row on the foot of the one above", far.spots.last().heightInCards < CARD_ASPECT * 3)
+
+        val lines = near.inLines(1, clear = false)
+        assertEquals(listOf(1, 1), lines.map { it.spots.size })
+        assertTrue(lines.last().run { step(300.dp, widest(300.dp, overlapping = true)) >= widest(300.dp, overlapping = true) })
+
+        assertEquals("of any other deck", 1, seats(Deck.OVAL).last().run { inLines(1, clear = false).size * spots.last().rows })
+    }
+
+    @Test
     fun diceLieClearOfEachOtherHoweverLittleRoomThereIs() {
         val line = Line(listOf(Spot(dice(ann, 6))), joined = false, clear = false)
         val die = line.widest(200.dp, overlapping = true)
@@ -274,6 +290,28 @@ class TablePlanTest {
                 assertTrue(fit.card <= 72.dp)
             }
         }
+    }
+
+    @Test
+    fun rowsInTheMiddleGiveWayToTheNamesOfThePilesBesideThem() {
+        val rows = List(4) { PileView(PileId("row$it"), "", PileLayout.ROW, List(9) { seven }) }
+        val strip = plan(stack("deck"), stack("discard"), *rows.toTypedArray()).shared
+        val fit = strip.fit(336.dp, 200.dp, name = 16.dp, TableCard)
+
+        for (line in strip.lines(strip.groups.single(), fit.lines)) {
+            val wide = line.spots.fold(Gap * (line.spots.size - 1)) { sum, spot -> sum + if (spot.named) 48.dp else fit.card + line.step(336.dp, fit.card) * (spot.places - 1) }
+
+            assertTrue("$wide with cards of ${fit.card}", fit.card < 48.dp && wide.value < 336.01f)
+        }
+    }
+
+    @Test
+    fun pilesInTheMiddleOfOneOwnerLieOnOneLine() {
+        val rows = listOf(ann, bea, bea, Seat(2)).mapIndexed { index, seat -> PileView(PileId("row$index"), "", PileLayout.ROW, List(3) { seven }, PilePlace.Owned(seat)) }
+        val strip = plan(stack("deck"), *rows.toTypedArray(), players = 3).shared
+
+        assertEquals(listOf(listOf("deck", "row0"), listOf("row1", "row2", "row3")), strip.lines(strip.groups.single(), count = 2).map { line -> line.spots.map { it.pile.id.name } })
+        assertEquals(listOf(null, "P0", "P1", "P2"), strip.groups.single().spots.byOwner.map { it.first().owner?.name })
     }
 
     /** What a phone of 360 by 640 leaves of its height for the cards on the table, under five names and over a hand. */

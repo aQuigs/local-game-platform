@@ -1,9 +1,11 @@
 package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,7 +32,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
+import com.sqftware.gamenight.table.Worth
+import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.Cloth
+
+/** Of the pieces shown with what they are worth, however many. */
+private val PiecesWidth = 88.dp
 
 /** A game's name at the head of a page, and beside it a way to read its [guide], unless that has nothing in it. */
 @Composable
@@ -72,6 +80,9 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
             Page(footer = { Button(onClick = onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.how_to_play_close)) } }) {
                 Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
 
+                for (worth in guide.worths) {
+                    WorthRow(worth)
+                }
                 for (paragraph in guide.howToPlay) {
                     Text(wording.of(paragraph), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -83,6 +94,23 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
                     RuleRow(rule)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WorthRow(worth: Worth) {
+    val wording = LocalWording.current
+
+    Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Row(Modifier.width(PiecesWidth), Arrangement.Center) {
+            for (piece in worth.pieces) {
+                worth.kind.look.Face(piece, PiecesWidth / maxOf(worth.pieces.size, 2), Modifier, speaks = false, dimmed = false, step = 0)
+            }
+        }
+        Column {
+            Text(wording.of(worth.name), style = MaterialTheme.typography.bodyLarge)
+            Text(wording.of(worth.worth), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

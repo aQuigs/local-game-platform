@@ -52,11 +52,11 @@ sealed interface Move {
      * Says [word], for what no piece does: a bid, the suit named trump, a pass, the call to deal the next hand. A table
      * offers each as a button that reads [word], in the order the game gives them. A touch on any of the piles [at] says it too.
      * Those that make a [bid] are too many for that: a table offers them as one, by a count and a face to choose, from the
-     * first of them.
+     * first of them. One that names a [color] is a button of that color.
      */
     @Serializable
     @SerialName("say")
-    data class Say(val word: String, val at: List<PileId> = emptyList(), val bid: Bid? = null) : Move
+    data class Say(val word: String, val at: List<PileId> = emptyList(), val bid: Bid? = null, val color: CardColor? = null) : Move
 
     /** Rolls the dice of [pile] but for those [kept], whose positions rise. It is offered with every one that may be, and made with any of them. */
     @Serializable

@@ -16,7 +16,7 @@ import com.sqftware.gamenight.ui.Picture
 /** What the cards on the table are. */
 val LocalDeck = staticCompositionLocalOf { Deck.PLAYING }
 
-private val CardColor.ink get() = when (this) {
+internal val CardColor.ink get() = when (this) {
     CardColor.RED -> Color(0xFFE4151C)
     CardColor.YELLOW -> Color(0xFFF2D600)
     CardColor.GREEN -> Color(0xFF2FA234)

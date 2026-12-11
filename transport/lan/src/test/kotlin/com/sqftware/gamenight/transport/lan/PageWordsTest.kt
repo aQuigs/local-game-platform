@@ -2,6 +2,7 @@ package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
@@ -39,6 +40,9 @@ class PageWordsTest {
         assertEquals(CardSign.entries.map { it.name }, Regex("(?m)^ {4}(\\w+):").findAll(signs).map { it.groupValues[1] }.toList())
         assertNamed("pieces.js", listOf(CardColor.entries.joinToString { "'$it'" })) { "const COLORS = [$it];" }
     }
+
+    @Test
+    fun everyDeckWithNothingInTheCornersOfItsCards() = assertNamed("pieces.js", listOf(Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" })) { "const ALL_FACE = [$it];" }
 
     @Test
     fun everyPlaceOfAPile() = assertNamed("table.js", PilePlace.serializer().names()) { "'$it'" }

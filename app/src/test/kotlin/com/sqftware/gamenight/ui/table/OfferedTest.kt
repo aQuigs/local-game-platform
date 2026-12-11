@@ -38,6 +38,16 @@ class OfferedTest {
     fun theSlapAfterOnesOwnFlipStaysLive() = assertEquals(listOf(slap), both.making(flip).then(1, listOf(slap)).live(seen = 0))
 
     @Test
+    fun theWordsBesideOneThatHasGoneAreHeld() {
+        val (uno, draw) = listOf("Uno!", "Draw").map { Move.Say(it) }
+        val all = Offered().then(0, listOf(uno, draw, flip), raced = setOf(uno))
+
+        assertEquals(listOf(flip), all.then(1, listOf(draw, flip)).live(seen = 0))
+        assertEquals(listOf(draw, flip), all.then(1, listOf(draw, flip)).live(seen = 1))
+        assertEquals("not those beside one that came", listOf(draw), Offered().then(0, listOf(draw)).then(1, listOf(uno, draw)).live(seen = 0))
+    }
+
+    @Test
     fun aRepeatedFlipIsHeld() {
         val again = Offered().then(0, listOf(flip)).making(flip).then(1, listOf(flip))
 

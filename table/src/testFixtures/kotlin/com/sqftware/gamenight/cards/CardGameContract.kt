@@ -18,6 +18,9 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     /** The cards the game is played with. A game that uses two decks, or strips one down, says so here. */
     protected abstract fun pack(players: Int, rules: Rules): List<C>
 
+    /** A card as it lies in its pile, for one that a view marks, as a wild with the color named for it. */
+    protected open fun unmarked(card: Piece?): Piece? = card
+
     @Test
     fun theTableAlwaysHoldsExactlyThePack() {
         for (playthrough in playthroughs()) {
@@ -51,7 +54,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     @Test
     fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() = everyMatch { match, told ->
         for (seat in match.seats) {
-            val shown = match.snapshot(seat).view.piles
+            val shown = match.snapshot(seat).view.piles.map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "") }
             val due = game.table(match.state).viewFor(seat, game.stakes(match.state)).filter { pile -> pile.pieces.isNotEmpty() || shown.any { it.id == pile.id } }
 
             assertEquals("$told, $seat", due, shown)

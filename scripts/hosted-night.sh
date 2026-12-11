@@ -335,6 +335,21 @@ train() {
   played_by_test aHostPlaysAGameOfMexicanTrainToItsEndWithItsGuests 1
 }
 
+# A game of Uno to its end
+uno() {
+  played_by_test aHostPlaysAGameOfUnoToItsEndWithItsGuests 1
+}
+
+# A game of Phase 10 to its end
+phase10() {
+  played_by_test aHostPlaysAGameOfPhase10ToItsEndWithItsGuests 1
+}
+
+# A game of Flip 7 to its end
+flip7() {
+  played_by_test aHostPlaysAGameOfFlip7ToItsEndWithItsGuests 1
+}
+
 # A game dealt and played a while on the build that ships, then the table closed under it
 smoke() {
   local turns=15 name played
@@ -488,7 +503,7 @@ run() {
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night shithead hearts dominoes train silent away visit link)
+    SCENARIOS=(night shithead hearts dominoes train uno phase10 flip7 silent away visit link)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;

@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -59,7 +60,6 @@ object Spoons : CardGame<SpoonsState> {
     override val takesTurns = false
 
     internal val grab = Move.Say("Grab a spoon")
-    internal val nextRound = Move.Say("Next round")
 
     private const val HAND = 4
 

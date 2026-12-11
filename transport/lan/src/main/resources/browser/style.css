@@ -36,6 +36,11 @@
 [data-blocks=RUBY] { --blocks: 2; }
 [data-blocks=GOLD] { --blocks: 3; }
 
+.RED { --dye: #e4151c; }
+.YELLOW { --dye: #f2d600; }
+.GREEN { --dye: #2fa234; }
+.BLUE { --dye: #0f6bd0; }
+
 * { box-sizing: border-box; }
 
 body {
@@ -64,6 +69,9 @@ button {
 button:hover { background: #ffffff1a; }
 button.main { border-color: var(--gold); background: var(--gold); color: var(--ink); font-weight: 600; }
 button.main:hover { background: #f1cd80; }
+button.dyed { border-color: var(--dye); background: var(--dye); color: #fff; font-weight: 600; }
+button.dyed.YELLOW { color: var(--ink); }
+button.dyed:hover { filter: brightness(1.15); }
 a { color: var(--gold); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
@@ -105,6 +113,9 @@ a { color: var(--gold); }
 .standings :is(th, td) { padding-left: 16px; text-align: right; white-space: nowrap; }
 .standings :is(th, td):first-child { width: 100%; padding-left: 0; text-align: left; white-space: normal; }
 .guide { display: grid; gap: 8px; color: var(--soft); }
+.worths { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; color: var(--cream); overflow-wrap: normal; }
+.worths .pieces { display: flex; justify-content: center; --card: 36px; }
+.rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }
 
 .over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
 /* The last play is seen before the result covers it */
@@ -128,13 +139,21 @@ a { color: var(--gold); }
 }
 
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
+/* A fan of backs is as narrow as it has to be */
+.far:has(.fanned:not(.dice)):not(:has(.pile + .pile)) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 2)); }
 .seat, .shared, .near { display: flex; flex-direction: column; align-items: center; gap: var(--gap); min-width: 0; }
 .seat { flex: 1 1 0; }
 /* Its piles, so many cards long laid end to end, take about three lines before they shrink */
 .shared { flex: 1 0 auto; justify-content: center; --card: clamp(32px, calc(240vw / var(--length)), var(--base)); }
-.notice { min-height: 1.4em; font-size: 1.15rem; font-weight: 700; text-align: center; }
+.notice { min-height: 1.6rem; font-size: 1.15rem; line-height: 1.6rem; font-weight: 700; text-align: center; }
+/* As large as its line has room for, at about half as wide as tall to a letter */
+.notice.cheered { color: var(--gold); font-size: clamp(1.15rem, calc((100vw - 16px) * 1.7 / var(--letters)), 1.6rem); }
+@media (prefers-reduced-motion: no-preference) { .notice.cheered { animation: cheer .4s ease-out; } }
+@keyframes cheer { from { scale: .5; } }
 
 .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; overflow-wrap: anywhere; }
+.far .name { max-width: 100%; }
+.far .name span { overflow: hidden; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
 .name.to-act span { color: var(--gold); font-weight: 700; }
 .name.to-act span::before { content: "● "; font-size: .7em; vertical-align: .15em; }
 .name.away span { opacity: .6; }
@@ -144,7 +163,7 @@ a { color: var(--gold); }
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
 .hint { color: var(--soft); }
-.buttons { display: flex; flex: 1; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.buttons { display: flex; flex: 1 1 auto; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: calc(var(--base) * 1.2); }
 
 /* Piles */
@@ -153,14 +172,22 @@ a { color: var(--gold); }
 .group.middle { min-height: calc(var(--card) * 1.4); }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
 .pile > small { white-space: nowrap; font-size: .75rem; }
+.owned { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
+.owned > .group { gap: var(--gap); }
+/* As wide as its piles, however long it is */
+.owned > small { width: 0; min-width: 100%; overflow: hidden; font-size: .75rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A card takes less room than it is wide where a row is short of it, and so lies on the one before */
 .cards { display: flex; max-width: 100%; }
 .slot { flex: 0 1 auto; width: calc(var(--card) + var(--gap)); min-width: calc(var(--card) * .3); }
 /* Beside other piles, one whose cards lay clear of each other would look like several */
 .shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
-.shared .group:has(> :nth-child(7)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
+.shared .group:has(> :nth-child(7), > .owned:nth-child(5)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
+/* A fan of backs beside other piles has room for three of them */
 .fanned .slot { width: calc(var(--card) * .35); }
+.group:has(> :nth-child(2)) > .fanned .cards { max-width: calc(var(--card) * 1.7); }
+/* A hand has only the room of its seat, however many cards that is for */
+.fanned .slot, .far .row .slot { min-width: 0; }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
 /* A heap's cards all lie in one place, each a little off it and turned */
 .group:has(> .heap) .cards { padding-block: calc(var(--card) * .3); }
@@ -193,6 +220,15 @@ a { color: var(--gold); }
 .of-500 { --chip: #663a99; --mark: var(--cream); }
 @media (prefers-reduced-motion: no-preference) { .chips { animation: bet .25s ease-out; } }
 @keyframes bet { from { opacity: 0; translate: 0 var(--card); } }
+
+/* Cards with nothing in their corners: none lies on another but on its foot */
+[data-all-face=true] .far { row-gap: 16px; }
+[data-all-face=true] .row .cards { flex-wrap: wrap; justify-content: center; gap: 2px; }
+[data-all-face=true] .row .slot:is(*, :not(:last-child)) { flex: none; width: var(--card); }
+[data-all-face=true] .group:has(> .row + .row) { flex-flow: column; align-items: center; }
+[data-all-face=true] .far .row .cards { width: calc(var(--card) * 3 + 4px); padding-bottom: calc(var(--card) * .45); }
+[data-all-face=true] .far .row .slot { margin-bottom: calc(var(--card) * -.47); }
+[data-all-face=true] .near > .group { --card: min(calc(var(--base) * .9), calc((100vw - 32px) / 7 - 2px)); }
 
 /* A pile and those around it, each with its middle so many cards from that of the first, and turned so far */
 .wheel {
@@ -485,11 +521,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .traditional .corner.turned { inset: auto 4% 2% auto; }
 
 /* Of a deck whose cards are pictures from edge to edge */
-.card.printed { border: 0; background: #fff; }
-.printed.RED { color: #e4151c; }
-.printed.YELLOW { color: #f2d600; }
-.printed.GREEN { color: #2fa234; }
-.printed.BLUE { color: #0f6bd0; }
+.card.printed { border: 0; background: #fff; color: var(--dye, var(--ink)); }
 
 /* The deed to a property, as the app's DeedFace has it */
 @font-face { font-family: Jost; src: url(jost.ttf); font-weight: 100 900; }
@@ -546,11 +578,14 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(37vw, 22dvh, 160px)); }
 /* Under what bounces */
 .cards[data-tally] { position: relative; isolation: isolate; }
-.cards[data-tally]::after { content: attr(data-tally); position: absolute; z-index: -1; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); font-weight: 700; }
+.cards[data-tally]::after { content: attr(data-tally); position: absolute; font-weight: 700; pointer-events: none; }
+.dice .cards[data-tally]::after { z-index: -1; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); }
 /* Two large dice leave it no room at their side, unless the screen is on its own */
 @media (min-height: 481px) {
     .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
 }
+/* At the foot, since cards may take all the width there is */
+.cards[data-tally]:not(.dice *)::after { z-index: 1; bottom: -10px; left: 50%; translate: -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: max(13px, calc(var(--card) * .34)); line-height: 1.35; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }
@@ -662,7 +697,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
 .bidder > button:disabled { opacity: .4; cursor: default; }
 .bidder strong { min-width: 1.4em; font-size: 1.5rem; text-align: center; }
-.bidder .card { margin: 0; }
+.bidder .card, .worths .card { margin: 0; }
 .bidder .chosen { box-shadow: 0 0 0 4px var(--gold); }
 
 /* Scores kept in writing, as tall as the dice and buttons under them leave room for */
@@ -692,14 +727,32 @@ button.card.can:hover { transform: translateY(-4px); }
     .corner.turned { display: none; }
     .wheel .corner.turned { display: grid; }
     .far { gap: 8px; }
+    /* What is told of a seat has a line of its own, kept as that comes and goes, so that the cards stay where they are */
+    .far .name { flex-direction: column; align-items: center; text-align: center; }
+    .far:has(.name small) .name { min-height: 2.7rem; justify-content: flex-start; }
+    .far:has(> :nth-child(5)) .name { font-size: .8rem; }
+    .far:has(> :nth-child(5)) .name small { font-size: .65rem; }
+    .far:has(> :nth-child(5)) .name span::before { content: none; }
     /* Dice are read across the table once a bid is called, so those of many seats take two rows, as in the app */
     .far:has(> :nth-child(4)):has(.dice) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 9 - 5px)); }
     .far:has(> :nth-child(4)):has(.dice) .seat { flex-basis: 30%; }
     .far:has(> :nth-child(4):last-child):has(.dice) .seat { flex-basis: 40%; }
+    /* So do more than four of any, which are too narrow to read in one, where no hand needs the height */
+    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 13.6)); }
+    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 22%; }
+    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
+    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span { font-weight: inherit; }
+    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span::before { content: none; }
     .bidder { flex-basis: 100%; justify-content: center; gap: 6px; }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 
     /* Too many to lie in one row with each wide enough to touch */
     .hand .cards:has(> :nth-child(7)) { flex-wrap: wrap; row-gap: 4px; padding-right: calc(var(--card) * .4); }
     .hand .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: calc(var(--card) * .66); }
+}
+
+/* On a short phone, the piles of several owners are small enough for two to a line, which leaves the hand in sight */
+@media (max-width: 480px) and (max-height: 740px) {
+    .shared .group:has(> .owned:nth-child(4)) { --card: clamp(32px, calc(240vw / var(--length)), 38px); }
+    .shared .group:has(> .owned:nth-child(5)) { --card: 32px; }
 }

@@ -4,7 +4,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** The cards on a table: [PLAYING] cards, as its host likes them to look, or [ColorCard]s as one deck of them is printed. */
-enum class Deck {
+enum class Deck(
+    /** Whether a card has nothing in its corners, so that another beside it must not lie on it. */
+    val isAllFace: Boolean = false,
+) {
     PLAYING,
 
     /** Each in a color, with an oval on it. */
@@ -14,7 +17,7 @@ enum class Deck {
     BANDED,
 
     /** In a frame, as posters were in the 1920s. */
-    DECO,
+    DECO(isAllFace = true),
 }
 
 enum class CardColor {

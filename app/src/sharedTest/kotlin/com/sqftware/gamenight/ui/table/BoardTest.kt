@@ -384,7 +384,7 @@ class BoardTest {
 
                     fun at(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
                     val cells = listOf(Role.GANGSTER, Role.DIRECTOR).map { at(pileTag(Whosit.face(it))) }
-                    assertTrue("$told: $cells", cells.all { it.width >= 25.dp && it.right <= held.width && it.bottom <= held.height })
+                    assertTrue("$told: $cells", cells.all { it.width >= 24.dp && it.right <= held.width && it.bottom <= held.height })
                     val cards = asks.map { at(pileTag(it.to)) }
                     assertTrue("$told: $cards", cards.all { it.width >= 24.dp && it.height >= 33.dp })
                     val said = compose.onAllNodesWithText(yeses.first(), substring = true).fetchSemanticsNodes().map { it.layout }

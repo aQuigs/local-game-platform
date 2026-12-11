@@ -7,6 +7,7 @@ typealias Scores = Map<Set<Seat>, Int>
 val partners: List<Set<Seat>> = listOf(setOf(Seat(0), Seat(2)), setOf(Seat(1), Seat(3)))
 
 val nextHand = Move.Say("Next hand")
+val nextRound = Move.Say("Next round")
 
 fun Scores.adding(points: (side: Set<Seat>) -> Int): Scores = mapValues { (side, score) -> score + points(side) }
 

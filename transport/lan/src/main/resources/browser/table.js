@@ -10,7 +10,7 @@ const PLACES = ['1st', '2nd', '3rd'];
 const CLOSE = .45;
 
 // A hand whose cards are not seen is drawn as at most this many backs
-const FAN = 3;
+const FAN = 10;
 
 // At most this many chips of a bet are drawn, as in the app
 const CHIPS = 10;
@@ -249,6 +249,19 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}` }, piles.map(wheel));
 
+    /** Everyone's piles, and those of one owner together, over one name. */
+    function inMiddle(piles) {
+        const whose = (pile) => pile.place?.seat;
+        const owned = (seat) => {
+            const theirs = piles.filter((pile) => whose(pile) === seat);
+
+            return h('div', { class: 'owned' }, group(theirs), !theirs.some(isNamed) && h('small', {}, place.players[seat]));
+        };
+
+        return piles.length > 0 && h('div', { class: 'group' }, piles.map((pile, at) =>
+            (whose(pile) === undefined ? wheel(pile) : piles.findIndex((other) => whose(other) === whose(pile)) === at && owned(whose(pile)))));
+    }
+
     /** What the table keeps that no pile shows: for a seat, or with none for everyone. */
     function factsOf(seat) {
         const facts = (view.facts ?? []).filter(({ seats: whose = [] }) => (seat === undefined ? !whose.length : whose.includes(seat)));
@@ -340,7 +353,7 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         return [
             offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
-            offer.says.map((say) => button(say.word, say, lesser)),
+            offer.says.map((say) => button(say.word, say, say.color ? `dyed ${say.color}` : lesser)),
             offer.bid && button(offer.bid.word, offer.bid),
             play?.type === 'play' && !others.length && !isCell(keyOf(play.to)) && button(playing(play), play),
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
@@ -362,7 +375,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         ));
     }
 
-    const shared = pilesOf(undefined, ['seat', 'middle']);
+    const shared = pilesOf(undefined, ['seat', 'middle', 'owned']);
     const across = ({ layout, pieces }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(pieces.length - 1, 0));
     const length = shared.reduce((sum, pile) => sum + across(pile), 0);
     const played = group(pilesOf(near.seat, ['middle']), 'middle');
@@ -373,7 +386,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet() : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
-        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), group(shared), h('p', { class: 'notice', 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
+        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), inMiddle(shared), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),

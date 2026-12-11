@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
@@ -21,6 +22,7 @@ import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.ratscrew.RatScrew
@@ -34,6 +36,7 @@ import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
+import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
@@ -52,6 +55,7 @@ val Catalog: List<Game<*>> = listOf(
     Chess,
     Dominoes,
     Euchre,
+    Flip7,
     FourInARow,
     Fs,
     GinRummy,
@@ -65,6 +69,7 @@ val Catalog: List<Game<*>> = listOf(
     NoccaNocca,
     OldMaid,
     PassThePigs,
+    Phase10,
     Pig,
     PsychologicalJiuJitsu,
     RatScrew,
@@ -78,6 +83,7 @@ val Catalog: List<Game<*>> = listOf(
     Speed,
     Spoons,
     UltimateTicTacToe,
+    Uno,
     War,
     Whist,
     Whosit,

@@ -56,6 +56,11 @@ sealed interface PilePlace {
     @SerialName("middle")
     data object InMiddle : PilePlace
 
+    /** For a pile everyone plays to, so one whose id has no seat: in the middle of the table, over the name of the [seat] whose it is. */
+    @Serializable
+    @SerialName("owned")
+    data class Owned(val seat: Seat) : PilePlace
+
     /** On [pile], which is the same seat's, place for place: its first piece on that pile's first, and so on. */
     @Serializable
     @SerialName("over")
@@ -155,6 +160,9 @@ enum class Sound {
 
     /** Of a chance taken once too often. */
     BUST,
+
+    /** Of one that came off. What is said with it is said large. */
+    CHEER,
 }
 
 /**
@@ -177,7 +185,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game], and [acesLow] for how a hand is sorted. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -188,5 +196,6 @@ data class TableView(
     val hasChoices: Boolean = true,
     val sheet: Sheet? = null,
     val acesLow: Boolean = false,
+    val bySuit: Boolean = false,
     val deck: Deck = Deck.PLAYING,
 )

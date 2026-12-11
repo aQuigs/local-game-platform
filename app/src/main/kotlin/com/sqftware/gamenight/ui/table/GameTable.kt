@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,6 +50,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.HowToPlayMark
@@ -57,6 +60,7 @@ import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.SuitMark
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.min
 
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
@@ -105,6 +109,8 @@ fun GameTable(
 
         val groups = strip.groups
         val lines = minOf(ui.view.linesOver(strip), most)
+        // No wider than over the first row, which has more seats, so that what is said over both is as large
+        val share = groups.size / plan.farTable.groups.size.toFloat()
 
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
@@ -112,7 +118,7 @@ fun GameTable(
                 // Clear of the corner, and a name alone still in the middle
                 val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, clear, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, Modifier.weight(1f))
             }
         }
     }
@@ -283,15 +289,22 @@ fun AmongTheCards(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), content)
 }
 
-/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. */
+/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line. */
 @Composable
 private fun Words(notice: Notice?, seats: List<SeatUi>, modifier: Modifier) {
+    val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
+    val style = MaterialTheme.typography.titleMedium
+    val cheered = notice?.sound == Sound.CHEER
+
     Text(
-        notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty(),
-        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.titleMedium,
+        words,
+        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
+        color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
+        style = style,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
+        maxLines = if (cheered) 1 else Int.MAX_VALUE,
+        autoSize = if (cheered) TextAutoSize.StepBased(style.fontSize * 0.6f, style.lineHeight * 0.85f) else null,
     )
 }
 

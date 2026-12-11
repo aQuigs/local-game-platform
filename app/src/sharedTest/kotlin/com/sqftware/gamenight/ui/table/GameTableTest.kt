@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.play
@@ -117,6 +118,24 @@ class GameTableTest {
         compose.onNodeWithTag(pileTag(deck(ann))).assertContentDescriptionEquals("Ann: Deck, 3 cards")
         compose.onNodeWithTag(pileTag(shown(ann))).assertContentDescriptionEquals("Ann: Played, 2 cards", "seven of hearts", "king of spades")
         compose.onNodeWithTag(pieceTag(shown(ann), 0)).assertDoesNotExist()
+    }
+
+    @Test
+    fun whatIsCheeredMovesNothingHoweverLongItIs() {
+        val middle = PileView(PileId("middle"), "Middle", PileLayout.STACK, listOf(null))
+        var notice by mutableStateOf<Notice?>(null)
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp))) {
+                GameTable(TableUi(view(notice).run { copy(piles = piles + middle) }, listOf(SeatUi(ann, "Ann", toAct = false, here = true), SeatUi(bea, "Maximiliana", toAct = false, here = false)), emptyMap()), onMove = { _, _ -> })
+            }
+        }
+        fun lies() = compose.onNodeWithTag(pileTag(middle.id)).fetchSemanticsNode().boundsInRoot
+        val before = lies()
+
+        for (text in listOf("cheers", "is out of cards!", "is out of every card she had")) {
+            notice = Notice(text, bea, Sound.CHEER)
+            assertEquals(text, before, lies())
+        }
     }
 
     @Test

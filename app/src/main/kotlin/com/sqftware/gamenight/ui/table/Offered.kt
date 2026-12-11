@@ -5,7 +5,8 @@ import com.sqftware.gamenight.table.Move
 /**
  * The moves of a seat's latest [offer], each by the offer it is new in. The one the seat has just [made] is new when it is
  * offered again, since a second tap must not make it twice. The rest of what was offered before stays as it was, so that a
- * slap is not held back by its own player's flip. A [quick] one, which seats race to make, is held back only from a tap
+ * slap is not held back by its own player's flip, but for words: the buttons beside one that has gone may now be where it
+ * was, with a tap meant for it on its way. A [quick] one, which seats race to make, is held back only from a tap
  * already on its way, and not for as long as anyone takes to see it.
  */
 data class Offered(
@@ -21,10 +22,11 @@ data class Offered(
     fun then(next: Int, moves: List<Move>, raced: Set<Move> = emptySet()): Offered {
         if (next == offer) return this
 
-        fun Move.isMadeAgain() = made != null && covers(made)
-        val quick = raced.filterTo(mutableSetOf()) { !it.isMadeAgain() && (it !in newIn || it in quick) }
+        val areMoved = newIn.keys.any { it is Move.Say && it !in moves }
+        fun Move.isHeld() = made != null && covers(made) || areMoved && this is Move.Say
+        val quick = raced.filterTo(mutableSetOf()) { !it.isHeld() && (it !in newIn || it in quick) }
 
-        return Offered(next, moves.associateWith { move -> newIn[move].takeUnless { move.isMadeAgain() } ?: next }, quick)
+        return Offered(next, moves.associateWith { move -> newIn[move].takeUnless { move.isHeld() } ?: next }, quick)
     }
 
     /** The moves that can be touched, once the offers up to [seen] have been on screen a moment, and those up to [glimpsed] long enough for a quick one. */

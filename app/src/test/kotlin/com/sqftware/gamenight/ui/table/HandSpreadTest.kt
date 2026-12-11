@@ -35,6 +35,13 @@ class HandSpreadTest {
     fun fewCardsOverlapNoMoreThanTheyNeedTo() = assertEquals(listOf(75f, 75f), HandSpread(3, card, width).xs(3, 0f).gaps())
 
     @Test
+    fun aFanOfBacksNeverScrollsAndIsAsWideAsItIsLongUntilItRunsOutOfRoom() {
+        fun reach(count: Int) = HandSpread(count, card, width = card * (1 + PEEK * 2), FANNED).apply { assertEquals(0f, maxScroll) }.xs(count, 0f).let { it.last() - it.first() }
+
+        assertEquals(listOf(0f, 1f, 2f, 2f).map { (card * PEEK * it).rounded }, listOf(1, 2, 3, 10).map { reach(it).rounded })
+    }
+
+    @Test
     fun everyCardIsOnTheScreenInItsOrderHoweverFarItIsScrolled() {
         for (count in listOf(8, 22, 52)) {
             val spread = HandSpread(count, card, width)
