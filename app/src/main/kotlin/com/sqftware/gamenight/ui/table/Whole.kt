@@ -20,17 +20,21 @@ import com.sqftware.gamenight.table.PileView
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = kind == PieceKind.PEG || kind == PieceKind.PAPER || kind == PieceKind.LETTER_DIE
+internal val PileView.isWhole: Boolean get() = kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE)
 
-/** Of one that [isWhole]. */
-private val PileView.whole: Whole get() = when (kind) {
-    PieceKind.PEG -> PegBoard
-    PieceKind.LETTER_DIE -> LetterTray
-    else -> if (pieces.any { it is Gallows }) Drawing else WordSheet
-}
+/** How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another. */
+internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
+    // The first of them has the others with it
+    private val pads = pads(all.count { it.kind == PieceKind.PAD }, isWide = width > high * 1.2f)
+    private val piles = all.distinctBy { if (it.kind == PieceKind.PAD) it.kind else it.id }
 
-/** How [piles] that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another. */
-internal class Wholes(private val piles: List<PileView>, private val width: Dp, high: Dp) {
+    private val PileView.whole: Whole get() = when (kind) {
+        PieceKind.PEG -> PegBoard
+        PieceKind.LETTER_DIE -> LetterTray
+        PieceKind.PAD -> pads
+        else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
+    }
+
     private val areAbreast = piles.size > 1 && width > high * 1.4f
     private val room = high - Gap * piles.size
     private val heights = if (areAbreast) listOf(min(width * 0.6f * piles.first().whole.aspect, room)) else piles.map { pile -> pile.whole.run { min(width * aspect, room * share) } }

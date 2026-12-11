@@ -12,6 +12,9 @@ const PATIENCE = 30_000;
 // How often the host is asked whether it is still there
 const CHECK_EVERY = 3_000;
 
+// How much of a drawing is sent at once
+const MOST_DRAWN = 500;
+
 // The host closes a line in good order without a word only when its seat is taken up on another
 const SEAT_TAKEN = 1000;
 
@@ -23,15 +26,20 @@ const SEAT_TAKEN = 1000;
 export class Line {
     state = {};
     remarks = [];
+    // What the host says is drawn, and what this browser has drawn itself, as the app's Guest has them
+    #heard = {};
+    #own = {};
     #onChange;
+    #onDrawn;
     #name;
     #socket;
     #nextCall;
     // When each version of the game being played was shown on this socket, oldest first
     #shown = [];
 
-    constructor(onChange) {
+    constructor(onChange, onDrawn) {
         this.#onChange = onChange;
+        this.#onDrawn = onDrawn;
         setInterval(() => this.#check(), CHECK_EVERY);
     }
 
@@ -46,6 +54,20 @@ export class Line {
         const shown = promptedSince && this.#shownAt(promptedSince[moves.indexOf(move)] ?? offeredSince);
 
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
+    }
+
+    draw(sketch, more) {
+        this.#own = { sketch, sent: this.#own.sketch === sketch ? this.#own.sent : 0, done: [...this.drawings[sketch] ?? [], ...more] };
+        this.#sendDrawing();
+        this.#onDrawn(this.drawings);
+    }
+
+    /** What is drawn on each sketch, as the app's Drawing has it. */
+    get drawings() {
+        const { sketch, done = [] } = this.#own;
+        const isAhead = sketch === this.state.showing?.view.draws && done.length > (this.#heard[sketch]?.length ?? 0);
+
+        return isAhead ? { ...this.#heard, [sketch]: done } : this.#heard;
     }
 
     vote(game, isFor) {
@@ -68,6 +90,7 @@ export class Line {
         let isAnswered = false;
         this.#socket = socket;
         this.#shown = [];
+        this.#own.sent = 0;
 
         // The key outlives this window, so that one closed by mistake does not cost its player the seat
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key') });
@@ -77,17 +100,18 @@ export class Line {
 
             clearTimeout(unanswered);
             isAnswered = true;
-            if (socket === this.#socket) this.#heard(message);
+            if (socket === this.#socket) this.#hear(message);
         };
         socket.onclose = ({ code, isOldInvite }) => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE');
     }
 
-    #heard(message) {
+    #hear(message) {
         const { place, showing } = this.state;
 
         if (message.type === 'seated') {
             const sameGame = place?.key === message.key && showing?.match === message.match;
 
+            if (!sameGame) [this.#heard, this.#own] = [{}, {}];
             localStorage.setItem('key', message.key);
             this.#become({ place: message, showing: sameGame ? showing : undefined });
             if (message.moved) moveTo(message.moved);
@@ -96,13 +120,36 @@ export class Line {
             this.#shown.push({ version: message.version, at: performance.now() });
             if (message.timer) message.timer.end = performance.now() + message.timer.left;
             this.#become({ place, showing: message });
+            this.#sendDrawing();
         } else if (message.type === 'said') {
             this.remarks = message.remarks;
             this.#onChange();
+        } else if (message.type === 'drawn') {
+            this.#draws(message);
         } else if (message.type === 'call') {
             this.#answer(message);
         } else if (message.type === 'parted') {
             this.#part(message.why);
+        }
+    }
+
+    /** Told apart from the rest, which is not to be drawn again with every stroke. */
+    #draws({ sketch, from, more }) {
+        this.#heard = { ...this.#heard, [sketch]: [...(this.#heard[sketch] ?? []).slice(0, from), ...more] };
+        this.#sendDrawing();
+        this.#onDrawn(this.drawings);
+    }
+
+    /** Sends what the host lacks of what was drawn here, once it has what was sent before. */
+    #sendDrawing() {
+        const { sketch, sent, done = [] } = this.#own;
+        const from = this.#heard[sketch]?.length ?? 0;
+
+        if (from >= sent && from < done.length) {
+            const more = done.slice(from, from + MOST_DRAWN);
+
+            this.#own.sent = from + more.length;
+            this.#send({ type: 'draw', match: this.state.showing?.match, sketch, from, more });
         }
     }
 

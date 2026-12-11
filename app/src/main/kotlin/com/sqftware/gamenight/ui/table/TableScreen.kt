@@ -114,7 +114,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
-    val peek = rememberPeek(hides = open != peeked)
+    val peek = rememberPeek(hides = open != peeked, shown?.view?.secrets.orEmpty())
     // The last look at a hand is for what a move made of it, which is nothing if it was words, or on a board that everyone watches
     var hasSpoken by remember { mutableStateOf(false) }
     val isDone = onlookers.isNotEmpty() && shown != null && shown.outcome == null && links.first().seat !in shown.toAct && (hasSpoken || shown.view.hasBoard)
@@ -152,6 +152,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         KeepScreenOn()
 
         Box(Modifier.fillMaxSize()) {
+            val drawings = links.first().drawings.collectAsState(emptyMap())
+
             GameTable(
                 TableUi(
                     view = if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
@@ -162,6 +164,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     live = settled.mapValues { openly(it.value.live) },
                     peek = peek,
                     timer = shown.timer,
+                    drawings = remember { Drawings(drawings, links.first()::draw) },
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)

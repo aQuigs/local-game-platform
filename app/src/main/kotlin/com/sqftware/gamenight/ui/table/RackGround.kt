@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 
@@ -53,6 +54,14 @@ class RackGround(
 ) : DragGround {
     private val held = hand.shown.map { PiecePlace(hand.pile.id, it) }
 
+    /** Over a board, whose cells are smaller than a finger, if there is room for that under it. */
+    override val lift: Offset by lazy {
+        val board = others.filter { it.place is PilePlace.Cell }.mapNotNull { drawn.piles[it.id]?.box?.bottom }.maxOrNull() ?: Float.MAX_VALUE
+        val under = (drawn.piles[hand.pile.id]?.box?.bottom ?: 0f) - board
+
+        Offset(0f, -under.coerceIn(0f, held.firstNotNullOfOrNull { drawn[it] }?.high ?: 0f))
+    }
+
     private val Offset.inRoot get() = this + drawn.corner
 
     private fun Rect.distanceTo(at: Offset) = (at - Offset(at.x.coerceIn(left, right), at.y.coerceIn(top, bottom))).getDistance()
@@ -62,16 +71,20 @@ class RackGround(
 
     override fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId? {
         val point = at.inRoot
+        // A slip is no drag
+        if (drawn[from]?.box?.contains(point) == true) return from.pile
+
         // Or a little over it, by a hand that was only to move along it
         val rack = drawn.piles[hand.pile.id]?.box
         val over = held.firstNotNullOfOrNull { drawn[it] }?.run { high / 2 } ?: 0f
         if (rack != null && point.x in rack.left..rack.right && point.y > rack.top - over) return hand.pile.id
 
-        fun far(pile: PileId) = drawn.piles[pile]?.box?.run { distanceTo(point) / height } ?: Float.MAX_VALUE
-        val near = others.map { it.id }.filter { far(it) < NEAR }.sortedBy(::far)
+        fun far(pile: PileId) = drawn.piles[pile]?.box?.run { distanceTo(point + lift) / height } ?: Float.MAX_VALUE
+        // Those that lie over each other by their middles
+        val near = others.map { it.id }.filter { far(it) < NEAR }.sortedWith(compareBy(::far, { (drawn.piles.getValue(it).middle - point - lift).getDistance() }))
 
         // Between two, it is for the one it can join
-        return near.firstOrNull { touches[it] is Touch.Whole } ?: near.firstOrNull() ?: elsewhere
+        return near.firstOrNull { touches[it] is Touch.Whole } ?: near.firstOrNull() ?: elsewhere ?: hand.pile.id.takeIf { from !in held }
     }
 
     override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = if (pile == hand.pile.id) hand.shown.filter(positions::contains) else positions.sorted()

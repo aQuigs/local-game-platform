@@ -178,7 +178,7 @@ private fun drawn(pieces: List<Piece?>): Page {
 }
 
 /** A sheet with a gallows on it, and the word it is drawn for. */
-internal val Drawing = Whole(HIGH / WIDE) { pile, _, _, modifier -> Sheet(pile, remember(pile.pieces) { drawn(pile.pieces) }, modifier) }
+internal val GallowsSheet = Whole(HIGH / WIDE) { pile, _, _, modifier -> Sheet(pile, remember(pile.pieces) { drawn(pile.pieces) }, modifier) }
 
 /** One with a list of words. */
 internal val WordSheet = Whole(aspect = 0.42f, share = 0.3f) { pile, _, _, modifier ->

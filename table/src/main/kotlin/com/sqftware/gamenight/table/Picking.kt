@@ -183,7 +183,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
             isPicked(pile, position) -> pick?.run { copy(positions = positions - position) }?.takeIf { it.positions.isNotEmpty() }
             canKeep(pile, position) -> Pick(pile, pick?.takeIf { it.from == pile }?.positions.orEmpty() + position, piles[pile].orEmpty())
             (plays + swapsOf(pile, position)).none(::isLive) -> pick
-            plays.any { play -> play.positions.any { isPicked(pile, it) } } -> joined(pile, position) ?: pick
+            plays.any { play -> play.most != 1 && play.positions.any { isPicked(pile, it) } } -> joined(pile, position) ?: pick
             else -> Pick(pile, setOf(position), piles[pile].orEmpty())
         }
     }

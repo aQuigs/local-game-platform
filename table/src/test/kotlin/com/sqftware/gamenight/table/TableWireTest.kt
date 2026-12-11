@@ -74,6 +74,7 @@ class TableWireTest {
             PilePlace.Cell(3, 1) to ""","place":{"type":"cell","column":3,"row":1}""",
             PilePlace.Cell(0, 0, Shade.LIGHT) to ""","place":{"type":"cell","column":0,"row":0,"shade":"LIGHT"}""",
             PilePlace.Cell(0, 0, Shade.DARK) to ""","place":{"type":"cell","column":0,"row":0,"shade":"DARK"}""",
+            PilePlace.Cell(0, 0, dye = Dye.RED) to ""","place":{"type":"cell","column":0,"row":0,"dye":"RED"}""",
         ) + listOf("UP", "UP_RIGHT", "RIGHT", "DOWN_RIGHT", "DOWN", "DOWN_LEFT", "LEFT", "UP_LEFT").zip(Direction.entries) { written, direction ->
             PilePlace.Around(PileId("deck"), direction) to ""","place":{"type":"around","pile":{"name":"deck"},"direction":"$written"}"""
         }
@@ -138,6 +139,16 @@ class TableWireTest {
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
         assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("6", "7")) }
+    }
+
+    @Test
+    fun aTriominoIsWrittenLikeThis() {
+        val pile = PileView(PileId("0,1"), "", PileLayout.STACK, listOf(Triomino(0, 3, 5, isUp = false)), PilePlace.Cell(0, 1, Shade.TRIANGLE_DOWN, columns = 2), kind = PieceKind.TRIOMINO)
+        val written = """{"id":{"name":"0,1"},"label":"","layout":"STACK","pieces":[{"type":"triomino","first":0,"second":3,"third":5,"isUp":false}],"place":{"type":"cell","column":0,"row":1,"shade":"TRIANGLE_DOWN","columns":2},"kind":"TRIOMINO"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("3", "6")) }
     }
 
     @Test
@@ -230,7 +241,19 @@ class TableWireTest {
     )
 
     @Test
+    fun whatIsDrawnOnAndFromIsWrittenLikeThis() = assertEquals(
+        listOf("""{"type":"sketch","number":5,"color":"RED"}""", """{"type":"wordCard","lines":[{"mark":"O","color":"BLUE","word":"kite"}],"at":0}"""),
+        listOf(Sketch(5, PieceColor.RED), WordCard(listOf(WordLine("O", Dye.BLUE, "kite")), at = 0)).map(::written),
+    )
+
+    @Test
     fun aLetterDieIsWrittenLikeThis() = assertEquals("""{"type":"letterDie","letters":"QU","turns":3}""", written(LetterDie("QU", turns = 3)))
+
+    @Test
+    fun aLetterTileIsWrittenLikeThis() {
+        assertEquals("""{"type":"letterTile","letter":"Q","points":10}""", written(LetterTile('Q', points = 10)))
+        assertEquals("""{"type":"letterTile","letter":null,"points":0}""", written(LetterTile.BLANK))
+    }
 
     @Test
     fun aPegIsWrittenLikeThis() = assertEquals("""{"type":"peg","track":1,"hole":-1}""", written(Peg(track = 1, hole = -1)))
@@ -253,6 +276,7 @@ class TableWireTest {
             Phrase("$10", paper = Paper.GREEN) to """{"type":"phrase","words":"$10","paper":"GREEN"}""",
             PictureCard(11, "Wrench") to """{"type":"pictureCard","picture":11,"name":"Wrench"}""",
             Token(11, "Wrench") to """{"type":"token","picture":11,"name":"Wrench"}""",
+            Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 
         for ((piece, text) in written) {
@@ -295,7 +319,7 @@ class TableWireTest {
 
     @Test
     fun whatIsHeardWithANoticeIsWrittenLikeThis() {
-        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP"), ::Pair)) {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "NIGHTFALL", "DAWN"), ::Pair)) {
             val notice = Notice("knocks", Seat(1), sound)
 
             assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))

@@ -30,6 +30,9 @@ enum class Deck(
 
     /** Not cards but what lies among them: the missions there are, and the tokens that people are chosen and vote with. */
     TABLEAU(isAllFace = true),
+
+    /** Who someone in a village secretly is. */
+    VILLAGE(isAllFace = true),
 }
 
 enum class CardColor {

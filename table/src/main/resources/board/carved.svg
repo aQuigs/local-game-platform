@@ -58,6 +58,14 @@ those are painted with is up to whatever draws them: the gradients are the page'
         <path class="shine" d="M14 38A38 38 0 0 1 62 12"/>
     </symbol>
 
+    <symbol id="BAG" viewBox="0 0 100 110" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#6f1d2b" stroke="#3d0e17" d="M36 34C14 52 4 74 10 92Q14 106 50 106Q86 106 90 92C96 74 86 52 64 34Z"/>
+        <path fill="#8a2b3b" d="M40 40C26 56 18 76 22 92Q24 98 34 100C26 82 30 60 44 40Z"/>
+        <path fill="#6f1d2b" stroke="#3d0e17" d="M36 30C30 20 26 12 24 6Q32 12 38 6Q44 12 50 6Q56 12 62 6Q68 12 76 6C74 12 70 20 64 30Z"/>
+        <path fill="none" stroke="#3d0e17" d="M42 14L44 28M50 12L50 28M58 14L56 28M44 42C38 58 36 74 38 94M57 42C64 58 66 74 63 96"/>
+        <path fill="none" stroke="#e8d9b5" stroke-width="4" d="M34 31Q50 38 66 31M60 34C70 42 72 52 70 60M58 35C62 44 62 52 60 58"/>
+    </symbol>
+
     <symbol id="COIN" viewBox="0 0 100 100" stroke-width="2">
         <path fill="#59544b" d="M94.0 73.2L68.2 99.0L31.8 99.0L6.0 73.2L6.0 36.8L31.8 11.0L68.2 11.0L94.0 36.8Z"/>
         <path fill="#d2cab9" stroke="#857d70" d="M94.0 67.2L68.2 93.0L31.8 93.0L6.0 67.2L6.0 30.8L31.8 5.0L68.2 5.0L94.0 30.8Z"/>

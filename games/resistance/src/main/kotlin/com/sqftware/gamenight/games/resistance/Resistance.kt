@@ -20,9 +20,9 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.inTurnAfter
-import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
@@ -150,7 +150,7 @@ object Resistance : Game<ResistanceState> {
 
     override fun pause(state: ResistanceState) = if (state.isWhoSeen) 4.seconds else 1.5.seconds
 
-    override fun outcome(state: ResistanceState) = with(state) { if (stage == Stage.Ending.OVER) placedByLowest(roles.size) { if (isSpy(it) == spiesWon) 0 else 1 } else null }
+    override fun outcome(state: ResistanceState) = with(state) { if (stage == Stage.Ending.OVER) wonBy(everyone.filter { isSpy(it) == spiesWon }.toSet(), roles.size) else null }
 
     override fun view(state: ResistanceState, seat: Seat): TableView = with(state) {
         val held = held(seat)

@@ -40,10 +40,10 @@ enum class Parting {
 }
 
 /** Raised with any change to the messages below that an app from before it could not read, such as a new kind of message. */
-const val PROTOCOL = 3
+const val PROTOCOL = 4
 
 /** As [PROTOCOL], for the moves and views in them: any change that `TableWireTest` shows up. */
-const val TABLE_WIRE = 44
+const val TABLE_WIRE = 49
 
 @Serializable
 internal sealed interface FromGuest {
@@ -56,6 +56,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("play")
     data class Play(val match: Int, val seen: Int, val move: Move, val after: Long? = null) : FromGuest
+
+    /** Has done [more] of the drawing on a [sketch], after the first [from] of what was done. */
+    @Serializable
+    @SerialName("draw")
+    data class Draw(val match: Int, val sketch: Int, val from: Int, val more: List<Int>) : FromGuest
 
     /** Votes for a game to play next, or no longer does. */
     @Serializable
@@ -115,6 +120,11 @@ internal sealed interface FromHost {
         /** Read as soon as it gets here, which is when the time that is left is counted from. */
         fun snapshot() = Snapshot(version, view, moves, offeredSince, toAct, places?.let(::Outcome), promptedSince, timer?.timer())
     }
+
+    /** There is [more] of the drawing on a [sketch], after the first [from] of what was done. */
+    @Serializable
+    @SerialName("drawn")
+    data class Drawn(val sketch: Int, val from: Int, val more: List<Int>) : FromHost
 
     /** Asks a guest to say [FromGuest.Heard] once it is past a moment of a race. */
     @Serializable

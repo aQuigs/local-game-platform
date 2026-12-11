@@ -9,6 +9,7 @@ import { pegBoard } from './pegs.js';
 import { LOOKS, ORDERS, SUITS, deckOf, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
+import { pads } from './sketch.js';
 import { slanted } from './slant.js';
 import { letterTray } from './tray.js';
 
@@ -49,8 +50,11 @@ const plain = (text) => text?.replace(/[♣♦♥♠]/g, '$&\uFE0E');
 
 export const isWide = matchMedia('(orientation: landscape)');
 
-// The boards that are pictures, by the shade of their cells
-const PICTURED = { PIT: 'painted pits', PEGHOLE: 'painted pegholes', FIELD: 'painted field', DIMPLE: 'painted dimples', CROSSING: 'painted crossings' };
+// The boards that are pictures or triangles, by the shade of their cells
+const PICTURED = { PIT: 'painted pits', PEGHOLE: 'painted pegholes', FIELD: 'painted field', DIMPLE: 'painted dimples', CROSSING: 'painted crossings', TRIANGLE_UP: 'triangular', TRIANGLE_DOWN: 'triangular' };
+
+// What is printed on the squares of a board for letter tiles, where there is no room for all of it
+const PRINT = { DOUBLE_LETTER: 'DL', TRIPLE_LETTER: 'TL', DOUBLE_WORD: 'DW', TRIPLE_WORD: 'TW', STAR: '★' };
 
 /** Where one of a heap lies in a hollow, which may be a long one, from the middle of it to its edge, as the app's PicturedBoard has it. */
 function strewn(index, { column, row, columns, rows }) {
@@ -146,7 +150,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     // Chains with nothing to go out from, each in a row with the seat that owns it
     const lanes = view.piles.filter((pile) => pile.layout === 'CHAIN' && placeOf(pile) === 'seat');
 
-    const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && !isSet(pile) && where.includes(placeOf(pile)));
+    const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && !isSet(pile) && !(pile.kind in whole) && where.includes(placeOf(pile)));
 
     const isCell = (key) => view.piles.some((pile) => placeOf(pile) === 'cell' && keyOf(pile.id) === key);
 
@@ -276,16 +280,19 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             const moves = pile.pieces.findLastIndex((_, position) => offer.canPlay(keyOf(pile.id), position));
             const top = moves < 0 ? last : moves;
             const [looks = '', onclick] = touch(pile, top);
-            const isBare = isChoosing || shade === 'BARE';
+            const isColored = Boolean(pile.place.dye);
+            const isBare = isChoosing || shade === 'BARE' || isColored;
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
+            const preview = isWhole && pile.turned?.[offer.pick?.positions[0]];
             const isUpright = shade === 'HOLES';
             const isMarquee = shade === 'MARQUEE';
-            const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? -1 : 0);
+            // A card is seen under the one that is on its way to it
+            const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isWhole ? looks : ''}`;
+            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''}`;
             const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (tallest || 1))}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
@@ -294,17 +301,22 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
             return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', ') },
                 isDotted && h('i', { class: 'dot' }),
+                isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
+                PRINT[shade] && h('span', { class: 'print' }, h('b', {}, PRINT[shade]), shade !== 'STAR' && h('i', {}, `${shade.replace('_', ' ')} SCORE`)),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
                 shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''))),
+                preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
 
-        const sort = printed ? 'printed' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
+        const sort = printed ? 'printed' : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => place.shade === 'BARE') ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
         // In the room of the board that they take the place of, for all to stay where it is
         if (isChoosing) return h('div', { class: 'board around', style: style(print) }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
 
-        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }) }, slant?.sheet(cells), cells.map(cell));
+        const { aspect } = lookOf(cells[0]);
+
+        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }) }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -352,7 +364,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const isSecret = view.facts?.some((fact) => fact.isSecret && fact.seats?.includes(seat));
 
         return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)) },
-            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: isSecret ? 'secret' : '' }, facts));
+            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
     }
 
     function hint() {
@@ -469,8 +481,10 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: paper, LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act) };
-    const [wholes, shared] = [true, false].map((isWhole) => pilesOf(undefined, ['seat', 'middle', 'owned']).filter(({ kind }) => kind in whole === isWhole));
+    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: paper, PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act) };
+    const wholes = view.piles.filter(({ kind }) => kind in whole);
+    const sheets = wholes.filter(({ kind }) => kind === 'PAD');
+    const shared = pilesOf(undefined, ['seat', 'middle', 'owned']);
     const across = ({ layout, pieces }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(pieces.length - 1, 0));
     // What everyone plays to has a line of its own, under what only lies there
     const [amid, beside] = [true, false].map((isMiddle) => shared.filter((pile) => (placeOf(pile) === 'middle') === isMiddle));
@@ -495,6 +509,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 seatName(near),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
                 hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
+                hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),

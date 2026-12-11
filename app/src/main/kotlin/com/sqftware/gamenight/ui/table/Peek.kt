@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
@@ -65,18 +67,20 @@ private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
 /** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */
 class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val toggle: () -> Unit, val end: () -> Unit)
 
-/** The look it takes to see what this screen [hides] from the others, if anything. */
+/**
+ * The look it takes to see what this screen [hides] from the others, if anything, such as the [secrets] there are. It ends once nothing is
+ * hidden, or other piles are: by then everyone looks on, and nobody has asked to see what is there.
+ */
 @Composable
-fun rememberPeek(hides: Boolean): Peek? {
+fun rememberPeek(hides: Boolean, secrets: List<PileId>): Peek? = key(hides, secrets) {
     val presses = remember { MutableInteractionSource() }
     val pressed by presses.collectIsPressedAsState()
-    // One kept open ends once nothing is hidden: by then everyone looks on, and nobody has asked to see there what is dealt next
-    var kept by remember(hides) { mutableStateOf(false) }
+    var kept by remember { mutableStateOf(false) }
 
     // Nor is it to be seen among the recent apps, or by whoever next picks up the phone
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { kept = false }
 
-    return Peek(isOpen = kept || pressed, presses, toggle = { kept = !kept }, end = { kept = false }).takeIf { hides }
+    Peek(isOpen = kept || pressed, presses, toggle = { kept = !kept }, end = { kept = false }).takeIf { hides }
 }
 
 @Composable

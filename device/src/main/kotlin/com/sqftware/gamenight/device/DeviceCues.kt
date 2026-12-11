@@ -71,6 +71,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         Cue.STONE_MOVED -> listOf(R.raw.stone_1)
         Cue.MARBLE_MOVED -> listOf(R.raw.marble_1)
         Cue.HANDFUL_TAKEN -> listOf(R.raw.handful_1)
+        Cue.BAG_USED -> listOf(R.raw.bag_1, R.raw.bag_2)
         Cue.PEN_USED -> listOf(R.raw.pen_1, R.raw.pen_2, R.raw.pen_3)
         Cue.TRAY_SHAKEN -> listOf(R.raw.tray_1)
         Cue.TIME_UP -> listOf(R.raw.time_up_1)
@@ -82,6 +83,8 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         Cue.PIECE_TURNED -> listOf(R.raw.turned_1, R.raw.turned_2, R.raw.turned_3)
         Cue.PIECE_DROPPED -> listOf(R.raw.dropped_1, R.raw.dropped_2, R.raw.dropped_3)
         Cue.CHEER -> listOf(R.raw.cheer_1)
+        Cue.NIGHTFALL -> listOf(R.raw.nightfall_1)
+        Cue.DAWN -> listOf(R.raw.dawn_1)
         // The last three are of a larger handful
         Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3, R.raw.dice_4, R.raw.dice_5, R.raw.dice_6)
         Cue.PIGS_ROLLED -> listOf(R.raw.pigs_1, R.raw.pigs_2, R.raw.pigs_3)

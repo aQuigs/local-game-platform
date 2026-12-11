@@ -23,7 +23,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
 
 /**
  * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
- * are [live], the [peek] it takes to see its hand, and the [timer] that is running, if any.
+ * are [live], the [peek] it takes to see its hand, the [timer] that is running, if any, and what is drawn.
  */
 data class TableUi(
     val view: TableView,
@@ -33,6 +33,7 @@ data class TableUi(
     val live: Map<Seat, List<Move>> = moves,
     val peek: Peek? = null,
     val timer: Timer? = null,
+    val drawings: Drawings = Drawings(),
 )
 
 /** How a pile answers a touch. */
@@ -113,7 +114,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         now.type(key)?.let { choose(seat, it) } ?: now.keys[key]?.takeIf(now::isLive)?.let { make(seat, it) }
     }
 
-    if (ui.view.hasKeyboard) HideAmongRecentApps()
+    if (ui.view.hasKeyboard || ui.peek != null) HideAmongRecentApps()
 
     return Touches(offers, piles + looks, ::choose, ::key, ::make)
 }

@@ -46,15 +46,16 @@ private val FILES = mapOf(
     "rack.js" to ContentType.Text.JavaScript,
     "sets.js" to ContentType.Text.JavaScript,
     "roll.js" to ContentType.Text.JavaScript,
+    "sketch.js" to ContentType.Text.JavaScript,
     "slant.js" to ContentType.Text.JavaScript,
     "sound.js" to ContentType.Text.JavaScript,
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("blocks", "crossings9", "crossings13", "crossings19", "dimples", "field", "headshots", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "soldiers", "tokens") + (PrintedBoard.entries + Print.sheets.keys).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "blocks", "crossings9", "crossings13", "crossings19", "dimples", "field", "headshots", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "soldiers", "tokens") + (PrintedBoard.entries + Print.sheets.keys).map { it.name.lowercase() }
 
 private val RECORDINGS = listOf("dice", "chips").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
-    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "time_up_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "game_over.ogg")
+    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
 
 /**
  * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its

@@ -44,6 +44,13 @@ enum class Print(val deck: Deck, word: String? = null) {
     TEAM(Deck.TABLEAU),
     APPROVE(Deck.TABLEAU),
     REJECT(Deck.TABLEAU),
+
+    WEREWOLF(Deck.VILLAGE),
+    VILLAGER(Deck.VILLAGE),
+    SEER(Deck.VILLAGE),
+    DOCTOR(Deck.VILLAGE),
+    HUNTER(Deck.VILLAGE),
+    WITCH(Deck.VILLAGE),
     ;
 
     /** As a player says it. */

@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -32,16 +31,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -51,14 +47,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
-import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.LetterDie
-import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.words.LetterGrid
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
-import kotlinx.coroutines.delay
 
 /** The measures of a tray of so many dice a side, in how far apart they are. The page's tray.js has the same. */
 private const val SIDE = LetterGrid.SIDE
@@ -76,7 +69,6 @@ private const val NEAR = 0.4f
 
 private const val SHAKE_MILLIS = 700
 private const val LIFT_MILLIS = 450
-private const val TICK_MILLIS = 250L
 
 private val Blue = Color(0xFF0A6FB5)
 private val Deep = Color(0xFF00305F)
@@ -85,8 +77,6 @@ private val Edge = Color(0xFFC3BFB2)
 private val Letter = Color(0xFF24307A)
 private val Spelled = Color(0xFFFFD65C)
 private val Trail = Color(0x80E8961E)
-private val Sand = Color(0xFFEDE6D8)
-private val Glass = Color(0x40BFE6F2)
 
 /** Those that could be taken for another if they lay the other way around. */
 private val Barred = setOf("M", "W", "Z")
@@ -152,7 +142,7 @@ internal val LetterTray = Whole(TRAY / (TRAY + TIMER), share = 0.7f) { pile, ui,
                 )
             }
         }
-        SandTimer(ui.timer, Modifier.align(Alignment.BottomEnd).size(pitch * TUBE, pitch * TUBE_HEIGHT))
+        SandTimer(ui.timer, Blue, Modifier.align(Alignment.BottomEnd).size(pitch * TUBE, pitch * TUBE_HEIGHT))
     }
 }
 
@@ -263,35 +253,4 @@ private fun Modifier.spelling(isLive: Boolean, grid: LetterGrid, spell: (die: In
             if (isDragged) onWord()
         }
     }
-}
-
-@Composable
-private fun SandTimer(timer: Timer?, modifier: Modifier) {
-    // All of it has run through one that has not been turned over
-    val left by produceState(initialValue = 0f, timer) {
-        do {
-            val seconds = timer?.run { -end.elapsedNow() / lasts }?.toFloat() ?: 0f
-            value = seconds.coerceIn(0f, 1f)
-            delay(TICK_MILLIS)
-        } while (seconds > 0)
-    }
-    val seconds = timer?.let { (it.lasts * left.toDouble()).inWholeSeconds } ?: 0
-    val read = stringResource(R.string.time_left, seconds / 60, seconds % 60)
-
-    Box(modifier.clearAndSetSemantics { contentDescription = read }.drawBehind { scale(size.width / 14, Offset.Zero) { sandTimer(left) } })
-}
-
-/** The outline of the glass. */
-private val Bulbs by lazy { PathParser().parsePathString("M3 5H11C11 22 10 26 7.4 30.5C10 35 11 39 11 56H3C3 39 4 35 6.6 30.5C4 26 3 22 3 5Z").toPath() }
-
-/** In a place 14 wide and 61 high, with so much [left] to run through. */
-private fun DrawScope.sandTimer(left: Float) {
-    drawRect(Glass, Offset(2f, 4f), Size(10f, 53f))
-    drawPath(Bulbs, Color(0x59FFFFFF))
-    clipPath(Bulbs) {
-        drawRect(Sand, Offset(0f, 30.5f - 20 * left), Size(14f, 20 * left))
-        drawRect(Sand, Offset(0f, 56f - 20 * (1 - left)), Size(14f, 20f))
-        if (left > 0) drawLine(Sand, Offset(7f, 30f), Offset(7f, 56f), 0.6f)
-    }
-    for (cap in listOf(0f, 57f)) drawRoundRect(Blue, Offset(0f, cap), Size(14f, 4f), CornerRadius(1f))
 }

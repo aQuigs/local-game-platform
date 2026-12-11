@@ -263,6 +263,21 @@ function drawNumberTile(pile, position, looks = '', onclick = undefined) {
         tile && h('i', {}));
 }
 
+/** As the app's TriominoFace: around its middle, each number with its foot in a corner. */
+function drawTriomino(pile, position, looks = '', onclick = undefined) {
+    const tile = pile.pieces[position];
+    const numbers = tile && [tile.first, tile.second, tile.third];
+    const turn = tile?.isUp === false ? 180 : 0;
+    const side = 'M0-50L43.3 25H-43.3Z';
+
+    return h(onclick ? 'button' : 'div', { class: `card triomino ${looks}`, onclick, 'aria-label': tile ? `tile ${numbers.join('-')}` : 'hidden tile', ...followed(pile, numbers?.toSorted().join('-')) },
+        h('svg', { viewBox: `-50 ${turn ? -28.9 : -57.7} 100 86.6` },
+            h('path', { class: 'edge', d: side, transform: `translate(0 4) rotate(${turn})` }),
+            h('path', { class: 'slab', d: side, transform: `rotate(${turn})` }),
+            numbers?.map((number, at) => h('text', { transform: `rotate(${(turn ? 120 : 180) + 120 * at})`, y: 38 }, `${number}`)),
+            tile && h('circle', { r: 4.500 })));
+}
+
 /** A piece of a board game, which its cell is clicked for. */
 function drawOnBoard(pile, position, looks, made, picture) {
     const face = LOOKS[pile.kind].spoken(pile.pieces[position]);
@@ -372,8 +387,34 @@ function drawPictureCard(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+/** As the app's BadgeLook. */
+function drawBadge(pile, position, looks = '', onclick = undefined) {
+    const { word, agent, picture, name } = pile.pieces[position];
+    const letters = [...(word ?? '').toUpperCase()].reduce((sum, letter) => sum + ({ M: 1.3, W: 1.3, I: .5 }[letter] ?? 1), 0);
+
+    return h(onclick ? 'button' : 'div', { class: `card badge ${agent ?? ''} ${looks}`, onclick, 'aria-label': LOOKS.BADGE.spoken(pile.pieces[position]), ...followed(pile, word ?? name) },
+        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: `background: url(agents.webp) ${pictureAt(picture, 7, 1)} / 700% 100%` }),
+    );
+}
+
 const drawCoin = (pile, position, looks = '', onclick = undefined) =>
     h(onclick ? 'button' : 'div', { class: `card coin ${looks}`, onclick, 'aria-label': 'coin', ...followed(pile, 'coin') }, carved('COIN'));
+
+// As many as the app's LetterTileFace has
+const WOODS = 4;
+
+/** As the app's LetterTileFace. On a board, its cell is clicked for it. */
+function drawLetterTile(pile, position, looks = '', onclick = undefined) {
+    const { letter, points } = pile.pieces[position] ?? {};
+    const wood = (letter?.charCodeAt(0) ?? 0) % WOODS;
+
+    return h(onclick ? 'button' : 'div', { class: `card man letter-tile wood-${wood} ${points ? '' : 'blank'} ${looks}`, onclick, 'aria-label': LOOKS.LETTER_TILE.spoken(pile.pieces[position]), ...followed(pile, letter) },
+        letter && h('b', {}, letter), points > 0 && h('small', {}, `${points}`),
+    );
+}
+
+const drawBag = (pile, position, looks = '', onclick = undefined) =>
+    h(onclick ? 'button' : 'div', { class: `card bag ${looks}`, onclick, 'aria-label': 'bag of tiles', ...followed(pile) }, carved('BAG'));
 
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
@@ -382,16 +423,18 @@ export const LOOKS = {
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },
+    TRIOMINO: { called: 'Tiles', draw: drawTriomino, pile: 'racked triominoes', pick: 'Pick a tile', isRacked: true, spoken: ({ first, second, third }) => `${first}-${second}-${third}` },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
     CHESSMAN: { called: 'Board', draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
-    BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${color === 'WHITE' ? 'light' : 'dark'} block` },
+    BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${{ WHITE: 'light', BLACK: 'dark' }[color] ?? color.toLowerCase()} block` },
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', isHinged: true, turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, aspect: 1.15, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
+    BADGE: { called: 'Cards', draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },
     COIN: { called: 'Cards', draw: drawCoin, pile: 'coins' },
     GEM: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} stone` },
     MARBLE: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} marble` },
@@ -402,7 +445,10 @@ export const LOOKS = {
     // Drawn by its board
     PEG: { called: 'Board', pile: '' },
     PAPER: { called: 'Words', pile: '' },
+    PAD: { called: 'Words', pile: '' },
     LETTER_DIE: { called: 'Words', pile: '', isRolled: true },
+    LETTER_TILE: { called: 'Words', draw: drawLetterTile, pile: 'racked wooden', pick: 'Pick a tile', isRacked: true, isShuffled: true, spoken: (tile) => (!tile ? 'hidden tile' : tile.letter ? `${tile.letter} for ${tile.points}` : 'blank tile') },
+    BAG: { called: 'Words', draw: drawBag, pile: 'bags' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

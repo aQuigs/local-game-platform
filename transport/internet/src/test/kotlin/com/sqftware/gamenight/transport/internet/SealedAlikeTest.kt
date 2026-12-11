@@ -55,8 +55,8 @@ class SealedAlikeTest {
                     assertEquals(message, line.incoming.first())
                 }
             } finally {
-                // A line still being read keeps the seal from ending
-                page.destroyForcibly()
+                // A line still being read keeps the seal from ending. Killing the page would fail whatever read comes next
+                line.close()
             }
         }
     }

@@ -6,8 +6,9 @@ import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
 import { deckOf, lookOf } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
-import { arrange } from './rack.js';
+import { arrange, shuffle } from './rack.js';
 import { roll, rolled } from './roll.js';
+import { countLines, showDrawings } from './sketch.js';
 import { sound } from './sound.js';
 import { isWide } from './table.js';
 import { typedOn } from './tray.js';
@@ -23,7 +24,8 @@ const GLIMPSE = 150;
 const TILE = sound('tile', 4);
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: sound('pen', 3), FLAP, PORTRAIT: FLAP };
+const PEN = sound('pen', 3);
+const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, LETTER_TILE: TILE, TRIOMINO: TILE, BAG: sound('bag', 2), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: PEN, FLAP, PORTRAIT: FLAP };
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -31,7 +33,7 @@ const MARKS = ['', '✗', '✓'];
 const CHIPS = sound('chips', 6);
 
 // What is heard with what the game says
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
 
 // And as one is taken off a board, turned over on it or dropped into it
 const TAKEN = sound('taken', 3);
@@ -42,7 +44,7 @@ const OVER = sound('game_over');
 
 launch();
 
-const line = new Line(changed);
+const line = new Line(changed, drawn);
 let picked = null;
 // Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
 let spent = false;
@@ -94,6 +96,10 @@ const act = {
         spent = move.type === 'play';
         line.play(move);
     },
+
+    draw: (sketch, more) => line.draw(sketch, more),
+
+    drawings: () => line.drawings,
 
     vote: (game, isFor) => line.vote(game, isFor),
 
@@ -148,6 +154,11 @@ const act = {
         show();
     },
 
+    shuffle() {
+        shuffle();
+        show();
+    },
+
     peek() {
         peeking = !peeking;
         show();
@@ -178,6 +189,17 @@ const act = {
 
     say: (text) => line.say(text),
 };
+
+// How many lines the pencils have drawn
+let lines = 0;
+
+function drawn(drawings) {
+    const now = countLines(drawings);
+
+    if (now > lines) PEN();
+    lines = now;
+    showDrawings(drawings);
+}
 
 function putDown() {
     if (spent) picked = null;
@@ -229,8 +251,8 @@ function changed() {
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
-    // Nobody has asked to see what is dealt next
-    if (!showing || last?.match !== showing.match || !hasSecrets(showing.view)) peeking = false;
+    // Nobody has asked to see what is dealt next, or what another pile hides
+    if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     last = showing;
     show();
     roll(document.getElementById('page'), dice);
@@ -239,7 +261,8 @@ function changed() {
 /** What the host showed before and now, without what lies on their boards where one has taken the other's place: none of that has moved. As the app's `comparable`. */
 function comparable(before, now) {
     const isChoosing = ({ view }) => view.piles.some(({ place }) => place?.shade === 'CHOICE');
-    if (!before || !now || isChoosing(before) === isChoosing(now)) return [before, now];
+    const hasBoard = ({ view }) => view.piles.some(({ place }) => place?.type === 'cell');
+    if (!before || !now || (isChoosing(before) === isChoosing(now) && hasBoard(before) === hasBoard(now))) return [before, now];
 
     return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
 }
@@ -254,7 +277,7 @@ const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 
 /** Whether a pile is a hollow in a board, with whatever is strewn over it. */
 const isHollow = ({ place, layout }) => place?.type === 'cell' && layout === 'HEAP';
 
-const isHeardOtherwise = ({ isRolled, isHinged, isCard }) => isRolled || isHinged || isCard;
+const isHeardOtherwise = ({ isRolled, isHinged, isCard, isRacked }) => isRolled || isHinged || isCard || isRacked;
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
 const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && !isHollow(pile) && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
@@ -262,7 +285,10 @@ const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.ty
 /** Kept, since a page that shows none of a picture may let go of it. */
 const sheets = {};
 
-const hasSecrets = (view) => view.piles.some(({ secret }) => secret);
+const secrets = (view) => view.piles.filter(({ secret }) => secret).map(({ id }) => keyOf(id)).join();
+
+/** As the app's `peeked`. */
+const peekedFacts = ({ facts = [] }) => facts.filter(({ isSecret, seats }) => isSecret || !facts.some((fact) => fact.isSecret && fact.seats?.some((seat) => seats?.includes(seat))));
 
 /** What the table shows, as this seat sees it while it peeks, or else without the moves that would tell of what it would see. If it has secrets, `isHidden` says whether they are. */
 function seen() {
@@ -272,10 +298,10 @@ function seen() {
     const { view, moves } = showing;
     const isSecret = ({ type, from }) => type === 'play' && view.piles.some(({ id, secret }) => secret && keyOf(id) === keyOf(from));
 
-    const isHidden = hasSecrets(view) ? !peeking : undefined;
+    const isHidden = secrets(view) ? !peeking : undefined;
 
     return peeking
-        ? { ...showing, isHidden, view: { ...view, piles: view.piles.map((pile) => ({ ...pile, pieces: pile.secret ?? pile.pieces })) } }
+        ? { ...showing, isHidden, view: { ...view, facts: peekedFacts(view), piles: view.piles.map((pile) => ({ ...pile, pieces: pile.secret ?? pile.pieces })) } }
         : { ...showing, isHidden, view: { ...view, facts: view.facts?.filter((fact) => !isHidden || !fact.isSecret) }, moves: moves.filter((move) => !isSecret(move)) };
 }
 

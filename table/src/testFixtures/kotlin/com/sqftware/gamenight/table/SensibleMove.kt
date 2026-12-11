@@ -31,6 +31,9 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         return roll.copy(kept = roll.kept.shuffled(random).drop(1).filter { random.nextBoolean() }.sorted())
     }
 
+    val seen = view.piles.associate { it.id to it.pieces }
+    fun Move.chosen() = if (this is Move.Play && most != null) choosing(seen.getValue(from), random) else this
+
     val cells = view.piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { pile.id to it.row } }.toMap()
     val settled = moves.filterNot { it is Move.Swap || it is Move.Flip && it.from in cells }
     if (settled.isNotEmpty() && settled.size < moves.size && random.nextBoolean()) {
@@ -49,7 +52,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         val said = moves.filter { it is Move.Say && it !in endings && random.nextInt(10) == 0 }
         val forward = onBoard.groupBy { cells[it.from]?.minus(cells.getValue(it.to)) ?: 0 }.maxBy { it.key }.value
 
-        return said.ifEmpty { if (random.nextInt(4) == 0) onBoard else forward }.random(random)
+        return said.ifEmpty { if (random.nextInt(4) == 0) onBoard else forward }.random(random).chosen()
     }
 
     val rows = view.piles.filter { it.id.seat == null && (it.layout == PileLayout.ROW || it.layout == PileLayout.STACK && it.pieces.isEmpty()) }.map { it.id }
@@ -58,17 +61,15 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         return laid.groupBy { it.positions.size }.maxBy { it.key }.value.random(random)
     }
 
-    val seen = view.piles.associate { it.id to it.pieces }
     // Only cards that share a rank its seat can see have one: several ranks, or a card lying face down, are left to chance
     val byRank = plays.groupBy { play -> play.positions.map { seen[play.from]?.getOrNull(it)?.height }.distinct().singleOrNull() }
     val lowest = byRank.keys.filterNotNull().minWithOrNull(compareBy({ byRank.getValue(it).leftBehind }, { it }))
 
     val move = (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)
 
-    return when {
-        move is Move.Play && move.most != null -> move.choosing(seen.getValue(move.from), random)
-        move is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.LETTERS.random(random) }.joinToString(""))
-        else -> move
+    return when (move) {
+        is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.LETTERS.random(random) }.joinToString(""))
+        else -> move?.chosen()
     }
 }
 

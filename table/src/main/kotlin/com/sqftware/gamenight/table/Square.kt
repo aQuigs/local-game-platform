@@ -13,6 +13,9 @@ data class Square(val column: Int, val row: Int) {
     /** Every square that way from this one, on past the edge of any board. */
     fun line(across: Int, up: Int): Sequence<Square> = generateSequence(toward(across, up)) { it.toward(across, up) }
 
+    /** This one and those in line with it, along one way and back, for as long as each [isIn]. */
+    fun along(across: Int, up: Int, isIn: (Square) -> Boolean): List<Square> = line(-across, -up).takeWhile(isIn).toList().reversed() + this + line(across, up).takeWhile(isIn)
+
     /** As a pile at [place] on a board, with one [piece] on it at most. */
     fun holding(piece: Piece?, kind: PieceKind, place: PilePlace.Cell, glow: Glow? = null) = holding(listOfNotNull(piece), kind, place, glow)
 
