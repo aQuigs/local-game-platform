@@ -114,7 +114,10 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
     val peek = rememberPeek(hides = open != peeked)
-    val hidden = peek?.isOpen == false
+    // The last look at a hand is for what a move made of it, which is nothing if it was words, or on a board that everyone watches
+    var hasSpoken by remember { mutableStateOf(false) }
+    val isDone = onlookers.isNotEmpty() && shown != null && shown.outcome == null && links.first().seat !in shown.toAct && (hasSpoken || shown.view.hasBoard)
+    val hidden = peek?.isOpen == false || isDone
 
     // What can be played would tell of the cards it can be played with
     fun openly(moves: List<Move>) = if (!hidden) moves else if (onlookers.isEmpty()) moves.filterNot { shown?.view?.isSecret(it) == true } else emptyList()
@@ -161,6 +164,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
+                    hasSpoken = move is Move.Say
                     // A seat's look at its own secrets is over with the move it was for
                     if (onlookers.isEmpty()) peek?.end()
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }

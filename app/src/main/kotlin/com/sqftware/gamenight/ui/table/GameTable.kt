@@ -182,7 +182,7 @@ fun GameTable(
                             }
                         }
                     } else {
-                        BoardCells(plan.board, ui.seats, touches.piles, Modifier.weight(1f).fillMaxHeight())
+                        BoardCells(plan.board.lengthwise(), ui.seats, touches.piles, Modifier.weight(1f).fillMaxHeight())
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
