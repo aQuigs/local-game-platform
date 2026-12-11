@@ -30,6 +30,8 @@ import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.transport.internet.DirectInternet
+import com.sqftware.gamenight.transport.internet.Relay
+import com.sqftware.gamenight.transport.internet.RelayedIfShut
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
@@ -49,7 +51,7 @@ class MainActivity : ComponentActivity() {
 
                 GameNightModel(
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = browsers),
-                    DirectInternet(UpnpRouter(), page = { page(browsers) }),
+                    DirectInternet(RelayedIfShut(UpnpRouter(), Relay()), page = { page(browsers) }),
                     SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
                     SavedFavorites(Preferences(applicationContext, "favorites")),
                     HouseRules(Preferences(applicationContext, "rules")),

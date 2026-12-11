@@ -125,7 +125,7 @@
     <string name="lobby_yours">Your table</string>
     <string name="lobby_you">You</string>
     <string name="lobby_how_to_join">To join, friends connect to the same Wi-Fi as this phone, or to its hotspot, then tap “Join a table nearby”.</string>
-    <string name="lobby_no_wifi">This phone is not on Wi-Fi, so nobody can join. Connect it to Wi-Fi or turn on its hotspot.</string>
+    <string name="lobby_no_wifi">This phone is not on Wi-Fi, so nobody nearby can join. Connect it to Wi-Fi or turn on its hotspot.</string>
     <string name="lobby_typed">Table not showing up? Enter:</string>
     <string name="lobby_pages">No app? Open:</string>
     <string name="lobby_code">Show code</string>

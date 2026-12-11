@@ -99,9 +99,8 @@ fun HostLobby(
             Addresses(stringResource(R.string.lobby_typed), typed)
             Addresses(stringResource(R.string.lobby_pages), pages)
             code?.let { JoiningCode(it) }
-
-            FriendsElsewhere(invitation, onInvite)
         }
+        if (!full) FriendsElsewhere(invitation, onInvite)
 
         val waitingFor = when {
             full -> stringResource(R.string.lobby_full)
