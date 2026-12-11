@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
@@ -42,11 +43,11 @@ fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace)
 /** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself and a card is another. */
 private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard
 
-/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. */
+/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves. */
 fun turnedOver(before: TableView, now: TableView): Map<PiecePlace, Piece> {
     val came = travels(before, now).keys
 
-    return now.piles.filter { it.place is PilePlace.Cell && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+    return now.piles.filter { it.place is PilePlace.Cell && it.layout != PileLayout.SPREAD && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
         .filter { it !in came && now[it] != before[it] }
         .mapNotNull { place -> before[place]?.let { place to it } }
         .toMap()

@@ -36,6 +36,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.table.HandOrders
+import com.sqftware.gamenight.ui.table.Notebooks
 import com.sqftware.gamenight.ui.theme.Look
 import com.sqftware.gamenight.ui.theme.SavedLook
 import java.io.IOException
@@ -142,6 +143,8 @@ class GameNightModel(
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set
+
+    val notebooks = Notebooks()
 
     var player: PlayerName by mutableStateOf(names.current)
         private set

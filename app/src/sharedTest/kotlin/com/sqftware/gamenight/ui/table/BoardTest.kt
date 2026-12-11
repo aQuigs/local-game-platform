@@ -29,6 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.clue.Clue
+import com.sqftware.gamenight.games.clue.ClueState
+import com.sqftware.gamenight.games.clue.Deck
+import com.sqftware.gamenight.games.clue.Room
 import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
@@ -49,10 +53,12 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -395,6 +401,84 @@ class BoardTest {
                 }
             }
         }
+    }
+
+    /** A game of Clue at the start of a turn, as its seat sees it. */
+    private fun showClue(match: () -> Match<ClueState>) = compose.show {
+        val me = match().able.single()
+        val (_, view, moves) = match().snapshot(me)
+        val all = match().seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
+
+        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
+            GameTable(TableUi(view, all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {})
+        }
+    }
+
+    private fun Match<ClueState>.making(move: Move) = checkNotNull(play(able.single(), move, version))
+
+    private fun clue(players: Int) = Match.start(Clue, players, Rules.DEFAULT, seed = 1)
+
+    @Test
+    fun aBoardOfManySpacesFitsWithAHandToTouchAndTheHandStaysAsCardsTakeItsPlace() {
+        var match by mutableStateOf(clue(6))
+        showClue { match }
+
+        for (players in listOf(3, 6)) {
+            for ((held, space) in listOf(DpSize(360.dp, 640.dp) to 12.dp, DpSize(360.dp, 570.dp) to 10.dp, DpSize(411.dp, 800.dp) to 14.dp, DpSize(780.dp, 360.dp) to 12.dp)) {
+                for (scale in listOf(1f, 1.3f)) {
+                    phone = held
+                    fontScale = scale
+                    match = clue(players)
+                    compose.waitForIdle()
+                    val told = "$players players on $held, text at $scale"
+                    val hand = pieceTag(Clue.hand(match.able.single()), 0)
+
+                    fun at(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    val (rooms, card) = listOf(Room.STUDY, Room.KITCHEN).map { at(pileTag(it.pile)) } to at(hand)
+                    val across = rooms.first().width / 7
+                    assertTrue("$told: $across a space", across >= if (scale == 1f) space else space - 1.dp)
+                    assertTrue("$told: $rooms", rooms.all { it.left >= 0.dp && it.right <= held.width && it.bottom <= held.height })
+                    assertTrue("$told: a card is $card", card.width >= 47.5.dp && card.bottom <= held.height)
+
+                    match = match.making(Move.Say("Accuse"))
+                    compose.waitForIdle()
+                    assertEquals(told, card, at(hand))
+                    val choices = Deck.map { at(pileTag(Clue.choice(it))) }
+                    assertTrue("$told: $choices", choices.all { it.width >= 36.dp && it.right <= held.width && it.bottom <= held.height })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aTouchOnASpaceInReachOrJustBesideItMovesThere() {
+        val rolled = clue(3).making(Move.Roll(Clue.dice))
+        val moves = rolled.snapshot(rolled.able.single()).moves.filterIsInstance<Move.Play>()
+        showClue { rolled }
+
+        moves.forEach { compose.onNodeWithTag(pileTag(it.to)).performClick() }
+        assertEquals(moves, played)
+
+        played.clear()
+        val alone = moves.maxBy { move -> moves.minOf { other -> if (other == move) Float.MAX_VALUE else (center(other.to) - center(move.to)).getDistance() } }
+        compose.onRoot().performTouchInput { click(center(alone.to) + Offset(0f, 14.dp.toPx())) }
+        assertEquals(1, played.size)
+    }
+
+    private fun center(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).bounds().center
+
+    @Test
+    fun ofSeveralPiecesInOneSpaceTheOneThatMovesIsDragged() {
+        val room = PileView(cell(0, 0), "Hall", PileLayout.SPREAD, listOf(Token(0, "Red"), Token(1, "Blue")), PilePlace.Cell(0, 0, Shade.BARE, columns = 4, rows = 4), kind = PieceKind.TOKEN)
+        val space = PileView(cell(6, 6), "", PileLayout.STACK, emptyList(), PilePlace.Cell(6, 6, Shade.BARE), kind = PieceKind.TOKEN)
+        val move = Move.Play(room.id, listOf(0), space.id)
+        compose.show { GameTable(TableUi(TableView(listOf(room, space), board = PrintedBoard.MANSION), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to listOf(move))), onMove = { _, made -> played += made }) }
+
+        val pieces = listOf(0, 1).map { compose.onNodeWithTag(pieceTag(room.id, it), useUnmergedTree = true).getUnclippedBoundsInRoot() }
+        assertTrue("$pieces", pieces[0].right <= pieces[1].left)
+
+        drag(0 to 0, 6 to 6)
+        assertEquals(listOf(move), played)
     }
 
     @Test

@@ -60,6 +60,8 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PORTRAIT -> PortraitLook
     PieceKind.HEADSHOT -> HeadshotLook
     PieceKind.PHRASE -> PhraseLook
+    PieceKind.TOKEN -> TokenLook
+    PieceKind.PICTURE_CARD -> PictureCardLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {

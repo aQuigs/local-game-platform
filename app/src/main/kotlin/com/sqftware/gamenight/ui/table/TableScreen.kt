@@ -80,7 +80,7 @@ private const val BOARD_MILLIS = 2_500L
 
 /**
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
- * sorted if [orders] keep how. Cards that [onlookers] may not see lie face down until their player peeks at them.
+ * sorted if [orders] keep how, and a notebook written in if [notebooks] do. Cards that [onlookers] may not see lie face down until their player peeks at them.
  */
 @Composable
 fun TableScreen(
@@ -91,15 +91,16 @@ fun TableScreen(
     guide: Guide = Guide(),
     orders: HandOrders? = null,
     onlookers: List<SeatLink> = emptyList(),
+    notebooks: Notebooks? = null,
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
-        LinkedTable(players, links, role, game, guide, orders, onlookers)
+        LinkedTable(players, links, role, game, guide, orders, onlookers, notebooks)
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, notebooks: Notebooks?) {
     val snapshots = links.associate { it.seat to it.snapshots.collectAsState(initial = null).value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
@@ -119,6 +120,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
+    var noting by rememberSaveable { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
 
     BackHandler {
@@ -162,6 +164,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         kept[game] = it
                     }
                 },
+                onNotebook = { noting = true }.takeIf { notebooks != null && shown.view.notebook != null && !hidden },
             )
 
             shown.outcome?.takeIf { resultDue }?.let { outcome ->
@@ -173,6 +176,10 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
 
     if (leaving) {
         Leaving(role, over, onStay = { leaving = false })
+    }
+    val notebook = shown?.view?.notebook
+    if (noting && !hidden && notebook != null && notebooks != null) {
+        Notebook(notebook, players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat in snapshots) }, notebooks[links.first()], onClose = { noting = false })
     }
     if (reading) {
         HowToPlay(game, guide, onClose = { reading = false })

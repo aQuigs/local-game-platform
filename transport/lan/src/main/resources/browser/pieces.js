@@ -299,6 +299,20 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: pictured(pile.pieces[position].picture, 6, 2) }));
+
+/** Where a picture is among so many `across` and `down`. */
+const pictured = (picture, across, down) => `background-position: ${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / (down - 1)}%`;
+
+/** As the app's PictureCardLook. */
+function drawPictureCard(pile, position, looks = '', onclick = undefined) {
+    const { picture, name } = pile.pieces[position] ?? {};
+
+    return h(onclick ? 'button' : 'div', { class: `card pictureCard ${name ? '' : 'unseen'} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) },
+        name && [h('b', { style: `--size: ${Math.min(.16, 1.7 / name.length)}` }, name), h('i', { style: pictured(picture, 7, 3) })],
+    );
+}
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
@@ -313,6 +327,8 @@ export const LOOKS = {
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
+    TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
+    PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
 };
 

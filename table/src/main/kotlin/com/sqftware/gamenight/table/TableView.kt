@@ -74,7 +74,7 @@ sealed interface PilePlace {
     /**
      * On the table's board, which is as large as its cells make it: so many across and so many down, as it lies in front of the
      * seat whose view it is. One that takes up several [columns] or [rows] of those is at the first of each, and a [PileLayout.ROW]
-     * has all of its row, as dice thrown onto the board. A heavy line parts it from those in another [part] of the board.
+     * has all of its row, as dice thrown onto the board. A [PileLayout.SPREAD] has its pieces side by side in rows. A heavy line parts it from those in another [part] of the board.
      */
     @Serializable
     @SerialName("cell")
@@ -106,6 +106,14 @@ enum class Shade {
     /** Spaces printed along the edge of a white board, and its middle, which is yellow in a frame of light bulbs. An empty pile there has its label printed in its place. */
     PRINTED,
     MARQUEE,
+
+    /** With nothing of its own to see, as a space of a [PrintedBoard] is. */
+    BARE,
+}
+
+/** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */
+enum class PrintedBoard(val columns: Int, val rows: Int) {
+    MANSION(24, 25),
 }
 
 /** Why a place in a pile is to be looked at. */
@@ -182,11 +190,11 @@ data class SideScore(val side: Set<Seat>, val points: Int)
 @Serializable
 data class SheetLine(val label: String, val marks: List<String>, val sum: Boolean = false)
 
-/** The scores a table keeps in writing, where a seat chooses which line to score on. No two lines have the same label. */
+/** What is kept in writing, such as the scores of a table, where a seat chooses which line to score on. No two lines have the same label. */
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. The [notebook] is its seat's own, with what it has seen for itself of each other, beside which its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -199,4 +207,6 @@ data class TableView(
     val acesLow: Boolean = false,
     val bySuit: Boolean = false,
     val deck: Deck = Deck.PLAYING,
+    val board: PrintedBoard? = null,
+    val notebook: Sheet? = null,
 )

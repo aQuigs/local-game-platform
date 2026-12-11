@@ -8,15 +8,15 @@ import { table } from './table.js';
 const LONGEST_NAME = 24;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
-export function draw(page, state, offer, { reading, order, medium }, act) {
-    const fresh = h('main', { id: page.id }, screen(state, offer, order, medium, act), reading && state.place && guideOver(state.place, act));
+export function draw(page, state, offer, { reading, medium, ...mine }, act) {
+    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), reading && state.place && guideOver(state.place, act));
 
     flying(page, () => update(page, fresh));
 }
 
-function screen(state, offer, order, medium, act) {
+function screen(state, offer, mine, medium, act) {
     if (state.parted) return parted(state, act);
-    if (state.showing) return table(state, offer, order, act);
+    if (state.showing) return table(state, offer, mine, act);
     if (state.place?.ballot) return vote(state, medium, act);
     if (state.place) return lobby(state, act);
     if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'));

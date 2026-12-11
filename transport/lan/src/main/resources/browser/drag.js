@@ -4,21 +4,39 @@ const SLOP = 6;
 // How long a piece stays where it was dropped for the host to say that it may lie there
 const DROPPED = 1000;
 
-const topOf = (cell) => cell.querySelector('.slot:last-child > .card');
+// How far from a space of a printed board, in pixels, a click or a drop is still meant for it: the spaces are too small to hit
+const NEAR = 20;
+
+/** The piece of a cell that moves: its top one, unless it is spread out. */
+const moverOf = (cell) => cell.querySelector('.slot > .card:is(.can, .picked)') ?? cell.querySelector('.slot:last-child > .card');
 
 function lay(cell, x, y) {
-    const piece = topOf(cell);
-    if (!piece) return;
+    const piece = moverOf(cell);
 
-    piece.style.translate = x || y ? `${x}px ${y}px` : '';
+    for (const each of cell.querySelectorAll('.slot > .card')) each.style.translate = each === piece && (x || y) ? `${x}px ${y}px` : '';
     cell.style.zIndex = x || y ? 2 : '';
 }
+
+/** The nearest space of a printed `board` that a piece can go to. */
+function nearTo(board, x, y) {
+    const far = (cell) => {
+        const { left, right, top, bottom } = cell.getBoundingClientRect();
+        return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
+    };
+    const [nearest] = [...board?.querySelectorAll('button.whole') ?? []].sort((a, b) => far(a) - far(b));
+
+    return nearest && far(nearest) < NEAR ? nearest : undefined;
+}
+
+addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
+    if (isTrusted && !target.closest?.('button')) nearTo(target.closest?.('.board.printed'), clientX, clientY)?.click();
+});
 
 /** The cell to drop on at a point of the window, where others may stand in front of it. What is dragged there is over it, and not to be found. */
 function cellAt(x, y) {
     const cells = document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).filter(Boolean);
 
-    return cells.find((cell) => cell.matches('button.whole')) ?? cells[0];
+    return cells.find((cell) => cell.matches('button.whole')) ?? nearTo(document.querySelector('.board.printed'), x, y) ?? cells[0];
 }
 
 /**
@@ -27,7 +45,7 @@ function cellAt(x, y) {
  */
 addEventListener('pointerdown', (down) => {
     const cell = down.target.closest?.('button.cell');
-    if (!cell || down.button || !topOf(cell)?.matches('.can, .picked')) return;
+    if (!cell || down.button || !moverOf(cell)?.matches('.can, .picked')) return;
 
     let isDragged = false;
     let hasPicked = false;
@@ -38,7 +56,7 @@ addEventListener('pointerdown', (down) => {
         const [x, y] = [move.clientX - down.clientX, move.clientY - down.clientY];
         if (!isDragged && Math.hypot(x, y) < SLOP) return;
 
-        if (!isDragged && !topOf(cell)?.matches('.picked')) {
+        if (!isDragged && !moverOf(cell)?.matches('.picked')) {
             cell.click();
             hasPicked = true;
         }

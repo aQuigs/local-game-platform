@@ -261,7 +261,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
         chains.firstOrNull()?.let { Lane(it, seat, hand) }
     }
     private val piles = view.piles.filter { it.layout != PileLayout.ASIDE } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet()
-    val board: Board? = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().ifEmpty { null }?.let(::Board)
+    val board: Board? = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().ifEmpty { null }?.let { Board(it, view.board) }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
     private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
 
@@ -269,6 +269,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val seats: List<SeatUi> = listOf(near) + far
 
     val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow) }
+
+    /** Whether there is no height to spare, for a board and a hand. */
+    val isTight: Boolean = board != null && hand != null
 
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far

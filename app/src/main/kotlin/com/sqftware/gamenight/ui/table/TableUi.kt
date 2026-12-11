@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 
@@ -38,6 +39,9 @@ sealed interface Touch {
     /** Its pieces are touched one by one, each picked or put back as [offer] allows. */
     class Pieces(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
 }
+
+/** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. */
+fun Touch?.mover(pile: PileView): Int = (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
 
 /** What each seat played on this device is offered, how that has the piles answer a touch, and how a seat chooses a bid or a score, or makes a move. */
 class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onMove: (Seat, Move) -> Unit)

@@ -16,7 +16,10 @@ const GLIMPSE = 150;
 // What is heard as a piece of each kind comes to another pile
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, FLAP, PORTRAIT: FLAP };
+
+// What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
+const MARKS = ['', '✗', '✓'];
 
 // What is heard with what the game says
 const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), CHEER: sound('cheer', 1) };
@@ -31,6 +34,7 @@ const line = new Line(changed);
 let picked = null;
 let chosen = null;
 let reading = false;
+let noting = false;
 // Which games are looked through in a vote
 let medium = 'CARD';
 let offered = {};
@@ -105,6 +109,19 @@ const act = {
         reading = !reading;
         show();
     },
+
+    note() {
+        noting = !noting;
+        show();
+    },
+
+    mark(label, seat) {
+        const { of, marks } = notes();
+        const at = `${label}:${seat}`;
+
+        sessionStorage.setItem('notes', JSON.stringify({ of, marks: { ...marks, [at]: MARKS[(MARKS.indexOf(marks[at] ?? '') + 1) % MARKS.length] } }));
+        show();
+    },
 };
 
 function changed() {
@@ -138,7 +155,7 @@ function changed() {
 
         if (isTurned) TURNED();
         else if (isDropped) DROPPED();
-        else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, last) !== lying(kind, showing)) heard();
+        else for (const [kind, heard] of Object.entries(MOVED)) if (lying(kind, last, showing) !== lying(kind, showing, last)) heard();
         if (count(are) < count(were) && offBoard(showing) > offBoard(last)) TAKEN();
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
@@ -148,8 +165,9 @@ function changed() {
     roll(document.getElementById('page'), dice);
 }
 
-/** Where every piece of a kind lies, to tell whether one has moved. */
-const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind }) => kind === of).map(({ glow, ...pile }) => pile));
+/** Where every piece of a kind lies, to tell whether one has moved since `other`. A board that comes into view or goes out of it makes no sound, nor does what lies on it. */
+const lying = (of, { view }, { view: other }) =>
+    JSON.stringify(view.piles.filter(({ kind, pieces, place }) => kind === of && pieces.length && (view.board === other.board || place?.type !== 'cell')).map(({ glow, ...pile }) => pile));
 
 const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 'cell').flatMap(({ pieces }) => pieces).length;
 
@@ -166,6 +184,15 @@ function offer() {
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
 
+/** What this seat has marked in its notebook in this game. */
+function notes() {
+    const { place, showing } = line.state;
+    const of = `${place?.key}:${showing?.match}`;
+    const kept = JSON.parse(sessionStorage.getItem('notes'));
+
+    return kept?.of === of ? kept : { of, marks: {} };
+}
+
 function show() {
     const { place, showing } = line.state;
     const now = offer();
@@ -174,7 +201,7 @@ function show() {
     chosen = now?.score ?? now?.bid ?? null;
     Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck) });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), line.state, now, { reading, order: order(), medium }, act);
+    draw(document.getElementById('page'), line.state, now, { reading, order: order(), medium, notes: noting && notes().marks }, act);
 }
 
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not

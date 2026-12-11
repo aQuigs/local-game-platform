@@ -63,7 +63,7 @@ private fun Route.page(browsers: Browsers) {
         serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readText() }
     }
     RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
-    listOf("blocks.webp", "headshots.webp", "pigs.webp").forEach { send(it, ContentType.Image.WEBP) }
+    listOf("blocks.webp", "headshots.webp", "mansion.webp", "picturecards.webp", "pigs.webp", "tokens.webp").forEach { send(it, ContentType.Image.WEBP) }
     send("jost.ttf", ContentType.Font.Ttf)
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }

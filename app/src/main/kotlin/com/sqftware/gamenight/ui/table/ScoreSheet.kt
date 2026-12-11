@@ -1,11 +1,14 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -59,6 +63,8 @@ private const val PENCIL = 0.55f
 
 fun lineTag(label: String) = "line:$label"
 
+fun markTag(label: String, seat: Seat) = "mark:$label:${seat.index}"
+
 /** Its lines for so many [seats], whole or in halves as there is [room]. Each has a line of names over it. */
 private fun Sheet.halves(seats: Int, width: Dp, room: Dp): List<List<SheetLine>> {
     val isWide = width / 2 >= LabelWidth.start + NarrowestColumn * seats + Gap
@@ -71,12 +77,12 @@ fun Sheet.height(seats: Int, width: Dp, room: Dp): Dp = min(TallLine * (halves(s
 
 /**
  * What every one of [seats] has scored, in a column each. The seat here that has dice to score sees what each line would be
- * worth penciled in, and chooses one by touching it.
+ * worth penciled in, and chooses one by touching it. With a [pencil], a touch marks any place that has nothing written there.
  */
 @Composable
-fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, touches: Touches, modifier: Modifier = Modifier) {
+fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier, touches: Touches? = null, pencil: Pencil? = null) {
     val colors = LocalTableColors.current
-    val (scorer, offer) = touches.offers.entries.firstOrNull { it.value.scores.isNotEmpty() }?.toPair() ?: (null to null)
+    val (scorer, offer) = touches?.offers?.entries?.firstOrNull { it.value.scores.isNotEmpty() }?.toPair() ?: (null to null)
 
     BoxWithConstraints(modifier) {
         val halves = sheet.halves(seats.size, maxWidth, maxHeight)
@@ -86,7 +92,7 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, touches: Touches, modifier: Mo
         val smaller = letters * SMALLEST
 
         @Composable
-        fun RowScope.Words(words: String, modifier: Modifier, align: TextAlign, bold: Boolean, ink: Color = colors.cardInk) = Text(
+        fun Words(words: String, modifier: Modifier, align: TextAlign, bold: Boolean, ink: Color = colors.cardInk) = Text(
             words,
             // Read out with the rest of its line
             modifier.padding(horizontal = 3.dp).clearAndSetSemantics {},
@@ -108,7 +114,7 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, touches: Touches, modifier: Mo
             val score = offer?.scores?.get(written.label)
             val chosen = score != null && score == offer.score
             val shade = if (chosen) colors.playable else if (score != null) colors.playable.copy(alpha = 0.22f) else if (written.sum) colors.cardEdge.copy(alpha = 0.35f) else Color.Transparent
-            val choice = if (score == null) Modifier else Modifier.selectable(chosen, role = Role.RadioButton) { touches.onChoose(checkNotNull(scorer), score.takeUnless { chosen }) }
+            val choice = if (score == null) Modifier else Modifier.selectable(chosen, role = Role.RadioButton) { touches?.onChoose(checkNotNull(scorer), score.takeUnless { chosen }) }
 
             fun mark(seat: SeatUi) = written.marks.getOrNull(seat.seat.index).orEmpty()
             val marked = seats.mapNotNull { seat ->
@@ -120,7 +126,15 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, touches: Touches, modifier: Mo
                 val penciled = score?.points?.takeIf { seat.seat == scorer }
                 val ink = if (penciled == null || chosen) colors.cardInk else colors.cardInk.copy(alpha = PENCIL)
 
-                Words(penciled?.toString() ?: mark(seat), across, TextAlign.Center, bold = penciled == null || chosen, ink)
+                if (pencil != null && mark(seat).isEmpty() && !written.sum) {
+                    val place = "${written.label}, ${seat.name}"
+
+                    Box(across.fillMaxHeight().testTag(markTag(written.label, seat.seat)).clickable { pencil.touch(written.label, seat.seat) }.semantics { contentDescription = "$place ${pencil[written.label, seat.seat]}".trim() }, Alignment.Center) {
+                        Words(pencil[written.label, seat.seat], Modifier.fillMaxWidth(), TextAlign.Center, bold = true, ink.copy(alpha = PENCIL))
+                    }
+                } else {
+                    Words(penciled?.toString() ?: mark(seat), across, TextAlign.Center, bold = penciled == null || chosen, ink)
+                }
             }
         }
 

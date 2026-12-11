@@ -80,6 +80,10 @@ private val Crowded = 60.dp
 /** The height a sheet of scores, a board or lanes leave what else is in the middle of the table. */
 private val MiddleRoom = 76.dp
 
+/** Beside a board, what a card in a hand is at least as wide as, and the height that it and the hand leave all else. */
+private val HandCard = 48.dp
+private val AroundBoard = 250.dp
+
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
 
@@ -92,6 +96,7 @@ fun GameTable(
     onHowToPlay: (() -> Unit)? = null,
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
+    onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
 ) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
     val plan = TablePlan(ui.view, ui.seats, order)
@@ -99,7 +104,7 @@ fun GameTable(
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, hasFacts = ui.view.facts.isNotEmpty() && plan.lanes.isEmpty(), modifier, mark)
+        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), modifier, mark)
 
     @Composable
     fun FarSeats(strip: Strip, corner: Dp = 0.dp, most: Int = Int.MAX_VALUE) {
@@ -127,6 +132,7 @@ fun GameTable(
     @Composable
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
+            onNotebook?.let { NotebookMark(it) }
             if (plan.hand?.pile?.kind == PieceKind.CARD && onOrder != null) {
                 OrderMark(order.other, plan.hand.pile.pieces.any { it is ColorCard }, onOrder)
             }
@@ -137,7 +143,7 @@ fun GameTable(
                 return@let
             }
 
-            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, tallest / it.look.aspect))
+            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, TableCard, largest = min(TableCard * NEARER, if (plan.isTight) max(tallest / it.look.aspect, HandCard) else tallest / it.look.aspect))
 
             Hand(it, plan.near, touches.piles[it.pile.id], card, width)
         }
@@ -185,7 +191,7 @@ fun GameTable(
                         FarSeats(plan.farTable, Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.maxHeight / 5)
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (plan.hand?.look?.isAllFace == false && plan.isTight) min(maxHeight / 5, maxHeight - maxWidth - AroundBoard) else maxHeight / 5 })
                 }
             }
 
@@ -207,8 +213,8 @@ private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> U
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
 
-/** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. */
-private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else strip.groups.size / 2 + 1
+/** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. What there is to know where there is a notebook is kept there. */
+private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else if (notebook != null) 2 else strip.groups.size / 2 + 1
 
 /** How a seat's name, what is said of it or of the table, and a pile's name are written. */
 internal val Typography.seatName get() = titleMedium.copy(lineHeight = 20.sp)
@@ -230,7 +236,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
     val print = type.smallPrint.height()
 
     // A board and a hand have no height to spare for a line that is never used
-    val hasFacts = ui.view.facts.any { it.seats.isEmpty() || plan.board == null || plan.hand == null }
+    val hasFacts = ui.view.facts.any { it.seats.isEmpty() || !plan.isTight }
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (hasFacts) 1 else 0
@@ -256,7 +262,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
                 }
             }
 
-            ui.view.sheet?.let { ScoreSheet(it, plan.seats, touches, Modifier.height(sheet - Gap)) }
+            ui.view.sheet?.let { ScoreSheet(it, plan.seats, Modifier.height(sheet - Gap), touches) }
             if (plan.lanes.isNotEmpty()) {
                 Lanes(plan.lanes, ui.view, touches.piles, Modifier.height(lanes - Gap))
             }

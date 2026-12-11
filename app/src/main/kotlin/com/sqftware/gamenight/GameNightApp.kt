@@ -158,7 +158,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val players = screen.links.map { Player(it.seat, setup.nameOf(it.seat)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
     val table = @Composable { links: List<SeatLink>, onlookers: List<SeatLink> ->
-        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers)
+        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers, model.notebooks)
     }
 
     if (game.isPassedAround) {
@@ -181,7 +181,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (Strin
         link != null -> {
             val role = Role.Host(onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
-            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, notebooks = model.notebooks)
         }
 
         ballot != null -> HostVote(
@@ -249,7 +249,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
             else -> {
                 val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders)
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, notebooks = model.notebooks)
             }
         }
     }

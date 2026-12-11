@@ -5,6 +5,8 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
@@ -40,16 +42,19 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = listOfNotNu
 ).distinct()
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
+    // A board that comes into view or goes out of it makes no sound, nor does what lies on it
+    fun isHeard(pile: PileView) = pile.kind == kind && pile.pieces.isNotEmpty() && (before.board == now.board || pile.place !is PilePlace.Cell)
+
     // What glows makes no sound
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind }.map { it.copy(glow = emptyMap()) }) }
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter(::isHeard).map { it.copy(glow = emptyMap()) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
 }
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {
-    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE -> Cue.CARD_MOVED
-    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK -> Cue.CHECKER_MOVED
+    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.PICTURE_CARD -> Cue.CARD_MOVED
+    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.TOKEN -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
     PieceKind.DOMINO -> Cue.TILE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED

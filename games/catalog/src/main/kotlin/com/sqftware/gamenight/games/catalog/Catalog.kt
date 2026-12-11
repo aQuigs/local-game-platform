@@ -5,6 +5,7 @@ import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
+import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -54,6 +55,7 @@ val Catalog: List<Game<*>> = listOf(
     Bs,
     Checkers,
     Chess,
+    Clue,
     DiceJiuJitsu,
     Dominoes,
     Euchre,

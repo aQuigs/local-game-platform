@@ -19,17 +19,20 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Phrase
+import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,6 +137,22 @@ class CueTest {
             assertCues(first, second, Cue.CARD_MOVED)
             assertCues(second, third, Cue.CARD_MOVED)
         }
+    }
+
+    @Test
+    fun onAPrintedBoardOnlyAPieceThatTravelsIsHeard() {
+        fun board(red: String, reach: List<String> = emptyList()): Snapshot {
+            fun space(name: String, pieces: List<Token>) = PileView(PileId(name), "", PileLayout.SPREAD, pieces, PilePlace.Cell(0, 0, Shade.BARE), kind = PieceKind.TOKEN)
+            val spaces = listOf(Token(0, "Red"), Token(1, "Blue")).groupBy { if (it.picture == 0) red else "hall" }.map { (name, pieces) -> space(name, pieces) }
+
+            return shown().copy(view = TableView(spaces + reach.map { space(it, emptyList()) }, board = PrintedBoard.MANSION))
+        }
+        val cards = shown().copy(view = TableView(listOf(PileView(PileId("pick"), "", PileLayout.STACK, listOf(PictureCard(0, "Red")), PilePlace.Cell(0, 0, Shade.BARE), kind = PieceKind.PICTURE_CARD))))
+
+        assertCues(board("hall"), board("hall", reach = listOf("a1", "a2")))
+        assertCues(board("hall", reach = listOf("a1", "a2")), board("a1", reach = listOf("a2")), Cue.CHECKER_MOVED)
+        assertCues(board("a1"), cards)
+        assertCues(cards, board("a1"))
     }
 
     @Test
