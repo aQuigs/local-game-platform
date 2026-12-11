@@ -155,6 +155,7 @@ enum class Shade {
 enum class PrintedBoard(val columns: Int, val rows: Int) {
     MANSION(24, 25),
     STREETS(24, 24),
+    WORLD(60, 34),
 }
 
 /** Why a place in a pile is to be looked at. */
@@ -174,7 +175,7 @@ enum class Glow {
  * should know. [gaps] are the places along a row, counted from 0, that pieces have left empty. [chips] are
  * what is bet on it, by what each is worth, from the bottom, or what marks it. [faded] are the positions of those to look past, as dice that
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
- * that was kept, whatever they show. [counts] are how many alike lie at each of its positions, where that is not one. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
+ * that was kept, whatever they show. [counts] are how many alike lie at each of its positions, which is told where that is not one, and always on a board. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
  * of its positions, where an empty cell of a board has the first. [secret] is what its seat sees in place of [pieces] while it
  * peeks, where there is more to see: on the device's screen those lie as anyone nearby may see them. [deck] is what its cards are of, where
  * that is not the table's. [turned] is how pieces of the seat's hand would lie on it, by their positions there, where that is not as they are held.

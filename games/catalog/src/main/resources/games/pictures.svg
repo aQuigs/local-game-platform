@@ -503,6 +503,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#2c292b" stroke="#1e1b16" stroke-width="1.6" d="M9.6 32C9.6 28.5 12.5 25.6 16 25.6C19.5 25.6 22.4 28.5 22.4 32C22.4 35.5 19.5 38.4 16 38.4C12.5 38.4 9.6 35.5 9.6 32Z"/>
     </symbol>
 
+    <symbol id="Risk" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#8f5a2c" stroke="#1e1b16" d="M27 37L33 45L9 60Q5 62 3 58.5Q2 55.5 5 53.5Z"/>
+        <path fill="#4d5560" stroke="#1e1b16" d="M11 26L52 9L58 22L18 41Q10 43 8 36Q6.5 29 11 26Z"/>
+        <path fill="#6d7783" stroke="#1e1b16" d="M50 7Q53 5 54.5 8L61 22Q62 25 59 26Q56 27 55 24L48.5 10.5Q48 8 50 7Z"/>
+        <path fill="none" stroke="#1e1b16" d="M22 21.5L29 35.5"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="8" d="M14 42C14 33.7 20.7 27 29 27C37.3 27 44 33.7 44 42C44 50.3 37.3 57 29 57C20.7 57 14 50.3 14 42Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="6" d="M29 28L29 56M17 35L41 49M17 49L41 35"/>
+        <path fill="none" stroke="#c98a4b" stroke-width="2.6" d="M29 28L29 56M17 35L41 49M17 49L41 35"/>
+        <path fill="none" stroke="#c98a4b" stroke-width="4.4" d="M14 42C14 33.7 20.7 27 29 27C37.3 27 44 33.7 44 42C44 50.3 37.3 57 29 57C20.7 57 14 50.3 14 42Z"/>
+        <path fill="#e6b95c" stroke="#1e1b16" d="M24.5 42C24.5 39.5 26.5 37.5 29 37.5C31.5 37.5 33.5 39.5 33.5 42C33.5 44.5 31.5 46.5 29 46.5C26.5 46.5 24.5 44.5 24.5 42Z"/>
+    </symbol>
+
     <symbol id="Rummikub" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf6e6" stroke="#1e1b16" d="M7.0 8H19.0Q21.5 8 21.5 10.5V46H4.5V10.5Q4.5 8 7.0 8ZM26.0 8H38.0Q40.5 8 40.5 10.5V46H23.5V10.5Q23.5 8 26.0 8ZM45.0 8H57.0Q59.5 8 59.5 10.5V46H42.5V10.5Q42.5 8 45.0 8Z"/>
         <path fill="none" stroke="#1767b8" stroke-width="3.4" d="M9 14H17L12.5 27"/>

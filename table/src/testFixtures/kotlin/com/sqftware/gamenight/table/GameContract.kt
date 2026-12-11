@@ -109,12 +109,13 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun seatsSeeDifferentCardsOnlyInAGameThatHasHands() {
-        // A pile that only some see is laid out for them to choose from, unless it has secrets
+        // A pile that only some see is laid out for them to choose from, unless it has secrets or is a seat's own
         val differ = playthroughs().any {
             it.matches.any { match ->
                 val views = match.seats.map { seat -> match.snapshot(seat).view }
+                val seen = views.flatMap { view -> view.peeked.piles }.groupBy({ pile -> pile.id }, { pile -> pile.pieces })
 
-                views.any { view -> view.hasSecrets } || views.flatMap { view -> view.peeked.piles }.groupBy({ pile -> pile.id }, { pile -> pile.pieces }).values.any { seen -> seen.distinct().size > 1 }
+                views.any { view -> view.hasSecrets } || seen.any { (id, each) -> each.distinct().size > 1 || id.seat != null && each.size < views.size && each.any { pieces -> pieces.isNotEmpty() } }
             }
         }
 
@@ -185,7 +186,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val tried = mutableSetOf<Any>()
 
         everyMatch { match, told ->
-            for (seen in match.seats.map(match::snapshot)) {
+            for (seen in match.able.map(match::snapshot)) {
                 val shown = seen.view.piles.associate { it.id to it.pieces }
 
                 fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true

@@ -16,6 +16,9 @@ const NEAR = .37;
 /** The piece of a cell that moves: its top one, unless it is spread out. */
 const moverOf = (cell) => cell.querySelector('.card.picked') ?? cell.querySelector('.card.can') ?? cell.querySelector('.slot:last-child > .card');
 
+/** What a click or a drop on is never for a cell beside it, even where they are small, as in the app. */
+const SOLID = '.printed .cell:not(.small) .slot:not(:has(.die))';
+
 function lay(piece, x, y, size = '') {
     if (!piece) return;
 
@@ -47,18 +50,18 @@ const LIVE = ':is(button, button *):is(.picked, .can:not(.whole))';
 
 const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece().matches('.picked') && card.matches('.picked'));
 
-/** The nearest space of a `board` that a piece can go to, if it is near enough. */
-function nearTo(board, x, y) {
+/** The nearest of the `spaces` of a `board`, if it is near enough. */
+function nearTo(board, x, y, spaces = 'button.whole') {
     // Each triangle's box lies over half of the next one's
     const isTriangular = board?.matches('.triangular');
     const far = (cell) => (isTriangular ? Math.hypot(middleOf(cell)[0] - x, middleOf(cell)[1] - y) : farFrom(cell, x, y));
     const isNear = (cell) => far(cell) < (TOUCHABLE - (isTriangular ? 0 : Math.min(cell.offsetWidth, cell.offsetHeight))) / 2;
 
-    return [...board?.querySelectorAll('button.whole') ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
+    return [...board?.querySelectorAll(spaces) ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
 }
 
 addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
-    if (isTrusted && !target.closest?.('button')) nearTo(target.closest?.(SCANT), clientX, clientY)?.click();
+    if (isTrusted && !target.closest?.(`button, ${SOLID}`)) nearTo(target.closest?.(SCANT), clientX, clientY, 'button.whole, .printed button.cell')?.click();
 });
 
 /** The piece of a cell of a board that moves. */
@@ -69,8 +72,9 @@ function onBoard(cell) {
 
         drop(up, by) {
             const cells = cellsAt(up.clientX, up.clientY);
+            const isSolid = document.elementsFromPoint(up.clientX, up.clientY).some((node) => node.matches(SOLID));
             // A slip over a tower is no drag to what is behind it
-            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isWhole) ?? nearTo(document.querySelector(SCANT), up.clientX, up.clientY) ?? cells[0];
+            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isWhole) ?? (isSolid ? null : nearTo(document.querySelector(SCANT), up.clientX, up.clientY)) ?? cells[0];
 
             return { to: (isWhole(to) || to !== cell && to && moverOf(to)?.matches('.swap')) && to, stays: to === cell };
         },

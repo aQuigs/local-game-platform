@@ -582,7 +582,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .poster .marquee.stack > b { scale: none; font-size: calc(var(--card) * 1.1 / var(--letters)); }
 
 /* Printed all over, with what lies on it in rows */
-.board:is(.printed, .around) { --least: 11px; }
+.board:is(.printed, .around) { --least: calc(264px / var(--columns)); }
 .board.printed { background: var(--picture) 0 0 / 100% 100%; }
 .board.around { --broad: calc(var(--card) * var(--columns)); --long: calc(var(--card) * var(--rows)); }
 .board:is(.printed, .laid), .choices { --space: var(--card); }
@@ -594,6 +594,9 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
 .cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015); }
+/* Around a piece that covers what is printed */
+.printed .cell:is(.moved, .threatened)::before { content: ""; border-radius: 50%; background: #e6b95ccc; }
+.printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
@@ -614,11 +617,11 @@ button.cell:has(.can, .picked) { touch-action: none; }
 
 /* A piece or a card with a picture, as the app's PictureFaces has them */
 .card.token { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
-.token i { position: absolute; inset: 0; background-image: url(tokens.webp); background-size: 600% 400%; }
+.token i { position: absolute; inset: 0; background-image: url(tokens.webp); background-size: 600% 500%; }
 .card.pictureCard, .pictureCards .card.empty { height: calc(var(--card) * 1.5); border-radius: calc(var(--card) * .06); }
 .card.pictureCard { background: #faf9f5; font: 700 calc(var(--card) * .16)/1 Jost, sans-serif; overflow: hidden; }
 .pictureCard b { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: calc(var(--card) * .44); font-size: calc(var(--card) * var(--size)); line-height: 1.1; text-align: center; white-space: pre; }
-.pictureCard i { position: absolute; inset: auto 0 calc(var(--card) * .06); height: var(--card); background-image: url(picturecards.webp); background-size: 700% 300%; }
+.pictureCard i { position: absolute; inset: auto 0 calc(var(--card) * .06); height: var(--card); background-image: url(picturecards.webp); background-size: 700% 400%; }
 .card.pictureCard.unseen { background: url(picturecardback.webp) center / 100% 100%; }
 .pictureCard.unseen::before { content: none; }
 
@@ -643,6 +646,10 @@ button.cell:has(.can, .picked) { touch-action: none; }
         gap: 6px 24px;
 
         .board { --room: calc((100dvh - 74px) / var(--rows)); --most: 9.5vw; }
+        .board.wide { --most: calc(min(66vw, 100vw - 340px) / var(--columns)); }
+        /* On one line in what that leaves them on a phone */
+        &:has(.wide) .buttons { flex: 0 0 100%; flex-wrap: nowrap; }
+        &:has(.wide) .buttons button { padding-inline: min(16px, 1vw); white-space: nowrap; }
         .shared { grid-area: 1 / 1 / 4; }
         .near { justify-content: flex-end; }
         .far .group { --card: clamp(36px, 10dvh, 76px); }
@@ -1170,6 +1177,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 
 .slot:has(> b) { position: relative; }
 .slot > b { position: absolute; top: -6px; right: -6px; padding: 0 6px; border-radius: 9px; background: var(--felt-highest); font-size: .75rem; }
+/* On a board, over the foot of its piece, outlined to be read on one of any color */
+.cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; color: #fff; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; -webkit-text-stroke: calc(var(--card) * .1) #14100a; paint-order: stroke; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }

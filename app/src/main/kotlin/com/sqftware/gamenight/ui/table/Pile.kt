@@ -32,9 +32,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -45,6 +47,8 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -63,7 +67,9 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
+import com.sqftware.gamenight.ui.pieces.Lettering
 import com.sqftware.gamenight.ui.pieces.LocalDeck
+import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -198,7 +204,11 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
             PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
-            pile.counts.getOrNull(position)?.takeIf { it > 1 }?.let { Count(it, Modifier.offset { at(index).round() }.offset(Gap, -Gap).width(card)) }
+            pile.counts.getOrNull(position)?.let { count ->
+                val over = Modifier.offset { at(index).round() }
+
+                if (pile.place is PilePlace.Cell) CountOver(count, card, over.size(card, card * pile.kind.look.aspect)) else if (count > 1) Count(count, over.offset(Gap, -Gap).width(card))
+            }
         }
 
         when {
@@ -389,6 +399,17 @@ private fun CountBeside(pieces: Int, modifier: Modifier) {
     val beside = Modifier.offset(-Gap).width(0.dp).wrapContentWidth(Alignment.End, unbounded = true)
 
     Text(stringResource(R.string.dice_count, pieces), modifier.then(beside).readOutWithItsPile(), style = MaterialTheme.typography.headlineLarge, softWrap = false)
+}
+
+/** How many a [piece] so wide on a board stands for, over its foot, outlined to be read on one of any color. */
+@Composable
+private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
+    val white = TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering)
+    val outline = white.copy(Color(0xFF14100A), drawStyle = with(LocalDensity.current) { Stroke((piece * 0.1f).toPx(), join = StrokeJoin.Round) })
+
+    Box(modifier.readOutWithItsPile(), Alignment.BottomCenter) {
+        for (style in listOf(outline, white)) PrintedLine("$count", piece * 0.54f, style)
+    }
 }
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them. */

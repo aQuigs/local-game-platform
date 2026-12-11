@@ -20,6 +20,9 @@ fun seats(count: Int): List<Seat> = List(count, ::Seat)
 /** These seats in turn from the one after [seat], around to [seat] itself where it is one of them. */
 fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }.partition { it.index > seat.index }.let { (after, before) -> after + before }
 
+/** One entry for each seat, with [theirs] for [seat]. */
+fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = mapIndexed { index, each -> if (index == seat.index) theirs else each }
+
 /** How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. */
 data class Outcome(val places: List<Set<Seat>>)
 

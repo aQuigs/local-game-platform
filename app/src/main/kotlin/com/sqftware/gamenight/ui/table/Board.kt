@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
@@ -169,7 +171,10 @@ private const val BEATS = 4
 private const val BEAT_MILLIS = 300
 
 /** Where a pile lies on a board: all of it, what of that is its cell, how wide a [piece] of it is, and where in it each of those lies. */
-class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val at: (Int) -> DpOffset)
+class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val at: (Int) -> DpOffset) {
+    /** Where on the board the piece at [index] lies, which is [aspect] times as tall as it is wide. */
+    fun piece(index: Int, aspect: Float): DpRect = DpRect(DpOffset(all.left, all.top) + at(index), DpSize(piece, piece * aspect))
+}
 
 /**
  * What a board is made of: the color of its [edge], the width of its [frame], how tall its cells are, for their width, unless their pieces tell,
@@ -181,6 +186,9 @@ class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, 
 class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null) {
     /** What is printed all over it, unless there are cards to choose from in its place. */
     val printed = print.takeIf { cells.keys.none { it.shade == Shade.CHOICE } }
+
+    /** Whether it leaves height to spare on a phone that is held upright. */
+    val isWide = print != null && print.columns > print.rows
 
     /** The farthest first, for what stands nearer to be in front of it. */
     val cells = cells.toList().sortedBy { (cell, _) -> cell.row }.toMap()
@@ -255,14 +263,14 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
 
-    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or two cells wide if they are not cards, with so much of it left [above] them. */
+    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are not cards two cells or a twelfth of a printed board, with so much of it left [above] them. */
     private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
         val room = box.height * (1 - above)
         val aspect = pile.kind.look.aspect
         val count = if (pile.layout == PileLayout.SPREAD) pile.pieces.size.coerceAtLeast(1) else 1
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * 2)
+        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
@@ -290,14 +298,14 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     }
 
     /** How wide it is with its frame, if it is as high as [room]. A printed board and what is laid out in its place take as much, for all to stay where it is. */
-    fun width(room: Dp): Dp = if (print != null) room else cell(Dp.Infinity, room).width * extent.width + frame * 2
+    fun width(room: Dp): Dp = if (print != null) room * maxOf(print.columns, print.rows) / print.rows else cell(Dp.Infinity, room).width * extent.width + frame * 2
 
     /** How much of [room] it takes with its frame. */
     fun height(width: Dp, room: Dp): Dp = frame * 2 + if (print != null) min((width - frame * 2) / print.columns, (room - frame * 2) / print.rows) * print.rows else size(cell(width, room), room).height
 }
 
-/** The [piles] of a board where they lie, the farthest first, each of which is hit as if it were at least so large. Only one piece of each is dragged. */
-private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private val touches: Map<PileId, Touch>, private val least: Size) : DragGround {
+/** The [piles] of a board where they lie, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. Only one piece of each is dragged. */
+private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>) : DragGround {
     private fun touchable(box: Rect): Rect {
         val reach = Offset(maxOf(least.width, box.width), maxOf(least.height, box.height)) / 2f
 
@@ -307,7 +315,7 @@ private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private
     /** What stands in front of something is out of the way of it. */
     private fun under(at: Offset, isSought: (Touch?) -> Boolean): PileView? {
         val hit = piles.filter { at in it.second }
-        fun nearby() = piles.filter { (pile, box) -> isSought(touches[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.center - at).getDistance() }
+        fun nearby() = if (solid.any { at in it }) null else piles.filter { (pile, box) -> isSought(touches[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.center - at).getDistance() }
 
         return (hit.lastOrNull { (pile, _) -> isSought(touches[pile.id]) } ?: nearby() ?: hit.lastOrNull())?.first
     }
@@ -338,7 +346,9 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
             // The spaces of a printed board may be too small to hit
             val least = if (board.printed == null) DpSize.Zero else LocalViewConfiguration.current.minimumTouchTargetSize
-            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> pile to spread.all.toRect() }, touches, least.toSize()) }
+            // A touch on a piece that has more than one cell of it is never for what is beside it, unless it is a die, which only lies there
+            val solid = if (board.printed == null) emptyList() else spreads.filter { (cell, pile) -> cell.columns * cell.rows > 1 && !pile.kind.isRolled }.flatMap { (_, pile, spread) -> pile.pieces.indices.map { spread.piece(it, pile.kind.look.aspect) } }
+            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> pile to spread.all.toRect() }, touches, least.toSize(), solid.map { it.toRect() }) }
             val framed = board.ground.run { Modifier.background(edge, RoundedCornerShape(Gap)).padding(frame).size(whole).then(surface(size)) }
 
             // Those that can go back to a rack are dragged about all of the table
@@ -378,6 +388,11 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                     }
                     // Where nothing takes it, a touch would go to a cell beside that has something to, so narrow are they.
                     Box(Modifier.matchParentSize().pointerInput(Unit) {})
+                } else {
+                    // Likewise, but only within these
+                    CompositionLocalProvider(LocalViewConfiguration provides LocalViewConfiguration.current.exact()) {
+                        solid.forEach { Box(at(it).pointerInput(Unit) {}) }
+                    }
                 }
                 for ((cell, pile, spread) in spreads) {
                     key(pile.id) {
@@ -397,7 +412,10 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             }
                             val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier
 
-                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).hopping(why, cell.column).then(ring))
+                            // Around a piece that covers what is printed
+                            val disc = if (board.printed != null) Modifier.glowing(why, CircleShape, moved = 0.8f) else Modifier
+
+                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).hopping(why, cell.column).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }
@@ -415,6 +433,11 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             }
         }
     }
+}
+
+/** With nothing touched from beside it. */
+private fun ViewConfiguration.exact() = object : ViewConfiguration by this {
+    override val minimumTouchTargetSize = DpSize.Zero
 }
 
 /** The part of where a piece may go that its own tower stands in front of. Two quick taps on that only pick the piece and go no further. */
@@ -461,14 +484,14 @@ private fun BoardRow(pile: PileView, owner: SeatUi?, touch: Touch?, piece: Dp, m
 }
 
 @Composable
-private fun Modifier.glowing(glow: Glow?): Modifier {
+private fun Modifier.glowing(glow: Glow?, shape: Shape = RectangleShape, moved: Float = 0.35f): Modifier {
     val gold = LocalTableColors.current.playable
 
     return when (glow) {
         null -> this
-        Glow.MOVED -> background(gold.copy(alpha = 0.35f))
-        Glow.THREATENED -> background(Brush.radialGradient(listOf(Danger, Danger.copy(alpha = 0.2f))))
-        Glow.WON -> background(Brush.radialGradient(listOf(gold, gold.copy(alpha = 0.3f))))
+        Glow.MOVED -> background(gold.copy(alpha = moved), shape)
+        Glow.THREATENED -> background(Brush.radialGradient(listOf(Danger, Danger.copy(alpha = 0.2f))), shape)
+        Glow.WON -> background(Brush.radialGradient(listOf(gold, gold.copy(alpha = 0.3f))), shape)
     }
 }
 

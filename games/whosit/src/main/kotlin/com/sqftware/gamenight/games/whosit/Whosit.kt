@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 
@@ -80,8 +81,6 @@ data class WhositState(
 
     fun holding(hand: List<Question>) = copy(hands = hands.with(turn, hand))
 }
-
-private fun <T> List<T>.with(seat: Seat, theirs: T) = mapIndexed { index, each -> if (index == seat.index) theirs else each }
 
 /** Whosit?: each seat is somebody, and finds out who all the others are by what they say yes to. Some of them lie. */
 object Whosit : Game<WhositState> {

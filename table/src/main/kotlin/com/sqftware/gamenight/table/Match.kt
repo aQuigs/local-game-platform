@@ -86,7 +86,7 @@ class Match<S> private constructor(
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
 
-    val toAct: Set<Seat> get() = game.waitingOn(state, able)
+    val toAct: Set<Seat> = game.waitingOn(state, able)
 
     fun snapshot(seat: Seat): Snapshot {
         val offered = moves.getValue(seat)

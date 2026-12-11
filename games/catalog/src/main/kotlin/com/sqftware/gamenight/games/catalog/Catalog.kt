@@ -43,6 +43,7 @@ import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.ratscrew.RatScrew
 import com.sqftware.gamenight.games.resistance.Resistance
 import com.sqftware.gamenight.games.reversi.Reversi
+import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.scrabble.Scrabble
@@ -111,6 +112,7 @@ val Catalog: List<Game<*>> = listOf(
     RatScrew,
     Resistance,
     Reversi,
+    Risk,
     Rummikub,
     Rummy,
     Scrabble,

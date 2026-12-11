@@ -394,7 +394,7 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 4)}` }));
+const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 5)}` }));
 
 /** As the app's PictureCardLook. */
 function drawPictureCard(pile, position, looks = '', onclick = undefined) {
@@ -403,7 +403,7 @@ function drawPictureCard(pile, position, looks = '', onclick = undefined) {
     const words = name?.replace(' ', '\n').split('\n');
 
     return h(onclick ? 'button' : 'div', { class: `card pictureCard ${name ? '' : 'unseen'} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) },
-        name && [h('b', { style: `--size: ${Math.min(.19, 1.65 / Math.max(...words.map(({ length }) => length)))}` }, words.join('\n')), h('i', { style: `background-position: ${pictureAt(picture, 7, 3)}` })],
+        name && [h('b', { style: `--size: ${Math.min(.19, 1.65 / Math.max(...words.map(({ length }) => length)))}` }, words.join('\n')), h('i', { style: `background-position: ${pictureAt(picture, 7, 4)}` })],
     );
 }
 

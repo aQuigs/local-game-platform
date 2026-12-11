@@ -280,7 +280,7 @@ const isHollow = ({ place, layout }) => place?.type === 'cell' && layout === 'HE
 const isHeardOtherwise = ({ isRolled, isHinged, isCard, isRacked }) => isRolled || isHinged || isCard || isRacked;
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
-const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && !isHollow(pile) && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
+const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && pile.layout !== 'SPREAD' && !isHollow(pile) && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
 
 /** Kept, since a page that shows none of a picture may let go of it. */
 const sheets = {};

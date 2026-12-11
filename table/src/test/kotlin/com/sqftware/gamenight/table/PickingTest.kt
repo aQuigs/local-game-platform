@@ -348,6 +348,19 @@ class PickingTest {
     }
 
     @Test
+    fun aPickThatGoesToACellOfABoardIsPlayedByAButtonOnlyIfThereIsAWordForIt() {
+        val board = view().run { copy(piles = piles.map { if (it.id == heap) it.copy(place = PilePlace.Cell(0, 0)) else it }) }
+
+        for (word in listOf(null, "Trade")) {
+            val move = play(1).copy(word = word)
+            val offer = touching(listOf(move, play(3)), 1, view = board)
+
+            assertEquals(move.takeIf { word != null }, offer.played)
+            assertEquals(move, offer.touches[heap])
+        }
+    }
+
+    @Test
     fun noPileIsTouchedToPlayAPickThatIsNotWhole() = assertEquals(emptyMap<PileId, Move>(), touching(listOf(play(1, 2)), 1).touches)
 
     @Test
