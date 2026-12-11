@@ -98,12 +98,13 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(6)) {
+        return when (nextInt(7)) {
             0 -> Move.Flip(from, to)
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
             3 -> Move.Play(from, listOf(0, 1, 2), to, most = 2)
-            4 -> Move.Swap(from, some, listOf(from, to).random(this), other)
+            4 -> Move.Point(Seat(0))
+            5 -> Move.Swap(from, some, listOf(from, to).random(this), other)
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() })
         }
     }
@@ -168,6 +169,7 @@ class OfferedAlikeTest {
             "scores" to scores.values,
             "score" to score,
             "keeps" to keeps,
+            "points" to points.values,
             "touchesPiles" to touchesPiles,
             "rolling" to rolling,
             "onlyTurn" to onlyTurn,

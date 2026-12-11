@@ -90,7 +90,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val deal = deals.getOrNull(showing.int("match") - 1)
         val real = deal?.snapshot(version, seat) ?: return "$told: never was"
 
-        hidden(showing.getValue("view"), seat, deal.hasHands)?.let { return "$told is shown $it" }
+        hidden(showing.getValue("view"), seat, isOpen = !deal.hasHands || real.outcome != null)?.let { return "$told is shown $it" }
 
         val expected = listOf(
             "view" to Json.encodeToJsonElement(TableView.serializer(), real.view),
@@ -105,22 +105,24 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     }
 
     /** A card in a pile [seat] may not see, by what the games' players would say and not by what their rules do. */
-    private fun hidden(view: JsonElement, seat: Seat, hasHands: Boolean): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
+    private fun hidden(view: JsonElement, seat: Seat, isOpen: Boolean): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
         val id = pile.jsonObject.getValue("id").jsonObject
         val name = id.getValue("name").jsonPrimitive.content.trimEnd(Char::isDigit)
         val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
-        val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (!hasHands || turnedUp || id["seat"]?.jsonPrimitive?.intOrNull == seat.index))
+        val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
+        val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
+        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn }
 
-        pile.jsonObject.getValue("pieces").jsonArray.firstOrNull { !open && it !is JsonNull }?.let { "$it in $id" }
+        seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
     }
 
     private companion object {
-        /** What the games call the piles only their owners see, or everyone in a game with no hands or once they are laid out in a row. */
+        /** What the games call the piles only their owners see, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
         val OWN = setOf("hand", "passed", "character")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "purse", "treasury", "lost") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

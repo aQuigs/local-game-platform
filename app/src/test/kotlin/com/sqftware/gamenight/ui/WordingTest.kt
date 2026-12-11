@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.ui
 
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.named
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -24,5 +26,13 @@ class WordingTest {
         assertEquals("Liar", censored.of("BS"))
         assertEquals("calls Liar on A\u2660 and takes the pile", censored.of("calls BS on A\u2660 and takes the pile"))
         assertEquals("ABSENT", censored.of("ABSENT"))
+    }
+
+    @Test
+    fun aSeatIsSpokenOfByName() {
+        val named = Wording(names = listOf("Ann", "{0}"))
+
+        assertEquals("Block {0}, then Ann", named.of("Block ${Seat(1).named}, then ${Seat(0).named}"))
+        assertEquals("Block ", named.of("Block ${Seat(2).named}"))
     }
 }

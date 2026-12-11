@@ -95,7 +95,7 @@ class HostedMatchTest {
         }
         val due = ArrayDeque<() -> Unit>()
         val told = mutableListOf<Outcome>()
-        val (first, second) = Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted({ due += it }) { told += it }
+        val (first, second) = Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted({ _, next -> due += next }) { told += it }
 
         first.take(1, seen = 0)
         val shown = second.snapshots.first()

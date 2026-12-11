@@ -35,7 +35,7 @@ private val FILES = mapOf(
 )
 
 private val RECORDINGS = listOf("dice", "chips").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
-    listOf("checker", "flap", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "game_over.ogg")
+    listOf("checker", "flap", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "game_over.ogg")
 
 /**
  * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its
@@ -63,7 +63,7 @@ private fun Route.page(browsers: Browsers) {
         serve(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readText() }
     }
     RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
-    listOf("blocks.webp", "headshots.webp", "pigs.webp").forEach { send(it, ContentType.Image.WEBP) }
+    listOf("blocks.webp", "court.webp", "headshots.webp", "pigs.webp").forEach { send(it, ContentType.Image.WEBP) }
     send("jost.ttf", ContentType.Font.Ttf)
     serve("/pictures.svg", ContentType.Image.SVG) { browsers.pictures }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }

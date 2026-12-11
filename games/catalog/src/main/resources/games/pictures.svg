@@ -77,6 +77,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M23.1 21.6C23.1 20.8 23.7 20.1 24.6 20.1C25.4 20.1 26.1 20.8 26.1 21.6C26.1 22.4 25.4 23.1 24.6 23.1C23.7 23.1 23.1 22.4 23.1 21.6Z"/>
     </symbol>
 
+    <symbol id="Coup" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#c9402f" stroke="#1e1b16" d="M9.6 11.6L27.9 6.7Q31.3 5.8 32.2 9.2L41.3 43Q42.2 46.4 38.8 47.3L20.5 52.2Q17.1 53.1 16.2 49.7L7.1 15.9Q6.2 12.5 9.6 11.6Z"/>
+        <path fill="#7a1f7a" stroke="#1e1b16" d="M35.2 8.2L53.5 13.1Q56.9 14 56 17.4L46.9 51.2Q46 54.6 42.6 53.7L24.3 48.8Q20.9 47.9 21.8 44.5L30.9 10.7Q31.8 7.3 35.2 8.2Z"/>
+        <path fill="#f0a0c4" stroke="none" d="M43 16.5L45.2 23.5L52 24L46.6 28.3L48.6 35L42.6 31.5L36.6 34.4L38.6 27.6L34.2 22.6L40.7 22.8Z"/>
+        <path fill="#d2cab9" stroke="#1e1b16" d="M9.3 41.2L15.2 35.3H23.6L29.5 41.2V49.6L23.6 55.5H15.2L9.3 49.6Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M17 42.4L19.8 40.4V50.6"/>
+    </symbol>
+
     <symbol id="DiceJiuJitsu" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#8e2119" stroke="#1e1b16" d="M25 2L44.9 13.5L44.9 36.5L25 48L5.1 36.5L5.1 13.5Z"/>
         <path fill="#dc5a4c" stroke="#1e1b16" d="M25 10.5L37.6 32.2L44.9 13.5Z"/>

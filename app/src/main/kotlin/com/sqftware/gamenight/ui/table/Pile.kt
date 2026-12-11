@@ -94,12 +94,13 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         val places = pile.places
 
         fun Density.at(index: Int) = when {
+            spot.loose -> spot.inHandful(index) * card.toPx()
             spot.stacked || spot.heaped -> Offset.Zero
             spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * spot.rowStep * it.y).toPx()) }
             else -> Offset((step * places[index]).toPx(), 0f)
         }
 
-        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = showing.takeIf { spot.stacked && spot.look.isCounted }, at = { at(it) })
+        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, at = { at(it) })
     }
 
     @Composable
@@ -189,7 +190,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
     Box(modifier.pile(pile, owner, touch, card)) {
         positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
-            PilePiece(pile, position, card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
+            PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
             pile.counts.getOrNull(position)?.takeIf { it > 1 }?.let { Count(it, Modifier.offset { at(index).round() }.offset(Gap, -Gap).width(card)) }
         }
 
@@ -248,6 +249,8 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
 
 @Composable
 private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
+    if (!whole.isRinged) return this
+
     val isSquare = pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK
 
     return ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * pile.kind.look.corner, inset = if (isSquare) card * (1 / IN_SQUARE - 1) / 2 else 0.dp)

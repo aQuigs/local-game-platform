@@ -168,6 +168,7 @@ a { color: var(--gold); }
 .name.to-act span { color: var(--gold); font-weight: 700; }
 .name.to-act span::before { content: "● "; font-size: .7em; vertical-align: .15em; }
 .name.away span { opacity: .6; }
+button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; color: inherit; box-shadow: 0 0 0 2px var(--gold); }
 .name.partner span { padding: 0 .6em; border-radius: 99px; background: var(--cream); color: var(--ink); }
 
 .near { padding-bottom: 14px; }
@@ -250,13 +251,13 @@ a { color: var(--gold); }
 @keyframes bet { from { opacity: 0; translate: 0 var(--card); } }
 
 /* Cards with nothing in their corners: none lies on another but on its foot */
-[data-all-face=true] .far { row-gap: 16px; }
+[data-deck=DECO] .far { row-gap: 16px; }
 [data-all-face=true] .row .cards { flex-wrap: wrap; justify-content: center; gap: 2px; }
 [data-all-face=true] .row .slot:is(*, :not(:last-child)) { flex: none; width: var(--card); }
-[data-all-face=true] .group:has(> .row + .row) { flex-flow: column; align-items: center; }
-[data-all-face=true] .far .row .cards { width: calc(var(--card) * 3 + 4px); padding-bottom: calc(var(--card) * .45); }
-[data-all-face=true] .far .row .slot { margin-bottom: calc(var(--card) * -.47); }
-[data-all-face=true] .near > .group { --card: min(calc(var(--base) * .9), calc((100vw - 32px) / 7 - 2px)); }
+[data-deck=DECO] .group:has(> .row + .row) { flex-flow: column; align-items: center; }
+[data-deck=DECO] .far .row .cards { width: calc(var(--card) * 3 + 4px); padding-bottom: calc(var(--card) * .45); }
+[data-deck=DECO] .far .row .slot { margin-bottom: calc(var(--card) * -.47); }
+[data-deck=DECO] .near > .group { --card: min(calc(var(--base) * .9), calc((100vw - 32px) / 7 - 2px)); }
 
 /* A pile and those around it, each with its middle so many cards from that of the first, and turned so far */
 .wheel {
@@ -551,6 +552,23 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* Of a deck whose cards are pictures from edge to edge */
 .card.printed { border: 0; background: #fff; color: var(--dye, var(--ink)); }
 
+/* A handful in two rows, as in the app's TablePlan */
+.pile.loose { --card: calc(var(--base) * .42); }
+.loose .cards { display: grid; grid: repeat(2, calc(var(--card) * .8)) / auto-flow calc(var(--card) * .56); padding: 0 calc(var(--card) * .6) calc(var(--card) * .3) 0; min-width: calc(var(--card) * 2); justify-content: center; }
+.loose .slot:nth-child(even) { translate: 25%; }
+.coin svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 .1em .1em #0009); }
+
+/* All picture, there are few of them, so they are large, beside what else is its player's, and what can be done is over them */
+[data-prints=true] .near { display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(0, 1fr); }
+[data-prints=true] .near > .group { order: 1; align-self: end; justify-content: flex-end; --card: calc(var(--base) * .7); }
+[data-prints=true] .near .loose { margin-right: 1.6em; }
+[data-prints=true] .near > .controls { grid-column: 1 / -1; justify-self: center; width: min(100%, 900px); }
+[data-prints=true] .near > .hand { order: 2; grid-column: 2; --card: min(calc(var(--base) * 1.7), calc((100vw - 120px) / 4), 13vh); }
+[data-prints=true] .hint { flex: 1; min-width: 0; line-height: 1.2; }
+[data-prints=true] .far { --card: min(var(--base), calc((100vw - 40px) / var(--seats) / 2.4)); }
+[data-prints=true] .far .loose { display: flex; flex-basis: 100%; justify-content: center; margin-left: -1.6em; }
+[data-prints=true] .buttons { flex-basis: 100%; align-content: flex-end; justify-content: center; }
+
 /* The deed to a property, as the app's DeedFace has it */
 @font-face { font-family: Jost; src: url(jost.ttf); font-weight: 100 900; }
 .card.deed, .deeds .card.empty { height: calc(var(--card) * 1.14); border-radius: calc(var(--card) * .03); }
@@ -656,7 +674,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
 }
 /* At the foot, since cards may take all the width there is */
-.cards[data-tally]:not(.dice *)::after { z-index: 1; bottom: -10px; left: 50%; translate: -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: max(13px, calc(var(--card) * .34)); line-height: 1.35; }
+.loose .cards[data-tally]::after { left: 100%; top: 50%; margin-left: 4px; translate: 0 -50%; }
+.cards[data-tally]:not(.dice *, .loose *)::after { z-index: 1; bottom: -10px; left: 50%; translate: -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: max(13px, calc(var(--card) * .34)); line-height: 1.35; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }
@@ -744,7 +763,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .card.carved:is(.WHITE, .BLACK).dim { opacity: 1; rotate: 90deg; }
 /* As the symbols of carved.svg are painted */
 .squares .carved:is(.WHITE, .BLACK) { --fill: .94; }
-.card.carved, .stack .deep .card.carved { height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
+.card:is(.carved, .coin), .coins .card.empty, .stack .deep .card.carved { height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .carved svg { display: block; width: 100%; height: 100%; overflow: visible; fill: url(#ivory); stroke: #5c4a26; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(.02em .12em .08em #000a); --shine: #8f7a4e; }
 .carved.BLACK svg { fill: url(#ebony); stroke: #000; --shine: #b5adaa; }
 .carved.X svg { fill: url(#sapphire); stroke: #0c2a55; --shine: #fff8; }
@@ -817,6 +836,18 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span { font-weight: inherit; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span::before { content: none; }
+    /* Room for two lines of each, so that the cards stay where they are */
+    [data-prints=true] .buttons { min-height: 74px; }
+    [data-prints=true] .buttons button { padding: 6px 9px; font-size: .8rem; }
+    [data-prints=true] .hint { font-size: .9rem; }
+    [data-prints=true] .notice { min-height: 2.6rem; font-size: 1.05rem; line-height: 1.3rem; }
+    [data-prints=true] .far .name { flex-direction: row; min-height: 0; }
+    [data-prints=true] .table .far:has(> :nth-child(4)) { flex-wrap: wrap; gap: 4px; --card: min(var(--base), calc((100vw - 40px) / 3 / 2.4), 5.1vh); }
+    [data-prints=true] .shared { --card: min(var(--base), 6.4vh); }
+    [data-prints=true] .near > .hand { --card: min(calc((100vw - 120px) / 4), 11.5vh); }
+    [data-prints=true] .table { gap: 4px; }
+    [data-prints=true] .table .far:has(> :nth-child(4)) .seat { flex-basis: 30%; }
+    [data-prints=true] .table .far:has(> :nth-child(4):last-child) .seat { flex-basis: 40%; }
     .bidder { flex-basis: 100%; justify-content: center; gap: 6px; }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 

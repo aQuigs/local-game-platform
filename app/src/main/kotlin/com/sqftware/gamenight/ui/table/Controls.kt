@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -97,14 +98,16 @@ fun SeatName(seat: SeatUi, partner: Boolean = false) {
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
 
-/** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width. */
+/** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width. It is touched to point at it, if it can be. */
 @Composable
-fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, clear: Modifier, modifier: Modifier) {
+fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
     val away = stringResource(R.string.table_away).takeIf { seat.away }
     val partner = stringResource(R.string.table_partner).takeIf { seat.seat in view.partners }
 
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(clear) { SeatName(seat, partner != null) }
+    val ring = if (onPoint == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 12.dp).padding(horizontal = 8.dp)
+
+    Column(modifier.testTag(seatTag(seat.seat)).then(if (onPoint == null) Modifier else Modifier.clickable(onClick = onPoint)), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(clear.then(ring)) { SeatName(seat, partner != null) }
         SmallPrint(listOfNotNull(away, partner) + view.factsOf(seat.seat), Modifier.fillMaxWidth(share), lines = lines)
     }
 }
@@ -113,9 +116,10 @@ fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, clear: Modi
 @Composable
 fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1) {
     val style = MaterialTheme.typography.smallPrint
+    val wording = LocalWording.current
 
     Text(
-        facts.joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
+        facts.map(wording::of).joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
         modifier.height(style.height() * lines),
         style = style.copy(lineHeight = 1.15.em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -167,8 +171,8 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
         val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         val inline = !narrow && fits(says + others, line)
 
-        // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round
-        Column(Modifier.keepingHeight(shared || bidding != null), Arrangement.SpaceBetween) {
+        // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
+        Column(Modifier.keepingHeight(shared || bidding != null || ui.view.piles.any { it.secret.isNotEmpty() }), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
@@ -244,7 +248,9 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
 
     return when {
         ui.holdup?.words != null -> ui.holdup.words
-        seat.toAct && ui.peek?.isOpen == false -> stringResource(R.string.table_peek)
+        seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
+        seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
+        offer.points.isNotEmpty() -> stringResource(R.string.table_point)
         offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
         offer.score != null -> ""
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
@@ -333,13 +339,15 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
     }
 }
 
+fun seatTag(seat: Seat) = "seat:${seat.index}"
+
 fun buttonTag(move: Move) = "button:$move"
 
 @Composable
-private fun TableView.taking(take: Move.Take) = take.word ?: stringResource(if (take.to.seat == null) R.string.table_move else R.string.table_take, named(take.from)).trim()
+private fun TableView.taking(take: Move.Take) = take.word?.let(LocalWording.current::of) ?: stringResource(if (take.to.seat == null) R.string.table_move else R.string.table_take, named(take.from)).trim()
 
 @Composable
-private fun TableUi.playing(play: Move.Play, by: Seat): String = play.word ?: when {
+private fun TableUi.playing(play: Move.Play, by: Seat): String = play.word?.let(LocalWording.current::of) ?: when {
     // From one pile of a seat's own to another, cards are laid out rather than played
     play.to.seat == by && play.from.seat == by && view.pile(play.to)?.place != PilePlace.InMiddle -> stringResource(R.string.table_lay, view.named(play.to)).trim()
     else -> destination(play, by)?.let { stringResource(R.string.table_play_to, it) } ?: stringResource(R.string.table_play)
@@ -355,7 +363,7 @@ fun TableUi.destination(play: Move.Play, by: Seat): String? {
 
 /** A card turned into a hand is drawn. */
 @Composable
-private fun TableView.turning(turn: Move.Flip) = turn.word ?: stringResource(if (pile(turn.to)?.layout == PileLayout.SPREAD) R.string.table_draw else R.string.table_turn)
+private fun TableView.turning(turn: Move.Flip) = turn.word?.let(LocalWording.current::of) ?: stringResource(if (pile(turn.to)?.layout == PileLayout.SPREAD) R.string.table_draw else R.string.table_turn)
 
 private fun TableView.pile(id: PileId) = piles.firstOrNull { it.id == id }
 

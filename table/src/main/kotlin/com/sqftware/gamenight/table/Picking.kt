@@ -6,7 +6,7 @@ import kotlin.math.abs
 data class PiecePlace(val pile: PileId, val position: Int)
 
 /** Whether a table shows what it is called. */
-val PileView.isNamed: Boolean get() = (layout == PileLayout.STACK || layout == PileLayout.HEAP) && label.isNotEmpty() && place !is PilePlace.Cell
+val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayout.HEAP, PileLayout.LOOSE) && label.isNotEmpty() && place !is PilePlace.Cell
 
 /** Pieces picked out of [from]. [among] is all it then held, since a position names a piece only while the pile stays the same. */
 data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>)
@@ -30,6 +30,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     private val rolls = mutableListOf<Move.Roll>()
     private val scored = mutableListOf<Move.Score>()
 
+    /** The seats that can be pointed at. */
+    val points = mutableMapOf<Seat, Move.Point>()
+
     init {
         for (move in moves) {
             // Exhaustive, so a new kind of move does not compile until the table says how it is offered
@@ -41,6 +44,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
                 is Move.Swap -> swaps += move
                 is Move.Roll -> rolls += move
                 is Move.Score -> scored += move
+                is Move.Point -> points[move.seat] = move
             }
         }
     }
@@ -120,6 +124,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, private va
     val touches: Map<PileId, Move> = (buildList<Pair<PileId, Move>> {
         addAll(turned.toList())
         said.forEach { say -> say.at.mapTo(this) { it to say } }
+        piles.keys.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
         if (pick == null) {
             takes.filterNot { take -> take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
         }

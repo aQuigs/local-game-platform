@@ -90,7 +90,7 @@ abstract class PhonesNearby {
         seeds = { seed },
         patience,
         // At once, since a step made from another thread may reach the screen after a test has seen it
-        pace = { it() },
+        pace = { _, next -> next() },
     ).also { phones += it }
 
     protected val GameNightModel.name get() = player.name

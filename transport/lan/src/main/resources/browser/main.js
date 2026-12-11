@@ -2,7 +2,7 @@ import './drag.js';
 import { draw } from './draw.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
-import { ALL_FACE, lookOf } from './pieces.js';
+import { ALL_FACE, PRINTS, lookOf } from './pieces.js';
 import { roll, rolled } from './roll.js';
 import { sound } from './sound.js';
 
@@ -16,7 +16,7 @@ const GLIMPSE = 150;
 // What is heard as a piece of each kind comes to another pile
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, COIN: sound('coin', 1), FLAP, PORTRAIT: FLAP };
 
 const CHIPS = sound('chips', 6);
 
@@ -33,6 +33,8 @@ const line = new Line(changed);
 let picked = null;
 let chosen = null;
 let reading = false;
+// Whether this seat looks at what it keeps from whoever else may see the screen
+let peeking = false;
 // Which games are looked through in a vote
 let medium = 'CARD';
 let offered = {};
@@ -67,6 +69,7 @@ const act = {
         if (!(live.get(JSON.stringify(from)) <= performance.now())) return;
 
         made = move;
+        if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (move.type === 'roll') chosen = null;
         line.play(move);
@@ -100,6 +103,11 @@ const act = {
 
     sort() {
         localStorage.setItem(`order:${line.state.place.game}`, order() === 'suit' ? 'rank' : 'suit');
+        show();
+    },
+
+    peek() {
+        peeking = !peeking;
         show();
     },
 
@@ -146,13 +154,15 @@ function changed() {
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
+    // Nobody has asked to see what is dealt next
+    if (!showing || last?.match !== showing.match || !hasSecrets(showing.view)) peeking = false;
     last = showing;
     show();
     roll(document.getElementById('page'), dice);
 }
 
 /** Where every piece of a kind lies, to tell whether one has moved. */
-const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind }) => kind === of).map(({ glow, chips, ...pile }) => pile));
+const lying = (of, { view }) => JSON.stringify(view.piles.filter(({ kind }) => kind === of).map(({ glow, chips, secret, ...pile }) => pile));
 
 const staked = ({ view }) => JSON.stringify(view.piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
 
@@ -163,23 +173,41 @@ const isHeardOtherwise = ({ isRolled, isHinged, isCard }) => isRolled || isHinge
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
 const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
 
-function offer() {
-    const { showing, returning } = line.state;
+const hasSecrets = (view) => view.piles.some(({ secret }) => secret);
 
-    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, chosen);
+/** What the table shows, as this seat sees it while it peeks, or else without the moves that would tell of what it would see. If it has secrets, `isHidden` says whether they are. */
+function seen() {
+    const { showing } = line.state;
+    if (!showing) return showing;
+
+    const { view, moves } = showing;
+    const isSecret = ({ type, from }) => type === 'play' && view.piles.some(({ id, secret }) => secret && keyOf(id) === keyOf(from));
+
+    const isHidden = hasSecrets(view) ? !peeking : undefined;
+
+    return peeking
+        ? { ...showing, isHidden, view: { ...view, piles: view.piles.map((pile) => ({ ...pile, pieces: pile.secret ?? pile.pieces })) } }
+        : { ...showing, isHidden, moves: moves.filter((move) => !isSecret(move)) };
+}
+
+function offer() {
+    const showing = seen();
+
+    return showing && new Offer(showing.view, line.state.returning ? [] : showing.moves, picked, chosen);
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
 
 function show() {
-    const { place, showing } = line.state;
+    const { place } = line.state;
+    const showing = seen();
     const now = offer();
 
     picked = now?.pick ?? null;
     chosen = now?.score ?? now?.bid ?? null;
-    Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck) });
+    Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck), prints: showing?.view.deck in PRINTS });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), line.state, now, { reading, order: order(), medium }, act);
+    draw(document.getElementById('page'), { ...line.state, showing }, now, { reading, order: order(), medium }, act);
 }
 
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not
@@ -188,3 +216,7 @@ document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();
 else show();
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && peeking) act.peek();
+});

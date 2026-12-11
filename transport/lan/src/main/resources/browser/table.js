@@ -1,7 +1,7 @@
 import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
 import { isNamed, keyOf } from './offer.js';
-import { LOOKS, ORDERS, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
+import { LOOKS, ORDERS, PRINTS, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
 import { slanted } from './slant.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
@@ -19,6 +19,9 @@ const FIVE = 5;
 // How far off its pile's middle each card of a heap lies, in card widths, as in the app's TablePlan, and the room they take
 const LEANS = [.1, -.3, .3, -.1];
 const HEAP = 1.9;
+
+// The most that are drawn of pieces that lie loose, as there
+const LOOSE = 12;
 const lean = (pile, position) => (pile.layout === 'HEAP' && position !== undefined ? `--lean: ${LEANS[position % LEANS.length]}` : undefined);
 
 // Which way one pile lies from another: so far to the right and so far down
@@ -91,7 +94,7 @@ const style = (values) => Object.entries(values).map(([name, value]) => `--${nam
 
 /** Any game's table, with this seat nearest and the others across from it, and its hand sorted by `order`. */
 export function table({ place, showing, returning }, offer, order, act) {
-    const { view } = showing;
+    const { view, isHidden } = showing;
     const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
     const near = seats[place.seat];
     const far = [...seats.slice(place.seat + 1), ...seats.slice(0, place.seat)];
@@ -103,6 +106,9 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && where.includes(placeOf(pile)));
 
+    /** What the game says, with players' names for the seats it speaks of. */
+    const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
+
     const isCell = (key) => view.piles.some((pile) => placeOf(pile) === 'cell' && keyOf(pile.id) === key);
 
     const pileAt = (id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id));
@@ -112,7 +118,9 @@ export function table({ place, showing, returning }, offer, order, act) {
         const key = keyOf(pile.id);
         const move = offer.touches.get(key);
 
-        if (move) return ['whole can', () => act.play(move)];
+        if (isHidden && pile.secret) return ['whole', act.peek];
+        // Their name alone is ringed
+        if (move) return [move.type === 'point' ? 'whole' : 'whole can', () => act.play(move)];
         if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : 'whole can', () => act.lift(key)];
         if (!offer.sources.has(key)) return [];
 
@@ -129,11 +137,13 @@ export function table({ place, showing, returning }, offer, order, act) {
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
         if (!pile.pieces.length && placeOf(pile) === 'middle' && !touch(clicked).length) return null;
 
+        const { pile: kind } = lookOf(pile);
         const stacked = pile.layout === 'STACK';
+        const isLoose = pile.layout === 'LOOSE';
         const fanned = isFanned(pile);
         const by = (position) => ORDERS[order](pile.pieces[position], view.acesLow);
         const all = [...pile.pieces.keys()];
-        const shown = stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
+        const shown = isLoose ? all.slice(-LOOSE) : stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? all.sort((a, b) => by(a) - by(b)) : all;
         const lower = alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: 'slot', 'data-place': place, style: lean(pile, lower[place]) },
@@ -142,14 +152,13 @@ export function table({ place, showing, returning }, offer, order, act) {
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
         ));
 
-        const { pile: kind } = lookOf(pile);
         // Only a place for chips, as a pot is
-        const isForChips = !pile.label && !pile.pieces.length;
+        const isForChips = stacked && !pile.label && !pile.pieces.length;
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), style: style({ count: slots.length }) },
-            h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, 'data-tally': pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
+            h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips ? drawStacks(pile.chips) : drawChips(pile.chips),
         );
@@ -264,7 +273,7 @@ export function table({ place, showing, returning }, offer, order, act) {
     function factsOf(seat) {
         const facts = (view.facts ?? []).filter(({ seats: whose = [] }) => (seat === undefined ? !whose.length : whose.includes(seat)));
 
-        return facts.map(({ label, value }) => (value ? `${label} ${value}` : label)).join(' · ');
+        return named(facts.map(({ label, value }) => (value ? `${label} ${value}` : label)).join(' · '));
     }
 
     function seatName({ seat, name, toAct, away }) {
@@ -272,7 +281,9 @@ export function table({ place, showing, returning }, offer, order, act) {
 
         const partner = view.partners?.includes(seat);
 
-        return h('div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}` },
+        const point = offer.points.get(seat);
+
+        return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)) },
             h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', {}, facts));
     }
 
@@ -283,9 +294,12 @@ export function table({ place, showing, returning }, offer, order, act) {
         const touchesPiles = offer.touchesPiles && !offer.pick;
 
         if (returning) return 'Reconnecting…';
+        if (near.toAct && view.ask) return named(view.ask);
         if (offer.ready.size > 1 || [...offer.ready.keys()].some((key) => isCell(key))) return 'Click where it goes';
         if (offer.score) return '';
         if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
+        if (offer.points.size) return 'Click a player';
+        if (near.toAct && isHidden && !offer.says.length) return 'Peek to pick a card';
         if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id)))).pick;
         const turn = LOOKS[view.piles.find(({ id }) => offer.touches.has(keyOf(id)))?.kind]?.turn;
         if (near.toAct && offer.turns.length && turn) return turn;
@@ -335,14 +349,14 @@ export function table({ place, showing, returning }, offer, order, act) {
     function buttons() {
         const lesser = offer.sources.size || offer.bid ? '' : 'main';
         const button = (words, move, looks = 'main') => h('button', { class: looks, onclick: () => act.play(move) }, words);
-        const named = (id) => pileAt(id)?.label.toLowerCase() ?? '';
+        const called = (id) => pileAt(id)?.label.toLowerCase() ?? '';
 
         function playing({ from, to, word }) {
-            if (word) return word;
+            if (word) return named(word);
             if (placeOf(pileAt(to)) === 'middle') return 'Play';
-            if (to.seat === near.seat && from.seat === near.seat) return `Lay ${named(to)}`;
+            if (to.seat === near.seat && from.seat === near.seat) return `Lay ${called(to)}`;
 
-            const where = to.seat === undefined || to.seat === near.seat ? isNamed(pileAt(to)) && named(to) : place.players[to.seat];
+            const where = to.seat === undefined || to.seat === near.seat ? isNamed(pileAt(to)) && called(to) : place.players[to.seat];
             return where ? `Play to ${where}` : 'Play';
         }
 
@@ -350,17 +364,17 @@ export function table({ place, showing, returning }, offer, order, act) {
         const [play, ...others] = offer.ready.values();
 
         return [
-            offer.pressed.map((take) => button(take.word ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${named(take.from)}`, take, lesser)),
-            offer.says.map((say) => button(say.word, say, say.color ? `dyed ${say.color}` : lesser)),
-            offer.bid && button(offer.bid.word, offer.bid),
+            offer.pressed.map((take) => button(named(take.word) ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${called(take.from)}`, take, lesser)),
+            offer.says.map((say) => button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser)),
+            offer.bid && button(named(offer.bid.word), offer.bid),
             play?.type === 'play' && !others.length && !isCell(keyOf(play.to)) && button(playing(play), play),
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),
-            offer.onlyTurn && button(offer.onlyTurn.word ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
+            offer.onlyTurn && button(named(offer.onlyTurn.word) ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
         ].flat();
     }
 
-    const said = view.notice && [place.players[view.notice.seat], view.notice.text.replace(/[♣♦♥♠]/g, '$&\uFE0E')].filter(Boolean).join(' ');
+    const said = view.notice && [place.players[view.notice.seat], named(view.notice.text).replace(/[♣♦♥♠]/g, '$&\uFE0E')].filter(Boolean).join(' ');
 
     function result() {
         return h('div', { class: 'over late' }, h('section', { class: 'sheet' },
@@ -390,7 +404,8 @@ export function table({ place, showing, returning }, offer, order, act) {
             group(pilesOf(near.seat, ['seat'])),
             h('div', { class: 'controls' },
                 seatName(near),
-                hand?.pieces.length > 1 && lookOf(hand).isSorted && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
+                isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
+                hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[view.deck] && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
                 h('div', { class: 'buttons' }, buttons()),

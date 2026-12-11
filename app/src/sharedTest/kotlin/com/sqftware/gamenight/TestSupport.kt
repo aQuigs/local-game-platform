@@ -68,6 +68,7 @@ import com.sqftware.gamenight.ui.table.bidFaceTag
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pieceTag
+import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
@@ -263,6 +264,8 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             onNodeWithTag(lineTag(move.line)).performClick()
             press {}
         }
+
+        is Move.Point -> onNodeWithTag(seatTag(move.seat)).performClick()
 
         is Move.Say -> {
             // A bid is chosen first: by its face, which starts a turn at the fewest that can be bid of it, and then by more

@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+Draws the cards of Coup, after photos of them, from old portraits in the public domain. Save the picture it shows, 2520 pixels wide, as
+app/src/main/res/drawable-nodpi/court.webp: each Print of the deck in turn, and then its back.
+-->
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Electrolize&family=Orbitron:wght@900&display=block" rel="stylesheet">
+<style>
+    body { display: flex; width: 2520px; margin: 0; font-family: Electrolize; color: #fff; }
+    svg { flex: none; width: 420px; height: 588px; }
+</style>
+<body>
+<svg style="position: absolute; width: 0; height: 0">
+    <filter id="soft"><feGaussianBlur stdDeviation=".45"/></filter>
+    <filter id="edge"><feMorphology operator="erode" radius=".6"/><feGaussianBlur stdDeviation=".45"/></filter>
+    <filter id="haze"><feGaussianBlur stdDeviation="2"/></filter>
+    <linearGradient id="foot" x2="0" y2="1"><stop offset=".6" stop-color="#05060a" stop-opacity="0"/><stop offset=".86" stop-color="#05060a" stop-opacity=".82"/><stop offset="1" stop-color="#05060a" stop-opacity=".95"/></linearGradient>
+</svg>
+<script>
+const sky = (id, ...stops) => `<linearGradient id="${id}" x2="0" y2="1">${stops.map((color, at) => `<stop offset="${at / (stops.length - 1)}" stop-color="${color}"/>`).join('')}</linearGradient><rect width="100" height="140" fill="url(#${id})"/>`;
+
+/** Coats of color over the part of a portrait inside `d`. */
+const dyed = (d, ...coats) => coats.map(([color, blend, opacity = 1]) => `<path d="${d}" fill="${color}" style="mix-blend-mode: ${blend}" opacity="${opacity}" filter="url(#soft)"/>`).join('');
+
+const star = (radius, inner) => Array.from({ length: 10 }, (_, at) => {
+    const turn = at * Math.PI / 5;
+    const reach = at % 2 ? inner : radius;
+
+    return `${at ? 'L' : 'M'}${(Math.sin(turn) * reach).toFixed(2)} ${(-Math.cos(turn) * reach).toFixed(2)}`;
+}).join('') + 'Z';
+
+// Each is a hundred wide. `crop` is the part of the portrait that fills a card: how far in, how far down and how wide, in pixels.
+const CARDS = [
+    {
+        name: 'Duke', text: ['Take 3 coins from Treasury.', 'Blocks Foreign Aid.'], color: '#e6246e',
+        art: 'Giovanni Bellini, portrait of Doge Leonardo LoredanFXD.jpg', wide: 1280, crop: [60, 120, 1110],
+        behind: sky('mauve', '#8f8398', '#c9bfc9', '#8d8190', '#4a3f52')
+            + '<g fill="none" stroke="#efe2c2" stroke-linecap="round"><path stroke-width="3" d="M4 140V62C4 22 96 22 96 62V140"/><path stroke-width="1.2" d="M11 140V64C11 32 89 32 89 64V140"/><path stroke-width="1.6" d="M4 50C-4 44-2 32 6 32s9 9 3 11M96 50c8-6 6-18-2-18s-9 9-3 11M14 34C10 22 20 14 26 18s1 11-3 8M86 34c4-12-6-20-12-16s-1 11 3 8M38 25c-3-9 4-16 9-13M62 25c3-9-4-16-9-13M50 22V10"/><path stroke-width="1" d="M4 70q7 4 0 10q7 4 0 10q7 4 0 10M96 70q-7 4 0 10q-7 4 0 10q-7 4 0 10"/></g><circle cx="50" cy="8" r="2" fill="#efe2c2"/>',
+        figure: 'M31 30 32 18 36 13 45 10.5 55 11 60 9 63 5.5 66 4.3 70 6 72 12 73.6 22 73 30 71 38 69 45 65 51 63 58 62 64 66 66 70 74 80 80 95 87 101 90V141H-1V97L10 90 25 84 33 77 37 70 39 66 36 62 33 52 32 44 31 36Z',
+        over: dyed('M-1 141V97L10 90 25 84 33 77 37 70 40 66 50 69 62 65 66 66 70 74 80 80 95 87 101 90V141Z', ['#8a1f86', 'color'], ['#5b1a63', 'multiply', .55])
+            + dyed('M31 46 32 18 36 13 45 10.5 55 11 60 9 63 5.5 66 4.3 70 6 72 12 73.6 22 73 30 71 38 69 45 66 50 62 40 58 32 48 27 38 26 34 31Z', ['#8a1f86', 'color', .75], ['#6a2a78', 'multiply', .5]),
+        emblem: `<path fill-rule="evenodd" d="${star(13, 5.6)}"/><circle r="7.4" fill="none" stroke="#b9adbb" stroke-width="3.6"/><circle r="7.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="${star(4.6, 2)}" fill="#efe6ee"/>`,
+    },
+    {
+        name: 'Assassin', text: ['Pay 3 coins to assassinate', 'another player.'], color: '#4a4846', look: 'saturate(.5) contrast(1.12) brightness(1.08)',
+        art: 'Petrus Christus - Portrait of a Young Woman - Google Art ProjectFXD.jpg', wide: 1280, crop: [200, 20, 1010],
+        behind: sky('ash', '#d9dcdb', '#eef0ef', '#a9b0ae', '#4c5251')
+            + '<g fill="#8d9694"><path d="M4 0h5v140H4zM18 0h2v140h-2zM84 0h3v140h-3zM94 0h4v140h-4z" opacity=".7"/><path d="M11 0h4v140h-4zM88 0h3v140h-3z" fill="#fff" opacity=".8"/></g><path d="M70 0h9v140h-9z" fill="#426563" opacity=".5"/><path d="M22 0h9v140h-9z" fill="#426563" opacity=".3"/>',
+        figure: 'M16.5 47 20 36 28 22 38 6 45 1 58-1 72 4 83 22 84 40 81 60 76 75 66 85 60 95 62 104 70 113 85 119 92 125 96 141H2L5 125 10 119 25 112 32 108 31 101 24 94 18 84 15 66 15 56Z',
+        over: dyed('M2 141 5 125 10 119 18 117 30 141ZM96 141 92 125 85 119 80 117 66 141Z', ['#1b2432', 'color'], ['#12161d', 'multiply', .8])
+            + dyed('M15.5 66 24 64.5 34 66.5 45 64 51 67 46 71 49 75 40 73.5 37 78 33 73 27 76 24 72.5 18 75Z', ['#4aa6cf', 'multiply', .8])
+            + '<g fill="none" stroke="#58c0e0" stroke-width=".9" stroke-linecap="round"><path d="M5 126 18 117.5 38 140M92 126 81 117.5 60 140"/></g>',
+        emblem: '<path stroke="#e4e7e6" stroke-width="1.6" paint-order="stroke" d="M-11-4C-11-14 11-14 11-4 11 1 9 2 9 5L5 6V11L2.8 13 1 9 -1 13 -3 9 -5 12V6L-9 5C-9 2-11 1-11-4Z"/><g fill="#dfe2e1"><path d="M-8-1-3 0-2.5 4-6.5 4.5Z"/><path d="M8-1 3 0 2.5 4 6.5 4.5Z"/><path d="M0 4 1.2 7h-2.4Z"/></g><path d="M-2.5-9 2.5-4M2.5-9-2.5-4" stroke="#dfe2e1" stroke-width="1.8"/>',
+    },
+    {
+        name: 'Captain', text: ['Steal 2 coins from another player.', 'Blocks stealing.'], color: '#58c3ee', look: 'contrast(1.12) brightness(1.06)',
+        art: 'Titian - Portrait of a man with a quilted sleeveFXD.jpg', wide: 1280, crop: [235, 190, 975],
+        behind: sky('steel', '#6d97a8', '#9fbfca', '#6f94a3', '#2d4554')
+            + '<g fill="none" stroke="#fff" stroke-width=".5" opacity=".75"><circle cx="13" cy="22" r="10"/><circle cx="13" cy="22" r="6.5" stroke-dasharray="1.5 1.5"/><path d="M0 22H40M13 4V46M62 14H84V4H100M66 14V30"/><circle cx="88" cy="58" r="3"/><circle cx="88" cy="58" r="1" fill="#fff"/><path d="M64 50 100 62M76 40 70 78" stroke-dasharray="3 1.5"/></g>',
+        figure: 'M17.5 47 17 35 19.5 22 23 12 30 7 40 5.6 50 8 55 14 57 22 57.5 30 60 36 61.5 46 57 50.5 50 51 49 57 54 60 62 68 75 69 85 73 90 84 101 91V141H-1V110L4 90 8 70 14 58 22 53 18.5 50.5Z',
+        over: dyed('M8 70 14 60 30 58 50 62 62 70 90 84 101 91V141H-1V110Z', ['#1d4c86', 'color', .8], ['#123a66', 'multiply', .45]),
+        emblem: '<path d="M0-14 5-8H2V1H-2V-8H-5Z"/><path d="M-13-2-10-2C-9 2-5 4-2 3V6H2V3C5 4 9 2 10-2L13-2 0 9Z"/><path d="M-13 4-10 4 0 12 10 4 13 4 0 15Z" opacity=".85"/>',
+    },
+    {
+        name: 'Ambassador', text: ['Exchange cards with Court Deck.', 'Blocks stealing.'], color: '#a8d820', look: 'contrast(1.08) brightness(1.1)',
+        art: 'MoorishAmbassador to Elizabeth I.jpg', wide: 949, crop: [215, 15, 520],
+        behind: sky('olive', '#a9a44e', '#cfc780', '#c2b469', '#5d5327')
+            + '<g fill="#7d7636" opacity=".8"><path d="M0 58 24 54V58L14 60V140H0ZM100 60 78 57V61L90 63V140H100Z"/><path d="M6 45h1.6l.4 9H5.6ZM10 45h1.6l.4 9H9.6Z"/><circle cx="6.8" cy="44" r="1"/><circle cx="10.8" cy="44" r="1"/><path d="M82 40 90 38 96 39.5 91 41ZM6 18 11 16.5 15 17.5 11 18.7ZM90 24l4-1 3 .8-3 .8Z"/></g>',
+        figure: 'M25 26 28 16 36 9 46 6 58 8 68 13 73 22 73 32 69 39 73 50 74 58 80 61 92 68 101 76V141H-1V80L10 70 22 62 29 58 27 54 31 45 32 35 29 32Z',
+        over: dyed('M25 26 28 16 36 9 46 6 58 8 68 13 73 22 73 32 69 39 64 39 58 37 52 33 44 31 34 33 29 32Z', ['#f08a1c', 'multiply'], ['#f08a1c', 'color', .8])
+            + dyed('M32 36 34 44 31 58 34 63 44 66 55 62 60 50 59 38 64 39 69 39 73 50 74 58 70 70 62 80 50 84 40 82 32 74 29 60 28 54Z', ['#e0671a', 'multiply', .75], ['#e07a20', 'color', .7])
+            + dyed('M-1 141V80L10 70 22 62 29 58 32 74 34 90 48 98 62 88 72 70 74 58 92 68 101 76V141Z', ['#4b4318', 'lighten', .75]),
+        emblem: '<path fill-rule="evenodd" d="M0-6 6 0 0 6-6 0ZM0-2.6-2.6 0 0 2.6 2.6 0Z"/><path d="M-3.5-13H3.5L0-8.5ZM-13-3.5V3.5L-8.5 0ZM13-3.5V3.5L8.5 0ZM0 7.6 3.5 11H-3.5ZM0 11.2 3.5 14.6H-3.5Z"/>',
+    },
+    {
+        name: 'Contessa', text: ['Blocks assassination.'], color: '#e0241f', look: 'contrast(1.04) brightness(1.08) saturate(1.1)',
+        art: 'Lucrezia Panciatichi by Angelo Bronzino.jpg', wide: 1280, crop: [225, 20, 830],
+        behind: sky('sunset', '#d9782e', '#efb45e', '#f1cf8d', '#8a3b22')
+            + '<g fill="#b5703a" opacity=".85"><path d="M4 140V52C4 40 20 40 20 52V140ZM11 43 12 34 13 43ZM88 140V44L92 26 96 44V140ZM80 140V70H86V140Z"/></g><path d="M6 60H18M6 66H18M6 72H18M6 78H18M6 84H18" stroke="#f6cf86" stroke-width="1" opacity=".7"/><path d="M8 24 14 22.5 19 23.6 14 25Z" fill="#8a4a26"/>',
+        figure: 'M33.5 22 35 13 41 7 50 4.8 60 7 68 14 71.5 24 69 36 66.5 43 63 50 62 56 70 62 80 70 87 77 93 80 101 86V141H2L3 110 4 95 12 80 20 76 28 68 38 62 44 58 44 53 40 48 37 40 35 32Z',
+        emblem: '<path d="M-14-5-9-11H9L14-5 0 13Z"/><path d="M-6.5-7H-3.8V-4.5H-1.4V-7H1.4V-4.5H3.8V-7H6.5V-.5H4.5L4.2 4.5 2.5 6.5 2.2 0H1L.8 8.6-.8 8.6-1 0H-2.2L-2.5 6.5-4.2 4.5-4.5-.5H-6.5Z" fill="#fff"/>',
+    },
+];
+
+function card({ name, text, color, look = 'none', art, wide, crop: [x, y, w], behind, figure, over = '', emblem }) {
+    const k = 100 / w;
+
+    return `<svg viewBox="0 0 100 140" style="isolation: isolate">
+        <mask id="of-${name}"><path d="${figure}" fill="#fff" filter="url(#edge)"/></mask>
+        ${behind}
+        <path d="${figure}" fill="#000" opacity=".35" filter="url(#haze)"/>
+        <g mask="url(#of-${name})" style="isolation: isolate">
+            <image href="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(art)}?width=1280" x="${-x * k}" y="${-y * k}" width="${wide * k}" style="filter: ${look}"/>
+            ${over}
+        </g>
+        <rect width="100" height="140" fill="url(#foot)"/>
+        <g transform="translate(82 19)" fill="${color}" color="${color}" stroke="#0003" stroke-width=".3">${emblem}</g>
+        <g fill="${color}"><path d="M-1 123.5H34L27 131H20L17 135H7L11 131H-1V128.5H15L13 130.5H25L29 126H-1Z"/><path d="M3 126.4h2l-1.5 1.6h-2zM7 126.4h2l-1.5 1.6h-2zM11 126.4h2l-1.5 1.6h-2zM15 126.4h2l-1.5 1.6h-2zM19 126.4h2l-1.5 1.6h-2zM23 126.4h2l-1.5 1.6h-2z"/></g>
+        <text x="5" y="120.5" font-size="11" fill="#fff" stroke="#000" stroke-width=".8" paint-order="stroke">${name}</text>
+        <text font-size="4.7" fill="#fff">${text.map((line, at) => `<tspan x="37" y="${127.5 + at * 6}" textLength="${Math.min(60, line.length * 2.35)}" lengthAdjust="spacingAndGlyphs">${line}</tspan>`).join('')}</text>
+    </svg>`;
+}
+
+function back() {
+    const traces = '<path d="M9 22H20L24 26H44L48 22H91M9 30H14L18 34H36L40 30H60L66 36H91M9 41H26L32 35M50 22V14M70 22V12M30 26V14M91 30H74L70 26"/>';
+    const bars = Array.from({ length: 22 }, (_, at) => `<rect x="${10 + at * 3.7}" y="15" width="${[1, 2.2, .7, 1.6][at % 4]}" height="5"/>`).join('');
+    const end = (turn) => `<g transform="rotate(${turn} 50 70)"><g fill="none" stroke="#fff" stroke-width=".9">${traces}</g><g fill="#fff" opacity=".8">${bars}</g><text x="50" y="94" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="22" letter-spacing="-.5" fill="#16181a">COUP</text><path d="M18 88 46 80M54 92 83 83" stroke="#d3d7cb" stroke-width="1"/></g>`;
+
+    return `<svg viewBox="0 0 100 140"><rect width="100" height="140" fill="#fbfbf9"/>
+        <linearGradient id="worn" x2="1" y2="1"><stop stop-color="#dde0d4"/><stop offset=".5" stop-color="#cbd0c4"/><stop offset="1" stop-color="#dadfd3"/></linearGradient>
+        <rect x="6" y="6" width="88" height="128" rx="2" fill="url(#worn)"/>${end(0)}${end(180)}
+        <path d="M6 69H28L34 66H46L54 72H66L72 69H94M6 72H30L36 69H44L52 75H68L74 72H94" fill="none" stroke="#fff" stroke-width="1"/></svg>`;
+}
+
+document.body.insertAdjacentHTML('beforeend', CARDS.map(card).join('') + back());
+</script>

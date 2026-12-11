@@ -98,7 +98,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun seatsSeeDifferentCardsOnlyInAGameThatHasHands() {
-        val differ = playthroughs().any { it.matches.any { match -> match.seats.distinctBy { seat -> match.snapshot(seat).view.piles.associate { it.id to it.pieces } }.size > 1 } }
+        val differ = playthroughs().any { it.matches.any { match -> match.seats.distinctBy { seat -> match.snapshot(seat).view.peeked.piles.associate { it.id to it.pieces } }.size > 1 } }
 
         assertEquals("${game.name} has hands", game.hasHands, differ)
     }
@@ -181,6 +181,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                         is Move.Say -> true
                         is Move.Roll -> move.pile.holds(move.kept)
                         is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
+                        is Move.Point -> move.seat in match.seats
                     }
                 }
                 assertEquals(told, emptyList<Move>(), amiss)
