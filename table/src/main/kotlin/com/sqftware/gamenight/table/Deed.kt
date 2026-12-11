@@ -3,8 +3,8 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The properties that make a set: those of a color, the railroads or the utilities. */
-enum class DeedGroup(internal val house: Int = 0) : Group {
+/** The properties that make a set: those of a color, the railroads or the utilities. A [house] costs so much on any of a color. */
+enum class DeedGroup(val house: Int = 0) : Group {
     BROWN(house = 50),
     LIGHT_BLUE(house = 50),
     PINK(house = 100),
@@ -22,7 +22,7 @@ enum class DeedGroup(internal val house: Int = 0) : Group {
 }
 
 /** A hand is sorted in this order. A street's [rents] are for its bare ground, then each house up to four, then a hotel. */
-enum class Property(val title: String, val group: DeedGroup, private val price: Int, private vararg val rents: Int) {
+enum class Property(val title: String, val group: DeedGroup, val price: Int, vararg val rents: Int) {
     MEDITERRANEAN("Mediterranean Avenue", DeedGroup.BROWN, 60, 2, 10, 30, 90, 160, 250),
     BALTIC("Baltic Avenue", DeedGroup.BROWN, 60, 4, 20, 60, 180, 320, 450),
     ORIENTAL("Oriental Avenue", DeedGroup.LIGHT_BLUE, 100, 6, 30, 90, 270, 400, 550),

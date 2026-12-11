@@ -1,0 +1,533 @@
+package com.sqftware.gamenight.games.monopoly
+
+import com.sqftware.gamenight.table.DeedGroup
+import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.Property.ATLANTIC
+import com.sqftware.gamenight.table.Property.BALTIC
+import com.sqftware.gamenight.table.Property.BOARDWALK
+import com.sqftware.gamenight.table.Property.ELECTRIC
+import com.sqftware.gamenight.table.Property.MEDITERRANEAN
+import com.sqftware.gamenight.table.Property.ORIENTAL
+import com.sqftware.gamenight.table.Property.PARK_PLACE
+import com.sqftware.gamenight.table.Property.READING
+import com.sqftware.gamenight.table.Property.SHORT_LINE
+import com.sqftware.gamenight.table.Property.VERMONT
+import com.sqftware.gamenight.table.Property.WATER_WORKS
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MonopolyRulesTest {
+    private val ann = Seat(0)
+    private val bea = Seat(1)
+    private val cy = Seat(2)
+
+    private val browns = listOf(MEDITERRANEAN, BALTIC)
+    private val blues = listOf(PARK_PLACE, BOARDWALK)
+    private val roll = Move.Roll(Piles.dice)
+    private val chance = 7
+
+    /** Ann's turn. The cards are yet to be shuffled. */
+    private val start = MonopolyState(Rules.DEFAULT, List(3) { Player() }, DrawPile.entries.associateWith { it.cards }, seed = 1, turn = ann)
+
+    private fun MonopolyState.having(seat: Seat, change: Player.() -> Player) = copy(players = players.mapIndexed { index, player -> if (index == seat.index) player.change() else player })
+
+    private fun MonopolyState.rich(seat: Seat, cash: Int) = having(seat) { copy(cash = cash) }
+
+    private fun MonopolyState.owning(seat: Seat, vararg properties: Property, houses: Int = 0, isMortgaged: Boolean = false) =
+        copy(holdings = holdings + properties.associateWith { Holding(seat, houses, isMortgaged) })
+
+    private fun MonopolyState.owning(seat: Seat, properties: List<Property>, houses: Int = 0, isMortgaged: Boolean = false) =
+        owning(seat, *properties.toTypedArray(), houses = houses, isMortgaged = isMortgaged)
+
+    /** Once all that comes of it has. */
+    private fun MonopolyState.after(vararg moves: Move) = moves.fold(this) { state, move -> Monopoly.making(state, state.actor, move) }
+
+    private fun MonopolyState.moves() = Monopoly.legalMoves(this, actor)
+
+    private fun MonopolyState.rolling(vararg dice: Int): MonopolyState {
+        val seed = generateSequence(0L) { it + 1 }.first { seed -> Random(seed).let { random -> dice.all { it == Die.faces.random(random) } } }
+
+        return copy(seed = seed).after(roll)
+    }
+
+    private fun MonopolyState.landing(spot: Int, seat: Seat = turn) = having(seat) { copy(spot = spot) }.copy(turn = seat, phase = Phase.Moved()).let { generateSequence(it, Monopoly::onward).last() }
+
+    private fun MonopolyState.landing(property: Property) = landing(Board.spot(Space.Lot(property)))
+
+    private fun MonopolyState.drawing(card: MonopolyCard, at: Int = chance) =
+        copy(piles = DrawPile.entries.associateWith { listOf(card, MonopolyCard.Gain(1)) }).landing(at)
+
+    private fun MonopolyState.spaceOf(seat: Seat) = Board.spaces[player(seat).spot]
+
+    private fun picking(property: Property) = Move.Take(Piles.of(property), Piles.picked)
+
+    private fun touching(property: Property) = Move.Flip(Piles.of(property), Piles.of(property))
+
+    private fun adding(amount: Int) = Move.Flip(Piles.cash(amount), Piles.cash(amount))
+
+    private fun bid(amount: Int) = Say.bid(amount)
+
+    /** What [property] can have done to it. */
+    private fun MonopolyState.work(property: Property) = after(Say.deeds, picking(property)).moves().filterIsInstance<Move.Say>() - Say.done
+
+    // The board and the cards
+
+    @Test
+    fun everyPropertyIsOnTheBoardOnceAndEveryPileHasSixteenCards() {
+        assertEquals(40, Board.spaces.size)
+        assertEquals(Property.entries.toSet(), Board.spaces.filterIsInstance<Space.Lot>().map { it.property }.toSet())
+        assertEquals(listOf(5, 10, 12, 24, 39), listOf(Space.Lot(READING), Space.Corner.JAIL, Space.Lot(ELECTRIC), Space.Lot(Property.ILLINOIS), Space.Lot(BOARDWALK)).map(Board::spot))
+        assertEquals(listOf(16, 16), DrawPile.entries.map { it.cards.size })
+    }
+
+    // Moving
+
+    @Test
+    fun passingOrLandingOnGoPaysButMovingBackPastItDoesNot() {
+        assertEquals(1700, start.having(ann) { copy(spot = 38) }.owning(ann, VERMONT).rolling(4, 6).cash(ann))
+        assertEquals(1700, start.drawing(MonopolyCard.GoTo(0)).cash(ann))
+        assertEquals(1300, start.drawing(MonopolyCard.Back(3)).cash(ann))
+    }
+
+    @Test
+    fun doublesGoAgainButTheThirdGoesToJail() {
+        val once = start.owning(ann, ORIENTAL).rolling(3, 3)
+        assertEquals(Phase.Starting, once.phase)
+        assertEquals(ann, once.actor)
+
+        val thrice = once.copy(doubles = 2).rolling(2, 2)
+        assertEquals(Player(1500, Board.jail, jailed = 0), thrice.player(ann))
+        assertEquals(Phase.Ending, thrice.phase)
+        assertEquals(bea, thrice.after(endTurn).turn)
+    }
+
+    @Test
+    fun theCornerThatSendsToJailPaysNothingForGoAndEndsARunOfDoubles() {
+        val jailed = start.copy(doubles = 1).landing(30)
+
+        assertEquals(Player(1500, Board.jail, jailed = 0), jailed.player(ann))
+        assertEquals(Phase.Ending, jailed.phase)
+    }
+
+    // Jail
+
+    private val jailed = start.having(ann) { copy(spot = Board.jail, jailed = 0) }
+
+    @Test
+    fun doublesLeaveJailWithNoExtraRoll() {
+        val free = jailed.owning(ann, Property.ST_JAMES).rolling(3, 3)
+
+        assertEquals(Player(1500, 16), free.player(ann))
+        assertEquals(Phase.Ending, free.phase)
+    }
+
+    @Test
+    fun theThirdRollThatFailsPaysAndMoves() {
+        val failed = jailed.rolling(1, 2)
+        assertEquals(Player(1500, Board.jail, jailed = 1), failed.player(ann))
+        assertEquals(Phase.Ending, failed.phase)
+
+        val third = jailed.having(ann) { copy(jailed = 2) }.rolling(1, 2)
+        assertEquals(Player(1450, 13), third.player(ann))
+        assertEquals(Phase.Buying(Property.STATES), third.phase)
+    }
+
+    @Test
+    fun whoeverCannotPayAfterTheThirdRollRaisesItFirst() {
+        val stuck = jailed.having(ann) { copy(cash = 10, jailed = 2) }.owning(ann, READING).rolling(1, 2)
+        assertEquals(listOf(Say.deeds, Say.trade), stuck.moves())
+
+        val paid = stuck.after(Say.deeds, picking(READING), Say.mortgage(READING), Say.done, Say.pay(Debt(ann, null, 50)))
+        assertEquals(Player(60, 13), paid.player(ann))
+    }
+
+    @Test
+    fun bailOrACardComesBeforeTheRoll() {
+        assertEquals(Player(1450, Board.jail), jailed.after(Say.bail).player(ann))
+        assertFalse(Say.bail in jailed.rich(ann, 49).moves())
+
+        val carded = jailed.owning(ann, READING).copy(pardons = mapOf(DrawPile.CHEST to ann), piles = start.piles + (DrawPile.CHEST to listOf(MonopolyCard.Arrest)))
+        assertEquals(listOf(roll, Say.bail, Say.useCard), carded.moves())
+
+        val free = carded.after(Say.useCard)
+        assertEquals(Player(1500, Board.jail), free.player(ann))
+        assertEquals(listOf(MonopolyCard.Arrest, MonopolyCard.Pardon), free.piles[DrawPile.CHEST])
+        assertEquals(listOf(roll, Say.deeds, Say.trade), free.moves())
+    }
+
+    @Test
+    fun rentIsCollectedInJail() = assertEquals(1502, start.owning(bea, MEDITERRANEAN).having(bea) { copy(jailed = 1) }.landing(MEDITERRANEAN).cash(bea))
+
+    // Rent
+
+    @Test
+    fun rentFollowsWhatItsOwnerHas() {
+        fun MonopolyState.paidOn(property: Property) = 1500 - landing(property).cash(ann)
+
+        assertEquals(50, start.owning(bea, BOARDWALK).paidOn(BOARDWALK))
+        assertEquals(100, start.owning(bea, blues).paidOn(BOARDWALK))
+        assertEquals(100, start.owning(bea, BOARDWALK).owning(bea, PARK_PLACE, isMortgaged = true).paidOn(BOARDWALK))
+        assertEquals(200, start.owning(bea, blues, houses = 1).paidOn(BOARDWALK))
+        assertEquals(0, start.owning(bea, BOARDWALK, isMortgaged = true).paidOn(BOARDWALK))
+        assertEquals(0, start.owning(ann, BOARDWALK).paidOn(BOARDWALK))
+        assertEquals(listOf(25, 50, 100, 200), (1..4).map { start.owning(bea, DeedGroup.RAILROAD.properties.take(it)).paidOn(READING) })
+        assertEquals(4 * 7, start.copy(dice = listOf(3, 4)).owning(bea, ELECTRIC).paidOn(ELECTRIC))
+        assertEquals(10 * 7, start.copy(dice = listOf(3, 4)).owning(bea, ELECTRIC, WATER_WORKS).paidOn(ELECTRIC))
+    }
+
+    // Cards
+
+    @Test
+    fun theNearestRailroadIsAheadAndItsOwnerIsPaidDouble() {
+        val card = MonopolyCard.Nearest(DeedGroup.RAILROAD)
+        val paid = start.owning(bea, READING).drawing(card, at = 36)
+        assertEquals(Space.Lot(READING), paid.spaceOf(ann))
+        assertEquals(1500 + 200 - 50, paid.cash(ann))
+        assertEquals(1550, paid.cash(bea))
+
+        assertEquals(Phase.Buying(Property.PENNSYLVANIA_RAILROAD), start.owning(bea, READING).drawing(card).phase)
+        assertEquals(1500, start.owning(ann, Property.PENNSYLVANIA_RAILROAD).drawing(card).cash(ann))
+    }
+
+    @Test
+    fun theOwnerOfTheNearestUtilityIsPaidTenTimesANewRoll() {
+        val paid = start.owning(bea, WATER_WORKS).drawing(MonopolyCard.Nearest(DeedGroup.UTILITY), at = 22)
+
+        assertEquals(1, paid.rolls)
+        assertEquals(1500 - 10 * paid.dice.sum(), paid.cash(ann))
+        assertEquals(Phase.Ending, paid.phase)
+    }
+
+    @Test
+    fun threeBackFromTheLastChanceDrawsFromTheChest() {
+        val drawn = start.copy(piles = mapOf(DrawPile.CHANCE to listOf(MonopolyCard.Back(3)), DrawPile.CHEST to listOf(MonopolyCard.Gain(20)))).landing(36)
+
+        assertEquals(Player(1520, 33), drawn.player(ann))
+    }
+
+    @Test
+    fun aCardGoesUnderItsPileUnlessItIsKept() {
+        assertEquals(listOf(MonopolyCard.Gain(1), MonopolyCard.Fine(15)), start.drawing(MonopolyCard.Fine(15)).piles[DrawPile.CHANCE])
+
+        val kept = start.drawing(MonopolyCard.Pardon)
+        assertEquals(listOf(MonopolyCard.Gain(1)), kept.piles[DrawPile.CHANCE])
+        assertEquals(mapOf(DrawPile.CHANCE to ann), kept.pardons)
+    }
+
+    @Test
+    fun everyoneStillInPaysOrIsPaid() {
+        val twoLeft = start.copy(contenders = start.contenders.without(setOf(cy)))
+
+        assertEquals(listOf(1400, 1550, 1550), start.drawing(MonopolyCard.Treat(50)).players.map { it.cash })
+        assertEquals(listOf(1510, 1490, 1500), twoLeft.drawing(MonopolyCard.Collect(10)).players.map { it.cash })
+    }
+
+    @Test
+    fun severalWhoCannotPayEachSeeToItInTurn() {
+        val owed = start.rich(bea, 5).rich(cy, 5).owning(bea, READING).owning(cy, SHORT_LINE).drawing(MonopolyCard.Collect(10))
+        assertEquals(bea, owed.actor)
+
+        val next = owed.after(Say.deeds, picking(READING), Say.mortgage(READING), Say.done, Say.pay(owed.debts.first()))
+        assertEquals(cy, next.actor)
+        assertEquals(1510, next.cash(ann))
+
+        val last = next.after(Say.deeds, picking(SHORT_LINE), Say.mortgage(SHORT_LINE), Say.done, Say.pay(next.debts.first()))
+        assertEquals(ann, last.actor)
+        assertEquals(1520, last.cash(ann))
+    }
+
+    @Test
+    fun repairsAreCountedByTheBuilding() {
+        val built = start.owning(ann, browns, houses = 3).owning(ann, blues, houses = 5)
+
+        assertEquals(1500 - 6 * 25 - 2 * 100, built.drawing(MonopolyCard.Repairs(25, 100)).cash(ann))
+    }
+
+    @Test
+    fun freeParkingPaysOutOnlyAsAHouseRule() {
+        val taxed = start.copy(rules = Rules.DEFAULT.with(Monopoly.parkingPot, true)).landing(4).landing(20, bea)
+        assertEquals(listOf(1300, 1700, 1500), taxed.players.map { it.cash })
+        assertEquals(0, taxed.pot)
+
+        assertEquals(1500, start.landing(4).landing(20, bea).cash(bea))
+    }
+
+    // Buying and auctions
+
+    private val buying = start.landing(BALTIC)
+
+    @Test
+    fun whoeverLandsOnAPropertyMayBuyIt() {
+        val bought = buying.after(Say.buy(BALTIC))
+
+        assertEquals(1440, bought.cash(ann))
+        assertEquals(Holding(ann), bought.holdings[BALTIC])
+        assertFalse(Say.buy(BALTIC) in start.rich(ann, 59).landing(BALTIC).moves())
+    }
+
+    @Test
+    fun anAuctionGoesAroundFromTheLeftUntilOneIsLeft() {
+        val opened = buying.after(Say.auction)
+        assertEquals(bea, opened.actor)
+        assertEquals(listOf(bid(1), bid(10), bid(100), Say.pass), opened.moves())
+
+        val raised = opened.after(bid(10), Say.pass, bid(20))
+        assertEquals(bea, raised.actor)
+        assertEquals(listOf(bid(21), bid(30), bid(120), Say.pass), raised.moves())
+
+        val sold = raised.after(Say.pass)
+        assertEquals(Holding(ann), sold.holdings[BALTIC])
+        assertEquals(1480, sold.cash(ann))
+        assertEquals(ann, sold.actor)
+    }
+
+    @Test
+    fun theLastLeftIsAskedBeforeItBuysWhatNobodyBidOn() {
+        val last = buying.after(Say.auction, Say.pass, Say.pass)
+        assertEquals(ann, last.actor)
+
+        assertEquals(1499, last.after(bid(1)).cash(ann))
+        assertEquals(emptyMap<Property, Holding>(), last.after(Say.pass).holdings)
+    }
+
+    @Test
+    fun whoeverCannotBeatTheBidIsOutOfTheAuction() {
+        val opened = buying.rich(cy, 50).rich(bea, 105).after(Say.auction)
+        assertEquals(listOf(bid(1), bid(10), bid(100), Say.pass), opened.moves())
+
+        assertEquals(ann, opened.after(bid(100)).actor)
+        assertEquals(Holding(bea), opened.after(bid(100), Say.pass).holdings[BALTIC])
+        assertEquals(listOf(bid(101), Say.pass), opened.after(bid(100)).rich(ann, 105).moves())
+    }
+
+    @Test
+    fun withoutAuctionsWhatIsNotBoughtStaysTheBanks() {
+        val left = start.copy(rules = Rules.DEFAULT.with(Monopoly.auctions, false)).landing(BALTIC)
+
+        assertEquals(listOf(Say.buy(BALTIC), Say.leave), left.moves())
+        assertEquals(listOf(endTurn), left.after(Say.leave).moves())
+    }
+
+    // Building and mortgages
+
+    @Test
+    fun onlyAWholeColorIsBuiltOnAndEvenly() {
+        assertFalse(Say.build(BALTIC) in start.owning(ann, BALTIC).work(BALTIC))
+        assertFalse(Say.build(BALTIC) in start.owning(ann, BALTIC).owning(ann, MEDITERRANEAN, isMortgaged = true).work(BALTIC))
+        assertFalse(start.owning(ann, DeedGroup.RAILROAD.properties).work(READING).any { it.word.startsWith("Build") })
+
+        val built = start.owning(ann, browns).after(Say.deeds, picking(BALTIC), Say.build(BALTIC))
+        assertEquals(1450, built.cash(ann))
+        assertEquals(1, built.houses(BALTIC))
+        assertFalse(Say.build(BALTIC) in built.moves())
+        assertTrue(Say.build(BALTIC) in built.after(picking(MEDITERRANEAN), Say.build(MEDITERRANEAN), picking(BALTIC)).moves())
+    }
+
+    @Test
+    fun buildingsAreSoldEvenlyAtHalfPrice() {
+        val uneven = start.owning(ann, MEDITERRANEAN, houses = 1).owning(ann, BALTIC, houses = 2)
+        assertEquals(listOf(Say.build(MEDITERRANEAN)), uneven.work(MEDITERRANEAN))
+
+        val sold = uneven.after(Say.deeds, picking(BALTIC), Say.sell(25))
+        assertEquals(1525, sold.cash(ann))
+        assertEquals(1, sold.houses(BALTIC))
+    }
+
+    @Test
+    fun thereAreOnlySoManyHousesAndHotels() {
+        val streets = Property.entries.filter { it.isStreet } - browns.toSet()
+        val houseless = start.owning(bea, streets.take(8), houses = 4).owning(ann, browns)
+        assertEquals(0, houseless.housesLeft)
+        assertFalse(Say.build(BALTIC) in houseless.work(BALTIC))
+
+        val hotels = start.owning(bea, streets.take(11), houses = 5).owning(ann, browns, houses = 4)
+        assertTrue(Say.build(BALTIC) in hotels.work(BALTIC))
+        assertFalse(Say.build(BALTIC) in hotels.owning(bea, streets.take(12), houses = 5).work(BALTIC))
+    }
+
+    @Test
+    fun aHotelTakesItsHousesBackAndNeedsThemToBeSoldAlone() {
+        val hotel = start.owning(ann, browns, houses = 4).after(Say.deeds, picking(BALTIC), Say.build(BALTIC))
+        assertEquals(28, hotel.housesLeft)
+        assertEquals(11, hotel.hotelsLeft)
+        assertEquals(4, hotel.after(Say.sell(25)).houses(BALTIC))
+
+        val short = hotel.owning(bea, Property.entries.filter { it.isStreet }.drop(2).take(7), houses = 4)
+        val cleared = short.after(Say.sell(9 * 25, isAll = true))
+        assertEquals(0, cleared.houses(BALTIC) + cleared.houses(MEDITERRANEAN))
+        assertEquals(hotel.cash(ann) + 9 * 25, cleared.cash(ann))
+        assertEquals(short.raisable(ann), cleared.raisable(ann))
+    }
+
+    @Test
+    fun aMortgageIsLiftedForATenthMore() {
+        val mortgaged = start.owning(ann, ELECTRIC).after(Say.deeds, picking(ELECTRIC), Say.mortgage(ELECTRIC))
+        assertEquals(1575, mortgaged.cash(ann))
+        assertEquals(Move.Say("Pay off $83"), Say.lift(ELECTRIC))
+
+        val lifted = mortgaged.after(Say.lift(ELECTRIC))
+        assertEquals(1492, lifted.cash(ann))
+        assertFalse(lifted.isMortgaged(ELECTRIC))
+        assertFalse(Say.mortgage(BALTIC) in start.owning(ann, BALTIC).owning(ann, MEDITERRANEAN, houses = 1).work(BALTIC))
+    }
+
+    // Debts and bankruptcy
+
+    /** Ann owes Bea $100 for Boardwalk, and has $10. */
+    private val owing = start.rich(ann, 10).owning(bea, blues)
+
+    @Test
+    fun whoeverCannotPayOnlyRaisesMoneyUntilTheyPay() {
+        val owed = owing.owning(ann, browns, houses = 2).owning(ann, READING).owning(ann, SHORT_LINE, isMortgaged = true).landing(BOARDWALK)
+        assertEquals(listOf(Say.deeds, Say.trade), owed.moves())
+        assertEquals(listOf(Say.sell(25)), owed.work(BALTIC))
+        assertEquals(emptyList<Move>(), owed.rich(ann, 2000).work(SHORT_LINE))
+
+        val raised = owed.after(Say.deeds, picking(READING), Say.mortgage(READING), Say.done)
+        assertEquals(listOf(Say.pay(Debt(ann, bea, 100)), Say.deeds, Say.trade), raised.moves())
+
+        val paid = raised.after(Say.pay(Debt(ann, bea, 100)))
+        assertEquals(listOf(10, 1600), listOf(ann, bea).map(paid::cash))
+        assertTrue(endTurn in paid.moves())
+    }
+
+    @Test
+    fun onlyWhoeverCouldNotRaiseEnoughCanGoBankrupt() {
+        fun canGo(cash: Int) = Say.bankrupt in owing.rich(ann, cash).owning(ann, MEDITERRANEAN, BALTIC).owning(ann, READING, isMortgaged = true).landing(BOARDWALK).moves()
+
+        assertFalse(canGo(40))
+        assertTrue(canGo(39))
+    }
+
+    @Test
+    fun allOfABankruptPlayersThingsGoToWhoeverTheyOweWithATenthOfAnyMortgage() {
+        val broke = owing.owning(bea, blues, houses = 5).owning(ann, browns, houses = 1).owning(ann, READING, isMortgaged = true).copy(pardons = mapOf(DrawPile.CHEST to ann))
+        val end = broke.landing(BOARDWALK).after(Say.bankrupt)
+
+        assertEquals(setOf(bea, cy), end.stillIn)
+        assertEquals(listOf(0, 1500 + 10 + 2 * 25 - 10), listOf(ann, bea).map(end::cash))
+        assertEquals(listOf(Holding(bea), Holding(bea), Holding(bea, isMortgaged = true)), (browns + READING).map(end.holdings::get))
+        assertEquals(mapOf(DrawPile.CHEST to bea), end.pardons)
+        assertEquals(bea, end.turn)
+        assertEquals(Phase.Starting, end.phase)
+    }
+
+    @Test
+    fun whatTheBankIsLeftIsAuctionedUnmortgaged() {
+        val broke = start.rich(ann, 10).owning(ann, READING, SHORT_LINE, isMortgaged = true).copy(pardons = mapOf(DrawPile.CHEST to ann), piles = start.piles + (DrawPile.CHEST to emptyList()))
+        val first = broke.landing(4).after(Say.bankrupt)
+        assertEquals(READING, first.auction?.property)
+        assertEquals(listOf(bea, cy), first.auction?.bidders)
+        assertEquals(listOf(MonopolyCard.Pardon), first.piles[DrawPile.CHEST])
+
+        val second = first.after(bid(10), Say.pass)
+        assertEquals(Holding(bea), second.holdings[READING])
+        assertEquals(SHORT_LINE, second.auction?.property)
+
+        val over = second.after(Say.pass, Say.pass)
+        assertNull(over.holdings[SHORT_LINE])
+        assertEquals(bea, over.actor)
+        assertEquals(listOf(roll, Say.deeds, Say.trade), over.moves())
+    }
+
+    @Test
+    fun withoutAuctionsWhatTheBankIsLeftCanBeBoughtAgain() {
+        val broke = start.copy(rules = Rules.DEFAULT.with(Monopoly.auctions, false)).rich(ann, 10).owning(ann, READING, isMortgaged = true)
+        val end = broke.landing(4).after(Say.bankrupt)
+
+        assertEquals(emptyMap<Property, Holding>(), end.holdings)
+        assertEquals(bea, end.actor)
+    }
+
+    @Test
+    fun theLastOneInWins() {
+        val end = owing.copy(contenders = start.contenders.without(setOf(cy))).landing(BOARDWALK).after(Say.bankrupt)
+
+        assertEquals(Outcome(listOf(setOf(bea), setOf(ann), setOf(cy))), Monopoly.outcome(end))
+    }
+
+    @Test
+    fun aShortGameStartsWithTwoPropertiesEachAndEndsWithTheFirstOut() {
+        val short = Rules.DEFAULT.with(Monopoly.shortGame, true)
+        val dealt = Monopoly.start(8, short, seed = 1)
+        assertEquals(List(8) { 2 }, dealt.contenders.seats.map { dealt.ownedBy(it).size })
+
+        val end = owing.copy(rules = short).owning(bea, READING, isMortgaged = true).rich(cy, 2300).landing(BOARDWALK).after(Say.bankrupt)
+        assertEquals(1510 + 750 + 100, end.worth(bea))
+        assertEquals(Outcome(listOf(setOf(bea), setOf(cy), setOf(ann))), Monopoly.outcome(end))
+    }
+
+    // Trades
+
+    /** Ann has Baltic, and Bea has Mediterranean and a mortgaged railroad. */
+    private val traders = start.owning(ann, BALTIC).owning(bea, MEDITERRANEAN).owning(bea, READING, isMortgaged = true)
+    private val trading = traders.after(Say.trade, Move.Point(bea))
+
+    @Test
+    fun aTradeIsOfferedToOneWhoTakesItOrLeavesIt() {
+        val offered = trading.after(touching(BALTIC), touching(MEDITERRANEAN), touching(READING), adding(100), adding(100), adding(-10), Say.offer)
+        assertEquals(bea, offered.actor)
+        assertEquals(listOf(Say.accept, Say.decline), offered.moves())
+
+        val accepted = offered.after(Say.accept)
+        assertEquals(listOf(bea, ann, ann), listOf(BALTIC, MEDITERRANEAN, READING).map { accepted.holdings.getValue(it).owner })
+        assertTrue(accepted.isMortgaged(READING))
+        assertEquals(listOf(1500 - 190 - 10, 1690), listOf(ann, bea).map(accepted::cash))
+        assertEquals(listOf(roll, Say.deeds, Say.trade), accepted.moves())
+
+        assertEquals(offered.desk, offered.after(Say.decline, Say.offer).desk)
+        assertEquals(traders, offered.after(Say.decline, Say.cancel))
+    }
+
+    @Test
+    fun aTradeIsOfMoreThanMoneyAndOfNoMoreThanThereIs() {
+        assertFalse(Say.offer in trading.after(adding(100)).moves())
+        assertFalse(Say.offer in trading.after(touching(BALTIC), touching(BALTIC)).moves())
+
+        val poor = traders.rich(ann, 15).rich(bea, 5).after(Say.trade, Move.Point(bea), adding(10))
+        assertEquals(listOf(1, -1, -10).map(::adding), poor.moves().filterIsInstance<Move.Flip>().filter { it.from.name.startsWith("cash") })
+    }
+
+    @Test
+    fun nothingOfAColorWithBuildingsIsTraded() {
+        val built = start.owning(ann, MEDITERRANEAN).owning(ann, BALTIC, houses = 1).owning(bea, READING).after(Say.trade, Move.Point(bea))
+
+        assertEquals(listOf(touching(READING)), built.moves().filterIsInstance<Move.Flip>().filterNot { it.from.name.startsWith("cash") })
+    }
+
+    @Test
+    fun jailCardsAreTraded() {
+        val card = Piles.of(DrawPile.CHANCE)
+        val traded = start.copy(pardons = mapOf(DrawPile.CHANCE to bea)).after(Say.trade, Move.Point(bea), Move.Flip(card, card), adding(10), Say.offer, Say.accept)
+
+        assertEquals(mapOf(DrawPile.CHANCE to ann), traded.pardons)
+        assertEquals(1490, traded.cash(ann))
+    }
+
+    @Test
+    fun withTwoLeftThereIsNobodyToChoose() =
+        assertTrue(touching(BALTIC) in traders.copy(contenders = start.contenders.without(setOf(cy))).after(Say.trade).moves())
+
+    @Test
+    fun aDebtCanBeRaisedByATradeWhoseTakerMayThenOweForAMortgage() {
+        val owed = owing.owning(ann, ATLANTIC, isMortgaged = true).rich(cy, 100).landing(BOARDWALK)
+        val traded = owed.after(Say.trade, Move.Point(cy), touching(ATLANTIC), adding(-100), Say.offer, Say.accept)
+        assertEquals(listOf(Debt(ann, bea, 100), Debt(cy, null, 13)), traded.debts)
+
+        val paid = traded.after(Say.pay(traded.debts.first()))
+        assertEquals(cy, paid.actor)
+        assertEquals(listOf(Say.bankrupt, Say.deeds, Say.trade), paid.moves())
+    }
+}
