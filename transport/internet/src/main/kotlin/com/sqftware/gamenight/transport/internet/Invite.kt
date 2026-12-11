@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.util.Base64
 import kotlin.time.Duration
@@ -18,6 +19,10 @@ private val CODE = Regex("gamenight:([A-Za-z0-9_-]+)")
 
 /** Where on the internet a table is reached, for as long as that [lasts]. */
 data class Door(val host: String, val port: Int, val lasts: Duration = Duration.INFINITE)
+
+/** The address of the computer called [name], of the only kind that an invite has room for. */
+internal fun ipv4(name: String): String = InetAddress.getAllByName(name).firstNotNullOfOrNull { (it as? Inet4Address)?.hostAddress }
+    ?: throw IOException("$name has no IPv4 address")
 
 /** What gets a friend in at a table: where it is, the [secret] that both ends of a line to it prove they know, and its sign. */
 internal class Invite(val door: Door, val secret: ByteArray, val sign: Sign) {

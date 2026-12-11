@@ -49,7 +49,7 @@ class InternetTest {
 
     @Test
     fun theEmulatorsRouterLetsNobodyIn() = runBlocking(Dispatchers.Main) {
-        val opening = runCatching { DirectInternet(UpnpRouter()).open(sign, address = null, room::serve) { } }
+        val opening = runCatching { DirectInternet(UpnpRouter({ null })).open(sign, address = null, room::serve) { } }
 
         assertTrue("$opening", (opening.exceptionOrNull() as? NoWayInException)?.why is Invitation.RouterShut)
     }
