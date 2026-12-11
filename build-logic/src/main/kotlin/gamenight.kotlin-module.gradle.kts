@@ -36,4 +36,6 @@ tasks.register<Test>("testDebugUnitTest") {
 // A test that hangs would otherwise hold a CI run for hours
 tasks.withType<Test>().configureEach {
     timeout = Duration.ofMinutes(10)
+    // Many test JVMs run at once, and the default collector would have each use every core
+    jvmArgs("-XX:+UseSerialGC")
 }
