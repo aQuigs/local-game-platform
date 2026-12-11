@@ -121,8 +121,8 @@ fun GameTable(
 
         val groups = strip.groups
         val lines = minOf(ui.view.linesOver(strip), most)
-        // No wider than over the first row, which has more seats, so that what is said over both is as large
-        val share = groups.size / plan.farTable.groups.size.toFloat()
+        // No wider than over the longer row, so that what is said over both is as large
+        val share = groups.size / (plan.farSecond ?: plan.farTable).groups.size.toFloat()
 
         // Which all that are played here give it room for alike, unless they have piles to be over
         val (cornerOfAll, cornerOfLast) = if (plan.board != null && groups.all { it.seat?.here == true }) corner to 0.dp else 0.dp to corner
@@ -135,7 +135,7 @@ fun GameTable(
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }
@@ -144,7 +144,7 @@ fun GameTable(
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
             onNotebook?.let { NotebookMark(it) }
-            if (plan.hand?.pile?.kind == PieceKind.CARD && ui.view.deck !in Print.sheets && onOrder != null) {
+            if (plan.hand?.pile?.kind == PieceKind.CARD && plan.hand.deck !in Print.sheets && onOrder != null) {
                 OrderMark(order.other, plan.hand.pile.pieces.any { it is ColorCard }, onOrder)
             }
         }
@@ -232,8 +232,15 @@ private fun OrderMark(to: HandOrder, colored: Boolean, onOrder: (HandOrder) -> U
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
 
-/** How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room. */
-private fun TableView.linesOver(strip: Strip) = if (facts.isEmpty()) 1 else if (board != null) 2 else strip.groups.size / 2 + 1
+/**
+ * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room. A secret
+ * comes and goes with a peek, so it gets no room of its own.
+ */
+private fun TableView.linesOver(strip: Strip) = when {
+    facts.isEmpty() || hasSecrets && facts.all { it.seats.isEmpty() || it.isSecret } -> 1
+    board != null -> 2
+    else -> strip.groups.size / 2 + 1
+}
 
 /** How a seat's name, what is said of it or of the table, and a pile's name are written. */
 internal val Typography.seatName get() = titleMedium.copy(lineHeight = 20.sp)

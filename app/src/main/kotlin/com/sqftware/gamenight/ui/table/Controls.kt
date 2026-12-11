@@ -73,20 +73,21 @@ import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-/** A seat's name, in so many [lines], marked while the table waits on it. A [partner]'s stands out from the others'. */
+/** A seat's name, in so many [lines], marked while the table waits on it, by its color alone where it is [crowded]. A [partner]'s stands out from the others'. */
 @Composable
-fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1) {
-    Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
-        if (seat.toAct) {
-            val waiting = waitingWords(listOf(seat))
+fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, crowded: Boolean = false) {
+    val waiting = if (seat.toAct) waitingWords(listOf(seat)) else null
 
+    Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+        if (waiting != null && !crowded) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(LocalTableColors.current.playable).semantics { contentDescription = waiting })
         }
 
         Text(
             seat.name,
-            if (partner) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondary).padding(horizontal = 10.dp) else Modifier,
-            color = if (partner) MaterialTheme.colorScheme.onSecondary else Color.Unspecified,
+            Modifier.semantics { if (waiting != null && crowded) contentDescription = waiting }
+                .then(if (partner) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondary).padding(horizontal = 10.dp) else Modifier),
+            color = if (partner) MaterialTheme.colorScheme.onSecondary else if (crowded && seat.toAct) LocalTableColors.current.playable else Color.Unspecified,
             style = MaterialTheme.typography.seatName,
             fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
             maxLines = lines,
@@ -99,23 +100,27 @@ fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1) {
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
 
-/** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width. It is touched to point at it, if it can be. */
+/** A seat played elsewhere, by name, which may be [crowded] and is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width. It is touched to point at it, if it can be. */
 @Composable
-fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
+fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, crowded: Boolean, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
     val away = stringResource(R.string.table_away).takeIf { seat.away }
     val partner = stringResource(R.string.table_partner).takeIf { seat.seat in view.partners }
 
-    val ring = if (onPoint == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 12.dp).padding(horizontal = 8.dp)
-
-    Column(modifier.testTag(seatTag(seat.seat)).then(if (onPoint == null) Modifier else Modifier.clickable(onClick = onPoint)), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(clear.then(ring)) { SeatName(seat, partner != null) }
-        SmallPrint(listOfNotNull(away, partner) + view.factsOf(seat.seat), Modifier.fillMaxWidth(share), lines = lines)
+    Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, partner != null, crowded = crowded) }
+        val isSecret = view.facts.any { it.isSecret && seat.seat in it.seats }
+        SmallPrint(listOfNotNull(away, partner) + view.factsOf(seat.seat), Modifier.fillMaxWidth(share), lines = lines, isSecret = isSecret)
     }
 }
 
+private fun Modifier.pointing(onPoint: (() -> Unit)?) = if (onPoint == null) this else clickable(onClick = onPoint)
+
+@Composable
+private fun Modifier.ringed(isPointedAt: Boolean) = if (isPointedAt) ringed(Ring, LocalTableColors.current.playable, corner = 12.dp, inset = 1.dp).padding(horizontal = 5.dp) else this
+
 /** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short. */
 @Composable
-fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1) {
+fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1, isSecret: Boolean = false) {
     val style = MaterialTheme.typography.smallPrint
     val wording = LocalWording.current
 
@@ -123,7 +128,7 @@ fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAl
         facts.map(wording::of).joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· "),
         modifier.height(style.height() * lines),
         style = style.copy(lineHeight = 1.15.em),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (isSecret) LocalTableColors.current.playable else MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,
         overflow = TextOverflow.Ellipsis,
         autoSize = WholeWords(style.fontSize),
@@ -175,9 +180,10 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
         val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null) }
         val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         val inline = !narrow && fits(says + others, line)
+        val onPoint = offer.points[seat.seat]?.takeIf(offer::isLive)?.let { { onMove(it) } }
 
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
-        Column(Modifier.keepingHeight(shared || bidding != null || ui.view.piles.any { it.secret.isNotEmpty() }, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
+        Column(Modifier.keepingHeight(shared || bidding != null || ui.view.hasSecrets, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
@@ -193,10 +199,10 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
 
                 Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                     ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).pointing(onPoint)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
                             mark()
-                            SeatName(seat, lines = if (onlyNamed) 2 else 1)
+                            Box(Modifier.ringed(isPointedAt = onPoint != null)) { SeatName(seat, lines = if (onlyNamed) 2 else 1) }
                         }
                         if (controlled && !onlyNamed) {
                             Hint(hint(seat, ui, offer))

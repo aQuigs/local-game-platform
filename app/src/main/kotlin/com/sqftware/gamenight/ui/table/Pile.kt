@@ -51,12 +51,14 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
+import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -280,6 +282,11 @@ private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade ==
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
 private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()
 
+/** A piece of this pile, whose cards may not be of the table's deck. */
+@Composable
+internal fun PileView.Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) =
+    CompositionLocalProvider(LocalDeck provides (deck ?: LocalDeck.current)) { kind.look.Face(piece, width, modifier, speaks, dimmed, step) }
+
 /** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed. */
 @Composable
 fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: Modifier = Modifier) {
@@ -299,7 +306,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     }
     val step = tumble?.step ?: 0
 
-    pile.kind.look.Face(
+    pile.Face(
         face,
         width,
         modifier

@@ -89,7 +89,7 @@ fun travels(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> {
     val arrived = come.flatMap { (pile, places) -> places.drop(left[pile].orEmpty().size) }
 
     // A face seen for the first time can only have come from where none was seen
-    val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.kindOf(it) }.flatMap { (kind, places) -> places.zip(gone.filter { before.kindOf(it) == kind }.sortedBy { before[it] != null }) }
+    val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.sortOf(it) }.flatMap { (sort, places) -> places.zip(gone.filter { before.sortOf(it) == sort }.sortedBy { before[it] != null }) }
 
     return (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
 }
@@ -112,9 +112,15 @@ private fun paired(now: List<PiecePlace>, before: List<PiecePlace>): List<Pair<P
     return stayed + (now - stayed.map { it.first }.toSet()).zip(before - stayed.map { it.second }.toSet())
 }
 
+/** What a piece at [place] can be taken for another of. */
+private fun TableView.sortOf(place: PiecePlace) = piles.first { it.id == place.pile }.let { it.kind to deckOf(it) }
+
 private fun TableView.kindOf(place: PiecePlace): PieceKind? = piles.firstOrNull { it.id == place.pile }?.kind
 
 operator fun TableView.get(place: PiecePlace): Piece? = piles.firstOrNull { it.id == place.pile }?.pieces?.getOrNull(place.position)
+
+/** What anyone could see at [place], even while its player peeked. */
+fun TableView.inSight(place: PiecePlace): Piece? = this[place].takeIf { piles.none { it.id == place.pile && it.secret.isNotEmpty() } }
 
 private fun TableView.seen(places: List<PiecePlace>): Map<Piece?, List<PiecePlace>> = places.filter { this[it] != null }.groupBy { this[it] }
 
