@@ -54,6 +54,12 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     STONE,
     SOLDIER,
     MARBLE,
+
+    /** Of wood, on a rack or a board. */
+    LETTER_TILE,
+
+    /** Unseen in a cloth bag, to be drawn from it. */
+    BAG,
 }
 
 @Serializable
@@ -384,6 +390,19 @@ data class WordLine(val mark: String, val color: Dye, val word: String)
 data class LetterDie(val letters: String, val turns: Int) : Piece {
     init {
         require(letters.length in 1..2 && letters.all { it in Move.Write.LETTERS } && turns in 0..3) { "No die shows $letters turned $turns times" }
+    }
+}
+
+/** A tile that is worth so many [points], with a [letter] on it unless it is blank. A blank one that stands for a letter is worth none. */
+@Serializable
+@SerialName("letterTile")
+data class LetterTile(val letter: Char?, val points: Int) : Piece {
+    init {
+        require((letter == null || letter in Move.Write.LETTERS) && points in 0..10) { "No tile has $letter for $points" }
+    }
+
+    companion object {
+        val BLANK = LetterTile(null, points = 0)
     }
 }
 

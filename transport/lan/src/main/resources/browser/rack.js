@@ -29,6 +29,11 @@ export function onRack(pieces, sorted, order, isLaying) {
     return standing;
 }
 
+/** Puts them all in any order. */
+export function shuffle() {
+    kept = kept.map((tile) => [Math.random(), tile]).sort(([a], [b]) => a - b).map(([, tile]) => tile);
+}
+
 /** Moves the tiles in each of those places to where they are listed. */
 export function arrange(places) {
     kept = places.map((place) => shown[place]);

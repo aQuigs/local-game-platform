@@ -37,6 +37,9 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** The color of the rack they are held on, if they are. Then most can be played, so that a ring around each would say nothing. */
     open val rack: Color? get() = null
 
+    /** The rows that has, however few it holds. */
+    open val tiers: Int get() = 1
+
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 
@@ -81,6 +84,8 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.STONE -> StoneLook
     PieceKind.MARBLE -> MarbleLook
     PieceKind.SOLDIER -> SoldierLook
+    PieceKind.LETTER_TILE -> LetterTileLook
+    PieceKind.BAG -> BagLook
 }
 
 private val GemLook = OrbLook(row = 0, "stone")
@@ -149,6 +154,11 @@ private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5
 private object CoinLook : PieceLook(R.string.cards, aspect = 1f, corner = 0.5f, R.plurals.coins_described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue("COIN"), modifier.size(width))
+}
+
+private object BagLook : PieceLook(R.string.words, aspect = 1.1f, corner = 0.2f, R.plurals.tiles_described) {
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue("BAG"), modifier.size(width, width * aspect))
 }
 
 private val PegLook = NoLook(R.string.board)

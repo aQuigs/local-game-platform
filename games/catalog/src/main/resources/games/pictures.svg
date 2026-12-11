@@ -510,6 +510,13 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M48.5 37.1L51 43.8L45 47.9L42.5 41.1Z"/>
     </symbol>
 
+    <symbol id="Scrabble" viewBox="0 0 64 64" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e3cda4" stroke="#1e1b16" stroke-width="2" d="M8 4L56 4L56 60L8 60Z"/>
+        <path fill="none" stroke="#b48a58" stroke-width="2" d="M11 57L53 57L53 7"/>
+        <path fill="none" stroke="#1b1b1d" d="M38 18Q34 14 28 14Q20 14 20 21Q20 27 28 29Q37 31 37 37Q37 44 28 44Q21 44 18 39"/>
+        <path fill="none" stroke="#1b1b1d" stroke-width="2.500" d="M44 46L47 44L47 53"/>
+    </symbol>
+
     <symbol id="Shithead" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#8a5a34" stroke="#1e1b16" d="M31 5C39 7 43 13 39 20C47 20 51 27 46 34C54 34 58 41 54 45C61 47 60 59 51 59L13 59C4 59 3 47 10 45C6 41 10 34 18 34C13 27 17 20 25 20C31 18 33 12 31 5Z"/>
         <path fill="none" stroke="#5f3b20" stroke-width="2" d="M23 24Q32 26 38 21M16 38Q22 39 26 38M41 37Q45 37 47 34"/>

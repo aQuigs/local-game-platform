@@ -134,7 +134,7 @@ export class Offer {
         }
         if (!this.canPlay(pile, position)) return pick;
         if (this.#canKeep(pile, position)) return { from: pile, positions: [...(pick?.from === pile ? pick.positions : []), position], among: this.#cards.get(pile) };
-        if (plays.some((play) => play.positions.some((other) => this.isPicked(pile, other)))) {
+        if (plays.some((play) => play.most !== 1 && play.positions.some((other) => this.isPicked(pile, other)))) {
             const wider = { ...pick, positions: [...pick.positions, position] };
             return this.#plays.some((play) => holds(play, wider)) ? wider : pick;
         }

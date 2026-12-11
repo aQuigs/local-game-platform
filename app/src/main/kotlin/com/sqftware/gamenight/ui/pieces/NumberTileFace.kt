@@ -47,6 +47,7 @@ internal object NumberTileLook : PieceLook(R.string.tiles, aspect = 1.36f, corne
     override val isAllFace get() = true
     override val isSorted get() = true
     override val rack get() = Color(0xFF1D3C8F)
+    override val tiers get() = 2
     override val pick get() = R.string.table_pick_tile
 
     @Composable

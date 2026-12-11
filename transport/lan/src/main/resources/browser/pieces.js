@@ -374,6 +374,22 @@ function drawPictureCard(pile, position, looks = '', onclick = undefined) {
 const drawCoin = (pile, position, looks = '', onclick = undefined) =>
     h(onclick ? 'button' : 'div', { class: `card coin ${looks}`, onclick, 'aria-label': 'coin', ...followed(pile, 'coin') }, carved('COIN'));
 
+// As many as the app's LetterTileFace has
+const WOODS = 4;
+
+/** As the app's LetterTileFace. On a board, its cell is clicked for it. */
+function drawLetterTile(pile, position, looks = '', onclick = undefined) {
+    const { letter, points } = pile.pieces[position] ?? {};
+    const wood = (letter?.charCodeAt(0) ?? 0) % WOODS;
+
+    return h(onclick ? 'button' : 'div', { class: `card man letter-tile wood-${wood} ${points ? '' : 'blank'} ${looks}`, onclick, 'aria-label': LOOKS.LETTER_TILE.spoken(pile.pieces[position]), ...followed(pile, letter) },
+        letter && h('b', {}, letter), points > 0 && h('small', {}, `${points}`),
+    );
+}
+
+const drawBag = (pile, position, looks = '', onclick = undefined) =>
+    h(onclick ? 'button' : 'div', { class: `card bag ${looks}`, onclick, 'aria-label': 'bag of tiles', ...followed(pile) }, carved('BAG'));
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
@@ -403,6 +419,8 @@ export const LOOKS = {
     PAPER: { called: 'Words', pile: '' },
     PAD: { called: 'Words', pile: '' },
     LETTER_DIE: { called: 'Words', pile: '', isRolled: true },
+    LETTER_TILE: { called: 'Words', draw: drawLetterTile, pile: 'racked wooden', pick: 'Pick a tile', isRacked: true, spoken: (tile) => (!tile ? 'hidden tile' : tile.letter ? `${tile.letter} for ${tile.points}` : 'blank tile') },
+    BAG: { called: 'Words', draw: drawBag, pile: 'bags' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

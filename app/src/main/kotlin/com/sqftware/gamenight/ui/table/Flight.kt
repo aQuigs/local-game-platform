@@ -31,16 +31,19 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ChipStack
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
@@ -110,10 +113,10 @@ class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val spa
 }
 
 /**
- * The cards on their way since the table last changed, the chips [thrown] from where they were, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It is only a drawing: each card
+ * The cards on their way since the table last changed, the chips [thrown] from where they were, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It [isNews] if something else is said than before. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: Map<Payment, Lie> = emptyMap()) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: Map<Payment, Lie> = emptyMap(), val isNews: Boolean = true) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<PiecePlace, Tumble>()
     val progress = Animatable(0f)
@@ -162,7 +165,7 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
 }
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
-    val travels = travels(before, now)
+    val travels = travels(before, now) { drawn.drag.isDropped && drawn.drag.holds(it) }
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
     val (taken, others) = (travels - dropped).entries.partition { (to, from) -> isTaken(before, from, now, to) }
     val onBoard = travels.keys.any { now.isOnBoard(it.pile) }
@@ -185,7 +188,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
         else -> FLIGHT_MILLIS
     }
 
-    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis, thrown)
+    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis, thrown, isNews = before.notice != now.notice)
 }
 
 /** Draws the cards on their way, over the whole table. */
@@ -252,10 +255,11 @@ private fun GraphicsLayerScope.centerOn(middle: Offset) {
     translationY = middle.y - size.height / 2
 }
 
-/** What is dragged, over all that it is dragged past. */
+/** What is dragged, over all that it is dragged past. Over a cell of a board that it can go to, it is in that. */
 @Composable
 private fun Dragged(drawn: Drawn, view: TableView) {
     val pile = view.piles.firstOrNull { it.id == drawn.drag.pile } ?: return
+    val cell = view.piles.firstOrNull { it.id == drawn.drag.over && it.place is PilePlace.Cell }?.let { drawn.piles[it.id] }
 
     for (position in drawn.drag.positions) {
         val place = PiecePlace(pile.id, position)
@@ -263,8 +267,8 @@ private fun Dragged(drawn: Drawn, view: TableView) {
 
         pile.kind.look.Face(
             pile.pieces.getOrNull(position),
-            with(LocalDensity.current) { (high / pile.kind.look.aspect).toDp() },
-            Modifier.graphicsLayer { drawn.dragged(place)?.let { centerOn(it.middle - drawn.corner) } },
+            with(LocalDensity.current) { ((cell?.high ?: high) / pile.kind.look.aspect).toDp() },
+            Modifier.graphicsLayer { (cell ?: drawn.dragged(place))?.let { centerOn(it.middle - drawn.corner) } }.then(if (cell == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 0.dp)),
             speaks = false,
             dimmed = false,
             step = 0,

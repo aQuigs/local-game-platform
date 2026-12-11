@@ -19,8 +19,7 @@ private val Enough = 34.dp
 
 private const val MOST_ROWS = 3
 
-/** The rows that a rack of plastic has, however few it holds, and how many have their places in each, at first and then at a time, so that few of those that come or go move the others. */
-private const val TIERS = 2
+/** How many have their places in each row of a rack with several, at first and then at a time, so that few of those that come or go move the others. */
 private const val ABREAST_ON_RACK = 8
 private const val MORE_ON_RACK = 2
 
@@ -35,10 +34,10 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
 
     val height: Dp get() = (piece * aspect + Gap) * rows - Gap
 
-    /** How far the piece at [index] is across and down from the corner of a rack [width] wide. A last row that is short lies in the middle, but on plastic. */
+    /** How far the piece at [index] is across and down from the corner of a rack [width] wide. A last row that is short lies in the middle, but on a rack of several rows. */
     fun place(index: Int, width: Dp): Pair<Dp, Dp> {
         val row = index / inRow
-        val here = if (look.rack == null) minOf(inRow, count - row * inRow) else inRow
+        val here = if (look.tiers == 1) minOf(inRow, count - row * inRow) else inRow
         val left = (width - (piece + gap) * here + gap) / 2
 
         return left + (piece + gap) * (index % inRow) to (piece * aspect + Gap) * row
@@ -48,7 +47,7 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
         fun of(count: Int, look: PieceLook, width: Dp, height: Dp): RackPlan {
             val gap = look.gap
 
-            return ((if (look.rack == null) 1 else TIERS)..MOST_ROWS).map { rows ->
+            return (look.tiers..MOST_ROWS).map { rows ->
                 RackPlan(count, rows, minOf(look.inRack, (width + gap) / look.perRow(count, rows) - gap, ((height + Gap) / rows - Gap) / look.aspect), look)
             }.maxBy { min(it.piece, Enough) }
         }
@@ -58,7 +57,7 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
         private fun PieceLook.perRow(count: Int, rows: Int): Int {
             val least = ((count + rows - 1) / rows).coerceAtLeast(1)
 
-            return if (rack == null) least else generateSequence(ABREAST_ON_RACK) { it + MORE_ON_RACK }.first { it >= least }
+            return if (tiers == 1) least else generateSequence(ABREAST_ON_RACK) { it + MORE_ON_RACK }.first { it >= least }
         }
     }
 }
@@ -75,7 +74,7 @@ fun Rack(spot: Spot, owner: SeatUi?, touch: Touch?, width: Dp, tallest: Dp) {
     })
 }
 
-/** Plastic of this [color] behind the pieces, with a ledge under each row. */
+/** A rack of this [color] behind the pieces, with a ledge under each row. */
 private fun Modifier.rack(color: Color, plan: RackPlan) = drawBehind {
     val row = (size.height + Gap.toPx()) / plan.rows
     val ledge = Gap.toPx()

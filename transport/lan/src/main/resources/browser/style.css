@@ -77,7 +77,7 @@ button {
     font: inherit;
     cursor: pointer;
 }
-button:hover { background: #ffffff1a; }
+@media (hover: hover) { button:hover { background: #ffffff1a; } }
 button.main { border-color: var(--gold); background: var(--gold); color: var(--ink); font-weight: 600; }
 button.main:hover { background: #f1cd80; }
 button.dyed { border-color: var(--dye); background: var(--dye); color: #fff; font-weight: 600; }
@@ -376,6 +376,27 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .squares .cell.line-top { --top: 4px; }
 /* Where four squares meet, so over all of them */
 .dot { position: absolute; z-index: 1; top: -4px; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: #0c2616; }
+/* A board for letter tiles, as the app's LetterBoard has it. The teeth of a square that counts for more go over the line to the next */
+.board.squares:has(.letters) { --least: 0px; --most: 52px; --fill: .94; border-color: #5a1f2e; background: #f7f5ee; box-shadow: 0 4px 12px #0008; }
+.squares .cell.letters { --mark: #cbc3ab; }
+.squares .cell.double_letter { --mark: #b4d9e4; }
+.squares .cell.triple_letter { --mark: #4ab9d4; }
+.squares .cell:is(.double_word, .star) { --mark: #ee8c94; }
+.squares .cell.triple_word { --mark: #e8322f; }
+.squares .cell:is(.letters, :has(> .print))::before { inset: 4.5%; background: var(--mark); opacity: 1; }
+.squares .cell:has(> .print)::before { z-index: 1; inset: -6.9%; clip-path: polygon(10% 10%, 20% 0, 30% 10%, 40% 0, 50% 10%, 60% 0, 70% 10%, 80% 0, 90% 10%, 100% 20%, 90% 30%, 100% 40%, 90% 50%, 100% 60%, 90% 70%, 100% 80%, 90% 90%, 80% 100%, 70% 90%, 60% 100%, 50% 90%, 40% 100%, 30% 90%, 20% 100%, 10% 90%, 0 80%, 10% 70%, 0 60%, 10% 50%, 0 40%, 10% 30%, 0 20%); }
+.cell > .print { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; container-type: inline-size; color: #000b; pointer-events: none; }
+.print b { font-size: 38cqw; line-height: 1; }
+.print b:only-child { font-size: 70cqw; }
+.print i { display: none; width: min-content; font-size: 18cqw; font-style: normal; font-weight: bold; line-height: 1; text-align: center; }
+@container (min-width: 40px) {
+    .print i { display: block; }
+    .print b:not(:only-child) { display: none; }
+}
+.squares:has(.letters) .cell .slot { z-index: 2; }
+.squares:has(.letters) .cell.can::after { content: none; }
+.squares:has(.letters) .cell.can:hover::before { background: var(--gold); }
+
 /* An upright board, seen from in front, with a hole in each row for what has been dropped into it */
 .board:has(.holes) { border-color: #173f9c; background: #0d2547; }
 .squares .cell.holes { justify-content: flex-start; }
@@ -464,9 +485,9 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .crossings .cell { display: grid; place-content: center; }
 .crossings .cell .slot { grid-area: 1 / 1; place-items: center; }
 /* Around a piece that hides its cell */
-:is(.field, .crossings) .cell:is(.moved, .won, .threatened):has(.card)::after { content: ""; position: absolute; z-index: 2; inset: -1px; border: 2px solid var(--gold); border-radius: inherit; box-shadow: 0 0 0 1px #0007; pointer-events: none; }
+:is(.field, .crossings, .squares:has(.letters)) .cell:is(.moved, .won, .threatened):has(.card)::after { content: ""; position: absolute; z-index: 2; inset: -1px; border: 2px solid var(--gold); border-radius: inherit; box-shadow: 0 0 0 1px #0007; pointer-events: none; }
 :is(.field, .crossings) .cell:is(.won, .threatened):has(.card)::after { border-width: 4px; }
-:is(.field, .crossings) .cell.moved:has(.card)::after { border-color: #fff; }
+:is(.field, .crossings, .squares:has(.letters)) .cell.moved:has(.card)::after { border-color: #fff; }
 :is(.field, .crossings) .cell.threatened:has(.card)::after { border-color: #d8342b; }
 /* A box whose tiles stand along its far side, and fold down at their feet */
 .board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - 215px - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
@@ -626,6 +647,41 @@ button.cell:has(.can, .picked) { touch-action: none; }
     }
 }
 
+/* The bag is beside what was last said, to leave the board the height */
+.table:has(.letters):has(.hand) {
+    gap: 6px;
+
+    .board { --room: calc((100dvh - 378px) / var(--rows)); grid-column: 1 / -1; justify-self: center; }
+    .shared { --card: 36px; display: grid; grid: auto auto / auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+    .shared .group { min-height: 0; }
+    .hand { padding-top: 4px; }
+    .far .group { --card: 22px; min-height: 0; }
+    .far .name { min-height: 0; }
+    .far .pile > small { display: none; }
+    /* Once they are turned up, as high as before */
+    .far .wooden:not(.fanned) { --card: min(22px, calc(var(--space, calc(100vw - 40px)) / var(--seats) / 7 - 2px)); min-height: 22px; }
+    .far .wooden .cards { flex-wrap: nowrap; gap: 1px; }
+    .keyboard .typed { display: none; }
+
+    /* In place of the rack, with what is over that moved up, for all of the board to be seen */
+    @media (orientation: portrait) {
+        .keyboard { inset: calc(100% + 4px) 0 auto; }
+        .keyboard button { height: 38px; }
+        .controls:has(.keyboard) { translate: 0 -64px; }
+        &:has(.keyboard) :is(.hand, .shared > :not(.board)) { visibility: hidden; }
+    }
+    @media (orientation: landscape) {
+        --space: calc(100vw - 100dvh - 40px);
+        grid: auto auto 1fr auto auto auto / auto minmax(0, 1fr);
+
+        .board { --room: calc((100dvh - 34px) / var(--rows)); grid-area: 1 / 1 / 7; align-self: center; }
+        .shared { display: contents; --card: 72px; }
+        .shared .group { align-self: center; }
+        .buttons { flex: 0 0 100%; flex-wrap: nowrap; }
+        > :is(header, .far, .near), .shared > :not(.board) { grid-column: 2; }
+    }
+}
+
 /* Short of room, each lies on the one before */
 .cell .slot { position: relative; display: flex; flex: 0 1 var(--card); align-items: flex-start; width: 100%; min-width: 0; min-height: 0; }
 .cell.near-edge .slot { align-items: flex-end; }
@@ -645,7 +701,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
 }
-button.card:not(.back, .empty, .die, .odd, .domino, .tile):hover { background: #fff; }
+button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag):hover { background: #fff; }
 .card.red { color: var(--red); }
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
@@ -835,12 +891,26 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .half + .half::before { content: ""; position: absolute; inset: -1px 12% auto; border-top: max(1px, calc(var(--card) * .04)) solid var(--die-spot); opacity: .6; }
 :is(.dominoes, .racked, .phrases):not(.fanned, .sets *) .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); }
 :is(.dominoes, .racked, .phrases):not(.fanned) .slot, .hand :is(.dominoes, .racked, .phrases) .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: var(--card); }
+/* Of wood */
+.card.letter-tile { position: relative; flex: none; height: var(--card); border: 0; border-radius: 6%; background: repeating-radial-gradient(circle at 30% 140%, #8a623824 0 1px, #0000 2px 14%), var(--wood, #e6d0a8); box-shadow: inset 0 0 0 1px #fff8, inset -1px -2px #9c7a4e, 0 1px 2px #0008; color: #1b1b1d; container-type: inline-size; }
+.letter-tile.wood-1 { --wood: #dfc89e; }
+.letter-tile.wood-2 { --wood: #e2cba2; }
+.letter-tile.wood-3 { --wood: #dbc399; }
+.cell .letter-tile.picked { box-shadow: 0 0 0 3px var(--gold), 0 0 0 4px #0007; }
+.letter-tile.blank { color: #1b1b1d80; }
+.letter-tile > b { position: absolute; inset: 0 6% 10% 0; display: grid; place-items: center; font: 500 68cqw/1 Jost, sans-serif; }
+.letter-tile > small { position: absolute; right: 7cqw; bottom: 8cqw; color: inherit; font: 500 25cqw/1 Jost, sans-serif; }
+.card.bag, .stack .deep .card.bag { flex: none; height: calc(var(--card) * 1.1); border: 0; background: none; box-shadow: none; }
+.bags .card.empty { height: calc(var(--card) * 1.1); visibility: hidden; }
+.card.bag svg { width: 100%; height: 100%; }
 .hand:has(.dominoes) { --card: min(calc(var(--base) * .9), 50px); }
 .far :is(.dominoes, .racked), .group > :is(.dominoes, .racked).stack { --card: calc(var(--base) * .5); }
 .hand :is(.dominoes, .racked, .phrases) .cards:has(> :nth-child(7)) { row-gap: var(--gap); padding-right: 0; }
 .hand .dominoes:has(.cards > :nth-child(8)) { --card: min(calc(var(--base) * .9), 50px, calc((100vw - 32px) / 8 - var(--gap))); }
 /* Ivory plastic, with a number in its upper half and a hollow in the lower */
-.card.tile, .racked .card.empty { height: calc(var(--card) * 1.36); border-radius: calc(var(--card) * .1); }
+.racked { --high: 1.36; --tiers: 2; --back: #13275d; --shelf: #1d3c8f; --lip: #3f62bd; }
+.racked.wooden { --high: 1; --tiers: 1; --back: #5e3a1a; --shelf: #8f5a2b; --lip: #b98450; }
+.card.tile, .racked .card.empty { height: calc(var(--card) * var(--high)); border-radius: calc(var(--card) * .1); }
 .card.tile { flex: none; border: 0; background: linear-gradient(#fbf6e6, #efe6cc); box-shadow: inset 0 calc(var(--card) * -.06) #c9bc98, inset 0 0 0 max(1px, calc(var(--card) * .02)) #c9bc98, 0 2px 3px #0007; color: #1d1d1f; font: 900 calc(var(--card) * .66)/1 "Arial Rounded MT Bold", ui-sans-serif, system-ui, sans-serif; }
 :is(.hand, .sets) .racked .card { touch-action: none; cursor: grab; }
 .tile.RED { color: #c8141e; }
@@ -861,7 +931,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     .controls:has(+ .hand .racked) .buttons { flex-wrap: nowrap; }
     .controls:has(+ .hand .racked) .buttons button { padding-inline: 14px; white-space: nowrap; }
     .controls:has(+ .hand .racked) .name { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-    .controls:has(.buttons > :nth-child(2)):has(+ .hand .racked) :is(.sort, .hint) { display: none; }
+    .controls:has(.buttons > :nth-child(2)):has(+ .hand .racked:not(.wooden)) :is(.sort, .hint) { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
     .table:has(.sets) { display: grid; grid: auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr); gap: 6px 16px; }
@@ -879,10 +949,11 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 @media (min-width: 760px) and (min-height: 521px) {
     .table .hand:has(.racked .slot) { --across: 13; }
 }
-.hand .racked { --row: calc(var(--card) * 1.36 + var(--gap)); width: min(100%, 720px); max-width: none; padding: 8px 8px 0; border-radius: 8px; background: repeating-linear-gradient(#0000 0 calc(var(--row) - var(--gap)), #3f62bd 0 calc(var(--row) - var(--gap) + 1px), #1d3c8f 0 var(--row)) 0 8px, #13275d; box-shadow: 0 4px 10px #0008; }
+.table .hand:has(.wooden .slot) { --across: 7.2; }
+.hand .racked { --row: calc(var(--card) * var(--high) + var(--gap)); width: min(100%, 720px); max-width: none; padding: 8px 8px 0; border-radius: 8px; background: repeating-linear-gradient(#0000 0 calc(var(--row) - var(--gap)), var(--lip) 0 calc(var(--row) - var(--gap) + 1px), var(--shelf) 0 var(--row)) 0 8px, var(--back); box-shadow: 0 4px 10px #0008; }
 .hand .racked .card.empty:not(.whole) { visibility: hidden; }
-.hand .racked .slot { min-height: calc(var(--card) * 1.36); }
-.hand .racked .cards { place-content: flex-start; width: calc((var(--card) + 1px) * var(--across)); max-width: 100%; min-height: calc(var(--row) * 2); margin-inline: auto; column-gap: 1px; padding-bottom: var(--gap); }
+.hand .racked .slot { min-height: calc(var(--card) * var(--high)); }
+.hand .racked .cards { place-content: flex-start; width: calc((var(--card) + 1px) * var(--across)); max-width: 100%; min-height: calc(var(--row) * var(--tiers)); margin-inline: auto; column-gap: 1px; padding-bottom: var(--gap); }
 .lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); width: min(100%, 900px); margin: 0 auto; --tall: min(44px, calc((100vw - 190px) / 6.3), max(22px, calc((100vh - 420px) / var(--lanes) - var(--gap)))); --card: var(--tall); }
 .lane { display: flex; align-items: center; gap: 8px; min-height: var(--tall); }
 .lane > .name { flex: none; flex-flow: column; align-items: flex-start; gap: 0; width: clamp(104px, 22vw, 150px); line-height: 1.1; }
@@ -1005,6 +1076,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
+.dragged.pile .cards .card.picked { transform: none; }
 .cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
 .card.dim { filter: brightness(.6); }
 
@@ -1087,6 +1159,8 @@ button.card.can:hover { transform: translateY(-4px); }
 @keyframes pen { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 
 .keyboard { order: 1; flex-basis: 100%; display: grid; gap: 5px; }
+.table:has(.board) .controls { position: relative; }
+.table:has(.board) .keyboard { position: absolute; z-index: 5; inset: auto 0 calc(100% + 4px); padding: 8px; border-radius: 12px; background: var(--felt); box-shadow: 0 4px 16px #0009; }
 .keyboard > div { display: flex; justify-content: center; gap: 4px; }
 .keyboard button { flex: 0 1 52px; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--felt-highest); font-weight: 600; touch-action: manipulation; }
 .keyboard button.wide { flex-basis: 78px; font-size: .85rem; }

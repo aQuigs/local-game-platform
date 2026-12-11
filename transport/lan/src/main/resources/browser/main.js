@@ -6,7 +6,7 @@ import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
 import { deckOf, lookOf } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
-import { arrange } from './rack.js';
+import { arrange, shuffle } from './rack.js';
 import { roll, rolled } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { sound } from './sound.js';
@@ -25,7 +25,7 @@ const TILE = sound('tile', 4);
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
 const PEN = sound('pen', 3);
-const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: PEN, FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, LETTER_TILE: TILE, BAG: sound('bag', 2), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: PEN, FLAP, PORTRAIT: FLAP };
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -154,6 +154,11 @@ const act = {
         show();
     },
 
+    shuffle() {
+        shuffle();
+        show();
+    },
+
     peek() {
         peeking = !peeking;
         show();
@@ -272,7 +277,7 @@ const offBoard = ({ view }) => view.piles.filter(({ place }) => place?.type !== 
 /** Whether a pile is a hollow in a board, with whatever is strewn over it. */
 const isHollow = ({ place, layout }) => place?.type === 'cell' && layout === 'HEAP';
 
-const isHeardOtherwise = ({ isRolled, isHinged, isCard }) => isRolled || isHinged || isCard;
+const isHeardOtherwise = ({ isRolled, isHinged, isCard, isRacked }) => isRolled || isHinged || isCard || isRacked;
 
 /** What lies on each cell of the board that holds anything, by its key, but for what is heard otherwise. */
 const onBoard = ({ view }) => new Map(view.piles.filter((pile) => pile.place?.type === 'cell' && pile.pieces.length && !isHollow(pile) && !isHeardOtherwise(lookOf(pile))).map(({ id, pieces }) => [keyOf(id), pieces]));
