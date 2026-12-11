@@ -26,7 +26,7 @@ internal object Say {
 
     fun deeds(of: Seat) = Move.Say("Deeds", at = listOf(Piles.deeds(of)))
 
-    fun buy(property: Property) = Move.Say("Buy for ${property.price.dollars}")
+    fun buy(property: Property) = Move.Say("Buy ${property.price.dollars}")
 
     fun bid(amount: Int) = Move.Say(amount.dollars)
 
@@ -36,7 +36,7 @@ internal object Say {
 
     fun sell(what: String, amount: Int) = Move.Say("Sell $what ${amount.dollars}")
 
-    fun mortgage(property: Property) = Move.Say("Mortgage for ${property.mortgage.dollars}")
+    fun mortgage(property: Property) = Move.Say("Mortgage ${property.mortgage.dollars}")
 
     fun lift(property: Property) = Move.Say("Pay off ${(property.mortgage + property.interest).dollars}")
 }
