@@ -8,6 +8,7 @@ import { deckOf, lookOf } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
 import { arrange } from './rack.js';
 import { roll, rolled } from './roll.js';
+import { countLines, showDrawings } from './sketch.js';
 import { sound } from './sound.js';
 import { isWide } from './table.js';
 import { typedOn } from './tray.js';
@@ -23,7 +24,8 @@ const GLIMPSE = 150;
 const TILE = sound('tile', 4);
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: sound('pen', 3), FLAP, PORTRAIT: FLAP };
+const PEN = sound('pen', 3);
+const MOVED = { DOMINO: TILE, NUMBER_TILE: TILE, CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, TOKEN: CHECKER, PEG: CHECKER, SOLDIER: CHECKER, COIN: sound('coin', 1), GEM: sound('gem', 1), PIN: sound('pin', 1), STONE: sound('stone', 1), MARBLE: sound('marble', 1), PAPER: PEN, FLAP, PORTRAIT: FLAP };
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -42,7 +44,7 @@ const OVER = sound('game_over');
 
 launch();
 
-const line = new Line(changed);
+const line = new Line(changed, drawn);
 let picked = null;
 // Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
 let spent = false;
@@ -94,6 +96,10 @@ const act = {
         spent = move.type === 'play';
         line.play(move);
     },
+
+    draw: (sketch, more) => line.draw(sketch, more),
+
+    drawings: () => line.drawings,
 
     vote: (game, isFor) => line.vote(game, isFor),
 
@@ -179,6 +185,17 @@ const act = {
     say: (text) => line.say(text),
 };
 
+// How many lines the pencils have drawn
+let lines = 0;
+
+function drawn(drawings) {
+    const now = countLines(drawings);
+
+    if (now > lines) PEN();
+    lines = now;
+    showDrawings(drawings);
+}
+
 function putDown() {
     if (spent) picked = null;
     spent = false;
@@ -239,7 +256,8 @@ function changed() {
 /** What the host showed before and now, without what lies on their boards where one has taken the other's place: none of that has moved. As the app's `comparable`. */
 function comparable(before, now) {
     const isChoosing = ({ view }) => view.piles.some(({ place }) => place?.shade === 'CHOICE');
-    if (!before || !now || isChoosing(before) === isChoosing(now)) return [before, now];
+    const hasBoard = ({ view }) => view.piles.some(({ place }) => place?.type === 'cell');
+    if (!before || !now || (isChoosing(before) === isChoosing(now) && hasBoard(before) === hasBoard(now))) return [before, now];
 
     return [before, now].map((shown) => ({ ...shown, view: { ...shown.view, piles: shown.view.piles.filter(({ place }) => place?.type !== 'cell') } }));
 }

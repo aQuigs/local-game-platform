@@ -62,7 +62,7 @@ export function typedOn({ pieces }, typed, key) {
 const leftOf = ({ lasts, end }) => Math.min(Math.max((end - performance.now()) / lasts, 0), 1);
 
 /** All of it has run through one that has not been turned over. */
-function sandTimer({ lasts = 1, end = 0 } = {}) {
+export function sandTimer({ lasts = 1, end = 0 } = {}) {
     const left = leftOf({ lasts, end });
 
     return h('svg', { class: 'sand', viewBox: '0 0 14 61', role: 'img', 'aria-label': `${Math.ceil(left * lasts / 1000)} seconds left`, 'data-lasts': lasts, 'data-end': end, style: `--left: ${left}` },

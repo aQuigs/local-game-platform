@@ -152,6 +152,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         KeepScreenOn()
 
         Box(Modifier.fillMaxSize()) {
+            val drawings = links.first().drawings.collectAsState(emptyMap())
+
             GameTable(
                 TableUi(
                     view = if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
@@ -162,6 +164,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     live = settled.mapValues { openly(it.value.live) },
                     peek = peek,
                     timer = shown.timer,
+                    drawings = remember { Drawings(drawings, links.first()::draw) },
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)

@@ -100,6 +100,9 @@ interface Game<S> {
     /** How long seats have from when this last changed until their [timeUp], or null while nothing is timed. */
     fun timer(state: S): Duration? = null
 
+    /** Whether seats see how much of that they have left. */
+    fun showsTimer(state: S): Boolean = true
+
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
 

@@ -45,6 +45,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** Put down on a sheet of paper. */
     PAPER,
 
+    /** To draw on. */
+    PAD,
+
     /** In a square tray, under a lid until their faces are seen. */
     LETTER_DIE(isRolled = true),
 
@@ -360,6 +363,20 @@ data class Gallows(val strokes: Int) : Piece {
         const val STROKES = 10
     }
 }
+
+/** A sheet of a pad that is bound in a [color], by its [number] among all that the game has used. What is on it is a [Drawing], which is sent apart from the view. */
+@Serializable
+@SerialName("sketch")
+data class Sketch(val number: Int, val color: PieceColor? = null) : Piece
+
+/** A card of words to choose from, each on a line of its own, of which the one to use is [at] that place. */
+@Serializable
+@SerialName("wordCard")
+data class WordCard(val lines: List<WordLine>, val at: Int) : Piece
+
+/** A [word] on a band of [color], after a [mark] for what kind it is. */
+@Serializable
+data class WordLine(val mark: String, val color: Dye, val word: String)
 
 /** A die with a letter on top, or two, so many quarter [turns] around. */
 @Serializable
