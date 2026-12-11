@@ -42,7 +42,7 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
 private fun moves(was: TableView, shown: TableView): List<Cue> {
     val (before, now) = comparable(was, shown)
 
-    return PieceKind.entries.filter { hasMoved(it, before, now) }.map { it.heard } + listOfNotNull(
+    return PieceKind.entries.filter { hasMoved(it, before, now) }.mapNotNull { it.heard } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes },
         Cue.HANDFUL_TAKEN.takeIf { isHandful(before, now) },
         Cue.PIECE_TAKEN.takeIf { travels(before, now).any { (to, from) -> isTaken(before, from, now, to) } },
@@ -59,12 +59,12 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
 }
 
 /** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
-private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD && it.kind != PieceKind.POND }
+private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
 
 /** What is heard as a piece comes to another pile or is rolled. */
-private val PieceKind.heard: Cue get() = when (this) {
+private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.SLIP, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Cue.CARD_MOVED
     PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
@@ -75,10 +75,11 @@ private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.PIN -> Cue.PIN_MOVED
     PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
-    PieceKind.MARBLE, PieceKind.POND -> Cue.MARBLE_MOVED
+    PieceKind.MARBLE -> Cue.MARBLE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
+    PieceKind.POND -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

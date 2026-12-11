@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -38,6 +39,7 @@ import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.pieces.OrbSheet
 import com.sqftware.gamenight.ui.pieces.PictureSheet
+import com.sqftware.gamenight.ui.pieces.pictured
 import kotlinx.coroutines.delay
 
 /** How long everything takes to get to where it is now, which is as long as until it is somewhere else. */
@@ -66,7 +68,8 @@ private fun Ponded(pile: PileView, pond: Pond, seat: Seat?, touch: Touch.Whole?,
     val own = pond.heads.getOrNull(side)
     var isAhead by remember(own) { mutableStateOf(false) }
     val onChomp by rememberUpdatedState {
-        if (touch != null) {
+        // Nothing comes of one while its head is on its way out, so none is sent to everyone
+        if (touch != null && own?.isUp != true) {
             isAhead = own?.reach == 0
             touch.onTouch()
         }
@@ -81,7 +84,7 @@ private fun Ponded(pile: PileView, pond: Pond, seat: Seat?, touch: Touch.Whole?,
 
     val marbles = pond.marbles.map { (if (it.isGold) Dye.YELLOW else Dye.WHITE) to gliding(it.x.toFloat(), it.y.toFloat()) }
     val heads = pond.heads.mapIndexed { at, head -> (if (at == side && isAhead) Pond.Head(seat, reach = 50, isUp = true) else head).run { gliding(NOSE - reach, if (isUp) 1.15f else 1f) } }
-    val (board, hippo, orb) = listOf(boards, hippos, OrbSheet).map { it.read(LocalResources.current) }
+    val (hippo, orb) = listOf(hippos, OrbSheet).map { it.read(LocalResources.current) }
 
     Box(
         modifier
@@ -89,11 +92,15 @@ private fun Ponded(pile: PileView, pond: Pond, seat: Seat?, touch: Touch.Whole?,
             .semantics { contentDescription = pile.label.shown() }
             .systemGestureExclusion()
             .pointerInput(Unit) { awaitPointerEventScope { while (true) if (awaitPointerEvent().changes.any { it.changedToDown() }) onChomp() } }
-            .drawBehind { turned(side) { put(boards, board, Rect(Offset.Zero, SIDE / 2)) } }
+            .rotate(-90f * side)
+            .pictured(boards)
             // A layer of their own, so that the board is not drawn again as they move
             .graphicsLayer {}
             .drawBehind {
-                turned(side) {
+                withTransform({
+                    scale(size.width / SIDE, size.width / SIDE, Offset.Zero)
+                    translate(SIDE / 2, SIDE / 2)
+                }) {
                     for ((dye, at) in marbles) put(OrbSheet, orb, Rect(at.value, MARBLE), dye.ordinal, row = 1)
                     heads.forEachIndexed { at, head ->
                         val (nose, larger) = head.value
@@ -110,12 +117,5 @@ private fun Ponded(pile: PileView, pond: Pond, seat: Seat?, touch: Touch.Whole?,
     )
 }
 
-/** With the hippo at [side] at the bottom, and the middle of the board where everything is measured from. */
-private fun DrawScope.turned(side: Int, draw: DrawScope.() -> Unit) = withTransform({
-    scale(size.width / SIDE, size.width / SIDE, Offset.Zero)
-    translate(SIDE / 2, SIDE / 2)
-    rotate(-90f * side, Offset.Zero)
-}, draw)
-
-private fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0) =
+private fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int, row: Int) =
     inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row) } }

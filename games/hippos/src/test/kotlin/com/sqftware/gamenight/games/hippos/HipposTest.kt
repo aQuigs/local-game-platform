@@ -105,6 +105,13 @@ class HipposTest : GameContract<HipposState>(Hippos) {
     }
 
     @Test
+    fun timeStopsUntilTheNextChompOnceNobodyHasForTenSeconds() {
+        val idle = pond(outOfReach).after(150)
+
+        assertEquals(listOf(true, false, true), listOf(pond(outOfReach).after(149), idle, idle.chomped(ann)).map { Hippos.timer(it) != null })
+    }
+
+    @Test
     fun everyMarbleStaysInThePondUntilItIsEaten() = everyMatch { match, told ->
         assertTrue(told, match.state.roll.values.all { it.at.length < RIM })
         assertEquals(told, 20, match.state.roll.size + match.state.hippos.sumOf { it.tray.size + it.mouth.size })

@@ -30,11 +30,11 @@ class PondTest {
     private val ann = Seat(0)
     private val id = PileId("pond")
     private val chomp = Move.Say("Chomp", at = listOf(id))
-    private val view = TableView(listOf(PileView(id, "2 marbles left", PileLayout.STACK, listOf(Pond(listOf(Pond.Marble(0, 90), Pond.Marble(-60, 10, isGold = true)), listOf(Pond.Head(ann), Pond.Head(), Pond.Head(Seat(1), reach = 50, isUp = true), Pond.Head()))), kind = PieceKind.POND)), hasChoices = false)
+    private fun view(head: Pond.Head) = TableView(listOf(PileView(id, "2 marbles left", PileLayout.STACK, listOf(Pond(listOf(Pond.Marble(0, 90), Pond.Marble(-60, 10, isGold = true)), listOf(head, Pond.Head(), Pond.Head(Seat(1), reach = 50, isUp = true), Pond.Head()))), kind = PieceKind.POND)), hasChoices = false)
     private val played = mutableListOf<Move>()
 
-    private fun show(vararg moves: Move) = compose.show {
-        GameTable(TableUi(view, listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = true, here = false)), mapOf(ann to moves.toList())), onMove = { _, move -> played += move })
+    private fun show(vararg moves: Move, head: Pond.Head = Pond.Head(ann)) = compose.show {
+        GameTable(TableUi(view(head), listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = true, here = false)), mapOf(ann to moves.toList())), onMove = { _, move -> played += move })
     }
 
     @Test
@@ -61,6 +61,14 @@ class PondTest {
         compose.onNodeWithContentDescription("2 marbles left").assertExists()
         compose.onNodeWithText("Chomp").performClick()
         assertEquals(listOf<Move>(chomp), played)
+    }
+
+    @Test
+    fun aTouchDoesNothingWhileItsHeadIsOnItsWayOut() {
+        show(chomp, head = Pond.Head(ann, reach = 50, isUp = true))
+
+        compose.onNodeWithTag(pileTag(id)).performTouchInput { down(center) }
+        assertEquals(emptyList<Move>(), played)
     }
 
     @Test

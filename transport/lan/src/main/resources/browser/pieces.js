@@ -330,7 +330,7 @@ const drawChessman = (pile, position, looks = '') => drawOnBoard(pile, position,
 const drawBlock = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'block');
 
 // In the order of their columns in orbs.webp
-const DYES = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'WHITE', 'BLACK'];
+export const DYES = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'WHITE', 'BLACK'];
 
 /** One that is not seen is under a lid. */
 function drawOrb(pile, position, looks = '') {

@@ -82,16 +82,16 @@ internal fun Map<Int, Marble>.rolled(resting: List<Int>): Map<Int, Marble> {
         for (i in marbles.indices) {
             marbles[i] = resting.fold(marbles[i].run { copy(at = at + roll * (1.0 / STEPS)) }.offRim()) { marble, side -> marble.turned(-side).offHead().turned(side) }
             for (j in 0 until i) {
-                val between = marbles[j].at - marbles[i].at
+                val (one, other) = marbles[i] to marbles[j]
+                val between = other.at - one.at
                 val deep = 2 * RADIUS - between.length
                 if (deep <= 0) continue
 
                 val way = between.to(1.0)
-                val (one, other) = listOf(marbles[i], marbles[j]).map { it.roll dot way }
-                val passed = way * ((1 + BOUNCE) / 2 * maxOf(one - other, 0.0))
+                val passed = way * ((1 + BOUNCE) / 2 * maxOf((one.roll - other.roll) dot way, 0.0))
 
-                marbles[i] = marbles[i].run { Marble(at - way * (deep / 2), roll - passed) }
-                marbles[j] = marbles[j].run { Marble(at + way * (deep / 2), roll + passed) }
+                marbles[i] = Marble(one.at - way * (deep / 2), one.roll - passed)
+                marbles[j] = Marble(other.at + way * (deep / 2), other.roll + passed)
             }
         }
     }
@@ -103,7 +103,8 @@ private fun Marble.offRim() = (at.length - (RIM - RADIUS)).let { deep -> if (dee
 
 /** Off the nose or a side of the head at the bottom, whichever it is less far into. */
 private fun Marble.offHead(): Marble {
-    val (aside, along) = HALF + RADIUS - abs(at.x) to at.y - (NOSE - RADIUS)
+    val aside = HALF + RADIUS - abs(at.x)
+    val along = at.y - (NOSE - RADIUS)
 
     return if (aside <= 0 || along <= 0) this else if (along < aside) bounced(Vector(0.0, 1.0), along) else bounced(Vector(-at.x.sign, 0.0), aside)
 }

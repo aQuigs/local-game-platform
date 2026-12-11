@@ -11,9 +11,6 @@ private val BITE = 45.0..185.0
 private const val HALF_MOUTH = 45.0
 private val middle = Vector(0.0, 115.0)
 
-/** Where it would eat a marble that rests in front of its nose. */
-private val bait = Vector(0.0, 80.0)
-
 /** How far a tick what it hits rolls on, and at most how far each way all the rest do as it hits the pond. */
 private const val KNOCK = 26.0
 private const val SHAKE = 6.0
@@ -37,14 +34,10 @@ data class Hippo(val side: Int, val step: Int = 0, val mouth: List<Int> = emptyL
         return marble.pushed(random.push(SHAKE) + if (isHit) (at - middle).to(KNOCK).turned(side) else Vector.NONE)
     }
 
-    /** How far [marble] is from where it would eat it. */
-    fun far(marble: Marble) = (bait.turned(side) - marble.at).length
+    /** Where it would eat a marble that rests in front of its nose. */
+    val bait get() = Vector(0.0, 80.0).turned(side)
 
-    /** [marble] on its way to there. */
-    fun drawn(marble: Marble) = marble.rollingTo(bait.turned(side))
-
-    val inMouth get() = Vector(0.0, NOSE - reach + HALF_MOUTH).turned(side)
-
-    /** In two rows to the right of it, and then over those. */
-    fun inTray(index: Int) = (Vector(170.0 + index % 5 * 41, 356.0 + index / 5 % 2 * 37) + if (index < 10) Vector.NONE else Vector(20.0, 18.0)).turned(side)
+    /** Where each marble is that it has eaten: in its mouth, or in two rows to the right of it and then over those. */
+    val eaten get() = mouth.map { it to Vector(0.0, NOSE - reach + HALF_MOUTH).turned(side) } +
+        tray.mapIndexed { index, marble -> marble to Vector(170.0 + index % 5 * 41 + index / 10 * 20, 356.0 + index / 5 % 2 * 37 + index / 10 * 18).turned(side) }
 }

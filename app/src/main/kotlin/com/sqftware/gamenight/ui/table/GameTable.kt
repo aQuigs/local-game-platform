@@ -231,7 +231,7 @@ fun GameTable(
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                             AmongTheCards {
                                 FarthestSeats()
-                                Strips(plan, plan.strips - plan.nearTable, board = null, plan.wholes, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
                     } else if (plan.board == null) {
@@ -250,7 +250,7 @@ fun GameTable(
                             } else {
                                 // All but the board, which needs all the height there is
                                 FarthestSeats(Corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
-                                Strips(plan, plan.strips, board = null, if (plan.board == null) emptyList() else plan.wholes, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
                             }
                         }
                         NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null)
@@ -260,7 +260,7 @@ fun GameTable(
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards {
                         FarthestSeats(Corner)
-                        Strips(plan, plan.strips, plan.board, plan.wholes, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                        Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
                 }
@@ -308,7 +308,7 @@ internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.to
 
 /** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
-private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, whole: List<PileView>, ui: TableUi, touches: Touches, modifier: Modifier, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val print = type.smallPrint.height()

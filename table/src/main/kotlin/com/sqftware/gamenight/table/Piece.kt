@@ -447,7 +447,7 @@ data class Pond(val marbles: List<Marble>, val heads: List<Head>) : Piece {
     @Serializable
     data class Marble(val x: Int, val y: Int, val isGold: Boolean = false)
 
-    /** Whose it is, if anyone's, how far out it is, in hundredths, and whether it is over the marbles. */
+    /** Whose it is, if anyone's, how far out it is, in thousandths too, and whether it is over the marbles. */
     @Serializable
     data class Head(val seat: Seat? = null, val reach: Int = 0, val isUp: Boolean = false)
 }
