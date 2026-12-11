@@ -13,11 +13,12 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **Devices sit together only if two versions agree.** Raise `PROTOCOL` with any change to the messages that an older app could not read, and `TABLE_WIRE` with any to the moves and views in them. `WireTest` and `TableWireTest` pin both.
 - **A tap never plays into what its player has not seen.** A move answers a snapshot and goes stale (`Match.play`), and one newly offered cannot be touched for a moment (`Offered`), except where a game has no choices, as War.
 - **A race goes to whoever moved first on their own screen,** so hosting is no advantage (`HostedMatch`). That holds up every move, so only while `Game.isContested`.
+- **A secret lies face down even on its own player's screen,** until they peek, where a game says so (`PileOf.peekers`). Nothing else there may tell of it: moves, sounds or whose turn it is.
 - **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation.
 - **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait.
 - **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (pieces that never overlap are as wide as fits), and text among them follows the font scale only up to 1.3.
 - **Any website can link into the app,** so a link joins by itself only a table nearby.
-- **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`).
+- **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`, and `seal.js` on the page).
 
 ## Product decisions
 
@@ -28,7 +29,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.
-- Friends elsewhere come straight to the host's home by an invite code. There is no server, so a home with no public address cannot host them.
+- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. There is no server, so a home with no public address cannot host them.
 - Every seat at one phone is offered only where seats take turns. With hands or a score sheet, the phone is passed around and shows a hand only while its player looks.
 - A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
 - A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. The host can end a game and keep the table.
@@ -63,10 +64,10 @@ scripts/emulator-lock.sh scripts/run.sh  # install and open the app (VARIANT=Rel
 scripts/screenshot.sh [name]         # → screenshots/<name>.png
 scripts/pr-media.sh <file> <caption>...  # upload shots, print the PR's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name> [pause ms]"  # a player from the Mac
-./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452
+./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452 or the invite it prints
 <python with playwright> scripts/browser-night.py  # two browsers play; first :tools:host:installDist
 # The app and players on the Mac play a real night. First assembleDebug assembleDebugAndroidTest (or assembleRelease), :tools:guest:installDist :tools:host:installDist
-scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts dominoes train uno phase10 flip7 (debug), smoke (release), silent away visit link; browser needs PYTHON=<python with playwright>
+scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts dominoes train uno phase10 flip7 (debug), smoke (release), silent away visit link invited; browser needs PYTHON=<python with playwright>
 ```
 
 ## Layout
@@ -81,7 +82,7 @@ transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (CC0, from Kenney's packs and FSD50K; the two chimes are synthesized)
-app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html and blocks.html draw its pigs and blocks)
+app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html and court.html draw its pigs, blocks and Coup's cards)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), and music (the scores of what the app plays)
 build-logic/         # the Gradle setup modules share

@@ -29,6 +29,9 @@ interface DeckGame<S, C : Piece> : Game<S> {
 
     fun notice(state: S, seat: Seat): Notice? = null
 
+    /** The seats that win or lose together, where any do. */
+    fun teams(state: S): List<Set<Seat>> = emptyList()
+
     /** What [seat] is told that no pile shows, which is no more than it may know. */
     fun facts(state: S, seat: Seat): List<Fact> = emptyList()
 
@@ -45,7 +48,7 @@ interface DeckGame<S, C : Piece> : Game<S> {
     fun scoreCards(state: S): Scores = emptyMap()
 
     override fun view(state: S, seat: Seat): TableView {
-        val partners = teams.firstOrNull { seat in it }.orEmpty() - seat
+        val partners = teams(state).firstOrNull { seat in it }.orEmpty() - seat
         // What a seat shares with its partners is said once, of the seat
         val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
 

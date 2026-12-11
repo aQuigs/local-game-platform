@@ -11,8 +11,7 @@ import com.sqftware.gamenight.platform.place
 import com.sqftware.gamenight.platform.visit
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.transport.internet.DirectInternet
-import com.sqftware.gamenight.transport.internet.Door
-import com.sqftware.gamenight.transport.internet.Router
+import com.sqftware.gamenight.transport.internet.OpenedByHand
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelChildren
@@ -33,16 +32,12 @@ class InternetTest {
     private val room = Room(Countdown, host = "Ann")
     private val sign = Sign("Ann", Countdown.name)
 
-    private val toThisDevice = object : Router {
-        override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T = whileOpen(Door("127.0.0.1", port))
-    }
-
     @Before
     fun asAPlayerWhoSaidYes() = allowTheLocalNetwork()
 
     @Test
     fun aGuestWithAnInviteIsSeated() = runBlocking(Dispatchers.Main) {
-        val internet = DirectInternet(toThisDevice)
+        val internet = DirectInternet(OpenedByHand("127.0.0.1"))
 
         internet.open(sign, address = null, room::serve) { invite ->
             val (bea) = visit(internet, internet.tableAt(invite)!!, "Bea")

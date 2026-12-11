@@ -3,7 +3,7 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The cards on a table: [PLAYING] cards, as its host likes them to look, or [ColorCard]s as one deck of them is printed. */
+/** The cards on a table: [PLAYING] cards, as its host likes them to look, or [ColorCard]s or [PrintedCard]s as one deck of them is printed. */
 enum class Deck(
     /** Whether a card has nothing in its corners, so that another beside it must not lie on it. */
     val isAllFace: Boolean = false,
@@ -18,6 +18,9 @@ enum class Deck(
 
     /** In a frame, as posters were in the 1920s. */
     DECO(isAllFace = true),
+
+    /** Painted, with whoever sits for it down to the waist. */
+    COURT(isAllFace = true),
 }
 
 enum class CardColor {
@@ -28,7 +31,7 @@ enum class CardColor {
     ;
 
     /** As a player says it. */
-    val word = name.lowercase().replaceFirstChar(Char::titlecase)
+    val word = capitalized(name)
 }
 
 /** What a [ColorCard] is, as a player [says] it. One that [counts] has a number after that. A hand is sorted in this order. */

@@ -113,7 +113,7 @@ object LiarsDice : Game<LiarsDiceState> {
 
             PileView(dice(owner), "", PileLayout.ROW, dice.map { die -> die.takeIf { seen } }, kind = PieceKind.DIE, faded = faded, rolls = dice.map { state.rounds })
         }
-        val lastBid = PileView(bidOn, "Bid", PileLayout.STACK, state.lastBid?.let { bid -> List(bid.count) { Die(bid.face) } }.orEmpty(), kind = PieceKind.DIE)
+        val lastBid = PileView(bidOn, "Bid", PileLayout.STACK, state.lastBid?.let { bid -> List(bid.count) { Die(checkNotNull(bid.face)) } }.orEmpty(), kind = PieceKind.DIE)
         val facts = listOf(Fact("Dice in play:", "${state.inPlay}")) + state.bids.toMap().map { (bidder, bid) -> Fact(bid.said, seats = setOf(bidder)) }
 
         // What the last call came to is the last word too: who won shows in how the game ended
@@ -160,7 +160,7 @@ object LiarsDice : Game<LiarsDiceState> {
 
         val said = when (first) {
             !in losers -> Notice("is spot on! Everyone else loses a die", first)
-            else -> Notice("${if (first in out) "is out" else "loses a die"}: there ${if (there == 1) "is" else "are"} ${counted(there, bid.face)}", first)
+            else -> Notice("${if (first in out) "is out" else "loses a die"}: there ${if (there == 1) "is" else "are"} ${counted(there, checkNotNull(bid.face))}", first)
         }
 
         return copy(contenders = left, turn = if (first in out) left.stillIn.inTurnAfter(first).first() else first, reveal = Reveal(losers, said))
@@ -175,7 +175,7 @@ object LiarsDice : Game<LiarsDiceState> {
         return copy(dice = rolled, seed = random.nextLong(), bids = emptyList(), reveal = null, rounds = rounds + 1)
     }
 
-    private val Bid.said get() = counted(count, face)
+    private val Bid.said get() = counted(count, checkNotNull(face))
 
     private fun counted(count: Int, face: Int) = "${numeral(count)} $face${if (count == 1) "" else "s"}"
 

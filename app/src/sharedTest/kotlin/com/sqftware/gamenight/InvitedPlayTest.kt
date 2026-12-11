@@ -81,6 +81,22 @@ class InvitedPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aFriendElsewhereWhoTapsTheirInviteIsAskedAndJoins() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        ann.hostsWar()
+        val invite = ann.invites()
+        show(bea)
+
+        bea.does { follow(invite) }
+        awaitText("Not now")
+        shoot("invite-tapped")
+        tap("Join")
+
+        awaitText("Waiting for Ann to deal")
+    }
+
+    @Test
     fun oneWhoseFriendsGameIsUnderWayIsLeftWhereTheyCameFrom() {
         val ann = phone("Ann")
         ann.hostsWar()

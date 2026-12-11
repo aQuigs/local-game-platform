@@ -20,6 +20,9 @@ class InviteTest {
     }
 
     @Test
+    fun anInviteIsSentAsALinkToThePage() = assertEquals("http://203.0.113.200:65535/#${invite.code}", invite.link)
+
+    @Test
     fun whatIsNotAWholeInviteIsNotRead() {
         for (text in listOf("", "Come play!", "gamenight:", "gamenight:AAAA", invite.code.dropLast(1), invite.code.dropLast(4), invite.code + "AAAA", invite.code.replace("gamenight:Ac", "gamenight:As"), invite.code.removePrefix("gamenight:"))) {
             assertNull(text, Invite.read(text))

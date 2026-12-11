@@ -13,6 +13,9 @@ enum class PileLayout {
     /** Thrown one on another, so that the last few show. */
     HEAP,
 
+    /** A handful, of which the last several show. */
+    LOOSE,
+
     /** Side by side, with every piece showing. */
     ROW,
 
@@ -137,7 +140,8 @@ enum class Glow {
  * what is bet on it, by what each is worth, from the bottom, or what marks it. [faded] are the positions of those to look past, as dice that
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
  * that was kept, whatever they show. [counts] are how many alike lie at each of its positions, where that is not one. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
- * of its positions, where an empty cell of a board has the first.
+ * of its positions, where an empty cell of a board has the first. [secret] is what its seat sees in place of [pieces] while it
+ * peeks, where there is more to see: on the device's screen those lie as anyone nearby may see them.
  */
 @Serializable
 data class PileView(
@@ -154,12 +158,13 @@ data class PileView(
     val counts: List<Int> = emptyList(),
     val tally: String = "",
     val glow: Map<Int, Glow> = emptyMap(),
+    val secret: List<Piece?> = emptyList(),
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)
 
     /** Whether it can only be a place for chips, as a pot is, with neither a name nor pieces. */
-    val isForChips: Boolean get() = label.isEmpty() && pieces.isEmpty()
+    val isForChips: Boolean get() = layout == PileLayout.STACK && label.isEmpty() && pieces.isEmpty()
 }
 
 internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pieces + gaps.size) - gaps
@@ -196,11 +201,11 @@ data class SideScore(val side: Set<Seat>, val points: Int)
 @Serializable
 data class SheetLine(val label: String, val marks: List<String>, val sum: Boolean = false)
 
-/** What is kept in writing, such as the scores of a table, where a seat chooses which line to score on. No two lines have the same label. */
+/** What is kept in writing, such as the scores of a table, where a seat chooses which line to score on. No two lines have the same label, and whoever looks at it has the first column. */
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. The [notebook] is its seat's own, with what it has seen for itself of each other, beside which its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. */
+/** [partners] are the other seats on the side of the one whose view it is. [hasChoices] is as for [Game]. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, beside which its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -215,4 +220,11 @@ data class TableView(
     val deck: Deck = Deck.PLAYING,
     val board: PrintedBoard? = null,
     val notebook: Sheet? = null,
-)
+    val ask: String = "",
+) {
+    /** As its seat sees it while it peeks. */
+    val peeked: TableView get() = copy(piles = piles.map { if (it.secret.isEmpty()) it else it.copy(pieces = it.secret) })
+
+    /** Whether [move] is made with pieces that are only seen by peeking, so that what can be made would tell of them. */
+    fun isSecret(move: Move): Boolean = piles.any { it.secret.isNotEmpty() && (move as? Move.Play)?.from == it.id }
+}

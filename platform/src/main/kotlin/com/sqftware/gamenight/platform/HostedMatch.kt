@@ -115,6 +115,8 @@ internal class HostedMatch(
 
     /** Nobody can move until what happens by itself has, so nothing else can come first. */
     private fun goOnward() {
-        current.value.onward?.let { next -> pace.inAMoment { synchronized(lock) { reach(next) } } }
+        val match = current.value
+
+        match.onward?.let { next -> pace.after(match.pause) { synchronized(lock) { reach(next) } } }
     }
 }

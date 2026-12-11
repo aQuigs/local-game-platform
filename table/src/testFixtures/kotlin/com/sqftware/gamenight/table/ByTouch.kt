@@ -24,6 +24,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Say -> if (move.bid == null) move == untouched.says.singleOrNull { it.word == move.word } else move == untouched.bids[move.bid] && canChoose(move.bid)
         is Move.Roll -> move == picking(move.pile, move.kept)?.rolling
         is Move.Score -> move == untouched.scores[move.line]
+        is Move.Point -> move == untouched.points[move.seat]
     }
 
     private fun offer(pick: Pick?) = offers.getOrPut(pick) { Offer(view, moves, pick) }
@@ -35,10 +36,10 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
 
     private fun lifting(pile: PileId): Offer? = if (pile in untouched.lifting) offer(untouched.lift(pile)) else null
 
-    /** A bid is come to from the one below it on its face, if there is one, by one more. */
+    /** A bid is come to from the one like it below, if there is one, by one more. */
     private fun canChoose(bid: Bid): Boolean {
-        val below = untouched.bids.keys.filter { it.face == bid.face && it.count < bid.count }.maxOfOrNull { it.count }
+        val below = untouched.bids.keys.filter { it.isLike(bid) && it.count < bid.count }.maxOfOrNull { it.count }
 
-        return below == null || untouched.nearest(below + 1, bid.face) == bid
+        return below == null || untouched.nearest(below + 1, bid) == bid
     }
 }

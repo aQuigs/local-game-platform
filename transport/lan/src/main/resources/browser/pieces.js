@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { keyOf } from './offer.js';
 
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
-const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
+export const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
 const RANKS = { TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', TEN: '10', JACK: 'J', QUEEN: 'Q', KING: 'K', ACE: 'A', JOKER: '★︎' };
 const PICTURED = ['JACK', 'QUEEN', 'KING', 'JOKER'];
 
@@ -148,18 +148,28 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
 const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined });
 
 /** The decks with nothing in the corners of their cards, as the app's `Deck` has it. */
-export const ALL_FACE = ['DECO'];
+export const ALL_FACE = ['DECO', 'COURT'];
+
+/** The decks of cards that are all picture, in the order of their columns in a file called after the deck, which ends with the back. */
+export const PRINTS = {
+    COURT: ['DUKE', 'ASSASSIN', 'CAPTAIN', 'AMBASSADOR', 'CONTESSA'],
+};
+
+function printed(deck, print) {
+    const all = [...PRINTS[deck], undefined];
+
+    return h('i', { class: 'picture', style: `background: url(${deck.toLowerCase()}.webp) ${pictureAt(all.indexOf(print), 0, all.length)} / ${all.length * 100}% 100%` });
+}
 
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
 function drawDeckCard(pile, card, looks, onclick) {
     const { deck } = document.documentElement.dataset;
-    const { sign = 'BACK', number = 0, color = '' } = card ?? {};
+    const { print, sign = 'BACK', number = 0, color = '' } = card ?? {};
     const { says, counts } = SIGNS[sign] ?? {};
-    const name = card ? `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim() : 'face-down card';
+    const name = !card ? 'face-down card' : print?.toLowerCase() ?? `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim();
 
     return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
-        picture(`${deck}_${sign}${counts ? `_${number}` : ''}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`),
-        color && picture(`${deck}_${color}`),
+        PRINTS[deck] ? printed(deck, print) : [picture(`${deck}_${sign}${counts ? `_${number}` : ''}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`), color && picture(`${deck}_${color}`)],
     );
 }
 
@@ -228,7 +238,7 @@ function drawTableDie(pile, position, looks = '', onclick = undefined) {
     const place = dieAt(pile, position);
     if (die?.type === 'oddDie') return drawOddDie(die, looks, onclick, place);
 
-    return drawDie(die?.face, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, { onclick, pressed: onclick && `${looks === 'picked'}`, place });
+    return drawDie(die?.face, looks, { onclick, pressed: onclick && `${looks === 'picked'}`, place });
 }
 
 function drawDomino(pile, position, looks = '', onclick = undefined) {
@@ -244,7 +254,7 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
 function drawOnBoard(pile, position, looks, made, picture) {
     const face = LOOKS[pile.kind].spoken(pile.pieces[position]);
 
-    return h('div', { class: `card man ${made} ${face} ${looks} ${pile.faded?.includes(position) ? 'dim' : ''}`, ...followed(pile, face) }, picture);
+    return h('div', { class: `card man ${made} ${face} ${looks}`, ...followed(pile, face) }, picture);
 }
 
 const carved = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
@@ -329,6 +339,9 @@ function drawPictureCard(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+const drawCoin = (pile, position, looks = '', onclick = undefined) =>
+    h(onclick ? 'button' : 'div', { class: `card coin ${looks}`, onclick, 'aria-label': 'coin', ...followed(pile, 'coin') }, carved('COIN'));
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
@@ -345,9 +358,12 @@ export const LOOKS = {
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
+    COIN: { called: 'Cards', draw: drawCoin, pile: 'coins' },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice', isRolled: true },
+    // Drawn by its board
+    PEG: { called: 'Board', pile: '' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];
 
-export const drawPiece = (pile, ...how) => lookOf(pile).draw(pile, ...how);
+export const drawPiece = (pile, position, looks = '', ...how) => lookOf(pile).draw(pile, position, pile.faded?.includes(position) ? `${looks} dim` : looks, ...how);

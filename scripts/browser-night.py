@@ -44,7 +44,9 @@ def hosting(game, seed):
     host = subprocess.Popen([HOST, "Mac", "3", str(port), str(seed), game], stdout=subprocess.PIPE, text=True)
 
     try:
-        assert "Hosting" in host.stdout.readline(), "the host did not open its table"
+        opened = host.stdout.readline()
+        assert "Hosting" in opened, "the host did not open its table"
+        host.invite = opened.split()[-1]
         yield f"http://127.0.0.1:{port}/", host
     finally:
         host.kill()
@@ -148,7 +150,11 @@ def war(browser):
 def shithead(browser):
     with hosting("shithead", 1) as (address, host):
         bea, cy = window(browser), window(browser, PHONE)
-        join(bea, address, "Bea")
+        # Bea is elsewhere, where an old invite is no good, and a page given another asks for a seat by it
+        join(bea, host.invite[:-40] + "A" * 40, "Bea")
+        expect(bea.get_by_text("ask for a new invite")).to_be_visible(timeout=20_000)
+        shot(bea, "invite-no-good")
+        bea.goto(host.invite)
         join(cy, address, "Cy")
 
         expect(bea.locator(".hand .card")).to_have_count(3)
@@ -183,7 +189,7 @@ def shithead(browser):
         bea.reload()
         expect(bea.locator(".hand .card")).to_have_count(held)
         again = bea.context.new_page()
-        join(again, address, "Bea")
+        join(again, host.invite, "Bea")
         expect(bea.get_by_text("You are at this table in another window.")).to_be_visible()
 
 

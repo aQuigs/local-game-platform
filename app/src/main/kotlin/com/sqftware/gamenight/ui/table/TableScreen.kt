@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -95,7 +96,9 @@ fun TableScreen(
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
-        LinkedTable(players, links, role, game, guide, orders, onlookers, pencil)
+        CompositionLocalProvider(LocalWording provides LocalWording.current.copy(names = players.map { it.name })) {
+            LinkedTable(players, links, role, game, guide, orders, onlookers, pencil)
+        }
     }
 }
 
@@ -109,8 +112,13 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val shown = snapshots[links.first().seat]
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
-    val peek = rememberPeek(hides = open != shown?.view)
+    val peeked = shown?.view?.peeked
+    val peek = rememberPeek(hides = open != peeked)
     val hidden = peek?.isOpen == false
+
+    // What can be played would tell of the cards it can be played with
+    fun openly(moves: List<Move>) = if (!hidden) moves else if (onlookers.isEmpty()) moves.filterNot { shown?.view?.isSecret(it) == true } else emptyList()
+
     val over = shown?.outcome != null
     val resultDue by produceState(initialValue = false, over) {
         if (over) {
@@ -142,17 +150,18 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         Box(Modifier.fillMaxSize()) {
             GameTable(
                 TableUi(
-                    view = if (hidden) checkNotNull(open) else shown.view.keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
+                    view = if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
-                    // What can be played would tell of the cards it can be played with
-                    moves = if (hidden) emptyMap() else settled.mapValues { it.value.moves },
+                    moves = settled.mapValues { openly(it.value.moves) },
                     // A game that is over has its own say of what comes next
                     holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
-                    live = if (hidden) emptyMap() else settled.mapValues { it.value.live },
+                    live = settled.mapValues { openly(it.value.live) },
                     peek = peek,
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
+                    // A seat's look at its own secrets is over with the move it was for
+                    if (onlookers.isEmpty()) peek?.end()
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
                 },
                 Modifier.insideRail(),

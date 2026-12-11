@@ -64,7 +64,7 @@ object Euchre : CardGame<EuchreState> {
     override val players = 4..4
     override val options = listOf(stickTheDealer, aloneOption, sureWinners, jokerOption, targetOption)
     override val hasHands = true
-    override val teams = partners
+    override fun teams(state: EuchreState) = partners
 
     private const val HAND = 5
 
@@ -118,7 +118,7 @@ object Euchre : CardGame<EuchreState> {
         state.trump?.let { add(Fact("Trump", it.word)) }
         state.maker?.let { add(Fact("Maker", if (it.alone == true) "Alone" else "", setOf(it.seat))) }
         if (state.maker != null) {
-            partners.mapTo(this) { Fact("Tricks", "${state.taken(it)}", it) }
+            partners.mapTo(this) { Fact("Tricks", "${state.tricks.taken(it)}", it) }
         }
     }
 
@@ -271,14 +271,12 @@ object Euchre : CardGame<EuchreState> {
 
         fun scores(taken: Int) = scoresAfter(taken).mapValues { (_, score) -> minOf(score, rules[targetOption]) }
 
-        return scores(taken(makers)) == scores(HAND - taken(defenders))
+        return scores(tricks.taken(makers)) == scores(HAND - tricks.taken(defenders))
     }
 
-    private fun EuchreState.scored() = copy(scores = scoresAfter(taken(makers)))
+    private fun EuchreState.scored() = copy(scores = scoresAfter(tricks.taken(makers)))
 
     private fun EuchreState.scoresAfter(taken: Int): Scores = result(taken).let { (side, points) -> scores.adding { if (it == side) points else 0 } }
-
-    private fun EuchreState.taken(side: Set<Seat>) = side.sumOf { tricks.taken(it) }
 
     private val EuchreState.makers get() = partners.first { checkNotNull(maker).seat in it }
 
@@ -292,7 +290,7 @@ object Euchre : CardGame<EuchreState> {
     }
 
     private fun EuchreState.handWord(): Notice {
-        val (side, worth) = result(taken(makers))
+        val (side, worth) = result(tricks.taken(makers))
         val points = if (worth == 1) "1 point" else "$worth points"
 
         return Notice(if (side == makers) "and partner score $points" else "and partner euchre them for $points", side.first())

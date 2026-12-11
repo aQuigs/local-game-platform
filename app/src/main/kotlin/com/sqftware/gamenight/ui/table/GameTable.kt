@@ -48,6 +48,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
@@ -83,6 +84,9 @@ private val MiddleRoom = 76.dp
 /** Beside a board, what a card in a hand is at least as wide as, and the height that it and the hand leave all else. */
 private val HandCard = 48.dp
 private val AroundBoard = 250.dp
+
+/** The width of what lies beside a hand. */
+private val BesideHand = 80.dp
 
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
@@ -124,7 +128,9 @@ fun GameTable(
                 // Clear of the corner, and a name alone still in the middle
                 val clear = Modifier.padding(start = if (groups.size == 1 && !seat.here) corner else 0.dp, end = if (group == groups.last()) corner else 0.dp)
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, Modifier.weight(1f))
+                val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
+
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui.view, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }
@@ -133,7 +139,7 @@ fun GameTable(
     fun NearSeat(width: Dp, tallest: Dp) {
         Controls(plan.near) {
             onNotebook?.let { NotebookMark(it) }
-            if (plan.hand?.pile?.kind == PieceKind.CARD && onOrder != null) {
+            if (plan.hand?.pile?.kind == PieceKind.CARD && ui.view.deck !in Print.sheets && onOrder != null) {
                 OrderMark(order.other, plan.hand.pile.pieces.any { it is ColorCard }, onOrder)
             }
         }
@@ -143,11 +149,17 @@ fun GameTable(
                 return@let
             }
 
-            val whole = it.look.apart.takeIf { apart -> apart >= 1 }
+            val room = if (plan.isBesideHand) width - BesideHand else width
             val largest = min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard))
-            val card = if (it.shown.isEmpty()) 1.dp else handCard(it.shown.size, width - HandMargin * 2, if (whole == null) TableCard else HandCard, largest, whole ?: OVERLAP.start)
+            val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else TableCard to OVERLAP.start
+            val card = if (it.isSpent) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
 
-            Hand(it, plan.near, touches.piles[it.pile.id], card, width)
+            Row(verticalAlignment = Alignment.Bottom) {
+                if (plan.isBesideHand) {
+                    Band(plan.nearTable, touches.piles, name = 0.dp, TableCard, Modifier.size(BesideHand, card * it.look.aspect), Alignment.BottomCenter)
+                }
+                Hand(it, plan.near, touches.piles[it.pile.id], card, room)
+            }
         }
     }
 
@@ -246,9 +258,10 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val said = type.titleMedium.height() + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared in strips) MiddleRoom else 0.dp
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
+        val pegged = if (plan.pegBoard == null) 0.dp else min(maxWidth / PEG_BOARD_ASPECT, room / 3) + Gap
         val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - boarded - lanes, name, strips)
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - pegged - boarded - lanes, name, strips)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
@@ -274,6 +287,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
                 Across(it, Alignment.TopCenter)
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
+            plan.pegBoard?.let { PegBoard(it, touches.piles[it.id], Modifier.height(pegged - Gap).align(Alignment.CenterHorizontally)) }
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
@@ -325,5 +339,8 @@ private fun Aside(pile: PileView) {
 
 private val suits = Regex("[${Suit.entries.joinToString("") { "${it.symbol}" }}]")
 
-/** A notice as it is said in [wording]: of the player called [name], when it is about one. Its suits are plain type: a phone's own emoji for the black ones hardly shows on the felt. */
-fun Notice.about(name: String?, wording: Wording): String = listOfNotNull(name, wording.of(text).replace(suits, "$0\uFE0E")).joinToString(" ")
+/** With its suits as plain type: a phone's own emoji for the black ones hardly shows on the felt. */
+fun String.withPlainSuits(): String = replace(suits, "$0\uFE0E")
+
+/** A notice as it is said in [wording]: of the player called [name], when it is about one. */
+fun Notice.about(name: String?, wording: Wording): String = listOfNotNull(name, wording.of(text).withPlainSuits()).joinToString(" ")

@@ -26,9 +26,12 @@ class TableWireTest {
             Move.Say("Pass") to """{"type":"say","word":"Pass"}""",
             Move.Say("Collect", listOf(pile)) to """{"type":"say","word":"Collect","at":[{"name":"pile"}]}""",
             Move.Say("Bid four 5s", bid = Bid(4, 5)) to """{"type":"say","word":"Bid four 5s","bid":{"count":4,"face":5}}""",
+            Move.Say("Bid 3 hearts", bid = Bid(3, suit = Suit.HEARTS)) to """{"type":"say","word":"Bid 3 hearts","bid":{"count":3,"suit":"HEARTS"}}""",
+            Move.Say("Bid 3 no trump", bid = Bid(3)) to """{"type":"say","word":"Bid 3 no trump","bid":{"count":3}}""",
             Move.Say("Red", color = CardColor.RED) to """{"type":"say","word":"Red","color":"RED"}""",
             Move.Roll(PileId("dice")) to """{"type":"roll","pile":{"name":"dice"}}""",
             Move.Roll(PileId("dice"), listOf(0, 3)) to """{"type":"roll","pile":{"name":"dice"},"kept":[0,3]}""",
+            Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Score("Full house", 25) to """{"type":"score","line":"Full house","points":25}""",
         )
 
@@ -55,7 +58,7 @@ class TableWireTest {
     fun eachWayAPileLiesIsWrittenLikeThis() {
         val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
 
-        assertEquals(listOf("STACK", "HEAP", "ROW", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
+        assertEquals(listOf("STACK", "HEAP", "LOOSE", "ROW", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
     }
 
     @Test
@@ -97,6 +100,22 @@ class TableWireTest {
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun whatAPileShowsOnlyToOneWhoPeeksIsWrittenLikeThis() {
+        val pile = PileView(PileId("hand", Seat(1)), "", PileLayout.SPREAD, listOf(null), secret = listOf(PrintedCard(Print.DUKE)))
+        val written = """{"id":{"name":"hand","seat":1},"label":"","layout":"SPREAD","pieces":[null],"secret":[{"type":"print","print":"DUKE"}]}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun aPileOfCoinsIsWrittenLikeThis() {
+        val pile = PileView(PileId("purse"), "", PileLayout.LOOSE, listOf(Coin), kind = PieceKind.COIN)
+
+        assertEquals("""{"id":{"name":"purse"},"label":"","layout":"LOOSE","pieces":[{"type":"coin"}],"kind":"COIN"}""", Json.encodeToString(PileView.serializer(), pile))
     }
 
     @Test
@@ -163,6 +182,9 @@ class TableWireTest {
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
     }
+
+    @Test
+    fun aPegIsWrittenLikeThis() = assertEquals("""{"type":"peg","track":1,"hole":-1}""", written(Peg(track = 1, hole = -1)))
 
     @Test
     fun aPortraitIsWrittenLikeThis() {

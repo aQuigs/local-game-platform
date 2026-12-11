@@ -55,6 +55,7 @@ import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
@@ -90,7 +91,7 @@ import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
-import com.sqftware.gamenight.ui.table.bidFaceTag
+import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.DiceSet
@@ -395,7 +396,7 @@ class TableShots {
     fun theListOfGames() {
         compose.runOnUiThread {
             compose.activity.setContent {
-                GameNightTheme { HomeScreen(Catalog, favorites = setOf("Hearts", "War"), PieceKind.CARD, PlayerName("Ann", isChosen = true), asksName = false, offersUpdate = false, onRename = {}, onMedium = {}, onPick = {}, onFavorite = { _, _ -> }, onJoin = {}, invitedTo = { null }, onAccept = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {}) }
+                GameNightTheme { HomeScreen(Catalog, favorites = setOf("Hearts", "War"), PieceKind.CARD, PlayerName("Ann", isChosen = true), asksName = false, offersUpdate = false, onRename = {}, onMedium = {}, onPick = {}, onFavorite = { _, _ -> }, onJoin = {}, invitedTo = { null }, considered = null, onAccept = {}, onConsidered = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {}) }
             }
         }
 
@@ -604,8 +605,8 @@ class TableShots {
             compose.shoot("dice-$players-unrolled")
             LiarsDice.shoot(table, "dice-$players-first", rules) { now -> now.moves.all { it is Move.Say && it.bid != null } }
             LiarsDice.shoot(table, "dice-$players-turn", rules) { liar in it.moves }
-            compose.onNodeWithContentDescription("More dice").performClick()
-            compose.onNodeWithTag(bidFaceTag(6)).performClick()
+            compose.onNodeWithContentDescription("More").performClick()
+            compose.onNodeWithTag(bidTag(Bid(1, 6))).performClick()
             compose.shoot("dice-$players-chosen")
             shootTurned("dice-$players-chosen")
             LiarsDice.shoot(table, "dice-$players-called", rules) { Move.Say("Roll the dice") in it.moves }

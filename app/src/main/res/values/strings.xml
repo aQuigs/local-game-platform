@@ -143,6 +143,7 @@
     <string name="invite_by_hand_help">To find it, search the web for “what is my IP”. It looks like 203.0.113.7</string>
     <string name="invite_by_hand_unread">That is not a public address.</string>
     <string name="invite_by_hand_done">Done</string>
+    <string name="invite_consider">Join %1$s?</string>
     <string name="invite_help">Paste the message your friend sent you.</string>
     <string name="invite_unread">There is no invite in that. Copy your friend\'s whole message.</string>
 
@@ -243,9 +244,14 @@
         <item quantity="one">%1$s, %2$d piece</item>
         <item quantity="other">%1$s, %2$d pieces</item>
     </plurals>
+    <plurals name="coins_described">
+        <item quantity="one">%1$s, %2$d coin</item>
+        <item quantity="other">%1$s, %2$d coins</item>
+    </plurals>
     <string name="dice_count">%1$d ×</string>
-    <string name="bid_fewer">Fewer dice</string>
-    <string name="bid_more">More dice</string>
+    <string name="bid_fewer">Fewer</string>
+    <string name="bid_more">More</string>
+    <string name="bid_no_trump">No trump</string>
     <string name="pile_owned">%1$s: %2$s</string>
     <string name="table_aside">%1$s: %2$d</string>
     <string name="table_play">Play</string>
@@ -260,6 +266,7 @@
     <string name="sheet_penciled">%1$s could score %2$d</string>
     <string name="table_keep_or_score">Tap dice to keep, or a line to score on</string>
     <string name="table_score_hint">Tap a line to score on</string>
+    <string name="table_point">Tap a player</string>
     <string name="table_your_turn">Your turn</string>
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_die">Pick a die</string>

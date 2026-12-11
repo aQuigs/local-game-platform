@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.transport.internet
 
-import com.sqftware.gamenight.platform.PublicAddress
-
 /** What stands between this device and the internet. */
 interface Router {
     /**
@@ -12,6 +10,6 @@ interface Router {
 }
 
 /** A router whose owner has it send the port on, and says its [address]. */
-internal class OpenedByHand(private val address: PublicAddress) : Router {
-    override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T = whileOpen(Door(address.text, port))
+class OpenedByHand(private val address: String) : Router {
+    override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T = whileOpen(Door(address, port))
 }

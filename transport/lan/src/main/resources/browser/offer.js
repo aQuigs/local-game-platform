@@ -3,13 +3,16 @@
 export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
 
 /** Whether the table shows what a pile is called. */
-export const isNamed = ({ layout, label, place }) => (layout === 'STACK' || layout === 'HEAP') && label !== '' && place?.type !== 'cell';
+export const isNamed = ({ layout, label, place }) => ['STACK', 'HEAP', 'LOOSE'].includes(layout) && label !== '' && place?.type !== 'cell';
 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
 const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);
 const isPickOf = (swap, { from, positions }) => positions.length === 1 && isEnd(swap, from, positions[0]);
 
 const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position)) && pick.positions.length <= (play.most ?? play.positions.length);
+
+/** What a bid is on, in words that sort from low to high. */
+export const bidOn = ({ face, suit }) => `${face ?? suit ?? 'no trump'}`;
 
 const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
@@ -48,6 +51,7 @@ export class Offer {
         this.bid = this.bids.find((say) => isSame(say, chosen)) ?? this.bids[0];
         this.scores = new Map(kind('score').map((score) => [score.line, score]));
         this.score = kind('score').find((score) => isSame(score, chosen));
+        this.points = new Map(kind('point').map((point) => [point.seat, point]));
         [this.#roll] = kind('roll');
         this.keeps = this.#roll?.kept?.length > 0;
         this.sources = new Set([...this.#plays.map(from), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...(this.keeps ? [keyOf(this.#roll.pile)] : [])]);
@@ -73,16 +77,24 @@ export class Offer {
 
         const taken = whole.filter((take) => !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
         const said = this.says.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
-        const touches = [...[...flips, ...(this.pick ? [] : taken)].map((move) => [from(move), move]), ...said];
+        const pointed = view.piles.filter(({ id }) => this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
+        const touches = [...[...flips, ...(this.pick ? [] : taken)].map((move) => [from(move), move]), ...said, ...pointed];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
         this.touches = new Map([...once, ...this.ready]);
     }
 
-    /** Of the bids on `face`, the one whose count is nearest to `count`. */
-    nearest(count, face) {
+    /** A bid of each face or suit there is to bid on, from low to high. */
+    get bidKinds() {
+        const kinds = new Map(this.bids.map(({ bid }) => [bidOn(bid), bid]));
+
+        return [...kinds.keys()].sort().map((on) => kinds.get(on));
+    }
+
+    /** Of the bids like `kind`, the one whose count is nearest to `count`. */
+    nearest(count, kind) {
         const off = (say) => Math.abs(say.bid.count - count);
 
-        return this.bids.filter((say) => say.bid.face === face).sort((a, b) => off(a) - off(b))[0];
+        return this.bids.filter((say) => bidOn(say.bid) === bidOn(kind)).sort((a, b) => off(a) - off(b))[0];
     }
 
     isPicked(pile, position) {

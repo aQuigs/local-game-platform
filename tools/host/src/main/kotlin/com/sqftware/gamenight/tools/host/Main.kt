@@ -4,10 +4,14 @@ import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.Room
+import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.table.BoardPictures
+import com.sqftware.gamenight.transport.internet.DirectInternet
+import com.sqftware.gamenight.transport.internet.OpenedByHand
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.DEFAULT_PORT
 import com.sqftware.gamenight.transport.lan.hostOverLan
+import com.sqftware.gamenight.transport.lan.page
 import kotlin.random.Random
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
@@ -34,10 +38,15 @@ fun main(args: Array<String>) {
     // A seed deals the same game every time, for whoever has to know how long a night will take
     val room = Room(game, host = args[0], seeds = { seed ?: Random.nextLong() })
 
+    val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, "com.sqftware.gamenight", "gamenight")
+    val internet = DirectInternet(OpenedByHand("127.0.0.1"), port = 0, page = { page(browsers) })
+
     runBlocking {
-        hostOverLan(room::serve, port, Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, "com.sqftware.gamenight", "gamenight")) { opened ->
-            println("Hosting ${game.name} on port $opened")
-            playAsHost(room, players, PAUSE, REST, ::println)
+        hostOverLan(room::serve, port, browsers) { opened ->
+            internet.open(Sign(args[0], game.name), address = null, room::serve) { invite ->
+                println("Hosting ${game.name} on port $opened, and by invite at $invite")
+                playAsHost(room, players, PAUSE, REST, ::println)
+            }
         }
     }
 }

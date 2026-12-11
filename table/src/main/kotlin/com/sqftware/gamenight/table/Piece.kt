@@ -27,6 +27,10 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PHRASE(isCard = true),
     TOKEN,
     PICTURE_CARD(isCard = true),
+    COIN,
+
+    /** All of one pile, which is a board with tracks of holes for them. */
+    PEG,
 }
 
 @Serializable
@@ -207,6 +211,11 @@ data class Token(val picture: Int, val name: String) : Piece
 @SerialName("pictureCard")
 data class PictureCard(val picture: Int, val name: String) : Piece
 
+/** One of many alike. */
+@Serializable
+@SerialName("coin")
+data object Coin : Piece
+
 /** A stand for a card, by the color of the card. */
 enum class Frame {
     RED,
@@ -245,6 +254,11 @@ enum class Person {
     val word = capitalized(name)
 }
 
+/** In a hole of one of the three tracks of a board: 0 and -1 are where it starts, and 121 ends every track. */
+@Serializable
+@SerialName("peg")
+data class Peg(val track: Int, val hole: Int) : Piece
+
 enum class PieceColor {
     WHITE,
     BLACK,
@@ -256,7 +270,7 @@ enum class PieceColor {
     val word = capitalized(name)
 }
 
-private fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
+internal fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
 
 /** Shares out all of these among [hands], one at a time and in turn, so that the first few may get one more than the rest. */
 fun <T> List<T>.dealtOut(hands: Int): List<List<T>> = List(hands) { hand -> filterIndexed { position, _ -> position % hands == hand } }

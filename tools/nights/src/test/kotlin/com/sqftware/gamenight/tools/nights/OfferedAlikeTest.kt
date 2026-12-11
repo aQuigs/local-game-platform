@@ -16,8 +16,8 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.transport.lan.node
 import java.io.File
-import java.io.IOException
 import java.lang.reflect.Modifier
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
@@ -29,7 +29,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -46,7 +45,7 @@ private const val SHOWN = """{"told":"""
 private const val WHOLE = 4_000
 
 /** What an offer tells that follows from the rest of it, or that only makes a touch. */
-private val FOLLOWS = setOf("bids", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift")
+private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift")
 
 /** What a seat can do is worked out by `Offer` for the app and by `offer.js` for the page, which must come to the same. */
 class OfferedAlikeTest {
@@ -98,12 +97,13 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(6)) {
+        return when (nextInt(7)) {
             0 -> Move.Flip(from, to)
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
             3 -> Move.Play(from, listOf(0, 1, 2), to, most = 2)
-            4 -> Move.Swap(from, some, listOf(from, to).random(this), other)
+            4 -> Move.Point(Seat(0))
+            5 -> Move.Swap(from, some, listOf(from, to).random(this), other)
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() })
         }
     }
@@ -164,10 +164,11 @@ class OfferedAlikeTest {
             "says" to says,
             "pressed" to pressed,
             "bid" to bids[bid],
-            "nearest" to bid?.let { (count) -> Die.faces.flatMap { face -> (-1..1).map { bids[nearest(count + it, face)] } } },
+            "nearest" to bid?.let { (count) -> bidKinds.flatMap { kind -> (-1..1).map { bids[nearest(count + it, kind)] } } },
             "scores" to scores.values,
             "score" to score,
             "keeps" to keeps,
+            "points" to points.values,
             "touchesPiles" to touchesPiles,
             "rolling" to rolling,
             "onlyTurn" to onlyTurn,
@@ -214,16 +215,9 @@ class OfferedAlikeTest {
     private fun answers(): File {
         val answers = folder.newFile()
 
-        // Named as modules, which Node needs of a file outside a package
-        for ((from, to) in listOf("/browser/offer.js" to "offer.mjs", "/offers.mjs" to "offers.mjs")) {
-            folder.newFile(to).writeText(checkNotNull(javaClass.getResource(from)).readText())
-        }
-
-        val node = try {
-            ProcessBuilder("node", "offers.mjs").directory(folder.root).redirectInput(questions).redirectOutput(answers).redirectError(ProcessBuilder.Redirect.INHERIT).start()
-        } catch (missing: IOException) {
-            assumeTrue("Node is not here", System.getenv("CI") == "true")
-            throw missing
+        val node = folder.node(mapOf("offer.mjs" to "/browser/offer.js", "offers.mjs" to "/offers.mjs"), "offers.mjs") {
+            redirectInput(questions)
+            redirectOutput(answers)
         }
         // Long enough for a machine that is busy with much else
         val ended = node.waitFor(4, TimeUnit.MINUTES)

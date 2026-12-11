@@ -9,6 +9,7 @@ import com.sqftware.gamenight.transport.socket.freePort
 import java.net.HttpURLConnection
 import java.net.Socket
 import java.net.URI
+import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -30,7 +31,9 @@ class PageTest {
 
     private fun get(address: String) = URI(address).toURL().openConnection() as HttpURLConnection
 
-    private fun HttpURLConnection.text() = inputStream.reader().use { it.readText() }
+    private fun HttpURLConnection.bytes() = (if (contentEncoding == "gzip") GZIPInputStream(inputStream) else inputStream).use { it.readBytes() }
+
+    private fun HttpURLConnection.text() = String(bytes())
 
     @Test
     fun aBrowserIsServedThePageAndEverythingItAsksFor() = hosting(browsers) { address ->
@@ -47,7 +50,7 @@ class PageTest {
 
         assertEquals("text/html", types[""])
         assertEquals("text/css", types["style.css"])
-        assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js", "deeds.js", "app.js")))
+        assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js", "deeds.js", "app.js", "seal.js", "sjcl.js")))
         assertEquals(setOf("text/javascript"), types.filterKeys { it.endsWith(".js") }.values.toSet())
     }
 
@@ -65,7 +68,7 @@ class PageTest {
             val answer = get("$address/dice_$take.ogg")
 
             assertEquals("audio/ogg", answer.contentType)
-            assertEquals("OggS", String(answer.inputStream.use { it.readBytes() }, 0, 4))
+            assertEquals("OggS", answer.text().take(4))
         }
     }
 
@@ -117,6 +120,14 @@ class PageTest {
         assertTrue("intent://192.168.1.20.4000#" in ask(address, "/app.js", ANDROID_FIREFOX))
 
         listOf(IPHONE, DESKTOP_CHROME).forEach { assertTrue(it, "appLink = '';" in ask(address, "/app.js", it)) }
+    }
+
+    @Test
+    fun aPageOpenedByInviteOffersTheAppOnAndroidAlone() = hosting(browsers) { address ->
+        fun intent(userAgent: String) = ask(address, "/app.js", userAgent, host = "203.0.113.7:29453").substringAfter("inviteIntent = '").substringBefore("'")
+
+        assertEquals("Intent;scheme=cards;package=com.example.cards", intent(ANDROID_FIREFOX))
+        listOf(IPHONE, DESKTOP_CHROME).forEach { assertEquals("", intent(it)) }
     }
 
     @Test

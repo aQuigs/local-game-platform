@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.pieces
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -18,6 +19,8 @@ import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PrintedCard
+import com.sqftware.gamenight.ui.Picture
 
 /**
  * How a kind of piece is shown: what it is [called], how tall it is and how round its [corner]s are, in its widths, and how a
@@ -26,9 +29,6 @@ import com.sqftware.gamenight.table.PieceKind
 abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
-
-    /** How far apart they lie in a hand with room for it, in widths of one: enough to tell each by. Those that take all of one are drawn narrower before they overlap. */
-    open val apart: Float get() = 0.75f
 
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
@@ -65,12 +65,15 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PHRASE -> PhraseLook
     PieceKind.TOKEN -> TokenLook
     PieceKind.PICTURE_CARD -> PictureCardLook
+    PieceKind.COIN -> CoinLook
+    PieceKind.PEG -> PegLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
         is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
+        is PrintedCard -> CardFrame(isBack = false, width, modifier, "$piece".takeIf { speaks }, dimmed) { PrintFace(piece.print.deck, piece.print) }
         else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }
 }
@@ -120,6 +123,17 @@ private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         (piece as? Checker)?.let { CheckerFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }
+}
+
+private object CoinLook : PieceLook(R.string.cards, aspect = 1f, corner = 0.5f, R.plurals.coins_described) {
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue("COIN"), modifier.size(width))
+}
+
+/** Its board draws it. */
+private object PegLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Unit
 }
 
 private object MarkLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {

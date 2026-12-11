@@ -1,12 +1,16 @@
 package com.sqftware.gamenight.table
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.Serializable
 
 /** A place at the table, counted from 0 in the order the players sit. */
 @Serializable
 @JvmInline
 value class Seat(val index: Int)
+
+/** Whoever sits there, in anything a game says: a table puts the player's name in its place. */
+val Seat.named: String get() = "{$index}"
 
 /** The one across from it, in a game for two. */
 val Seat.other: Seat get() = Seat(1 - index)
@@ -54,9 +58,6 @@ interface Game<S> {
     /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
     val hasChoices: Boolean get() = true
 
-    /** The seats that win or lose together, where any do. */
-    val teams: List<Set<Seat>> get() = emptyList()
-
     /** For someone who has never played, a short paragraph at a time. Every house rule shows in it. */
     fun howToPlay(rules: Rules): List<String>
 
@@ -92,6 +93,9 @@ interface Game<S> {
      * when the game waits on a seat. Nobody can move until it has happened.
      */
     fun onward(state: S): S? = null
+
+    /** How long that moment is. */
+    fun pause(state: S): Duration = 1.seconds
 
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
     fun view(state: S, seat: Seat): TableView

@@ -51,7 +51,7 @@ sealed interface Move {
     /**
      * Says [word], for what no piece does: a bid, the suit named trump, a pass, the call to deal the next hand. A table
      * offers each as a button that reads [word], in the order the game gives them. A touch on any of the piles [at] says it too.
-     * Those that make a [bid] are too many for that: a table offers them as one, by a count and a face to choose, from the
+     * Those that make a [bid] are too many for that: a table offers them as one, by a count and what it is of to choose, from the
      * first of them. One that names a [color] is a button of that color.
      */
     @Serializable
@@ -73,12 +73,20 @@ sealed interface Move {
     @Serializable
     @SerialName("score")
     data class Score(val line: String, val points: Int) : Move
+
+    /** Points at a [seat], which is touched for it: at its name, or at any of its piles. */
+    @Serializable
+    @SerialName("point")
+    data class Point(val seat: Seat) : Move
 }
 
-/** That at least [count] dice show [face]. */
+/** That at least [count] dice show [face], or that so many tricks will be taken with [suit] as trump, or with none. */
 @Serializable
-data class Bid(val count: Int, val face: Int) {
+data class Bid(val count: Int, val face: Int? = null, val suit: Suit? = null) {
     init {
-        require(count > 0 && face in Die.faces) { "Nobody bids $count of $face" }
+        require(count > 0 && (face == null || suit == null && face in Die.faces)) { "Nobody bids $this" }
     }
+
+    /** Whether only their counts differ. */
+    fun isLike(other: Bid): Boolean = copy(count = other.count) == other
 }

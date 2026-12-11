@@ -43,7 +43,6 @@ internal object TokenLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f
 }
 
 internal object PictureCardLook : PieceLook(R.string.cards, aspect = 1.5f, corner = 0.06f, R.plurals.pile_described) {
-    override val apart get() = 1.06f
     override val pick get() = R.string.table_pick_card
 
     @Composable
