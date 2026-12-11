@@ -1,0 +1,132 @@
+package com.sqftware.gamenight.games.codenames
+
+import com.sqftware.gamenight.games.codenames.Codenames.begin
+import com.sqftware.gamenight.games.codenames.Codenames.lead
+import com.sqftware.gamenight.games.codenames.Codenames.stop
+import com.sqftware.gamenight.games.codenames.Codenames.switch
+import com.sqftware.gamenight.table.Agent
+import com.sqftware.gamenight.table.Badge
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.seats
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CodenamesContractTest : GameContract<CodenamesState>(Codenames) {
+    override val seeds = 1L..2L
+
+    @Test
+    fun whoseAWordIsChangesNothingThatShowsWithoutAPeek() = everyMatch { match, told ->
+        val hidden = match.state.key.filterIndexed { at, _ -> at !in match.state.covered }.shuffled(Random(1)).iterator()
+        val other = match.state.copy(key = match.state.key.mapIndexed { at, agent -> if (at in match.state.covered) agent else hidden.next() })
+
+        if (match.state.stage !is Stage.Won) assertAlikeWithoutAPeek(match, other, told)
+    }
+}
+
+/** Seats 0 and 1 are red and start, and 2 and 3 are blue, the spymaster first. The first words are red's, then come blue's, the bystanders' and the assassin's. */
+class CodenamesTest {
+    private val red = 0
+    private val blue = 9
+    private val bystander = 17
+    private val assassin = 24
+
+    private val start = CodenamesState(
+        words = List(25) { "Word$it" },
+        key = List(9) { Agent.RED } + List(8) { Agent.BLUE } + List(7) { Agent.BYSTANDER } + Agent.ASSASSIN,
+        turn = Team.RED,
+        teams = mapOf(Team.RED to listOf(Seat(0), Seat(1)), Team.BLUE to listOf(Seat(2), Seat(3))),
+        stage = Stage.Clue,
+    )
+
+    private fun CodenamesState.moves(seat: Int) = Codenames.legalMoves(this, Seat(seat))
+
+    private fun CodenamesState.making(seat: Int, move: Move) = Codenames.making(this, Seat(seat), move)
+
+    private fun CodenamesState.clue(count: Int) = making(teams.getValue(turn)[0].index, Move.Say("$count"))
+
+    private fun CodenamesState.guess(at: Int) = teams.getValue(turn)[1].index.let { seat -> making(seat, moves(seat).first { it is Move.Play && it.from == Codenames.word(at) }) }
+
+    @Test
+    fun theTeamsAreEvenAndWhoeverStartsHasOneMoreToFind() {
+        for (players in Codenames.players) {
+            val dealt = Codenames.start(players, Rules.DEFAULT, seed = 1)
+
+            assertEquals(seats(players).toSet(), dealt.teams.values.flatten().toSet())
+            assertTrue(dealt.teams.values.all { it.size >= players / 2 })
+            assertEquals(listOf(9, 8, 7, 1), listOf(dealt.turn.agent, dealt.turn.other.agent, Agent.BYSTANDER, Agent.ASSASSIN).map { agent -> dealt.key.count { it == agent } })
+        }
+    }
+
+    @Test
+    fun noTwoWordsAreAlike() = assertEquals(WORDS.size, WORDS.toSet().size)
+
+    @Test
+    fun playersSwitchTeamsAndSpymastersUntilASpymasterStarts() {
+        val teaming = start.copy(stage = Stage.Teaming)
+
+        assertEquals(mapOf(Team.RED to listOf(Seat(1), Seat(0)), Team.BLUE to start.teams.getValue(Team.BLUE)), teaming.making(1, lead).teams)
+        assertEquals(mapOf(Team.RED to listOf(Seat(1)), Team.BLUE to listOf(Seat(2), Seat(3), Seat(0))), teaming.making(0, switch).teams)
+        assertFalse("with nobody left to guess", begin in teaming.making(0, switch).moves(1))
+        assertFalse(begin in teaming.moves(3))
+        assertEquals(Stage.Clue, teaming.making(2, begin).stage)
+    }
+
+    @Test
+    fun aTeamMayGuessOnceMoreThanItsClueSays() {
+        val guessed = start.clue(2).guess(red).guess(red + 1)
+        assertEquals(Stage.Guessing(clue = 2, left = 1), guessed.stage)
+
+        val done = guessed.guess(red + 2)
+        assertEquals(Team.BLUE to Stage.Clue, done.turn to done.stage)
+    }
+
+    @Test
+    fun aTeamGuessesAtLeastOnceAndMayThenStop() {
+        val clued = start.clue(3)
+        assertFalse(stop in clued.moves(1))
+
+        val stopped = clued.guess(red).making(1, stop)
+        assertEquals(Team.BLUE to Stage.Clue, stopped.turn to stopped.stage)
+    }
+
+    @Test
+    fun aBystandersWordOrTheOthersEndsTheTurn() {
+        for (at in listOf(bystander, blue)) {
+            val over = start.clue(3).guess(at)
+
+            assertEquals(Triple(Team.BLUE, Stage.Clue, listOf(at)), Triple(over.turn, over.stage, over.covered))
+        }
+    }
+
+    @Test
+    fun theAssassinLosesTheGame() = assertEquals(setOf(Seat(2), Seat(3)), Codenames.outcome(start.clue(1).guess(assassin))?.places?.first())
+
+    @Test
+    fun aTeamWinsOnceItsWordsAreFoundWhoeverFindsThem() {
+        val last = start.copy(covered = (blue until blue + 7).toList())
+
+        assertNull(Codenames.outcome(last))
+        assertEquals(setOf(Seat(2), Seat(3)), Codenames.outcome(last.clue(1).guess(blue + 7))?.places?.first())
+    }
+
+    @Test
+    fun onlyTheSpymastersSeeWhoseTheWordsAre() {
+        val clued = start.clue(1).guess(red)
+
+        for (seat in 0..3) {
+            val known = Codenames.view(clued, Seat(seat)).piles.flatMap { it.secret }.filterIsInstance<Badge>().mapNotNull { it.agent }
+
+            assertEquals("seat $seat", if (seat % 2 == 0) start.key else emptyList<Agent>(), known)
+        }
+        assertEquals("a spymaster guesses nothing", emptyList<Move>(), clued.moves(0))
+    }
+}

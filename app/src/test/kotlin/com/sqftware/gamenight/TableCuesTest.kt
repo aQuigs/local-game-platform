@@ -226,6 +226,9 @@ class CueTest {
     }
 
     @Test
+    fun aTurnThatPassesFromOneSeatToSeveralIsToldToEach() = assertCues(shown(), shown("7H", mine = true).copy(toAct = setOf(me, Seat(2))), Cue.CARD_MOVED, Cue.YOUR_TURN)
+
+    @Test
     fun aSeatThatIsOutOfCardsIsNotOneTheOthersCouldBeWaitingFor() {
         fun hand(seat: Seat, cards: String) = PileView(PileId("hand", seat), "Hand", PileLayout.SPREAD, cards(cards))
         fun withOneOut(now: Snapshot) = now.copy(view = TableView(listOf(hand(me, "7H"), hand(other, "8H"), hand(Seat(2), ""))))

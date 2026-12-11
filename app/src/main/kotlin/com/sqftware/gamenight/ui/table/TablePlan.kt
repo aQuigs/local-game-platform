@@ -314,7 +314,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val isCrowded: Boolean = across.size > ABREAST
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val rowCount = if (isCrowded && board == null) maxOf(2, ceil(across.size / MOST_ABREAST).toInt()) else 1
+    private val rowCount = if (isCrowded && board?.isLaid != false) maxOf(2, ceil(across.size / MOST_ABREAST).toInt()) else 1
     private val rows = List(rowCount) { across.subList(across.size * it / rowCount, across.size * (it + 1) / rowCount) }
 
     /** Those across the table. None of the rows is shorter than the first, which has the corner to keep clear of. */

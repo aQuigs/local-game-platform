@@ -9,6 +9,7 @@ import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
 import com.sqftware.gamenight.games.clue.Clue
+import com.sqftware.gamenight.games.codenames.Codenames
 import com.sqftware.gamenight.games.coup.Coup
 import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
@@ -107,7 +108,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Bs, Boggle, Coup, RatScrew, Fs, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test

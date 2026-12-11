@@ -132,8 +132,8 @@ fun GameTable(
     SideEffect { if (rack == null) racks.clear() else rack.run { keep(racks[plan.near.seat].keeping(shown.map(pile.pieces::get), isLaying = pile.gaps.isNotEmpty())) } }
 
     @Composable
-    fun Controls(seat: SeatUi, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), modifier, mark)
+    fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, mark: @Composable () -> Unit = {}) =
+        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, mark)
 
     @Composable
     fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
@@ -176,8 +176,8 @@ fun GameTable(
     }
 
     @Composable
-    fun NearSeat(width: Dp, tallest: Dp) {
-        Controls(plan.near) {
+    fun NearSeat(width: Dp, tallest: Dp, isBesideBoard: Boolean = false) {
+        Controls(plan.near, isBesideBoard = isBesideBoard) {
             onNotebook?.let { NotebookMark(it) }
             if (rack?.look?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), { keep(racks[plan.near.seat].shuffled()) }) { Icon(painterResource(R.drawable.shuffle), contentDescription = null, Modifier.size(16.dp)) }
@@ -220,7 +220,7 @@ fun GameTable(
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
             if (beside) {
                 // A hand needs all the width that a board leaves it
-                val side = max(maxWidth * 2 / 5, if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
+                val side = max(max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
                     if (plan.board == null) {
@@ -247,7 +247,7 @@ fun GameTable(
                                 Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
-                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f))
+                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null)
                     }
                 }
             } else {

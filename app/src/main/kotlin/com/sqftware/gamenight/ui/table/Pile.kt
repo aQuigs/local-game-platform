@@ -272,7 +272,7 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
 }
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
-private val PileView.isFilled get() = (place as? PilePlace.Cell)?.shade == Shade.FIELD && pieces.isNotEmpty()
+private val PileView.isFilled get() = (place as? PilePlace.Cell)?.run { shade == Shade.FIELD || shade == Shade.BARE && columns * rows == 1 && kind.isCard } == true && pieces.isNotEmpty()
 
 /** Plain to see on any floor. */
 private val Wash = Color(0xF2FFB300)

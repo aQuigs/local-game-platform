@@ -32,6 +32,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PHRASE(isCard = true),
     TOKEN,
     PICTURE_CARD(isCard = true),
+    BADGE(isCard = true),
     COIN,
 
     /** A little stone of glass. */
@@ -323,6 +324,13 @@ data class Token(val picture: Int, val name: String) : Piece
 @Serializable
 @SerialName("pictureCard")
 data class PictureCard(val picture: Int, val name: String) : Piece
+
+/** A card with a [word] on it that stands for an [agent], which only some may know. */
+@Serializable
+@SerialName("badge")
+data class Badge(val word: String, val agent: Agent? = null) : Piece
+
+enum class Agent { RED, BLUE, BYSTANDER, ASSASSIN }
 
 /** One of many alike. */
 @Serializable
