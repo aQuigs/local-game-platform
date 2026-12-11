@@ -14,7 +14,7 @@ class PublicAddressTest {
 
     @Test
     fun anAddressThatMeansSomethingOnlyOnANetworkOfItsOwnIsNot() {
-        for (typed in listOf("192.168.1.1", "10.0.0.1", "172.16.0.1", "100.64.0.1", "100.127.255.255", "127.0.0.1", "169.254.1.1", "0.0.0.0", "224.0.0.1", "255.255.255.255")) {
+        for (typed in listOf("192.168.1.1", "10.0.0.1", "172.16.0.1", "100.64.0.1", "100.127.255.255", "192.0.0.2", "127.0.0.1", "169.254.1.1", "0.0.0.0", "224.0.0.1", "255.255.255.255")) {
             assertNull(typed, PublicAddress.read(typed))
         }
     }

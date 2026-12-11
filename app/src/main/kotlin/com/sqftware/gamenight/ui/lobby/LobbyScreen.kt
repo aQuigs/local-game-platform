@@ -91,14 +91,16 @@ fun HostLobby(
 
     Lobby(place, stringResource(R.string.lobby_yours), onBack = close, onClear) {
         // A table with no seat left stops inviting
-        if (!full && !reachable) {
-            Caption(stringResource(R.string.lobby_no_wifi), error = true)
-        } else if (!full) {
-            Caption(stringResource(R.string.lobby_how_to_join))
+        if (!full) {
+            if (reachable) {
+                Caption(stringResource(R.string.lobby_how_to_join))
 
-            Addresses(stringResource(R.string.lobby_typed), typed)
-            Addresses(stringResource(R.string.lobby_pages), pages)
-            code?.let { JoiningCode(it) }
+                Addresses(stringResource(R.string.lobby_typed), typed)
+                Addresses(stringResource(R.string.lobby_pages), pages)
+                code?.let { JoiningCode(it) }
+            } else {
+                Caption(stringResource(R.string.lobby_no_wifi), error = true)
+            }
 
             FriendsElsewhere(invitation, onInvite)
         }
@@ -192,7 +194,12 @@ private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?)
             val why = if (invitation.noAddress) R.string.invite_no_address else R.string.invite_router_shut
 
             Caption(stringResource(why, invitation.port, invitation.device), error = true)
-            OutlinedButton(onClick = { entering = true }) { Text(stringResource(R.string.invite_by_hand)) }
+            invitation.relayDown?.let { Caption(stringResource(R.string.invite_relay_down, it), error = true) }
+
+            Buttons {
+                OutlinedButton(onClick = { onInvite(null) }) { Text(stringResource(R.string.invite_again)) }
+                OutlinedButton(onClick = { entering = true }) { Text(stringResource(R.string.invite_by_hand)) }
+            }
         }
     }
 
