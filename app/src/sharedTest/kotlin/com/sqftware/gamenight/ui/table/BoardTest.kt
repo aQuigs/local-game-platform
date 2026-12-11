@@ -547,7 +547,7 @@ class BoardTest {
         var match by mutableStateOf(start.match())
         showMatch({ match })
 
-        onPhones(20, 20, 24, 26) { space, on ->
+        onPhones(20, 20, 23, 26) { space, on ->
             val lies = listOf(start, none, trading, placing, attacking, rolled, moving, fortifying).map { state ->
                 match = state.match()
                 compose.waitForIdle()
