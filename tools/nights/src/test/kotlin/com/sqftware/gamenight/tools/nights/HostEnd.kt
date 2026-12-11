@@ -78,7 +78,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
                 }
 
                 "showing" -> untrue(message, seat ?: return "shown a game before a seat: $text", deals)?.let { return "$it: $text" }
-                "parted", "call", "said" -> Unit
+                "parted", "call", "said", "drawn" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }
@@ -122,7 +122,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val OWN = setOf("hand", "passed", "character", "crib", "role")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "stones", "captured", "missions", "tokens", "vote", "set") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "stones", "captured", "missions", "tokens", "vote", "set", "pad") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

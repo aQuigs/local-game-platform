@@ -384,7 +384,7 @@ export const LOOKS = {
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
     CHESSMAN: { called: 'Board', draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
-    BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${color === 'WHITE' ? 'light' : 'dark'} block` },
+    BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${{ WHITE: 'light', BLACK: 'dark' }[color] ?? color.toLowerCase()} block` },
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', isHinged: true, turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', isHinged: true, pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
@@ -401,6 +401,7 @@ export const LOOKS = {
     // Drawn by its board
     PEG: { called: 'Board', pile: '' },
     PAPER: { called: 'Words', pile: '' },
+    PAD: { called: 'Words', pile: '' },
     LETTER_DIE: { called: 'Words', pile: '', isRolled: true },
 };
 

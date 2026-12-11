@@ -443,6 +443,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#c0362c" stroke-width="3.4" d="M40.9 35.7C41.4 32.3 43.9 29.9 46.4 30.3C48.9 30.7 50.5 33.7 50 37.1C49.4 40.5 47 42.9 44.4 42.5C41.9 42.1 40.3 39.1 40.9 35.7Z"/>
     </symbol>
 
+    <symbol id="Pictionary" viewBox="0 0 64 64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fffdf6" stroke="#1e1b16" stroke-width="2" d="M10 6L48 6Q52 6 52 10L52 56Q52 60 48 60L10 60Q6 60 6 56L6 10Q6 6 10 6Z"/>
+        <path fill="#23395f" stroke="#1e1b16" stroke-width="2" d="M10 6L48 6Q52 6 52 10L52 14L6 14L6 10Q6 6 10 6Z"/>
+        <path fill="none" stroke="#3d3d42" d="M13 46L13 34L23 25L33 34L33 46ZM20 46L20 39L26 39L26 46"/>
+        <path fill="#f0c43c" stroke="#1e1b16" stroke-width="2" d="M55 18L61 24L41 46L34 49L36 41Z"/>
+        <path fill="#3d3d42" stroke="none" d="M34 49L35 44.500L38.500 47.500Z"/>
+    </symbol>
+
     <symbol id="Pig" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#f0a3a0" stroke="#1e1b16" d="M13 22Q6 12 11 4Q22 5 27 15Z"/>
         <path fill="#f0a3a0" stroke="#1e1b16" d="M51 22Q58 12 53 4Q42 5 37 15Z"/>

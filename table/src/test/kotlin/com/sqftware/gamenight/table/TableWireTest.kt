@@ -74,6 +74,7 @@ class TableWireTest {
             PilePlace.Cell(3, 1) to ""","place":{"type":"cell","column":3,"row":1}""",
             PilePlace.Cell(0, 0, Shade.LIGHT) to ""","place":{"type":"cell","column":0,"row":0,"shade":"LIGHT"}""",
             PilePlace.Cell(0, 0, Shade.DARK) to ""","place":{"type":"cell","column":0,"row":0,"shade":"DARK"}""",
+            PilePlace.Cell(0, 0, dye = Dye.RED) to ""","place":{"type":"cell","column":0,"row":0,"dye":"RED"}""",
         ) + listOf("UP", "UP_RIGHT", "RIGHT", "DOWN_RIGHT", "DOWN", "DOWN_LEFT", "LEFT", "UP_LEFT").zip(Direction.entries) { written, direction ->
             PilePlace.Around(PileId("deck"), direction) to ""","place":{"type":"around","pile":{"name":"deck"},"direction":"$written"}"""
         }
@@ -227,6 +228,12 @@ class TableWireTest {
     fun whatIsOnPaperIsWrittenLikeThis() = assertEquals(
         listOf("""{"type":"gallows","strokes":4}""", """{"type":"written","text":"B_N"}""", """{"type":"written","text":"E","isCrossed":true}"""),
         listOf(Gallows(4), Written("B_N"), Written("E", isCrossed = true)).map(::written),
+    )
+
+    @Test
+    fun whatIsDrawnOnAndFromIsWrittenLikeThis() = assertEquals(
+        listOf("""{"type":"sketch","number":5,"color":"RED"}""", """{"type":"wordCard","lines":[{"mark":"O","color":"BLUE","word":"kite"}],"at":0}"""),
+        listOf(Sketch(5, PieceColor.RED), WordCard(listOf(WordLine("O", Dye.BLUE, "kite")), at = 0)).map(::written),
     )
 
     @Test

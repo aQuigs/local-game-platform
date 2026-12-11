@@ -19,9 +19,11 @@ import com.sqftware.gamenight.ui.table.turnedOver
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.launch
 
 /**
@@ -56,8 +58,8 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
 
-/** Without what is only to be looked past, as a stone that is yet to be placed. */
-private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() }
+/** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
+private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
 
@@ -70,7 +72,7 @@ private val PieceKind.heard: Cue get() = when (this) {
     PieceKind.COIN -> Cue.COIN_MOVED
     PieceKind.GEM -> Cue.GEM_MOVED
     PieceKind.PIN -> Cue.PIN_MOVED
-    PieceKind.PAPER -> Cue.PEN_USED
+    PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
     PieceKind.MARBLE -> Cue.MARBLE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
@@ -126,6 +128,10 @@ class TableCues(private val settings: () -> CueSettings) {
 
                 cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
             }
+        }
+
+        launch {
+            link.drawings.map { drawings -> drawings.values.sumOf { it.lines.size } }.runningReduce { before, now -> now.also { if (it > before) cues.give(Cue.PEN_USED) } }.collect()
         }
 
         // Not on a phone everyone plays around, where it is always someone's turn

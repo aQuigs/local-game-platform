@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -12,7 +13,10 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -45,6 +49,8 @@ internal class HostedMatch(
     private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
     private val current = MutableStateFlow(match)
+    // Apart from the match, which is sent whole each time it changes, as a drawing does many times a second
+    private val drawn = MutableStateFlow(emptyMap<Int, Drawing>())
     private val lock = Any()
 
     // Both only under the lock: when each version was first shown, and the moves of a race yet to be played
@@ -54,9 +60,13 @@ internal class HostedMatch(
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink {
             override val seat = seat
-            override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }) }
+            override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }) }
+
+            override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }
 
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
+
+            override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.size ?: 0, more)
         }
     }
 
@@ -77,6 +87,11 @@ internal class HostedMatch(
             match.isRace -> hold(seat, move, seen, after)
             else -> make(seat, move, seen)
         }
+    }
+
+    /** As [SeatLink.draw], after the first [from] of what is done, as [Drawing.with]. */
+    fun draw(seat: Seat, sketch: Int, from: Int, more: List<Int>) = synchronized(lock) {
+        if (current.value.snapshot(seat).view.draws == sketch) drawn.update { it + (sketch to (it[sketch] ?: Drawing()).with(from, more)) }
     }
 
     private fun hold(seat: Seat, move: Move, seen: Int, after: Long?) {

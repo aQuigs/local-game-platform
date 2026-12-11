@@ -74,6 +74,9 @@ class Match<S> private constructor(
     /** As [Game.timer]. */
     val timer: Duration? = if (outcome == null) game.timer(state) else null
 
+    /** As [Game.showsTimer]. */
+    val showsTimer: Boolean get() = game.showsTimer(state)
+
     /** The version it runs from. */
     val timerSince: Int = if (previous != null && previous.timer == timer) previous.timerSince else version
 

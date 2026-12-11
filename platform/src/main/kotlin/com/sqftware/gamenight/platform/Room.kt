@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -35,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val BETWEEN_REMARKS = 250.milliseconds
+private val BETWEEN_STROKES = 60.milliseconds
 
 /**
  * Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have
@@ -236,7 +238,8 @@ class Room(
                     return@takeWhile seated
                 }
                 when (message) {
-                    is FromGuest.Play -> play(line, message)
+                    is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
+                    is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
                     is FromGuest.Say -> seating.value.run { members.getOrNull(seatOf(line)) }?.let { say(it.name, message.text) }
                     is FromGuest.Heard -> line.heard(message.call)
@@ -285,7 +288,7 @@ class Room(
         return now.copy(members = now.members + Member(name, key, line))
     }
 
-    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call and the chat is sent on its line. */
+    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
         seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
@@ -295,7 +298,12 @@ class Room(
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
                 line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, look, now.ballot, moved).written())
-                now.dealt?.run { match.links[seat].snapshots.collect { line.connection.send(it.showing(number).written()) } }
+                now.dealt?.run {
+                    coroutineScope {
+                        launch { relayDrawings(line, match.links[seat]) }
+                        match.links[seat].snapshots.collect { line.connection.send(it.showing(number).written()) }
+                    }
+                }
             }
         }
     }
@@ -310,14 +318,28 @@ class Room(
         }
     }
 
-    // A move that is for another match or is not legal changes nothing: the snapshots say what is true
-    private fun play(line: Line, played: FromGuest.Play) {
+    /** Keeps a line up with what is drawn, from the start of it on a line that is new. */
+    private suspend fun relayDrawings(line: Line, link: SeatLink) {
+        val sent = mutableMapOf<Int, Int>()
+
+        link.drawings.conflate().collect { drawings ->
+            for ((sketch, drawing) in drawings) {
+                val from = sent.put(sketch, drawing.size) ?: 0
+                if (from < drawing.size) line.connection.send(FromHost.Drawn(sketch, from, drawing.done.drop(from)).written())
+            }
+            // Or a pencil would send more messages than a slow line can carry, and so cut it off
+            delay(BETWEEN_STROKES)
+        }
+    }
+
+    // What is for another match or is not legal changes nothing: the snapshots say what is true
+    private fun inMatch(line: Line, number: Int, act: HostedMatch.(Seat) -> Unit) {
         val now = seating.value
-        val match = now.dealt?.takeIf { it.number == played.match }?.match
+        val match = now.dealt?.takeIf { it.number == number }?.match
         val seat = now.seatOf(line)
 
         if (match != null && seat >= 0) {
-            match.play(Seat(seat), played.move, played.seen, played.after)
+            match.act(Seat(seat))
         }
     }
 
