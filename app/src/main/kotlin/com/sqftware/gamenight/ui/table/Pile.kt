@@ -27,12 +27,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -244,7 +246,8 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
             .wrapContentSize()
             .size(card, card * pile.kind.look.aspect)
     } else {
-        Modifier.clickable(onClick = whole.onTouch)
+        // Not for what it lies over
+        (pile.cut?.takeIf { pile.place is PilePlace.Cell }?.let { Modifier.clip(it) } ?: Modifier).clickable(onClick = whole.onTouch)
     }
 
     return offset(y = if (whole.lifted) -Lift else 0.dp)
@@ -257,11 +260,15 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
 private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
     if (!whole.isRinged) return this
 
-    val isSquare = pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK && !pile.isFilled
+    val inset = when {
+        (pile.place as? PilePlace.Cell)?.isTriangle == true -> Ring * 2
+        pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK && !pile.isFilled -> card * (1 / IN_SQUARE - 1) / 2
+        else -> 0.dp
+    }
     // A hollow is as round as can be
     val corner = if (pile.isHollow) 3f else pile.kind.look.corner
 
-    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset = if (isSquare) card * (1 / IN_SQUARE - 1) / 2 else 0.dp)
+    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset, pile.cut)
 }
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
@@ -272,6 +279,9 @@ private val Wash = Color(0xF2FFB300)
 private val WashEdge = Color(0xFF4A2A00)
 
 private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
+
+/** As its look has it, where it lies. */
+internal val PileView.cut: Shape? get() = kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
@@ -320,7 +330,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
-            .then(if (pile.place is PilePlace.Cell) Modifier else Modifier.tinted(pile.glow[position], pile.kind.look.corner))
+            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner)))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         speaks = step == 0 && face == piece && (piece != null || playable) && !under,
@@ -330,8 +340,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     )
 }
 
-/** A piece that is to be looked at, where it lies on no board. What is written on it keeps its color. */
-private fun Modifier.tinted(glow: Glow?, corner: Float): Modifier {
+/** A piece that is to be looked at, where no board under it shows that. What is written on it keeps its color. */
+private fun Modifier.tinted(glow: Glow?, shape: Shape): Modifier {
     val tint = when (glow) {
         null -> return this
         Glow.THREATENED -> Color(0xFFFFBDB5)
@@ -340,7 +350,7 @@ private fun Modifier.tinted(glow: Glow?, corner: Float): Modifier {
 
     return drawWithContent {
         drawContent()
-        drawRoundRect(tint, cornerRadius = CornerRadius(size.width * corner), blendMode = BlendMode.Darken)
+        drawOutline(shape.createOutline(size, layoutDirection, this), tint, blendMode = BlendMode.Darken)
     }
 }
 
@@ -350,7 +360,7 @@ private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return (if (picked || pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner) else this)
+    return (if (picked || pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.cut) else this)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)
@@ -359,19 +369,14 @@ private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int
 }
 
 /** Drawn outside, so that it hides nothing, such as the rank in a card's corner, but for an [inset]. */
-internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.dp): Modifier = drawBehind {
+internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.dp, shape: Shape? = null): Modifier = drawBehind {
     val stroke = width.toPx()
     val out = stroke - inset.toPx() * 2
+    val outline = (shape ?: RoundedCornerShape(corner + width / 2)).createOutline(Size(size.width + out, size.height + out), layoutDirection, this)
 
     // With a dark edge, to be seen on anything light
     for ((ink, thickness) in listOf(Color.Black.copy(alpha = 0.4f) to stroke + 2.dp.toPx(), color to stroke)) {
-        drawRoundRect(
-            ink,
-            topLeft = Offset(-out / 2, -out / 2),
-            size = Size(size.width + out, size.height + out),
-            cornerRadius = CornerRadius(corner.toPx() + stroke / 2),
-            style = Stroke(thickness),
-        )
+        translate(-out / 2, -out / 2) { drawOutline(outline, ink, style = Stroke(thickness)) }
     }
 }
 

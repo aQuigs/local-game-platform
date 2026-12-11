@@ -19,9 +19,10 @@ private val Enough = 34.dp
 
 private const val MOST_ROWS = 3
 
-/** How many have their places in each row of a rack with several, at first and then at a time, so that few of those that come or go move the others. */
-private const val ABREAST_ON_RACK = 8
-private const val MORE_ON_RACK = 2
+/** How many more have their places in each row of a rack with several at a time, so that few of those that come or go move the others. */
+private const val MORE_ABREAST = 2
+
+private const val LOW = 0.85f
 
 /** Between pieces on a rack of their own, which holds them upright. */
 private val Upright = 1.dp
@@ -47,7 +48,10 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
         fun of(count: Int, look: PieceLook, width: Dp, height: Dp): RackPlan {
             val gap = look.gap
 
-            return (look.tiers..MOST_ROWS).map { rows ->
+            // One that is too low for all its rows has only those it needs
+            val tiers = if (height < look.inRack * look.aspect * look.tiers * LOW) 1 else look.tiers
+
+            return (tiers..MOST_ROWS).map { rows ->
                 RackPlan(count, rows, minOf(look.inRack, (width + gap) / look.perRow(count, rows) - gap, ((height + Gap) / rows - Gap) / look.aspect), look)
             }.maxBy { min(it.piece, Enough) }
         }
@@ -57,7 +61,7 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
         private fun PieceLook.perRow(count: Int, rows: Int): Int {
             val least = ((count + rows - 1) / rows).coerceAtLeast(1)
 
-            return if (tiers == 1) least else generateSequence(ABREAST_ON_RACK) { it + MORE_ON_RACK }.first { it >= least }
+            return if (tiers == 1) least else generateSequence(abreast) { it + MORE_ABREAST }.first { it >= least }
         }
     }
 }

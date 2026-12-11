@@ -20,6 +20,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     DIE(isRolled = true),
     DOMINO,
     NUMBER_TILE,
+    TRIOMINO,
     CHECKER,
     FLAP(isHinged = true),
     PIG(isRolled = true),
@@ -174,6 +175,30 @@ data class NumberTile(val color: TileColor, val number: Int? = null) : Piece {
 }
 
 enum class TileColor { BLACK, RED, BLUE, ORANGE }
+
+/** A three-sided tile with a number in each corner, clockwise from the one it points up with, or where it points down from the left of the two on top. */
+@Serializable
+@SerialName("triomino")
+data class Triomino(val first: Int, val second: Int, val third: Int, val isUp: Boolean = true) : Piece {
+    init {
+        require(numbers.all { it in values }) { "There is no $this" }
+    }
+
+    val numbers: List<Int> get() = listOf(first, second, third)
+
+    val points: Int get() = numbers.sum()
+
+    val isTriple: Boolean get() = first == second && second == third
+
+    /** The ways it can be turned. */
+    val turns: List<Triomino> get() = listOf(this, copy(first = second, second = third, third = first), copy(first = third, second = first, third = second))
+
+    override fun toString() = numbers.joinToString("-")
+
+    companion object {
+        val values = 0..5
+    }
+}
 
 /** A round piece of a board game. One that is [crowned] lies with its other side up, and one with another color [under] it is a flat disc. */
 @Serializable

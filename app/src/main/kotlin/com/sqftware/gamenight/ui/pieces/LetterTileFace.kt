@@ -30,6 +30,7 @@ fun LetterTile?.spoken(): String = if (this == null) "Hidden tile" else if (lett
 
 internal object LetterTileLook : PieceLook(R.string.words, aspect = 1f, corner = 0.06f, R.plurals.tiles_described) {
     override val isAllFace get() = true
+    override val isShuffled get() = true
     override val rack get() = Color(0xFF8F5A2B)
     override val pick get() = R.string.table_pick_tile
 

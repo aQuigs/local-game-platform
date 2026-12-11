@@ -80,7 +80,8 @@ class RackGround(
         if (rack != null && point.x in rack.left..rack.right && point.y > rack.top - over) return hand.pile.id
 
         fun far(pile: PileId) = drawn.piles[pile]?.box?.run { distanceTo(point + lift) / height } ?: Float.MAX_VALUE
-        val near = others.map { it.id }.filter { far(it) < NEAR }.sortedBy(::far)
+        // Those that lie over each other by their middles
+        val near = others.map { it.id }.filter { far(it) < NEAR }.sortedWith(compareBy(::far, { (drawn.piles.getValue(it).middle - point - lift).getDistance() }))
 
         // Between two, it is for the one it can join
         return near.firstOrNull { touches[it] is Touch.Whole } ?: near.firstOrNull() ?: elsewhere ?: hand.pile.id.takeIf { from !in held }

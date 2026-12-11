@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -34,17 +35,26 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** Whether a hand of them can be sorted one way or another. */
     open val isSorted: Boolean get() = false
 
+    /** Whether a hand of them can be shuffled, for what it could spell to be seen. */
+    open val isShuffled: Boolean get() = false
+
     /** The color of the rack they are held on, if they are. Then most can be played, so that a ring around each would say nothing. */
     open val rack: Color? get() = null
 
     /** The rows that has, however few it holds. */
     open val tiers: Int get() = 1
 
+    /** How many at least have their places in a row of one with several. */
+    open val abreast: Int get() = 8
+
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 
     /** The widest it is drawn in a hand whose pieces do not overlap. */
     open val inRack: Dp get() = 48.dp
+
+    /** What it is cut to, unless that is a rectangle, or upside down where it [isTurned]. */
+    open fun cut(isTurned: Boolean): Shape? = null
 
     /** How a player is told to pick some. */
     @get:StringRes
@@ -65,6 +75,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
     PieceKind.NUMBER_TILE -> NumberTileLook
+    PieceKind.TRIOMINO -> TriominoLook
     PieceKind.CHECKER -> CheckerLook
     PieceKind.FLAP -> FlapLook
     PieceKind.PIG -> PigLook

@@ -85,6 +85,7 @@ import com.sqftware.gamenight.ui.theme.felt
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
@@ -99,6 +100,9 @@ private val Touchable = 28.dp
 private const val POINT = 0.92f
 
 internal val Frame = 4.dp
+
+/** Half the side of a triangle, which is at most as large as one on a rack. */
+private val HalfTriangle = 28.dp
 
 /** How much of its row's height a piece thrown onto the board is. */
 private const val THROWN = 0.6f
@@ -168,9 +172,9 @@ class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val at: (Int) -> 
 
 /**
  * What a board is made of: the color of its [edge], the width of its [frame], how tall its cells are, for their width, unless their pieces tell,
- * and what is on its [surface] for cells of a size. On some, a piece [hides] all of its cell.
+ * and what is on its [surface] for cells of a size. On some, a piece [hides] all of its cell, or they are no wider than [most].
  */
-class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, val hides: Boolean = false, val surface: @Composable (DpSize) -> Modifier = { Modifier })
+class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, val hides: Boolean = false, val most: Dp = Dp.Infinity, val surface: @Composable (DpSize) -> Modifier = { Modifier })
 
 /** The piles that lie in the cells of a board, which may be a [print]. */
 class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null) {
@@ -196,6 +200,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         printed != null -> Ground(Ridge, aspect = 1f) { Modifier.pictured(printed) }
         slant != null -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
         marquee != null -> marquee.ground
+        cells.keys.any { it.isTriangle } -> Ground(Color.Transparent, frame = 0.dp, aspect = sqrt(3f), most = HalfTriangle)
         pictured != null -> pictured
         cells.keys.any { it.dye != null } -> Ground(Black, aspect = 1f)
         cells.keys.any { it.shade.print != null } -> LetterGround
@@ -217,7 +222,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     fun cell(width: Dp, height: Dp): DpSize {
         val room = (height - frame * 2) / extent.height
         val widest = if (hasColumns) max(room / CLEAR, min(room / ColumnLength.start, Touchable)) else room / aspect
-        val across = min((width - frame * 2) / extent.width, widest).coerceAtLeast(1.dp)
+        val across = minOf((width - frame * 2) / extent.width, widest, ground.most).coerceAtLeast(1.dp)
 
         return DpSize(across, if (hasColumns) room.coerceIn(across * ColumnLength.start, across * ColumnLength.endInclusive) else across * aspect)
     }
@@ -322,7 +327,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             val drag = remember(board.cells) { Drag() }
             val flight = LocalFlight.current
 
-            fun glow(cell: PilePlace.Cell, pile: PileView) = pile.glow[0].takeUnless { cell.isUpright || it != Glow.MOVED && !flight.isSeen }
+            fun glow(cell: PilePlace.Cell, pile: PileView) = pile.glow[0].takeUnless { cell.isUpright || cell.isTriangle || it != Glow.MOVED && !flight.isSeen }
             fun at(box: DpRect) = Modifier.absoluteOffset(box.left, box.top).size(box.size)
 
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
@@ -563,8 +568,8 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.DARK -> if (isSquare) DarkSquare else DarkMark
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
-        // Which are printed
-        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.CHOICE, Shade.FIELD -> return this
+        // Which are printed, or not there
+        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN -> return this
         Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
         Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)
         Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))

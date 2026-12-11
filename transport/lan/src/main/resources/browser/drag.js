@@ -7,6 +7,9 @@ const DROPPED = 1000;
 // How large a space of a printed board is to a click or a drop, in pixels, if it is smaller than that
 const TOUCHABLE = 48;
 
+// Those with spaces that are hard to hit
+const SCANT = '.board:is(.printed, .triangular)';
+
 // How far from a set something is still dropped on it, in heights of a piece, as the app's RackGround has it
 const NEAR = .37;
 
@@ -42,18 +45,20 @@ const cellsAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.cl
 // A board's piece lies in a button, and one on a rack is one. Where what else is picked can go, a click would be for that
 const LIVE = ':is(button, button *):is(.picked, .can:not(.whole))';
 
-const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || card.matches('.picked'));
+const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece().matches('.picked') && card.matches('.picked'));
 
-/** The nearest space of a printed `board` that a piece can go to, if it is near enough. */
+/** The nearest space of a `board` that a piece can go to, if it is near enough. */
 function nearTo(board, x, y) {
-    const far = (cell) => farFrom(cell, x, y);
-    const isNear = (cell) => far(cell) < (TOUCHABLE - Math.min(cell.offsetWidth, cell.offsetHeight)) / 2;
+    // Each triangle's box lies over half of the next one's
+    const isTriangular = board?.matches('.triangular');
+    const far = (cell) => (isTriangular ? Math.hypot(middleOf(cell)[0] - x, middleOf(cell)[1] - y) : farFrom(cell, x, y));
+    const isNear = (cell) => far(cell) < (TOUCHABLE - (isTriangular ? 0 : Math.min(cell.offsetWidth, cell.offsetHeight))) / 2;
 
     return [...board?.querySelectorAll('button.whole') ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
 }
 
 addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
-    if (isTrusted && !target.closest?.('button')) nearTo(target.closest?.('.board.printed'), clientX, clientY)?.click();
+    if (isTrusted && !target.closest?.('button')) nearTo(target.closest?.(SCANT), clientX, clientY)?.click();
 });
 
 /** The piece of a cell of a board that moves. */
@@ -65,7 +70,7 @@ function onBoard(cell) {
         drop(up, by) {
             const cells = cellsAt(up.clientX, up.clientY);
             // A slip over a tower is no drag to what is behind it
-            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isWhole) ?? nearTo(document.querySelector('.board.printed'), up.clientX, up.clientY) ?? cells[0];
+            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isWhole) ?? nearTo(document.querySelector(SCANT), up.clientX, up.clientY) ?? cells[0];
 
             return { to: (isWhole(to) || to !== cell && to && moverOf(to)?.matches('.swap')) && to, stays: to === cell };
         },
@@ -86,7 +91,7 @@ function onRack(tile, isTouch) {
     // Held over a finger, for it to be seen on a board, whose cells are smaller than that, if there is room under the board
     const [rackEnd, boardEnd] = ['.hand .pile', '.board'].map((at) => document.querySelector(at)?.getBoundingClientRect().bottom);
     const lift = isTouch ? Math.max(0, Math.min(document.querySelector('.hand .card')?.offsetHeight, rackEnd - boardEnd)) || 0 : 0;
-    const cellAt = (at) => !isHome(at) && cellsAt(at.clientX, at.clientY - lift).find(isWhole);
+    const cellAt = (at) => !isHome(at) && (cellsAt(at.clientX, at.clientY - lift).find(isWhole) ?? nearTo(document.querySelector(SCANT), at.clientX, at.clientY - lift));
 
     function far(set, { clientX: x, clientY: y }) {
         const tiles = set.querySelector('.cards');
@@ -113,7 +118,10 @@ function onRack(tile, isTouch) {
         /** How far from where it was it is shown, and how large, which over a cell of a board that it can go to is in that. */
         shownAt(move, x, y) {
             const cell = cellAt(move);
-            if (!cell || !slot()) return [x, y - lift];
+            document.querySelector('.aimed')?.classList.remove('aimed');
+            if (cell) cell.classList.add('aimed');
+            // Where it has to be turned, the cell shows it
+            if (!cell || !slot() || cell.querySelector('.preview')) return [x, y - lift];
 
             const [to, from] = [cell, slot()].map(middleOf);
             return [to[0] - from[0], to[1] - from[1], cell.offsetWidth / tile.offsetWidth];
@@ -206,7 +214,10 @@ addEventListener('pointerdown', (down) => {
         const laid = piecesOf(held);
 
         held.own.classList.remove('dragged');
-        setTimeout(() => laid.forEach((piece) => lay(piece, 0, 0)), goes ? DROPPED : 0);
+        setTimeout(() => {
+            laid.forEach((piece) => lay(piece, 0, 0));
+            document.querySelector('.aimed')?.classList.remove('aimed');
+        }, goes ? DROPPED : 0);
         if (goes) goes.click();
         // Dropped where it was, it was only touched
         else if (hasPicked && !stays) held.piece()?.click();
