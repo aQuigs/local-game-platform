@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
@@ -48,7 +50,7 @@ fun TableView.keptFrom(theirs: Map<Seat, TableView>): TableView = copy(
 fun TableView.seenAlsoBy(others: List<TableView>): TableView =
     copy(
         piles = piles.map { it.seenAlsoBy(others) },
-        facts = if (others.isEmpty()) facts else facts.filterNot { it.isSecret },
+        facts = if (others.isEmpty() && !hasSecrets) facts else facts.filterNot { it.isSecret },
         notebook = if (others.isEmpty()) notebook else notebook?.run { copy(lines = lines.map { it.copy(marks = emptyList()) }) },
     )
 
@@ -56,7 +58,7 @@ private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
     // Whether there is anything in a hole may be a secret too
     if (place is PilePlace.Cell && pieces.isEmpty()) return others.firstNotNullOfOrNull { other -> other.piles.find { it.id == id && it.pieces.isNotEmpty() } } ?: this
 
-    val seen = pieces.mapIndexed { position, piece -> piece.takeIf { others.all { it[PiecePlace(id, position)] != null } } }
+    val seen = pieces.mapIndexed { position, piece -> others.fold(piece) { seen, other -> seen?.seenAlsoAs(other[PiecePlace(id, position)]) } }
 
     // How many are alike would tell which they are
     return copy(pieces = seen, counts = if (seen == pieces) counts else emptyList())
@@ -65,18 +67,20 @@ private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
 /** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */
 class Peek(val isOpen: Boolean, val presses: MutableInteractionSource, val toggle: () -> Unit, val end: () -> Unit)
 
-/** The look it takes to see what this screen [hides] from the others, if anything. */
+/**
+ * The look it takes to see what this screen [hides] from the others, if anything, such as the [secrets] there are. It ends once nothing is
+ * hidden, or other piles are: by then everyone looks on, and nobody has asked to see what is there.
+ */
 @Composable
-fun rememberPeek(hides: Boolean): Peek? {
+fun rememberPeek(hides: Boolean, secrets: List<PileId>): Peek? = key(hides, secrets) {
     val presses = remember { MutableInteractionSource() }
     val pressed by presses.collectIsPressedAsState()
-    // One kept open ends once nothing is hidden: by then everyone looks on, and nobody has asked to see there what is dealt next
-    var kept by remember(hides) { mutableStateOf(false) }
+    var kept by remember { mutableStateOf(false) }
 
     // Nor is it to be seen among the recent apps, or by whoever next picks up the phone
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { kept = false }
 
-    return Peek(isOpen = kept || pressed, presses, toggle = { kept = !kept }, end = { kept = false }).takeIf { hides }
+    Peek(isOpen = kept || pressed, presses, toggle = { kept = !kept }, end = { kept = false }).takeIf { hides }
 }
 
 @Composable

@@ -12,8 +12,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -47,9 +49,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
@@ -64,6 +69,8 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.size
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.zIndex
+import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -72,6 +79,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -79,6 +87,7 @@ import com.sqftware.gamenight.ui.theme.felt
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
@@ -94,6 +103,9 @@ private const val POINT = 0.92f
 
 internal val Frame = 4.dp
 
+/** Half the side of a triangle, which is at most as large as one on a rack. */
+private val HalfTriangle = 28.dp
+
 /** How much of its row's height a piece thrown onto the board is. */
 private const val THROWN = 0.6f
 
@@ -106,6 +118,19 @@ private val DarkMark = Color(0xFF74382A)
 private val LightSquare = Color(0xFFE6CB98)
 private val DarkSquare = Color(0xFF8A5A36)
 private const val INLAID = 0.86f
+
+/** A board of cardboard, and the soft inks it is printed in. */
+private val Black = Color(0xFF14151C)
+internal val Dye.print: Color get() = when (this) {
+    Dye.RED -> Color(0xFFD95A66)
+    Dye.ORANGE -> Color(0xFFE0BF95)
+    Dye.YELLOW -> Color(0xFFF5EA55)
+    Dye.GREEN -> Color(0xFF55B894)
+    Dye.BLUE -> Color(0xFF6F9DDD)
+    Dye.PURPLE -> Color(0xFFA98BC9)
+    Dye.WHITE, Dye.IVORY -> Color(0xFFF6F1E1)
+    Dye.BLACK -> Black
+}
 
 /** Under what is attacked. */
 private val Danger = Color(0xFFD8342B)
@@ -131,6 +156,9 @@ private const val DOTTED = 2
 internal const val IN_SQUARE = 0.84f
 private const val IN_ROW = 0.94f
 
+/** How much of a square a piece leaves to what is printed there. */
+private const val PRINT = 0.42f
+
 /** How long the pieces that won hop for, how often and how high, for their height, and how much later each column of them starts. */
 private const val HOP_MILLIS = 900
 private const val HOPS = 2
@@ -147,8 +175,11 @@ class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val at: (Int) -> 
     fun piece(index: Int, aspect: Float): DpRect = DpRect(DpOffset(all.left, all.top) + at(index), DpSize(piece, piece * aspect))
 }
 
-/** What a board is made of: the color of its [edge], the width of its [frame], how tall its cells are, for their width, unless their pieces tell, and what is on its [surface] for cells of a size. */
-class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, val surface: @Composable (DpSize) -> Modifier = { Modifier })
+/**
+ * What a board is made of: the color of its [edge], the width of its [frame], how tall its cells are, for their width, unless their pieces tell,
+ * and what is on its [surface] for cells of a size. On some, a piece [hides] all of its cell, or they are no wider than [most].
+ */
+class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, val hides: Boolean = false, val most: Dp = Dp.Infinity, val surface: @Composable (DpSize) -> Modifier = { Modifier })
 
 /** The piles that lie in the cells of a board, which may be a [print]. */
 class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null) {
@@ -171,14 +202,21 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
     private val marquee = cells.keys.filter { it.shade == Shade.MARQUEE }.ifEmpty { null }?.let(::Marquee)
 
-    private val pictured = cells.keys.firstNotNullOfOrNull { it.shade.pictured }
+    val pictured = cells.keys.firstNotNullOfOrNull { it.shade.pictured(columns) }
+
+    /** Whether there is no board to see, only what is laid out in rows. */
+    val isLaid = printed == null && cells.keys.all { it.shade == Shade.BARE && it.dye == null }
 
     val ground = when {
         printed != null -> Ground(Ridge, aspect = 1f) { Modifier.pictured(printed) }
         slant != null -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
+        isLaid -> Ground(Color.Transparent, frame = 0.dp)
         marquee != null -> marquee.ground
+        cells.keys.any { it.isTriangle } -> Ground(Color.Transparent, frame = 0.dp, aspect = sqrt(3f), most = HalfTriangle)
         pictured != null -> pictured
-        else -> cells.keys.firstNotNullOfOrNull { it.shade.plastic }?.let { Ground(it) } ?: Ground(if (cells.keys.any { it.isUpright }) Front.last() else Ridge) { Modifier.walnut() }
+        cells.keys.any { it.dye != null } -> Ground(Black, aspect = 1f)
+        cells.keys.any { it.shade.print != null } -> LetterGround
+        else -> cells.keys.firstNotNullOfOrNull { it.shade.plastic }?.let { Ground(it, hides = true) } ?: Ground(if (cells.keys.any { it.isUpright }) Front.last() else Ridge) { Modifier.walnut() }
     }
     private val aspect = ground.aspect ?: cells.values.maxOf { it.kind.look.aspect }
     private val frame = ground.frame
@@ -186,13 +224,17 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** How many cells wide and long it looks. */
     private val extent = slant?.size ?: Size(columns.toFloat(), rows.toFloat())
 
+    /** As it lies on a wide table: one with pits is long, and turned for its left side to be the nearest. */
+    fun lengthwise(): Board =
+        if (cells.keys.none { it.shade == Shade.PIT }) this else Board(cells.mapKeys { (cell, _) -> cell.copy(column = cell.row, row = columns - cell.column - cell.columns, columns = cell.rows, rows = cell.columns) })
+
     fun isFar(cell: PilePlace.Cell): Boolean = cell.row + cell.rows <= rows / 2
 
     /** The size of a cell in so much room: as wide as it can well be, and then as long. */
     fun cell(width: Dp, height: Dp): DpSize {
         val room = (height - frame * 2) / extent.height
         val widest = if (hasColumns) max(room / CLEAR, min(room / ColumnLength.start, Touchable)) else room / aspect
-        val across = min((width - frame * 2) / extent.width, widest).coerceAtLeast(1.dp)
+        val across = minOf((width - frame * 2) / extent.width, widest, ground.most).coerceAtLeast(1.dp)
 
         return DpSize(across, if (hasColumns) room.coerceIn(across * ColumnLength.start, across * ColumnLength.endInclusive) else across * aspect)
     }
@@ -207,8 +249,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val (across, long) = if (pile.layout == PileLayout.ROW) DpSize(whole.width, whole.height - corner.y) else DpSize(size.width * cell.columns, size.height * cell.rows)
         val box = DpRect(corner, DpSize(across, long))
         if (marquee != null) return marquee.spread(cell, pile, size, box)
+        if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
         if (cell.shade == Shade.BARE || cell.shade == Shade.CHOICE) return inRows(pile, size, box)
-        if (pictured != null) return pile.spreadOver(box, cell)
+        if (pictured != null) return pile.spreadOver(box, cell, if (pictured.hides) 0.98f else 0.9f)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
         val inset = (across - piece) / 2
@@ -219,19 +262,20 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
 
-    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or a twelfth of the board if they are not cards. */
-    private fun inRows(pile: PileView, size: DpSize, box: DpRect): Spread {
+    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are not cards two cells or a twelfth of a printed board, with so much of it left [above] them. */
+    private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
+        val room = box.height * (1 - above)
         val aspect = pile.kind.look.aspect
         val count = if (pile.layout == PileLayout.SPREAD) pile.pieces.size.coerceAtLeast(1) else 1
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, box.height / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * checkNotNull(print).columns / 12)
+        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
         val piece = each * IN_ROW
         val left = (box.width - each * across + each - piece) / 2
-        val top = (box.height - each * aspect * rows(across) + (each - piece) * aspect) / 2
+        val top = box.height - room + (room - each * aspect * rows(across) + (each - piece) * aspect) / 2
 
         return Spread(box, box, piece, at = { (it % count).let { index -> DpOffset(left + each * (index % across), top + each * aspect * (index / across)) } })
     }
@@ -259,6 +303,32 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     fun height(width: Dp, room: Dp): Dp = frame * 2 + if (print != null) min((width - frame * 2) / print.columns, (room - frame * 2) / print.rows) * print.rows else size(cell(width, room), room).height
 }
 
+/** The [piles] of a board where they lie, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. Only one piece of each is dragged. */
+private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>) : DragGround {
+    private fun touchable(box: Rect): Rect {
+        val reach = Offset(maxOf(least.width, box.width), maxOf(least.height, box.height)) / 2f
+
+        return Rect(box.center - reach, box.center + reach)
+    }
+
+    /** What stands in front of something is out of the way of it. */
+    private fun under(at: Offset, isSought: (Touch?) -> Boolean): PileView? {
+        val hit = piles.filter { at in it.second }
+        fun nearby() = if (solid.any { at in it }) null else piles.filter { (pile, box) -> isSought(touches[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.center - at).getDistance() }
+
+        return (hit.lastOrNull { (pile, _) -> isSought(touches[pile.id]) } ?: nearby() ?: hit.lastOrNull())?.first
+    }
+
+    override fun pieceAt(at: Offset) = under(at) { it is Touch.Pieces }?.let { PiecePlace(it.id, touches[it.id].mover(it)) }
+
+    /** A slip over a tower is no drag to what is behind it. */
+    override fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId? {
+        val box = piles.first { it.first.id == from.pile }.second
+
+        return if (at in box && by.getDistance() < box.width / 2) from.pile else under(at) { it is Touch.Whole }?.id
+    }
+}
+
 @Composable
 fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, modifier: Modifier = Modifier) {
     // In any language, for a piece to be dragged the way the finger goes
@@ -269,22 +339,34 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             val drag = remember(board.cells) { Drag() }
             val flight = LocalFlight.current
 
-            fun glow(cell: PilePlace.Cell, pile: PileView) = pile.glow[0].takeUnless { cell.isUpright || it != Glow.MOVED && !flight.isSeen }
+            fun glow(cell: PilePlace.Cell, pile: PileView) = pile.glow[0].takeUnless { cell.isUpright || cell.isTriangle || it != Glow.MOVED && !flight.isSeen }
             fun at(box: DpRect) = Modifier.absoluteOffset(box.left, box.top).size(box.size)
 
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
-            // A touch on a piece that has more than one cell of a printed board is never for what is beside it, unless it is a die, which only lies there
-            val solid = board.printed?.let { spreads.filter { (cell, pile) -> cell.columns * cell.rows > 1 && !pile.kind.isRolled }.flatMap { (_, pile, spread) -> pile.pieces.indices.map { spread.piece(it, pile.kind.look.aspect) } } }
+            // The spaces of a printed board may be too small to hit
+            val least = if (board.printed == null) DpSize.Zero else LocalViewConfiguration.current.minimumTouchTargetSize
+            // A touch on a piece that has more than one cell of it is never for what is beside it, unless it is a die, which only lies there
+            val solid = if (board.printed == null) emptyList() else spreads.filter { (cell, pile) -> cell.columns * cell.rows > 1 && !pile.kind.isRolled }.flatMap { (_, pile, spread) -> pile.pieces.indices.map { spread.piece(it, pile.kind.look.aspect) } }
+            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> pile to spread.all.toRect() }, touches, least.toSize(), solid.map { it.toRect() }) }
             val framed = board.ground.run { Modifier.background(edge, RoundedCornerShape(Gap)).padding(frame).size(whole).then(surface(size)) }
 
-            Box((if (board.slant == null) framed else Modifier.size(whole)).dragging(drag, spreads.map { (_, pile, spread) -> pile to spread.all }, whole, touches, solid), AbsoluteAlignment.TopLeft) {
+            // Those that can go back to a rack are dragged about all of the table
+            val dragged = if (board.cells.values.any { it.kind.look.rack != null }) Modifier else Modifier.dragging(drag, ground, touches)
+
+            Box((if (board.slant == null) framed else Modifier.size(whole)).then(dragged), AbsoluteAlignment.TopLeft) {
                 // The spaces of a printed board have nothing to paint, and are too small to do without a touch beside them
                 if (board.printed == null) {
+                    // Of a picture, which has the rest on it, only those that glow
+                    val drawn = if (board.pictured == null) board.cells else board.cells.filter { (cell, pile) -> glow(cell, pile) != null }
+
                     // All of them first, since a ring around one pile goes over the cells beside it
                     Box(board.slant?.lay(size.width) ?: Modifier, AbsoluteAlignment.TopLeft) {
-                        for ((cell, pile) in board.cells) {
+                        for ((cell, pile) in drawn) {
+                            val dye = cell.dye
                             val marked = when {
                                 pile.layout == PileLayout.ROW -> Modifier.lined()
+                                dye == Dye.BLACK -> Modifier
+                                dye != null -> Modifier.background(dye.print).border(Dp.Hairline, Color.White)
                                 board.slant != null -> Modifier.printed(cell, board.isFar(cell)).glowing(glow(cell, pile).takeIf { cell.columns == 1 })
                                 cell.shade == Shade.CHOICE -> if (pile.glow.isEmpty()) Modifier else Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = Ring)
                                 else -> Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))
@@ -292,12 +374,16 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
 
                             val flat = board.flat(cell, pile, size, whole)
 
-                            Box(at(flat.cell).then(marked), Alignment.Center) {
+                            Box(at(flat.cell).then(marked), if (dye != null && pile.pieces.isNotEmpty()) Alignment.TopCenter else Alignment.Center) {
                                 if (cell.shade == Shade.MARQUEE) MarqueeLabel(pile, flat.piece)
+                                if (dye != null) PrintedLine(pile.label.shown(), flat.cell.width * minOf(0.4f, 1.5f / pile.label.length), TextStyle(if (dye == Dye.BLACK) Color.White else Black, fontFamily = FontFamily.Serif))
+                                if (cell.shade.print != null) SquareLabel(cell.shade, size.width)
                             }
                         }
-                        for ((cell, pile) in board.cells) {
-                            Box(at(board.flat(cell, pile, size, whole).cell).ruled(board.isDotted(cell), left = board.isParted(cell, across = 1), top = board.isParted(cell, down = 1)))
+                        for ((cell, pile) in drawn) {
+                            val flat = at(board.flat(cell, pile, size, whole).cell)
+
+                            Box(if (cell.shade.print != null) flat.toothed(cell.shade) else flat.ruled(board.isDotted(cell), left = board.isParted(cell, across = 1), top = board.isParted(cell, down = 1)))
                         }
                     }
                     // Where nothing takes it, a touch would go to a cell beside that has something to, so narrow are they.
@@ -305,7 +391,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                 } else {
                     // Likewise, but only within these
                     CompositionLocalProvider(LocalViewConfiguration provides LocalViewConfiguration.current.exact()) {
-                        solid?.forEach { Box(at(it).pointerInput(Unit) {}) }
+                        solid.forEach { Box(at(it).pointerInput(Unit) {}) }
                     }
                 }
                 for ((cell, pile, spread) in spreads) {
@@ -316,15 +402,20 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             BoardRow(pile, owner, touches[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
                         } else {
                             val why = glow(cell, pile)
-                            // In a tray, a piece hides all of the cell behind it
-                            val isRinged = why == Glow.WON && cell.shade.plastic != null
-                            val lifted = if (drag.pile == pile.id || isRinged) Modifier.zIndex(1f) else Modifier
-                            val ring = if (isRinged) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, size.width * pile.kind.look.corner, inset = Ring) else Modifier
+                            val isRinged = why != null && board.ground.hides && pile.pieces.isNotEmpty()
+                            val height = if (drag.pile == pile.id) 2f else if (isRinged || board.ground.hides && touches[pile.id] is Touch.Whole) 1f else 0f
+                            val color = when (why) {
+                                Glow.THREATENED -> Danger
+                                // Not as if it could be touched
+                                Glow.MOVED -> Color.White
+                                else -> LocalTableColors.current.playable
+                            }
+                            val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier
 
                             // Around a piece that covers what is printed
                             val disc = if (board.printed != null) Modifier.glowing(why, CircleShape, moved = 0.8f) else Modifier
 
-                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).then(lifted).hopping(why, cell.column).then(ring).then(disc))
+                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).hopping(why, cell.column).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }
@@ -505,9 +596,11 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.DARK -> if (isSquare) DarkSquare else DarkMark
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
-        // Which are printed
-        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.CHOICE -> return this
-        Shade.PIT, Shade.PEGHOLE -> return clip(CircleShape)
+        // Which are printed, or not there
+        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN -> return this
+        Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
+        Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)
+        Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))
         Shade.RED_TRAY, Shade.BLUE_TRAY -> return padding(Frame).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(Frame))
     }
     if (isSquare) {

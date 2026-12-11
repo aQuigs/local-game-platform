@@ -1,9 +1,11 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /** One seat's line to a game in progress, the same whether the match runs on this device or on a host across the room. */
 interface SeatLink {
@@ -14,4 +16,10 @@ interface SeatLink {
 
     /** Asks to make [move] against the snapshot numbered [seen]. A move that is refused changes nothing. */
     fun play(move: Move, seen: Int)
+
+    /** What is drawn on each sketch that this seat sees, by its number, as it is drawn. */
+    val drawings: Flow<Map<Int, Drawing>> get() = flowOf(emptyMap())
+
+    /** Does [more] of the drawing on [sketch], which is refused unless it is this seat's to draw on. */
+    fun draw(sketch: Int, more: List<Int>) = Unit
 }

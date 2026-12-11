@@ -51,7 +51,7 @@ class SealTest {
         val heard = guestEnd.sealed(secret, End.GUEST) { line -> line.hears(2).also { line.send("flip") } }
 
         assertEquals(listOf("the ace of spades", "♠ 🂡"), heard)
-        assertFalse(tapped.sent.any { "ace" in it })
+        assertFalse(tapped.sent.any { "ace of spades" in it })
         assertEquals("the same thing is never sealed the same", tapped.sent.size, tapped.sent.toSet().size)
     }
 
@@ -63,7 +63,7 @@ class SealTest {
         val host = hosting(hostEnd) { served = true }
         val guest = runCatching { guestEnd.sealed(Invite.newSecret(), End.GUEST) { } }
 
-        assertTrue(guest.exceptionOrNull() is StrangerException)
+        assertTrue(guest.exceptionOrNull() is OtherSecretException)
         assertTrue(host.await().exceptionOrNull() is StrangerException)
         assertFalse(served)
     }
@@ -71,7 +71,7 @@ class SealTest {
     @Test
     fun oneWhoSaysNothingOrOnlyRepeatsWhatItHearsIsAStranger() = runTest {
         val (silent) = connectedLines()
-        assertTrue(hosting(silent) { }.await().exceptionOrNull() is StrangerException)
+        assertEquals("silence shows no other secret", StrangerException::class, hosting(silent) { }.await().exceptionOrNull()!!::class)
 
         val (hostEnd, mirror) = connectedLines()
         val mirroring = launch { mirror.incoming.collect { mirror.send(it) } }

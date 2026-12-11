@@ -5,6 +5,11 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -29,13 +34,16 @@ enum class Parting {
 
     /** As [LOST], for a guest that has had no seat there. */
     UNREACHABLE,
+
+    /** The host has opened another table since the one the guest was invited to. Never sent either. */
+    OLD_INVITE,
 }
 
 /** Raised with any change to the messages below that an app from before it could not read, such as a new kind of message. */
-const val PROTOCOL = 2
+const val PROTOCOL = 4
 
 /** As [PROTOCOL], for the moves and views in them: any change that `TableWireTest` shows up. */
-const val TABLE_WIRE = 39
+const val TABLE_WIRE = 50
 
 @Serializable
 internal sealed interface FromGuest {
@@ -49,10 +57,20 @@ internal sealed interface FromGuest {
     @SerialName("play")
     data class Play(val match: Int, val seen: Int, val move: Move, val after: Long? = null) : FromGuest
 
+    /** Has done [more] of the drawing on a [sketch], after the first [from] of what was done. */
+    @Serializable
+    @SerialName("draw")
+    data class Draw(val match: Int, val sketch: Int, val from: Int, val more: List<Int>) : FromGuest
+
     /** Votes for a game to play next, or no longer does. */
     @Serializable
     @SerialName("vote")
     data class Vote(val game: String, val isFor: Boolean) : FromGuest
+
+    /** Says [text] to everyone at the table. */
+    @Serializable
+    @SerialName("say")
+    data class Say(val text: String) : FromGuest
 
     /** Answers a [FromHost.Call], once every move made up to its moment has been sent. */
     @Serializable
@@ -60,9 +78,16 @@ internal sealed interface FromGuest {
     data class Heard(val call: Int) : FromGuest
 }
 
+/** As much as is [left] of the time that seats have, in milliseconds of so many in all. */
+@Serializable
+internal data class TimeLeft(val lasts: Long, val left: Long) {
+    /** Within reason, whatever a host says. */
+    fun timer() = Timer(lasts.milliseconds.coerceIn(1.milliseconds, 1.hours), TimeSource.Monotonic.markNow() + left.milliseconds.coerceIn(Duration.ZERO, 1.hours))
+}
+
 @Serializable
 internal sealed interface FromHost {
-    /** Where a guest stands, sent when it is seated and again whenever the table changes. */
+    /** Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on. */
     @Serializable
     @SerialName("seated")
     data class Seated(
@@ -76,6 +101,7 @@ internal sealed interface FromHost {
         val standings: List<Standing> = emptyList(),
         val look: Map<String, String> = emptyMap(),
         val ballot: List<Candidate>? = null,
+        val moved: String? = null,
     ) : FromHost
 
     @Serializable
@@ -89,14 +115,26 @@ internal sealed interface FromHost {
         val view: TableView,
         val moves: List<Move>,
         val promptedSince: List<Int?> = emptyList(),
+        val timer: TimeLeft? = null,
     ) : FromHost {
-        val snapshot get() = Snapshot(version, view, moves, offeredSince, toAct, places?.let(::Outcome), promptedSince)
+        /** Read as soon as it gets here, which is when the time that is left is counted from. */
+        fun snapshot() = Snapshot(version, view, moves, offeredSince, toAct, places?.let(::Outcome), promptedSince, timer?.timer())
     }
+
+    /** There is [more] of the drawing on a [sketch], after the first [from] of what was done. */
+    @Serializable
+    @SerialName("drawn")
+    data class Drawn(val sketch: Int, val from: Int, val more: List<Int>) : FromHost
 
     /** Asks a guest to say [FromGuest.Heard] once it is past a moment of a race. */
     @Serializable
     @SerialName("call")
     data class Call(val match: Int, val call: Int, val upTo: Moment) : FromHost
+
+    /** What has been said at the table, sent when a guest is seated and again whenever there is more. */
+    @Serializable
+    @SerialName("said")
+    data class Said(val remarks: List<Remark>) : FromHost
 
     @Serializable
     @SerialName("parted")
@@ -118,4 +156,4 @@ internal fun readFromHost(text: String): FromHost? = runCatching { format.decode
 /** Whether [text] shows a game, even to an app that cannot read it. */
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
-internal fun Snapshot.showing(match: Int) = FromHost.Showing(match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince)
+internal fun Snapshot.showing(match: Int) = FromHost.Showing(match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.let { TimeLeft(it.lasts.inWholeMilliseconds, -it.end.elapsedNow().inWholeMilliseconds) })

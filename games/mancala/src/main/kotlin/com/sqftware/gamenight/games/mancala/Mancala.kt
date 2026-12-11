@@ -106,7 +106,7 @@ object Mancala : Game<MancalaState> {
     override fun view(state: MancalaState, seat: Seat): TableView = TableView(
         List(HOLES) { state.seen(it, seat) } + seats(2).map { PileView(hand(it), "", PileLayout.ROW, if (it == state.turn) state.hand else emptyList(), kind = PieceKind.GEM) },
         state.said,
-        ask = if (state.hand.isNotEmpty()) "" else if (state.won.isEmpty()) "Scoop up one of your pits" else "Put those stones in your store",
+        ask = if (state.hand.isNotEmpty()) "" else if (state.won.isEmpty()) "Scoop up one of your pits" else "Tap those stones to put them in your store",
     )
 
     /** As it lies in front of [seat], whose own pits go down the left side to its store. */

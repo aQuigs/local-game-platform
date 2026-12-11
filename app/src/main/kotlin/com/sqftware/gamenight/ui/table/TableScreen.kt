@@ -50,6 +50,7 @@ import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -113,8 +114,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
-    val peek = rememberPeek(hides = open != peeked)
-    val hidden = peek?.isOpen == false
+    val peek = rememberPeek(hides = open != peeked, shown?.view?.secrets.orEmpty())
+    // The last look at a hand is for what a move made of it, which is nothing if it was words, or on a board that everyone watches
+    var hasSpoken by remember { mutableStateOf(false) }
+    val isDone = onlookers.isNotEmpty() && shown != null && shown.outcome == null && links.first().seat !in shown.toAct && (hasSpoken || shown.view.hasBoard)
+    val hidden = peek?.isOpen == false || isDone
 
     // What can be played would tell of the cards it can be played with
     fun openly(moves: List<Move>) = if (!hidden) moves else if (onlookers.isEmpty()) moves.filterNot { shown?.view?.isSecret(it) == true } else emptyList()
@@ -122,7 +126,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val over = shown?.outcome != null
     val resultDue by produceState(initialValue = false, over) {
         if (over) {
-            delay(if (shown.view.hasBoard) BOARD_MILLIS else LAST_PLAY_MILLIS)
+            delay(if (shown.view.hasBoard || shown.view.piles.any { it.isWhole }) BOARD_MILLIS else LAST_PLAY_MILLIS)
             value = true
         }
     }
@@ -148,6 +152,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         KeepScreenOn()
 
         Box(Modifier.fillMaxSize()) {
+            val drawings = links.first().drawings.collectAsState(emptyMap())
+
             GameTable(
                 TableUi(
                     view = if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
@@ -157,9 +163,12 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
                     live = settled.mapValues { openly(it.value.live) },
                     peek = peek,
+                    timer = shown.timer,
+                    drawings = remember { Drawings(drawings, links.first()::draw) },
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
+                    hasSpoken = move is Move.Say
                     // A seat's look at its own secrets is over with the move it was for
                     if (onlookers.isEmpty()) peek?.end()
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
@@ -173,6 +182,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         kept[game] = it
                     }
                 },
+                racks = orders?.racks ?: remember { Racks() },
                 onNotebook = { noting = true }.takeIf { pencil != null && shown.view.notebook != null && !hidden },
             )
 
@@ -305,7 +315,10 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
                     }
                 }
 
-                Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { next() }
+                Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    next()
+                    ChatButton()
+                }
             }
         }
     }

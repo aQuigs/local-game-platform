@@ -55,6 +55,17 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
+    /** Checks that nobody who does not peek could tell the state of [match] from [other]. */
+    protected fun assertAlikeWithoutAPeek(match: Match<S>, other: S, told: String) = match.seats.forEach { seat ->
+        val (shown, instead) = listOf(match.state, other).map { state ->
+            val view = game.view(state, seat)
+
+            view.copy(piles = view.piles.map { it.copy(secret = emptyList()) }, facts = view.facts.filterNot { it.isSecret }) to game.legalMoves(state, seat).filterNot(view::isSecret)
+        }
+
+        assertEquals("$told, $seat", shown, instead)
+    }
+
     @Test
     fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver() = everyMatch { match, told ->
         if (match.onward == null) {
@@ -98,13 +109,15 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun seatsSeeDifferentCardsOnlyInAGameThatHasHands() {
-        fun Match<S>.differs(): Boolean {
-            val seen = seats.flatMap { snapshot(it).view.peeked.piles }.groupBy({ it.id }, { it.pieces })
+        // A pile that only some see is laid out for them to choose from, unless it has secrets or is a seat's own
+        val differ = playthroughs().any {
+            it.matches.any { match ->
+                val views = match.seats.map { seat -> match.snapshot(seat).view }
+                val seen = views.flatMap { view -> view.peeked.piles }.groupBy({ pile -> pile.id }, { pile -> pile.pieces })
 
-            // A hand may also be shown to its own seat alone
-            return seen.any { (id, views) -> views.distinct().size > 1 || id.seat != null && views.size < seats.size && views.any { it.isNotEmpty() } }
+                views.any { view -> view.hasSecrets } || seen.any { (id, each) -> each.distinct().size > 1 || id.seat != null && each.size < views.size && each.any { pieces -> pieces.isNotEmpty() } }
+            }
         }
-        val differ = playthroughs().any { it.matches.any { match -> match.differs() } }
 
         assertEquals("${game.name} has hands", game.hasHands, differ)
     }
@@ -188,6 +201,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                         is Move.Roll -> move.pile.holds(move.kept)
                         is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
                         is Move.Point -> move.seat in match.seats
+                        is Move.Write -> move.text.isEmpty() || move.covers(move)
                     }
                 }
                 assertEquals(told, emptyList<Move>(), amiss)
@@ -245,6 +259,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
             if (match.toAct.isEmpty()) {
                 throw AssertionError("$description: not over, yet it waits on nobody at version ${match.version}")
+            }
+
+            if (match.timer != null && random.nextInt(20) == 0) {
+                match = match.timeUp()
+                yield(match)
+                continue
             }
 
             val seat = match.able.random(random)

@@ -18,13 +18,13 @@ const DROP = 480;
 function look(page) {
     const piles = new Map();
 
-    for (const node of page.querySelectorAll('[data-pile]')) {
-        const { pile, count, face } = node.dataset;
+    for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
+        const { pile, count, face, of } = node.dataset;
         const { place } = node.parentElement.dataset;
 
-        if (!piles.has(pile)) piles.set(pile, { count: Number(count), cards: [] });
+        if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, cards: [] });
         const cell = node.closest('.cell');
-        piles.get(pile).cards.push({ node, place, face, box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
+        piles.get(pile).cards.push({ node, place, face, isDragged: Boolean(node.style.translate), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
     }
 
     return piles;
@@ -83,10 +83,10 @@ function turnOver({ node }, html, later) {
     node.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'none' }], { duration: TURN / 2, delay: later + TURN / 2, easing: 'ease-out', fill: 'backwards' });
 }
 
-/** Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put. */
+/** Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was dragged did not. */
 function moved(before, now) {
     const seen = (piles) => [...piles].flatMap(([key, { cards }]) => cards.filter(({ face }) => face).map((card) => ({ ...card, key })));
-    const were = seen(before);
+    const were = seen(before).sort((a, b) => a.isDragged - b.isDragged);
     const take = (isIt) => {
         const at = were.findIndex(isIt);
         return at < 0 ? undefined : were.splice(at, 1)[0];
@@ -128,10 +128,10 @@ function pay(before, page) {
 
 /**
  * Draws the page again by `change`, then shows each card that has come to another pile on its way there. One seen both
- * times is known by its face, and any other comes from a pile that has lost some, where one seen is now missing or a place is empty if it can.
+ * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
 export function flying(page, change) {
-    const [before, held] = [look(page), purses(page)];
+    const [before, held, told] = [look(page), purses(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
     change();
@@ -143,21 +143,33 @@ export function flying(page, change) {
 
     const now = look(page);
     const come = moved(before, now);
-    const [loser, lost] = [...before].find(([key, { count }]) => count > (now.get(key)?.count ?? 0)) ?? [];
-    const missing = lost?.cards.find(({ face }) => face && !now.get(loser)?.cards.some((card) => card.face === face));
-    const source = missing ?? lost?.cards.findLast(({ place }) => !now.get(loser)?.cards.some((card) => card.place === place)) ?? lost?.cards.at(-1);
+    const known = new Set([...come.values()].map((from) => from?.node));
+    const isKnown = ({ node }) => known.has(node) || come.get(node);
+    const others = (pile) => (pile ? pile.count - pile.cards.filter(isKnown).length : 0);
+
+    function sourceOf(deck) {
+        const [loser, lost] = [...before].find(([key, pile]) => pile.of === deck && others(pile) > others(now.get(key))) ?? [];
+        const left = lost?.cards.filter((card) => !isKnown(card)) ?? [];
+        const stay = now.get(loser)?.cards ?? [];
+        const missing = left.find(({ face }) => face && !stay.some((card) => card.face === face));
+
+        return { loser, source: missing ?? left.findLast(({ place }) => !stay.some((card) => card.place === place)) ?? lost?.cards.at(-1) };
+    }
+
     const isTaking = [...come].some(([node, from]) => from && node.closest('.cell'));
     // What a move on a board has come to is not told before it has been made
-    if ([...come.keys()].some((node) => node.closest('.cell'))) page.querySelector('.notice')?.animate({ opacity: [0, 0] }, page.querySelector('.holes') ? DROP : FLIGHT);
+    const notice = page.querySelector('.notice');
+    if (notice?.textContent !== told && [...come.keys()].some((node) => node.closest('.cell'))) notice?.animate({ opacity: [0, 0] }, page.querySelector('.holes') ? DROP : FLIGHT);
 
-    for (const [key, { count, cards }] of now) {
+    for (const [key, { count, of, cards }] of now) {
+        const { loser, source } = sourceOf(of);
         const was = before.get(key) ?? { count: 0, cards: [] };
         const gained = Math.max(count - was.count, 0);
         const fresh = cards.filter(({ node }) => come.has(node));
 
         for (const card of fresh.length || !gained ? fresh : cards.slice(-gained)) {
-            // On a square, one that came from nowhere in place of another is that one, turned over
-            const [turned] = card.cell?.matches('.squares .cell') && !gained && !come.get(card.node) ? was.cards : [];
+            // On a square, one that came from nowhere in place of another is that one, turned over, unless it is from a rack
+            const [turned] = card.cell?.matches('.table:not(:has(.hand .racked)) .squares .cell') && !gained && !come.get(card.node) ? was.cards : [];
             if (turned) {
                 turnOver(card, turned.html, ahead(page, card) * NEXT);
                 continue;

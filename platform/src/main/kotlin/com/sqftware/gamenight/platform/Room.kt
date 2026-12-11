@@ -10,17 +10,23 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
@@ -28,6 +34,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+private val BETWEEN_REMARKS = 250.milliseconds
+private val BETWEEN_STROKES = 60.milliseconds
 
 /**
  * Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have
@@ -48,6 +57,8 @@ data class Place(
     val ballot: List<Candidate>? = null,
 ) {
     val host get() = players.first()
+
+    val me get() = players[seat.index]
 }
 
 /** A game's name apart from every other: which it is of those dealt to the holder of [key], which is to one seat at one table. */
@@ -138,6 +149,11 @@ class Room(
     private val id = UUID.randomUUID().toString()
     private val seating = MutableStateFlow(Seating(listOf(Member(host.shown(), key = null, line = null)), game, rules, night = night.at(now())))
 
+    private val said = MutableStateFlow(emptyList<Remark>())
+
+    /** The chat, as the host's own player has it. */
+    val chat = Chat(said) { say(host, it) }
+
     /** How the night stands, for the next table this host opens to go on from. */
     val night: Night get() = seating.value.night
 
@@ -195,17 +211,20 @@ class Room(
     private fun Seating.voted(seat: Int, game: String, isFor: Boolean): Seating =
         if (seat < 0 || voting.orEmpty().none { it.name == game }) this else with(seat) { copy(votes = if (isFor) votes + game else votes - game) }
 
+    private fun say(by: String, text: String) = said.update { it.saying(by, text) }
+
     /**
      * Sends everyone home, and lets nobody in from then on. Each line is told and closed by whatever is serving it, so
      * that one guest who has stopped listening holds nobody else up.
      */
     fun close() = seating.update { it.copy(members = it.members.take(1), dealt = null, open = false) }
 
-    /** Looks after one device's line until it goes down, or until the device is turned away. */
-    suspend fun serve(connection: Connection) = coroutineScope {
+    /** Looks after one device's line until it goes down, or until the device is turned away. It is told the invite to where the table has [moved]. */
+    suspend fun serve(connection: Connection, moved: Flow<String?> = flowOf(null)) = coroutineScope {
         val line = Line(connection, serving = this)
         var seated = false
-        launch { follow(line) }
+        launch { follow(line, moved) }
+        launch { relay(line) }
 
         try {
             connection.incoming.takeWhile { text ->
@@ -219,8 +238,10 @@ class Room(
                     return@takeWhile seated
                 }
                 when (message) {
-                    is FromGuest.Play -> play(line, message)
+                    is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
+                    is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
+                    is FromGuest.Say -> seating.value.run { members.getOrNull(seatOf(line)) }?.let { say(it.name, message.text) }
                     is FromGuest.Heard -> line.heard(message.call)
                     else -> Unit
                 }
@@ -267,29 +288,58 @@ class Room(
         return now.copy(members = now.members + Member(name, key, line))
     }
 
-    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call is sent on its line. */
-    private suspend fun follow(line: Line) {
-        seating.collectLatest { now ->
+    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */
+    private suspend fun follow(line: Line, moved: Flow<String?>) {
+        seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
             val key = now.members.getOrNull(seat)?.key
 
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
-                line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, look, now.ballot).written())
-                now.dealt?.run { match.links[seat].snapshots.collect { line.connection.send(it.showing(number).written()) } }
+                line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, look, now.ballot, moved).written())
+                now.dealt?.run {
+                    coroutineScope {
+                        launch { relayDrawings(line, match.links[seat]) }
+                        match.links[seat].snapshots.collect { line.connection.send(it.showing(number).written()) }
+                    }
+                }
             }
         }
     }
 
-    // A move that is for another match or is not legal changes nothing: the snapshots say what is true
-    private fun play(line: Line, played: FromGuest.Play) {
+    /** Keeps a line up with the chat, once the guest on it is seated. */
+    private suspend fun relay(line: Line) {
+        seating.first { it.seatOf(line) >= 0 }
+        said.collect {
+            line.connection.send(FromHost.Said(it).written())
+            // Or one guest who never stops talking would send more than another's line can carry, and so cut it off
+            delay(BETWEEN_REMARKS)
+        }
+    }
+
+    /** Keeps a line up with what is drawn, from the start of it on a line that is new. */
+    private suspend fun relayDrawings(line: Line, link: SeatLink) {
+        val sent = mutableMapOf<Int, Int>()
+
+        link.drawings.conflate().collect { drawings ->
+            for ((sketch, drawing) in drawings) {
+                val from = sent.put(sketch, drawing.size) ?: 0
+                if (from < drawing.size) line.connection.send(FromHost.Drawn(sketch, from, drawing.done.drop(from)).written())
+            }
+            // Or a pencil would send more messages than a slow line can carry, and so cut it off
+            delay(BETWEEN_STROKES)
+        }
+    }
+
+    // What is for another match or is not legal changes nothing: the snapshots say what is true
+    private fun inMatch(line: Line, number: Int, act: HostedMatch.(Seat) -> Unit) {
         val now = seating.value
-        val match = now.dealt?.takeIf { it.number == played.match }?.match
+        val match = now.dealt?.takeIf { it.number == number }?.match
         val seat = now.seatOf(line)
 
         if (match != null && seat >= 0) {
-            match.play(Seat(seat), played.move, played.seen, played.after)
+            match.act(Seat(seat))
         }
     }
 

@@ -18,8 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -27,16 +31,19 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ChipStack
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
@@ -63,8 +70,11 @@ private const val RAISED = 0.3f
 
 fun flightTag(to: PiecePlace) = "flight:${pieceTag(to.pile, to.position)}"
 
-/** Where a card lies on screen: its [middle], how [high] it is from bottom to top, and how far it is turned clockwise, in degrees. */
-data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f) {
+/** Where a card lies on screen: its [middle], how [high] it is from bottom to top, how far it is turned clockwise, in degrees, and how [wide] it is from side to side. */
+data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f, val wide: Float = 0f) {
+    /** Where it is, unless it is turned. */
+    val box: Rect get() = centered(middle, Size(wide, high))
+
     /** Part of the way [to] another, turning no farther than it has to. */
     fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180))
 }
@@ -74,8 +84,23 @@ class Drawn(var view: TableView? = null) {
     val piles = mutableMapOf<PileId, Lie>()
     val cards = mutableMapOf<PiecePlace, Lie>()
 
-    /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere. */
-    operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }
+    /** Where the table's own corner is on screen. */
+    var corner: Offset by mutableStateOf(Offset.Zero)
+
+    /** The pieces that are dragged about all of it. */
+    val drag = Drag()
+
+    /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere, and one that was dropped is there. */
+    operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }?.let { if (drag.isDropped) dragged(place) ?: it else it }
+
+    /** Where a piece that is dragged has got to, beside any others. */
+    fun dragged(place: PiecePlace): Lie? {
+        val lie = cards[place].takeIf { drag.holds(place) } ?: return null
+        val held = cards[place.copy(position = drag.held)] ?: lie
+        val along = drag.positions.indexOf(place.position) - drag.positions.indexOf(drag.held)
+
+        return lie.copy(middle = held.middle + drag.by + Offset(lie.wide * along, 0f))
+    }
 }
 
 /** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. It is so only in the [span] of the flight, and looks [raised] by so much on the way. */
@@ -88,10 +113,10 @@ class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val spa
 }
 
 /**
- * The cards on their way since the table last changed, the chips [thrown] from where they were, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It is only a drawing: each card
+ * The cards on their way since the table last changed, the chips [thrown] from where they were, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It [isNews] if something else is said than before. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: Map<Payment, Lie> = emptyMap()) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: Map<Payment, Lie> = emptyMap(), val isNews: Boolean = true) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<PiecePlace, Tumble>()
     val progress = Animatable(0f)
@@ -130,14 +155,17 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
         }
     }
 
-    SideEffect { drawn.view = view }
+    SideEffect {
+        if (drawn.view != view && drawn.drag.isDropped) drawn.drag.putBack()
+        drawn.view = view
+    }
     LaunchedEffect(flight) { flight.progress.animateTo(1f, tween(flight.millis, easing = LinearEasing)) }
 
     return flight
 }
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
-    val travels = travels(before, now)
+    val travels = travels(before, now) { drawn.drag.isDropped && drawn.drag.holds(it) }
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
     val (taken, others) = (travels - dropped).entries.partition { (to, from) -> isTaken(before, from, now, to) }
     val onBoard = travels.keys.any { now.isOnBoard(it.pile) }
@@ -145,7 +173,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val isTaking = taken.isNotEmpty() && onBoard
 
     fun legs(some: List<Map.Entry<PiecePlace, PiecePlace>>, span: ClosedFloatingPointRange<Float>) = some.map { (to, from) ->
-        Leg(now[to] ?: before[from], drawn[from], to, span, raised = if (now.isOnBoard(to.pile)) RAISED else 0f)
+        Leg(now[to] ?: before.inSight(from), drawn[from], to, span, raised = if (now.isOnBoard(to.pile)) RAISED else 0f)
     }
 
     // Those taken first, to be drawn under what takes them
@@ -160,37 +188,37 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
         else -> FLIGHT_MILLIS
     }
 
-    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis, thrown)
+    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis, thrown, isNews = before.notice != now.notice)
 }
 
 /** Draws the cards on their way, over the whole table. */
 @Composable
 fun Flying(flight: Flight, view: TableView) {
-    var corner by remember { mutableStateOf(Offset.Zero) }
+    val drawn = flight.drawn
     val squaredUp = view.piles.filter { it.layout == PileLayout.STACK || it.layout == PileLayout.ASIDE }.map { it.id }
 
     // From the left in any language, as where a card was on screen is measured
-    Box(Modifier.fillMaxSize().onGloballyPositioned { corner = it.positionInRoot() }, AbsoluteAlignment.TopLeft) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { drawn.corner = it.positionInRoot() }, AbsoluteAlignment.TopLeft) {
         if (flight.isUnderWay) {
             // Cards that go from one place to one other go as one
             for (leg in flight.legs.associateBy { it.from to if (it.to.pile in squaredUp) it.to.pile else it.to }.values) {
                 val from = leg.from ?: continue
-                val look = view.piles.first { it.id == leg.to.pile }.kind.look
+                val pile = view.piles.first { it.id == leg.to.pile }
+                val look = pile.kind.look
 
-                look.Face(
+                pile.Face(
                     leg.piece,
                     with(LocalDensity.current) { (from.high / look.aspect).toDp() },
                     Modifier
                         .graphicsLayer {
-                            val to = flight.drawn[leg.to]
+                            val to = drawn[leg.to]
                             val part = FastOutSlowInEasing.transform(leg.part(flight.progress.value))
                             // One that takes up where it was and more grows from its middle
                             val grows = to != null && to.high > from.high * 2 && (to.middle - from.middle).getDistance() < to.high
                             val start = if (grows) from.copy(middle = to.middle) else from
                             val at = start.toward(to ?: start, part)
 
-                            translationX = at.middle.x - corner.x - size.width / 2
-                            translationY = at.middle.y - corner.y - size.height / 2
+                            centerOn(at.middle - drawn.corner)
                             // Not one that a hand has already put down here
                             val isPutDown = to != null && (to.middle - start.middle).getDistance() < from.high
                             scaleX = at.high / from.high * if (isPutDown) 1f else leg.size(flight.progress.value)
@@ -211,27 +239,54 @@ fun Flying(flight: Flight, view: TableView) {
                     payment.chips,
                     with(LocalDensity.current) { (from.high / CARD_ASPECT * CHIP).toDp() },
                     Modifier.graphicsLayer {
-                        val at = from.toward(flight.drawn.piles[payment.to] ?: from, FastOutSlowInEasing.transform(flight.progress.value))
+                        val at = from.toward(drawn.piles[payment.to] ?: from, FastOutSlowInEasing.transform(flight.progress.value))
 
-                        translationX = at.middle.x - corner.x - size.width / 2
-                        translationY = at.middle.y - corner.y - size.height / 2
+                        centerOn(at.middle - drawn.corner)
                     },
                 )
             }
         }
+        Dragged(drawn, view)
+    }
+}
+
+private fun GraphicsLayerScope.centerOn(middle: Offset) {
+    translationX = middle.x - size.width / 2
+    translationY = middle.y - size.height / 2
+}
+
+/** What is dragged, over all that it is dragged past. Over a cell of a board that it can go to, it is in that. */
+@Composable
+private fun Dragged(drawn: Drawn, view: TableView) {
+    val pile = view.piles.firstOrNull { it.id == drawn.drag.pile } ?: return
+    val over = view.piles.firstOrNull { it.id == drawn.drag.over && it.place is PilePlace.Cell }
+    val cell = over?.let { drawn.piles[it.id] }
+
+    for (position in drawn.drag.positions) {
+        val place = PiecePlace(pile.id, position)
+        val high = drawn.cards[place]?.high ?: continue
+
+        pile.kind.look.Face(
+            over?.turned?.get(position) ?: pile.pieces.getOrNull(position),
+            with(LocalDensity.current) { ((cell?.high ?: high) / pile.kind.look.aspect).toDp() },
+            Modifier.graphicsLayer { (cell ?: drawn.dragged(place))?.let { centerOn(it.middle - drawn.corner) } }.then(if (cell == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 0.dp, shape = over.cut)),
+            speaks = false,
+            dimmed = false,
+            step = 0,
+        )
     }
 }
 
 @Composable
 fun Modifier.drawnAs(pile: PileId): Modifier = drawnIn(LocalFlight.current.drawn.piles, pile)
 
-/** A card that is on its way here is not seen here yet. */
+/** A card that is on its way here is not seen here yet, nor one that is dragged off. */
 @Composable
 fun Modifier.drawnAs(card: PiecePlace): Modifier {
     val flight = LocalFlight.current
-    val unseen = if (flight.isArriving(card)) graphicsLayer { alpha = flight.alphaAt(card) } else this
+    val arriving = if (flight.isArriving(card)) graphicsLayer { alpha = flight.alphaAt(card) } else this
 
-    return unseen.drawnIn(flight.drawn.cards, card)
+    return arriving.drawWithContent { if (!flight.drawn.drag.holds(card)) drawContent() }.drawnIn(flight.drawn.cards, card)
 }
 
 @Composable
@@ -246,5 +301,5 @@ private fun LayoutCoordinates.lie(): Lie {
     val middle = localToRoot(size.center.toOffset())
     val up = localToRoot(Offset(size.width / 2f, 0f)) - middle
 
-    return Lie(middle, up.getDistance() * 2, up.clockwise)
+    return Lie(middle, up.getDistance() * 2, up.clockwise, wide = (localToRoot(Offset(0f, size.height / 2f)) - middle).getDistance() * 2)
 }

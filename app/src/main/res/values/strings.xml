@@ -10,7 +10,13 @@
     <string name="deal">Deal</string>
     <string name="dice">Dice</string>
     <string name="tiles">Tiles</string>
-    <string name="dominoes">Dominoes</string>
+    <string name="words">Words</string>
+    <string name="key_space">Space</string>
+    <string name="key_back">Delete</string>
+    <string name="pad_undo">Undo</string>
+    <string name="pad_clear">New sheet</string>
+    <string name="pad_peek">Peek at your word</string>
+    <string name="time_left">%1$d:%2$02d left</string>
     <string name="not_now">Not now</string>
 
     <string name="home_playing_as">Playing as %1$s</string>
@@ -178,6 +184,12 @@
     <string name="vote_play_winner">Play the winner</string>
     <string name="vote_break_tie">Break the tie</string>
 
+    <string name="chat">Chat</string>
+    <string name="chat_unread">Chat, %1$d unread</string>
+    <string name="chat_empty">Nobody has said anything yet.</string>
+    <string name="chat_hint">Message everyone</string>
+    <string name="chat_send">Send</string>
+
     <string name="find_title">Join a table</string>
     <string name="find_looking">Looking for tables nearby…</string>
     <string name="find_no_wifi">This phone is not on Wi-Fi.</string>
@@ -203,7 +215,9 @@
     <string name="parted_lost_far_advice">Check that both this phone and %1$s\'s are online, then rejoin.</string>
     <string name="parted_unreachable">Could not reach %1$s.</string>
     <string name="parted_unreachable_advice">Check that this phone is on the same Wi-Fi as %1$s\'s, or on its hotspot.</string>
-    <string name="parted_unreachable_far_advice">Check that this phone is online and %1$s\'s table is still open. If it is, the invite may be an old one, or %1$s\'s router may not be letting friends in.</string>
+    <string name="parted_unreachable_far_advice">Check that this phone is online and %1$s\'s table is still open. If you are on the same Wi-Fi, tap “Join a table nearby” instead. Otherwise the invite may be an old one, or %1$s\'s router may not be letting friends in.</string>
+    <string name="parted_old_invite">This invite is an old one.</string>
+    <string name="parted_old_invite_advice">It was to a table that has closed. Ask %1$s for a new invite.</string>
     <string name="parted_rejoin">Rejoin</string>
     <string name="parted_ok">OK</string>
 
@@ -233,6 +247,10 @@
     <plurals name="checkers_described">
         <item quantity="one">%1$s, %2$d checker</item>
         <item quantity="other">%1$s, %2$d checkers</item>
+    </plurals>
+    <plurals name="tiles_described">
+        <item quantity="one">%1$s, %2$d tile</item>
+        <item quantity="other">%1$s, %2$d tiles</item>
     </plurals>
     <plurals name="flaps_described">
         <item quantity="one">%1$s</item>
@@ -287,6 +305,7 @@
     <string name="table_peek">Tap or hold to look</string>
     <string name="table_show">Show hand</string>
     <string name="table_hide">Hide hand</string>
+    <string name="table_shuffle">Shuffle</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
     <string name="table_by_number">Sort by number</string>

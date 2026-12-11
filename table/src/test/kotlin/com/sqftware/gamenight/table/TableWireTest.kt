@@ -32,6 +32,9 @@ class TableWireTest {
             Move.Roll(PileId("dice")) to """{"type":"roll","pile":{"name":"dice"}}""",
             Move.Roll(PileId("dice"), listOf(0, 3)) to """{"type":"roll","pile":{"name":"dice"},"kept":[0,3]}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
+            Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
+            Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
+            Move.Write("Guess", 1, 1, blanks = "B_N") to """{"type":"write","word":"Guess","least":1,"most":1,"blanks":"B_N"}""",
             Move.Score("Full house", 25) to """{"type":"score","line":"Full house","points":25}""",
         )
 
@@ -58,7 +61,7 @@ class TableWireTest {
     fun eachWayAPileLiesIsWrittenLikeThis() {
         val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
 
-        assertEquals(listOf("STACK", "HEAP", "LOOSE", "ROW", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
+        assertEquals(listOf("STACK", "HEAP", "LOOSE", "ROW", "JOINED", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
     }
 
     @Test
@@ -71,6 +74,7 @@ class TableWireTest {
             PilePlace.Cell(3, 1) to ""","place":{"type":"cell","column":3,"row":1}""",
             PilePlace.Cell(0, 0, Shade.LIGHT) to ""","place":{"type":"cell","column":0,"row":0,"shade":"LIGHT"}""",
             PilePlace.Cell(0, 0, Shade.DARK) to ""","place":{"type":"cell","column":0,"row":0,"shade":"DARK"}""",
+            PilePlace.Cell(0, 0, dye = Dye.RED) to ""","place":{"type":"cell","column":0,"row":0,"dye":"RED"}""",
         ) + listOf("UP", "UP_RIGHT", "RIGHT", "DOWN_RIGHT", "DOWN", "DOWN_LEFT", "LEFT", "UP_LEFT").zip(Direction.entries) { written, direction ->
             PilePlace.Around(PileId("deck"), direction) to ""","place":{"type":"around","pile":{"name":"deck"},"direction":"$written"}"""
         }
@@ -103,6 +107,15 @@ class TableWireTest {
     }
 
     @Test
+    fun aPileOfAnotherDeckThanTheTableIsWrittenLikeThis() {
+        val pile = PileView(PileId("played"), "", PileLayout.ROW, listOf(null), deck = Deck.MISSION)
+        val written = """{"id":{"name":"played"},"label":"","layout":"ROW","pieces":[null],"deck":"MISSION"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
     fun whatAPileShowsOnlyToOneWhoPeeksIsWrittenLikeThis() {
         val pile = PileView(PileId("hand", Seat(1)), "", PileLayout.SPREAD, listOf(null), secret = listOf(PrintedCard(Print.DUKE)))
         val written = """{"id":{"name":"hand","seat":1},"label":"","layout":"SPREAD","pieces":[null],"secret":[{"type":"print","print":"DUKE"}]}"""
@@ -126,6 +139,26 @@ class TableWireTest {
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
         assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("6", "7")) }
+    }
+
+    @Test
+    fun aTriominoIsWrittenLikeThis() {
+        val pile = PileView(PileId("0,1"), "", PileLayout.STACK, listOf(Triomino(0, 3, 5, isUp = false)), PilePlace.Cell(0, 1, Shade.TRIANGLE_DOWN, columns = 2), kind = PieceKind.TRIOMINO)
+        val written = """{"id":{"name":"0,1"},"label":"","layout":"STACK","pieces":[{"type":"triomino","first":0,"second":3,"third":5,"isUp":false}],"place":{"type":"cell","column":0,"row":1,"shade":"TRIANGLE_DOWN","columns":2},"kind":"TRIOMINO"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("3", "6")) }
+    }
+
+    @Test
+    fun aPileOfNumberedTilesIsWrittenLikeThis() {
+        val pile = PileView(PileId("set1"), "", PileLayout.ROW, listOf(NumberTile(TileColor.RED, 7), NumberTile(TileColor.BLACK)), kind = PieceKind.NUMBER_TILE)
+        val written = """{"id":{"name":"set1"},"label":"","layout":"ROW","pieces":[{"type":"numberTile","color":"RED","number":7},{"type":"numberTile","color":"BLACK"}],"kind":"NUMBER_TILE"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("7", "14")) }
     }
 
     @Test
@@ -184,12 +217,42 @@ class TableWireTest {
     }
 
     @Test
+    fun aPileOfSoldiersIsWrittenLikeThis() {
+        val pile = PileView(PileId("a1"), "a1", PileLayout.STACK, listOf(Soldier(Dye.RED, SoldierRole.SPY), Soldier(Dye.BLUE)), PilePlace.Cell(0, 9, Shade.FIELD), kind = PieceKind.SOLDIER)
+        val written = """{"id":{"name":"a1"},"label":"a1","layout":"STACK","pieces":[{"type":"soldier","color":"RED","role":"SPY"},{"type":"soldier","color":"BLUE"}],"place":{"type":"cell","column":0,"row":9,"shade":"FIELD"},"kind":"SOLDIER"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
     fun aFlapIsWrittenLikeThis() {
         val pile = PileView(PileId("tile7"), "Tile 7", PileLayout.STACK, listOf(Flap(7, isUp = false)), PilePlace.Cell(6, 0), kind = PieceKind.FLAP)
         val written = """{"id":{"name":"tile7"},"label":"Tile 7","layout":"STACK","pieces":[{"type":"flap","number":7,"isUp":false}],"place":{"type":"cell","column":6,"row":0},"kind":"FLAP"}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+    }
+
+    @Test
+    fun whatIsOnPaperIsWrittenLikeThis() = assertEquals(
+        listOf("""{"type":"gallows","strokes":4}""", """{"type":"written","text":"B_N"}""", """{"type":"written","text":"E","isCrossed":true}"""),
+        listOf(Gallows(4), Written("B_N"), Written("E", isCrossed = true)).map(::written),
+    )
+
+    @Test
+    fun whatIsDrawnOnAndFromIsWrittenLikeThis() = assertEquals(
+        listOf("""{"type":"sketch","number":5,"color":"RED"}""", """{"type":"wordCard","lines":[{"mark":"O","color":"BLUE","word":"kite"}],"at":0}"""),
+        listOf(Sketch(5, PieceColor.RED), WordCard(listOf(WordLine("O", Dye.BLUE, "kite")), at = 0)).map(::written),
+    )
+
+    @Test
+    fun aLetterDieIsWrittenLikeThis() = assertEquals("""{"type":"letterDie","letters":"QU","turns":3}""", written(LetterDie("QU", turns = 3)))
+
+    @Test
+    fun aLetterTileIsWrittenLikeThis() {
+        assertEquals("""{"type":"letterTile","letter":"Q","points":10}""", written(LetterTile('Q', points = 10)))
+        assertEquals("""{"type":"letterTile","letter":null,"points":0}""", written(LetterTile.BLANK))
     }
 
     @Test
@@ -213,6 +276,7 @@ class TableWireTest {
             Phrase("$10", paper = Paper.GREEN) to """{"type":"phrase","words":"$10","paper":"GREEN"}""",
             PictureCard(11, "Wrench") to """{"type":"pictureCard","picture":11,"name":"Wrench"}""",
             Token(11, "Wrench") to """{"type":"token","picture":11,"name":"Wrench"}""",
+            Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 
         for ((piece, text) in written) {
@@ -255,7 +319,7 @@ class TableWireTest {
 
     @Test
     fun whatIsHeardWithANoticeIsWrittenLikeThis() {
-        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER"), ::Pair)) {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "NIGHTFALL", "DAWN"), ::Pair)) {
             val notice = Notice("knocks", Seat(1), sound)
 
             assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))

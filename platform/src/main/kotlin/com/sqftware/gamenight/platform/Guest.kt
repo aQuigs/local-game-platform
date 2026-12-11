@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -11,6 +12,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -20,6 +23,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,6 +33,9 @@ import kotlinx.coroutines.launch
 // How often a guest asks for its seat back, and how long it waits each time for an answer
 private val ASK_EVERY = 2.seconds
 private val ANSWERED_WITHIN = 5.seconds
+
+// How much of a drawing is sent at once, which is well under the most that a host takes
+private const val MOST_DRAWN = 500
 
 /**
  * How a guest stands with a host's table, with the [key] to get its seat back should its line drop. A guest that is
@@ -49,6 +58,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
     private inner class Link(val match: Int, override val seat: Seat, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
         private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
+        private val own = MutableStateFlow(Own())
 
         override val snapshots: Flow<Snapshot> get() = latest
 
@@ -58,13 +68,46 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
         }
 
+        // Seen here at once, however long the line is
+        override val drawings: Flow<Map<Int, Drawing>> = combine(drawn, own, latest) { all, (sketch, mine), now ->
+            val heard = all.filterKeys { it in now.view.sketches }
+            if (sketch != null && sketch == now.view.draws && mine.size > (heard[sketch]?.size ?: 0)) heard + (sketch to mine) else heard
+        }
+
+        override fun draw(sketch: Int, more: List<Int>) {
+            own.update { last ->
+                val mine = if (last.sketch == sketch) last else Own(sketch)
+                mine.copy(drawing = maxOf(mine.drawing, heard(sketch), compareBy { it.size }) + more)
+            }
+            sendDrawing()
+        }
+
+        /** Sends what the host lacks of it, once it has what was sent before: a slow line is sent less often, and no more at once than it takes. */
+        fun sendDrawing() {
+            val (sketch, mine, sent) = own.value
+            val from = heard(sketch ?: return).size
+
+            if (from in sent until mine.size) {
+                val more = mine.done.subList(from, minOf(from + MOST_DRAWN, mine.size))
+
+                own.update { it.copy(sent = from + more.size) }
+                outbox.trySend(FromGuest.Draw(match, sketch, from, more).written())
+            }
+        }
+
+        private fun heard(sketch: Int) = drawn.value[sketch] ?: Drawing()
+
         fun show(snapshot: Snapshot) {
             shown.putIfAbsent(snapshot.version, clock.markNow())
             latest.value = snapshot
+            sendDrawing()
         }
 
-        /** Has what is shown next timed afresh, on a new line. */
-        fun comeBack() = shown.clear()
+        /** Has what is shown next timed afresh, on a new line, and what was drawn sent again. */
+        fun comeBack() {
+            shown.clear()
+            own.update { it.copy(sent = 0) }
+        }
 
         /** How long it is until [moment] here. */
         fun until(moment: Moment): Duration = shownFor(moment.since)?.let { moment.after.milliseconds - it } ?: Duration.ZERO
@@ -80,10 +123,22 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
         }
     }
 
+    /** What this guest has drawn on a sketch, and how much of it the host has been sent. */
+    private data class Own(val sketch: Int? = null, val drawing: Drawing = Drawing(), val sent: Int = 0)
+
+    // What the host says is drawn in the match it has dealt
+    private val drawn = MutableStateFlow(emptyMap<Int, Drawing>())
+
     // A move is made from a screen, which cannot wait on the line, so it is queued for the one coroutine that sends
     private val outbox = Channel<String>(Channel.UNLIMITED)
     private val standing = MutableStateFlow(Visit())
+    private val said = MutableStateFlow(emptyList<Remark>())
     private var link: Link? = null
+
+    // The invite to where the table last moved
+    private val moved = MutableStateFlow<String?>(null)
+
+    val chat = Chat(said) { outbox.trySend(FromGuest.Say(it).written()) }
 
     val visit: StateFlow<Visit> = standing.asStateFlow()
 
@@ -95,16 +150,41 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
 
     /**
      * As [join], except that once seated, a guest whose line goes down asks for its seat back, for as long as [patience],
-     * each time over a new line from [reach], which fails with an [IOException] if there is none to be had.
+     * each time over a new line from [reach], which fails as [Route.visit] does if there is none to be had. [follows] is given
+     * the invite to a table that has moved, and answers whether [reach] leads elsewhere from then on.
      */
-    suspend fun stay(name: String, key: String?, patience: Duration, reach: suspend (suspend (Connection) -> Unit) -> Unit) = untilParted(key) {
-        suspend fun visit(key: String?) = try {
-            reach { line -> follow(line, name, key) }
-        } catch (unreachable: IOException) {
-            // As good as a line that went down at once
+    suspend fun stay(name: String, key: String?, patience: Duration, follows: (invite: String) -> Boolean = { false }, reach: suspend (suspend (Connection) -> Unit) -> Unit) = untilParted(key) {
+        suspend fun visit(before: Job? = null) {
+            // Where the table has moved, the next line is had before this one is let go
+            suspend fun followOn(line: Connection) = coroutineScope {
+                val following = launch { follow(line, name, standing.value.key ?: key) }
+                val moving = launch {
+                    moved.filterNotNull().first(follows)
+                    visit(before = following)
+
+                    while (following.isActive) {
+                        delay(ASK_EVERY)
+                        visit(before = following)
+                    }
+                }
+
+                following.join()
+                if (!following.isCancelled) moving.cancel()
+            }
+
+            try {
+                reach { line ->
+                    before?.cancelAndJoin()
+                    followOn(line)
+                }
+            } catch (old: OldInviteException) {
+                parted(Parting.OLD_INVITE)
+            } catch (unreachable: IOException) {
+                // As good as a line that went down at once
+            }
         }
 
-        visit(key)
+        visit()
 
         while (standing.value.run { place != null && parted == null && !returning }) {
             standing.update { it.copy(returning = true) }
@@ -112,7 +192,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
             unlessStillReturningAfter(patience) {
                 while (standing.value.returning) {
                     delay(ASK_EVERY)
-                    unlessStillReturningAfter(ANSWERED_WITHIN) { visit(standing.value.key) }
+                    unlessStillReturningAfter(ANSWERED_WITHIN) { visit() }
                 }
             }
         }
@@ -177,9 +257,11 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
                 val players = message.players.map { it.shown() }
                 val same = before.key == message.key && before.place?.players?.size == players.size
                 link = link?.takeIf { same && it.match == message.match && it.seat == message.seat }
+                if (link == null) drawn.value = emptyMap()
                 val match = message.match?.let { matchName(message.key, it) }
                 val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown())
                 standing.value = Visit(place, message.key)
+                message.moved?.let { moved.value = it }
             }
 
             is FromHost.Showing -> standing.value.place?.let { place ->
@@ -188,11 +270,18 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
                 if ((message.toAct + message.places.orEmpty().flatten()).any { it.index !in place.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
-                    showing.show(message.snapshot)
+                    showing.show(message.snapshot())
                 } else {
-                    link = Link(message.match, place.seat, message.snapshot)
+                    link = Link(message.match, place.seat, message.snapshot())
                     standing.update { it.copy(place = place.copy(link = link)) }
                 }
+            }
+
+            is FromHost.Said -> said.value = message.remarks.shown()
+
+            is FromHost.Drawn -> {
+                drawn.update { it + (message.sketch to (it[message.sketch] ?: Drawing()).with(message.from, message.more)) }
+                link?.sendDrawing()
             }
 
             is FromHost.Parted -> return parted(message.why)

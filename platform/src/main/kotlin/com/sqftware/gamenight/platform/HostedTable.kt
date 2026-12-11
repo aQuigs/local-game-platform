@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import java.io.IOException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +32,8 @@ class HostedTable(
     /** Where the host's own player stands. */
     val place: Flow<Place> get() = room.place
 
+    val chat: Chat get() = room.chat
+
     val night: Night get() = room.night
 
     /** What a guest whose device does not find the table can type to reach it, known once the table is open. */
@@ -60,10 +61,11 @@ class HostedTable(
         inviting.value = Invitation.Opening
 
         val letting = launch {
+            val moved = MutableStateFlow<String?>(null)
+
             try {
-                internet.open(sign.value, address, room::serve) { code ->
-                    inviting.value = Invitation.Open(code)
-                    awaitCancellation()
+                internet.open(sign.value, address, { room.serve(it, moved) }, onMoved = { moved.value = it }) { first ->
+                    moved.collect { inviting.value = Invitation.Open(it ?: first) }
                 }
             } catch (shut: IOException) {
                 inviting.value = (shut as? NoWayInException)?.why ?: Invitation.Failed

@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -74,25 +76,26 @@ import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-/** A seat's name, marked while the table waits on it. A [partner]'s stands out from the others'. */
+/** A seat's name, in so many [lines], marked while the table waits on it, by its color alone where it is [crowded]. A [partner]'s stands out from the others'. */
 @Composable
-fun SeatName(seat: SeatUi, partner: Boolean = false) {
-    Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
-        if (seat.toAct) {
-            val waiting = waitingWords(listOf(seat))
+fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, crowded: Boolean = false) {
+    val waiting = if (seat.toAct) waitingWords(listOf(seat)) else null
 
+    Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+        if (waiting != null && !crowded) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(LocalTableColors.current.playable).semantics { contentDescription = waiting })
         }
 
         Text(
             seat.name,
-            if (partner) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondary).padding(horizontal = 10.dp) else Modifier,
-            color = if (partner) MaterialTheme.colorScheme.onSecondary else Color.Unspecified,
+            Modifier.semantics { if (waiting != null && crowded) contentDescription = waiting }
+                .then(if (partner) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondary).padding(horizontal = 10.dp) else Modifier),
+            color = if (partner) MaterialTheme.colorScheme.onSecondary else if (crowded && seat.toAct) LocalTableColors.current.playable else Color.Unspecified,
             style = MaterialTheme.typography.seatName,
             fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(SmallestName, MaterialTheme.typography.seatName.fontSize, 0.5.sp),
+            autoSize = MaterialTheme.typography.seatName.let { if (lines > 1) WholeWords(it, rememberTextMeasurer()) else TextAutoSize.StepBased(SmallestName, it.fontSize, 0.5.sp) },
         )
     }
 }
@@ -100,26 +103,30 @@ fun SeatName(seat: SeatUi, partner: Boolean = false) {
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
 
-/** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. It is touched to point at it, if it can be. */
+/** A seat played elsewhere, by name, which may be [crowded] and is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. It is touched to point at it, if it can be. */
 @Composable
-fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
+fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolean, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
     val away = stringResource(R.string.table_away)
     val partner = stringResource(R.string.table_partner)
 
     fun isPartner(of: SeatUi) = of.seat in ui.view.partners
     fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) }) + ui.view.factsOf(of.seat)
 
-    val ring = if (onPoint == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 12.dp).padding(horizontal = 3.dp)
-
-    Column(modifier.testTag(seatTag(seat.seat)).then(if (onPoint == null) Modifier else Modifier.clickable(onClick = onPoint)), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(clear.then(ring)) { SeatName(seat, isPartner(seat)) }
-        SmallPrint(facts(seat), Modifier.fillMaxWidth(share), lines = lines, beside = ui.seats.filterNot { it.here }.map(::facts))
+    Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, isPartner(seat), crowded = crowded) }
+        val isSecret = ui.view.facts.any { it.isSecret && seat.seat in it.seats }
+        SmallPrint(facts(seat), Modifier.fillMaxWidth(share), lines = lines, isSecret = isSecret, beside = ui.seats.filterNot { it.here }.map(::facts))
     }
 }
 
+private fun Modifier.pointing(onPoint: (() -> Unit)?) = if (onPoint == null) this else clickable(onClick = onPoint)
+
+@Composable
+private fun Modifier.ringed(isPointedAt: Boolean) = if (isPointedAt) ringed(Ring, LocalTableColors.current.playable, corner = 12.dp, inset = 1.dp).padding(horizontal = 5.dp) else this
+
 /** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short, and so do those [beside] it. */
 @Composable
-fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1, beside: List<List<String>> = emptyList()) {
+fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1, isSecret: Boolean = false, beside: List<List<String>> = emptyList()) {
     val style = MaterialTheme.typography.smallPrint.copy(lineHeight = 1.15.em)
     val wording = LocalWording.current
 
@@ -129,15 +136,15 @@ fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAl
         said(facts),
         modifier.height(MaterialTheme.typography.smallPrint.height() * lines),
         style = style,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (isSecret) LocalTableColors.current.playable else MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,
         overflow = TextOverflow.Ellipsis,
-        autoSize = WholeFacts(style, beside.map(::said), rememberTextMeasurer()),
+        autoSize = WholeWords(style, rememberTextMeasurer(), beside.map(::said)),
     )
 }
 
-/** As large as in [style] while every line ends between facts, as do those of what is [beside] it. Compose's own sizing would sooner break one in two than shrink it. */
-private data class WholeFacts(private val style: TextStyle, private val beside: List<String>, private val measurer: TextMeasurer) : TextAutoSize {
+/** As large as in [style] while every line ends between words, of which a fact is one, as do those of what is [beside] it. Compose's own sizing would sooner break one in two than shrink it. */
+private data class WholeWords(private val style: TextStyle, private val measurer: TextMeasurer, private val beside: List<String> = emptyList()) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
         generateSequence(style.fontSize.value) { it - 0.5f }.first { size -> size <= SMALLEST / fontScale || performLayout(constraints, text, size.sp).isWhole && beside.all { measurer.measure(it, style.copy(fontSize = size.sp), constraints = constraints).isWhole } }.sp
 
@@ -153,17 +160,23 @@ private data class WholeFacts(private val style: TextStyle, private val beside: 
 }
 
 /** Seats narrower than this have what they can say over their names, so many words to a line. */
-private val Narrow = 240.dp
+internal val Narrow = 240.dp
 private const val NARROW_WORDS = 2
+
+/** Those around a board that are narrower than this have room for no more than a name, in two lines. */
+private val OnlyNamed = 80.dp
 
 /** How far in from a button's sides its words are, from where there is little room to where there is enough, and how small words may be drawn for the sake of it. */
 private val ButtonMargin = 4.dp..14.dp
 private const val SMALLER = 0.75f
 private val ButtonWidth = 56.dp
 
-/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose]. Its facts are left out where its lane has them. */
+/** The narrowest a button is easily touched among others. */
+private val LeastButton = 36.dp
+
+/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose] or typed through [onKey]. Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, hasFacts: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to
     val controlled = !shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty
@@ -171,15 +184,18 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth
         val narrow = width < Narrow
+        val onlyNamed = width < OnlyNamed && ui.view.hasBoard
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
         val wording = LocalWording.current
         val bidding = offer.bids[offer.bid]
-        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = offer.picks || bidding != null) }
+        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null) }
         val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
-        val inline = !narrow && fits(says + others, line)
-
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
-        Column(Modifier.keepingHeight(shared || bidding != null || ui.view.piles.any { it.secret.isNotEmpty() }, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
+        val keepsHeight = shared || bidding != null || ui.view.hasSecrets
+        val inline = !narrow && fits(says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
+        val onPoint = offer.points[seat.seat]?.takeIf(offer::isLive)?.let { { onMove(it) } }
+
+        Column(Modifier.keepingHeight(keepsHeight && !isBesideBoard, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
@@ -191,15 +207,16 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
                     !inline -> Words(offer, onMove)
                 }
                 BidPicker(offer, width, onChoose)
+                if (ui.view.hasKeyboard) Keyboard(offer, onKey, isOver = ui.view.hasBoard) else if (ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }) TypedLine(offer.typed)
 
                 Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
-                    ui.peek?.let { PeekButton(it, Modifier.align(Alignment.Bottom)) }
-                    Column(Modifier.weight(1f)) {
+                    ui.peek?.let { key(it.presses) { PeekButton(it, Modifier.align(Alignment.Bottom)) } }
+                    Column(Modifier.weight(1f).pointing(onPoint)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
                             mark()
-                            SeatName(seat)
+                            Box(Modifier.ringed(isPointedAt = onPoint != null)) { SeatName(seat, lines = if (onlyNamed) 2 else 1) }
                         }
-                        if (controlled) {
+                        if (controlled && !onlyNamed) {
                             Hint(hint(seat, ui, offer))
                         }
                     }
@@ -301,6 +318,11 @@ private fun ButtonColors.of(color: CardColor?): ButtonColors =
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable
 private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit): List<Press> = buildList {
+    offer.write?.let { write ->
+        val written = offer.written?.takeIf(offer::isLive)
+
+        add(Press(LocalWording.current.of(write.word), lesser = false, buttonTag(write.copy(text = "")), live = written != null) { written?.let(onMove) })
+    }
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
     offer.played?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
@@ -319,10 +341,10 @@ private fun widths(presses: List<Press>): List<Dp> {
 
 private fun between(presses: List<Press>): Dp = Gap * (presses.size - 1)
 
-/** Whether the words of [presses] can be read on one line in so much [room]. */
+/** Whether the words of [presses] can be read on one line in so much [room], each in a button at least so wide. */
 @Composable
-private fun fits(presses: List<Press>, room: Dp): Boolean =
-    widths(presses).fold(between(presses)) { sum, words -> sum + words * SMALLER + ButtonMargin.start * 2 } <= room
+private fun fits(presses: List<Press>, room: Dp, least: Dp): Boolean =
+    widths(presses).fold(between(presses)) { sum, words -> sum + maxOf(words * SMALLER + ButtonMargin.start * 2, least) } <= room
 
 /** [presses] on one line, so that the cards stay where they are as these change. Short of [room], their margins shrink, and then their words. */
 @Composable

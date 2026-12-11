@@ -102,7 +102,7 @@ class HostedTableTest {
     @Test
     fun aHostWhoLeavesWhileTheRouterIsBeingAskedAsksItNoMore() = runTest {
         val asking = object : Internet by TestInternet() {
-            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, whileOpen: suspend (String) -> T): T = awaitCancellation()
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (String) -> Unit, whileOpen: suspend (String) -> T): T = awaitCancellation()
         }
         open()
         val inviting = backgroundScope.launch { table.invite(asking) }

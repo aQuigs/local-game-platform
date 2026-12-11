@@ -25,12 +25,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -51,8 +55,10 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -60,6 +66,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.Lettering
+import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -186,7 +193,7 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 
 /** The outline of a piece, where there is none but a pile has its place. */
 @Composable
-private fun Modifier.slot(pile: PileView, card: Dp): Modifier =
+internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
     if (pile.pieces.isEmpty() && pile.label.isNotEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
@@ -206,7 +213,8 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         when {
             countedIn == null -> Unit
             pile.pieces.lastOrNull() is Die -> CountBeside(pile.pieces.size, Modifier.align(Alignment.CenterStart))
-            pile.pieces.size > 1 -> Count(pile.pieces.size, Modifier.width(countedIn).readOutWithItsPile())
+            // Clear of what lies in a hollow
+            pile.pieces.size > 1 -> Count(pile.pieces.size, (if (pile.isHollow) Modifier.offset(Gap, -Gap) else Modifier).width(countedIn).readOutWithItsPile())
         }
 
         // Two large dice leave it no room at their side
@@ -247,7 +255,8 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
             .wrapContentSize()
             .size(card, card * pile.kind.look.aspect)
     } else {
-        Modifier.clickable(onClick = whole.onTouch)
+        // Not for what it lies over
+        (pile.cut?.takeIf { pile.place is PilePlace.Cell }?.let { Modifier.clip(it) } ?: Modifier).clickable(onClick = whole.onTouch)
     }
 
     return offset(y = if (whole.lifted) -Lift else 0.dp)
@@ -260,12 +269,19 @@ private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modi
 private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
     if (!whole.isRinged) return this
 
-    val isSquare = pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK
+    val inset = when {
+        (pile.place as? PilePlace.Cell)?.isTriangle == true -> Ring * 2
+        pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK && !pile.isFilled -> card * (1 / IN_SQUARE - 1) / 2
+        else -> 0.dp
+    }
     // A hollow is as round as can be
-    val corner = if (pile.place is PilePlace.Cell && pile.layout == PileLayout.HEAP) 3f else pile.kind.look.corner
+    val corner = if (pile.isHollow) 3f else pile.kind.look.corner
 
-    return ringed(if (whole.lifted) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset = if (isSquare) card * (1 / IN_SQUARE - 1) / 2 else 0.dp)
+    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset, pile.cut)
 }
+
+/** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
+private val PileView.isFilled get() = (place as? PilePlace.Cell)?.run { shade == Shade.FIELD || shade == Shade.BARE && columns * rows == 1 && kind.isCard } == true && pieces.isNotEmpty()
 
 /** Plain to see on any floor. */
 private val Wash = Color(0xF2FFB300)
@@ -273,11 +289,14 @@ private val WashEdge = Color(0xFF4A2A00)
 
 private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 
+/** As its look has it, where it lies. */
+internal val PileView.cut: Shape? get() = kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
+
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge or among cards to choose from so can all the others, and a peg in its hole is only taken back. */
-private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines or among cards to choose from so can all the others, and a peg in its hole is only taken back. */
+private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
@@ -285,13 +304,18 @@ private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade ==
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
 private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()
 
+/** A piece of this pile, whose cards may not be of the table's deck. */
+@Composable
+internal fun PileView.Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) =
+    CompositionLocalProvider(LocalDeck provides (deck ?: LocalDeck.current)) { kind.look.Face(piece, width, modifier, speaks, dimmed, step) }
+
 /** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed. */
 @Composable
 fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: Modifier = Modifier) {
     val piece = pile.pieces[position]
     val offer = (touch as? Touch.Pieces)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
-    val lift = if (offer?.isPicked(pile.id, position) == true) Lift else 0.dp
+    val lift = if (offer?.isPicked(pile.id, position) != true) 0.dp else if (pile.isFilled) Ring else Lift
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)
@@ -304,7 +328,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     }
     val step = tumble?.step ?: 0
 
-    pile.kind.look.Face(
+    pile.Face(
         face,
         width,
         modifier
@@ -315,6 +339,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
+            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner)))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         speaks = step == 0 && face == piece && (piece != null || playable) && !under,
@@ -324,13 +349,27 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     )
 }
 
+/** A piece that is to be looked at, where no board under it shows that. What is written on it keeps its color. */
+private fun Modifier.tinted(glow: Glow?, shape: Shape): Modifier {
+    val tint = when (glow) {
+        null -> return this
+        Glow.THREATENED -> Color(0xFFFFBDB5)
+        Glow.MOVED, Glow.WON -> Color(0xFFFFE9A8)
+    }
+
+    return drawWithContent {
+        drawContent()
+        drawOutline(shape.createOutline(size, layoutDirection, this), tint, blendMode = BlendMode.Darken)
+    }
+}
+
 @Composable
 private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner)
+    return (if (picked || pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.cut) else this)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)
@@ -339,19 +378,14 @@ private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int
 }
 
 /** Drawn outside, so that it hides nothing, such as the rank in a card's corner, but for an [inset]. */
-internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.dp): Modifier = drawBehind {
+internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.dp, shape: Shape? = null): Modifier = drawBehind {
     val stroke = width.toPx()
     val out = stroke - inset.toPx() * 2
+    val outline = (shape ?: RoundedCornerShape(corner + width / 2)).createOutline(Size(size.width + out, size.height + out), layoutDirection, this)
 
     // With a dark edge, to be seen on anything light
     for ((ink, thickness) in listOf(Color.Black.copy(alpha = 0.4f) to stroke + 2.dp.toPx(), color to stroke)) {
-        drawRoundRect(
-            ink,
-            topLeft = Offset(-out / 2, -out / 2),
-            size = Size(size.width + out, size.height + out),
-            cornerRadius = CornerRadius(corner.toPx() + stroke / 2),
-            style = Stroke(thickness),
-        )
+        translate(-out / 2, -out / 2) { drawOutline(outline, ink, style = Stroke(thickness)) }
     }
 }
 
@@ -373,7 +407,7 @@ private const val PLATE = 0.5f
 @Composable
 private fun Plate(count: Int, piece: Dp, modifier: Modifier) {
     Box(modifier.size(piece, piece * PLATE).background(Color(0xD0141414), RoundedCornerShape(piece * 0.15f)).readOutWithItsPile(), Alignment.Center) {
-        PrintedLine("$count", piece * min(0.66f, 1.66f / "$count".length), TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering))
+        PrintedLine("$count", piece * min(0.58f, 1.5f / "$count".length), TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering))
     }
 }
 

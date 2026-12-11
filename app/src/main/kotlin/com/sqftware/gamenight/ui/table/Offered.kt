@@ -23,7 +23,8 @@ data class Offered(
         if (next == offer) return this
 
         val areMoved = newIn.keys.any { it is Move.Say && it !in moves }
-        fun Move.isHeld() = made != null && covers(made) || areMoved && this is Move.Say
+        // As a play's own button goes, too, but for a race
+        fun Move.isHeld() = made != null && covers(made) || this is Move.Say && (areMoved || made is Move.Play && this in newIn && this !in raced)
         val quick = raced.filterTo(mutableSetOf()) { !it.isHeld() && (it !in newIn || it in quick) }
 
         return Offered(next, moves.associateWith { move -> newIn[move].takeUnless { move.isHeld() } ?: next }, quick)

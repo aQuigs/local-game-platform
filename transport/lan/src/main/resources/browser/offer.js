@@ -17,9 +17,11 @@ export const bidOn = ({ face, suit }) => `${face ?? suit ?? 'no trump'}`;
 const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => (offered.type === 'roll' ? coversRoll : coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
+const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
+const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? /^[A-Z]+( [A-Z]+)*$/ : /^[A-Z]+$/).test(move.text);
 const coversOther = (offered, move) => JSON.stringify(offered.most ? { ...offered, positions: move.positions } : offered) === JSON.stringify(move)
     && (!offered.most || move.positions.every((position) => offered.positions.includes(position)));
 
@@ -27,7 +29,7 @@ const coversOther = (offered, move) => JSON.stringify(offered.most ? { ...offere
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
  * the key `from`, which then held all of `among`, or with no positions the whole of a pile that `lifts`.
- * `chosen` is the bid or the score last chosen, if any.
+ * `chosen` is the bid or the score last chosen, or what has been typed, if any.
  */
 export class Offer {
     #cards;
@@ -46,7 +48,13 @@ export class Offer {
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.pieces)]));
         this.#plays = kind('play');
         this.#swaps = kind('swap');
-        this.says = kind('say').filter((say) => !say.bid);
+        this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && /^[A-Z]$/.test(word)).map((say) => [say.word, say]));
+        this.says = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
+        [this.write] = kind('write');
+        const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
+        this.typed = typed && { ...typed, text: typed.text ?? '' };
+        const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };
+        this.written = written && covers(this.write, written) ? written : undefined;
         this.bids = kind('say').filter((say) => say.bid);
         this.bid = this.bids.find((say) => isSame(say, chosen)) ?? this.bids[0];
         this.scores = new Map(kind('score').map((score) => [score.line, score]));
@@ -78,7 +86,7 @@ export class Offer {
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take))) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
         const said = this.says.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
-        const pointed = view.piles.filter(({ id }) => this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
+        const pointed = view.piles.filter(({ id, secret }) => !secret && this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
         const touches = [...[...flips, ...taken].map((move) => [from(move), move]), ...said, ...pointed];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
         this.touches = new Map([...once, ...this.ready]);
@@ -126,11 +134,19 @@ export class Offer {
         }
         if (!this.canPlay(pile, position)) return pick;
         if (this.#canKeep(pile, position)) return { from: pile, positions: [...(pick?.from === pile ? pick.positions : []), position], among: this.#cards.get(pile) };
-        if (plays.some((play) => play.positions.some((other) => this.isPicked(pile, other)))) {
+        if (plays.some((play) => play.most !== 1 && play.positions.some((other) => this.isPicked(pile, other)))) {
             const wider = { ...pick, positions: [...pick.positions, position] };
             return this.#plays.some((play) => holds(play, wider)) ? wider : pick;
         }
         return { from: pile, positions: [position], among: this.#cards.get(pile) };
+    }
+
+    /** What is typed once a key has been: a letter, a space, or Backspace for the last of them to go. */
+    type(key) {
+        const { text, most, spaced } = this.typed;
+        const fits = text.length < most && (key !== ' ' || (spaced && /[A-Z]$/.test(text)));
+
+        return { ...this.typed, text: key === 'Backspace' ? text.slice(0, -1) : fits ? text + key : text };
     }
 
     lift(pile) {

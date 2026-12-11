@@ -56,6 +56,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
@@ -66,6 +67,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.buttonTag
+import com.sqftware.gamenight.ui.table.keyTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.seatTag
@@ -273,7 +275,14 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
                 onNodeWithTag(bidTag(bid)).performClick()
                 while (!shows(button)) onNodeWithContentDescription("More").assertIsEnabled().performClick()
             }
-            onNode(button).performClick()
+            move.word.singleOrNull()?.let { onNodeWithTag(keyTag(it)).performClick() } ?: onNode(button).performClick()
+        }
+
+        is Move.Write -> {
+            // Over whatever there is to start from
+            repeat(move.most) { onNodeWithTag(keyTag(Offer.BACK)).performClick() }
+            move.text.forEach { onNodeWithTag(keyTag(it)).performClick() }
+            onNodeWithTag(buttonTag(move.copy(text = ""))).performClick()
         }
     }
 }
@@ -287,6 +296,15 @@ fun ComposeTestRule.touchPile(pile: PileId) {
     } else {
         onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
     }
+}
+
+fun ComposeTestRule.drag(start: Offset, end: Offset) {
+    // One by one, for the table to be drawn between them
+    onRoot().performTouchInput { down(start) }
+    onRoot().performTouchInput { moveTo((start + end) / 2f) }
+    onRoot().performTouchInput { moveTo(end) }
+    onRoot().performTouchInput { up() }
+    waitForIdle()
 }
 
 /** Touches the card at [position] in [pile] as a player would, scrolling it out of where a long hand packs its cards first. */

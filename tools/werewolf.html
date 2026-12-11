@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+Draws the cards of Werewolf, after photos of a plain deck of them. Save the row as village.webp in app/src/main/res/drawable-nodpi: each
+Print of the deck in turn, and then its back.
+-->
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@500;800&display=block" rel="stylesheet">
+<style>
+    body { margin: 0; width: max-content; font-family: 'Open Sans'; }
+    section { display: flex; width: max-content; }
+    section > svg { flex: none; width: 300px; height: 420px; }
+</style>
+<body>
+<script>
+const WOLF = `<path d="M25 13 38 28Q50 24 62 28L75 13 79 43 86 54 76 57 72 68 61 72 50 89 39 72 28 68 24 57 14 54 21 43Z"/>
+    <path d="M30 24 36 32M70 24 64 32M50 33V44M44 37 50 41 56 37M43 58 41 69M57 58 59 69"/>
+    <path class="full" d="M30 42 46 50 35 54ZM70 42 54 50 65 54ZM44 74H56L50 83Z"/>`;
+
+const PEOPLE = [
+    ['Werewolf', 'Kill one each night', WOLF],
+    ['Villager', 'Find the werewolves', `<path d="M24 35H66M32 35V25Q32 17 45 17T58 25V35M32 29H58M34 35V46Q34 58 45 58T56 46V35M40 51H50"/><circle class="full" cx="40" cy="43" r="1.6"/><circle class="full" cx="50" cy="43" r="1.6"/>
+        <path d="M16 89V78Q16 67 28 65L37 62 45 70 53 62 62 65Q70 67 72 74M16 89H70M45 70V89M28 89V79M82 89V49M73 24V40Q73 49 82 49T91 40V24M82 22V49M72 68H84Q88 68 88 72T84 76H76"/>`],
+    ['Seer', 'See who’s a werewolf', `<circle cx="50" cy="45" r="27"/><path d="M31 45Q50 27 69 45 50 63 31 45ZM34 68 27 84H73L66 68M22 89H78M32 30Q37 24 44 22"/><circle cx="50" cy="45" r="7.5"/><circle class="full" cx="50" cy="45" r="2.6"/>
+        <path d="M85 15V27M79 21H91M14 22V30M10 26H18"/>`],
+    ['Doctor', 'Save one each night', `<path d="M36 35V27Q36 20 43 20H57Q64 20 64 27V35"/><rect x="17" y="35" width="66" height="50" rx="6"/><path d="M17 46H83M31 35V46M69 35V46"/><path d="M45.500 52H54.500V61.500H64V70.500H54.500V80H45.500V70.500H36V61.500H45.500Z"/>`],
+    ['Hunter', 'Take one with you', `<path d="M42 14Q92 51 42 88M42 14 25 51 42 88M14 51H86M75 43 87 51 75 59M14 51 7 44M14 51 7 58M22 51 15 44M22 51 15 58"/><path d="M60.500 45V57M65.500 45V57"/>`],
+    ['Witch', 'Heal once, poison once', `<path d="M12 72Q50 92 88 72 70 68 66 60L55 29Q58 19 71 22 60 7 46 16 41 20 40 28L34 60Q30 68 12 72ZM34 60Q50 69 66 60M36 50Q50 58 62.500 50"/><path d="M45 53.500H55V64H45Z"/><path d="M80 34V44M75 39H85M22 36V42M19 39H25"/>`],
+];
+
+const svg = (inner) => `<svg viewBox="0 0 100 140">${inner}</svg>`;
+const lines = (color, drawing) => `<g fill="none" stroke="${color}" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"><style>.full { fill: currentColor }</style><g color="${color}" transform="translate(12 10) scale(.76)" stroke-width="3.700">${drawing}</g></g>`;
+const face = ([name, does, drawing]) => svg(`<rect width="100" height="140" fill="#fafaf9"/><rect x="6" y="6" width="88" height="128" rx="5" fill="none" stroke="#dcdcda" stroke-width=".5"/>
+    ${lines('#b0622a', drawing)}
+    <text x="50" y="107" text-anchor="middle" font-weight="800" font-size="12.500" letter-spacing=".3" fill="#161616">${name.toUpperCase()}</text>
+    <text x="50" y="119" text-anchor="middle" font-weight="500" font-size="7.400" fill="#2b2b2b">${does}</text>`);
+const back = svg(`<rect width="100" height="140" fill="#fafaf9"/><rect x="7" y="7" width="86" height="126" rx="5" fill="#26252d"/><g transform="translate(0 22)">${lines('#f6f6f6', WOLF)}</g>`);
+
+document.body.insertAdjacentHTML('beforeend', `<section>${PEOPLE.map(face).join('')}${back}</section>`);
+</script>

@@ -48,6 +48,15 @@ class OfferedTest {
     }
 
     @Test
+    fun theWordsBesideAPlaysOwnButtonAreHeldButForARace() {
+        val (done, uno) = listOf("Done", "Uno!").map { Move.Say(it) }
+        val play = Move.Play(PileId("hand", Seat(0)), listOf(0), PileId("middle"))
+        val played = Offered().then(0, listOf(play, done, uno)).making(play).then(1, listOf(done, uno), raced = setOf(uno))
+
+        assertEquals(listOf(uno), played.live(seen = 0))
+    }
+
+    @Test
     fun aRepeatedFlipIsHeld() {
         val again = Offered().then(0, listOf(flip)).making(flip).then(1, listOf(flip))
 

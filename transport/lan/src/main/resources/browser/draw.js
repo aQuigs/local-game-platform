@@ -1,18 +1,23 @@
+import { chatButton, chatPanel } from './chat.js';
 import { h, update } from './dom.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
 import { LOOKS, drawPiece } from './pieces.js';
 import { invite } from './seal.js';
+import { laySets } from './sets.js';
 import { table } from './table.js';
 
 // The longest name a table shows
 const LONGEST_NAME = 24;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
-export function draw(page, state, offer, { reading, medium, ...mine }, act) {
-    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), reading && state.place && guideOver(state.place, act));
+export function draw(page, state, offer, { reading, chatting, medium, ...mine }, act) {
+    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), chatting && state.place && !state.parted && chatPanel(state, act), reading && state.place && guideOver(state.place, act));
 
-    flying(page, () => update(page, fresh));
+    flying(page, () => {
+        update(page, fresh);
+        laySets();
+    });
 }
 
 function screen(state, offer, mine, medium, act) {
@@ -41,7 +46,7 @@ function welcome(act) {
     );
 }
 
-function lobby({ place, returning }, act) {
+function lobby({ place, returning, chat }, act) {
     const [host] = place.players;
 
     return h('section', { class: 'sheet' },
@@ -49,6 +54,7 @@ function lobby({ place, returning }, act) {
         h('h2', {}, `${host}'s table`),
         h('ol', { class: 'players' }, place.players.map((name, seat) => h('li', {}, h('span', {}, name), seat === place.seat && h('small', {}, 'You')))),
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${host} to deal`),
+        chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
         guide(place),
@@ -56,7 +62,7 @@ function lobby({ place, returning }, act) {
 }
 
 /** A vote on the next game, with a tab for each medium there are games of: `medium` is open, if there are any of it. */
-function vote({ place, returning }, medium, act) {
+function vote({ place, returning, chat }, medium, act) {
     const { ballot, players, seat } = place;
     const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
     const gamesOf = (kind) => ballot.filter(({ medium = 'CARD' }) => medium === kind);
@@ -78,6 +84,7 @@ function vote({ place, returning }, medium, act) {
             );
         })),
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${players[0]} to end the vote`),
+        chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
     );
 }
@@ -118,6 +125,7 @@ function parted({ place, parted: why }, act) {
         ENDED: [`${host} closed the table.`, '', 'Try again'],
         LOST: ['Lost the connection to the table.', network, 'Rejoin'],
         UNREACHABLE: ['Could not reach the table.', network, 'Try again'],
+        OLD_INVITE: ['This invite is an old one.', 'It was to a table that has closed. Ask the host for a new invite.', 'Try again'],
         ELSEWHERE: ['You are at this table in another window.', '', 'Play here'],
     }[why];
 

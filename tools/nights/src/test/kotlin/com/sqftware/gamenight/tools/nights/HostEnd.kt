@@ -78,7 +78,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
                 }
 
                 "showing" -> untrue(message, seat ?: return "shown a game before a seat: $text", deals)?.let { return "$it: $text" }
-                "parted", "call" -> Unit
+                "parted", "call", "said", "drawn" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }
@@ -104,6 +104,18 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         return expected.firstOrNull { (key, value) -> (showing[key] ?: JsonNull) != value }?.let { "$told has the wrong ${it.first}, not ${it.second}" }
     }
 
+    /** Whether who [seat] was is known, as it is once they have died: they may then know who everyone is. */
+    private fun isKnown(view: JsonElement, seat: Seat) = view.jsonObject.getValue("piles").jsonArray.any { pile ->
+        val id = pile.jsonObject.getValue("id").jsonObject
+
+        id.getValue("name").jsonPrimitive.content == "role" && id["seat"]?.jsonPrimitive?.intOrNull == seat.index && pile.jsonObject.getValue("pieces").jsonArray.none { it is JsonNull }
+    }
+
+    /** Whether [seat] gives the clues, and so may know whose every word is. */
+    private fun isSpymaster(view: JsonElement, seat: Seat) = view.jsonObject["facts"]?.jsonArray.orEmpty().map { it.jsonObject }.any { fact ->
+        fact.getValue("label").jsonPrimitive.content.startsWith("🕵") && fact["seats"]?.jsonArray.orEmpty().any { it.jsonPrimitive.intOrNull == seat.index }
+    }
+
     /** A card in a pile [seat] may not see, by what the games' players would say and not by what their rules do. */
     private fun hidden(view: JsonElement, seat: Seat, isOpen: Boolean): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
         val id = pile.jsonObject.getValue("id").jsonObject
@@ -112,17 +124,17 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
         val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
-        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn }
+        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || isSpymaster(view, seat) }
 
         seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
     }
 
     private companion object {
         /** What the games call the piles only their owners see, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
-        val OWN = setOf("hand", "passed", "character", "crib")
+        val OWN = setOf("hand", "passed", "character", "crib", "role")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "captured", "missions", "tokens", "vote", "set", "pad") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

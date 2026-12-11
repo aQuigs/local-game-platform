@@ -19,9 +19,11 @@ import com.sqftware.gamenight.ui.table.turnedOver
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.launch
 
 /**
@@ -32,7 +34,7 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
-        seat != null && now.isTurnOf(seat) && before?.isTurnOf(seat) != true -> Cue.YOUR_TURN
+        seat != null && (now.isTurnOf(seat) && before?.isTurnOf(seat) != true || before != null && now.hasPassedTo(seat, before)) -> Cue.YOUR_TURN
         else -> null
     },
 )).distinct()
@@ -53,28 +55,40 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
     // What glows makes no sound, nor does what only one seat sees or a space that is listed only to be in reach, and chips make their own
     val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), secret = emptyList()) }) }
 
-    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.piles != are.piles && !isHeardOtherwise(were, are)
+    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
+
+/** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
+private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue get() = when (this) {
-    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.PICTURE_CARD -> Cue.CARD_MOVED
-    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.TOKEN -> Cue.CHECKER_MOVED
+    PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Cue.CARD_MOVED
+    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
-    PieceKind.DOMINO -> Cue.TILE_MOVED
+    PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.LETTER_TILE, PieceKind.TRIOMINO -> Cue.TILE_MOVED
+    PieceKind.BAG -> Cue.BAG_USED
     PieceKind.COIN -> Cue.COIN_MOVED
     PieceKind.GEM -> Cue.GEM_MOVED
     PieceKind.PIN -> Cue.PIN_MOVED
+    PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
+    PieceKind.STONE -> Cue.STONE_MOVED
+    PieceKind.MARBLE -> Cue.MARBLE_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
+    PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
 }
 
 private val Sound.cue: Cue get() = when (this) {
     Sound.KNOCK -> Cue.KNOCK
     Sound.BUST -> Cue.BUST
+    Sound.BLAST -> Cue.BLAST
     Sound.CHEER -> Cue.CHEER
+    Sound.NIGHTFALL -> Cue.NIGHTFALL
+    Sound.DAWN -> Cue.DAWN
+    Sound.TIME_UP -> Cue.TIME_UP
 }
 
 private fun isHeardOtherwise(before: TableView, now: TableView) = isDropped(before, now) || isHandful(before, now) || turnedOver(before, now).isNotEmpty() && travels(before, now).isEmpty()
@@ -89,7 +103,10 @@ private fun isDropped(before: TableView, now: TableView) = travels(before, now).
  */
 private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
 
-private val TableView.seatsWithPieces: List<Seat> get() = piles.filter { it.pieces.isNotEmpty() }.mapNotNull { it.id.seat }
+/** Whether the table has come to wait on [seat], and no longer does on another, where no piles tell of any. */
+private fun Snapshot.hasPassedTo(seat: Seat, before: Snapshot): Boolean = view.seatsWithPieces.isEmpty() && seat in toAct - before.toAct && (before.toAct - toAct).isNotEmpty()
+
+private val TableView.seatsWithPieces: List<Seat> get() = solid.mapNotNull { it.id.seat }
 
 /** Gives a player the cues of the games played on this phone, as their [settings] have it. */
 class TableCues(private val settings: () -> CueSettings) {
@@ -117,6 +134,10 @@ class TableCues(private val settings: () -> CueSettings) {
 
                 cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
             }
+        }
+
+        launch {
+            link.drawings.map { drawings -> drawings.values.sumOf { it.lines.size } }.runningReduce { before, now -> now.also { if (it > before) cues.give(Cue.PEN_USED) } }.collect()
         }
 
         // Not on a phone everyone plays around, where it is always someone's turn

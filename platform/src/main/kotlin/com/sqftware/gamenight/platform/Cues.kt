@@ -19,6 +19,12 @@ enum class Cue {
     COIN_MOVED,
     GEM_MOVED,
     PIN_MOVED,
+    PEN_USED,
+    STONE_MOVED,
+    MARBLE_MOVED,
+
+    /** Pieces have been drawn from a bag, or put back in it. */
+    BAG_USED,
 
     /** Several pieces have been taken at once out of a hollow in a board. */
     HANDFUL_TAKEN,
@@ -34,9 +40,14 @@ enum class Cue {
 
     DICE_ROLLED,
     PIGS_ROLLED,
+    TRAY_SHAKEN,
     KNOCK,
     BUST,
+    BLAST,
     CHEER,
+    NIGHTFALL,
+    DAWN,
+    TIME_UP,
     YOUR_TURN,
     GAME_OVER,
     ;

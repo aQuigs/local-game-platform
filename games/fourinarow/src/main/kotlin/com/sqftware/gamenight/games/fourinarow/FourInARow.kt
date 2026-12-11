@@ -106,19 +106,12 @@ object FourInARow : Game<FourInARowState> {
     private fun FourInARowState.dropped(column: Int): FourInARowState {
         val place = Square(column, columns[column].size)
         val after = copy(columns = columns.mapIndexed { index, discs -> if (index == column) discs + turn else discs }, turn = turn.other, last = place, said = null)
-        val lines = ways.map { (across, up) -> after.run(place, across, up) }.filter { it.size >= LINE }
+        val lines = ways.map { (across, up) -> place.along(across, up) { after[it] == after[place] } }.filter { it.size >= LINE }
 
         return when {
             lines.isNotEmpty() -> after.copy(line = lines.flatten().toSet(), winners = setOf(turn), said = Notice("wins with ${if (lines.maxOf { it.size } == LINE) "four" else "more than four"} in a row", turn))
             after.columns.all { it.size == ROWS } -> after.copy(winners = seats(2).toSet(), said = Notice("The board is full. It's a tie"))
             else -> after
         }
-    }
-
-    /** The discs in a line with the one at [place] and like it, along one way and back. */
-    private fun FourInARowState.run(place: Square, across: Int, up: Int): List<Square> {
-        fun along(way: Int) = place.line(across * way, up * way).takeWhile { this[it] == this[place] }.toList()
-
-        return along(-1) + place + along(1)
     }
 }

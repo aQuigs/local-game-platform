@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
@@ -54,6 +56,7 @@ import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.layout
+import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Checker
@@ -80,7 +83,10 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.ui.chat.ChatState
+import com.sqftware.gamenight.ui.chat.LocalChat
 import kotlin.math.abs
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -142,17 +148,9 @@ class BoardTest {
         assertEquals(listOf(moves.last()), played)
     }
 
-    private fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>) = drag(onCell(from.first, from.second).bounds().center, onCell(to.first, to.second).bounds().center)
+    private fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>) = compose.drag(onCell(from.first, from.second).bounds().center, onCell(to.first, to.second).bounds().center)
 
     private fun SemanticsNodeInteraction.bounds() = fetchSemanticsNode().boundsInRoot
-
-    private fun drag(start: Offset, end: Offset) {
-        // One by one, for the table to be drawn between them
-        compose.onRoot().performTouchInput { down(start) }
-        compose.onRoot().performTouchInput { moveTo((start + end) / 2f) }
-        compose.onRoot().performTouchInput { moveTo(end) }
-        compose.onRoot().performTouchInput { up() }
-    }
 
     @Test
     fun aPieceDraggedToAnotherCellMovesThere() {
@@ -283,7 +281,7 @@ class BoardTest {
         showSlanted(mapOf((1 to 3) to 3), listOf(1, 2).map { Move.Play(cell(1, 3), listOf(2), cell(it, 2)) })
         val top = onBlock(1, 3, 2).fetchSemanticsNode().boundsInRoot.center
 
-        drag(top, top + Offset(0f, onCell(1, 3).bounds().width * 0.4f))
+        compose.drag(top, top + Offset(0f, onCell(1, 3).bounds().width * 0.4f))
         assertEquals(emptyList<Move>(), played)
         compose.onNodeWithTag(pieceTag(cell(1, 3), 2)).assertIsOn()
     }
@@ -309,7 +307,7 @@ class BoardTest {
         val moves = listOf(1, 2).map { Move.Play(cell(1, 3), listOf(2), cell(it, 2)) }
         showSlanted(mapOf((1 to 3) to 3), moves)
 
-        drag(onCell(1, 3).bounds().bottomCenter - Offset(0f, 5f), onCell(1, 2).bounds().center)
+        compose.drag(onCell(1, 3).bounds().bottomCenter - Offset(0f, 5f), onCell(1, 2).bounds().center)
         assertEquals(listOf(moves.first()), played)
     }
 
@@ -414,6 +412,9 @@ class BoardTest {
         }
     }
 
+    // Which takes its room, as at any table of several phones
+    private val chat = ChatState(Chat(MutableStateFlow(emptyList()), say = {}))
+
     /** A match as the seat sees it whose turn it is, with what is [told] of it. */
     private fun showMatch(match: () -> Match<*>, told: (TableView) -> TableView = { it }) = compose.show {
         val me = match().toAct.first()
@@ -421,7 +422,9 @@ class BoardTest {
         val all = match().seats.map { SeatUi(it, "Player ${it.index}", toAct = it == me, here = it == me) }
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone) then DeviceConfigurationOverride.FontScale(fontScale)) {
-            key(all.size) { GameTable(TableUi(told(view), all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {}.takeIf { view.notebook != null }) }
+            CompositionLocalProvider(LocalChat provides chat) {
+                key(all.size) { GameTable(TableUi(told(view), all, mapOf(me to moves)), onMove = { _, move -> played += move }, Modifier.padding(8.dp), onNotebook = {}.takeIf { view.notebook != null }) }
+            }
         }
     }
 
@@ -579,7 +582,7 @@ class BoardTest {
         val edge = compose.onNodeWithTag(pieceTag(Territory.ALBERTA.pile, 0), useUnmergedTree = true).bounds().centerRight - Offset(2f, 0f)
         compose.onNodeWithTag(pileTag(from)).performClick()
         compose.onRoot().performTouchInput { click(edge) }
-        drag(center(from), edge)
+        compose.drag(center(from), edge)
         assertEquals(emptyList<Move>(), played)
 
         compose.onNodeWithTag(pileTag(to)).performClick()
@@ -595,7 +598,7 @@ class BoardTest {
         compose.onNodeWithTag(pieceTag(Territory.ARGENTINA.pile, 0)).assertIsOn()
 
         compose.onRoot().performTouchInput { click(beside(Territory.BRAZIL)) }
-        drag(center(Territory.ALASKA.pile), center(Territory.KAMCHATKA.pile))
+        compose.drag(center(Territory.ALASKA.pile), center(Territory.KAMCHATKA.pile))
         assertEquals(listOf(Territory.ARGENTINA to Territory.BRAZIL, Territory.ALASKA to Territory.KAMCHATKA).map { (one, other) -> Move.Play(one.pile, listOf(0), other.pile) }, played)
     }
 

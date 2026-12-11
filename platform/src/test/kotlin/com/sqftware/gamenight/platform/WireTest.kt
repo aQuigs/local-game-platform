@@ -55,12 +55,29 @@ class WireTest {
     }
 
     @Test
+    fun aGuestIsToldTheTableHasMovedLikeThis() {
+        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, moved = "http://203.0.113.7:1/#gamenight:abc")
+
+        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"moved":"http://203.0.113.7:1/#gamenight:abc"}""", seated.written())
+        assertEquals(seated, readFromHost(seated.written()))
+    }
+
+    @Test
     fun aVoteIsTakenLikeThis() {
         val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, ballot = listOf(Candidate("War"), Candidate("Yahtzee", setOf(Seat(0), Seat(1)), PieceKind.DIE)))
 
         assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"ballot":[{"game":"War"},{"game":"Yahtzee","votes":[0,1],"medium":"DIE"}]}""", seated.written())
         assertEquals(seated, readFromHost(seated.written()))
         assertEquals("""{"type":"vote","game":"Golf","isFor":true}""", FromGuest.Vote("Golf", isFor = true).written())
+    }
+
+    @Test
+    fun theChatCrossesLikeThis() {
+        val said = FromHost.Said(listOf(Remark(number = 1, by = "Ann", text = "Hi")))
+
+        assertEquals("""{"type":"said","remarks":[{"number":1,"by":"Ann","text":"Hi"}]}""", said.written())
+        assertEquals(said, readFromHost(said.written()))
+        assertEquals("""{"type":"say","text":"Hi"}""", FromGuest.Say("Hi").written())
     }
 
     @Test
@@ -72,13 +89,13 @@ class WireTest {
             playing.showing(match = 2).written(),
         )
         for (snapshot in listOf(playing, over)) {
-            assertEquals(snapshot, (readFromHost(snapshot.showing(match = 2).written()) as FromHost.Showing).snapshot)
+            assertEquals(snapshot, (readFromHost(snapshot.showing(match = 2).written()) as FromHost.Showing).snapshot())
         }
     }
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":2,"wire":39,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":4,"wire":50,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 
@@ -99,6 +116,12 @@ class WireTest {
         )
         assertEquals("""{"type":"call","match":2,"call":7,"upTo":{"since":2,"after":250}}""", call.written())
         assertEquals(FromGuest.Heard(call = 7), readFromGuest("""{"type":"heard","call":7}"""))
+    }
+
+    @Test
+    fun aDrawingCrossesLikeThis() {
+        assertEquals("""{"type":"draw","match":2,"sketch":5,"from":3,"more":[1001,-1]}""", FromGuest.Draw(match = 2, sketch = 5, from = 3, listOf(1001, -1)).written())
+        assertEquals("""{"type":"drawn","sketch":5,"from":3,"more":[1001,-1]}""", FromHost.Drawn(sketch = 5, from = 3, listOf(1001, -1)).written())
     }
 
     @Test

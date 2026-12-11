@@ -7,73 +7,204 @@ const DROPPED = 1000;
 // How large a space of a printed board is to a click or a drop, in pixels, if it is smaller than that
 const TOUCHABLE = 48;
 
+// Those with spaces that are hard to hit
+const SCANT = '.board:is(.printed, .triangular)';
+
+// How far from a set something is still dropped on it, in heights of a piece, as the app's RackGround has it
+const NEAR = .37;
+
 /** The piece of a cell that moves: its top one, unless it is spread out. */
-const moverOf = (cell) => cell.querySelector('.slot > .card:is(.can, .picked)') ?? cell.querySelector('.slot:last-child > .card');
+const moverOf = (cell) => cell.querySelector('.card.picked') ?? cell.querySelector('.card.can') ?? cell.querySelector('.slot:last-child > .card');
 
 /** What a click or a drop on is never for a cell beside it, even where they are small, as in the app. */
-const SOLID = '.cell:not(.small) .slot:not(:has(.die))';
+const SOLID = '.printed .cell:not(.small) .slot:not(:has(.die))';
 
-function lay(cell, x, y) {
-    const piece = moverOf(cell);
+function lay(piece, x, y, size = '') {
+    if (!piece) return;
 
-    for (const each of cell.querySelectorAll('.slot > .card')) each.style.translate = each === piece && (x || y) ? `${x}px ${y}px` : '';
-    cell.style.zIndex = x || y ? 2 : '';
+    piece.style.translate = x || y ? `${x}px ${y}px` : '';
+    piece.style.scale = size;
+    (piece.closest('.cell') ?? piece).style.zIndex = x || y ? 2 : '';
 }
 
-/** The nearest of the `spaces` of a printed `board`, if it is near enough. */
-function nearTo(board, x, y, spaces) {
-    const far = (cell) => {
-        const { left, right, top, bottom } = cell.getBoundingClientRect();
-        return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
-    };
-    const isNear = (cell) => far(cell) < (TOUCHABLE - Math.min(cell.offsetWidth, cell.offsetHeight)) / 2;
+/** How far a point of the window is from a node. */
+function farFrom(node, x, y) {
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+
+    return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
+}
+
+function middleOf(node) {
+    const { left, top, width, height } = node.getBoundingClientRect();
+
+    return [left + width / 2, top + height / 2];
+}
+
+const isWhole = (cell) => cell?.matches('button.whole');
+
+// What is dragged is over where it goes, and not to be found there, and others may stand in front of it
+const cellsAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).filter(Boolean);
+
+// A board's piece lies in a button, and one on a rack is one. Where what else is picked can go, a click would be for that
+const LIVE = ':is(button, button *):is(.picked, .can:not(.whole))';
+
+const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece().matches('.picked') && card.matches('.picked'));
+
+/** The nearest of the `spaces` of a `board`, if it is near enough. */
+function nearTo(board, x, y, spaces = 'button.whole') {
+    // Each triangle's box lies over half of the next one's
+    const isTriangular = board?.matches('.triangular');
+    const far = (cell) => (isTriangular ? Math.hypot(middleOf(cell)[0] - x, middleOf(cell)[1] - y) : farFrom(cell, x, y));
+    const isNear = (cell) => far(cell) < (TOUCHABLE - (isTriangular ? 0 : Math.min(cell.offsetWidth, cell.offsetHeight))) / 2;
 
     return [...board?.querySelectorAll(spaces) ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
 }
 
 addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
-    if (isTrusted && !target.closest?.(`button, ${SOLID}`)) nearTo(target.closest?.('.board.printed'), clientX, clientY, 'button.cell')?.click();
+    if (isTrusted && !target.closest?.(`button, ${SOLID}`)) nearTo(target.closest?.(SCANT), clientX, clientY, 'button.whole, .printed button.cell')?.click();
 });
 
-/** The cell to drop on at a point of the window, where others may stand in front of it. What is dragged there is over it, and not to be found. */
-function cellAt(x, y) {
-    const nodes = document.elementsFromPoint(x, y);
-    const cells = nodes.map((node) => node.closest('.cell')).filter(Boolean);
+/** The piece of a cell of a board that moves. */
+function onBoard(cell) {
+    return {
+        own: cell,
+        piece: () => moverOf(cell),
 
-    return cells.find((cell) => cell.matches('button.whole')) ?? (nodes.some((node) => node.matches(SOLID)) ? null : nearTo(document.querySelector('.board.printed'), x, y, 'button.whole')) ?? cells[0];
+        drop(up, by) {
+            const cells = cellsAt(up.clientX, up.clientY);
+            const isSolid = document.elementsFromPoint(up.clientX, up.clientY).some((node) => node.matches(SOLID));
+            // A slip over a tower is no drag to what is behind it
+            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isWhole) ?? (isSolid ? null : nearTo(document.querySelector(SCANT), up.clientX, up.clientY)) ?? cells[0];
+
+            return { to: (isWhole(to) || to !== cell && to && moverOf(to)?.matches('.swap')) && to, stays: to === cell };
+        },
+    };
+}
+
+/** A tile of a rack, of a set, or on a board that they go to. One can be moved about a rack, and what is dropped where no set is starts one. */
+function onRack(tile, isTouch) {
+    const held = tile.closest('.hand');
+    const own = tile.closest('.pile, .cell');
+    const slotOf = (card) => [...own.querySelectorAll('.slot')].indexOf(card.parentElement);
+    const at = slotOf(tile);
+    // Looked up each time, since the page may have been drawn anew
+    const slot = () => own.querySelectorAll('.slot')[at];
+    const piece = () => slot()?.querySelector('.card') ?? tile;
+    const isHome = ({ clientX, clientY }) => slot() && !farFrom(slot(), clientX, clientY);
+
+    // Held over a finger, for it to be seen on a board, whose cells are smaller than that, if there is room under the board
+    const [rackEnd, boardEnd] = ['.hand .pile', '.board'].map((at) => document.querySelector(at)?.getBoundingClientRect().bottom);
+    const lift = isTouch ? Math.max(0, Math.min(document.querySelector('.hand .card')?.offsetHeight, rackEnd - boardEnd)) || 0 : 0;
+    const cellAt = (at) => !isHome(at) && (cellsAt(at.clientX, at.clientY - lift).find(isWhole) ?? nearTo(document.querySelector(SCANT), at.clientX, at.clientY - lift));
+
+    function far(set, { clientX: x, clientY: y }) {
+        const tiles = set.querySelector('.cards');
+
+        return farFrom(tiles, x, y) / tiles.offsetHeight;
+    }
+
+    /** The places of the rack in the order they would be in if it were dropped here. */
+    function arranged(up) {
+        const moved = piecesOf({ own, piece });
+        const others = [...own.querySelectorAll('.slot > .card')].filter((card) => !moved.includes(card));
+        const away = (card) => Math.hypot(middleOf(card)[0] - up.clientX, middleOf(card)[1] - up.clientY);
+        const nearest = others.toSorted((a, b) => away(a) - away(b))[0];
+
+        if (nearest) others.splice(others.indexOf(nearest) + (up.clientX > middleOf(nearest)[0] ? 1 : 0), 0, ...moved);
+        return others.map(slotOf);
+    }
+
+    return {
+        own,
+        piece,
+        canArrange: held,
+
+        /** How far from where it was it is shown, and how large, which over a cell of a board that it can go to is in that. */
+        shownAt(move, x, y) {
+            const cell = cellAt(move);
+            document.querySelector('.aimed')?.classList.remove('aimed');
+            if (cell) cell.classList.add('aimed');
+            // Where it has to be turned, the cell shows it
+            if (!cell || !slot() || cell.querySelector('.preview')) return [x, y - lift];
+
+            const [to, from] = [cell, slot()].map(middleOf);
+            return [to[0] - from[0], to[1] - from[1], cell.offsetWidth / tile.offsetWidth];
+        },
+
+        drop(up) {
+            const cell = cellAt(up);
+            if (cell) return { to: cell };
+            // A slip is no drag
+            if (!held && isHome(up)) return { stays: true };
+
+            const rack = document.querySelector('.hand .pile');
+            // Or a little over it, by a hand that was only to move along it
+            const { left, right, top } = rack?.getBoundingClientRect() ?? {};
+            const isOverRack = up.clientX > left && up.clientX < right && up.clientY > top - tile.offsetHeight / 2;
+            const sets = [...document.querySelectorAll('.sets .pile')];
+            const near = sets.filter((set) => far(set, up) < NEAR).sort((a, b) => far(a, up) - far(b, up));
+            const taking = (set) => set?.querySelector('button.whole');
+            const isOffBoard = own.matches('.cell') && !cellsAt(up.clientX, up.clientY - lift).length;
+            // Between two sets, it is for the one it can join
+            const pile = isOverRack || isOffBoard ? rack : near.find(taking) ?? near[0] ?? sets.find((set) => set.querySelector('.card.empty'));
+
+            return { to: taking(pile), stays: pile === own && !held, places: isOverRack && held && arranged(up) };
+        },
+    };
+}
+
+/** Tells `drag` of each move of the pointer that went `down`, and `drop` of its end. */
+export function follow(down, drag, drop) {
+    const over = new AbortController();
+    const hear = (type, heard) => addEventListener(type, (event) => event.pointerId === down.pointerId && heard(event), { signal: over.signal });
+
+    hear('pointermove', drag);
+    for (const type of ['pointerup', 'pointercancel']) {
+        hear(type, (event) => {
+            over.abort();
+            drop(event);
+        });
+    }
 }
 
 /**
- * Lets a piece on a board be dragged as well as clicked. It is the same two clicks: one on its cell as it is dragged off, if it is not
- * picked yet, and one on the cell it is dropped on.
+ * Lets a piece be dragged as well as clicked, on a board, a rack or among sets. It is the same two clicks: one on it as it is dragged off, if it is
+ * not picked yet, and one on where it is dropped.
  */
 addEventListener('pointerdown', (down) => {
     const cell = down.target.closest?.('button.cell');
-    if (!cell || down.button || !moverOf(cell)?.matches('.can, .picked')) return;
+    const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .table:has(.hand .racked) .cell .card');
+    const held = tile ? onRack(tile, down.pointerType === 'touch') : cell && onBoard(cell);
+    const isLive = () => held.piece()?.matches(LIVE);
+    if (!held || down.button || !(held.canArrange || isLive())) return;
 
     let isDragged = false;
+    let isTouched = false;
     let hasPicked = false;
 
     function drag(move) {
-        if (move.pointerId !== down.pointerId) return;
-
         const [x, y] = [move.clientX - down.clientX, move.clientY - down.clientY];
         if (!isDragged && Math.hypot(x, y) < SLOP) return;
 
-        if (!isDragged && !moverOf(cell)?.matches('.picked')) {
-            cell.click();
-            hasPicked = true;
-        }
         isDragged = true;
+        // Where what else is picked could go, this can only be picked without it
+        if (!isTouched && held.canArrange && held.piece()?.matches('.whole')) document.querySelector(':is(.cell, .sets) .picked')?.click();
+        if (!isTouched && isLive()) {
+            isTouched = true;
+            hasPicked = !held.piece().matches('.picked');
+            if (hasPicked) held.piece().click();
+        }
         // Again each time, since the page may have been drawn anew
-        cell.classList.add('dragged');
-        lay(cell, x, y);
+        held.own.classList.add('dragged');
+        const [toX, toY, size] = isTouched && held.shownAt?.(move, x, y) || [x, y];
+        // Several gather about the one under the pointer
+        const pieces = piecesOf(held);
+        const places = pieces.map((piece) => piece.parentElement.getBoundingClientRect());
+        const first = pieces.indexOf(held.piece());
+        places.forEach(({ left, top }, at) => lay(pieces[at], toX + places[first].left - left + pieces[at].offsetWidth * (at - first), toY + places[first].top - top, size));
     }
 
     function drop(up) {
-        if (up.pointerId !== down.pointerId) return;
-
-        for (const [type, heard] of [['pointermove', drag], ['pointerup', drop], ['pointercancel', drop]]) removeEventListener(type, heard);
         if (!isDragged) return;
 
         // The browser's own click, where it is dropped, is not one of the two
@@ -81,18 +212,21 @@ addEventListener('pointerdown', (down) => {
         addEventListener('click', swallow, true);
         setTimeout(() => removeEventListener('click', swallow, true));
 
-        // A slip over a tower is no drag to what is behind it
-        const { left, right, top, bottom, width } = cell.getBoundingClientRect();
-        const isSlip = up.clientX > left && up.clientX < right && up.clientY > top && up.clientY < bottom && Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) < width / 2;
-        const to = up.type === 'pointerup' && (isSlip ? cell : cellAt(up.clientX, up.clientY));
-        const goes = to?.matches?.('button.whole');
+        const { to, stays, places } = up.type === 'pointerup' ? held.drop(up, Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY)) : {};
+        // What else is picked is not what was dragged
+        const goes = isTouched && to;
+        const laid = piecesOf(held);
 
-        cell.classList.remove('dragged');
-        setTimeout(() => lay(cell, 0, 0), goes ? DROPPED : 0);
-        if (goes) to.click();
+        held.own.classList.remove('dragged');
+        setTimeout(() => {
+            laid.forEach((piece) => lay(piece, 0, 0));
+            document.querySelector('.aimed')?.classList.remove('aimed');
+        }, goes ? DROPPED : 0);
+        if (goes) goes.click();
         // Dropped where it was, it was only touched
-        else if (hasPicked && to !== cell) cell.click();
+        else if (hasPicked && !stays) held.piece()?.click();
+        if (!goes && places?.length) dispatchEvent(new CustomEvent('arrange', { detail: places }));
     }
 
-    for (const [type, heard] of [['pointermove', drag], ['pointerup', drop], ['pointercancel', drop]]) addEventListener(type, heard);
+    follow(down, drag, drop);
 });

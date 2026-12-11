@@ -55,6 +55,12 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M45 42L48.2 46L45 50L41.8 46Z"/>
     </symbol>
 
+    <symbol id="Boggle" viewBox="0 0 64 64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#0a6fb5" stroke="#1e1b16" stroke-width="2" d="M12 4L52 4Q60 4 60 12L60 52Q60 60 52 60L12 60Q4 60 4 52L4 12Q4 4 12 4Z"/>
+        <path fill="#efece2" stroke="#1e1b16" stroke-width="1.5" d="M13 10L27 10Q30 10 30 13L30 27Q30 30 27 30L13 30Q10 30 10 27L10 13Q10 10 13 10ZM37 10L51 10Q54 10 54 13L54 27Q54 30 51 30L37 30Q34 30 34 27L34 13Q34 10 37 10ZM13 34L27 34Q30 34 30 37L30 51Q30 54 27 54L13 54Q10 54 10 51L10 37Q10 34 13 34ZM37 34L51 34Q54 34 54 37L54 51Q54 54 51 54L37 54Q34 54 34 51L34 37Q34 34 37 34Z"/>
+        <path fill="none" stroke="#24307a" d="M15 26L20 14L25 26M17 22L23 22M39 14L49 14M44 14L44 26M16 49L16 38L20 44L24 38L24 49M39 38L39 50M39 38L44 38Q49 38 49 41Q49 44 44 44L39 44M44 44L49 50"/>
+    </symbol>
+
     <symbol id="Bridge" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#ffffff" stroke="#1e1b16" d="M34 6L54 6Q58 6 58 10L58 30Q58 34 54 34L34 34Q30 34 30 30L30 10Q30 6 34 6Z"/>
         <path fill="#ffffff" stroke="#1e1b16" d="M10 30L30 30Q34 30 34 34L34 54Q34 58 30 58L10 58Q6 58 6 54L6 34Q6 30 10 30Z"/>
@@ -91,6 +97,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#33656f" d="M17 33C15.5 24 17 17 25 17C33 17 34.5 24 33 33M21 34C20 27 20.5 21.5 25 21.5C29.500 21.5 30 27 29 34M25 26L25 35M14 24C15 16 19 13 25 13C31 13 35 16 36 24"/>
     </symbol>
 
+    <symbol id="Codenames" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#d8421c" stroke="#1e1b16" d="M4 32A28 28 0 0 1 32 4V60A28 28 0 0 1 4 32Z"/>
+        <path fill="#1f5f97" stroke="#1e1b16" d="M60 32A28 28 0 0 0 32 4V60A28 28 0 0 0 60 32Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" d="M14 55Q15 46 25 44L32 48L39 44Q49 46 50 55Q42 60 32 60T14 55Z"/>
+        <path fill="#f3e3cc" stroke="#1e1b16" d="M23 24Q23 43 32 43T41 24Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" d="M12 24Q22 27 32 27T52 24Q48 21 43 20.5L41 11Q36 8.500 32 11Q28 8.500 23 11L21 20.5Q16 21 12 24Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" d="M24.5 30H30.5V32Q30.5 34.500 27.5 34.500T24.5 32ZM33.5 30H39.5V32Q39.5 34.500 36.5 34.500T33.5 32ZM30 30.5H34"/>
+    </symbol>
+
     <symbol id="Coup" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#c9402f" stroke="#1e1b16" d="M9.6 11.6L27.9 6.7Q31.3 5.8 32.2 9.2L41.3 43Q42.2 46.4 38.8 47.3L20.5 52.2Q17.1 53.1 16.2 49.7L7.1 15.9Q6.2 12.5 9.6 11.6Z"/>
         <path fill="#7a1f7a" stroke="#1e1b16" d="M35.2 8.2L53.5 13.1Q56.9 14 56 17.4L46.9 51.2Q46 54.6 42.6 53.7L24.3 48.8Q20.9 47.9 21.8 44.5L30.9 10.7Q31.8 7.3 35.2 8.2Z"/>
@@ -107,6 +122,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="8" d="M28.2 30L28.2 13M43.4 44L43.4 27"/>
         <path fill="none" stroke="#ff5a4d" stroke-width="5" d="M28.2 30L28.2 13"/>
         <path fill="none" stroke="#6ea2ff" stroke-width="5" d="M43.4 44L43.4 27"/>
+    </symbol>
+
+    <symbol id="ChineseCheckers" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e8cb9a" stroke="#1e1b16" d="M32 4L40 18L56 18L48 32L56 46L40 46L32 60L24 46L8 46L16 32L8 18L24 18Z"/>
+        <path fill="#d8342b" stroke="#1e1b16" stroke-width="1.4" d="M28.4 12C28.4 10 30 8.4 32 8.4C34 8.4 35.6 10 35.6 12C35.6 14 34 15.6 32 15.6C30 15.6 28.4 14 28.4 12Z"/>
+        <path fill="#2f6fd0" stroke="#1e1b16" stroke-width="1.4" d="M44.9 22C44.9 20 46.5 18.4 48.5 18.4C50.5 18.4 52.1 20 52.1 22C52.1 24 50.5 25.6 48.5 25.6C46.5 25.6 44.9 24 44.9 22Z"/>
+        <path fill="#f0be1e" stroke="#1e1b16" stroke-width="1.4" d="M44.9 42C44.9 40 46.5 38.4 48.5 38.4C50.5 38.4 52.1 40 52.1 42C52.1 44 50.5 45.6 48.5 45.6C46.5 45.6 44.9 44 44.9 42Z"/>
+        <path fill="#2c9a4b" stroke="#1e1b16" stroke-width="1.4" d="M28.4 52C28.4 50 30 48.4 32 48.4C34 48.4 35.6 50 35.6 52C35.6 54 34 55.6 32 55.6C30 55.6 28.4 54 28.4 52Z"/>
+        <path fill="#f6f3ec" stroke="#1e1b16" stroke-width="1.4" d="M11.9 42C11.9 40 13.5 38.4 15.5 38.4C17.5 38.4 19.1 40 19.1 42C19.1 44 17.5 45.6 15.5 45.6C13.5 45.6 11.9 44 11.9 42Z"/>
+        <path fill="#26262a" stroke="#1e1b16" stroke-width="1.4" d="M11.9 22C11.9 20 13.5 18.4 15.5 18.4C17.5 18.4 19.1 20 19.1 22C19.1 24 17.5 25.6 15.5 25.6C13.5 25.6 11.9 24 11.9 22Z"/>
+        <path fill="#5a3210" stroke="#1e1b16" stroke-width="1" d="M30.4 32C30.4 31.1 31.1 30.4 32 30.4C32.9 30.4 33.6 31.1 33.6 32C33.6 32.9 32.9 33.6 32 33.6C31.1 33.6 30.4 32.9 30.4 32ZM24.4 26C24.4 25.1 25.1 24.4 26 24.4C26.9 24.4 27.6 25.1 27.6 26C27.6 26.9 26.9 27.6 26 27.6C25.1 27.6 24.4 26.9 24.4 26ZM36.4 26C36.4 25.1 37.1 24.4 38 24.4C38.9 24.4 39.6 25.1 39.6 26C39.6 26.9 38.9 27.6 38 27.6C37.1 27.6 36.4 26.9 36.4 26ZM24.4 38C24.4 37.1 25.1 36.4 26 36.4C26.9 36.4 27.6 37.1 27.6 38C27.6 38.9 26.9 39.6 26 39.6C25.1 39.6 24.4 38.9 24.4 38ZM36.4 38C36.4 37.1 37.1 36.4 38 36.4C38.9 36.4 39.6 37.1 39.6 38C39.6 38.9 38.9 39.6 38 39.6C37.1 39.6 36.4 38.9 36.4 38ZM19.4 32C19.4 31.1 20.1 30.4 21 30.4C21.9 30.4 22.6 31.1 22.6 32C22.6 32.9 21.9 33.6 21 33.6C20.1 33.6 19.4 32.9 19.4 32ZM41.4 32C41.4 31.1 42.1 30.4 43 30.4C43.9 30.4 44.6 31.1 44.6 32C44.6 32.9 43.9 33.6 43 33.6C42.1 33.6 41.4 32.9 41.4 32Z"/>
     </symbol>
 
     <symbol id="DiceJiuJitsu" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -205,6 +231,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M41 32C41 31.3 41.6 30.7 42.3 30.7C43 30.7 43.6 31.3 43.6 32C43.6 32.7 43 33.3 42.3 33.3C41.6 33.3 41 32.7 41 32Z"/>
     </symbol>
 
+    <symbol id="Go" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#dcb062" stroke="#1e1b16" d="M6 5L58 5Q60 5 60 7L60 57Q60 59 58 59L6 59Q4 59 4 57L4 7Q4 5 6 5Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.4" d="M11 11L11 53M11 11L53 11M21.5 11L21.5 53M11 21.5L53 21.5M32 11L32 53M11 32L53 32M42.5 11L42.5 53M11 42.5L53 42.5M53 11L53 53M11 53L53 53"/>
+        <path fill="#26262a" stroke="#1e1b16" stroke-width="1.4" d="M27 21.5C27 18.7 29.2 16.5 32 16.5C34.8 16.5 37 18.7 37 21.5C37 24.3 34.8 26.5 32 26.5C29.2 26.5 27 24.3 27 21.5Z"/>
+        <path fill="#26262a" stroke="#1e1b16" stroke-width="1.4" d="M16.5 32C16.5 29.2 18.7 27 21.5 27C24.3 27 26.5 29.2 26.5 32C26.5 34.8 24.3 37 21.5 37C18.7 37 16.5 34.8 16.5 32Z"/>
+        <path fill="#26262a" stroke="#1e1b16" stroke-width="1.4" d="M37.5 32C37.5 29.2 39.7 27 42.5 27C45.3 27 47.5 29.2 47.5 32C47.5 34.8 45.3 37 42.5 37C39.7 37 37.5 34.8 37.5 32Z"/>
+        <path fill="#f6f3ec" stroke="#1e1b16" stroke-width="1.4" d="M27 32C27 29.2 29.2 27 32 27C34.8 27 37 29.2 37 32C37 34.8 34.8 37 32 37C29.2 37 27 34.8 27 32Z"/>
+        <path fill="#f6f3ec" stroke="#1e1b16" stroke-width="1.4" d="M27 42.5C27 39.7 29.2 37.5 32 37.5C34.8 37.5 37 39.7 37 42.5C37 45.3 34.8 47.5 32 47.5C29.2 47.5 27 45.3 27 42.5Z"/>
+        <path fill="#f6f3ec" stroke="#1e1b16" stroke-width="1.4" d="M37.5 42.5C37.5 39.7 39.7 37.5 42.5 37.5C45.3 37.5 47.5 39.7 47.5 42.5C47.5 45.3 45.3 47.5 42.5 47.5C39.7 47.5 37.5 45.3 37.5 42.5Z"/>
+        <path fill="#26262a" stroke="#1e1b16" stroke-width="1.4" d="M16.5 42.5C16.5 39.7 18.7 37.5 21.5 37.5C24.3 37.5 26.5 39.7 26.5 42.5C26.5 45.3 24.3 47.5 21.5 47.5C18.7 47.5 16.5 45.3 16.5 42.5Z"/>
+    </symbol>
+
     <symbol id="GoFish" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#f6b25e" stroke="#1e1b16" d="M25.5 29.6C29.2 19.3 40.5 19.3 45.2 30.5Z"/>
         <path fill="#f6b25e" stroke="#1e1b16" d="M29.2 52.2C31.1 60.6 38.6 60.6 40.5 51.2Z"/>
@@ -234,6 +272,13 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="#1e1b16" d="M21.5 28C19 17 25 12 32 12C39 12 45 17 42.5 28C41 23 38 20 36 20C32 21 28 20 26 18C24 21 22 24 21.5 28Z"/>
         <path fill="#ffffff" stroke="#1e1b16" d="M23.5 28C23.5 26 25 24.5 27 24.5C29 24.5 30.5 26 30.5 28C30.5 30 29 31.5 27 31.5C25 31.5 23.5 30 23.5 28ZM33.5 28C33.5 26 35 24.5 37 24.5C39 24.5 40.5 26 40.5 28C40.5 30 39 31.5 37 31.5C35 31.5 33.5 30 33.5 28ZM30.5 28L33.5 28"/>
         <path fill="#1e1b16" stroke="none" d="M32 35C28.5 33 25.5 35.5 24.5 39C28 38.5 30 38.5 32 37.5C34 38.5 36 38.5 39.5 39C38.5 35.5 35.5 33 32 35Z"/>
+    </symbol>
+
+    <symbol id="Hangman" viewBox="0 0 64 64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#f4f2ec" stroke="#1e1b16" stroke-width="2" d="M10 4L54 4Q58 4 58 8L58 56Q58 60 54 60L10 60Q6 60 6 56L6 8Q6 4 10 4Z"/>
+        <path fill="none" stroke="#b9cbe0" stroke-width="1" d="M7 16L57 16M7 26L57 26M7 36L57 36"/>
+        <path fill="none" stroke="#1e1b16" d="M16 44L48 44M42 44L42 11L25 11L25 16M25 16C19.500 16 19.500 24 25 24C30.500 24 30.500 16 25 16ZM25 24L25 33M25 27L19.500 30M25 27L30.500 30M25 33L21 39M25 33L29 39"/>
+        <path fill="none" stroke="#1e1b16" d="M14 54L21 54M28.500 54L35.500 54M43 54L50 54"/>
     </symbol>
 
     <symbol id="Hearts" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -413,6 +458,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#c0362c" stroke-width="3.4" d="M40.9 35.7C41.4 32.3 43.9 29.9 46.4 30.3C48.9 30.7 50.5 33.7 50 37.1C49.4 40.5 47 42.9 44.4 42.5C41.9 42.1 40.3 39.1 40.9 35.7Z"/>
     </symbol>
 
+    <symbol id="Pictionary" viewBox="0 0 64 64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fffdf6" stroke="#1e1b16" stroke-width="2" d="M10 6L48 6Q52 6 52 10L52 56Q52 60 48 60L10 60Q6 60 6 56L6 10Q6 6 10 6Z"/>
+        <path fill="#23395f" stroke="#1e1b16" stroke-width="2" d="M10 6L48 6Q52 6 52 10L52 14L6 14L6 10Q6 6 10 6Z"/>
+        <path fill="none" stroke="#3d3d42" d="M13 46L13 34L23 25L33 34L33 46ZM20 46L20 39L26 39L26 46"/>
+        <path fill="#f0c43c" stroke="#1e1b16" stroke-width="2" d="M55 18L61 24L41 46L34 49L36 41Z"/>
+        <path fill="#3d3d42" stroke="none" d="M34 49L35 44.500L38.500 47.500Z"/>
+    </symbol>
+
     <symbol id="Pig" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#f0a3a0" stroke="#1e1b16" d="M13 22Q6 12 11 4Q22 5 27 15Z"/>
         <path fill="#f0a3a0" stroke="#1e1b16" d="M51 22Q58 12 53 4Q42 5 37 15Z"/>
@@ -462,6 +515,16 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#e6b95c" stroke="#1e1b16" d="M24.5 42C24.5 39.5 26.5 37.5 29 37.5C31.5 37.5 33.5 39.5 33.5 42C33.5 44.5 31.5 46.5 29 46.5C26.5 46.5 24.5 44.5 24.5 42Z"/>
     </symbol>
 
+    <symbol id="Rummikub" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fbf6e6" stroke="#1e1b16" d="M7.0 8H19.0Q21.5 8 21.5 10.5V46H4.5V10.5Q4.5 8 7.0 8ZM26.0 8H38.0Q40.5 8 40.5 10.5V46H23.5V10.5Q23.5 8 26.0 8ZM45.0 8H57.0Q59.5 8 59.5 10.5V46H42.5V10.5Q42.5 8 45.0 8Z"/>
+        <path fill="none" stroke="#1767b8" stroke-width="3.4" d="M9 14H17L12.5 27"/>
+        <path fill="none" stroke="#c8141e" stroke-width="3.4" d="M28 14H36L31.5 27"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.8" d="M44.8 20.5C44.8 17 47.6 14.3 51 14.3C54.4 14.3 57.2 17 57.2 20.5C57.2 24 54.4 26.7 51 26.7C47.6 26.7 44.8 24 44.8 20.5ZM48.7 18.6V19M53.3 18.6V19M47.8 22.3Q51 25.6 54.2 22.3"/>
+        <path fill="#e3d8b8" stroke="none" d="M9.5 34.5C9.5 32.6 11.1 31 13 31C14.9 31 16.5 32.6 16.5 34.5C16.5 36.4 14.9 38 13 38C11.1 38 9.5 36.4 9.5 34.5ZM28.5 34.5C28.5 32.6 30.1 31 32 31C33.9 31 35.5 32.6 35.5 34.5C35.5 36.4 33.9 38 32 38C30.1 38 28.5 36.4 28.5 34.5ZM47.5 34.5C47.5 32.6 49.1 31 51 31C52.9 31 54.5 32.6 54.5 34.5C54.5 36.4 52.9 38 51 38C49.1 38 47.5 36.4 47.5 34.5Z"/>
+        <path fill="#1d3c8f" stroke="#1e1b16" d="M3 42H61Q63 42 63 44V54Q63 57 60 57H4Q1 57 1 54V44Q1 42 3 42Z"/>
+        <path fill="none" stroke="#4a6fd0" d="M4 46H60"/>
+    </symbol>
+
     <symbol id="Rummy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M1.4 21.2L20.9 14.9Q24 13.9 25 16.9L34.7 46.7Q35.7 49.8 32.6 50.8L13.1 57.1Q10 58.1 9 55.1L-0.7 25.3Q-1.7 22.2 1.4 21.2Z"/>
         <path fill="none" stroke="#c0362c" stroke-width="2.7" d="M8.5 23.7L10.5 30C11.7 33.7 7.3 35.2 6.1 31.6"/>
@@ -472,6 +535,13 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#fbf7ec" stroke="#1e1b16" d="M42.1 14.9L61.6 21.2Q64.7 22.2 63.7 25.3L54 55.1Q53 58.1 49.9 57.1L30.4 50.8Q27.3 49.8 28.3 46.7L38 16.9Q39 13.9 42.1 14.9Z"/>
         <path fill="none" stroke="#c0362c" stroke-width="2.7" d="M42 19.7L39.1 28.9M47.1 21.3L40.3 25M42.7 24L44.4 30.6"/>
         <path fill="#c0362c" stroke="none" d="M48.5 37.1L51 43.8L45 47.9L42.5 41.1Z"/>
+    </symbol>
+
+    <symbol id="Scrabble" viewBox="0 0 64 64" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e3cda4" stroke="#1e1b16" stroke-width="2" d="M8 4L56 4L56 60L8 60Z"/>
+        <path fill="none" stroke="#b48a58" stroke-width="2" d="M11 57L53 57L53 7"/>
+        <path fill="none" stroke="#1b1b1d" d="M38 18Q34 14 28 14Q20 14 20 21Q20 27 28 29Q37 31 37 37Q37 44 28 44Q21 44 18 39"/>
+        <path fill="none" stroke="#1b1b1d" stroke-width="2.500" d="M44 46L47 44L47 53"/>
     </symbol>
 
     <symbol id="Shithead" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -540,6 +610,27 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#ffffff" stroke-width="2.2" d="M51.4 12.8Q54.4 9.7 57.3 10.6"/>
     </symbol>
 
+    <symbol id="Stratego" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2b3a9a" stroke="#1e1b16" d="M34 8L39 8L39 12L43 12L43 8L49 8L49 12L53 12L53 8L58 8L58 42L34 42Z"/>
+        <path fill="#d5dae2" stroke="#1e1b16" stroke-width="1.4" d="M39.5 30C39.5 26.4 42.4 23.5 46 23.5C49.6 23.5 52.5 26.4 52.5 30C52.5 33.6 49.6 36.5 46 36.5C42.4 36.5 39.5 33.6 39.5 30Z"/>
+        <path fill="none" stroke="#d5dae2" d="M46 23.5Q46 18 51 18"/>
+        <path fill="#c2231f" stroke="#1e1b16" d="M6 20L11 20L11 24L15 24L15 20L21 20L21 24L25 24L25 20L30 20L30 54L6 54Z"/>
+        <path fill="#e8c873" stroke="#e8c873" stroke-width="2" d="M14 28L14 49M14 29L26 29L23 33L26 37L14 37Z"/>
+    </symbol>
+
+    <symbol id="TheResistance" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1d3936" stroke="#1e1b16" d="M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32Z"/>
+        <path fill="none" stroke="#94bdbe" stroke-width="2" d="M9 32A23 23 0 1 1 55 32A23 23 0 1 1 9 32Z"/>
+        <path fill="#94bdbe" stroke="#1e1b16" d="M22 52V38L18 32V22Q18 18.5 21 18.5Q24 18.5 24 22V15.5Q24 12 27.5 12Q31 12 31 15.5V14Q31 10.5 34.5 10.5Q38 10.5 38 14V16.5Q38 13 41.5 13Q45 13 45 16.5V31L41 38V52Z"/>
+        <path fill="none" stroke="#1e1b16" d="M24 22V29M31 15V28M38 16V28M18 32H33Q37 32 37 28.5"/>
+    </symbol>
+
+    <symbol id="Triominoes" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fff3e0" stroke="#1e1b16" d="M32 4L47 30H17ZM15.500 33L30.500 59H.5ZM48.500 33L63.500 59H33.500ZM17 32H47L32 58Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2.600" d="M32 11V16M23 26L25 23M41 26L39 23M15.500 40V45M6.500 55L8.500 52M24.500 55L22.500 52M48.500 40V45M39.500 55L41.500 52M57.500 55L55.500 52M32 51V46M23 36L25 39M41 36L39 39"/>
+        <path fill="#c9a227" stroke="none" d="M30 21.500A2 2 0 1 1 34 21.500A2 2 0 1 1 30 21.500M13.500 50.500A2 2 0 1 1 17.500 50.500A2 2 0 1 1 13.500 50.500M46.500 50.500A2 2 0 1 1 50.500 50.500A2 2 0 1 1 46.500 50.500M30 40.500A2 2 0 1 1 34 40.500A2 2 0 1 1 30 40.500"/>
+    </symbol>
+
     <symbol id="UltimateTicTacToe" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="2.6" d="M24 8L24 56M40 8L40 56M8 24L56 24M8 40L56 40"/>
@@ -573,6 +664,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#5f3b20" stroke="#1e1b16" d="M20.4 40.4L24.9 44.4L18.2 51.8L13.7 47.8Z"/>
         <path fill="#e6b95c" stroke="#1e1b16" d="M18.5 32L33.4 45.4Q34.9 46.7 33.6 48.2L32.6 49.2Q31.3 50.7 29.8 49.4L14.9 36Q13.4 34.7 14.8 33.2L15.7 32.1Q17.1 30.7 18.5 32Z"/>
         <path fill="#e6b95c" stroke="#1e1b16" d="M11.3 49C12.8 47.4 15.3 47.2 16.9 48.7C18.6 50.2 18.7 52.7 17.2 54.4C15.8 56 13.2 56.1 11.6 54.7C9.9 53.2 9.8 50.7 11.3 49Z"/>
+    </symbol>
+
+    <symbol id="Werewolf" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#26252d" stroke="#1e1b16" d="M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32Z"/>
+        <path fill="#f3e9c8" stroke="none" d="M40 15A8 8 0 1 1 56 15A8 8 0 1 1 40 15Z"/>
+        <path fill="#8d8a94" stroke="#1e1b16" d="M18 11L25 20Q32 17.5 39 20L46 11L48.5 29L53 36L47 37.5L44.5 44L38.5 46L32 56L25.5 46L19.5 44L17 37.5L11 36L15.5 29Z"/>
+        <path fill="#f2b93b" stroke="#1e1b16" stroke-width="1.5" d="M20.5 29L29.5 33.5L23 36ZM43.5 29L34.5 33.5L41 36Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" d="M28.5 47.5H35.5L32 52.5Z"/>
     </symbol>
 
     <symbol id="Whosit" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
