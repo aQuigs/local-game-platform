@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -94,6 +95,7 @@ data class Spot(
     val rows: Int = 1,
     val owner: SeatUi? = null,
     val deck: Deck = Deck.PLAYING,
+    private val kept: List<Piece?> = emptyList(),
 ) {
     val look: PieceLook get() = pile.kind.look
     private val isAllFaceCards get() = pile.kind == PieceKind.PICTURE_CARD || pile.kind == PieceKind.CARD && deck.isAllFace
@@ -108,12 +110,13 @@ data class Spot(
     val heaped: Boolean get() = pile.layout == PileLayout.HEAP
     val loose: Boolean get() = pile.layout == PileLayout.LOOSE
 
-    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in. */
+    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in, but one on a rack is as its player has [kept] it. */
     val shown: List<Int> = when {
         loose -> pile.pieces.indices.toList().takeLast(LOOSE)
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
+        held && look.rack != null -> pile.pieces.indices.toList().arranged(kept, pile.pieces)
         held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow)) { pile.pieces[it] })
         else -> pile.pieces.indices.toList()
     }
@@ -277,7 +280,7 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
 private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pile.kind.isCard } }
 
 /** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
-class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks()) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
 
@@ -289,7 +292,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
         chains.firstOrNull()?.let { Lane(it, seat, hand) }
     }
     val wholes: List<PileView> = view.piles.filter { it.isWhole }
-    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it !in wholes } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet()
+    val sets: List<PileView> = view.piles.filter { it.layout == PileLayout.JOINED && it.id.seat == null }
+    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it !in wholes } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet() - sets.toSet()
     val board: Board? = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().ifEmpty { null }?.let { Board(it, view.board) }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
     private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
@@ -297,7 +301,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it)) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat]) }
 
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null

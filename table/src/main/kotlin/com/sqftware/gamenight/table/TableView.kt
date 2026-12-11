@@ -19,6 +19,9 @@ enum class PileLayout {
     /** Side by side, with every piece showing. */
     ROW,
 
+    /** Side by side and touching, as a set that tiles are added to. Those that no seat owns have the middle of the table. */
+    JOINED,
+
     /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
     SPREAD,
 

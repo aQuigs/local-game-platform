@@ -48,7 +48,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
@@ -259,6 +261,32 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     fun height(width: Dp, room: Dp): Dp = size(cell(width, room), room).height + frame * 2
 }
 
+/** The [piles] of a board where they lie, the farthest first, each of which is hit as if it were at least so large. Only one piece of each is dragged. */
+private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private val touches: Map<PileId, Touch>, private val least: Size) : DragGround {
+    private fun touchable(box: Rect): Rect {
+        val reach = Offset(maxOf(least.width, box.width), maxOf(least.height, box.height)) / 2f
+
+        return Rect(box.center - reach, box.center + reach)
+    }
+
+    /** What stands in front of something is out of the way of it. */
+    private fun under(at: Offset, isSought: (Touch?) -> Boolean): PileView? {
+        val hit = piles.filter { at in it.second }
+        fun nearby() = piles.filter { (pile, box) -> isSought(touches[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.center - at).getDistance() }
+
+        return (hit.lastOrNull { (pile, _) -> isSought(touches[pile.id]) } ?: nearby() ?: hit.lastOrNull())?.first
+    }
+
+    override fun pieceAt(at: Offset) = under(at) { it is Touch.Pieces }?.let { PiecePlace(it.id, touches[it.id].mover(it)) }
+
+    /** A slip over a tower is no drag to what is behind it. */
+    override fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId? {
+        val box = piles.first { it.first.id == from.pile }.second
+
+        return if (at in box && by.getDistance() < box.width / 2) from.pile else under(at) { it is Touch.Whole }?.id
+    }
+}
+
 @Composable
 fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, modifier: Modifier = Modifier) {
     // In any language, for a piece to be dragged the way the finger goes
@@ -273,9 +301,12 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
             fun at(box: DpRect) = Modifier.absoluteOffset(box.left, box.top).size(box.size)
 
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
+            // The spaces of a printed board may be too small to hit
+            val least = if (board.printed == null) DpSize.Zero else LocalViewConfiguration.current.minimumTouchTargetSize
+            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> pile to spread.all.toRect() }, touches, least.toSize()) }
             val framed = board.ground.run { Modifier.background(edge, RoundedCornerShape(Gap)).padding(frame).size(whole).then(surface(size)) }
 
-            Box((if (board.slant == null) framed else Modifier.size(whole)).dragging(drag, spreads.map { (_, pile, spread) -> pile to spread.all }, whole, touches, isSmall = board.printed != null), AbsoluteAlignment.TopLeft) {
+            Box((if (board.slant == null) framed else Modifier.size(whole)).dragging(drag, ground, touches), AbsoluteAlignment.TopLeft) {
                 // The spaces of a printed board have nothing to paint, and are too small to do without a touch beside them
                 if (board.printed == null) {
                     // Of a picture, which has the rest on it, only those that glow

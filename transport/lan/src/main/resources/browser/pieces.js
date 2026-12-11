@@ -53,16 +53,21 @@ const isColored = (card) => card?.type === 'colorcard';
 const signed = ({ sign, number = 0 }) => Object.keys(SIGNS).indexOf(sign) * 100 + number;
 const colorOf = ({ color }) => (color ? COLORS.indexOf(color) : COLORS.length);
 
+// As the app's TileColor, in the order a rack is sorted by
+const TILES = ['BLACK', 'RED', 'BLUE', 'ORANGE'];
+const isNumbered = (piece) => piece?.type === 'numberTile';
+const tileColor = ({ color, number }) => TILES.indexOf(color) + (number ? 0 : TILES.length);
+
 const height = (card, acesLow) => (acesLow && card?.rank === 'ACE' ? -1 : rank(card));
 
 // What a hand is sorted by
 export const ORDERS = {
-    rank: (card, acesLow) => (isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
-    suit: (card, acesLow) => (isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
+    rank: (card, acesLow) => (isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
+    suit: (card, acesLow) => (isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
 };
 
 /** What a hand can be sorted by, as its player would say it. */
-export const orderWords = (hand) => (hand.pieces.some(isColored) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
+export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
@@ -247,6 +252,17 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+/** As the app's NumberTileFace. */
+function drawNumberTile(pile, position, looks = '', onclick = undefined) {
+    const tile = pile.pieces[position];
+    const said = tile && `${tile.color.toLowerCase()} ${tile.number ?? 'joker'}`;
+
+    return h(onclick ? 'button' : 'div', { class: `card tile ${tile?.color ?? ''} ${looks}`, onclick, 'aria-label': said ?? 'hidden tile', ...followed(pile, said) },
+        tile && (tile.number ? h('b', { class: tile.number > 9 ? 'long' : '' }, `${tile.number}`)
+            : h('svg', { viewBox: '-50 -50 100 100' }, h('path', { d: 'M0-44A44 44 0 1 1 0 44A44 44 0 1 1 0-44M-15-12V-10M15-12V-10M-26-24Q-16-32-7-24M26-24Q16-32 7-24M-5 2Q0 9 5 2M-26 8Q0 46 26 8M-24 12Q0 30 24 12' }))),
+        tile && h('i', {}));
+}
+
 /** A piece of a board game, which its cell is clicked for. */
 function drawOnBoard(pile, position, looks, made, picture) {
     const face = LOOKS[pile.kind].spoken(pile.pieces[position]);
@@ -363,7 +379,8 @@ export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
     DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, pick: 'Pick cards' },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', isRolled: true, pick: 'Pick a die', spoken: ({ face }) => `${face}` },
-    DOMINO: { called: 'Dominoes', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
+    DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
+    NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
     CHESSMAN: { called: 'Board', draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },

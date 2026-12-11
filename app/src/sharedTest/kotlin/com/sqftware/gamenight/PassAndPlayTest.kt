@@ -120,7 +120,7 @@ class PassAndPlayTest : PhonesNearby() {
     fun handsThatAreTurnedUpAreSeenByEveryoneUntilTheNextAreDealt() {
         val players = sensiblePlayers(2)
         show(phone)
-        tap("Dominoes")
+        tap("Tiles")
         tap("Dominoes")
         tap("Share this phone")
         tap("Deal")
