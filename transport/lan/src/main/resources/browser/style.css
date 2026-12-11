@@ -169,13 +169,17 @@ a { color: var(--gold); }
 .group.middle { min-height: calc(var(--card) * 1.4); }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
 .pile > small { white-space: nowrap; font-size: .75rem; }
+.owned { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
+.owned > .group { gap: var(--gap); }
+/* As wide as its piles, however long it is */
+.owned > small { width: 0; min-width: 100%; overflow: hidden; font-size: .75rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A card takes less room than it is wide where a row is short of it, and so lies on the one before */
 .cards { display: flex; max-width: 100%; }
 .slot { flex: 0 1 auto; width: calc(var(--card) + var(--gap)); min-width: calc(var(--card) * .3); }
 /* Beside other piles, one whose cards lay clear of each other would look like several */
 .shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
-.shared .group:has(> :nth-child(7)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
+.shared .group:has(> :nth-child(7), > .owned:nth-child(5)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
 /* A fan of backs beside other piles has room for three of them */
 .fanned .slot { width: calc(var(--card) * .35); }
 .group:has(> :nth-child(2)) > .fanned .cards { max-width: calc(var(--card) * 1.7); }
@@ -664,4 +668,10 @@ button.card.can:hover { transform: translateY(-4px); }
     /* Too many to lie in one row with each wide enough to touch */
     .hand .cards:has(> :nth-child(7)) { flex-wrap: wrap; row-gap: 4px; padding-right: calc(var(--card) * .4); }
     .hand .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: calc(var(--card) * .66); }
+}
+
+/* On a short phone, the piles of several owners are small enough for two to a line, which leaves the hand in sight */
+@media (max-width: 480px) and (max-height: 740px) {
+    .shared .group:has(> .owned:nth-child(4)) { --card: clamp(32px, calc(240vw / var(--length)), 38px); }
+    .shared .group:has(> .owned:nth-child(5)) { --card: 32px; }
 }

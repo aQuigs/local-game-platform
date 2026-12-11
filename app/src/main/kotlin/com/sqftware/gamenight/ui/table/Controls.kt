@@ -93,15 +93,15 @@ fun SeatName(seat: SeatUi, partner: Boolean = false) {
     }
 }
 
-/** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines]. */
+/** A seat played elsewhere, by name, which is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width. */
 @Composable
-fun FarSeat(seat: SeatUi, view: TableView, lines: Int, clear: Modifier, modifier: Modifier) {
+fun FarSeat(seat: SeatUi, view: TableView, lines: Int, share: Float, clear: Modifier, modifier: Modifier) {
     val away = stringResource(R.string.table_away).takeIf { seat.away }
     val partner = stringResource(R.string.table_partner).takeIf { seat.seat in view.partners }
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(clear) { SeatName(seat, partner != null) }
-        SmallPrint(listOfNotNull(away, partner) + view.factsOf(seat.seat), lines = lines)
+        SmallPrint(listOfNotNull(away, partner) + view.factsOf(seat.seat), Modifier.fillMaxWidth(share), lines = lines)
     }
 }
 
