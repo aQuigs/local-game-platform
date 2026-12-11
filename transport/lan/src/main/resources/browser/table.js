@@ -465,7 +465,7 @@ export function table({ place, showing, returning }, offer, { order, notes }, ac
     const isCrowded = pegs || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}` },
-        h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
+        h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), pegs && pegBoard(pegs, touch(pegs)[1]), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),

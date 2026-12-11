@@ -275,6 +275,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
                             val marked = when {
                                 pile.layout == PileLayout.ROW -> Modifier.lined()
                                 board.slant != null -> Modifier.printed(cell, board.isFar(cell)).glowing(glow(cell, pile).takeIf { cell.columns == 1 })
+                                cell.shade == Shade.CHOICE -> if (pile.glow.isEmpty()) Modifier else Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = Ring)
                                 else -> Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))
                             }
 

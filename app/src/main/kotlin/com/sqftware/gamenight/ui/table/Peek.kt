@@ -44,12 +44,12 @@ fun TableView.keptFrom(theirs: Map<Seat, TableView>): TableView = copy(
     },
 )
 
-/** What everyone may see: the faces that [others] are shown too, no secrets, and a notebook that is blank unless theirs are the same. */
+/** What everyone may see: the faces that [others] are shown too, no secrets, and a notebook that is blank. */
 fun TableView.seenAlsoBy(others: List<TableView>): TableView =
     copy(
         piles = piles.map { it.seenAlsoBy(others) },
         facts = if (others.isEmpty()) facts else facts.filterNot { it.isSecret },
-        notebook = if (others.all { it.notebook == notebook }) notebook else notebook?.run { copy(lines = lines.map { it.copy(marks = emptyList()) }) },
+        notebook = if (others.isEmpty()) notebook else notebook?.run { copy(lines = lines.map { it.copy(marks = emptyList()) }) },
     )
 
 private fun PileView.seenAlsoBy(others: List<TableView>): PileView {

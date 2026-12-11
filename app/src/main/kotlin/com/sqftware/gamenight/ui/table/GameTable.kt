@@ -293,7 +293,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             plan.pegBoard?.let { PegBoard(it, touches.piles[it.id], Modifier.height(pegged - Gap).align(Alignment.CenterHorizontally)) }
             board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
-            Words(ui.view.notice, ui.seats, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
+            Words(ui.view.notice, ui.seats, isShort = ui.view.board != null, Modifier.alpha(if (plan.board == null || LocalFlight.current.isSeen) 1f else 0f))
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
@@ -315,22 +315,22 @@ fun AmongTheCards(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), content)
 }
 
-/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line. */
+/** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line, and what [isShort] of room shrinks to fit on it. */
 @Composable
-private fun Words(notice: Notice?, seats: List<SeatUi>, modifier: Modifier) {
+private fun Words(notice: Notice?, seats: List<SeatUi>, isShort: Boolean, modifier: Modifier) {
     val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
     val style = MaterialTheme.typography.titleMedium
     val cheered = notice?.sound == Sound.CHEER
 
     Text(
         words,
-        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
+        modifier.fillMaxWidth().then(if (isShort) Modifier.height(style.height()) else Modifier).semantics { liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
         color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
         style = style,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
-        maxLines = if (cheered) 1 else Int.MAX_VALUE,
-        autoSize = if (cheered) TextAutoSize.StepBased(style.fontSize * 0.6f, style.lineHeight * 0.85f) else null,
+        maxLines = if (cheered || isShort) 1 else Int.MAX_VALUE,
+        autoSize = if (cheered || isShort) TextAutoSize.StepBased(style.fontSize * 0.45f, if (cheered) style.lineHeight * 0.85f else style.fontSize) else null,
     )
 }
 

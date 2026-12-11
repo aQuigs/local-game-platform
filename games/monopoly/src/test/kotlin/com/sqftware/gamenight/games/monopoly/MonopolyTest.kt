@@ -11,7 +11,7 @@ import org.junit.Test
 
 class MonopolyTest : GameContract<MonopolyState>(Monopoly) {
     // Games are long, and there are many sizes of table
-    override val seeds = 1L..1L
+    override val seeds = 2L..2L
 
     // Two who get rich together may play on forever, and nearly every other game is over long before this
     override val moveLimit = 30_000
@@ -30,7 +30,7 @@ class MonopolyTest : GameContract<MonopolyState>(Monopoly) {
         val (whole, parted) = owners.keys.filter { property -> (property.group.properties - property).map(owners::get).distinct().singleOrNull().let { it != null && it <= owners.getValue(property) } }
             .partition { property -> property.group.properties.map(owners::get).distinct().size == 1 }
         val toBuildOn = whole.mapTo(mutableSetOf(), Piles::of)
-        val toAskFor = view.piles.filter { it.faded.isNotEmpty() }.map { it.id } intersect parted.map(Piles::of).toSet()
+        val toAskFor = view.piles.filter { it.glow.isEmpty() }.map { it.id } intersect parted.map(Piles::of).toSet()
 
         return moves.map { move ->
             when (move) {

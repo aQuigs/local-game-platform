@@ -109,7 +109,7 @@ fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, clear: Modifier
     fun isPartner(of: SeatUi) = of.seat in ui.view.partners
     fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) }) + ui.view.factsOf(of.seat)
 
-    val ring = if (onPoint == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 12.dp).padding(horizontal = 8.dp)
+    val ring = if (onPoint == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 12.dp).padding(horizontal = 3.dp)
 
     Column(modifier.testTag(seatTag(seat.seat)).then(if (onPoint == null) Modifier else Modifier.clickable(onClick = onPoint)), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(clear.then(ring)) { SeatName(seat, isPartner(seat)) }

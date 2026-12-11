@@ -193,7 +193,6 @@ class PeekTest {
 
         assertEquals(noting(), noting("✓", "").seenAlsoBy(listOf(noting("", ""))))
         assertEquals(noting("✓", ""), noting("✓", "").seenAlsoBy(emptyList()))
-        assertEquals(noting("✓", ""), noting("✓", "").seenAlsoBy(listOf(noting("✓", ""), noting("✓", ""))))
     }
 
     @Test

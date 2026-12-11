@@ -54,6 +54,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
@@ -465,7 +466,9 @@ class BoardTest {
         val other = Seat((me.index + 1) % 8)
         val owing = all.copy(debts = listOf(Debt(me, other, 4000)))
         val managing = all.copy(desk = Desk.Managing())
-        val trading = all.copy(desk = Desk.Trading(other))
+        val trading = all.copy(desk = Desk.Trading(other, properties = all.ownedBy(other).toSet()))
+        val pointing = all.copy(desk = Desk.Pointing)
+        val told = all.copy(notice = Notice("Christopher Alexander lands on North Carolina Ave., which is mortgaged"))
         var match by mutableStateOf(start.match())
         showMatch({ match })
 
@@ -476,16 +479,16 @@ class BoardTest {
 
                 fun boundsOf(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).getUnclippedBoundsInRoot()
 
-                val lies = listOf(start, one, all, jailed, buying, owing, managing, trading).map { state ->
+                val lies = listOf(start, one, all, jailed, buying, owing, managing, trading, pointing, told).map { state ->
                     match = state.match()
                     compose.waitForIdle()
-                    val told = "${state.phase} on $held, text at $scale"
+                    val case = "${state.phase} on $held, text at $scale"
                     val tops = match.snapshot(me).moves.filter { it is Move.Say || it is Move.Roll }.map { compose.onNodeWithTag(buttonTag(it)).fetchSemanticsNode().boundsInRoot.center.y }
-                    assertTrue("$told: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
+                    assertTrue("$case: buttons at $tops", tops.all { abs(it - tops.first()) < 1 })
 
                     if (state.holdings.isNotEmpty()) {
                         val deed = compose.onNodeWithTag(pieceTag(PileId("deeds", me), 0), useUnmergedTree = true).getUnclippedBoundsInRoot()
-                        assertTrue("$told: a deed is $deed", deed.width >= 47.5.dp && deed.bottom <= held.height)
+                        assertTrue("$case: a deed is $deed", deed.width >= 47.5.dp && deed.bottom <= held.height)
                     }
 
                     boundsOf(PileId("deeds", other)).takeIf { state.holdings.size > 1 } to if (state.desk == null) boundsOf(PileId("dice")) else null
@@ -496,6 +499,10 @@ class BoardTest {
                 assertTrue("$held, text at $scale: ${dice.single().width / 8} a space", dice.single().width / 8 >= if (scale == 1f) space else space - 1.dp)
             }
         }
+
+        match = all.match()
+        compose.onNodeWithTag(pileTag(PileId("deeds", me))).performClick()
+        assertEquals(listOf(Move.Say("Deeds", at = listOf(PileId("deeds", me)))), played)
     }
 
     @Test

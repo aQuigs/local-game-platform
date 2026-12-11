@@ -521,6 +521,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015); }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
+.choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 
 /* A piece or a card with a picture, as the app's PictureFaces has them */
@@ -559,22 +560,36 @@ button.cell:has(.can, .picked) { touch-action: none; }
         .far .group { --card: clamp(36px, 10dvh, 76px); }
     }
 
-    /* What was last said takes two lines whether there is any or not, for all to stay where it is */
+    /* What is said has as much room whether there is little or much of it, and shrinks to fit, for all to stay where it is */
     &.pictured {
+        --wide: calc(100vw - 16px);
+
         & header { flex-wrap: wrap; gap: 2px 8px; }
         & header strong { flex: 1; }
-        & header span { display: block; order: 1; flex-basis: 100%; min-height: 2.6em; line-height: 1.3; }
-        .far .name { text-align: center; }
+        & header span { display: block; order: 1; flex-basis: 100%; height: 2.6rem; overflow: hidden; font-size: min(1rem, 120px / sqrt(var(--letters))); line-height: 1.3; }
+        .notice { font-size: min(1.15rem, var(--wide) * 1.85 / var(--letters)); white-space: nowrap; }
+        .far .name { height: 2.8em; gap: 0 8px; text-align: center; }
+        .far .name > * { flex: none; max-width: 100%; }
+        .far .name small { line-height: 1.1; }
+        .far button.name { margin: 0; padding: 0; box-shadow: none; }
+        .far button.name span { border-radius: 4px; outline: 2px solid var(--gold); }
+        .controls { align-content: flex-end; }
 
+        @media (orientation: landscape) {
+            --wide: calc(100dvh - 74px);
+
+            .far:has(> :nth-child(4)) .name { height: 4.6em; }
+        }
         @media (orientation: portrait) {
             .hand { --card: min(72px, 8.5dvh, calc(100cqw / 6 - 5px)); }
         }
         @media (max-width: 480px) {
             :is(header, .buttons) button { padding-inline: 8px; font-size: .9rem; }
+            .far .name { flex-wrap: nowrap; }
         }
         @media (max-height: 700px) and (orientation: portrait) {
-            & header span { min-height: 2.4em; font-size: .85rem; line-height: 1.2; }
-            .far .name { min-height: 3.6em; }
+            & header span { height: 2rem; font-size: min(.85rem, 110px / sqrt(var(--letters))); line-height: 1.2; }
+            .far .name { height: 3.6em; min-height: 0; }
             .near { padding-bottom: 2px; }
             .hand { padding-top: 2px; --card: 48px; }
         }

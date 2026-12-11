@@ -8,7 +8,7 @@ sealed interface Space {
     val title: String
 
     data class Lot(val property: Property) : Space {
-        override val title get() = property.title
+        override val title get() = property.heading
     }
 
     data class Draw(val pile: DrawPile) : Space {
