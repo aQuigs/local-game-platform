@@ -16,7 +16,7 @@ const GLIMPSE = 150;
 // What is heard as a piece of each kind comes to another pile
 const CHECKER = sound('checker', 3);
 const FLAP = sound('flap', 3);
-const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, COIN: sound('coin', 1), FLAP, PORTRAIT: FLAP };
+const MOVED = { DOMINO: sound('tile', 4), CHECKER, MARK: CHECKER, CHESSMAN: CHECKER, BLOCK: CHECKER, PEG: CHECKER, COIN: sound('coin', 1), FLAP, PORTRAIT: FLAP };
 
 const CHIPS = sound('chips', 6);
 

@@ -383,10 +383,10 @@ class PickingTest {
     fun aBidOnAnotherFaceIsOfAsManyDiceOrElseOfTheNearestCountThereIs() {
         val offer = bidding(Bid(2, 5), Bid(2, 6), Bid(3, 2), Bid(3, 5), Bid(4, 2))
 
-        assertEquals(Bid(2, 6), offer.nearest(2, face = 6))
-        assertEquals("no fewer 2s can be bid", Bid(3, 2), offer.nearest(2, face = 2))
-        assertEquals("nor any more 5s", Bid(3, 5), offer.nearest(4, face = 5))
-        assertNull(offer.nearest(2, face = 4))
+        assertEquals(Bid(2, 6), offer.nearest(2, Bid(1, 6)))
+        assertEquals("no fewer 2s can be bid", Bid(3, 2), offer.nearest(2, Bid(1, 2)))
+        assertEquals("nor any more 5s", Bid(3, 5), offer.nearest(4, Bid(1, 5)))
+        assertNull(offer.nearest(2, Bid(1, 4)))
     }
 
     private val dice = PileId("dice")

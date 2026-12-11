@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +36,8 @@ fun Band(strip: Strip, touches: Map<PileId, Touch>, name: Dp, middle: Dp, modifi
                     for (line in strip.lines(group, fit.lines, fit.most)) {
                         val step = line.step(room, fit.card)
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(line.between(step, fit.card))) {
+                        // However empty, so that the others stay where they are
+                        Row(Modifier.heightIn(min = fit.card * line.heightInCards), Arrangement.spacedBy(line.between(step, fit.card))) {
                             for (spots in line.spots.byOwner) {
                                 val owner = spots.first().owner
 

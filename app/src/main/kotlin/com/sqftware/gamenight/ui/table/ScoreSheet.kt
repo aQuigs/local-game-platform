@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
+import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How tall a line is at the most, and how short before the sheet lies in two halves side by side, if it is wide enough. */
@@ -110,7 +111,7 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, touches: Touches, modifier: Mo
             val shade = if (chosen) colors.playable else if (score != null) colors.playable.copy(alpha = 0.22f) else if (written.sum) colors.cardEdge.copy(alpha = 0.35f) else Color.Transparent
             val choice = if (score == null) Modifier else Modifier.selectable(chosen, role = Role.RadioButton) { touches.onChoose(checkNotNull(scorer), score.takeUnless { chosen }) }
 
-            fun mark(seat: SeatUi) = written.marks.getOrNull(seat.seat.index).orEmpty()
+            fun mark(seat: SeatUi) = written.marks.getOrNull(seat.seat.index).orEmpty().withPlainSuits()
             val marked = seats.mapNotNull { seat ->
                 if (score != null && seat.seat == scorer) stringResource(R.string.sheet_penciled, seat.name, score.points) else mark(seat).ifEmpty { null }?.let { "${seat.name} $it" }
             }
@@ -118,9 +119,11 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, touches: Touches, modifier: Mo
 
             Cells(written.label, modifier.background(shade).ruled(colors.cardEdge).then(described).then(choice), written.sum || chosen) { seat, across ->
                 val penciled = score?.points?.takeIf { seat.seat == scorer }
-                val ink = if (penciled == null || chosen) colors.cardInk else colors.cardInk.copy(alpha = PENCIL)
+                val words = penciled?.toString() ?: mark(seat)
+                val ink = if (Suit.entries.any { it.isRed && it.symbol in words }) colors.cardRed else colors.cardInk
+                val isInk = penciled == null || chosen
 
-                Words(penciled?.toString() ?: mark(seat), across, TextAlign.Center, bold = penciled == null || chosen, ink)
+                Words(words, across, TextAlign.Center, bold = isInk, if (isInk) ink else ink.copy(alpha = PENCIL))
             }
         }
 

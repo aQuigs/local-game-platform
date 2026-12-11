@@ -6,8 +6,8 @@ import kotlin.random.Random
  * The move of those offered that a player with some sense makes: three times in four a play of the lowest rank it sees it
  * may, sooner one that breaks up no set, and otherwise any at all. A game of shedding cards may never end if every move is
  * left to chance, nor if the lowest rank is played every time, and one of collecting them goes on and on if sets are broken up.
- * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. On dice it bids low too, or
- * says something else, as to call the last bid. Before any of that, it mostly lays what it can, as many cards at once as it
+ * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. Of dice or tricks it bids few too, or
+ * says something else, as to call the last bid, and mostly passes if it can. Before any of that, it mostly lays what it can, as many cards at once as it
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. On a board it moves while it can, and says nothing that might end the game.
@@ -18,9 +18,9 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         return Move.Say("${bids.random(random)}")
     }
 
-    val (onDice, others) = moves.partition { it is Move.Say && it.bid != null }
-    if (onDice.isNotEmpty()) {
-        return (onDice.take(3) + others).random(random)
+    val (counted, others) = moves.partition { it is Move.Say && it.bid != null }
+    if (counted.isNotEmpty()) {
+        return Move.Say("Pass").takeIf { it in others && random.nextInt(4) > 0 } ?: (counted.take(3) + others).random(random)
     }
 
     val roll = moves.firstNotNullOfOrNull { it as? Move.Roll }

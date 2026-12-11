@@ -58,9 +58,6 @@ interface Game<S> {
     /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
     val hasChoices: Boolean get() = true
 
-    /** The seats that win or lose together, where any do. */
-    val teams: List<Set<Seat>> get() = emptyList()
-
     /** For someone who has never played, a short paragraph at a time. Every house rule shows in it. */
     fun howToPlay(rules: Rules): List<String>
 

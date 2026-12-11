@@ -118,7 +118,7 @@ object IndianPoker : CardGame<IndianPokerState> {
 
     override fun facts(state: IndianPokerState, seat: Seat): List<Fact> = buildList {
         val hands = state.rules[handsOption]
-        val hand = if (outcome(state) == null) state.hand else state.hand - 1
+        val hand = if (state.isSpent) state.hand - 1 else state.hand
 
         add(Fact("Hand", if (hands == ENDLESS) "$hand" else "$hand of $hands"))
         add(Fact("Pot", "${state.inPot}"))

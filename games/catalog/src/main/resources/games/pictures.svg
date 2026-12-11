@@ -55,6 +55,13 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M45 42L48.2 46L45 50L41.8 46Z"/>
     </symbol>
 
+    <symbol id="Bridge" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#ffffff" stroke="#1e1b16" d="M34 6L54 6Q58 6 58 10L58 30Q58 34 54 34L34 34Q30 34 30 30L30 10Q30 6 34 6Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M10 30L30 30Q34 30 34 34L34 54Q34 58 30 58L10 58Q6 58 6 54L6 34Q6 30 10 30Z"/>
+        <path fill="#1e1b16" stroke="none" d="M44 10C48 14 52 17 52 21C52 24 49.6 25.6 47.4 25.4C46.4 25.3 45.5 24.8 45 24L46.5 29L41.5 29L43 24C42.5 24.8 41.6 25.3 40.6 25.4C38.4 25.6 36 24 36 21C36 17 40 14 44 10Z"/>
+        <path fill="#c0362c" stroke="none" d="M20 53C14 48.5 12 45.5 12 42C12 39 14 37 16.5 37C18.2 37 19.4 38 20 39.4C20.6 38 21.8 37 23.5 37C26 37 28 39 28 42C28 45.5 26 48.5 20 53Z"/>
+    </symbol>
+
     <symbol id="Checkers" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#6a4725" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="#e0c48f" stroke="none" d="M8 8L56 8L56 56L8 56Z"/>
@@ -83,6 +90,16 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#f0a0c4" stroke="none" d="M43 16.5L45.2 23.5L52 24L46.6 28.3L48.6 35L42.6 31.5L36.6 34.4L38.6 27.6L34.2 22.6L40.7 22.8Z"/>
         <path fill="#d2cab9" stroke="#1e1b16" d="M9.3 41.2L15.2 35.3H23.6L29.5 41.2V49.6L23.6 55.5H15.2L9.3 49.6Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M17 42.4L19.8 40.4V50.6"/>
+    </symbol>
+
+    <symbol id="Cribbage" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e0bd84" stroke="#1e1b16" d="M10 20L54 20Q60 20 60 26L60 48Q60 54 54 54L10 54Q4 54 4 48L4 26Q4 20 10 20Z"/>
+        <path fill="none" stroke="#c0362c" stroke-width="8" d="M12 30L52 30"/>
+        <path fill="none" stroke="#2b5fb8" stroke-width="8" d="M12 44L52 44"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="3.4" d="M13 30L13 30M20.6 30L20.6 30M28.2 30L28.2 30M35.8 30L35.8 30M43.4 30L43.4 30M51 30L51 30M13 44L13 44M20.6 44L20.6 44M28.2 44L28.2 44M35.8 44L35.8 44M43.4 44L43.4 44M51 44L51 44"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="8" d="M28.2 30L28.2 13M43.4 44L43.4 27"/>
+        <path fill="none" stroke="#ff5a4d" stroke-width="5" d="M28.2 30L28.2 13"/>
+        <path fill="none" stroke="#6ea2ff" stroke-width="5" d="M43.4 44L43.4 27"/>
     </symbol>
 
     <symbol id="DiceJiuJitsu" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -52,7 +52,7 @@ object Spades : CardGame<SpadesState> {
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val hasHands = true
-    override val teams = partners
+    override fun teams(state: SpadesState) = partners
 
     private const val HAND = 13
 
@@ -157,7 +157,7 @@ object Spades : CardGame<SpadesState> {
     private fun SpadesState.bid(side: Set<Seat>) = side.sumOf { bids.getValue(it) }
 
     /** How many more tricks a side took than it bid, or with fewer, how far below none. */
-    private fun SpadesState.over(side: Set<Seat>) = side.sumOf { tricks.taken(it) } - bid(side)
+    private fun SpadesState.over(side: Set<Seat>) = tricks.taken(side) - bid(side)
 
     private fun SpadesState.brokeNil(seat: Seat) = bids[seat] == 0 && tricks.taken(seat) > 0
 

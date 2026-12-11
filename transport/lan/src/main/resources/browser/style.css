@@ -149,6 +149,8 @@ a { color: var(--gold); }
     .table header button { padding-inline: 10px; }
 }
 
+.table.crowded { --base: clamp(40px, min(10.6vw, 7.4vh), 92px); --card: var(--base); }
+
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
 /* A fan of backs is as narrow as it has to be */
 .far:has(.fanned:not(.dice)):not(:has(.pile + .pile)) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 2)); }
@@ -175,6 +177,14 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
 .hint { color: var(--soft); }
+/* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
+@media (max-width: 480px) {
+    .controls { column-gap: 8px; }
+    .sort { padding-inline: 8px; }
+    .hint { flex: 1 1 6.5em; min-width: 0; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+    .hint:has(~ .buttons > *) { flex-basis: 0; }
+    .hint ~ .buttons { flex: 0 1 auto; margin-left: auto; }
+}
 .buttons { display: flex; flex: 1 1 auto; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: calc(var(--base) * 1.2); }
 
@@ -788,6 +798,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .bidder > button:disabled { opacity: .4; cursor: default; }
 .bidder strong { min-width: 1.4em; font-size: 1.5rem; text-align: center; }
 .bidder .card, .worths .card { margin: 0; }
+.bidder > .trump { border-radius: 8px; background: var(--cream); color: var(--ink); }
+.scores .red, .bidder > .trump:is(.DIAMONDS, .HEARTS) { color: var(--red); }
 .bidder .chosen { box-shadow: 0 0 0 4px var(--gold); }
 
 /* Scores kept in writing, as tall as the dice and buttons under them leave room for */
@@ -808,7 +820,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .slot > b { position: absolute; top: -6px; right: -6px; padding: 0 6px; border-radius: 9px; background: var(--felt-highest); font-size: .75rem; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can, .chains .card.can, .track.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can, .chains .card.can, .track.can, .peg-board.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
@@ -861,3 +873,18 @@ button.card.can:hover { transform: translateY(-4px); }
     .shared .group:has(> .owned:nth-child(4)) { --card: clamp(32px, calc(240vw / var(--length)), 38px); }
     .shared .group:has(> .owned:nth-child(5)) { --card: 32px; }
 }
+
+.peg-board, .peg-board:hover { display: block; width: min(100%, 560px, 21vh * 3.27); padding: 0; border: 0; border-radius: 10px; background: linear-gradient(#ebcf9c, #d3ac6e); box-shadow: 0 3px 8px #0008; }
+.peg-board:disabled { cursor: default; }
+.peg-board svg { display: block; overflow: visible; fill: none; }
+.peg-board .on-0 { stroke: #c8372d; }
+.peg-board .on-1 { stroke: #2b5fb8; }
+.peg-board .on-2 { stroke: #2e8b4a; }
+.peg-board .groove { stroke-width: .86; }
+.peg-board .ticks { stroke: #2b1a0e99; stroke-width: .1; }
+.peg-board .holes { stroke: #2b1a0e; stroke-width: .34; stroke-linecap: round; }
+.peg-board .peg { stroke-width: .58; stroke-linecap: round; transition: transform .45s; }
+.peg-board .peg.on-0 { stroke: #ff5a4d; }
+.peg-board .peg.on-1 { stroke: #4f8dff; }
+.peg-board .peg.on-2 { stroke: #4ccb72; }
+.peg-board .peg.edge { stroke: #1a0f08; stroke-width: .8; }

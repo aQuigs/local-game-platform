@@ -3,9 +3,11 @@ package com.sqftware.gamenight.games.catalog
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
+import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.coup.Coup
+import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -54,9 +56,11 @@ val Catalog: List<Game<*>> = listOf(
     Backgammon,
     Blackjack,
     Bs,
+    Bridge,
     Checkers,
     Chess,
     Coup,
+    Cribbage,
     DiceJiuJitsu,
     Dominoes,
     Euchre,

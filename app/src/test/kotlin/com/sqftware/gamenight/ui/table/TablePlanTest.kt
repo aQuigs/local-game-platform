@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Peg
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -172,6 +173,15 @@ class TablePlanTest {
     }
 
     @Test
+    fun aBoardOfPegsIsApartFromThePilesInTheMiddle() {
+        val board = PileView(PileId("board"), "Board", PileLayout.ROW, listOf(Peg(track = 0, hole = 0)), kind = PieceKind.PEG)
+        val plan = plan(board, stack("deck"))
+
+        assertEquals(board, plan.pegBoard)
+        assertEquals(listOf("deck"), plan.shared.groups.single().names)
+    }
+
+    @Test
     fun onlyInTheMiddleIsAnEmptyPileNothingToSee() {
         assertTrue(Spot(played(ann, 0)).vacant)
         assertFalse(Spot(played(ann, 1)).vacant)
@@ -312,6 +322,16 @@ class TablePlanTest {
 
         assertEquals(listOf(listOf("deck", "row0"), listOf("row1", "row2", "row3")), strip.lines(strip.groups.single(), count = 2).map { line -> line.spots.map { it.pile.id.name } })
         assertEquals(listOf(null, "P0", "P1", "P2"), strip.groups.single().spots.byOwner.map { it.first().owner?.name })
+    }
+
+    @Test
+    fun whatEveryonePlaysToHasALineOfItsOwnHoweverFewItHolds() {
+        fun strip(count: Int) = plan(stack("deck"), stack("starter"), PileView(PileId("count"), "", PileLayout.ROW, List(count) { seven }, PilePlace.InMiddle)).shared
+
+        for (count in listOf(0, 1, 8)) {
+            assertEquals(listOf(listOf("deck", "starter"), listOf("count")), strip(count).run { lines(groups.single(), count = 1) }.map { line -> line.spots.map { it.pile.id.name } })
+            assertEquals("with $count", strip(4).height(328.dp, 16.dp, 72.dp), strip(count).height(328.dp, 16.dp, 72.dp))
+        }
     }
 
     /** What a phone of 360 by 640 leaves of its height for the cards on the table, under five names and over a hand. */

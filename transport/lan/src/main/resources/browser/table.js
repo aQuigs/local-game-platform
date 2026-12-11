@@ -1,7 +1,8 @@
 import { REACH, chained } from './chain.js';
 import { h } from './dom.js';
-import { isNamed, keyOf } from './offer.js';
-import { LOOKS, ORDERS, PRINTS, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
+import { bidOn, isNamed, keyOf } from './offer.js';
+import { pegBoard } from './pegs.js';
+import { LOOKS, ORDERS, PRINTS, SUITS, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
 import { slanted } from './slant.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
@@ -35,6 +36,9 @@ const APART = .12;
 // Piles around another are squeezed before their cards are narrower than this many pixels, but no shorter than so many cards
 const READABLE = 40;
 const SHORTEST = 3;
+
+// With its suits as plain type and not as emoji
+const plain = (text) => text?.replace(/[♣♦♥♠]/g, '$&\uFE0E');
 
 const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
@@ -312,17 +316,27 @@ export function table({ place, showing, returning }, offer, order, act) {
 
     /** A choice of one of the bids there are, by its count and by its face. */
     function bidder() {
-        const { count, face } = offer.bid.bid;
+        const { bid } = offer.bid;
 
         function step(sign, words, by) {
-            const next = offer.nearest(count + by, face);
+            const next = offer.nearest(bid.count + by, bid);
 
             return h('button', { 'aria-label': words, onclick: () => act.choose(next), ...(next === offer.bid && { disabled: '' }) }, sign);
         }
 
+        function kind(each) {
+            const { face, suit } = each;
+            const pressed = `${bidOn(each) === bidOn(bid)}`;
+            const looks = pressed === 'true' ? 'chosen' : '';
+            const onclick = () => act.choose(offer.nearest(bid.count, each));
+
+            return face ? drawDie(face, looks, { onclick, pressed })
+                : h('button', { class: `trump ${suit} ${looks}`, onclick, 'aria-pressed': pressed, 'aria-label': suit?.toLowerCase() ?? 'no trump' }, SUITS[suit] ?? 'NT');
+        }
+
         return h('div', { class: 'bidder' },
-            step('−', 'Fewer dice', -1), h('strong', { 'aria-live': 'polite' }, `${count}`), step('+', 'More dice', 1),
-            [1, 2, 3, 4, 5, 6].filter((each) => offer.nearest(count, each)).map((each) => drawDie(each, each === face ? 'chosen' : '', { onclick: () => act.choose(offer.nearest(count, each)), pressed: `${each === face}` })),
+            step('−', 'Fewer', -1), h('strong', { 'aria-live': 'polite' }, `${bid.count}`), step('+', 'More', 1),
+            offer.bidKinds.map(kind),
         );
     }
 
@@ -333,7 +347,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         function line({ label, marks, sum }) {
             const score = offer.scores.get(label);
             const chosen = score && score === offer.score;
-            const cells = columns.map(({ seat }) => (score && seat === near.seat ? h('td', { class: 'penciled' }, `${score.points}`) : h('td', {}, marks[seat])));
+            const cells = columns.map(({ seat }) => (score && seat === near.seat ? h('td', { class: 'penciled' }, `${score.points}`) : h('td', { class: /[♦♥]/.test(marks[seat]) ? 'red' : '' }, plain(marks[seat]))));
 
             return h('tr', { class: `${sum ? 'sum' : ''} ${chosen ? 'chosen' : score ? 'can' : ''}`, onclick: score && (() => act.choose(chosen ? null : score)) },
                 // A click on it is one on its line
@@ -374,7 +388,7 @@ export function table({ place, showing, returning }, offer, order, act) {
         ].flat();
     }
 
-    const said = view.notice && [place.players[view.notice.seat], named(view.notice.text).replace(/[♣♦♥♠]/g, '$&\uFE0E')].filter(Boolean).join(' ');
+    const said = view.notice && [place.players[view.notice.seat], plain(named(view.notice.text))].filter(Boolean).join(' ');
 
     function result() {
         return h('div', { class: 'over late' }, h('section', { class: 'sheet' },
@@ -387,18 +401,24 @@ export function table({ place, showing, returning }, offer, order, act) {
         ));
     }
 
-    const shared = pilesOf(undefined, ['seat', 'middle', 'owned']);
+    const pegs = view.piles.find(({ kind }) => kind === 'PEG');
+    const shared = pilesOf(undefined, ['seat', 'middle', 'owned']).filter((pile) => pile !== pegs);
     const across = ({ layout, pieces }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(pieces.length - 1, 0));
-    const length = shared.reduce((sum, pile) => sum + across(pile), 0);
+    // What everyone plays to has a line of its own, under what only lies there
+    const [amid, beside] = [true, false].map((isMiddle) => shared.filter((pile) => (placeOf(pile) === 'middle') === isMiddle));
+    const length = Math.max(...[amid, beside].map((piles) => piles.reduce((sum, pile) => sum + across(pile), 0)));
     const played = group(pilesOf(near.seat, ['middle']), 'middle');
     const scores = (ours) => (view.scores ?? []).filter(({ side }) => side.includes(near.seat) === ours).map((score) => scoreCards(score, ours ? 'Us' : 'Them'));
     const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.pieces.length).map((pile) => `${pile.label}: ${pile.pieces.length}`);
 
-    return h('div', { class: 'table' },
+    // A board of pegs, or a hand laid down in the middle, takes the height of another row
+    const isCrowded = pegs || (shared.length === 1 && placeOf(shared[0]) === 'owned');
+
+    return h('div', { class: `table ${isCrowded ? 'crowded' : ''}` },
         h('header', {}, h('strong', {}, place.game), h('span', {}, factsOf()), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet() : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
-        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), inMiddle(shared), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
+        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), pegs && pegBoard(pegs, touch(pegs)[1]), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),

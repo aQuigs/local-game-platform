@@ -21,13 +21,14 @@ class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, 
 /**
  * A hand being played for tricks by the seats [playing]: each plays a card of the suit led if it holds one, and the
  * highest trump wins, or failing any the highest card of that suit. A finished trick has a [winner], and lies on the table until
- * that seat collects it, and then leads the next. The last of a hand is left for the next deal to gather.
+ * that seat collects it, and then leads the next. The last of a hand is left for the next deal to gather. The hand of the seat
+ * [exposed], if any, lies face up for another to play from.
  */
-data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, val winner: Seat? = null) {
+data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, val winner: Seat? = null, val exposed: Seat? = null) {
     /** The card to follow, or null when the next card played leads a trick. */
     val led: Card? get() = if (winner == null) table[played(leader)].firstOrNull() else null
 
-    val over: Boolean get() = winner != null && playing.all { table[hand(it)].isEmpty() }
+    val over: Boolean get() = winner != null && playing.all { table[held(it)].isEmpty() }
 
     val turn: Seat? get() = if (over) null else winner ?: (listOf(leader) + playing.inTurnAfter(leader)).first { table[played(it)].isEmpty() }
 
@@ -40,6 +41,8 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
     fun captured(seat: Seat): List<Card> = table[won(seat)] + if (seat == winner) playing.flatMap { table[played(it)] } else emptyList()
 
     fun taken(seat: Seat): Int = captured(seat).size / playing.size
+
+    fun taken(side: Set<Seat>): Int = side.sumOf { taken(it) }
 
     /** What the [winner] of a trick says to take it. */
     val collecting: Move get() = collect(playing.map(::played))
@@ -55,11 +58,11 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
             return listOf(collecting.then { after(collected()) })
         }
 
-        val held = table[hand(seat)]
+        val held = table[held(seat)]
         val following = led?.let { led -> held.indices.filter { order.suit(held[it]) == order.suit(led) } }.orEmpty()
         val allowed = following.ifEmpty { held.indices.toList() }
 
-        return allowed.filterNot { barred(held[it]) }.ifEmpty { allowed }.map { Move.Play(hand(seat), listOf(it), played(seat)).then { play -> after(played(play, order)) } }
+        return allowed.filterNot { barred(held[it]) }.ifEmpty { allowed }.map { Move.Play(held(seat), listOf(it), played(seat)).then { play -> after(played(play, order)) } }
     }
 
     fun played(move: Move.Play, order: CardOrder): Tricks {
@@ -67,6 +70,8 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
 
         return if (playing.any { laid.table[played(it)].isEmpty() }) laid else laid.copy(winner = laid.highest(order))
     }
+
+    private fun held(seat: Seat) = if (seat == exposed) laid else hand(seat)
 
     fun collected(): Tricks {
         val by = checkNotNull(winner)
@@ -87,6 +92,9 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
         fun played(seat: Seat) = PileId("played", seat)
 
         fun won(seat: Seat) = PileId("won", seat)
+
+        /** Where the hand that is [exposed] lies. */
+        val laid = PileId("laid")
 
         /** The cards nobody was dealt. */
         val undealt = PileId("undealt")

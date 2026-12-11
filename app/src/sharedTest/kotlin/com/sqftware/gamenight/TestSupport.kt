@@ -64,7 +64,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.ui.table.bidFaceTag
+import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pieceTag
@@ -268,10 +268,10 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         is Move.Point -> onNodeWithTag(seatTag(move.seat)).performClick()
 
         is Move.Say -> {
-            // A bid is chosen first: by its face, which starts a turn at the fewest that can be bid of it, and then by more
+            // A bid is chosen first: by what it is of, which starts a turn at the fewest that can be bid of it, and then by more
             move.bid?.let { bid ->
-                onNodeWithTag(bidFaceTag(bid.face)).performClick()
-                while (!shows(button)) onNodeWithContentDescription("More dice").assertIsEnabled().performClick()
+                onNodeWithTag(bidTag(bid)).performClick()
+                while (!shows(button)) onNodeWithContentDescription("More").assertIsEnabled().performClick()
             }
             onNode(button).performClick()
         }

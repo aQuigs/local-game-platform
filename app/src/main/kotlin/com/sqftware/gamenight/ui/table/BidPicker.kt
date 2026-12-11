@@ -35,6 +35,8 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.ui.pieces.DIE_CORNER
 import com.sqftware.gamenight.ui.pieces.DieFace
+import com.sqftware.gamenight.ui.pieces.CardFrame
+import com.sqftware.gamenight.ui.pieces.SuitMark
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 private val Touchable = 48.dp
@@ -42,15 +44,15 @@ private val CountWidth = 36.dp
 private val LargestDie = 38.dp
 private val NarrowestFace = 32.dp
 
-fun bidFaceTag(face: Int) = "bid:$face"
+fun bidTag(bid: Bid) = "bid:${bid.face ?: bid.suit}"
 
-/** A choice of one of the bids that [offer] holds, if any, by its count and by its face, across [width]. */
+/** A choice of one of the bids that [offer] holds, if any, by its count and by what it is of, across [width]. */
 @Composable
 fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
     fun onPick(bid: Bid) = onChoose(offer.bids.getValue(bid))
 
     val picked = offer.bid ?: return
-    val faces = offer.bids.keys.map { it.face }.distinct().sorted()
+    val faces = offer.bidKinds
     val beside = (width - Touchable * 2 - CountWidth - Gap) / faces.size
     // Faces too narrow to touch beside the count are as wide as a row of their own allows, and so wrap into one under it
     val across = if (beside < NarrowestFace) width / faces.size else beside
@@ -58,7 +60,7 @@ fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
 
     @Composable
     fun Step(sign: String, words: String, by: Int) {
-        val next = offer.nearest(picked.count + by, picked.face)?.takeIf { it != picked }
+        val next = offer.nearest(picked.count + by, picked)?.takeIf { it != picked }
 
         FilledTonalIconButton({ next?.let(::onPick) }, Modifier.semantics { contentDescription = words }, enabled = next != null) {
             Text(sign, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
@@ -74,14 +76,31 @@ fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
 
         Row(Modifier.selectableGroup()) {
             for (face in faces) {
-                val selected = face == picked.face
+                val selected = face.isLike(picked)
                 val ring = if (selected) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, die * DIE_CORNER) else Modifier
                 val choice = Modifier.selectable(selected, role = Role.RadioButton) { offer.nearest(picked.count, face)?.let(::onPick) }
 
-                Box(Modifier.size(min(Touchable, across), Touchable).testTag(bidFaceTag(face)).then(choice), Alignment.Center) {
-                    DieFace(Die(face), die, ring)
+                Box(Modifier.size(min(Touchable, across), Touchable).testTag(bidTag(face)).then(choice), Alignment.Center) {
+                    BidFace(face, die, ring)
                 }
             }
+        }
+    }
+}
+
+/** What is bid on: the face of a die, or on paper the suit that would be trump. */
+@Composable
+private fun BidFace(bid: Bid, width: Dp, modifier: Modifier) {
+    bid.face?.let { return DieFace(Die(it), width, modifier) }
+
+    val colors = LocalTableColors.current
+    val suit = bid.suit
+
+    CardFrame(isBack = false, width, modifier, said = suit?.word ?: stringResource(R.string.bid_no_trump), dimmed = false, aspect = 1f, corner = DIE_CORNER) {
+        if (suit == null) {
+            Text("NT", Modifier.align(Alignment.Center), colors.cardInk, style = MaterialTheme.typography.labelLarge)
+        } else {
+            SuitMark(suit, if (suit.isRed) colors.cardRed else colors.cardInk, width * 0.6f, Modifier.align(Alignment.Center))
         }
     }
 }

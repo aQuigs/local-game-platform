@@ -190,7 +190,7 @@ data class SideScore(val side: Set<Seat>, val points: Int)
 @Serializable
 data class SheetLine(val label: String, val marks: List<String>, val sum: Boolean = false)
 
-/** The scores a table keeps in writing, where a seat chooses which line to score on. No two lines have the same label. */
+/** What a table keeps in writing, as its scores, where a seat chooses which line to score on. No two lines have the same label, and whoever looks at it has the first column. */
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 

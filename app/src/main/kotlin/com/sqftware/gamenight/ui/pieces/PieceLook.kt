@@ -64,6 +64,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.HEADSHOT -> HeadshotLook
     PieceKind.PHRASE -> PhraseLook
     PieceKind.COIN -> CoinLook
+    PieceKind.PEG -> PegLook
 }
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
@@ -125,6 +126,12 @@ private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5
 private object CoinLook : PieceLook(R.string.cards, aspect = 1f, corner = 0.5f, R.plurals.coins_described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue("COIN"), modifier.size(width))
+}
+
+/** Its board draws it. */
+private object PegLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Unit
 }
 
 private object MarkLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
