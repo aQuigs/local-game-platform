@@ -20,7 +20,7 @@ pluginManager.withPlugin("com.android.base") {
     }
 }
 
-// A test that hangs would otherwise hold a CI run for hours. The app's take up to ten minutes on a slow runner
+// A test that hangs would otherwise hold a CI run for hours. The app's take about fifteen minutes on a slow runner
 tasks.withType<Test>().configureEach {
-    timeout = Duration.ofMinutes(15)
+    timeout = Duration.ofMinutes(25)
 }
