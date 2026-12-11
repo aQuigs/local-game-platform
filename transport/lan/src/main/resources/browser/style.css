@@ -1076,7 +1076,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     .notice { grid-column: 1 / -1; }
 
     @media (max-height: 700px) and (orientation: portrait) {
-        --rest: 436px;
+        --rest: 440px;
     }
     @media (max-width: 480px) {
         .buttons:has(> :nth-child(4)) { justify-content: flex-end; gap: 4px; }
