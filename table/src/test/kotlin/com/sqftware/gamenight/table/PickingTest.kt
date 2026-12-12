@@ -96,6 +96,17 @@ class PickingTest {
     }
 
     @Test
+    fun touchingAPileTypesItsSignOrTakesBackAllFromThatOn() {
+        val write = Move.Write("Lock in", 2, 2, signs = "AB", letters = false, at = listOf(heap, other))
+        fun typed(vararg touches: PileId) = touches.fold(Offer(view(), listOf(write))) { offer, pile -> Offer(view(), listOf(write), chosen = offer.touches.getValue(pile)) }
+
+        assertEquals(listOf("B", "BA", "B", ""), listOf(listOf(other), listOf(other, heap), listOf(other, heap, heap), listOf(other, heap, other)).map { typed(*it.toTypedArray()).typed?.text })
+        assertNull(typed(other).written)
+        assertEquals(write.copy(text = "BA"), typed(other, heap).written)
+        assertEquals("nor does a key type it twice", "B", typed(other).type('B')?.text)
+    }
+
+    @Test
     fun whatIsTypedIsReadWithWhatIsStillToCome() {
         assertEquals(listOf("_", "AB_", "ABCD"), listOf("", "AB", "ABCD").map { write.copy(text = it).line })
         assertEquals(listOf("_", "250_", "2,500_", "1,000,000"), listOf("", "250", "2500", "1000000").map { Move.Write("Bid", 1, 7, text = it, signs = "0123456789", letters = false).line })

@@ -1,0 +1,360 @@
+1|What do bees make?|Honey|Ketchup|Motor oil|Excuses
+1|Where are you most likely to find a diving board?|At a swimming pool|In a library|On a school bus|In a salad
+1|What do you traditionally blow out on a birthday cake?|Candles|Light bulbs|Fireworks|The frosting
+1|What do you need to open a locked door?|A key|A spoon|A banana|A compliment
+1|What pulls Santa Claus's sleigh?|Reindeer|Penguins|Golden retrievers|A pickup truck
+1|According to the saying, whom does an apple a day keep away?|The doctor|The plumber|The mailman|Your in-laws
+1|Which of these do you wear on your feet?|Socks|Mittens|Earrings|Suspenders
+1|What do we get from shearing a sheep?|Wool|Denim|Aluminum foil|Bubble wrap
+1|What falls from the sky when it rains?|Water|Gravel|Gravy|Loose change
+1|In the nursery rhyme, what did Humpty Dumpty fall off?|A wall|A horse|A trampoline|A cruise ship
+1|What do you call frozen water?|Ice|Steam|Soup|Sand
+1|Which of these is a day of the week?|Thursday|February|Lunchtime|Autumn
+1|What does a cow say?|Moo|Meow|Ribbit|Cock-a-doodle-doo
+1|What would you use to dry off after a shower?|A towel|A tortilla|A skateboard|A stapler
+1|What do most people pour on their pancakes?|Syrup|Shampoo|Orange juice|Chicken soup
+1|What does the tooth fairy leave under your pillow?|Money|A sandwich|A parking ticket|The TV remote
+1|What do you open to stay dry in the rain?|An umbrella|A cookbook|A piano|A can of worms
+1|What does an alarm clock help you do?|Wake up|Lose weight|Whistle|Fold laundry
+1|Which animal hops and carries its baby in a pouch?|Kangaroo|Goldfish|Cow|Flamingo
+1|What do campers roast on a stick over a fire?|Marshmallows|Ice cubes|Tent poles|Cereal
+1|Which holiday is known for costumes and trick-or-treating?|Halloween|Labor Day|Thanksgiving|Groundhog Day
+1|Which of these has a battery you need to recharge?|A cell phone|A pillow|A potato|A pair of jeans
+1|What does a snowman traditionally have for a nose?|A carrot|A doorknob|A hot dog|A light bulb
+1|Which of these belongs in a toolbox?|A hammer|A meatball|A tuba|A houseplant
+2|How many legs does a spider have?|Eight|Two|Four|One hundred
+2|What is the name of Dorothy's little dog in "The Wizard of Oz"?|Toto|Lassie|Snoopy|Scooby-Doo
+2|Which color do you get by mixing red and white paint?|Pink|Green|Purple|Brown
+2|What do caterpillars grow up to be?|Butterflies or moths|Hummingbirds|Spiders|Earthworms
+2|In which sport can you score a touchdown?|Football|Bowling|Golf|Ping-pong
+2|What is the main ingredient in guacamole?|Avocado|Green peas|Lettuce|Lima beans
+2|Which vegetable makes Popeye strong?|Spinach|Broccoli|Corn|Radishes
+2|Who lives in a pineapple under the sea?|SpongeBob SquarePants|The Little Mermaid|Captain Ahab|Nemo
+2|What is a baby cat called?|A kitten|A calf|A foal|A joey
+2|Where does the president of the United States live?|The White House|Buckingham Palace|Graceland|The Alamo
+2|What does Cinderella lose as she runs from the ball?|A glass slipper|Her phone|A diamond ring|Her luggage
+2|Which month comes right after June?|July|May|August|March
+2|Who rides to work in a big red truck with a ladder and hoses?|A firefighter|An astronaut|A librarian|A florist
+2|Which tree grows from an acorn?|Oak|Palm|Pine|Maple
+2|Which musical instrument has black and white keys?|Piano|Drum|Trumpet|Harmonica
+2|How many minutes are in an hour?|Sixty|Twelve|Twenty-four|Ninety
+2|What are french fries made from?|Potatoes|Carrots|Apples|French toast
+2|Which animal is known as "man's best friend"?|The dog|The goat|The hamster|The shark
+2|Which holiday do Americans celebrate with fireworks in early July?|Independence Day|Memorial Day|Valentine's Day|Arbor Day
+2|What is the yellow part of a chicken's egg called?|The yolk|The crust|The pulp|The rind
+2|Which superhero swings through the city on webs?|Spider-Man|Superman|The Hulk|Aquaman
+2|What do you try to knock down with a bowling ball?|Pins|Hurdles|Goalposts|Dominoes
+2|What pours out of a volcano when it erupts?|Lava|Snow|Sawdust|Lemonade
+2|In the nursery rhyme, what did Mary have that followed her to school?|A little lamb|A big dog|A blind mouse|A black sheep
+3|What shape is a stop sign in the United States?|Octagon|Triangle|Circle|Square
+3|Which planet is closest to the sun?|Mercury|Neptune|Saturn|Earth
+3|Which ocean lies between the United States and Europe?|Atlantic|Pacific|Indian|Arctic
+3|How many states are in the United States?|50|48|52|13
+3|What is the largest animal on Earth?|Blue whale|African elephant|Great white shark|Hippopotamus
+3|Who wrote "Romeo and Juliet"?|William Shakespeare|Charles Dickens|Mark Twain|Stephen King
+3|Which gas in the air do we need to breathe to stay alive?|Oxygen|Helium|Neon|Carbon monoxide
+3|Which country is shaped like a boot?|Italy|Germany|Japan|Mexico
+3|Which bear lives in the Hundred Acre Wood and loves honey?|Winnie-the-Pooh|Paddington|Yogi|Smokey
+3|Which city is nicknamed "the Big Apple"?|New York|Chicago|Boston|Los Angeles
+3|Which Disney movie has the song "Let It Go"?|Frozen|Moana|The Lion King|Aladdin
+3|What is a dried grape called?|A raisin|A prune|A date|An olive
+3|Who was the first president of the United States?|George Washington|Abraham Lincoln|Benjamin Franklin|John F. Kennedy
+3|What would you use to look at the rings of Saturn?|A telescope|A microscope|A stethoscope|A kaleidoscope
+3|What does a thermometer measure?|Temperature|Weight|Distance|Speed
+3|What is the widest key on a standard computer keyboard?|The space bar|Escape|Delete|The letter Q
+3|What do giant pandas mostly eat?|Bamboo|Fish|Coconuts|Honey
+3|Which band recorded "Yellow Submarine"?|The Beatles|The Beach Boys|The Monkees|The Rolling Stones
+3|What kind of food is mozzarella?|Cheese|Bread|Sausage|Fruit
+3|What is the name of Harry Potter's school?|Hogwarts|Narnia|Rydell High|Camelot
+3|Which chess piece do you have to trap to win the game?|The king|The queen|A knight|A bishop
+3|Which insect makes its own light at night?|Firefly|Ladybug|Grasshopper|Mosquito
+3|Who ate the three bears' porridge?|Goldilocks|Snow White|Rapunzel|Little Red Riding Hood
+3|In which city is the Eiffel Tower?|Paris|London|Berlin|Madrid
+4|Which planet is known as "the Red Planet"?|Mars|Venus|Jupiter|Uranus
+4|What is the capital of Japan?|Tokyo|Kyoto|Beijing|Seoul
+4|Who painted the "Mona Lisa"?|Leonardo da Vinci|Michelangelo|Pablo Picasso|Claude Monet
+4|What is the largest bird in the world?|Ostrich|Bald eagle|Emu|Swan
+4|Which state is made up entirely of islands?|Hawaii|Alaska|Florida|Maine
+4|Which organ pumps blood through your body?|The heart|The liver|The lungs|The stomach
+4|Which is the only mammal that can truly fly?|The bat|The flying squirrel|The ostrich|The dolphin
+4|Which sport is played with a shuttlecock?|Badminton|Squash|Lacrosse|Croquet
+4|What is hummus mainly made from?|Chickpeas|Potatoes|Rice|Walnuts
+4|Which animal is the fastest runner?|Cheetah|Greyhound|Racehorse|Lion
+4|Who gave the "I Have a Dream" speech in 1963?|Martin Luther King Jr.|John F. Kennedy|Malcolm X|Jackie Robinson
+4|In "Star Wars", who turns out to be Luke Skywalker's father?|Darth Vader|Obi-Wan Kenobi|Han Solo|Yoda
+4|On which continent is Kenya?|Africa|Asia|South America|Europe
+4|Which country gave the Statue of Liberty to the United States?|France|Spain|England|Greece
+4|Who is Sherlock Holmes's friend and partner in solving crimes?|Dr. Watson|Dr. Jekyll|Robin|Captain Hastings
+4|In which state is the Grand Canyon?|Arizona|Colorado|Nevada|Texas
+4|How many cards are in a standard deck, without the jokers?|52|48|54|64
+4|Which singer was called "the King of Rock and Roll"?|Elvis Presley|Johnny Cash|Frank Sinatra|Little Richard
+4|Which plant do people kiss under at Christmas?|Mistletoe|Holly|Poinsettia|Fir
+4|Which grain is sushi made with?|Rice|Corn|Wheat|Oats
+4|Which sea animal has eight arms and three hearts?|Octopus|Starfish|Crab|Seahorse
+4|What is the outer layer of a tree trunk called?|Bark|Sap|Root|Pith
+4|In which board game can you buy Boardwalk and Park Place?|Monopoly|Scrabble|Risk|Sorry!
+4|Who built the ark in the Bible?|Noah|Moses|Abraham|Jonah
+5|Which gas makes up most of the air we breathe?|Nitrogen|Oxygen|Carbon dioxide|Hydrogen
+5|What is the largest ocean?|Pacific|Atlantic|Indian|Arctic
+5|What is the smallest US state by area?|Rhode Island|Delaware|Connecticut|New Hampshire
+5|In which city is the Colosseum, where gladiators once fought?|Rome|Athens|Istanbul|Cairo
+5|Who is the god of the sea in Greek myths?|Poseidon|Zeus|Hades|Apollo
+5|Who wrote "The Cat in the Hat"?|Dr. Seuss|Shel Silverstein|Maurice Sendak|Roald Dahl
+5|Buenos Aires is the capital of which country?|Argentina|Brazil|Chile|Spain
+5|Which vitamin does your skin make in sunlight?|Vitamin D|Vitamin A|Vitamin C|Vitamin K
+5|What is the longest bone in the human body?|The femur|The shinbone|The collarbone|The spine
+5|Who was the first person to walk on the moon?|Neil Armstrong|Buzz Aldrin|John Glenn|Yuri Gagarin
+5|What is a group of lions called?|A pride|A pack|A herd|A flock
+5|Which nut is ground up to make marzipan?|Almond|Peanut|Cashew|Pistachio
+5|What did the Titanic hit on its first voyage?|An iceberg|A submarine|A lighthouse|A coral reef
+5|Which ballet features the Sugar Plum Fairy?|The Nutcracker|Swan Lake|Sleeping Beauty|Cinderella
+5|On which day of the week does Mardi Gras fall?|Tuesday|Monday|Friday|Sunday
+5|Which instrument has a bag, a chanter and drones?|Bagpipes|Accordion|Banjo|Didgeridoo
+5|What is the Lone Star State?|Texas|Oklahoma|Montana|New Mexico
+5|Who is afraid of a ticking crocodile in "Peter Pan"?|Captain Hook|Tinker Bell|Wendy|Long John Silver
+5|In which sport can the score be "love"?|Tennis|Golf|Archery|Boxing
+5|What color are emeralds?|Green|Blue|Red|Purple
+5|Which vegetable is pickled to make a dill pickle?|Cucumber|Zucchini|Celery|Eggplant
+5|Which money do people use in the United Kingdom?|The pound|The euro|The franc|The krona
+5|Which cartoon family lives in Springfield, at 742 Evergreen Terrace?|The Simpsons|The Flintstones|The Jetsons|The Griffins
+5|Which river flows through Cairo?|The Nile|The Amazon|The Ganges|The Danube
+6|What does a cartographer make?|Maps|Wagons|Cartoons|Cardboard boxes
+6|Which state did the United States buy from Russia in 1867?|Alaska|Louisiana|Oregon|Minnesota
+6|Which element has the symbol Au?|Gold|Silver|Aluminum|Argon
+6|Which captain hunts the white whale in "Moby-Dick"?|Ahab|Nemo|Bligh|Sparrow
+6|Off the coast of which country is the Great Barrier Reef?|Australia|Mexico|Indonesia|South Africa
+6|Which bean is tofu made from?|Soybean|Black bean|Kidney bean|Lima bean
+6|Who played Dorothy in the 1939 movie "The Wizard of Oz"?|Judy Garland|Shirley Temple|Ginger Rogers|Doris Day
+6|Which instrument was Louis Armstrong famous for playing?|Trumpet|Piano|Saxophone|Drums
+6|How many bones does a typical adult have?|206|98|312|500
+6|Mount Everest is in which mountain range?|The Himalayas|The Andes|The Alps|The Rockies
+6|Who wrote "Frankenstein"?|Mary Shelley|Bram Stoker|Jane Austen|Edgar Allan Poe
+6|Which language do most people in Brazil speak?|Portuguese|Spanish|French|Brazilian
+6|If something has a pH of 2, what is it?|An acid|A base|A metal|Pure water
+6|In which board game might you accuse Colonel Mustard?|Clue|Candy Land|Stratego|Battleship
+6|Which president is on the five-dollar bill?|Abraham Lincoln|Andrew Jackson|Thomas Jefferson|Ulysses S. Grant
+6|Which bird can turn its head about 270 degrees?|Owl|Pelican|Robin|Woodpecker
+6|What kind of animal is a Komodo dragon?|A lizard|A snake|A bat|A frog
+6|In which Italian city do gondolas carry people along the canals?|Venice|Milan|Naples|Turin
+6|Which soft cheese goes into a traditional tiramisu?|Mascarpone|Feta|Cheddar|Brie
+6|Which play has the line "To be, or not to be"?|Hamlet|King Lear|Julius Caesar|The Odd Couple
+6|About how long is a marathon?|26 miles|13 miles|20 miles|50 miles
+6|Where are the faces of four presidents carved into a mountain?|Mount Rushmore|Stone Mountain|Pikes Peak|Plymouth Rock
+6|In which sport are "birdie" and "eagle" good scores?|Golf|Badminton|Darts|Bowling
+6|Which of these mammals lays eggs?|Platypus|Armadillo|Beaver|Otter
+7|Which costly spice comes from crocus flowers?|Saffron|Turmeric|Cinnamon|Nutmeg
+7|What is the capital of Canada?|Ottawa|Toronto|Montreal|Vancouver
+7|Who wrote his Ninth Symphony when he was almost completely deaf?|Ludwig van Beethoven|Wolfgang Amadeus Mozart|Johann Sebastian Bach|Frederic Chopin
+7|Who painted "The Starry Night"?|Vincent van Gogh|Claude Monet|Rembrandt|Paul Cezanne
+7|What is the Richter scale used to measure?|Earthquakes|Hurricanes|Hot peppers|Noise
+7|Who wrote "The Great Gatsby"?|F. Scott Fitzgerald|Ernest Hemingway|John Steinbeck|William Faulkner
+7|Which planet is tipped so far over that it spins on its side?|Uranus|Venus|Mars|Saturn
+7|In "Casablanca", who plays "As Time Goes By" on the piano at Rick's?|Sam|Louis|Victor|Gus
+7|What is the world's largest hot desert?|The Sahara|The Gobi|The Mojave|The Kalahari
+7|What does an ornithologist study?|Birds|Teeth|Fossils|Mushrooms
+7|Which of the Seven Wonders of the Ancient World is still standing?|The Great Pyramid|The Colossus of Rhodes|The Hanging Gardens|The Temple of Artemis
+7|How many keys does a standard piano have?|88|64|76|100
+7|Which Shakespeare play opens with three witches?|Macbeth|Othello|The Tempest|Twelfth Night
+7|What does the cooking term "al dente" literally mean?|To the tooth|In the pot|With salt|Almost done
+7|Where do swimmers float easily because the water is so salty?|The Dead Sea|The Black Sea|The Caribbean Sea|The North Sea
+7|Which country gave us the word "sauna"?|Finland|Turkey|Japan|Russia
+7|What was the name of King Arthur's sword?|Excalibur|Sting|Glamdring|Durendal
+7|Which president was the teddy bear named after?|Theodore Roosevelt|Edward Kennedy|Franklin D. Roosevelt|Calvin Coolidge
+7|Which blood type can be given to almost anyone in an emergency?|O negative|A positive|B negative|AB positive
+7|Who created the detective Hercule Poirot?|Agatha Christie|Arthur Conan Doyle|Raymond Chandler|Dashiell Hammett
+7|Which band recorded "Bohemian Rhapsody"?|Queen|Led Zeppelin|Pink Floyd|The Who
+7|Which baseball player stands between second base and third base?|Shortstop|Catcher|Center fielder|First baseman
+7|What is the everyday name for sodium chloride?|Table salt|Baking soda|Bleach|Sugar
+7|Where in Kentucky does the US government store much of its gold?|Fort Knox|Fort Bragg|Bowling Green|Churchill Downs
+8|Gouda cheese is named after a city in which country?|The Netherlands|Switzerland|Denmark|France
+8|Which pasta's name means "little worms" in Italian?|Vermicelli|Linguine|Penne|Farfalle
+8|What is the longest river in Europe?|The Volga|The Danube|The Rhine|The Seine
+8|Which element is the lightest?|Hydrogen|Helium|Lithium|Carbon
+8|Who was the first woman to fly solo across the Atlantic?|Amelia Earhart|Bessie Coleman|Sally Ride|Harriet Quimby
+8|Which state was the first to ratify the US Constitution?|Delaware|Virginia|Pennsylvania|Massachusetts
+8|What is a female fox called?|A vixen|A sow|A hen|A doe
+8|Who composed "The Four Seasons" for violin and orchestra?|Antonio Vivaldi|Giuseppe Verdi|Joseph Haydn|Franz Schubert
+8|Who discovered penicillin?|Alexander Fleming|Louis Pasteur|Jonas Salk|Joseph Lister
+8|Which novel begins "It was the best of times, it was the worst of times"?|A Tale of Two Cities|War and Peace|Les Miserables|Pride and Prejudice
+8|In which Alfred Hitchcock movie is the Bates Motel?|Psycho|Vertigo|The Birds|Rear Window
+8|Which organ makes insulin?|The pancreas|The spleen|The gallbladder|The bladder
+8|What is the capital of New Zealand?|Wellington|Auckland|Christchurch|Canberra
+8|In which city can you see Michelangelo's statue of David?|Florence|Rome|Venice|Paris
+8|Which musical has the song "Memory"?|Cats|Evita|Les Miserables|Chicago
+8|What did Franklin D. Roosevelt call his plan to end the Depression?|The New Deal|The Square Deal|The Great Society|The New Frontier
+8|The pope's colorful guards are soldiers from which country?|Switzerland|Italy|Austria|Spain
+8|What is the fear of heights called?|Acrophobia|Agoraphobia|Arachnophobia|Claustrophobia
+8|Which inventor of dynamite left his fortune to fund famous prizes?|Alfred Nobel|Joseph Pulitzer|Andrew Carnegie|Cecil Rhodes
+8|Which of the Great Lakes lies entirely inside the United States?|Lake Michigan|Lake Superior|Lake Erie|Lake Huron
+8|During which war is the TV series "M*A*S*H" set?|The Korean War|The Vietnam War|World War II|The Gulf War
+8|What is the study of insects called?|Entomology|Etymology|Ornithology|Ichthyology
+8|Which part of a cell is known for producing its energy?|The mitochondria|The nucleus|The membrane|The ribosomes
+8|What is the top score in a game of ten-pin bowling?|300|100|200|500
+9|Which planet has the shortest day?|Jupiter|Mercury|Venus|Mars
+9|Which of these animals has fingerprints that look a lot like a human's?|Koala|Raccoon|Squirrel|Penguin
+9|Which country used to be called Siam?|Thailand|Vietnam|Sri Lanka|Iran
+9|Who was the first president to serve two terms that were not in a row?|Grover Cleveland|John Adams|Theodore Roosevelt|Benjamin Harrison
+9|Which jazz singer was known as "Lady Day"?|Billie Holiday|Ella Fitzgerald|Sarah Vaughan|Nina Simone
+9|Which vegetable is the most common base for Korean kimchi?|Napa cabbage|Spinach|Carrot|Potato
+9|What is the capital of Turkey?|Ankara|Istanbul|Izmir|Antalya
+9|On which ship did Charles Darwin sail around the world?|HMS Beagle|HMS Bounty|HMS Victory|HMS Endeavour
+9|In Greek myth, who has to roll a boulder up a hill forever?|Sisyphus|Tantalus|Atlas|Prometheus
+9|In which country is Petra, the ancient city carved into rock?|Jordan|Egypt|Morocco|Lebanon
+9|Who painted melting clocks in "The Persistence of Memory"?|Salvador Dalí|Pablo Picasso|René Magritte|Joan Miró
+9|Bronze is mostly copper mixed with which other metal?|Tin|Iron|Silver|Magnesium
+9|Which state has the only state flag that is not a rectangle?|Ohio|Texas|Maryland|New Mexico
+9|Which unit measures electrical resistance?|The ohm|The volt|The watt|The ampere
+9|Who is the scheming villain in Shakespeare's "Othello"?|Iago|Cassio|Macduff|Banquo
+9|What is the second-highest mountain in the world?|K2|Denali|Kilimanjaro|Mont Blanc
+9|Which figure skating jump takes off while the skater faces forward?|The axel|The lutz|The salchow|The toe loop
+9|Which is the only US state whose name has just one syllable?|Maine|Iowa|Ohio|Utah
+9|Which treaty with Germany formally ended World War I?|The Treaty of Versailles|The Treaty of Paris|The Treaty of Ghent|The Treaty of Tordesillas
+9|Which fabric is made from the flax plant?|Linen|Silk|Velvet|Corduroy
+9|Who was the last of Henry VIII's six wives?|Catherine Parr|Anne Boleyn|Jane Seymour|Anne of Cleves
+9|Who composed "Rhapsody in Blue"?|George Gershwin|Cole Porter|Irving Berlin|Duke Ellington
+9|What kind of plant is bamboo?|A grass|A palm|A fern|A cactus
+9|Where in the world do lemurs live in the wild?|Madagascar|New Guinea|Costa Rica|India
+10|What is the currency of Poland called?|The zloty|The koruna|The forint|The lev
+10|Which other Roman town was buried along with Pompeii in AD 79?|Herculaneum|Ostia|Syracuse|Ravenna
+10|Who wrote the novel "Beloved"?|Toni Morrison|Alice Walker|Maya Angelou|Zora Neale Hurston
+10|What is the deepest lake in the world?|Lake Baikal|Lake Superior|Lake Victoria|Crater Lake
+10|Which amendment to the Constitution gave American women the vote?|The 19th|The 13th|The 16th|The 21st
+10|Where in your body is your smallest bone?|The ear|The nose|The little toe|The wrist
+10|The inventor of Rubik's Cube came from which country?|Hungary|Germany|Russia|Sweden
+10|Who painted "Girl with a Pearl Earring"?|Johannes Vermeer|Rembrandt|Frans Hals|Jan van Eyck
+10|Which president is on the fifty-dollar bill?|Ulysses S. Grant|Andrew Jackson|James Madison|William McKinley
+10|Which is the softest mineral on the Mohs scale of hardness?|Talc|Gypsum|Calcite|Quartz
+10|What does a luthier make?|Stringed instruments|Saddles|Stained glass|Fireworks
+10|In which Charles Dickens novel does Miss Havisham still wear her wedding dress?|Great Expectations|Oliver Twist|David Copperfield|Bleak House
+10|In which play does Blanche DuBois rely on "the kindness of strangers"?|A Streetcar Named Desire|Death of a Salesman|Our Town|The Glass Menagerie
+10|In which city is the Hermitage, one of the world's largest art museums?|St. Petersburg|Vienna|Prague|Budapest
+10|Which of these birds lays the biggest egg for its body size?|Kiwi|Ostrich|Emperor penguin|Bald eagle
+10|Which king put his seal on Magna Carta in 1215?|King John|Richard I|Henry V|Edward I
+10|Who wrote and first recorded "Respect", before Aretha Franklin sang it?|Otis Redding|Sam Cooke|Ray Charles|Marvin Gaye
+10|Which strait separates Alaska from Russia?|The Bering Strait|The Strait of Magellan|The Strait of Gibraltar|The Strait of Hormuz
+10|What is the Japanese art of flower arranging called?|Ikebana|Origami|Kabuki|Sumi-e
+10|Which animal's milk is used to make Roquefort cheese?|Sheep|Cow|Goat|Water buffalo
+10|In which country are the temples of Angkor Wat?|Cambodia|Thailand|Nepal|Indonesia
+10|Who composed the opera "Carmen"?|Georges Bizet|Giacomo Puccini|Claude Debussy|Richard Wagner
+10|What was Mark Twain's real name?|Samuel Clemens|William Porter|Charles Dodgson|Eric Blair
+10|Who is the Catholic patron saint of animals?|St. Francis of Assisi|St. Patrick|St. Christopher|St. Nicholas
+11|Who was the only US president who never married?|James Buchanan|James Madison|Franklin Pierce|Zachary Taylor
+11|What is the capital of Mongolia?|Ulaanbaatar|Astana|Tashkent|Bishkek
+11|Which metal has the chemical symbol W?|Tungsten|Titanium|Vanadium|Zirconium
+11|Who wrote "Middlemarch"?|George Eliot|Thomas Hardy|Charlotte Brontë|Henry James
+11|Which silent movie won Best Picture at the first Academy Awards?|Wings|The General|The Jazz Singer|City Lights
+11|Who composed "Bolero", which repeats one rhythm for about 15 minutes?|Maurice Ravel|Claude Debussy|Erik Satie|Manuel de Falla
+11|What is a group of owls called?|A parliament|A murder|A congregation|An embassy
+11|Whitehorse is the capital of which Canadian territory?|Yukon|Nunavut|Northwest Territories|Labrador
+11|Which country abolished its army in 1948?|Costa Rica|Switzerland|Uruguay|Ireland
+11|What did the 21st Amendment to the Constitution end?|Prohibition|Slavery|The military draft|Poll taxes
+11|Which Egyptian god has the head of a jackal?|Anubis|Horus|Thoth|Sobek
+11|Who designed the Guggenheim Museum in New York?|Frank Lloyd Wright|I. M. Pei|Frank Gehry|Philip Johnson
+11|What is a baby porcupine called?|A porcupette|A quillet|A piglet|A spinelet
+11|Which spirit is in a classic sidecar cocktail?|Cognac|Gin|Tequila|Vodka
+11|Which river flows through Baghdad?|The Tigris|The Euphrates|The Jordan|The Indus
+11|Who played the Wicked Witch of the West in the 1939 "The Wizard of Oz"?|Margaret Hamilton|Billie Burke|Bette Davis|Agnes Moorehead
+11|Which country's parliament, the Althing, dates back to the year 930?|Iceland|Norway|Scotland|Estonia
+11|Which poet wrote "Because I could not stop for Death"?|Emily Dickinson|Sylvia Plath|Walt Whitman|Robert Frost
+11|What is the metal band that holds the eraser on a pencil called?|A ferrule|A grommet|An aglet|A spline
+11|Whom did Muhammad Ali fight in the "Thrilla in Manila"?|Joe Frazier|George Foreman|Sonny Liston|Ken Norton
+11|How many pounds are in one British stone?|14|10|12|20
+11|Who used tiny dots to paint "A Sunday on La Grande Jatte"?|Georges Seurat|Edgar Degas|Paul Gauguin|Henri Matisse
+11|Which is the highest state capital in the United States?|Santa Fe|Denver|Cheyenne|Salt Lake City
+11|Thiamine is another name for which vitamin?|Vitamin B1|Vitamin B12|Vitamin C|Vitamin E
+12|Which element did Marie and Pierre Curie name after her homeland?|Polonium|Francium|Germanium|Gallium
+12|Who was both a US president and a chief justice?|William Howard Taft|John Adams|Woodrow Wilson|Herbert Hoover
+12|What is the study of flags called?|Vexillology|Philology|Heraldry|Numismatics
+12|What is the capital of Burkina Faso?|Ouagadougou|Bamako|Niamey|Lomé
+12|Which jazz pianist wrote "'Round Midnight"?|Thelonious Monk|Dave Brubeck|Bill Evans|Art Tatum
+12|Who wrote "The Tenant of Wildfell Hall"?|Anne Brontë|Emily Brontë|Jane Austen|Elizabeth Gaskell
+12|Which clear brandy is made from cherries?|Kirsch|Calvados|Grappa|Slivovitz
+12|Who was the first woman in space?|Valentina Tereshkova|Sally Ride|Svetlana Savitskaya|Mae Jemison
+12|Which symbol is also called an octothorpe?|#|&|*|@
+12|What does a sphygmomanometer measure?|Blood pressure|Lung capacity|Wind speed|Muscle strength
+12|In which country is the city of Timbuktu?|Mali|Sudan|Ethiopia|Morocco
+12|Which sea has no coastline, only ocean currents around it?|The Sargasso Sea|The Coral Sea|The Adriatic Sea|The Weddell Sea
+12|Which war ended with the Treaty of Ghent?|The War of 1812|The Crimean War|The Boer War|The Seven Years' War
+12|Who directed the Japanese movies "Rashomon" and "Seven Samurai"?|Akira Kurosawa|Yasujiro Ozu|Hayao Miyazaki|Kenji Mizoguchi
+12|In Greek myth, who ferries the dead across the river to the underworld?|Charon|Hermes|Cerberus|Orpheus
+12|What is the pale half-moon at the base of a fingernail called?|The lunula|The uvula|The cuticle|The patella
+12|What does the legal term "habeas corpus" literally mean?|You have the body|Let justice be done|Speak the truth|The law is the law
+12|Which state was an independent republic from 1777 until 1791?|Vermont|California|Rhode Island|Kentucky
+12|Besides mercury, which element is a liquid at room temperature?|Bromine|Iodine|Chlorine|Sulfur
+12|What is the name of Don Quixote's horse?|Rocinante|Bucephalus|Babieca|Dulcinea
+12|How should you play music marked "andante"?|At a walking pace|As fast as you can|Very loudly|With a mute
+12|Which country won the first men's soccer World Cup, in 1930?|Uruguay|Brazil|Italy|Argentina
+12|Which fictional detective grows orchids and hardly ever leaves his house?|Nero Wolfe|Sam Spade|Ellery Queen|Lord Peter Wimsey
+12|What was Babe Ruth's first name?|George|Henry|Walter|Louis
+13|Who was the Greek muse of history?|Clio|Erato|Thalia|Urania
+13|Who wrote "The Master and Margarita"?|Mikhail Bulgakov|Boris Pasternak|Ivan Turgenev|Vladimir Nabokov
+13|Which element was spotted in sunlight before it was found on Earth?|Helium|Argon|Radium|Neon
+13|Who was the first president born an American citizen, not a British subject?|Martin Van Buren|Andrew Jackson|James Monroe|John Quincy Adams
+13|What is the capital of Bhutan?|Thimphu|Kathmandu|Dhaka|Lhasa
+13|Which Verdi opera has the aria "La donna e mobile"?|Rigoletto|Aida|La Traviata|Il Trovatore
+13|What is the green coating that forms on old copper called?|Verdigris|Cinnabar|Ormolu|Pewter
+13|Who composed the ballet "Appalachian Spring"?|Aaron Copland|Leonard Bernstein|Charles Ives|Samuel Barber
+13|Which state joined the Union in 1864, during the Civil War?|Nevada|West Virginia|Kansas|Nebraska
+13|Who directed the 1927 silent movie "Metropolis"?|Fritz Lang|F. W. Murnau|Sergei Eisenstein|Ernst Lubitsch
+13|What is the groove between your nose and upper lip called?|The philtrum|The septum|The glabella|The tragus
+13|In which sport do men's national teams play for the Webb Ellis Cup?|Rugby|Cricket|Field hockey|Polo
+13|Which battle did King Harold win just weeks before he lost at Hastings?|Stamford Bridge|Bannockburn|Bosworth Field|Agincourt
+13|What do you get when you add cheese to a bechamel sauce?|Mornay sauce|Hollandaise sauce|Veloute sauce|Bordelaise sauce
+13|What is a group of flamingos called?|A flamboyance|A blush|A ballet|A carnival
+13|Victoria Falls is on which river?|The Zambezi|The Congo|The Niger|The Limpopo
+13|Who painted "The Garden of Earthly Delights"?|Hieronymus Bosch|Pieter Bruegel|Albrecht Dürer|El Greco
+13|Who resigned as vice president in 1973?|Spiro Agnew|Nelson Rockefeller|Hubert Humphrey|Walter Mondale
+13|What kind of animal is the saiga, known for its drooping nose?|An antelope|A monkey|A tapir|A seal
+13|What is a cruciverbalist good at?|Crosswords|Cross-stitch|Crossbows|Crossing rivers
+13|Which man won all four major tennis singles titles in both 1962 and 1969?|Rod Laver|Roy Emerson|Arthur Ashe|Ken Rosewall
+13|Which ancient hero sets out to find eternal life after his friend Enkidu dies?|Gilgamesh|Achilles|Beowulf|Siegfried
+13|In which novel does Leopold Bloom spend a day wandering around Dublin?|Ulysses|Dubliners|Finnegans Wake|Molloy
+13|What is triskaidekaphobia the fear of?|The number 13|Triangles|Snakes|Friday
+14|Who brought Magellan's expedition home after Magellan was killed?|Juan Sebastián Elcano|Vasco da Gama|Amerigo Vespucci|Francisco Pizarro
+14|At which inn do the pilgrims gather in "The Canterbury Tales"?|The Tabard|The Prancing Pony|The Boar's Head|The Mermaid
+14|What is the capital of Vanuatu?|Port Vila|Honiara|Suva|Apia
+14|Four chemical elements are named after which Swedish village?|Ytterby|Uppsala|Falun|Kiruna
+14|Which president's wife is remembered as "Lemonade Lucy"?|Rutherford B. Hayes|Chester A. Arthur|James A. Garfield|Franklin Pierce
+14|Who wrote "The Anatomy of Melancholy" in 1621?|Robert Burton|John Donne|Thomas Browne|Francis Bacon
+14|What does a bryologist study?|Mosses|Bridges|Bryozoans|Breads
+14|Who became emperor of Rome right after Nero?|Galba|Claudius|Trajan|Titus
+14|What is a word that appears only once in a body of work called?|A hapax legomenon|A spoonerism|A palimpsest|A shibboleth
+14|At which battle in 480 BC did the Greek fleet defeat the Persians?|Salamis|Marathon|Thermopylae|Gaugamela
+14|On which Scottish island are the whiskies Laphroaig and Ardbeg made?|Islay|Skye|Orkney|Jura
+14|The sackbut was an early form of which instrument?|Trombone|Oboe|Cello|Harp
+14|Which small bird has the scientific name Troglodytes troglodytes?|Wren|Sparrow|Finch|Starling
+14|Which silent comedian hangs from a clock high above the street in "Safety Last!"?|Harold Lloyd|Buster Keaton|Charlie Chaplin|Harry Langdon
+14|Which chess opening begins e4 for White and c5 for Black?|The Sicilian Defense|The French Defense|The Ruy Lopez|The Queen's Gambit
+14|What nationality was the astronomer Tycho Brahe?|Danish|Dutch|Polish|German
+14|What is borborygmus?|A rumbling stomach|A sneezing fit|A pulled hamstring|A stubbed toe
+14|What is the dot over a lowercase "i" called?|A tittle|A serif|A jot|A cedilla
+14|Who wrote the mysteries about the priest Father Brown?|G. K. Chesterton|Wilkie Collins|Evelyn Waugh|Graham Greene
+14|In which city's harbor did the warship Vasa sink on its first voyage, in 1628?|Stockholm|Copenhagen|Oslo|Helsinki
+14|Which wood are cricket bats traditionally made from?|Willow|Ash|Hickory|Maple
+14|What is the name of the old dog who recognizes Odysseus when he comes home?|Argos|Cerberus|Laelaps|Orthrus
+14|In which Italian city are the Palio horse races run around the main square?|Siena|Pisa|Verona|Bologna
+14|Who proved Fermat's Last Theorem in the 1990s?|Andrew Wiles|Grigori Perelman|Terence Tao|Paul Erdős
+15|What is griffonage?|Messy handwriting|A carved rain spout|A stew of wild birds|A braided beard
+15|What is the capital of the Comoros?|Moroni|Victoria|Malabo|Praia
+15|In nuclear physics, what does the unit called a "barn" measure?|Area|Energy|Time|Mass
+15|Who was the first US vice president to die in office?|George Clinton|Elbridge Gerry|William R. King|Garret Hobart
+15|Who composed "Euridice" in 1600, among the oldest operas that survive?|Jacopo Peri|Francesco Cavalli|Jean-Baptiste Lully|Arcangelo Corelli
+15|Which explorer was the first European to reach Easter Island, in 1722?|Jacob Roggeveen|Abel Tasman|Willem Janszoon|James Cook
+15|Which element did Marguerite Perey discover in 1939?|Francium|Radium|Actinium|Hafnium
+15|Who won the first Nobel Prize in Literature, in 1901?|Sully Prudhomme|Rudyard Kipling|Leo Tolstoy|Theodor Mommsen
+15|What does the old word "nudiustertian" refer to?|The day before yesterday|A shirtless sailor|A third cousin|Half a fortnight
+15|Which horse won the first Kentucky Derby, in 1875?|Aristides|Vagrant|Regret|Sir Barton
+15|Which poet described his travels in "The Narrow Road to the Deep North"?|Matsuo Basho|Kobayashi Issa|Yosa Buson|Masaoka Shiki
+15|In heraldry, which word means the color green?|Vert|Gules|Sable|Purpure
+15|Who discovered Saturn's moon Titan in 1655?|Christiaan Huygens|Galileo Galilei|Giovanni Cassini|William Herschel
+15|Who discovered Ceres, the first known asteroid, in 1801?|Giuseppe Piazzi|Johann Bode|Heinrich Olbers|Charles Messier
+15|Who designed the gardens of Versailles for Louis XIV?|André Le Nôtre|Capability Brown|Claude Perrault|Charles Garnier
+15|Who was the last Confederate general in the field to surrender, in June 1865?|Stand Watie|Joseph E. Johnston|Richard Taylor|John Bell Hood
+15|What instrument was Johann Goldberg, of Bach's "Goldberg Variations", known for?|Harpsichord|Violin|Flute|Viola da gamba
+15|Who won the first official world chess championship, in 1886?|Wilhelm Steinitz|Emanuel Lasker|Paul Morphy|José Raúl Capablanca
+15|In Norse myth, what is the squirrel that runs up and down the world tree called?|Ratatoskr|Fenrir|Sleipnir|Huginn
+15|Which author's first two names were Pelham Grenville?|P. G. Wodehouse|G. K. Chesterton|C. P. Snow|A. A. Milne
+15|Who won the first Pulitzer Prize for a novel, in 1918?|Ernest Poole|Booth Tarkington|Edith Wharton|Willa Cather
+15|The word "carat" goes back to the seeds of which tree?|Carob|Tamarind|Cacao|Almond
+15|Which bird, called Jynx in Latin, is often said to be behind the word "jinx"?|The wryneck|The nightjar|The magpie|The shrike
+15|Which king of Pontus fought three wars against Rome?|Mithridates VI|Pyrrhus|Jugurtha|Antiochus III

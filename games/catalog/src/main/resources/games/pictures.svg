@@ -755,6 +755,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#d8352c" stroke="#1e1b16" d="M22 52A10 7 0 0 1 42 52Z"/>
     </symbol>
 
+    <symbol id="WhoWantstoBeaMillionaire" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#14245e" stroke="#1e1b16" d="M2 21L9 6H55L62 21L55 36H9Z"/>
+        <path fill="none" stroke="#ffffff" stroke-width="4" d="M26.5 16C26.5 9 37.5 9 37.5 16C37.5 20.5 32 20 32 25"/>
+        <path fill="#ffffff" stroke="none" d="M29.6 31A2.4 2.4 0 0 1 34.4 31A2.4 2.4 0 0 1 29.6 31Z"/>
+        <path fill="#f59a1b" stroke="#1e1b16" d="M2 49L7 41H25L30 49L25 57H7Z"/>
+        <path fill="#14245e" stroke="#1e1b16" d="M34 49L39 41H57L62 49L57 57H39Z"/>
+        <path fill="none" stroke="#ffffff" stroke-width="3" d="M11 49H21M43 49H53"/>
+    </symbol>
+
     <symbol id="Whosit" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#3d4fb8" stroke="#1e1b16" d="M9 5L55 5Q60 5 60 10L60 54Q60 59 55 59L9 59Q4 59 4 54L4 10Q4 5 9 5Z"/>
         <path fill="#e6d23c" stroke="#1e1b16" d="M15 14L49 14Q51 14 51 16L51 48Q51 50 49 50L15 50Q13 50 13 48L13 16Q13 14 15 14Z"/>

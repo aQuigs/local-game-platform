@@ -2,7 +2,7 @@ import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
 import { h } from './dom.js';
-import { keyboard, typedLine } from './keyboard.js';
+import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { bidOn, isNamed, keyOf } from './offer.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
@@ -164,6 +164,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const move = offer.touches.get(key);
 
         if (isHidden && pile.secret) return ['whole', act.peek];
+        if (move?.type === 'write') return [move.text.length < offer.typed.text.length ? 'whole picked' : 'whole can', () => act.choose(move)];
         // Their name alone is ringed
         if (move) return [move.type === 'point' ? 'whole' : move.type === 'flip' ? 'whole can' : `whole ${can} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
         if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
@@ -477,7 +478,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             offer.pressed.map((take) => button(named(take.word) ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${called(take.from)}`, take, lesser)),
             offer.says.map((say) => button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser)),
             offer.bid && button(named(offer.bid.word), offer.bid),
-            offer.write && h('button', { class: 'main', disabled: !offer.written, onclick: () => act.play(offer.written) }, named(offer.write.word)),
+            offer.write && h('button', { class: 'main', disabled: !offer.written, onclick: () => act.play(offer.written) }, `${named(offer.write.word)}${offer.write.at ? ` ${lineOf(offer.typed)}` : ''}`),
             play?.type === 'play' && !others.length && (play.word || !isCell(keyOf(play.to))) && button(playing(play), play),
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),

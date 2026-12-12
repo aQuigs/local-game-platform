@@ -2,13 +2,13 @@
 import { h } from './dom.js';
 import { timed } from './tray.js';
 
-// The share of each that is for its words: of its width, of its height, and of that above them. What leads up to them is over them, or if
-// those are `apart`, as large and at the other end. How they are drawn is in style.css
+// The share of each that is for its words: of its width, of its height, and of that above them. What leads up to them is over them, or
+// with a `lead`, as large as they are and either beside them or apart from them. How they are drawn is in style.css
 const MAKES = {
     PLAIN: { across: .96, high: .96 },
     CASE: { across: .7, high: .6, above: .26 },
     OPEN_CASE: { across: .84, high: .46, above: .12 },
-    SUM: { across: .94, high: .9, apart: true },
+    SUM: { across: .94, high: .9, lead: 'apart' },
     CLOCK: { across: .7, high: .5 },
     SPARE_TILE: { across: .88, high: .8 },
     LETTER_TILE: { across: .88, high: .8 },
@@ -17,6 +17,19 @@ const MAKES = {
     SCREEN: { across: .96, high: .86 },
     PRICE: { across: .84, high: .62 },
     LIGHT: { across: 1, high: 1 },
+    QUESTION: { across: .86, high: .8 },
+    ANSWER: { across: .82, high: .78, lead: 'beside' },
+    FINAL_ANSWER: { across: .82, high: .78, lead: 'beside' },
+    RIGHT_ANSWER: { across: .82, high: .78, lead: 'beside' },
+    WINNINGS: { across: .6, high: .62 },
+    RUNG: { across: .88, high: .96, lead: 'apart' },
+    SAFE_RUNG: { across: .88, high: .96, lead: 'apart' },
+    LIT_RUNG: { across: .88, high: .96, lead: 'apart' },
+    BAR: { across: 1, high: 1 },
+    HELP: { across: .8, high: .6 },
+    AUDIENCE: { across: .8, high: .6 },
+    PHONE: { across: .8, high: .6 },
+    CROSS: { across: 1, high: 1 },
 };
 
 /** Those that show how much of the table's time is left. */
@@ -35,9 +48,10 @@ const SQUARE = 1.25;
 const SQUARES = '\u2e80';
 
 const widthOf = (letter) => WIDTHS.get(letter) ?? (letter < SQUARES ? WIDE : SQUARE);
+const lengthOf = (word) => [...word].reduce((sum, letter) => sum + widthOf(letter), 0);
 
 function linesOf(words, wide) {
-    const lengths = words.split(' ').map((word) => [...word].reduce((sum, letter) => sum + widthOf(letter), 0));
+    const lengths = words.split(' ').map(lengthOf);
     if (Math.max(...lengths) > wide) return Infinity;
 
     let lines = 1;
@@ -52,10 +66,11 @@ function linesOf(words, wide) {
     return lines;
 }
 
-/** The size of the largest print in which `words` fit in a box so `wide` and `high`, in lines that end between them. */
-function sizeOf(words, wide, high) {
+/** The size of the largest print in which `words` fit in a box so `wide` and `high`, in lines that end between them and leave room for what is `beside` them. */
+function sizeOf(words, wide, high, beside = '') {
+    const taken = beside && lengthOf(beside) + SPACE;
     let size = high / LINE;
-    while (linesOf(words, wide / size) * LINE * size > high && size >= high / 40) size *= .94;
+    while (linesOf(words, wide / size - taken) * LINE * size > high && size >= high / 40) size *= .94;
 
     return size;
 }
@@ -65,14 +80,15 @@ export const spokenPanel = ({ lead = '', words = '' }) => `${lead} ${words}`.tri
 /** A panel, which takes up all of its cell, and is clicked for with that. The table's timer comes with those that are `TIMED`. */
 export function drawPanel(pile, position, looks = '') {
     const { make, lead = '', words = '', timer } = pile.pieces[position];
-    const { across, high, above = (1 - high) / 2, apart } = MAKES[make];
+    const { across, high, above = (1 - high) / 2, lead: where = '' } = MAKES[make];
     const [wide, tall] = [pile.place.columns * across, pile.place.rows * high];
     const share = !lead ? 0 : words ? LEAD : 1;
-    const whole = apart && sizeOf(`${lead} ${words}`, wide, tall);
+    // Panels of a kind lie side by side, where one line must not dwarf another panel's two
+    const whole = where && Math.min(sizeOf(words, wide, tall, lead), where === 'beside' ? tall / 2 : tall);
     const clock = TIMED.includes(make) ? timed(timer) : { style: '' };
     const print = (text, part) => text && h('span', { style: `font-size: calc(var(--space) * ${whole || sizeOf(text, wide, tall * part)})` }, text);
 
-    return h('div', { class: `card filling panel ${make} ${apart ? 'apart' : ''} ${timer ? 'timed' : ''} ${looks}`, ...clock, style: `--across: ${across}; --high: ${high}; --above: ${above}; --space-high: ${pile.place.rows}; ${clock.style}` },
+    return h('div', { class: `card filling panel ${make} ${where} ${timer ? 'timed' : ''} ${looks}`, ...clock, style: `--across: ${across}; --high: ${high}; --above: ${above}; --space-high: ${pile.place.rows}; ${clock.style}` },
         h('div', {}, print(lead, share), print(words, 1 - share)),
     );
 }

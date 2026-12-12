@@ -97,13 +97,14 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(7)) {
+        return when (nextInt(8)) {
             0 -> Move.Flip(from, to)
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
             3 -> Move.Play(from, listOf(0, 1, 2), to, most = 2)
             4 -> Move.Point(Seat(0))
             5 -> Move.Swap(from, some, listOf(from, to).random(this), other)
+            6 -> Move.Write("Lock in", 1, 2, signs = "A7", letters = false, at = listOf(from, to))
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() })
         }
     }
@@ -147,7 +148,7 @@ class OfferedAlikeTest {
             val playable = now.picking.flatMap { pile -> pieces.getValue(pile).filter { now.canTouch(pile, it) && now.swap(pile, it) == null }.map { pile to it } }
             val touches = playable.map { (pile, at) -> mapOf("touch" to listOf(pile, at)) to { picked = now.touch(pile, at) } } +
                 now.lifting.map { pile -> mapOf("lift" to pile) to { picked = now.lift(pile) } } +
-                (now.bids.values + now.scores.values).map { move -> mapOf("choose" to move) to { chosen = move } } +
+                (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values).map { move -> mapOf("choose" to move) to { chosen = move } } +
                 (if (now.typed == null) emptyMap() else KEYS).map { (named, key) -> mapOf("type" to named) to { chosen = now.type(key) } }
             val (question, touch) = touches.randomOrNull(random) ?: return
 

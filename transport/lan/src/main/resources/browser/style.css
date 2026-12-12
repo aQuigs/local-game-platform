@@ -640,10 +640,13 @@ div.cell.fan { pointer-events: none; }
 .cell.bare:has(.filling) .slot { width: 100%; height: 100%; margin: 0; padding: 1px; }
 .card.filling { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .card.panel { color: #fff; font: 700 1em/1.1 Jost, sans-serif; }
+.card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
+.card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
-.panel.apart > div { flex-direction: row; justify-content: space-between; }
+.panel:is(.apart, .beside) > div { flex-direction: row; justify-content: space-between; }
+.panel.beside > div { justify-content: flex-start; gap: calc(var(--space) * .9); text-align: left; }
 .panel:is(.CASE, .OPEN_CASE) { color: var(--ink); }
 .panel:is(.CASE, .OPEN_CASE)::before { content: ""; position: absolute; border: 1px solid #0008; border-radius: 4px; }
 .panel.CASE::before { inset: 13% 0 0; background: linear-gradient(#fff, #e4e7ea) 50% 45% / 82% 77% no-repeat, linear-gradient(#f4f6f8, #b4bac2 33%, #dde1e5 67%, #8a9099); }
@@ -653,6 +656,24 @@ div.cell.fan { pointer-events: none; }
 
 .panel.CLOCK::before { content: ""; position: absolute; inset: 0; margin: auto; height: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #3a4c9c, #0b1030 80%, #0000 81%), conic-gradient(#fff calc(360deg * var(--left)), #0b1030 0); }
 .panel.CLOCK.timed::after { content: counter(seconds); counter-reset: seconds var(--seconds); position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--space) * var(--space-high) * .45); }
+
+/* A question and its answers, what they have come to and what helps with them, as the app's HotSeatPanels has them */
+.panel:is(.QUESTION, .ANSWER, .FINAL_ANSWER, .RIGHT_ANSWER, .WINNINGS) { --light: linear-gradient(#0a1230, #02040c); --tip: min(var(--space) * var(--space-high) * .27, 6%); }
+.panel:is(.QUESTION, .ANSWER, .FINAL_ANSWER, .RIGHT_ANSWER, .WINNINGS)::before, .panel:is(.QUESTION, .ANSWER, .FINAL_ANSWER, .RIGHT_ANSWER, .WINNINGS)::after { content: ""; position: absolute; inset: 4% 0; clip-path: polygon(0 50%, var(--tip) 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, var(--tip) 100%); background: #6fa8f5; }
+.panel:is(.QUESTION, .ANSWER, .FINAL_ANSWER, .RIGHT_ANSWER, .WINNINGS)::after { inset: calc(4% + 1.5px) 2px; background: var(--light); }
+.panel:is(.QUESTION, .ANSWER, .FINAL_ANSWER, .RIGHT_ANSWER, .WINNINGS) > div { z-index: 1; }
+.panel.FINAL_ANSWER { --light: linear-gradient(#ffc352, #ee8a0c); }
+.panel.RIGHT_ANSWER { --light: linear-gradient(#4fd36b, #14863a); }
+.panel.WINNINGS { --light: radial-gradient(circle closest-side at 14% 50%, #fff, #ffa526 20%, #ffa52600 40%), radial-gradient(circle closest-side at 86% 50%, #fff, #ffa526 20%, #ffa52600 40%), linear-gradient(90deg, #1c4fb8, #1a2c78 25%, #6b5a35 50%, #1a2c78 75%, #1c4fb8); }
+.panel:is(.WINNINGS, .RUNG), .panel.ANSWER span:first-child { color: #ffa526; }
+.panel:is(.FINAL_ANSWER, .RIGHT_ANSWER, .LIT_RUNG) { color: #000; }
+.panel:is(.FINAL_ANSWER, .RIGHT_ANSWER) span:first-child { color: #fff; }
+.panel.LIT_RUNG { background: linear-gradient(#ffc352, #ee8a0c); }
+.panel.BAR { background: linear-gradient(#b45cf0, #2e6bf0); }
+.card.panel:is(.HELP, .AUDIENCE, .PHONE) { border: 1.5px solid #6fa8f5; border-radius: 50%; background: var(--picture, linear-gradient(#0000, #0000)) 50% / auto 60% no-repeat, linear-gradient(#2c5fd0, #0c1c58); }
+.panel.AUDIENCE { --picture: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M8.5 7.5A3.5 3.5 0 1 1 15.5 7.5A3.5 3.5 0 1 1 8.5 7.5ZM5.5 20C5.5 14.5 8.5 12.5 12 12.5C15.5 12.5 18.5 14.5 18.5 20ZM2 9.5A2.5 2.5 0 1 1 7 9.5A2.5 2.5 0 1 1 2 9.5ZM0 18.5C0 14.5 2 13 4.5 13C5 13 5.7 13.1 6.2 13.3C4.8 14.6 4.1 16.2 4 18.5ZM17 9.5A2.5 2.5 0 1 1 22 9.5A2.5 2.5 0 1 1 17 9.5ZM24 18.5C24 14.5 22 13 19.5 13C19 13 18.3 13.1 17.8 13.3C19.2 14.6 19.9 16.2 20 18.5Z'/></svg>"); }
+.panel.PHONE { --picture: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M3 5C3 4 4 3 5 3H8C8.8 3 9.2 3.5 9.4 4.2L10.2 7.4C10.4 8.1 10.2 8.7 9.7 9.1L7.9 10.6C9.1 13 11 14.9 13.4 16.1L14.9 14.3C15.3 13.8 15.9 13.6 16.6 13.8L19.8 14.6C20.5 14.8 21 15.2 21 16V19C21 20 20 21 19 21C10.2 21 3 13.8 3 5Z'/></svg>"); }
+.panel.CROSS { background: linear-gradient(to top right, #0000 47%, #e3202b 47% 53%, #0000 53%), linear-gradient(to top left, #0000 47%, #e3202b 47% 53%, #0000 53%); }
 
 /* The tiles of a puzzle, a lit strip over them or under them, and a wheel of prizes, as the app's PuzzlePanels and PrizeWheelFace have them */
 @font-face { font-family: Chonburi; src: url(chonburi.ttf); }
