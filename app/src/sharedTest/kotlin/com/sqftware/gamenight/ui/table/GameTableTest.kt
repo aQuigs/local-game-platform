@@ -541,6 +541,14 @@ class GameTableTest {
     }
 
     @Test
+    fun whatIsOverAFannedHandLiesOnTheCardInItsPlace() {
+        val (hand, over) = PileId("hand", bea) to PileId("over", bea)
+        show(TableView(listOf(PileView(hand, "Hand", PileLayout.SPREAD, List(4) { null }), PileView(over, "", PileLayout.ROW, listOf(null), PilePlace.Over(hand), gaps = setOf(0, 1, 2)))))
+
+        assertEquals(place(hand, 3).left, place(over, 0).left)
+    }
+
+    @Test
     fun theCardsLeftStayWhereTheyAreAsOthersLeaveGaps() {
         val two = HandTable(2)
         val seats = two.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }

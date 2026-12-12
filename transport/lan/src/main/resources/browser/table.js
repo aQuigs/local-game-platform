@@ -185,7 +185,8 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const over = covers.get(keyOf(pile.id));
         // With nothing yet over it, it is clicked for both
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
-        if (!pile.pieces.length && placeOf(pile) === 'middle' && !touch(clicked).length) return null;
+        const [looks, press] = touch(clicked);
+        if (!pile.pieces.length && placeOf(pile) === 'middle' && !looks) return null;
 
         const { pile: kind, isOne } = lookOf(pile);
         const stacked = pile.layout === 'STACK';
@@ -194,10 +195,13 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const by = (position) => ORDERS[order](pile.pieces[position], view.acesLow);
         const all = [...pile.pieces.keys()];
         const shown = isLoose ? all.slice(-LOOSE) : stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? inHand(pile, all.sort((a, b) => by(a) - by(b))) : all;
+        // Touched whole, it takes a click anywhere along its row, as in the app: between its pieces, and where one has gone since the click began
+        const pressed = pile.layout === 'ROW' && !over && looks?.startsWith('whole') ? press : undefined;
+        const gap = () => pressed && h('button', { class: 'card empty gone', onclick: pressed, tabindex: -1, 'aria-hidden': 'true' });
         const lower = alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''}`, 'data-place': place, style: lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : (!pile.gaps?.includes(place) || (!place && !pile.pieces.length && touch(clicked).length)) && emptyPlace(...(pile.label || touch(clicked).length ? touch(clicked) : ['unnamed'])),
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
         ));
@@ -208,7 +212,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
-            h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
+            h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, onclick: pressed && (({ target }) => target.closest('button') || pressed()), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips ? drawStacks(pile.chips) : drawChips(pile.chips),
         );

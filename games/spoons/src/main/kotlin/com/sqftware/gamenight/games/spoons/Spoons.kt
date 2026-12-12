@@ -12,12 +12,16 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Spoon
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextRound
@@ -54,12 +58,11 @@ object Spoons : CardGame<SpoonsState> {
     val jokers = RuleOption.Switch("spoons.jokers", "Jokers are wild", default = false)
 
     override val name = "Spoons"
+    override val wire = 71
     override val players = 3..5
     override val options = listOf(livesOption, jokers)
     override val hasHands = true
     override val takesTurns = false
-
-    internal val grab = Move.Say("Grab a spoon")
 
     private const val HAND = 4
 
@@ -67,7 +70,7 @@ object Spoons : CardGame<SpoonsState> {
         "Don't be the one without a spoon. There is always one spoon fewer than there are players.",
         "You hold four cards. There are no turns: as fast as you like, draw a card, then pass one on to the next player. " +
             "The dealer draws from the deck, and everyone else draws what is passed to them.",
-        "Get four of a kind${if (rules[jokers]) ", with jokers as any card," else ""} and you grab a spoon. As soon as anyone does, everyone else can grab one too, so be quick!",
+        "Get four of a kind${if (rules[jokers]) ", with jokers as any card," else ""} and you grab a spoon from the middle: touch any of them. As soon as anyone does, everyone else can grab one too, so be quick!",
         when (val lives = rules[livesOption]) {
             1 -> "The player left without a spoon is out, and the rest play another round."
             else -> "The player left without a spoon loses the round. Lose $lives rounds and you're out."
@@ -78,6 +81,14 @@ object Spoons : CardGame<SpoonsState> {
 
     /** The cards passed to a seat that it has yet to draw. */
     fun passed(seat: Seat) = PileId("passed", seat)
+
+    /** Those still to be grabbed, in one pile, so that no grab is stale because another spoon went first. */
+    internal val spoons = PileId("spoons")
+
+    /** Where a seat keeps the one it has. */
+    internal fun spoon(seat: Seat) = PileId("spoon", seat)
+
+    internal fun grab(seat: Seat) = Move.Take(spoons, spoon(seat))
 
     val deck = PileId("deck")
 
@@ -110,10 +121,26 @@ object Spoons : CardGame<SpoonsState> {
     }
 
     override fun facts(state: SpoonsState, seat: Seat): List<Fact> {
-        val left = if (state.roundOver) 0 else state.stillIn.size - 1 - state.spooned.size
         val lost = if (state.lives == 1) emptyList() else state.lost.map { (loser, rounds) -> Fact("Lost", "$rounds of ${state.lives}", setOf(loser)) }
 
-        return listOf(Fact("Spoons left", left.toString()), Fact("Dealer", seats = setOf(state.dealer))) + state.spooned.map { Fact("Spoon", seats = setOf(it)) } + lost
+        return listOf(Fact("Dealer", seats = setOf(state.dealer))) + lost
+    }
+
+    override fun view(state: SpoonsState, seat: Seat): TableView = super.view(state, seat).run {
+        fun pile(id: PileId, spoons: Int, place: PilePlace = PilePlace.AtSeat, gaps: IntRange = IntRange.EMPTY) =
+            PileView(id, label = "", PileLayout.ROW, List(spoons) { Spoon }, place, gaps.toSet(), kind = PieceKind.SPOON)
+
+        val left = if (state.roundOver) 0 else state.stillIn.size - 1 - state.spooned.size
+        val middle = pile(spoons, left, gaps = left until left + state.spooned.size)
+
+        // Another's lies on the last card of its hand, so that nothing moves while others reach for theirs
+        val grabbed = state.stillIn.map {
+            val has = if (it in state.spooned) 1 else 0
+
+            if (it == seat) pile(spoon(it), has, PilePlace.InMiddle) else pile(spoon(it), has, PilePlace.Over(hand(it)), gaps = 0 until state.table[hand(it)].size - 1)
+        }
+
+        copy(piles = piles + middle + grabbed, ask = if (state.canGrab(seat)) "Grab a spoon!" else "")
     }
 
     override fun choices(state: SpoonsState, seat: Seat): List<Choice<SpoonsState>> = when {
@@ -121,11 +148,13 @@ object Spoons : CardGame<SpoonsState> {
         state.roundOver -> listOf(nextRound.then { state.withNextRoundDealt() })
         seat in state.spooned -> emptyList()
         // And nothing else, so that whatever other seats do meanwhile, its grab is never stale
-        state.spooned.isNotEmpty() || state.hasFourOfAKind(seat) -> listOf(grab.then(prompt = grab) { state.withSpoonGrabbedBy(seat) })
+        state.canGrab(seat) -> listOf(grab(seat).then(prompt = spoons) { state.withSpoonGrabbedBy(seat) })
         else -> state.cardMoves(seat)
     }
 
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome
+
+    private fun SpoonsState.canGrab(seat: Seat) = !roundOver && seat in stillIn && seat !in spooned && (spooned.isNotEmpty() || hasFourOfAKind(seat))
 
     private fun SpoonsState.hasFourOfAKind(seat: Seat): Boolean {
         val (jokers, real) = table[hand(seat)].partition { it.isJoker }

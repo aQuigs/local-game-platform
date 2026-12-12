@@ -156,13 +156,17 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals(told, reached.distinct(), reached)
     }
 
-    /** A table screen draws such a pile with the one it lies on, so over any other it would not be drawn at all. */
+    /** A table screen draws such a pile with the one it lies on, so over any other, as a hand that its own player sees, it would not be drawn at all. */
     fun aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat(match: Match<S>, told: String) {
         val piles = match.snapshot(match.seats.first()).view.piles
         val over = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { pile to it.pile } }
 
         for ((pile, under) in over) {
-            val lies = piles.any { it.id == under && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && it.layout in setOf(PileLayout.STACK, PileLayout.ROW) }
+            val lies = piles.any {
+                val isUnseenHand = it.layout == PileLayout.SPREAD && it.pieces.all { piece -> piece == null } && it.id.seat != match.seats.first()
+
+                it.id == under && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && (it.layout in setOf(PileLayout.STACK, PileLayout.ROW) || isUnseenHand)
+            }
             assertTrue("$told: ${pile.id} over $under", lies)
         }
         assertEquals(told, over.size, over.distinctBy { (_, under) -> under }.size)

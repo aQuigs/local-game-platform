@@ -285,6 +285,10 @@
         <item quantity="one">%1$s, %2$d coin</item>
         <item quantity="other">%1$s, %2$d coins</item>
     </plurals>
+    <plurals name="spoons_described">
+        <item quantity="one">%1$s, %2$d spoon</item>
+        <item quantity="other">%1$s, %2$d spoons</item>
+    </plurals>
     <string name="dice_count">%1$d ×</string>
     <string name="bid_fewer">Fewer</string>
     <string name="bid_more">More</string>

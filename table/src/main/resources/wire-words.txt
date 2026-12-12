@@ -175,3 +175,5 @@
 69 prizeWheel isOnEdge:Boolean=
 69 type chipDrop climb
 70 PanelMake DARK_PRINT DARK_SCREEN GREEN_SCREEN JOURNAL PAGE PRINT RED_SCREEN TRAPDOOR
+71 PieceKind SPOON
+71 type spoon

@@ -136,10 +136,11 @@ class TableWireTest {
     }
 
     @Test
-    fun aPileOfCoinsIsWrittenLikeThis() {
-        val pile = PileView(PileId("purse"), "", PileLayout.LOOSE, listOf(Coin), kind = PieceKind.COIN)
+    fun pilesOfPiecesAllAlikeAreWrittenLikeThis() {
+        fun written(piece: Piece, kind: PieceKind) = Json.encodeToString(PileView.serializer(), PileView(PileId("purse"), "", PileLayout.LOOSE, listOf(piece), kind = kind))
 
-        assertEquals("""{"id":{"name":"purse"},"label":"","layout":"LOOSE","pieces":[{"type":"coin"}],"kind":"COIN"}""", Json.encodeToString(PileView.serializer(), pile))
+        assertEquals("""{"id":{"name":"purse"},"label":"","layout":"LOOSE","pieces":[{"type":"coin"}],"kind":"COIN"}""", written(Coin, PieceKind.COIN))
+        assertEquals("""{"id":{"name":"purse"},"label":"","layout":"LOOSE","pieces":[{"type":"spoon"}],"kind":"SPOON"}""", written(Spoon, PieceKind.SPOON))
     }
 
     @Test

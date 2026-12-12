@@ -24,8 +24,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOST = ROOT / "tools/host/build/install/host/bin/host"
 SHOTS = ROOT / "screenshots"
 
-# A deal of three-player War that ends in 83 cards
-SHORT_WAR = 3121
+# A deal of three-player War that is over in some 76 moves, whoever turns a card first each time
+SHORT_WAR = 19839
 LAPTOP = {"width": 1280, "height": 720}
 PHONE = {"width": 390, "height": 780}
 
@@ -416,6 +416,28 @@ def scripted(browser):
             page.evaluate(f"document.querySelector('{BUTTON}').click()")
             page.wait_for_timeout(50)
             assert sent[-1]["move"] == grab, sent[-1]
+
+            # A pile touched whole takes a click once anywhere along its row: as a piece goes, where it was, on another, and between two
+            take = {"type": "take", "from": {"name": "row"}, "to": {"name": "hand", "seat": 1}}
+
+            def left(count):
+                row = pile("row", "", hand[:count], "ROW", gaps=[*range(count, 3)])
+                line.send(json.dumps(showing(6.9 - count / 10, [take]) | {"view": {"piles": [piles[0], row]}}))
+                expect(page.locator(PILE)).to_have_count(count)
+
+            left(3)
+            settle(page)
+            first, _, last = (each.bounding_box() for each in page.locator(PILE).all())
+            made = len(sent)
+            y = first["y"] + first["height"] / 2
+            page.mouse.move(last["x"] + last["width"] / 2, y)
+            page.mouse.down()
+            left(2)
+            page.mouse.up()
+            for x in (last["x"] + last["width"] / 2, first["x"] + 9, first["x"] + first["width"] + 3):
+                page.mouse.click(x, y)
+            page.wait_for_timeout(50)
+            assert [message["move"] for message in sent[made:] if "move" in message] == [take] * 4, sent[made:]
 
             # A slap is timed from the version that prompted it, and a call is answered once the page is past its moment
             for version in (7, 8):

@@ -103,6 +103,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PICTURE_CARD -> PictureCardLook
     PieceKind.BADGE -> BadgeLook
     PieceKind.COIN -> CoinLook
+    PieceKind.SPOON -> SpoonLook
     PieceKind.PEG, PieceKind.POND, PieceKind.TRAY -> PegLook
     PieceKind.GEM -> GemLook
     PieceKind.PIN -> PinLook
@@ -185,14 +186,14 @@ private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5
     }
 }
 
-private object CoinLook : PieceLook(R.string.cards, aspect = 1f, corner = 0.5f, R.plurals.coins_described) {
-    @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue("COIN"), modifier.size(width))
-}
+private val CoinLook = PicturedLook("COIN", R.string.cards, aspect = 1f, corner = 0.5f, R.plurals.coins_described)
+private val SpoonLook = PicturedLook("SPOON", R.string.cards, aspect = 1f, corner = 0.2f, R.plurals.spoons_described)
+private val BagLook = PicturedLook("BAG", R.string.words, aspect = 1.1f, corner = 0.2f, R.plurals.tiles_described)
 
-private object BagLook : PieceLook(R.string.words, aspect = 1.1f, corner = 0.2f, R.plurals.tiles_described) {
+/** Of pieces that all look alike: one [picture]. */
+private class PicturedLook(private val picture: String, called: Int, aspect: Float, corner: Float, described: Int) : PieceLook(called, aspect, corner, described) {
     @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue("BAG"), modifier.size(width, width * aspect))
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue(picture), modifier.size(width, width * aspect))
 }
 
 private val PegLook = NoLook(R.string.board)

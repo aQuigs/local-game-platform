@@ -4,7 +4,7 @@ import java.net.URL
 
 /** The pieces of board games and the dice of odd makes, as SVGs made of symbols, for whatever draws them. */
 object BoardPictures {
-    /** Each [ChessRole] as `MAN_` and its name, each [Sign] as `MARK_` and its, each [DieShape] as `DIE_` and its, and a `COIN`. */
+    /** Each [ChessRole] as `MAN_` and its name, each [Sign] as `MARK_` and its, each [DieShape] as `DIE_` and its, a `COIN` and a `SPOON`. */
     val carved: String by lazy { svg("board/carved") }
 
     /** Each [Person] as `FACE_` and their name. */

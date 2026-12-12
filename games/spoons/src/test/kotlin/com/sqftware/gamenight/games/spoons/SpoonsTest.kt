@@ -58,7 +58,7 @@ class SpoonsTest {
     private fun SpoonsState.passing(seat: Seat, text: String, to: PileId) =
         making(seat, Move.Play(Spoons.hand(seat), listOf(table[Spoons.hand(seat)].indexOf(card(text))), to, word = "Pass"))
 
-    private fun SpoonsState.grabbing(seat: Seat) = making(seat, Spoons.grab)
+    private fun SpoonsState.grabbing(seat: Seat) = making(seat, Spoons.grab(seat))
 
     private fun SpoonsState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
 
@@ -66,7 +66,9 @@ class SpoonsTest {
 
     private fun SpoonsState.offered() = contenders.seats.map { Spoons.legalMoves(this, it) }
 
-    private fun SpoonsState.spoonsLeft() = Spoons.facts(this, a).single { it.label == "Spoons left" }.value
+    private fun SpoonsState.pile(id: PileId) = Spoons.view(this, a).piles.single { it.id == id }
+
+    private fun SpoonsState.spoonsLeft() = pile(Spoons.spoons).pieces.size
 
     @Test
     fun eachSeatIsDealtFourCardsAndTheFirstDeals() {
@@ -74,7 +76,8 @@ class SpoonsTest {
 
         seats(4).forEach { assertEquals(4, dealt.table[Spoons.hand(it)].size) }
         assertEquals(a, dealt.dealer)
-        assertEquals(listOf(Fact("Spoons left", "3"), Fact("Dealer", seats = setOf(a))), Spoons.facts(dealt, b))
+        assertEquals(3, dealt.spoonsLeft())
+        assertEquals(listOf(Fact("Dealer", seats = setOf(a))), Spoons.facts(dealt, b))
     }
 
     @Test
@@ -115,9 +118,9 @@ class SpoonsTest {
     @Test
     fun aSeatWithFourOfAKindGrabsASpoonWithoutPassingItsFifthCard() {
         val three = game(c = "7C 7D 7H 2S", deck = "7S 9C")
-        assertTrue(Spoons.grab !in Spoons.legalMoves(three, c))
+        assertTrue(Spoons.grab(c) !in Spoons.legalMoves(three, c))
 
-        assertEquals(listOf(Spoons.grab), Spoons.legalMoves(three.drawing(c, Spoons.deck), c))
+        assertEquals(listOf(Spoons.grab(c)), Spoons.legalMoves(three.drawing(c, Spoons.deck), c))
     }
 
     @Test
@@ -131,10 +134,18 @@ class SpoonsTest {
     fun onceASpoonIsGrabbedThatIsAllAnyoneElseCanDo() {
         val grabbed = game(c = "7C 7D 7H 7S").grabbing(c)
 
-        assertEquals(listOf(listOf(Spoons.grab), listOf(Spoons.grab), emptyList()), grabbed.offered())
+        assertEquals(listOf(listOf(Spoons.grab(a)), listOf(Spoons.grab(b)), emptyList()), grabbed.offered())
         grabbed.assertTold("grabs a spoon!", c)
-        assertEquals("1", grabbed.spoonsLeft())
-        assertTrue(Fact("Spoon", seats = setOf(c)) in Spoons.facts(grabbed, a))
+        assertEquals(listOf("", "Grab a spoon!", ""), listOf(Spoons.view(game(), b), Spoons.view(grabbed, b), Spoons.view(grabbed, c)).map { it.ask })
+    }
+
+    @Test
+    fun aSpoonGrabbedLiesByWhoHasItAndTheRestStayWhereTheyAre() {
+        val grabbed = game(c = "7C 7D 7H 7S").grabbing(c)
+
+        assertEquals(1, grabbed.spoonsLeft())
+        assertEquals(setOf(1), grabbed.pile(Spoons.spoons).gaps)
+        assertEquals(listOf(0, 0, 1), seats(3).map { grabbed.pile(Spoons.spoon(it)).pieces.size })
     }
 
     @Test
@@ -142,13 +153,13 @@ class SpoonsTest {
         val over = game(c = "7C 7D 7H 7S").grabbing(c).grabbing(b)
 
         over.assertTold("has no spoon and is out", a)
-        assertEquals("0", over.spoonsLeft())
+        assertEquals(0, over.spoonsLeft())
         assertEquals(listOf(emptyList(), listOf(nextRound), listOf(nextRound)), over.offered())
 
         val next = over.making(b, nextRound)
 
         assertEquals(listOf(0, 4, 4), seats(3).map { next.table[Spoons.hand(it)].size })
-        assertEquals("1", next.spoonsLeft())
+        assertEquals(1, next.spoonsLeft())
         assertNull(Spoons.notice(next, a))
         // The deal would have come to a, which is out
         assertEquals(b, next.dealer)
@@ -184,7 +195,7 @@ class SpoonsTest {
 
     @Test
     fun jokersMakeUpFourOfAKind() {
-        assertEquals(listOf(Spoons.grab), Spoons.legalMoves(game(c = "7C 7D *H *S"), c))
-        assertTrue(Spoons.grab !in Spoons.legalMoves(game(c = "7C 8D *H *S"), c))
+        assertEquals(listOf(Spoons.grab(c)), Spoons.legalMoves(game(c = "7C 7D *H *S"), c))
+        assertTrue(Spoons.grab(c) !in Spoons.legalMoves(game(c = "7C 8D *H *S"), c))
     }
 }

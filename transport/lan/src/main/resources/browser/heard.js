@@ -9,7 +9,7 @@ const MOVED = {
     CHECKER_MOVED: ['CHECKER', 'MARK', 'CHESSMAN', 'BLOCK', 'TOKEN', 'PEG', 'SOLDIER', 'CAR'],
     FLAP_MOVED: ['FLAP', 'PORTRAIT', 'TRAY'],
     BAG_USED: ['BAG'],
-    COIN_MOVED: ['COIN'],
+    COIN_MOVED: ['COIN', 'SPOON'],
     GEM_MOVED: ['GEM'],
     PIN_MOVED: ['PIN'],
     STONE_MOVED: ['STONE'],
