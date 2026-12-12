@@ -53,6 +53,8 @@ data class GoState(
     /** Once both have passed: the stones that would be captured in the end, and who agrees on those. */
     val dead: Set<Square>? = null,
     val agreed: Set<Seat> = emptySet(),
+    /** Whether they have disagreed once, and so played on. */
+    val isDisputed: Boolean = false,
     val talk: Talk = Talk(),
     val winners: Set<Seat> = emptySet(),
     val said: Notice? = Notice("goes first", black),
@@ -89,6 +91,7 @@ object Go : Game<GoState> {
 
     internal val pass = Move.Say("Pass")
     internal val playOn = Move.Say("Play on")
+    internal val allAlive = Move.Say("All alive")
 
     /** On the score as it stands, or it could be on one that its seat has not seen. */
     internal fun agree(state: GoState) = Move.Say("Agree on ${state.score(state.black)} to ${state.score(state.black.other)}")
@@ -106,7 +109,7 @@ object Go : Game<GoState> {
         "Black goes first. Place one stone a turn. Once placed it never moves, unless it is captured.",
         "Stones of a color that are next to each other along the lines are a group. When the last empty point next to a group is taken, the group is captured. Tap it to take it off the board.",
         "You can't place a stone that would be captured at once, or that puts the whole board back as it was before.",
-        "Pass when nothing is left to gain. When you both pass, tap any stones that are sure to be captured, and agree. They count as captured. If you don't agree, play on.",
+        "Pass when nothing is left to gain. When you both pass, tap any stones that are sure to be captured, and agree. They count as captured. If you don't agree, play on and capture them. The next time you both pass, either of you can have every stone left count as alive.",
         "You score a point for each of your stones on the board, and for each empty point that only yours surround. White gets $KOMI½ more for going second.",
     )
 
@@ -202,9 +205,14 @@ object Go : Game<GoState> {
     private fun GoState.counting(seat: Seat, dead: Set<Square>): List<Choice<GoState>> {
         val marks = stones.keys.map { mark(it).then { _ -> marked(stones.group(it), dead) } }
         val agreeing = agree(this).then { agreed(agreed + seat) }
+        // Only once, or whoever is behind could put off the end forever
+        val disagreeing = if (isDisputed) allAlive.then { copy(dead = emptySet()).agreed(seats(2).toSet()) } else playOn.then { playedOn(seat) }
 
-        return marks + listOfNotNull(agreeing.takeIf { seat !in agreed }, playOn.then { copy(dead = null, agreed = emptySet(), isPassed = false, said = Notice("wants to play on", seat)) })
+        return marks + listOfNotNull(agreeing.takeIf { seat !in agreed }, disagreeing)
     }
+
+    private fun GoState.playedOn(seat: Seat) =
+        copy(dead = null, agreed = emptySet(), isDisputed = true, isPassed = false, said = Notice("plays on. Next time, every stone left can count", seat))
 
     private fun GoState.marked(group: Set<Square>, dead: Set<Square>) = copy(dead = if (group.first() in dead) dead - group else dead + group, agreed = emptySet(), said = counting)
 

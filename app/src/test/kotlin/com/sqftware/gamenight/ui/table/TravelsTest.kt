@@ -161,6 +161,8 @@ class TravelsTest {
         assertEquals("hidden, and one fewer", listOf(0, 1), rolled(once, dice(0, null, null).copy(rolls = listOf(2, 2))))
         assertEquals("a bid is only set down", emptyList<Int>(), rolled(dice(null, 5), dice(null, 6, 6)))
         assertEquals("the first of a game", listOf(0, 1, 2), rolled(dice(0, null, null, null).copy(rolls = listOf(0, 0, 0)), once))
+        assertEquals("only put there, to be rolled", emptyList<Int>(), rolled(once, dice(0, null, null, null, null)))
+        assertEquals("and then rolled", listOf(0, 1, 2), rolled(dice(0, null, null, null), once))
     }
 
     @Test

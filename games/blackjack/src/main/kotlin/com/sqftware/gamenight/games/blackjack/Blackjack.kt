@@ -239,7 +239,7 @@ object Blackjack : CardGame<BlackjackState> {
     override fun outcome(state: BlackjackState): Outcome? {
         val over = state.won != null && (state.hand == state.rules[handsOption] || state.chips.values.all { it == 0 })
 
-        return if (over) placedByHighest(state.chips.size, state.chips::getValue) else null
+        return if (over) placedByHighest(state.chips.size, score = state.chips::getValue) else null
     }
 
     private val PileId.owner get() = checkNotNull(seat)

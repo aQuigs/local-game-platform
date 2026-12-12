@@ -38,7 +38,7 @@ internal fun RiskState.seenBy(seat: Seat): TableView {
 
     return TableView(
         Territory.entries.map { territory(it, glows[it]) } +
-            dice(Piles.attack, "Attack", attack, wins, Dye.RED, column = 1) +
+            dice(Piles.attack, "Attack", attack.ifEmpty { List(if (canAttack) dice else 0) { null } }, wins, Dye.RED, column = 1) +
             dice(Piles.defense, "Defense", defense, wins.map { !it }, Dye.WHITE, column = 6) +
             PileView(Piles.set, "Last set", PileLayout.SPREAD, traded.takeLast(3).map { it.face }, setCell, kind = PieceKind.PICTURE_CARD) +
             PileView(Piles.hand(seat), "Hand", PileLayout.SPREAD, hand(seat).map { it.face }, kind = PieceKind.PICTURE_CARD),
@@ -65,12 +65,12 @@ private fun RiskState.territory(territory: Territory, glow: Glow?): PileView {
     )
 }
 
-/** Once the losses are off, all that won nothing are faded. */
-private fun RiskState.dice(id: PileId, label: String, faces: List<Int>, wins: List<Boolean>, color: Dye, column: Int): PileView {
-    val dice: List<Piece> = faces.map { OddDie(DieShape.LARGE, color, "$it") }
-    val faded = if (phase is Phase.Rolled) emptySet() else dice.indices.filterTo(mutableSetOf()) { wins.getOrNull(it) != true }
+/** Once the losses are off, all that won nothing are faded. Those yet to be rolled are blank, and count no rolls, or one put there would tumble. */
+private fun RiskState.dice(id: PileId, label: String, faces: List<Int?>, wins: List<Boolean>, color: Dye, column: Int): PileView {
+    val dice: List<Piece> = faces.map { OddDie(DieShape.LARGE, color, it?.toString().orEmpty()) }
+    val faded = if (phase is Phase.Rolled || null in faces) emptySet() else dice.indices.filterTo(mutableSetOf()) { wins.getOrNull(it) != true }
 
-    return PileView(id, label, PileLayout.SPREAD, dice, diceCell(column, dice.size), kind = PieceKind.DIE, faded = faded, rolls = dice.map { rolls })
+    return PileView(id, label, PileLayout.SPREAD, dice, diceCell(column, dice.size), kind = PieceKind.DIE, faded = faded, rolls = faces.filterNotNull().map { rolls })
 }
 
 private val RiskCard.face get() = PictureCard(CARDS + (territory?.arm?.ordinal ?: Arm.entries.size), territory?.title ?: "Wild")
@@ -103,6 +103,7 @@ private fun RiskState.ask(seat: Seat): String = when (phase) {
     is Phase.Setup if unclaimed.isNotEmpty() -> "Claim a territory"
     is Phase.Placing if mustTrade -> "Trade in three cards"
     is Phase.Setup, is Phase.Placing -> "Place ${armies(reserve(seat).left)}"
+    is Phase.Attacking if dice < MOST_DICE -> "Attack with ${Say.dice(dice).word}"
     is Phase.Attacking -> "Attack or stop"
     is Phase.Moving -> "Tap to move more"
     is Phase.Rolled -> "Pick your dice"

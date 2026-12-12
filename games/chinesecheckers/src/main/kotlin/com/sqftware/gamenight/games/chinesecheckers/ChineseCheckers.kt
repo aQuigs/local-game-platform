@@ -64,7 +64,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         "On your turn, move one marble to any empty hole next to it, or hop it over a marble right beside it to the empty hole just past that one. It can be anyone's, and nothing is captured.",
         "After a hop, the same marble can hop again and again, in any direction. Tap it and then the hole where it ends up, or drag it there.",
         "A marble can hop through the other points of the star, but can't stop there. Once it is in the point across from yours, it can't leave it.",
-        "If someone else's marble is still in that point, you can move onto it to swap places, so nobody can block you by staying.",
+        "If someone else's marble is still in that point once all of yours have left your own, and you can't reach an empty hole there, you can move onto it to swap places. A marble of yours that's already there can do so only with one farther in. So nobody can block you by staying.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): ChineseCheckersState {
@@ -96,11 +96,17 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         return PileView(hole.pile, "", PileLayout.STACK, listOfNotNull(marble), PilePlace.Cell(at.column, at.row, Shade.DIMPLE, columns = 2), kind = PieceKind.MARBLE, glow = listOfNotNull(glow).associateBy { 0 })
     }
 
-    /** Every way there is for a marble of [seat]'s to go: the shortest to each hole. */
-    private fun ChineseCheckersState.ways(seat: Seat): List<List<Hole>> = marbles.filterValues { it == seat }.keys.flatMap { from ->
-        val steps = from.beside.filter { it in star }.map { listOf(from, it) }
+    /** Every way there is for a marble of [seat]'s to go: the shortest to each hole. It takes another's place only where that is in its way. */
+    private fun ChineseCheckersState.ways(seat: Seat): List<List<Hole>> {
+        val goal = goal(seat)
+        val (swaps, moves) = marbles.filterValues { it == seat }.keys.flatMap { from ->
+            val steps = from.beside.filter { it in star }.map { listOf(from, it) }
 
-        (steps + hops(from)).distinctBy { it.last() }.filter { mayEnd(seat, from, it.last()) }
+            (steps + hops(from)).distinctBy { it.last() }.filter { mayEnd(seat, from, it.last()) }
+        }.partition { it.last() in marbles }
+        val isBlocked = point(home(seat)).none { marbles[it] == seat } && moves.none { it.first() !in goal && it.last() in goal }
+
+        return if (isBlocked) moves + swaps else moves
     }
 
     private fun ChineseCheckersState.hops(from: Hole): List<List<Hole>> {
@@ -129,8 +135,8 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         return when (marbles[to]) {
             null -> to in goal || from !in goal && to.point in setOf(null, home(seat))
             seat -> false
-            // Whose place it takes, or that one could be in its way for good
-            else -> to in goal && from !in goal
+            // Whose place it takes, or that one could be in its way for good. Always farther in, for it to come out in the end
+            else -> to in goal && to.turned(home(seat)).row < from.turned(home(seat)).row
         }
     }
 

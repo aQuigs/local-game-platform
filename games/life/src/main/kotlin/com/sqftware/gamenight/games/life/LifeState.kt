@@ -128,7 +128,7 @@ data class LifeState(
 
     val mover: Player get() = player(turn)
 
-    val outcome: Outcome? get() = if (revealed.size < players.size) null else placedByHighest(players.size, ::worth)
+    val outcome: Outcome? get() = if (revealed.size < players.size) null else placedByHighest(players.size, score = ::worth)
 
     fun player(seat: Seat) = players[seat.index]
 

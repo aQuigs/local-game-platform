@@ -93,7 +93,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
             val view = Clue.view(state, viewer)
             val faces = view.piles.filterNot { viewer == state.turn && it.id.name.startsWith("pick") }.flatMap { it.pieces }.filterIsInstance<PictureCard>()
             val shown = state.shown.filter { it.to == viewer }.map { it.card }
-            val solved = state.solution.filter { state.winner != null || state.phase is Phase.Looking && viewer == state.turn }
+            val solved = state.solution.filter { state.isOver || state.phase is Phase.Looking && viewer == state.turn }
 
             assertEquals("$told, $viewer", emptySet<PictureCard>(), faces.toSet() - (state.handOf(viewer) + shown + solved).map { it.card }.toSet())
             for (other in state.secretFrom(viewer)) assertEquals("$told, $viewer", Clue.view(other, viewer), view)
@@ -243,11 +243,16 @@ class ClueTest : GameContract<ClueState>(Clue) {
     }
 
     @Test
-    fun theLastOneLeftWins() {
-        val end = start.copy(out = setOf(bea)).accusing(Suspect.GREEN, Weapon.ROPE, Room.HALL).after(Clue.putBack)
+    fun theLastOneLeftStillHasToSolveItOrNobodyWins() {
+        val last = start.copy(out = setOf(bea)).accusing(Suspect.GREEN, Weapon.ROPE, Room.HALL).after(Clue.putBack)
+        assertNull(Clue.outcome(last))
+        assertEquals(cy, last.copy(phase = Phase.Answered).after(endTurn).turn)
+        assertEquals(Outcome(listOf(setOf(cy), setOf(ann, bea))), Clue.outcome(last.accusing(Suspect.PLUM, Weapon.ROPE, Room.HALL)))
 
-        assertEquals(Outcome(listOf(setOf(cy), setOf(ann, bea))), Clue.outcome(end))
-        assertEquals("is the only one left", end.notice(ann))
+        val end = last.accusing(Suspect.GREEN, Weapon.ROPE, Room.HALL).after(Clue.putBack)
+        assertEquals(Outcome(listOf(setOf(ann, bea, cy))), Clue.outcome(end))
+        assertEquals("Nobody solved it", end.notice(ann))
+        for (seat in end.seats) assertEquals(crime.map { it.card }, end.shows(seat, Clue.solution))
     }
 
     @Test

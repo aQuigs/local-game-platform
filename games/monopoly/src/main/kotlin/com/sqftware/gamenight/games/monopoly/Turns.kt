@@ -42,7 +42,12 @@ internal fun MonopolyState.bought(property: Property, by: Seat, price: Int) =
 /** With the rest of the turn still to come. */
 internal fun MonopolyState.resolved() = copy(phase = if (doubles > 0) Phase.Starting else Phase.Ending)
 
-internal fun MonopolyState.turnOver() = copy(turn = stillIn.inTurnAfter(turn).first(), doubles = 0, phase = Phase.Starting)
+internal fun MonopolyState.turnOver() = copy(
+    turn = stillIn.inTurnAfter(turn).first(),
+    doubles = 0,
+    phase = Phase.Starting,
+    holdings = holdings.mapValues { (_, holding) -> if (holding.owner == turn) holding.copy(hasPaidInterest = false) else holding },
+)
 
 internal fun MonopolyState.auctioned(property: Property) = bidding(Auction(property, stillIn.inTurnAfter(turn)))
 
@@ -72,7 +77,7 @@ internal fun MonopolyState.settled() = copy(debts = emptyList()).owing(debts).go
 internal fun MonopolyState.bankrupted(): MonopolyState {
     val (seat, creditor) = debts.first()
     val theirs = ownedBy(seat)
-    val left = cash(seat) + theirs.sumOf { houses(it) * it.group.house / 2 }
+    val left = cash(seat) + theirs.sumOf { builds(it) * it.group.house / 2 }
     val out = theirs.fold(changed(seat) { copy(cash = 0) }) { state, property -> state.held(property) { copy(houses = 0) } }
         .copy(debts = debts.filter { it.from != seat && it.to != seat }, contenders = contenders.without(setOf(seat)))
     val cleared = if (creditor == null) out.seized(seat) else out.earned(creditor, left).given(theirs, pardonsOf(seat), creditor)
@@ -91,27 +96,27 @@ internal fun MonopolyState.traded(trade: Desk.Trading): MonopolyState {
 
 /** The next of its color to build on is then picked, if there is one. */
 internal fun MonopolyState.built(property: Property): MonopolyState {
-    val built = earned(mover, -property.group.house).held(property) { copy(houses = houses + 1) }
+    val built = earned(mover, -property.group.house).held(property) { copy(houses = if (houses == mostHouses) HOTEL else houses + 1) }
     val others = property.group.properties.let { it.dropWhile { each -> each != property }.drop(1) + it }
 
-    return built.copy(desk = Desk.Managing(others.firstOrNull(built::canBuild)), notice = Notice("builds a ${if (houses(property) == HOTEL - 1) "hotel" else "house"} on ${property.heading}", mover))
+    return built.copy(desk = Desk.Managing(others.firstOrNull(built::canBuild)), notice = Notice("builds a ${if (houses(property) == mostHouses) "hotel" else "house"} on ${property.heading}", mover))
 }
 
 internal fun MonopolyState.sold(property: Property): MonopolyState {
-    val left = if (isStuck(property)) property.group.properties.associateWith { 0 } else mapOf(property to houses(property) - 1)
+    val left = if (isStuck(property)) property.group.properties.associateWith { 0 } else mapOf(property to builds(property) - 1)
 
     return left.entries.fold(this) { state, (each, houses) -> state.held(each) { copy(houses = houses) } }
         .earned(mover, saleOf(property)).copy(notice = Notice("sells buildings on ${property.heading}", mover))
 }
 
 /** What the next to be sold on [property] brings in. */
-internal fun MonopolyState.saleOf(property: Property) = property.group.house / 2 * if (isStuck(property)) property.group.properties.sumOf { houses(it) } else 1
+internal fun MonopolyState.saleOf(property: Property) = property.group.house / 2 * if (isStuck(property)) property.group.properties.sumOf { builds(it) } else 1
 
 internal fun MonopolyState.mortgaged(property: Property) =
     earned(mover, property.mortgage).held(property) { copy(isMortgaged = true) }.copy(notice = Notice("mortgages ${property.heading}", mover))
 
 internal fun MonopolyState.lifted(property: Property) =
-    earned(mover, -property.mortgage - property.interest).held(property) { copy(isMortgaged = false) }.copy(notice = Notice("pays off ${property.heading}", mover))
+    earned(mover, -costToLift(property)).held(property) { copy(isMortgaged = false, hasPaidInterest = false) }.copy(notice = Notice("pays off ${property.heading}", mover))
 
 /** To what is next once something has been paid or bid on: what else is, then the turn, unless its seat is out. */
 private fun MonopolyState.goneOn(): MonopolyState = when {
@@ -134,7 +139,7 @@ private fun MonopolyState.walkedOrJailed(): MonopolyState {
         doubles == 3 -> jailed()
         tries == null -> walked((player(turn).spot + dice.sum()) % Board.spaces.size)
         isDouble -> freed().walkedOrJailed()
-        tries < 2 -> changed(turn) { copy(jailed = tries + 1) }.copy(phase = Phase.Ending, notice = Notice("stays in jail", turn))
+        tries + 1 < mostTries -> changed(turn) { copy(jailed = tries + 1) }.copy(phase = Phase.Ending, notice = Notice("stays in jail", turn))
         else -> bailed()
     }
 }
@@ -205,7 +210,7 @@ private fun MonopolyState.paid(debt: Debt): MonopolyState {
 
 /** Whoever is given a mortgaged property owes the bank for it. */
 private fun MonopolyState.given(properties: List<Property>, cards: Set<DrawPile>, to: Seat) =
-    properties.fold(this) { state, property -> state.held(property) { copy(owner = to) } }
+    properties.fold(this) { state, property -> state.held(property) { copy(owner = to, hasPaidInterest = isMortgaged) } }
         .copy(pardons = pardons + cards.associateWith { to })
         .owing(listOf(Debt(to, null, properties.filter { isMortgaged(it) }.sumOf { it.interest })))
 

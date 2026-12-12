@@ -110,7 +110,7 @@ object Kings : CardGame<KingsState> {
     override fun outcome(state: KingsState): Outcome? {
         val left = seats(state.players).associateWith { state.table[hand(it)].size }
 
-        return if (0 in left.values || state.idle == state.players) placedByLowest(state.players, left::getValue) else null
+        return if (0 in left.values || state.idle == state.players) placedByLowest(state.players, score = left::getValue) else null
     }
 
     private fun KingsState.plays(seat: Seat): List<Choice<KingsState>> = table[hand(seat)].flatMapIndexed { position, card ->

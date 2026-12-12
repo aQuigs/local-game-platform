@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Repeats
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -49,6 +50,8 @@ data class CheckersState(
     val path: List<Square> = emptyList(),
     /** How many turns there have been since a checker was jumped or a man moved. */
     val quiet: Int = 0,
+    /** How often each position has come up since then. Each move takes a king one row on, so in the same position it is always the same seat's turn. */
+    val seen: Repeats<Position> = Repeats<Position>().and(position),
     val talk: Talk = Talk(),
     /** Both seats, if it is a draw. */
     val winners: Set<Seat> = emptySet(),
@@ -85,7 +88,7 @@ object Checkers : Game<CheckersState> {
             "Jump over one of theirs to take it, if it is next to yours with an empty square past it. $jumping",
             "A checker that reaches the far side becomes a king. Tap it to crown it. That ends your turn.",
             "Kings move and jump backward too.",
-            "If you both move 40 times in a row with nothing but kings, and nothing is jumped, it's a draw.",
+            "If you both move 40 times in a row with nothing but kings, and nothing is jumped, it's a draw. So it is if the same position comes up three times.",
         )
     }
 
@@ -160,12 +163,13 @@ object Checkers : Game<CheckersState> {
 
     private fun CheckersState.passed(): CheckersState {
         val next = turn.other
-        val passed = copy(turn = next, stage = Stage.Moving, talk = Talk(), said = null)
+        val passed = copy(turn = next, stage = Stage.Moving, seen = seen.and(position, isFresh = quiet == 0), talk = Talk(), said = null)
 
         return when {
             position.values.none { it.color == color(next) } -> passed.wonBy(turn, "takes the last checker and wins")
             passed.steps.isEmpty() -> passed.wonBy(turn, "wins, since ${color(next).word} can't move")
             quiet >= QUIET -> passed.drawn("It's a draw, after 40 moves each without a jump")
+            passed.seen.isDraw -> passed.drawn(Repeats.DRAW)
             mustJump && passed.steps.any { it.over != null } -> passed.copy(said = Notice("has to jump", next))
             else -> passed
         }

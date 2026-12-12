@@ -73,6 +73,7 @@ private fun RiskState.attacking(route: Route?): List<Choice<RiskState>> = buildL
         if (count(route.from) > MOST_DICE) add(Say.blitz.then { attacked(route, blitz = 1) })
     }
 
+    if (canAttack) add(Move.Flip(Piles.attack, Piles.attack, word = "Change dice").then { readied(if (dice > 1) dice - 1 else MOST_DICE) })
     if (armed.any { reach(it).isNotEmpty() }) add(Say.fortify.then { copy(phase = Phase.Fortifying(route)) })
     add(endTurn.then { turnOver() })
 }

@@ -60,10 +60,12 @@ data class RiskState(
     /** The last three are the last set. */
     val traded: List<RiskCard> = emptyList(),
     val sets: Int = 0,
-    /** The highest first, as in [defense]. */
+    /** The highest first, as in [defense]. None while the [dice] lie ready. */
     val attack: List<Int> = emptyList(),
     val defense: List<Int> = emptyList(),
     val rolls: Int = 0,
+    /** The most that the turn's next attack rolls, which its player may lower. */
+    val dice: Int = MOST_DICE,
     /** Whether the turn has earned a card. */
     val hasTaken: Boolean = false,
     val contenders: Contenders = Contenders(reserves.size),
@@ -73,6 +75,8 @@ data class RiskState(
 
     /** The territories that armies can leave. */
     val armed get() = ownedBy(turn).filter { count(it) > 1 }
+
+    val canAttack get() = phase is Phase.Attacking && armed.any { from -> from.neighbors.any { owner(it) != turn } }
 
     /** Whoever picks how many dice to defend with, where that makes a difference. */
     val defender get() = (phase as? Phase.Rolled)?.route?.to?.takeIf { rules[Risk.defense] && attack.size > 1 && count(it) > 1 }?.let(::owner)

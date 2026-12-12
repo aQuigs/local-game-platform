@@ -24,7 +24,7 @@ import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.views
@@ -87,7 +87,7 @@ object Scrabble : Game<ScrabbleState> {
         "A blank tile can be any letter, and scores nothing.",
         "If you play something that isn't a word, you ${if (rules[strictOption]) "take your tiles back and lose your turn" else "can change it"}.",
         "Instead of playing you can pass, or exchange any of your tiles while there are at least seven in the bag.",
-        "The game ends when the bag is empty and someone has played their last tile, or when nobody has scored for two rounds, or three with two players. Everyone loses the points of the tiles they have left, and whoever has none left gets them all.",
+        "The game ends when the bag is empty and someone has played their last tile, or when nobody has scored for two rounds, or three with two players. Everyone loses the points of the tiles they have left, and whoever has none left gets them all. If that ties, whoever was ahead before it wins.",
     )
 
     val bag = PileId("bag")
@@ -135,7 +135,7 @@ object Scrabble : Game<ScrabbleState> {
 
         return TableView(
             squares + racks + PileView(bag, "Bag", PileLayout.STACK, (state.bag + state.exchanged).map { null }, kind = PieceKind.BAG),
-            if (state.end == End.OVER) state.scores.outcome().lastWord() else state.said,
+            outcome(state)?.lastWord() ?: state.said,
             state.scores.facts("Points"),
             ask = state.ask,
             hasKeyboard = state.unnamed != null && seat == state.turn,
@@ -151,7 +151,9 @@ object Scrabble : Game<ScrabbleState> {
 
     override fun pause(state: ScrabbleState): Duration = if (state.end == null) 1.seconds else 3.seconds
 
-    override fun outcome(state: ScrabbleState): Outcome? = if (state.end == End.OVER) state.scores.outcome() else null
+    /** Of those who tie, whoever had more before the tiles left over were counted is ahead. */
+    override fun outcome(state: ScrabbleState): Outcome? =
+        if (state.end == End.OVER) placedByHighest(state.racks.size, tied = { -state.leftOver.getValue(it) }) { state.scores.getValue(setOf(it)) } else null
 
     private val ScrabbleState.canExchange get() = bag.size >= RACK
 
@@ -265,12 +267,20 @@ object Scrabble : Game<ScrabbleState> {
         return copy(turn = racks.keys.inTurnAfter(turn).first(), end = if (isLast) End.PLAYED else null)
     }
 
-    private fun ScrabbleState.counting(): ScrabbleState {
-        val left = racks.mapValues { (_, tiles) -> tiles.sumOf { it.points } }
-        val out = racks.keys.firstOrNull { racks.getValue(it).isEmpty() }
-        val said = if (out == null) Notice("Everyone loses the points of their tiles") else Notice("gets ${left.values.sum()} for the others' tiles", out)
+    /** Whoever has no tiles left, if anyone. */
+    private val ScrabbleState.out get() = racks.keys.firstOrNull { racks.getValue(it).isEmpty() }
 
-        return copy(end = End.COUNTED, scores = scores.adding { side -> side.single().let { if (it == out) left.values.sum() else -left.getValue(it) } }, said = said)
+    /** What the tiles left over are worth to each seat once the game ends. */
+    private val ScrabbleState.leftOver: Map<Seat, Int> get() {
+        val left = racks.mapValues { (_, tiles) -> tiles.sumOf { it.points } }
+
+        return left.mapValues { (seat, points) -> if (seat == out) left.values.sum() else -points }
+    }
+
+    private fun ScrabbleState.counting(): ScrabbleState {
+        val said = out?.let { Notice("gets ${leftOver.getValue(it)} for the others' tiles", it) } ?: Notice("Everyone loses the points of their tiles")
+
+        return copy(end = End.COUNTED, scores = scores.adding { leftOver.getValue(it.single()) }, said = said)
     }
 
     private val Square.shade get() = when (QUARTER[minOf(row, END - row)][minOf(column, END - column)]) {
