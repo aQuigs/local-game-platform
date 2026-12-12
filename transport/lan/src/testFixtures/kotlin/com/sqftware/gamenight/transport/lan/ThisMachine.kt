@@ -4,6 +4,7 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.socket.freePort
 import java.net.InetAddress
 import java.util.UUID
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -23,12 +24,12 @@ open class TestNetwork : LocalNetwork {
 class TestDirectory : TableDirectory {
     private val announced = MutableStateFlow(emptyMap<String, Listing>())
 
-    override suspend fun <T> announcing(sign: Sign, port: Int, whileAnnounced: suspend () -> T): T {
+    override suspend fun announce(sign: Sign, port: Int): Nothing {
         val name = UUID.randomUUID().toString()
         announced.update { it + (name to Listing(sign, listOf(InetAddress.getLoopbackAddress()), port)) }
 
         try {
-            return whileAnnounced()
+            awaitCancellation()
         } finally {
             announced.update { it - name }
         }

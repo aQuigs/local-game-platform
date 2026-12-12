@@ -273,8 +273,7 @@ class SetupScreenTest {
     fun aTableThatCouldNotBeOpenedSaysSoAndWhatToTry() {
         show(plain.copy(unopened = true))
 
-        compose.onNodeWithText("Could not open a table.", substring = true).assertExists()
-        compose.onNodeWithText("Wi-Fi", substring = true).assertExists()
+        compose.onNodeWithText("Could not open a table. Try again", substring = true).assertExists()
     }
 
     @Test

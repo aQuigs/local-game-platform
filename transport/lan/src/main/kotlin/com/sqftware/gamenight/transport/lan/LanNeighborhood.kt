@@ -11,10 +11,9 @@ import java.io.IOException
 import java.net.Inet4Address
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -32,6 +31,8 @@ import kotlinx.coroutines.launch
 // On a busy Wi-Fi the first answer about a table can be none, or come before its IPv4 address is known, where the next is good
 private const val LOOKUPS = 3
 private val LOOKUP_PAUSE = 500.milliseconds
+
+private val ANNOUNCE_AGAIN = 3.seconds
 
 // Android puts what is logged this way in its own log, where scripts/hosted-night.sh looks for the port
 private val log = Logger.getLogger("LanNeighborhood")
@@ -64,12 +65,13 @@ class LanNeighborhood(
 
         try {
             return hostOverLan(serve, port, browsers) { port ->
-                announcing(sign, port) {
+                coroutineScope {
+                    val announcing = launch { sign.collectLatest { announce(it, port) } }
                     val typed = network.links().localAddresses().map { LanAddress(it, port).typed }
 
                     log.info("A table is open on port $port, and reached by typing any of $typed")
                     opened = true
-                    whileOpen(typed)
+                    whileOpen(typed).also { announcing.cancel() }
                 }
             }
         } catch (failure: Exception) {
@@ -77,26 +79,19 @@ class LanNeighborhood(
         }
     }
 
-    /** Fails if the table cannot be announced at first. One that cannot be announced under a later sign is only not found. */
-    private suspend fun <T> announcing(sign: StateFlow<Sign>, port: Int, whileAnnounced: suspend () -> T): T = coroutineScope {
-        val announced = CompletableDeferred<Unit>()
-        val announcing = launch {
-            sign.collectLatest { latest ->
-                try {
-                    directory.announcing(latest, port) {
-                        announced.complete(Unit)
-                        awaitCancellation()
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    if (!announced.completeExceptionally(failure)) log.warning("The table is no longer announced: $failure")
-                }
+    /** A table that is not announced is only not found: guests still come to it by typing, or by an invite. */
+    private suspend fun announce(sign: Sign, port: Int) {
+        while (true) {
+            try {
+                directory.announce(sign, port)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                log.warning("The table is not announced for now: $failure")
             }
-        }
 
-        announced.await()
-        whileAnnounced().also { announcing.cancel() }
+            delay(ANNOUNCE_AGAIN)
+        }
     }
 
     override val tables: Flow<List<OpenTable>> = channelFlow {

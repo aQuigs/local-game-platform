@@ -19,8 +19,8 @@ sealed interface Sighting {
 
 /** Where the devices on a network announce their tables. */
 interface TableDirectory {
-    /** Announces a table, open on [port], for as long as [whileAnnounced] runs. */
-    suspend fun <T> announcing(sign: Sign, port: Int, whileAnnounced: suspend () -> T): T
+    /** Announces a table, open on [port], until it is cancelled, on whatever networks there are or come to be. Fails if it cannot. */
+    suspend fun announce(sign: Sign, port: Int): Nothing
 
     /** Each table on the network as it comes and goes, looked for only while this is collected. */
     val sightings: Flow<Sighting>
