@@ -62,6 +62,8 @@ let spent = false;
 let chosen = null;
 let reading = false;
 let noting = false;
+// Whether the result has been put aside, once it has been or been brought back
+let isAside;
 let chatting = false;
 // The number of the last remark that has been read
 let read = 0;
@@ -188,6 +190,11 @@ const act = {
         show();
     },
 
+    setAside(to) {
+        isAside = to;
+        show();
+    },
+
     mark(label, seat) {
         const { of, marks } = notes();
         const at = `${label}:${seat}`;
@@ -251,6 +258,7 @@ function changed() {
     const dice = rolled(last, showing);
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
+    if (!showing?.places) isAside = undefined;
     if (showing && last?.match === showing.match) {
         for (const cue of heard(last.view, showing.view)) CUES[cue]();
         if (showing.places && !last.places) OVER();
@@ -342,7 +350,7 @@ function show() {
     // Fetched before the first card of a deck is in play
     for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, notes: noting && notes().marks }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks }, act);
     dispatchEvent(new Event('drawn'));
 }
 

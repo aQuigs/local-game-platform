@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
@@ -395,6 +396,17 @@ fun TableView.factsOf(seat: Seat?): List<String> =
     facts.filter { if (seat == null) it.seats.isEmpty() && !it.isSecret else seat in it.seats }.map { it.words.replace(' ', UNBROKEN) }
 
 private val Fact.words: String get() = "$label $value".trim()
+
+private val Amount = Regex("^-?\\$?\\d")
+
+/** What [seats] that share a place came to, if that is the same for them all. */
+fun TableView.scoreOf(seats: Set<Seat>): String? {
+    val total = sheet?.lines?.lastOrNull()?.takeIf { it.sum }?.run { marks.mapIndexed { index, mark -> Fact(label, mark, setOf(Seat(index))) } }.orEmpty()
+    val kept = scores.associate { it.side to it.points }.facts() + facts.filterNot { it.isSecret } + total
+
+    // What partners share is said of the one who looks alone
+    return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.containsMatchIn(it.value.ifEmpty { it.label }) }?.words }.distinct().singleOrNull()
+}
 
 /** How far the card at [position] lies to the right of its place, in card widths, and so how far up, and how far turned clockwise. */
 fun PileView.lean(position: Int): Float = if (isThrown) LEANS[position % LEANS.size] else 0f

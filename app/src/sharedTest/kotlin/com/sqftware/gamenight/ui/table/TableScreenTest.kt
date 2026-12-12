@@ -93,6 +93,33 @@ class TableScreenTest {
     }
 
     @Test
+    fun theResultCanBePutAsideToSeeTheTable() {
+        show(onePhone, over = true)
+
+        compose.onNodeWithText("See the table").performClick()
+        compose.onNodeWithText("Game over").assertDoesNotExist()
+
+        compose.onNodeWithText("Show the result").performClick()
+        compose.onNodeWithText("Game over").assertExists()
+
+        compose.onNodeWithText("See the table").performClick()
+        compose.back()
+        compose.onNodeWithText("Game over").assertExists()
+    }
+
+    @Test
+    fun theResultIsBroughtBackByOneButtonOnAPhoneWithEverySeat() {
+        val won = Outcome(listOf(setOf(ann), setOf(bea)))
+        val links = listOf(ann, bea).map { stillTable(it, players.map { player -> player.seat }, won) }
+        compose.setContent { GameNightTheme { TableScreen(players, links, onePhone) } }
+        awaitTheResult()
+
+        compose.onNodeWithText("See the table").performClick()
+        compose.onNodeWithText("Show the result").performClick()
+        compose.onNodeWithText("Game over").assertExists()
+    }
+
+    @Test
     fun aFinishedGameSaysWhatTheGameSaidOfItsEnd() {
         val link = stillTable(bea, players.map { it.seat }, Outcome(listOf(setOf(bea), setOf(ann))), Notice("is left holding cards", ann))
 

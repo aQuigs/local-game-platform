@@ -189,7 +189,7 @@ object Solitaire : Game<SolitaireState> {
     /** The time is told in minutes as it runs, since every second of it would send everyone the whole table again. */
     private fun SolitaireState.facts(): List<Fact> = listOfNotNull(Fact("Time", "${seconds / 60} min").takeIf { hands.any { it.ended == null } }) + hands.zip(seats) { hand, seat ->
         listOfNotNull(
-            Fact("Home", "${hand.layout.home}", setOf(seat)),
+            Fact("Home", "${hand.layout.home}", setOf(seat)).takeUnless { hand.isFinished },
             Fact("Moves", "${hand.moves}", setOf(seat)),
             hand.ended?.let { if (hand.isFinished) Fact("Time", clock(it), setOf(seat)) else Fact("Resigned", seats = setOf(seat)) },
         )

@@ -7,7 +7,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 
-/** What no move at the table can mend, with a [wayOut]. With no [words] of its own, the table's usual ones say it. */
+/** What no move at the table can mend, or a result put aside, with a [wayOut]. With no [words] of its own, the table's usual ones say it. */
 class Holdup(val words: String?, val wayOut: String, val onWayOut: () -> Unit)
 
 @Composable

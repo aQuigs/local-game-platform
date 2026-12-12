@@ -180,7 +180,7 @@ private val LeastButton = 36.dp
 fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to
-    val controlled = !shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty
+    val controlled = !shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty || ui.wayOut(seat) != null
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth
@@ -317,6 +317,9 @@ private class Press(val words: String, val lesser: Boolean, val tag: String = ""
 private fun ButtonColors.of(color: CardColor?): ButtonColors =
     if (color == null) this else copy(containerColor = color.ink, contentColor = if (color == CardColor.YELLOW) Color.Black else Color.White)
 
+/** One way out is enough for all the seats here. */
+private fun TableUi.wayOut(seat: SeatUi): Holdup? = holdup?.takeIf { seat.seat == seats.first { it.here }.seat }
+
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable
 private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit): List<Press> = buildList {
@@ -333,7 +336,7 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> U
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
     offer.score?.let { add(Press(stringResource(R.string.table_score, it.points), offer, it, onMove)) }
     offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }
-    ui.holdup?.let { add(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
+    ui.wayOut(seat)?.let { add(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
 }
 
 @Composable
