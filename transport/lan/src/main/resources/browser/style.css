@@ -1414,7 +1414,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .card.block::before { content: ""; position: absolute; inset: -10%; background: url(blocks.webp) calc(var(--blocks) * 100% / 3) 0 / 400% 200%; }
 .card.block.dark::before { background-position-y: 100%; }
 
-.bidder { display: flex; align-items: center; gap: 8px; --card: 38px; }
+.bidder { display: flex; align-items: center; gap: 8px; min-width: 0; --card: 38px; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
 :is(.bidder, .buttons, .keyboard) button:disabled { opacity: .4; cursor: default; }
 .bidder strong { min-width: 1.4em; font-size: 1.5rem; text-align: center; }
