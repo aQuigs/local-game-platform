@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import android.animation.ValueAnimator
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,16 +26,27 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -365,7 +377,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             if (whole.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches.piles, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
-            Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
+            Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
@@ -389,14 +401,18 @@ fun AmongTheCards(content: @Composable () -> Unit) {
 
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line, and what [isShort] of room shrinks to fit on it. */
 @Composable
-private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boolean, modifier: Modifier) {
+private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boolean, onTouch: (() -> Unit)?, modifier: Modifier) {
     val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
     val style = MaterialTheme.typography.titleMedium
     val cheered = notice?.sound == Sound.CHEER
+    var end by remember { mutableStateOf(Offset.Zero) }
+    val isAlone = onTouch != null && words.isEmpty()
+    val told = stringResource(R.string.table_told)
+    val opens = if (onTouch == null) Modifier else Modifier.clickable(onClickLabel = told, onClick = onTouch).trailed(painterResource(R.drawable.ic_history), isAlone) { end }
 
     Text(
         words,
-        modifier.fillMaxWidth().then(if (isShort) Modifier.height(style.height()) else Modifier).semantics { liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
+        modifier.fillMaxWidth().then(opens).then(if (isShort) Modifier.height(style.height()) else Modifier).semantics { if (isAlone) contentDescription = told else liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
         color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
         style = style,
         fontWeight = FontWeight.Bold,
@@ -404,7 +420,20 @@ private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boo
         maxLines = if (cheered || isShort) 1 else Int.MAX_VALUE,
         minLines = if (cheered || isShort) 1 else lines,
         autoSize = if (cheered || isShort) TextAutoSize.StepBased(style.fontSize * 0.45f, if (cheered) style.lineHeight * 0.85f else style.fontSize) else null,
+        onTextLayout = { it.run { end = Offset(getLineRight(lineCount - 1), (getLineTop(lineCount - 1) + getLineBottom(lineCount - 1)) / 2) } },
     )
+}
+
+/** With [icon] right after the last word of what it says, at whose [end] it takes no room: beside words as wide as the table, it is in the margin. With no words, it [isAlone]. */
+@Composable
+private fun Modifier.trailed(icon: Painter, isAlone: Boolean, end: () -> Offset): Modifier {
+    val tint = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
+
+    return drawBehind {
+        val side = (if (isAlone) 18.dp else 14.dp).toPx()
+
+        translate(end().x + if (isAlone) -side / 2 else 3.dp.toPx(), end().y - side / 2) { with(icon) { draw(Size(side, side), colorFilter = tint) } }
+    }
 }
 
 /** A count of cards that have left play, whose line is kept before there are any. */

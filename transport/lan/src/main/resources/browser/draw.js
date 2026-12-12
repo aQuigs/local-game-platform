@@ -1,5 +1,5 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
-import { h, update } from './dom.js';
+import { h, overAll, update } from './dom.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
@@ -12,8 +12,8 @@ import { table } from './table.js';
 const LONGEST_NAME = 24;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
-export function draw(page, state, offer, { reading, chatting, medium, ...mine }, act) {
-    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], reading && state.place && guideOver(state.place, act));
+export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
+    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state.place), act.read));
 
     flying(page, () => {
         update(page, fresh);
@@ -114,10 +114,6 @@ function guide({ guide: { howToPlay = [], rules = [], worths = [] } = {} }) {
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );
-}
-
-function guideOver(place, act) {
-    return h('div', { class: 'over', onclick: act.read }, h('section', { class: 'sheet' }, h('h1', {}, place.game), guide(place), h('button', { class: 'main' }, 'Close')));
 }
 
 function parted({ place, parted: why }, act) {

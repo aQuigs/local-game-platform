@@ -14,6 +14,7 @@ import { roll, rolled } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { sound } from './sound.js';
 import { isWide } from './table.js';
+import { hearing } from './told.js';
 import { typedOn } from './tray.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
@@ -61,7 +62,8 @@ let picked = null;
 // Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
 let spent = false;
 let chosen = null;
-let reading = false;
+// What is read over the table, if anything: the guide, or what has been told
+let reading = null;
 let noting = false;
 // Whether the result has been put aside, once it has been or been brought back
 let isAside;
@@ -81,6 +83,8 @@ let made = null;
 let live = new Map();
 // What the host showed last
 let last = null;
+// What the game has said, the last of it first
+let told = [];
 // What has come to this seat's hand since its last move
 let fresh = {};
 
@@ -184,8 +188,8 @@ const act = {
         show();
     },
 
-    read() {
-        reading = !reading;
+    read(what) {
+        reading = reading ? null : what;
         show();
     },
 
@@ -268,6 +272,12 @@ function changed() {
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
+    const before = last?.match === showing?.match ? last : null;
+    if (!before) {
+        told = [];
+        if (reading === 'told') reading = null;
+    }
+    if (showing) told = hearing(told, before?.view.notice, showing.view);
     // Nobody has asked to see what is dealt next, or what another pile hides
     if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     if (showing && last?.match !== showing.match) fresh = {};
@@ -357,7 +367,7 @@ function show() {
     // Fetched before the first card of a deck is in play
     for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks, told }, act);
     dispatchEvent(new Event('drawn'));
 }
 

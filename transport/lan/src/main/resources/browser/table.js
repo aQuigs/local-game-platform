@@ -1,7 +1,7 @@
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
-import { h } from './dom.js';
+import { h, overAll } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { bidOn, isHand, isNamed, keyOf } from './offer.js';
 import { paper } from './paper.js';
@@ -129,8 +129,8 @@ const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 
 const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
-/** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, and its notebook open if there are `notes`. */
-export function table({ place, showing, returning, chat }, offer, { order, isAside, notes }, act) {
+/** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
+export function table({ place, showing, returning, chat }, offer, { order, isAside, notes, reading, told }, act) {
     /** What the game says, with players' names for the seats it speaks of. */
     const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
@@ -495,7 +495,11 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         ].flat();
     }
 
-    const said = view.notice && [place.players[view.notice.seat], plain(named(view.notice.text))].filter(Boolean).join(' ');
+    const spoken = ({ seat, text }) => [place.players[seat], plain(named(text))].filter(Boolean).join(' ');
+    const said = view.notice && spoken(view.notice);
+    // Not while a slap that lands low could open it, where a button is clear of it
+    const isRaced = showing.moves.some(({ type, at }, index) => showing.promptedSince?.[index] != null && (type !== 'say' || at?.length));
+    const looksBack = !isRaced && told.some((notice) => JSON.stringify(notice) !== JSON.stringify(view.notice));
 
     /** What seats that share a place came to, as the app's `scoreOf`. */
     function scoreOf(tied) {
@@ -539,10 +543,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const isCrowded = wholes.length || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}`, 'data-match': showing.match },
-        h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
+        h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: () => act.read('guide') }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
-        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, said), h('small', {}, aside.join(' · '))),
+        h('section', { class: 'shared', style: `--length: ${Math.max(length, 1)}` }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),
@@ -559,6 +563,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),
         showing.places && !isAside && result(),
+        reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
         notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),
     );
 }

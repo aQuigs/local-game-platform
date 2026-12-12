@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -135,6 +137,40 @@ class TableScreenTest {
 
         // Once on the table, as it was said, and once over the places it explains
         compose.onAllNodesWithText("Ann is left holding cards").assertCountEquals(2)
+    }
+
+    @Test
+    fun whatTheGameHasSaidCanBeReadAgainOnceThereIsMoreThanItSaysNowButNotInARace() {
+        val (passes, leads) = listOf(Notice("passes", bea), Notice("leads hearts", ann))
+        val link = WrittenLink(ann, HandTable(2).view(hand = "3C", notice = passes))
+        var told by mutableStateOf(listOf(passes))
+
+        fun assertOpens(touched: SemanticsNodeInteraction) {
+            touched.performClick()
+            compose.onNodeWithText("Ann leads hearts").assertIsDisplayed()
+
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithText("Ann leads hearts").assertDoesNotExist()
+        }
+
+        compose.setContent { GameNightTheme { TableScreen(players, listOf(link), host, told = told) } }
+        compose.onNodeWithText("Bea passes").assertHasNoClickAction()
+
+        told = listOf(passes, leads)
+        assertOpens(compose.onNodeWithText("Bea passes"))
+
+        told = listOf(leads)
+        link.snapshots.value = link.snapshots.value.run { copy(version = 1, view = view.copy(notice = null)) }
+        assertOpens(compose.onNodeWithContentDescription("What happened"))
+
+        fun race(move: Move) {
+            link.snapshots.value = link.snapshots.value.copy(moves = listOf(move), promptedSince = listOf(1))
+        }
+
+        race(HandTable(2).take)
+        compose.onNodeWithContentDescription("What happened").assertDoesNotExist()
+        race(Move.Say("BS on fives"))
+        compose.onNodeWithContentDescription("What happened").assertIsDisplayed()
     }
 
     @Test

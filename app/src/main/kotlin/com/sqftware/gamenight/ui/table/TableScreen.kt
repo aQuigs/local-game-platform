@@ -44,6 +44,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
@@ -86,7 +87,7 @@ private const val BOARD_MILLIS = 2_500L
 
 /**
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
- * sorted if [orders] keep how, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
+ * sorted if [orders] keep how, what the game has [told] read again, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
  */
 @Composable
 fun TableScreen(
@@ -97,18 +98,19 @@ fun TableScreen(
     guide: Guide = Guide(),
     orders: HandOrders? = null,
     onlookers: List<SeatLink> = emptyList(),
+    told: List<Notice> = emptyList(),
     pencil: ((Seat) -> Pencil)? = null,
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
         CompositionLocalProvider(LocalWording provides LocalWording.current.copy(names = players.map { it.name })) {
-            LinkedTable(players, links, role, game, guide, orders, onlookers, pencil)
+            LinkedTable(players, links, role, game, guide, orders, onlookers, told, pencil)
         }
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, pencil: ((Seat) -> Pencil)?) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, pencil: ((Seat) -> Pencil)?) {
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForPonds) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
@@ -138,6 +140,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     var isResultAside by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
+    var lookingBack by rememberSaveable { mutableStateOf(false) }
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
     val fresh = orders?.fresh ?: remember { FreshHands() }
@@ -180,6 +183,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     timer = shown.timer,
                     drawings = remember { Drawings(drawings, links.first()::draw) },
                     newest = newest.getValue(links.first().seat),
+                    // Not while a slap that lands low could open it, where a button is clear of it
+                    onNotice = { lookingBack = true }.takeIf { told.any { it != shown.view.notice } && shown.raced.none { it !is Move.Say || it.at.isNotEmpty() } },
                     isRace = snapshots.values.any { it?.raced?.isNotEmpty() == true },
                 ),
                 onMove = { seat, move ->
@@ -222,6 +227,9 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
     if (reading) {
         HowToPlay(game, guide, onClose = { reading = false })
+    }
+    if (lookingBack) {
+        WhatHappened(told, players, onClose = { lookingBack = false })
     }
 }
 

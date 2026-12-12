@@ -13,6 +13,9 @@ export function h(tag, { onclick = null, onsubmit = null, ...attributes } = {}, 
     return node;
 }
 
+/** Something to read over the whole page, which a click anywhere on it closes. */
+export const overAll = (title, content, onclick) => h('div', { class: 'over', onclick }, h('section', { class: 'sheet' }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));
+
 /** Makes `old` the same as `fresh`, keeping what it can, so that nothing under the pointer is replaced halfway through a click. */
 export function update(old, fresh) {
     if (old.nodeName !== fresh.nodeName) {
