@@ -48,6 +48,7 @@ internal fun MoleState.view(seat: Seat) = TableView(
             if (shown % 2 == 0) screen(PanelMake.DARK_SCREEN, seat.named) + thumbprint(PanelMake.PRINT) else screen(if (seat in leaving) PanelMake.RED_SCREEN else PanelMake.GREEN_SCREEN, seat.named) + thumbprint(PanelMake.DARK_PRINT)
         }
         Phase.UNMASKING -> screen(PanelMake.DARK_SCREEN, "Is the Mole ${left.joinToString(" or ") { it.named }}?") + thumbprint(PanelMake.PRINT)
+        Phase.CONFESSING -> screen(PanelMake.RED_SCREEN, mole.named) + if (shown == 0) listOf(thumbprint(PanelMake.DARK_PRINT)) else confessed(quizzes.last().questions[shown - 1]) + thumbprint(PanelMake.DARK_PRINT, row = TOP)
         Phase.MONEY, Phase.DONE -> screen(PanelMake.RED_SCREEN, mole.named) + thumbprint(PanelMake.DARK_PRINT, row = ASK) + money(bonus) +
             Panel(PanelMake.PLAIN, "Most of you named the Mole in ${quizzes.count { it.isFound(mole) }} of ${quizzes.size} quizzes, so the pot gets ${bonus.dollars} more").at(bare(2, JOURNAL, WIDE - 4, ASK - JOURNAL), PileId("bonus"))
     },
@@ -101,6 +102,12 @@ private fun asking(at: Int, many: Int, question: Question, top: Int): List<PileV
         Panel(PanelMake.DARK_SCREEN, question.answers[index]).at(place, TheMole.answer(at, index), "Answer")
     }
 }
+
+/** What was right of the Mole. */
+private fun MoleState.confessed(question: Question) = listOf(
+    Panel(PanelMake.GREEN_SCREEN, question.words, lead = question.about).at(bare(0, 0, WIDE, 18), PileId("question"), "Question"),
+    Panel(PanelMake.DARK_SCREEN, question.answers[question.of.getValue(mole)]).at(bare(0, 20, WIDE, 14), PileId("answer"), "Answer"),
+)
 
 /** Over all of the set, with [words] at its foot. */
 private fun screen(make: PanelMake, words: String? = null) = listOfNotNull(

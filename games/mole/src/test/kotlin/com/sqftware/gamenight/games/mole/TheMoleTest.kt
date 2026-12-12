@@ -4,11 +4,13 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -68,7 +70,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
                 var other = state.copy(mole = suspects.last())
                 assertNotEquals(TheMole.view(state, state.mole), TheMole.view(other, state.mole))
 
-                while (state.phase != Phase.MONEY) {
+                while (state.phase != Phase.CONFESSING) {
                     assertAlikeBut(suspects, state, other, "$players players, seed $seed, ${state.phase}")
 
                     val able = state.able()
@@ -147,7 +149,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
 
     @Test
     fun noScreenTellsWhetherItsPlayerIsTheMoleUntilTheyPeek() = everyMatch { match, told ->
-        if (match.state.phase < Phase.MONEY) assertAlikeWithoutAPeek(match, match.state.copy(mole = match.state.left.first { it != match.state.mole }), told)
+        if (match.state.phase < Phase.CONFESSING) assertAlikeWithoutAPeek(match, match.state.copy(mole = match.state.left.first { it != match.state.mole }), told)
     }
 
     private fun timing(state: MoleState) = listOf(TheMole.waitingOn(state, state.able().toSet()), TheMole.timer(state), TheMole.showsTimer(state), TheMole.pause(state), TheMole.onward(state) == null, TheMole.isContested(state))
@@ -193,6 +195,16 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
         val quiz = quiz(bob to listOf(0, 1), cat to listOf(0, 1)).copy(finished = listOf(bob))
 
         assertEquals(listOf(cat, bob), quiz.fromTheLowest(listOf(bob, cat), mole = ann))
+    }
+
+    @Test
+    fun onceUnmaskedTheMoleIsSeenToHaveDoneWhatTheLastQuizAsked() {
+        val state = start().until(Phase.CONFESSING)
+        val shown = generateSequence(state) { TheMole.onward(it) }.takeWhile { it.phase == Phase.CONFESSING }.toList()
+        fun MoleState.words(pile: String) = TheMole.view(this, ann).piles.filter { it.id.name == pile }.map { (it.pieces.single() as Panel).words }
+
+        assertEquals("the last question is who it is", listOf(state.mole.named), state.words("name"))
+        assertEquals(state.quizzes.last().questions.dropLast(1).map { listOf(it.words, it.answers[it.of.getValue(state.mole)]) }, shown.drop(1).map { it.words("question") + it.words("answer") })
     }
 
     @Test

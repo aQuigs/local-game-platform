@@ -255,7 +255,8 @@ object WheelOfFortune : Stocked<WheelState> {
     private fun WheelState.solving(line: String): WheelState = when {
         line == puzzle.text -> solved()
         isBonus -> copy(missed = line, notice = Notice("It isn't $line.", sound = Sound.BUST))
-        else -> passed("guesses wrong.")
+        // All on one line of a small phone, with room for who is up
+        else -> passed("is wrong.").run { if (line.length > 30) this else copy(notice = Notice("It isn't $line. ${turn.named} is up.")) }
     }
 
     private fun WheelState.solved(): WheelState {

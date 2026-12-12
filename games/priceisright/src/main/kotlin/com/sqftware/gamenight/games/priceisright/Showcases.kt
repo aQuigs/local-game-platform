@@ -72,14 +72,14 @@ data class Showcases(
         return if (winnings.size > 1) Notice("Both as close! Each wins their own", sound = Sound.CHEER) else Notice(if (sum == prices.sum()) "is so close, and wins both!" else "wins the showcase!", winner, Sound.CHEER)
     }
 
-    override fun set() = showcases[now].mapIndexed { at, prize ->
-        (if (isShown || at < shown) Panel(PanelMake.STAGE, prize.name) else Panel(PanelMake.DOORS)).at(bare(0, at * 15, 84, 14), PileId("stage$at"))
+    override fun set() = showcases[now].flatMapIndexed { at, prize ->
+        onStage(prize, row = at * 16, tall = 10, of = "$at", isShut = !isShown && at >= shown)
     } + finalists.sortedBy { it.index }.flatMapIndexed(::podium)
 
     private fun podium(at: Int, seat: Seat): List<PileView> {
         val column = at * 43
         val own = owners.indexOf(seat)
-        val bid = lectern(at * 2 + 1, bare(column, 46, 41, 18), bids.getOrNull(own)?.dollars.orEmpty(), seat.named, isFaded = isOver && seat !in winnings)
+        val bid = lectern(at * 2 + 1, bare(column, 49, 41, 15), bids.getOrNull(own)?.dollars.orEmpty(), seat.named, isFaded = isOver && seat !in winnings)
         if (own !in 0 until told) return listOf(bid)
 
         return listOf(

@@ -60,6 +60,8 @@ private fun JeopardyState.screen(): List<PileView> {
         Panel(PanelMake.SCREEN, category.title + stake?.let { " for ${it.dollars}" }.orEmpty()).at(bare(0, 0, SET, 8), PileId("heading")),
         shown.at(bare(0, 8, SET, 33), Jeopardy.screen, "Clue"),
         Panel(PanelMake.LIGHT).at(bare(0, 41, SET, 3), PileId("light"), "Light").takeIf { phase == Phase.BUZZING },
+        // The keys cover the podiums
+        Panel(PanelMake.CLOCK).at(bare(SET / 2 - 6, 42, 12, 12), PileId("clock"), "Clock").takeIf { asked.isNotEmpty() && Jeopardy.timer(this) != null },
         Panel(PanelMake.PRICE, clue.answers.first()).at(bare(0, 45, SET, 11), PileId("answer"), "The right answer").takeIf { phase >= Phase.SHOWN },
     )
 }
@@ -73,6 +75,7 @@ private fun JeopardyState.podium(seat: Seat): List<PileView> {
     fun Panel.over(row: Int, rows: Int, id: PileId, label: String = "", isFaded: Boolean = false) = at(bare(left, row, wide, rows), id, label, isFaded)
 
     return listOfNotNull(
+        Panel(PanelMake.SCREEN, sealed[seat].orEmpty()).over(57, 13, Jeopardy.said(seat), "Answer").takeIf { seat == read && reply == null },
         reply?.run { Panel(PanelMake.SCREEN, said.ifEmpty { "No answer" }, lead = (if (worth > 0) "+" else "") + worth.dollars).over(57, 13, Jeopardy.said(seat), "Answer", isFaded = this !in counted) },
         Panel(PanelMake.LIGHT).over(71, 3, PileId("time${seat.index}"), "Time").takeIf { seat in asked && Jeopardy.timer(this) != null },
         Panel(PanelMake.SCREEN, scores[seat.index].dollars).over(74, 9, PileId("score${seat.index}"), "Money"),

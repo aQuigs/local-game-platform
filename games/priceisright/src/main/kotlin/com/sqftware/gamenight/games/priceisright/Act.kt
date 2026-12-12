@@ -59,10 +59,10 @@ internal fun number(word: String, most: Int) = Move.Write(word, 1, most, signs =
 /** The choice of a pile that stands for something. */
 internal fun flip(pile: PileId) = Move.Flip(pile, pile)
 
-/** A prize, and under its name what the announcer says of it, or the doors that it is still behind. */
-internal fun onStage(prize: Product, row: Int = 0, isShut: Boolean = false): List<PileView> = listOf(
-    (if (isShut) Panel(PanelMake.DOORS) else Panel(PanelMake.STAGE, prize.name)).at(bare(0, row, 84, 15), PileId("stage")),
-    Panel(PanelMake.PLAIN, if (isShut) "" else prize.line).at(bare(2, row + 15, 80, 6), PileId("line")),
+/** A prize, so [tall], and under its name what the announcer says of it, or the doors that it is still behind. Each [of] several has piles of its own. */
+internal fun onStage(prize: Product, row: Int = 0, tall: Int = 15, of: String = "", isShut: Boolean = false): List<PileView> = listOf(
+    (if (isShut) Panel(PanelMake.DOORS) else Panel(PanelMake.STAGE, prize.name)).at(bare(0, row, 84, tall), PileId("stage$of")),
+    Panel(PanelMake.PLAIN, if (isShut) "" else prize.line).at(bare(2, row + tall, 80, 6), PileId("line$of")),
 )
 
 internal fun tag(id: String, place: PilePlace.Cell, words: String, lead: String = "", isFaded: Boolean = false) =

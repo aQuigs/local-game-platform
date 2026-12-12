@@ -33,6 +33,8 @@ class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
 
     private fun DealState.played(move: Move, seat: Seat = turn) = DealOrNoDeal.play(this, seat, move)
 
+    private fun DealState.onward() = checkNotNull(DealOrNoDeal.onward(this))
+
     /** With every offer turned down on the way to opening these. */
     private fun DealState.opening(numbers: Iterable<Int>) = numbers.fold(this) { state, number -> state.ready().played(DealOrNoDeal.open(number)) }
 
@@ -84,7 +86,7 @@ class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
 
     @Test
     fun whoeverIsDoneIsPassedOver() {
-        val dealt = checkNotNull(DealOrNoDeal.onward(start().played(DealOrNoDeal.pick(1)).opening(2..7))).played(DealOrNoDeal.deal)
+        val dealt = start().played(DealOrNoDeal.pick(1)).opening(2..7).onward().played(DealOrNoDeal.deal).played(DealOrNoDeal.dealForSure).onward()
         val bobs = dealt.played(DealOrNoDeal.comeOn, bob).ready().played(DealOrNoDeal.pick(1)).opening(2..7).ready()
 
         assertEquals(bob to Phase.OPENING, bobs.turn to bobs.phase)
@@ -95,7 +97,13 @@ class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
         val offered = checkNotNull(DealOrNoDeal.onward(start().played(DealOrNoDeal.pick(1)).opening(2..7)))
         assertEquals(listOf<Move>(DealOrNoDeal.deal, DealOrNoDeal.noDeal), DealOrNoDeal.legalMoves(offered, ann))
 
-        val sold = offered.played(DealOrNoDeal.deal)
+        val asked = offered.played(DealOrNoDeal.deal)
+        assertEquals(offered, asked.played(DealOrNoDeal.neverMind))
+
+        val sure = asked.played(DealOrNoDeal.dealForSure)
+        assertEquals("shut for a moment more", listOf(Panel(PanelMake.CASE, "1")), sure.panel("podium").pieces)
+
+        val sold = sure.onward()
         assertEquals(listOf(offered.stage.offers.single(), null), sold.stages.map { it.won })
         assertEquals(listOf(Panel(PanelMake.OPEN_CASE, "$.01")), sold.panel("podium").pieces)
         assertEquals(listOf(Panel(PanelMake.PLAIN, offered.stage.offers.single().money, lead = "Deal")), sold.panel("offer").pieces)
@@ -116,14 +124,16 @@ class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
         assertEquals(listOf(DealOrNoDeal.keep(last.stage), DealOrNoDeal.trade(last.stage)), DealOrNoDeal.legalMoves(last, ann))
         assertEquals(listOf(Panel(PanelMake.CASE, "26")), last.panel("case26").pieces)
 
-        assertEquals(1, last.played(DealOrNoDeal.keep(last.stage)).stage.won)
-        assertEquals(100_000_000, last.played(DealOrNoDeal.trade(last.stage)).stage.won)
+        val kept = last.played(DealOrNoDeal.keep(last.stage))
+        assertNull("nothing tells what it has before it opens", kept.stage.won)
+        assertEquals(1, kept.onward().stage.won)
+        assertEquals(100_000_000, last.played(DealOrNoDeal.trade(last.stage)).onward().stage.won)
     }
 
     @Test
     fun whoeverWinsJustWhatTheyTurnedDownIsNotShownToHaveDealt() {
         val last = alone().played(DealOrNoDeal.pick(1)).opening(2..25).ready().run { copy(stages = stages.with(ann, stage.copy(offers = listOf(1)))) }
-        val over = last.played(DealOrNoDeal.keep(last.stage))
+        val over = last.played(DealOrNoDeal.keep(last.stage)).onward()
 
         assertEquals(1, over.stage.won)
         assertTrue(DealOrNoDeal.view(over, bob).piles.none { it.id.name == "offer" })
@@ -159,7 +169,7 @@ class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
         val back = alone.played(DealOrNoDeal.pick(1)).opening(2..7).ready()
         assertEquals(ann to Phase.OPENING, back.turn to back.phase)
 
-        val won = back.opening(8..25).ready().let { it.played(DealOrNoDeal.trade(it.stage)) }
+        val won = back.opening(8..25).ready().let { it.played(DealOrNoDeal.trade(it.stage)) }.onward()
         assertEquals(won.notice, checkNotNull(DealOrNoDeal.onward(won)).notice)
     }
 

@@ -61,8 +61,8 @@ data class CliffHangers(
     }
 
     override fun set() = prizes.mapIndexed { index, prize ->
-        tag("price$index", bare(index * 28, 51, 28, 14), if (index < told) prize.price else "?", lead = guesses.getOrNull(index)?.let { "You said ${it.dollars}" }.orEmpty(), isFaded = index > now)
-    } + Panel(PanelMake.STAGE, prizes[now].name).at(bare(0, 0, 84, 13), PileId("small")) + climb().at(bare(0, 14, 84, 36), "Cliff", climbed.count { it > 0 }) + onStage(trip, row = 68)
+        tag("price$index", bare(index * 28, 54, 28, 14), if (index < told) prize.price else "?", lead = guesses.getOrNull(index)?.let { "You said ${it.dollars}" }.orEmpty(), isFaded = index > now)
+    } + onStage(prizes[now], tall = 12, of = "small") + climb().at(bare(0, 18, 84, 36), "Cliff", climbed.count { it > 0 }) + onStage(trip, row = 69)
 
     companion object {
         val guess = number("Guess", 3)

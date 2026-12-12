@@ -126,8 +126,8 @@ data class FeudState(
 
     fun familyOf(seat: Seat): Family = lines.entries.first { seat in it.value }.key
 
-    /** Who stands at the podium for [family], the next of them each round. */
-    fun podium(family: Family): Seat = lines.getValue(family).let { it[number % it.size] }
+    /** Who stands at the podium for [family], the next of them each round, or after so many more [misses]. */
+    fun podium(family: Family, misses: Int = 0): Seat = lines.getValue(family).let { it[(number + misses) % it.size] }
 
     fun isTyping(seat: Seat): Boolean = when (phase) {
         Phase.FACING, Phase.PLAYING -> seat == round.turn
@@ -151,6 +151,9 @@ object FamilyFeud : Stocked<FeudState> {
     internal val times = listOf(1, 1, 2, 3)
     internal const val STRIKES = 3
     internal const val ENOUGH = 200
+
+    /** As little as anyone could call close to that. */
+    private const val CLOSE = 150
     private const val GOAL = 300
     private const val FAST = 5
 
@@ -176,7 +179,7 @@ object FamilyFeud : Stocked<FeudState> {
 
     override fun howToPlay(rules: Rules) = listOf(
         "Two families guess what 100 people said in a survey. The more of them said it, the more points it's worth. The surveys are made up, and the points are our guess at what 100 Americans would say.",
-        "One from each family comes to the podium. Whoever buzzes in first answers first. The top answer wins the podium, or else the higher of the two. If neither is up there, nobody scores. The winner decides: their family plays the board, or passes it to the other.",
+        "One from each family comes to the podium. Whoever buzzes in first answers first. The top answer wins the podium, or else the higher of the two. If neither is up there, the rest of you answer in turn, one family and then the other, and the first answer that's up there wins it. The winner decides: their family plays the board, or passes it to the other.",
         "The family that plays answers one at a time, with ${TO_ANSWER.inWholeSeconds} seconds each. No helping! An answer that isn't up there is a strike.",
         "Find every answer, and the points are yours. But after $STRIKES strikes, the other family can steal them with one answer. They talk it over, and the first of them to send one speaks for them all.",
         "Once the board is open, the family with the points can give them up, if the others said something that should have counted.",
@@ -321,18 +324,19 @@ object FamilyFeud : Stocked<FeudState> {
         }
     }
 
+    /** Once the first two have both missed, whoever is next is right with any answer that is up there. */
     private fun FeudState.faced(): FeudState {
         val best = round.open.minOrNull()
         val isFirst = round.said.size == 1
 
         return when {
-            best == 0 || best != null && !isFirst -> podium(round.said.first { (_, said) -> said.at == best }.first).let { copy(phase = Phase.CHOOSING, round = round.copy(turn = it), notice = Notice("wins the podium. Play or pass?", it)) }
-            isFirst -> podium(round.said.last().first.other).let { facing(it, Notice(if (best == null) "can win it with any answer" else "can win it with a higher answer", it)) }
+            best == 0 || best != null && !isFirst -> round.said.indexOfFirst { (_, said) -> said.at == best }.let { podium(round.said[it].first, misses = it / 2) }.let { copy(phase = Phase.CHOOSING, round = round.copy(turn = it), notice = Notice("wins the podium. Play or pass?", it)) }
+            round.said.size < lines.values.maxOf { it.size } * 2 -> podium(round.said.last().first.other, misses = round.said.size / 2).let { facing(it, Notice(if (best == null) "can win it with any answer" else "can win it with a higher answer", it)) }
             else -> won(null)
         }
     }
 
-    private fun FeudState.playing(family: Family) = copy(round = round.copy(playing = family)).up(podium(family))
+    private fun FeudState.playing(family: Family) = copy(round = round.copy(playing = family)).up(podium(family, misses = (round.said.size - 1) / 2))
 
     /** The one who stands after [last] answers next. */
     private fun FeudState.up(last: Seat): FeudState {
@@ -395,7 +399,7 @@ object FamilyFeud : Stocked<FeudState> {
 
         return when {
             fast.opened < fast.players.size * finals.size -> next.copy(notice = Notice("${next.total} points", sound = Sound.CHEER.takeIf { !isWon && next.total >= ENOUGH }))
-            !isWon && fast.said.values.any { it.isArguable } -> copy(phase = Phase.ASKED, notice = Notice("$total points. ${ahead?.other?.word}, is that close enough?"))
+            !isWon && total >= CLOSE && fast.said.values.any { it.isArguable } -> copy(phase = Phase.ASKED, notice = Notice("$total points. ${ahead?.other?.word}, is that close enough?"))
             else -> done(isWon)
         }
     }
