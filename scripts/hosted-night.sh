@@ -483,6 +483,19 @@ link() {
   give_name && await_screen '*: Deck, 26 cards' && said 1 'At the table: Mac, Ann' host
 }
 
+# The app killed twice in a game at a table hosted on this computer: it gets its seat back from home, then by the same link
+killed() {
+  link && turn_cards 1 || return
+
+  adb shell am force-stop $APP
+  adb shell am start -W -n $APP/.MainActivity > /dev/null
+  tap 'Rejoin Mac*table' && await_screen '*: Deck, *' || return
+
+  adb shell am force-stop $APP
+  open_in_chrome http://$HERE:$OPENED/join
+  await_screen '*: Deck, *'
+}
+
 # A table hosted on this computer, whose invite is opened by a phone with the app: its browser brings the app to the front
 invited() {
   local invite
@@ -521,13 +534,13 @@ run() {
 case $BUILD in
   debug)
     APKS=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk)
-    SCENARIOS=(night shithead hearts dominoes train uno phase10 flip7 silent away visit link invited)
+    SCENARIOS=(night shithead hearts dominoes train uno phase10 flip7 silent away visit link killed invited)
     need $APKS[1] assembleDebug
     need $APKS[2] assembleDebugAndroidTest
     ;;
   release)
     APKS=(app/build/outputs/apk/release/app-release.apk)
-    SCENARIOS=(smoke silent away visit link invited)
+    SCENARIOS=(smoke silent away visit link killed invited)
     need $APKS[1] assembleRelease
     ;;
   *)

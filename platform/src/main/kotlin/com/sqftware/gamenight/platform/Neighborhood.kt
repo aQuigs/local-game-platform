@@ -6,16 +6,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.serialization.Serializable
 
 private val LOOK_AGAIN = 3.seconds
 
 /** What a host puts up for devices looking for a table: who is hosting, and the game played there. */
+@Serializable
 data class Sign(val host: String, val game: String)
 
 /**
  * A table open to this device: nearby, or [far] away. One whose address was typed has no [sign] until its host answers, and
  * its [id] is where it was typed to be. Found or typed, one table is [at] the same place.
  */
+@Serializable
 data class OpenTable(val id: String, val sign: Sign?, val far: Boolean = false, val at: String = id)
 
 /** A way to tables hosted on other devices. Whatever it cannot do, it fails at with an [IOException]. */

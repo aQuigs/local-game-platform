@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.platform.NeighborhoodContract
+import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.socket.UnreachableException
 import com.sqftware.gamenight.transport.socket.freePort
@@ -51,6 +52,23 @@ class LanNeighborhoodTest : NeighborhoodContract() {
 
             assertEquals("a table found afresh is listed again", table, found())
         }
+    }
+
+    @Test
+    fun aTableFoundBeforeTheAppWasLastClosedIsReachedAtItsAddress() = nearby {
+        val asked = mutableListOf<String>()
+        val reopened = thisMachine(
+            network = object : TestNetwork() {
+                override suspend fun reaching(address: String, connect: suspend () -> Unit) {
+                    asked += address
+                    throw IOException("there is nothing there")
+                }
+            },
+        )
+
+        runCatching { reopened.visit(OpenTable("found:ann", sign, at = "10.0.2.2")) { } }
+
+        assertEquals(listOf("10.0.2.2"), asked)
     }
 
     @Test

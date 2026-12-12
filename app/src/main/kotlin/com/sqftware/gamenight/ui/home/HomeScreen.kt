@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,7 +44,10 @@ import com.sqftware.gamenight.wordsFor
 
 const val INVITE_TAG = "invite"
 
-/** Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [medium] at a time. */
+/**
+ * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [medium] at
+ * a time. A [rejoinable] table may be holding a seat for them.
+ */
 @Composable
 fun HomeScreen(
     games: List<Game<*>>,
@@ -56,6 +60,7 @@ fun HomeScreen(
     onMedium: (PieceKind) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
+    rejoinable: OpenTable?,
     onJoin: () -> Unit,
     invitedTo: (String) -> OpenTable?,
     considered: OpenTable?,
@@ -84,7 +89,14 @@ fun HomeScreen(
             TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.home_rename)) }
         }
 
-        Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
+        if (rejoinable == null) {
+            Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
+        } else {
+            Button(onClick = { onAccept(rejoinable) }, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table), textAlign = TextAlign.Center)
+            }
+            OutlinedButton(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
+        }
         OutlinedButton(onClick = { pasting = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_invite)) }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

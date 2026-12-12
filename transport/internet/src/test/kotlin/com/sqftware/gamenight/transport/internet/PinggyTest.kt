@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestPresence
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.platform.place
@@ -130,7 +131,7 @@ class PinggyTest {
         val invites = ann.invitation.filterIsInstance<Invitation.Open>()
         val invite = invites.first().code
 
-        val visits = Visits()
+        val visits = Visits(TestStore())
         val bea = visits.to(internet.tableAt(invite)!!)
         val visiting = launch { bea.stay("Bea", Duration.ZERO, internet, TestPresence()) }
         val key = bea.visit.first { it.place != null }.key
