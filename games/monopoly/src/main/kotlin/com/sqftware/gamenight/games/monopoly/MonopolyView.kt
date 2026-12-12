@@ -85,11 +85,11 @@ private fun building(spot: Int): Cell {
 
 private fun MonopolyState.board(): List<PileView> {
     val (jailed, others) = stillIn.partition { player(it).jailed != null }
-    fun glow(seats: List<Seat>) = if (turn in seats) mapOf(0 to Glow.MOVED) else emptyMap()
-    val spaces = others.groupBy { player(it).spot }.map { (spot, seats) -> tokens(PileId("space $spot"), Board.spaces[spot].title, seats.map { tokens[it.index] }, if (spot == Board.jail && seats.size + jailed.size > 1) visiting else standing(spot)).copy(glow = glow(seats)) }
+    fun tokensOf(id: PileId, label: String, seats: List<Seat>, place: Cell) = tokens(id, label, seats.map { tokens[it.index] }, place).copy(glow = if (turn in seats) mapOf(0 to Glow.MOVED) else emptyMap())
+    val spaces = others.groupBy { player(it).spot }.map { (spot, seats) -> tokensOf(PileId("space $spot"), Board.spaces[spot].title, seats, if (spot == Board.jail && seats.size + jailed.size > 1) visiting else standing(spot)) }
     val built = holdings.keys.map { property -> tokens(PileId("houses ${property.name}"), "Houses on ${property.title}", buildings(property), building(Board.spot(Space.Lot(property)))) }
 
-    return (spaces + built + tokens(PileId("jail"), "Jail", jailed.map { tokens[it.index] }, jail).copy(glow = glow(jailed))).filter { it.pieces.isNotEmpty() } +
+    return (spaces + built + tokensOf(PileId("jail"), "Jail", jailed, jail)).filter { it.pieces.isNotEmpty() } +
         PileView(Piles.dice, "Dice", PileLayout.SPREAD, dice.map(::Die), tray, kind = PieceKind.DIE, rolls = dice.map { rolls }) +
         inMiddle()
 }

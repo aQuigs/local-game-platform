@@ -205,10 +205,11 @@ object Backgammon : Game<BackgammonState> {
         val reached = trips.map { pile(it.by, it.to) }
 
         fun cell(owner: Seat, point: Int, label: String, cell: PilePlace.Cell): PileView {
+            val id = pile(owner, point)
             val mine = List(position[owner, point]) { Checker(owner.color) }
             val theirs = if (point == OFF || point == BAR) emptyList() else List(position[owner.other, across(point)]) { Checker(owner.other.color) }
 
-            return PileView(pile(owner, point), label, PileLayout.COLUMN, mine + theirs, cell, kind = PieceKind.CHECKER, glow = if (pile(owner, point) in reached) mapOf(0 to Glow.MOVED) else emptyMap())
+            return PileView(id, label, PileLayout.COLUMN, mine + theirs, cell, kind = PieceKind.CHECKER, glow = if (id in reached) mapOf(0 to Glow.MOVED) else emptyMap())
         }
 
         val points = (1 until BAR).map { point ->
@@ -294,9 +295,9 @@ object Backgammon : Game<BackgammonState> {
     private fun BackgammonState.takenBackTo(before: BackgammonState) = if (stage is Stage.Moving) copy(stage = stage.copy(before = before)) else this
 
     private fun BackgammonState.stepped(step: Step): BackgammonState {
-        val trip = Trip(turn, step.from, step.to, position.hits(turn, step))
-        val last = trips.lastOrNull()
-        val went = if (last?.to == trip.from) trips.dropLast(1) + trip.copy(from = last.from, hits = last.hits || trip.hits) else trips + trip
+        val last = trips.lastOrNull()?.takeIf { it.to == step.from }
+        val trip = Trip(turn, last?.from ?: step.from, step.to, hits = last?.hits == true || position.hits(turn, step))
+        val went = (if (last == null) trips else trips.dropLast(1)) + trip
         val words = went.joinToString { it.words } + if (went.any { it.hits }) ", and hits!" else ""
         val after = copy(position = position.after(turn, step), stage = Stage.Moving(left - step.die), trips = went, said = Notice("moves $words", turn))
 
