@@ -70,6 +70,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.isTimeUp
+import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -124,9 +125,7 @@ class CatalogTest {
 
     private fun <S> Game<S>.comesToARace(): Boolean {
         val random = Random(1)
-        val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { match ->
-            match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) } ?: match.takeIf { it.timer != null }?.timeUp()
-        }
+        val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { it.next(random) }
 
         return matches.take(LONGEST).any { it.isRace }
     }

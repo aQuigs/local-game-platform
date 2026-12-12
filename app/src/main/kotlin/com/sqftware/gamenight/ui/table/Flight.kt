@@ -204,6 +204,7 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val travels = travels(before, now) { drawn.drag.isDropped && drawn.drag.holds(it) }
+    val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
     val (taken, others) = (travels - dropped).entries.partition { (to, from) -> isTaken(before, from, now, to) }
     val onBoard = travels.keys.any { now.isOnBoard(it.pile) }
@@ -211,7 +212,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val isTaking = taken.isNotEmpty() && onBoard
 
     fun legs(some: List<Map.Entry<PiecePlace, PiecePlace>>, span: ClosedFloatingPointRange<Float>) = some.map { (to, from) ->
-        Leg(now[to] ?: before.inSight(from), drawn[from], to, span, raised = if (now.isOnBoard(to.pile)) RAISED else 0f)
+        Leg(faces[to], drawn[from], to, span, raised = if (now.isOnBoard(to.pile)) RAISED else 0f)
     }
 
     // Those taken first, to be drawn under what takes them

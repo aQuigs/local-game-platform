@@ -5,6 +5,10 @@ import com.sqftware.gamenight.words.WordList
 import kotlin.math.abs
 import kotlin.random.Random
 
+/** This match a step on, with any move made by a seat that has some sense, or null once it is over. */
+fun <S> Match<S>.next(random: Random): Match<S>? =
+    onward ?: able.randomOrNull(random)?.let { seat -> play(seat, checkNotNull(snapshot(seat).sensibleMove(random)), version) } ?: takeIf { it.timer != null }?.timeUp()
+
 /**
  * The move of those offered that a player with some sense makes: three times in four a play of the lowest rank it sees it
  * may, sooner one that breaks up no set, and otherwise any at all. A game of shedding cards may never end if every move is

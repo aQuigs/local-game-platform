@@ -94,6 +94,19 @@ fun travels(before: TableView, now: TableView, dropped: (PiecePlace) -> Boolean 
     return (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
 }
 
+/**
+ * What each piece that [travels] is seen as on its way: what it is, or where it ends up hidden, what it was. But where more than one
+ * pile hides more than it did, as when a deck that runs out is made anew, nobody can tell which went where, and only their backs are seen.
+ */
+fun facesOnTheWay(before: TableView, now: TableView, travels: Map<PiecePlace, PiecePlace> = travels(before, now)): Map<PiecePlace, Piece?> {
+    val hid = before.piles.associate { it.id to it.hidden }
+    val isPlain = now.piles.count { it.hidden > (hid[it.id] ?: 0) } <= 1
+
+    return travels.mapValues { (to, from) -> now[to] ?: before.inSight(from).takeIf { isPlain } }
+}
+
+private val PileView.hidden: Int get() = pieces.count { it == null }
+
 /** Chips, or where they [areBills] those, of such [worths] that go [from] one place for them [to] another. */
 data class Payment(val from: PileId, val to: PileId, val worths: List<Int>, val areBills: Boolean = false)
 
