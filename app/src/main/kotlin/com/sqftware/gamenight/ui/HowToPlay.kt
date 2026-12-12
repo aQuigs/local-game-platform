@@ -95,7 +95,7 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
             for (worth in guide.worths) {
                 WorthRow(worth)
             }
-            Paragraphs(guide.howToPlay.drop(1))
+            Paragraphs(guide.howToPlay.drop(1) + stringResource(R.string.how_to_play_closeup))
 
             if (guide.rules.isNotEmpty()) {
                 Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)

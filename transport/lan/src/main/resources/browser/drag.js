@@ -1,5 +1,5 @@
 // How far the pointer goes, in pixels, before it is no longer a click
-const SLOP = 6;
+export const SLOP = 6;
 
 // How long a piece stays where it was dropped for the host to say that it may lie there
 const DROPPED = 1000;
@@ -162,6 +162,13 @@ function onRack(tile, isTouch) {
     };
 }
 
+/** Keeps the browser's own click, where the pointer is let go now, from anything, however late it comes. One from the keyboard, which counts none, is no such click. */
+export function swallowClick() {
+    const over = new AbortController();
+    addEventListener('click', (click) => click.isTrusted && click.detail && click.stopPropagation(), { capture: true, signal: over.signal });
+    addEventListener('pointerdown', () => over.abort(), { capture: true, signal: over.signal });
+}
+
 /** Tells `drag` of each move of the pointer that went `down`, and `drop` of its end, up to which what it returns is not aborted. */
 export function follow(down, drag, drop) {
     const over = new AbortController();
@@ -226,10 +233,8 @@ addEventListener('pointerdown', (down) => {
     function drop(up) {
         if (!isDragged) return;
 
-        // The browser's own click, where it is dropped, is not one of the two
-        const swallow = (click) => click.isTrusted && click.stopPropagation();
-        addEventListener('click', swallow, true);
-        setTimeout(() => removeEventListener('click', swallow, true));
+        // It is not one of the two
+        swallowClick();
 
         const { to, stays, places } = up.type === 'pointerup' ? held.drop(up, Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY)) : {};
         // What else is picked is not what was dragged
