@@ -10,7 +10,7 @@ object BoardPictures {
     /** Each [Person] as `FACE_` and their name. */
     val portraits: String by lazy { svg("board/portraits") }
 
-    /** Each letter as `PEN_` and itself, and each stroke of a [Gallows] as `GALLOWS_` and its number. */
+    /** Each letter and sign of a [Move.Write] as `PEN_` and itself, and each stroke of a [Gallows] as `GALLOWS_` and its number. */
     val pen: String by lazy { svg("board/pen") }
 
     val all: String get() = carved + portraits + pen

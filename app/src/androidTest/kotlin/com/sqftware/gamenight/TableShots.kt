@@ -36,6 +36,7 @@ import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
+import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
@@ -93,6 +94,7 @@ import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.bidTag
+import com.sqftware.gamenight.ui.table.keyTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.DiceSet
@@ -499,6 +501,50 @@ class TableShots {
         pick(guess.from, *guess.positions.toIntArray())
         compose.shoot("guesswho-picked")
         GuessWho.shootWon("guesswho")
+    }
+
+    @Test
+    fun aWordOfHangmanWithNumbersAndTheBatmanSymbol() {
+        val rules = Rules.DEFAULT.with(Hangman.numbersOption, true).with(Hangman.batOption, true)
+        val (setter, bea, cat) = seats(3)
+        var match = Match.start(Hangman, players = 3, rules, seed = 0)
+
+        fun play(seat: Seat, move: Move) {
+            match = checkNotNull(match.play(seat, move, match.version))
+        }
+        fun shoot(seat: Seat, name: String, typed: String = ""): WrittenLink {
+            val link = match.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) }
+
+            show(HandTable(3, seat), listOf(link), host, game = Hangman)
+            typed.forEach { compose.onNodeWithTag(keyTag(it)).performClick() }
+            compose.shoot("hangman-$name")
+
+            return link
+        }
+
+        shoot(setter, "think", typed = "BATMAN 1989 ^")
+        play(setter, match.snapshot(setter).moves.filterIsInstance<Move.Write>().single().copy(text = "BATMAN 1989 ^"))
+
+        for ((seat, letter) in listOf(bea to '9', cat to 'A', bea to '7', cat to '0')) {
+            play(seat, Hangman.call(letter))
+            while (match.snapshot(setter).moves.isNotEmpty()) play(setter, match.snapshot(setter).moves.single())
+        }
+
+        // Drawn while it is watched, and not there from the start, for all of it to be seen to have been
+        play(bea, Hangman.call('^'))
+        val watched = shoot(setter, "write")
+        play(setter, match.snapshot(setter).moves.single())
+        compose.runOnUiThread { watched.snapshots.value = match.snapshot(setter) }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.shoot("hangman-written")
+
+        shoot(cat, "call")
+        window = DpSize(360.dp, 640.dp)
+        shoot(cat, "call-small")
+        window = null
+
+        showSetup(Hangman, rules)
+        compose.shoot("hangman-setup")
     }
 
     @Test

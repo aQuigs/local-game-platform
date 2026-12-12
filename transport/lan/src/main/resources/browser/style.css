@@ -360,7 +360,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board:is(.tray, .cardboard, .painted:not(.pits)) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
-    .shared .paper { --rest: 80px; max-width: 46vw; }
+    .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
     .table:has(.shared .desk, .pond) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .pond, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
@@ -1353,9 +1353,11 @@ button.card.can:hover { transform: translateY(-4px); }
 .peg-board .peg.on-2 { stroke: #4ccb72; }
 .peg-board .peg.edge { stroke: #1a0f08; stroke-width: .8; }
 
-.paper { --rest: 415px; width: min(100%, 560px, max(130px, 100dvh - var(--rest)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
+.paper { --rest: 415px; --more: 0px; width: min(100%, 560px, max(130px, 100dvh - var(--rest) - var(--more)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .paper { --rest: 445px; } }
 @media (max-width: 600px) { .far:has(> :nth-child(5)) ~ .shared .paper { --rest: 490px; } }
+/* Another row of keys */
+:where(.table:has(.keyboard > :nth-child(5))) .paper { --more: 49px; }
 .paper.can { cursor: pointer; touch-action: manipulation; }
 .paper .rules { stroke: #b9cbe0; stroke-width: .25; }
 .paper .margin { stroke: #e58aa8; stroke-width: .3; }
@@ -1367,6 +1369,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .table:has(.board) .keyboard { position: absolute; z-index: 5; inset: auto 0 calc(100% + 4px); padding: 8px; border-radius: 12px; background: var(--felt); box-shadow: 0 4px 16px #0009; }
 .keyboard > div { display: flex; justify-content: center; gap: 4px; }
 .keyboard button { flex: 0 1 52px; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--felt-highest); font-weight: 600; touch-action: manipulation; }
+.keyboard .penned { width: 20px; vertical-align: middle; overflow: visible; fill: none; stroke: currentColor; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
 .keyboard button.wide { flex-basis: 78px; font-size: .85rem; }
 .controls > .typed { order: -1; flex-basis: 100%; }
 .typed { height: 2.1rem; font-size: min(1.4rem, 120vw / var(--letters)); line-height: 2.1rem; font-weight: 700; letter-spacing: .15em; text-align: center; white-space: pre; }
