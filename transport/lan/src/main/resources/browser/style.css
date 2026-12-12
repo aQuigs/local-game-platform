@@ -716,6 +716,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
             @media (orientation: portrait) {
                 gap: 4px;
 
+                .far .name { height: 4em; }
                 .far:has(> :nth-child(4)) { flex-wrap: wrap; gap: 4px; }
                 .far:has(> :nth-child(4)) .seat { flex-basis: 30%; }
                 .far:has(> :nth-child(4):last-child) .seat { flex-basis: 40%; }
@@ -902,6 +903,9 @@ body > svg { position: absolute; width: 0; height: 0; }
 .slip.RED { --paper: #f48a7c; }
 .slip.WHITE { --paper: #fff; }
 .card.printed.slip { padding: 0; }
+/* All of each is there to read */
+.hand .slips .cards:has(> .slot) { flex-wrap: wrap; justify-content: center; gap: 4px; padding-right: 0; }
+.hand .slips .cards:has(> .slot) > .slot:nth-child(n) { flex: none; width: var(--card); }
 
 .card.die, .card.pig, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
