@@ -237,6 +237,24 @@ class RoomTest {
     }
 
     @Test
+    fun aHostMayPlayAloneButNotWhileAGuestMayStillBeOnItsWayBack() = runTest {
+        val solo = object : Game<Countdown.State> by Countdown {
+            override val players = 1..4
+        }
+        val room = Room(solo, host = "Ann")
+        val bea = backgroundScope.join(room, "Bea").also { it.place() }
+        room.deal()
+        bea.link()
+
+        bea.guestEnd.close()
+        room.place.first { it.away == setOf(Seat(1)) }
+        assertFalse(room.deal())
+
+        room.gather()
+        assertTrue(room.deal())
+    }
+
+    @Test
     fun aDealReachesEveryGuestAndAMoveByAnyoneIsSeenByAll() = runTest {
         val bea = seated("Bea")
         room.deal()

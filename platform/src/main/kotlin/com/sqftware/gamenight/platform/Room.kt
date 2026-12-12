@@ -177,7 +177,8 @@ class Room(
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
     fun deal(): Boolean = canDeal(seating.getAndUpdate { if (canDeal(it)) dealt(it) else it })
 
-    private fun canDeal(now: Seating) = now.open && now.withoutTheGone().members.size in now.game.players
+    /** Nobody plays alone while the others may still be on their way back. */
+    private fun canDeal(now: Seating) = now.open && now.withoutTheGone().members.size.let { it in now.game.players && (it > 1 || now.members.size == 1) }
 
     private fun dealt(now: Seating): Seating {
         val staying = now.withoutTheGone().withoutVotes()

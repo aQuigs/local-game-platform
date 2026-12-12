@@ -398,11 +398,12 @@ internal class Night(private val seed: Long, private val world: World, private v
         val quiet = complaint() == null
         val here = 1 + sittings.count { it.live }
         val before = screens().map { it.second.link }
+        val isWaited = here == 1 && place.players.size > 1
         val dealt = room.deal()
         if (dealt) deals += game.deal!!
         say("the host deals: $dealt")
 
-        if (quiet && dealt != here in game.players) throw AssertionError("$here are here, and dealing said $dealt")
+        if (quiet && dealt != (here in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
         if (quiet && dealt && place.players.size != here) throw AssertionError("$here are here, and ${place.players} were dealt in")
 
         oldLinks += before

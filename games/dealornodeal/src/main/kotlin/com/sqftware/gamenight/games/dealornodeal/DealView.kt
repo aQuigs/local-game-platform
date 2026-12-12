@@ -26,13 +26,13 @@ private const val DOWN = 13
 
 /** All see the same. */
 internal fun DealState.view(isBanker: Boolean): TableView {
-    val found = opened.map(::sum).toSet()
+    val found = stage.opened.map(stage::sum).toSet()
     val sums = DealOrNoDeal.sums.mapIndexed { index, sum ->
         Panel(PanelMake.SUM, sum.money.drop(1), lead = "$").at(bare(index / DOWN * 52, index % DOWN * 4, 32, 4), PileId("sum$index"), label = if (sum in found) "Gone" else "", isFaded = sum in found)
     }
 
     return TableView(
-        sums + onStage() + podium() + offers(),
+        sums + contestant() + if (phase == Phase.ENTERING) emptyList() else cases() + podium() + offers(),
         notice,
         facts(),
         board = PrintedBoard.STUDIO,
@@ -48,46 +48,46 @@ internal fun DealState.view(isBanker: Boolean): TableView {
 }
 
 /** The cases that are left, and the last to be opened until there is something else to look at. */
-private fun DealState.onStage(): List<PileView> {
-    val last = opened.lastOrNull().takeIf { phase == Phase.OPENING || phase == Phase.CALLING }
+private fun DealState.cases(): List<PileView> {
+    val last = stage.opened.lastOrNull().takeIf { phase == Phase.CALLING || phase == Phase.OPENING && stage.opened.size !in CALLS }
 
     return steps.flatMapIndexed { step, numbers ->
         val left = (PrintedBoard.STUDIO.columns - numbers.count() * 12) / 2
 
         numbers.mapIndexedNotNull { index, number ->
-            val panel = if (number == last) opened(number) else Panel(PanelMake.CASE, "$number").takeIf { number in closed }
+            val panel = if (number == last) stage.opened(number) else Panel(PanelMake.CASE, "$number").takeIf { number in stage.closed }
 
             panel?.at(bare(left + index * 12, 52 + step * 10, 12, 10), DealOrNoDeal.case(number), "Case $number")
         }
     }
 }
 
-private fun DealState.opened(number: Int) = Panel(PanelMake.OPEN_CASE, sum(number).money)
+private fun Stage.opened(number: Int) = Panel(PanelMake.OPEN_CASE, sum(number).money)
+
+private fun DealState.contestant() = Panel(PanelMake.PLAIN, turn.named).at(bare(33, 0, 18, 5), PileId("contestant"))
 
 /** Where the contestant's own case stands, under their name. */
-private fun DealState.podium(): List<PileView> {
+private fun DealState.podium(): PileView {
     val isOpen = phase == Phase.OPENED || phase == Phase.DONE
-    val case = own?.let { if (isOpen) opened(it) else Panel(PanelMake.CASE, "$it") }
+    val case = stage.own?.let { if (isOpen) stage.opened(it) else Panel(PanelMake.CASE, "$it") }
 
-    return listOf(
-        Panel(PanelMake.PLAIN, turn.named).at(bare(33, 0, 18, 5), PileId("contestant")),
-        PileView(DealOrNoDeal.podium, "Case to keep", PileLayout.STACK, listOfNotNull(case), bare(33, 6, 18, 15), kind = PieceKind.PANEL),
-    )
+    return PileView(DealOrNoDeal.podium, "Case to keep", PileLayout.STACK, listOfNotNull(case), bare(33, 6, 18, 15), kind = PieceKind.PANEL)
 }
 
 private fun DealState.offers(): List<PileView> {
-    val now = offers.lastOrNull().takeIf { phase == Phase.OFFERED }
+    val offers = stage.offers
+    val now = offers.lastOrNull().takeIf { phase == Phase.OFFERED || stage.isDeal }
     val before = if (now == null) offers else offers.dropLast(1)
 
     return listOfNotNull(
-        now?.let { Panel(PanelMake.PLAIN, it.money, lead = "Offer").at(bare(33, 23, 18, 12), PileId("offer")) },
+        now?.let { Panel(PanelMake.PLAIN, it.money, lead = if (stage.isDeal) "Deal" else "Offer").at(bare(33, 23, 18, 12), PileId("offer")) },
         before.takeIf { it.isNotEmpty() }?.let { Panel(PanelMake.PLAIN, it.takeLast(3).joinToString(" ") { sum -> sum.money }, lead = "Turned down").at(bare(33, 36, 18, 15), PileId("before")) },
     )
 }
 
 private fun DealState.facts(): List<Fact> {
-    val winnings = won.mapIndexed { seat, sum -> Fact("Won", sum?.money ?: "–", setOf(Seat(seat))) }
-    val toOpen = if (phase == Phase.OPENING) Fact("Cases to open", "$left") else null
+    val winnings = stages.mapIndexed { seat, stage -> Fact("Won", stage.won?.money ?: "–", setOf(Seat(seat))) }
+    val toOpen = if (phase == Phase.OPENING) Fact("Cases to open", "${stage.left}") else null
 
     return winnings + listOfNotNull(banker?.let { Fact("Banker", seats = setOf(it)) }, Fact("Round", "$round"), toOpen)
 }
