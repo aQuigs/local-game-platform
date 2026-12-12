@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
@@ -115,7 +116,7 @@ fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolea
     Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, isPartner(seat), crowded = crowded) }
         val isSecret = ui.view.facts.any { it.isSecret && seat.seat in it.seats }
-        SmallPrint(facts(seat), Modifier.fillMaxWidth(share), lines = lines, isSecret = isSecret, beside = ui.seats.filterNot { it.here }.map(::facts))
+        SmallPrint(facts(seat), Modifier.fillMaxWidth(share).drawnAs(purse(seat.seat)), lines = lines, isSecret = isSecret, beside = ui.seats.filterNot { it.here }.map(::facts))
     }
 }
 
@@ -197,7 +198,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
 
         Column(Modifier.keepingHeight(keepsHeight && !isBesideBoard, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
             if (hasFacts) {
-                SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth(), TextAlign.Start, lines = if (narrow) 2 else 1)
+                SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start).drawnAs(purse(seat.seat)), TextAlign.Start, lines = if (narrow) 2 else 1)
             }
 
             Column {

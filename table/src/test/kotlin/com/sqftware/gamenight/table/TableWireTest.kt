@@ -392,6 +392,15 @@ class TableWireTest {
     }
 
     @Test
+    fun theCashOfEachSeatIsWrittenLikeThis() {
+        val view = TableView(emptyList(), cash = listOf(1500, 0))
+        val written = """{"piles":[],"cash":[1500,0]}"""
+
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
+    }
+
+    @Test
     fun aRollMayKeepAnyOfTheDiceItIsOfferedWith() {
         val offered = Move.Roll(PileId("dice"), listOf(0, 1, 2))
 

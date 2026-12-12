@@ -281,6 +281,11 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .far .stacks { margin-top: 0; transform-origin: top; }
 .stacks .chips, .thrown .chips { position: static; animation: none; }
 .thrown { display: grid; place-content: center; }
+.bill { position: fixed; inset: 0 auto auto 0; box-sizing: border-box; width: 72px; aspect-ratio: 1 / .52; padding: 2.5px; place-content: stretch; background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px #0008; font: 900 5.5px/1 serif; }
+.bill > div { position: relative; display: grid; grid-template-columns: auto auto; place-content: space-between; padding: 1.5px; border: 1px solid var(--ink); outline: 2px solid var(--paper); outline-offset: -3px; background: color-mix(in srgb, var(--paper), var(--ink) 40%); }
+.bill :is(i, b) { display: grid; place-content: center; border: .5px solid var(--ink); background: var(--paper); font-style: normal; }
+.bill i { width: 12px; height: 8px; }
+.bill b { position: absolute; inset: 1px 24%; border-radius: 50%; font-size: 15px; }
 .of-5 { --chip: #b8322a; --mark: var(--cream); }
 .of-25 { --chip: #23784a; --mark: var(--cream); }
 .of-100 { --chip: #26262b; --mark: var(--cream); }

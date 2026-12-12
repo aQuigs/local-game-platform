@@ -413,6 +413,13 @@ class MonopolyRulesTest {
 
     // What is shown, and to whom
 
+    @Test
+    fun everyoneSeesWhatCashEachHas() {
+        val paid = start.owning(bea, BOARDWALK).landing(BOARDWALK)
+
+        for (seat in listOf(ann, bea)) assertEquals(listOf(1450, 1550), Monopoly.view(paid, seat).cash.take(2))
+    }
+
     private fun MonopolyState.seesADesk() = contenders.seats.filter { seat -> Monopoly.view(this, seat).piles.any { (it.place as? PilePlace.Cell)?.shade == Shade.CHOICE } }
 
     private fun MonopolyState.told() = notice?.let { it.text to it.seat }
