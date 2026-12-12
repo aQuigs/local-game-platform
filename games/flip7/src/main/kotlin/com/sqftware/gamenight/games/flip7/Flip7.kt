@@ -122,7 +122,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     val stay = Move.Say("Stay")
     val reward = Move.Say("Score $BONUS extra")
 
-    val giveAway = Move.Say("Make someone else steal")
+    val giveAway = Move.Say("Give it away")
 
     fun flip(left: Int) = Move.Say("Flip ($left to go)", listOf(deck))
 

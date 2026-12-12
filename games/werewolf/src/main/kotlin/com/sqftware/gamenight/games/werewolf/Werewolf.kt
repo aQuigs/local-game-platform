@@ -245,7 +245,7 @@ object Werewolf : Game<WerewolfState> {
 
     private fun WerewolfState.ask(seat: Seat) = when (stage) {
         is Stage.Dark if seat in done -> "Peek again, or change your pick"
-        is Stage.Witching -> "Peek, say whether to heal, and pick someone"
+        is Stage.Witching -> "Peek, answer, and pick someone"
         is Stage.Dark -> "Peek, then pick someone"
         Stage.Day -> "Peek, then accuse or sleep"
         is Stage.Voting -> question(stage.accused)
