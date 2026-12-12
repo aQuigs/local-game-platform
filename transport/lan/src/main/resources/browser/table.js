@@ -533,7 +533,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
                 hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
-                h('span', { class: `hint ${secrets ? 'secret' : ''}`, 'aria-live': 'polite' }, hint()),
+                h('span', { class: `hint ${secrets ? 'secret' : ''}`, 'aria-live': secrets ? 'off' : 'polite' }, hint()),
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
                 h('div', { class: 'buttons' }, buttons()),

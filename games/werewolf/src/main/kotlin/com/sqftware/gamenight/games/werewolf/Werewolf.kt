@@ -235,21 +235,21 @@ object Werewolf : Game<WerewolfState> {
             Print.WITCH -> listOfNotNull((stage as? Stage.Witching)?.attacked.takeIf { Potion.HEAL in potions }).associateWith { "Attacked" }
             else -> emptyMap()
         }
-        val healing = (stage as? Stage.Witching)?.heals?.get(seat)?.let { Fact(if (it) "Healing" else "Not healing", isSecret = true) }
         val pick = listOfNotNull(points[seat].takeIf { stage is Stage.Dark }).associateWith { "Your pick" }
         val prey = if (role == Print.WEREWOLF && stage == Stage.Night) bites.associateWith { at -> "${if (at == points[seat]) "Yours" else "Prey"} ${bites.count { it == at }}/${wolves.size}" } else emptyMap()
 
-        return listOfNotNull(task(seat)?.let { Fact(it, isSecret = true) }, healing) + (learned + pick + prey).map { (of, word) -> Fact(word, seats = setOf(of), isSecret = true) }
+        return listOfNotNull(task(seat)?.let { Fact(it, isSecret = true) }) + (learned + pick + prey).map { (of, word) -> Fact(word, seats = setOf(of), isSecret = true) }
     }
 
-    /** What [seat] is, and what that has it do now. */
+    /** What [seat] is, and what that has it do now, or has had it answer. */
     private fun WerewolfState.task(seat: Seat): String? {
         val role = roles[seat.index]
         val task = when (stage) {
             Stage.Night if role == Print.WEREWOLF -> "pick who to kill"
             Stage.Night if role == Print.SEER -> "pick who to look at"
             Stage.Night if role == Print.DOCTOR -> "pick who to save"
-            is Stage.Witching if role == Print.WITCH && potions.isNotEmpty() -> "you can ${potions.joinToString(" or ") { it.name.lowercase() }}"
+            is Stage.Witching if seat in stage.heals -> if (stage.heals.getValue(seat)) "healing" else "not healing"
+            is Stage.Witching if role == Print.WITCH && potions.isNotEmpty() -> "${potions.joinToString(" or ") { it.name.lowercase() }}?"
             is Stage.Dark -> "pick anyone"
             Stage.Day -> "accuse someone, or sleep"
             else -> return null
