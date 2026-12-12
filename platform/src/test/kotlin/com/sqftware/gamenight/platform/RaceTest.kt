@@ -76,6 +76,28 @@ class RaceTest {
         override fun view(state: Buzz.State, seat: Seat) = Buzz.showing(state.times.map { it.inWholeMilliseconds.toInt() })
     }
 
+    /** Numbers that lie about, each for whoever takes it first. All are shown those taken, in order. */
+    private object Numbers : Game<List<Int>> {
+        fun take(number: Int) = Move.Say("$number")
+
+        override val name = "Numbers"
+        override val players = 2..2
+        override val options = emptyList<RuleOption<*>>()
+        override val medium = PieceKind.CARD
+        override val hasHands = false
+        override val movesStandAlone = true
+
+        override fun howToPlay(rules: Rules) = listOf("Take them all.")
+
+        override fun start(players: Int, rules: Rules, seed: Long) = emptyList<Int>()
+
+        override fun choices(state: List<Int>, seat: Seat) = ((1..4) - state.toSet()).map { number -> take(number).then(prompt = number) { state + number } }
+
+        override fun view(state: List<Int>, seat: Seat) = Buzz.showing(state)
+
+        override fun outcome(state: List<Int>): Outcome? = null
+    }
+
     /** The host's end of a line that is slow both ways. */
     private class Slow(private val line: Connection, private val lag: (message: String) -> Duration) : Connection by line {
         override val incoming: Flow<String> = line.incoming.onEach { delay(lag(it)) }
@@ -123,6 +145,23 @@ class RaceTest {
         for (lag in listOf(0, 5, 50, 70)) {
             assertTheQuickerIsFirst { lag.milliseconds }
         }
+    }
+
+    @Test
+    fun whereMovesStandAloneASeatMakesOneAfterAnotherBeforeItIsShownWhatCameOfTheFirst() = runTest {
+        val room = Room(Numbers, host = "Ann", clock = testTimeSource)
+        val bea = seated(room, "Bea") { line -> Slow(line) { 100.milliseconds } }
+        room.deal()
+
+        val link = bea.link()
+        val seen = link.snapshots.first().version
+        for (number in listOf(3, 3, 1)) {
+            link.play(Numbers.take(number), seen)
+            delay(20.milliseconds)
+        }
+        delay(1_000.milliseconds)
+
+        assertEquals(listOf(3, 1), room.hostLink().snapshots.first().shown)
     }
 
     @Test

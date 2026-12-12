@@ -41,6 +41,7 @@ import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.phase10.Phase10
+import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
@@ -117,12 +118,12 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Mahjong, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Mahjong, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Bs, Coup, RatScrew, Fs, Mahjong, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno), Catalog.filter { it.comesToARace() })
+        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, Mahjong, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno), Catalog.filter { it.comesToARace() })
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {

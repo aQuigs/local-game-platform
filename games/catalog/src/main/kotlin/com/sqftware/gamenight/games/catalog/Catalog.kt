@@ -41,6 +41,7 @@ import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.phase10.Phase10
+import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
@@ -115,6 +116,7 @@ val Catalog: List<Game<*>> = listOf(
     OldMaid,
     PassThePigs,
     Phase10,
+    Pickup,
     Pictionary,
     Pig,
     PsychologicalJiuJitsu,

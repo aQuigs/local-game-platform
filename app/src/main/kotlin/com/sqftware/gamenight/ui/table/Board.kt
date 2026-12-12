@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -200,8 +201,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it leaves height to spare on a phone that is held upright. */
     val isWide = print != null && print.columns > print.rows
 
-    /** What is part of the board and then the farthest first, for what stands nearer to be in front of it. */
-    val cells = cells.toList().sortedWith(compareBy({ (_, pile) -> !pile.kind.look.isBuiltIn }, { (cell, _) -> cell.row })).toMap()
+    /** What is part of the board and then the farthest first, for what stands nearer to be in front of it, but what was thrown down as it landed. */
+    val cells = if (cells.keys.any { it.turn != 0 }) cells else cells.toList().sortedWith(compareBy({ (_, pile) -> !pile.kind.look.isBuiltIn }, { (cell, _) -> cell.row })).toMap()
 
     private val columns = printed?.columns ?: cells.keys.maxOf { it.column + it.columns }
     private val rows = printed?.rows ?: cells.keys.maxOf { it.row + it.rows }
@@ -439,7 +440,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
                             // Around a piece that covers what is printed
                             val disc = if (board.printed != null) Modifier.glowing(why, CircleShape, moved = 0.8f) else Modifier
 
-                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).hopping(why, cell.column).then(ring).then(disc))
+                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why, cell.column).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }

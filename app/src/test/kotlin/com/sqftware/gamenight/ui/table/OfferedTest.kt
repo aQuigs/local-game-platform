@@ -35,6 +35,15 @@ class OfferedTest {
     }
 
     @Test
+    fun aPieceThatCouldOnlyBeTriedIsHeldAsNewOnceItIsRacedFor() {
+        val uncovered = Offered().then(0, listOf(flip, slap), raced = setOf(flip)).then(1, listOf(slap), raced = setOf(slap))
+
+        assertEquals(emptyList<Move>(), uncovered.live(seen = 0))
+        assertEquals(listOf(slap), uncovered.live(seen = 0) { 1 })
+        assertEquals("only the first time", listOf(slap), uncovered.then(2, listOf(slap, flip), raced = setOf(slap, flip)).live(seen = 0) { 1 })
+    }
+
+    @Test
     fun theSlapAfterOnesOwnFlipStaysLive() = assertEquals(listOf(slap), both.making(flip).then(1, listOf(slap)).live(seen = 0))
 
     @Test

@@ -83,7 +83,7 @@ internal class HostedMatch(
 
         when {
             // As a second tap before the first is played would be
-            !match.accepts(seat, move, seen) || held.any { it.seat == seat } -> Unit
+            !match.accepts(seat, move, seen) || held.any { it.seat == seat && (it.move == move || !match.standsAlone(seat, move)) } -> Unit
             match.isRace -> hold(seat, move, seen, after)
             else -> make(seat, move, seen)
         }

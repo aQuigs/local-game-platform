@@ -82,10 +82,11 @@ sealed interface PilePlace {
      * seat whose view it is. One that takes up several [columns] or [rows] of those is at the first of each, and a [PileLayout.ROW]
      * has all of its row, as dice thrown onto the board. A [PileLayout.SPREAD] has its pieces side by side in rows. A heavy line parts it from those in another [part] of the board.
      * One with a [dye] is printed in it on a black board, with its pile's label, which is all there is of a black one.
+     * A [turn] is for what was thrown down, so many degrees clockwise about its middle: where anything was, each pile lies over those before it.
      */
     @Serializable
     @SerialName("cell")
-    data class Cell(val column: Int, val row: Int, val shade: Shade = Shade.PLAIN, val columns: Int = 1, val rows: Int = 1, val part: Int = 0, val dye: Dye? = null) : PilePlace {
+    data class Cell(val column: Int, val row: Int, val shade: Shade = Shade.PLAIN, val columns: Int = 1, val rows: Int = 1, val part: Int = 0, val dye: Dye? = null, val turn: Int = 0) : PilePlace {
         val isUpright: Boolean get() = shade == Shade.HOLES
         val isSlanted: Boolean get() = shade == Shade.SHEET
         val isTriangle: Boolean get() = shade == Shade.TRIANGLE_UP || shade == Shade.TRIANGLE_DOWN

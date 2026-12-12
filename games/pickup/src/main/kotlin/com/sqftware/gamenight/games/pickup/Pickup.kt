@@ -1,0 +1,93 @@
+package com.sqftware.gamenight.games.pickup
+
+import com.sqftware.gamenight.cards.CardGame
+import com.sqftware.gamenight.cards.Faces
+import com.sqftware.gamenight.cards.Pile
+import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.then
+import kotlin.random.Random
+
+data class PickupState(val table: Table, val heap: Heap, val players: Int, val thrower: Seat) {
+    val isThrown: Boolean get() = table[Pickup.pack].isEmpty()
+
+    /** The spots where a card still lies. */
+    val lying: Set<Int> get() = heap.spots.indices.filterTo(mutableSetOf()) { table[Pickup.card(it)].isNotEmpty() }
+}
+
+/** 52 Card Pickup: one seat throws the pack all over the table, and then everyone grabs cards at once. Whoever picks up the most wins. */
+object Pickup : CardGame<PickupState> {
+    override val name = "52 Card Pickup"
+    override val wire = 63
+    override val players = 2..6
+    override val options = listOf(showMoves)
+    override val hasHands = false
+    override val takesTurns = false
+    override val movesStandAlone = true
+
+    internal val pack = PileId("pack")
+    internal val toss = Move.Say("Throw the cards", at = listOf(pack))
+
+    /** The card that lands [at] a spot of the heap. */
+    internal fun card(at: Int) = PileId("card$at")
+
+    internal fun grabbed(seat: Seat) = PileId("grabbed", seat)
+
+    override fun howToPlay(rules: Rules) = listOf(
+        "Pick up the most cards. One player throws the whole pack, and it lands all over the table.",
+        "Then everyone grabs cards at once, as fast as they can. Touch a card to take it.",
+        "You can only take a card with nothing lying on it, so dig for the ones underneath. If two of you go for the same card, whoever is quicker gets it.",
+        "The game ends when the table is clear.",
+    )
+
+    override fun start(players: Int, rules: Rules, seed: Long): PickupState {
+        val random = Random(seed)
+        val cards = standardDeck().shuffled(random)
+
+        return lay(cards, Heap.thrown(cards.size, random), players, thrower = Seat(random.nextInt(players))) { if (random.nextBoolean()) Faces.UP else Faces.DOWN }
+    }
+
+    /** A game whose pack is to land on [heap], from its top card, the last, on down, for [start] and for tests that need to know where every card lands. */
+    internal fun lay(cards: List<Card>, heap: Heap, players: Int, thrower: Seat = Seat(0), faces: (Int) -> Faces = { Faces.UP }): PickupState {
+        val piles = buildMap {
+            for (seat in seats(players)) put(grabbed(seat), Pile(emptyList(), Faces.DOWN, "Picked up"))
+            put(pack, Pile(cards, Faces.DOWN, "Pack", place = middle))
+            heap.spots.forEachIndexed { at, spot -> put(card(at), Pile(emptyList(), faces(at), "", place = spot.cell)) }
+        }
+
+        return PickupState(Table(piles), heap, players, thrower)
+    }
+
+    override fun table(state: PickupState) = state.table
+
+    override fun notice(state: PickupState, seat: Seat) = outcome(state)?.lastWord() ?: if (state.isThrown) null else Notice("has the cards", state.thrower)
+
+    override fun view(state: PickupState, seat: Seat): TableView = super.view(state, seat).copy(ask = if (state.isThrown) "Grab a card with nothing on it" else "Throw the cards")
+
+    override fun choices(state: PickupState, seat: Seat): List<Choice<PickupState>> = when {
+        state.isThrown -> state.heap.clear(state.lying).map { at ->
+            Move.Take(card(at), grabbed(seat)).then(prompt = card(at)) { state.copy(table = state.table.moveAll(card(at), grabbed(seat))) }
+        }
+        seat == state.thrower -> listOf(toss.then { state.copy(table = state.table.dealt(pack, state.heap.spots.indices.map(::card), each = 1)) })
+        else -> emptyList()
+    }
+
+    override fun tries(state: PickupState, seat: Seat) = state.lying.map { Try(Move.Take(card(it), grabbed(seat))) { "That card is under another" } }
+
+    override fun outcome(state: PickupState): Outcome? =
+        if (!state.isThrown || state.lying.isNotEmpty()) null else placedByHighest(state.players) { state.table[grabbed(it)].size }
+}
