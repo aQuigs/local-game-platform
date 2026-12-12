@@ -40,6 +40,7 @@ import com.sqftware.gamenight.games.mancala.Mancala
 import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.millionaire.Millionaire
+import com.sqftware.gamenight.games.mole.TheMole
 import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
@@ -122,6 +123,7 @@ val Catalog: List<Game<*>> = listOf(
     MexicanTrain,
     Millionaire,
     Monopoly,
+    TheMole,
     NoccaNocca,
     OldMaid,
     PassThePigs,

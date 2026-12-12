@@ -1,0 +1,60 @@
+Cats or dogs?|Does the Mole like cats or dogs better?|Cats|Dogs
+Coffee or tea?|Does the Mole drink coffee or tea?|Coffee|Tea|Neither
+Early bird or night owl?|Is the Mole an early bird or a night owl?|Early bird|Night owl
+Beach or mountains?|Would the Mole go to the beach or the mountains?|Beach|Mountains
+Sweet or salty?|Does the Mole snack on sweet or salty?|Sweet|Salty
+How many siblings do you have?|How many siblings does the Mole have?|None|One|Two|Three or more
+Were you the oldest, the youngest or in the middle?|Was the Mole the oldest child, the youngest or in the middle?|Oldest|Youngest|In the middle|Only child
+Window or aisle?|Does the Mole like the window or the aisle?|Window|Aisle
+Does pineapple belong on pizza?|Does the Mole want pineapple on pizza?|Yes|No
+Have you ever broken a bone?|Has the Mole ever broken a bone?|Yes|No
+Are you left-handed or right-handed?|Is the Mole left-handed or right-handed?|Left|Right
+Summer or winter?|Does the Mole like summer or winter better?|Summer|Winter
+Do you play an instrument?|Does the Mole play an instrument?|Yes|I used to|No
+Can you whistle with your fingers?|Can the Mole whistle with their fingers?|Yes|No
+Book or movie?|Would the Mole pick the book or the movie?|Book|Movie
+What would you order?|What would the Mole order?|Burger|Pizza|Tacos|Sushi
+Are you scared of spiders?|Is the Mole scared of spiders?|Yes|No
+Do you like roller coasters?|Does the Mole like roller coasters?|Yes|No
+Bath or shower?|Does the Mole take a bath or a shower?|Bath|Shower
+How do you like your eggs?|How does the Mole like their eggs?|Scrambled|Fried|Boiled|No eggs
+How do you get to sleep?|How does the Mole sleep?|On my back|On my side|On my stomach
+Do you make your bed every day?|Does the Mole make their bed every day?|Yes|No
+Do you sing in the shower?|Does the Mole sing in the shower?|Yes|No
+Which chore do you mind the least?|Which chore does the Mole mind the least?|Dishes|Laundry|Vacuuming|Trash
+What would you take to a party?|What would the Mole take to a party?|Drinks|Snacks|Dessert|Nothing
+Would you go to space?|Would the Mole go to space?|Yes|No
+Which superpower would you pick?|Which superpower would the Mole pick?|Flying|Invisibility|Mind reading|Time travel
+Are you usually early, on time or late?|Is the Mole usually early, on time or late?|Early|On time|Late
+Do you read the instructions first?|Does the Mole read the instructions first?|Yes|No
+Have you ever been on a horse?|Has the Mole ever been on a horse?|Yes|No
+Would you rather cook or clean up?|Would the Mole rather cook or clean up?|Cook|Clean up
+How spicy do you like it?|How spicy does the Mole like it?|Mild|Medium|Hot
+Phone call or text?|Would the Mole rather call or text?|Call|Text
+What would you sing at karaoke?|What would the Mole sing at karaoke?|Rock|Pop|Country|Nothing at all
+Can you drive a stick shift?|Can the Mole drive a stick shift?|Yes|No
+Do you wear glasses or contacts?|Does the Mole wear glasses or contacts?|Yes|No
+Milk, dark or white chocolate?|Which chocolate does the Mole like best?|Milk|Dark|White|None
+Do you cry at movies?|Does the Mole cry at movies?|Often|Sometimes|Never
+City or countryside?|Would the Mole live in the city or the countryside?|City|Countryside
+Which came first for you today?|What did the Mole do first today?|Phone|Coffee|Shower|Breakfast
+Do you believe in ghosts?|Does the Mole believe in ghosts?|Yes|No
+Have you ever won a trophy?|Has the Mole ever won a trophy?|Yes|No
+How many alarms do you set?|How many alarms does the Mole set?|None|One|Two or more
+Do you have a plant that is still alive?|Does the Mole have a plant that is still alive?|Yes|No
+What do you put on fries?|What does the Mole put on fries?|Ketchup|Mayo|Something else|Nothing
+Are you good at keeping secrets?|Is the Mole good at keeping secrets?|Yes|No
+Do you dance at weddings?|Does the Mole dance at weddings?|Always|After a drink|Never
+Which season were you born in?|Which season was the Mole born in?|Spring|Summer|Fall|Winter
+Would you rather be too hot or too cold?|Would the Mole rather be too hot or too cold?|Too hot|Too cold
+Do you collect anything?|Does the Mole collect anything?|Yes|No
+Do you like cilantro?|Does the Mole like cilantro?|Yes|No
+How is your sense of direction?|How is the Mole's sense of direction?|Great|Fine|Terrible
+Have you ever met anyone famous?|Has the Mole ever met anyone famous?|Yes|No
+Paper or screen?|Does the Mole read on paper or on a screen?|Paper|Screen
+Do you eat the crust?|Does the Mole eat the pizza crust?|Yes|No
+Which would you rather lose?|Which would the Mole rather lose?|Keys|Phone|Wallet
+Are you a sore loser?|Is the Mole a sore loser?|Yes|No
+Can you swim a mile?|Can the Mole swim a mile?|Yes|No
+What do you do at a red light?|What does the Mole do at a red light?|Sing|Check the mirror|Just wait
+How do you take your steak?|How does the Mole take their steak?|Rare|Medium|Well done|No steak

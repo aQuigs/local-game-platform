@@ -1,0 +1,101 @@
+<!doctype html>
+<!--
+Grows a thumbprint, after the one on the screen of The Mole: noise that is smoothed along the way that the ridges run and sharpened across it, again and
+again, until ridges are all that is left. Save the picture it shows as app/src/main/res/drawable-nodpi/thumbprint.webp: one for each of INKS.
+-->
+<body style="margin: 0; background: #456">
+<script type="module">
+const [WIDE, TALL] = [384, 480];
+const INKS = [[58, 200, 74], [6, 8, 10]];
+
+/** How far apart ridges are, how far around each point is looked at, and how often. */
+const APART = 11;
+const REACH = 9;
+const TIMES = 14;
+
+// What ridges turn around, across and down: the tops of a whorl, and where they part on either side under it
+const CORES = [[192, 178], [196, 236]];
+const DELTAS = [[40, 400], [350, 410]];
+
+/** Which way the ridges run there. */
+const wayAt = (x, y) => {
+    const turns = (points) => points.reduce((sum, [across, down]) => sum + Math.atan2(y - down, x - across), 0);
+
+    return (turns(CORES) - turns(DELTAS)) / 2;
+};
+
+// The same each time that it is drawn
+let seed = 11;
+const random = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+
+    return seed / 2147483648;
+};
+
+/** What each way weighs of what is around a point, where it runs one of WAYS ways. */
+const WAYS = 48;
+const weights = Array.from({ length: WAYS }, (_, way) => {
+    const turn = way / WAYS * Math.PI;
+    const each = [];
+
+    for (let y = -REACH; y <= REACH; y += 1) {
+        for (let x = -REACH; x <= REACH; x += 1) {
+            const across = -x * Math.sin(turn) + y * Math.cos(turn);
+
+            each.push(Math.exp(-(x * x + y * y) / 32) * Math.cos(2 * Math.PI * across / APART));
+        }
+    }
+    const mean = each.reduce((sum, weight) => sum + weight, 0) / each.length;
+
+    return each.map((weight) => weight - mean);
+});
+
+const ways = new Uint8Array(WIDE * TALL).map((_, at) => Math.round((wayAt(at % WIDE, Math.floor(at / WIDE)) / Math.PI % 1 + 1) * WAYS) % WAYS);
+
+function smoothed(ridges) {
+    return ridges.map((_, at) => {
+        const [x, y] = [at % WIDE, Math.floor(at / WIDE)];
+        const weigh = weights[ways[at]];
+        let [sum, index] = [0, 0];
+
+        for (let down = y - REACH; down <= y + REACH; down += 1) {
+            for (let across = x - REACH; across <= x + REACH; across += 1) {
+                const isThere = across >= 0 && across < WIDE && down >= 0 && down < TALL;
+
+                if (isThere) sum += weigh[index] * ridges[down * WIDE + across];
+                index += 1;
+            }
+        }
+
+        return Math.tanh(sum * .25);
+    });
+}
+
+let ridges = new Float32Array(WIDE * TALL).map(() => random() * 2 - 1);
+for (let time = 0; time < TIMES; time += 1) ridges = smoothed(ridges);
+
+// Where the thumb pressed too lightly
+const blots = Array.from({ length: 70 }, () => [random() * WIDE, random() * TALL, 4 + random() * 14]);
+
+/** How hard the thumb pressed there. */
+function pressed(x, y) {
+    const [across, down] = [(x - WIDE / 2) / (WIDE / 2), (y - TALL / 2) / (TALL / 2)];
+    const edge = 1 - (Math.abs(across) ** 2.1 + Math.abs(down) ** 2.3);
+    const light = blots.reduce((sum, [left, top, size]) => sum + Math.exp(-((x - left) ** 2 + (y - top) ** 2) / size ** 2), 0);
+
+    return Math.min(1, edge * 7) - light * .7;
+}
+
+const canvas = Object.assign(document.createElement('canvas'), { width: WIDE * INKS.length, height: TALL });
+const pen = canvas.getContext('2d');
+const image = pen.createImageData(canvas.width, TALL);
+
+INKS.forEach((ink, column) => ridges.forEach((ridge, at) => {
+    const [x, y] = [at % WIDE, Math.floor(at / WIDE)];
+    const solid = Math.min(Math.max((ridge + .25 + (pressed(x, y) - 1) * 1.4) * 1.6, 0), 1);
+
+    image.data.set([...ink, 255 * solid], (y * canvas.width + column * WIDE + x) * 4);
+}));
+pen.putImageData(image, 0, 0);
+document.body.append(Object.assign(new Image(), { src: canvas.toDataURL('image/webp', .85) }));
+</script>

@@ -50,6 +50,14 @@ const MAKES = {
     TAG: { across: .74, high: .8 },
     SHELF: { across: .9, high: .46, above: .04 },
     CHIP: { across: 1, high: 1 },
+    DARK_SCREEN: { across: .94, high: .9 },
+    GREEN_SCREEN: { across: .94, high: .9 },
+    RED_SCREEN: { across: .94, high: .9 },
+    PRINT: { across: 1, high: 1 },
+    DARK_PRINT: { across: 1, high: 1 },
+    TRAPDOOR: { across: .7, high: .8 },
+    JOURNAL: { across: .7, high: .5 },
+    PAGE: { across: .86, high: .9 },
 };
 
 /** Those that show how much of the table's time is left. */

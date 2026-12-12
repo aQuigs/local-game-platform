@@ -316,6 +316,7 @@ class TableWireTest {
                 """{"type":"prizeWheel","wedges":[{"words":"5","color":"GREEN"},{"words":"90","color":"WHITE"}],"turned":42,"isOnEdge":true}""",
             ChipDrop(listOf(16, 15, 16, 15, 14, 13, 12, 13, 12, 11, 10, 9, 8)) to """{"type":"chipDrop","path":[16,15,16,15,14,13,12,13,12,11,10,9,8]}""",
             Climb(from = 4, to = 9) to """{"type":"climb","from":4,"to":9}""",
+            Panel(PanelMake.TRAPDOOR, "12") to """{"type":"panel","make":"TRAPDOOR","words":"12"}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 

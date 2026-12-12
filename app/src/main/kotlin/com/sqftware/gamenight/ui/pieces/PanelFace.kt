@@ -119,6 +119,14 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.TAG -> Tag
     PanelMake.SHELF -> Shelf
     PanelMake.CHIP -> Chip
+    PanelMake.DARK_SCREEN -> DarkScreen
+    PanelMake.GREEN_SCREEN -> GreenScreen
+    PanelMake.RED_SCREEN -> RedScreen
+    PanelMake.PRINT -> GreenPrint
+    PanelMake.DARK_PRINT -> DarkPrint
+    PanelMake.TRAPDOOR -> Trapdoor
+    PanelMake.JOURNAL -> Journal
+    PanelMake.PAGE -> Page
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))

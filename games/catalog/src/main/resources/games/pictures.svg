@@ -678,6 +678,11 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#e8c873" stroke="#e8c873" stroke-width="2" d="M14 28L14 49M14 29L26 29L23 33L26 37L14 37Z"/>
     </symbol>
 
+    <symbol id="TheMole" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#14281a" stroke="#1e1b16" d="M7 4L57 4Q60 4 60 7L60 57Q60 60 57 60L7 60Q4 60 4 57L4 7Q4 4 7 4Z"/>
+        <path fill="none" stroke="#3ec84f" stroke-width="3.4" d="M15 40Q12 10 32 10Q52 10 49 40M21 48Q16 16 32 16.5Q48 16 43 48M27.5 53Q22 23 32 23Q42 23 36.5 53M32 30L32 45"/>
+    </symbol>
+
     <symbol id="ThePriceIsRight" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="none" stroke="#7a5230" d="M17 19C10 15 8 8 14 5C20 2 24 9 19 17"/>
         <path fill="#e0a800" stroke="#1e1b16" d="M13 18L26 13L58 37C60 38.5 60.5 41 59 43L47 59C45.5 61 43 61 41 59.5L10 35Z"/>
@@ -686,6 +691,7 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#c8102e" stroke-width="4.5" d="M44.5 31.5C42.5 27 36 26.5 33 30.5C30 35.5 35 37.5 37.5 39.5C41 42 43.5 45 40 49C36.5 52.5 30.5 50.5 29 46"/>
         <path fill="none" stroke="#c8102e" stroke-width="3" d="M45.5 25.5L28.5 53"/>
     </symbol>
+
     <symbol id="TheResistance" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#1d3936" stroke="#1e1b16" d="M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32Z"/>
         <path fill="none" stroke="#94bdbe" stroke-width="2" d="M9 32A23 23 0 1 1 55 32A23 23 0 1 1 9 32Z"/>
