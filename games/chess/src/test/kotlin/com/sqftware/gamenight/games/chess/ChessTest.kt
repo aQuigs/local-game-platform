@@ -53,6 +53,16 @@ class ChessTest : GameContract<ChessState>(Chess) {
     /** With Ann as white. */
     private fun game(written: String) = ChessState(ann, position(written), said = null)
 
+    @Test
+    fun whoeverTriesAMoveThatIsNotLegalIsToldWhy() {
+        // The bishop is pinned by a rook, and a pawn is in the way of Ann's own
+        val tries = Chess.tries(game("4r2k/8/8/8/8/8/P3B3/R3K3 w - -"), ann)
+        fun told(from: String, to: String) = Move.Play(square(from).pile, listOf(0), square(to).pile).let { move -> tries.single { it.move == move }.refusal(move) }
+
+        assertEquals("That would leave the king in check", told("e2", "d3"))
+        assertEquals("That can't move there", told("a1", "a5"))
+    }
+
     private fun ChessState.make(move: Move, seat: Seat = turn) = Chess.making(this, seat, move)
 
     private fun ChessState.go(vararg steps: String) = steps.fold(this) { state, step ->

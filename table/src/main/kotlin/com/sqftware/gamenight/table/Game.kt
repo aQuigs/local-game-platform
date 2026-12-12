@@ -37,6 +37,18 @@ class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: A
 
 inline fun <reified M : Move, S> M.then(prompt: Any? = null, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt) { effect(it as M) }
 
+/**
+ * A [move] that a seat may try, whether or not the rules allow it: where they don't, nothing comes of it but a [refusal] of what it made.
+ * In a game without hands everyone reads that, so it is worded for anyone.
+ */
+class Try(val move: Move, val refusal: (made: Move) -> String = { CANNOT_GO })
+
+private const val CANNOT_GO = "That can't go there"
+
+/** A try of any of the [held] pieces of [from] on [to], at most so many at once. */
+fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = null, refusal: (positions: List<Int>) -> String = { CANNOT_GO }): Try =
+    Try(Move.Play(from, (0 until held).toList(), to, most, word)) { refusal((it as Move.Play).positions) }
+
 /** The oldest version that any device still speaks. */
 const val FIRST_WIRE = 44
 
@@ -78,6 +90,13 @@ interface Game<S> {
 
     /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself. */
     fun choices(state: S, seat: Seat): List<Choice<S>>
+
+    /**
+     * What [seat] may try while the table hides which moves are legal, in a game with [showMoves] among its [options]. These are
+     * offered in place of the [choices] they cover, so nothing about them may tell which are legal. Only asked of a seat that has
+     * a choice.
+     */
+    fun tries(state: S, seat: Seat): List<Try> = emptyList()
 
     /**
      * The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn.

@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
@@ -376,10 +377,11 @@ class Phase10Test {
 
     @Test
     fun aPlayerAloneIsToldHowManyCardsTheyAreShort() {
-        val state = game("R7 B7 R9 B9 R1", "B7 B9 B3 R3 R8 W W", "$one R1")
-        val secrets = seats(3).map { seat -> Phase10.facts(state, seat).filter { it.isSecret } }
+        val state = game("R7 B7 R9 B9 R1", "B7 B9 B3 R3 R8 W W", "$one R1", rules = movesShown)
+        fun secrets(state: Phase10State) = seats(3).map { seat -> Phase10.facts(state, seat).filter { it.isSecret } }
 
-        assertEquals(listOf("2 cards short" to a, "1 card short" to b, "Ready to lay" to c).map { (said, seat) -> listOf(Fact(said, seats = setOf(seat), isSecret = true)) }, secrets)
+        assertEquals(listOf("2 cards short" to a, "1 card short" to b, "Ready to lay" to c).map { (said, seat) -> listOf(Fact(said, seats = setOf(seat), isSecret = true)) }, secrets(state))
+        assertTrue("unless they are to find out", secrets(state.copy(rules = Rules.DEFAULT)).all { it.isEmpty() })
     }
 
     @Test

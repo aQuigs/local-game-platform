@@ -118,6 +118,18 @@ class TravelsTest {
     )
 
     @Test
+    fun aCardThatEndsUpHiddenIsSeenOnItsWayOnlyWhereItCanHaveGoneNowhereElse() {
+        fun seen(before: TableView, now: TableView) = facesOnTheWay(before, now).values.filterNotNull().toSet()
+
+        assertEquals("a trick taken", setOf(three, seven), seen(table("trick" to listOf(three, seven), "won" to backs(2)), table("trick" to listOf(), "won" to backs(4))))
+        assertEquals(
+            "the last of a deck laid face down, and the deck made anew of what was won",
+            emptySet<Piece>(),
+            seen(table("deck" to backs(1), "won" to listOf(three, seven, king), "stake" to listOf()), table("deck" to backs(3), "won" to listOf(), "stake" to backs(1))),
+        )
+    }
+
+    @Test
     fun cardsAlikeTravelEachFromItsOwnPlaceInTheOrderTheyLie() = assertTravels(
         table("mine" to listOf(seven), "theirs" to listOf(three, seven), "won" to listOf()),
         table("mine" to listOf(), "theirs" to listOf(three), "won" to listOf(seven, seven)),

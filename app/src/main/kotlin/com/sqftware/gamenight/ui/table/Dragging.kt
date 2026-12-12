@@ -71,9 +71,12 @@ interface DragGround {
     fun arrange(positions: List<Int>, at: Offset) = Unit
 }
 
+/** What is picked from any of these. */
+private val Map<PileId, Touch>.pick get() = values.firstNotNullOfOrNull { (it as? Touch.Pieces)?.offer?.pick }
+
 /** Lets go of what is picked, piece by piece, if it [canGoTo] a pile, which keeps those there from being picked. */
 private fun Map<PileId, Touch>.unpick(canGoTo: PileId) {
-    val pick = values.firstNotNullOfOrNull { (it as? Touch.Pieces)?.offer?.pick }?.takeIf { this[canGoTo] is Touch.Whole } ?: return
+    val pick = pick?.takeIf { this[canGoTo] is Touch.Whole } ?: return
 
     (this[pick.from] as? Touch.Pieces)?.onTouch?.invoke(pick.positions.first())
 }
@@ -93,6 +96,10 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             }
         }
     }
+
+    // What is refused goes back at once, though nothing on the table has changed
+    val isPicked = touches.pick != null
+    LaunchedEffect(drag, isPicked) { if (drag.isDropped && !isPicked) drag.putBack() }
 
     return pointerInput(drag) {
         awaitEachGesture {

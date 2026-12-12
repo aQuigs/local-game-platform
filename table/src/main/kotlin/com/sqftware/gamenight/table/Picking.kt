@@ -17,6 +17,9 @@ data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece
  * never from its timing. The browser's page works out the same in `offer.js`.
  */
 class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Collection<Move> = moves, chosen: Move? = null) {
+    /** Whether it shows what can be touched, or leaves its player to find out. */
+    val showsMoves = !view.hidesMoves
+
     private val live = live.toSet()
     private val piles = view.piles.associate { it.id to it.pieces }
     private val cells = view.piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }

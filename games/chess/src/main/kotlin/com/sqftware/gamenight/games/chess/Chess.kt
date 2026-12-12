@@ -15,14 +15,15 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Repeats
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
@@ -50,8 +51,9 @@ data class ChessState(
 
 object Chess : Game<ChessState> {
     override val name = "Chess"
+    override val wire = 60
     override val players = 2..2
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(showMoves)
     override val medium = PieceKind.CHECKER
     override val hasHands = false
 
@@ -81,6 +83,14 @@ object Chess : Game<ChessState> {
             seat != state.turn || state.talk.asked != null -> talk
             state.promoting != null -> promotions.map { (role, say) -> say.then { state.promoted(state.promoting, role) } }
             else -> state.position.legal.map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } } + talk
+        }
+    }
+
+    override fun tries(state: ChessState, seat: Seat): List<Try> {
+        if (seat != state.turn || state.talk.asked != null || state.promoting != null) return emptyList()
+
+        return state.position.imagined.map { step ->
+            Try(Move.Play(step.from.pile, listOf(0), step.to.pile)) { if (step in state.position.open) "That would leave the king in check" else "That can't move there" }
         }
     }
 

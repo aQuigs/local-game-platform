@@ -4,6 +4,7 @@ package com.sqftware.gamenight.table
 internal class ByTouch(private val view: TableView, private val moves: List<Move>) {
     private val offers = mutableMapOf<Pick?, Offer>()
     private val untouched = offer(null)
+    private val picks = mutableMapOf<Pair<PileId, List<Int>>, Offer?>()
 
     /** Of the moves offered, and of those that they stand for, what the player cannot make. */
     fun beyondReach(): List<Move> = moves.flatMap(::choices).filterNot(::canMake)
@@ -32,8 +33,10 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     private fun offer(pick: Pick?) = offers.getOrPut(pick) { Offer(view, moves, pick) }
 
     /** Once the player has touched the pieces at [positions] one by one, if they all can be. */
-    private fun picking(pile: PileId, positions: List<Int>): Offer? = positions.fold<Int, Offer?>(untouched) { now, position ->
-        now?.takeIf { pile in it.picking && it.swap(pile, position) == null && it.canTouch(pile, position) }?.let { offer(it.touch(pile, position)) }
+    private fun picking(pile: PileId, positions: List<Int>): Offer? = picks.getOrPut(pile to positions) {
+        positions.fold<Int, Offer?>(untouched) { now, position ->
+            now?.takeIf { pile in it.picking && it.swap(pile, position) == null && it.canTouch(pile, position) }?.let { offer(it.touch(pile, position)) }
+        }
     }
 
     private fun lifting(pile: PileId): Offer? = if (pile in untouched.lifting) offer(untouched.lift(pile)) else null

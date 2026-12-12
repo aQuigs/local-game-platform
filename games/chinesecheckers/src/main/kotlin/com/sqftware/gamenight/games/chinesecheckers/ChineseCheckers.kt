@@ -13,15 +13,16 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -54,8 +55,9 @@ data class ChineseCheckersState(
 /** Chinese Checkers: marbles step and hop across a star, to the point of it across from their own. */
 object ChineseCheckers : Game<ChineseCheckersState> {
     override val name = "Chinese Checkers"
+    override val wire = 60
     override val players = 2..6
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(showMoves)
     override val medium = PieceKind.CHECKER
     override val hasHands = false
 
@@ -75,6 +77,18 @@ object ChineseCheckers : Game<ChineseCheckersState> {
 
     override fun choices(state: ChineseCheckersState, seat: Seat): List<Choice<ChineseCheckersState>> =
         if (seat == state.turn) state.ways(seat).map { way -> Move.Play(way.first().pile, listOf(0), way.last().pile).then { state.moving(way) } } else emptyList()
+
+    /** To any hole beside a marble, or that it could hop to were there others wherever it needs them. */
+    override fun tries(state: ChineseCheckersState, seat: Seat): List<Try> {
+        val goal = state.goal(seat)
+        val open = star.filter { it !in state.marbles || it in goal && state.marbles[it] != seat }
+
+        return state.marbles.filterValues { it == seat }.keys.flatMap { from ->
+            val beside = from.beside
+
+            open.filter { to -> to in beside || (to - from).run { right % 2 == 0 && down % 2 == 0 } }.map { to -> Try(Move.Play(from.pile, listOf(0), to.pile)) }
+        }
+    }
 
     override fun waitingOn(state: ChineseCheckersState, able: Set<Seat>): Set<Seat> = if (state.ahead.isEmpty()) able else setOf(state.turn)
 

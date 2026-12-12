@@ -142,3 +142,4 @@
 58 TableView cash:list<Int>=
 59 TableView signs:String=
 59 write signs:String=
+60 TableView hidesMoves:Boolean=

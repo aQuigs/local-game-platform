@@ -20,12 +20,14 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -79,8 +81,9 @@ object Backgammon : Game<BackgammonState> {
     val cubeOption = RuleOption.Switch("backgammon.cube", "Doubling cube (in games to 3 or more)", default = false)
 
     override val name = "Backgammon"
+    override val wire = 60
     override val players = 2..2
-    override val options = listOf(pointsOption, cubeOption)
+    override val options = listOf(pointsOption, cubeOption, showMoves)
     override val medium = PieceKind.CHECKER
     override val hasHands = false
 
@@ -145,6 +148,28 @@ object Backgammon : Game<BackgammonState> {
         Stage.Doubled -> if (seat == state.turn) emptyList() else listOf(giveUp.then { state.wonBy(state.turn) }, accept.then { state.accepted() })
         Stage.Rolling -> if (seat != state.turn) emptyList() else listOfNotNull(double.then { state.offered() }.takeIf { state.canDouble }, Move.Roll(dice).then { state.rolled() })
         is Stage.Moving -> if (seat != state.turn) emptyList() else state.moves(stage)
+    }
+
+    /** As far as the dice take a checker, whatever is in its way. */
+    override fun tries(state: BackgammonState, seat: Seat): List<Try> {
+        val stage = state.stage
+        if (stage !is Stage.Moving) return emptyList()
+
+        val far = state.left.fold(setOf(0)) { sums, die -> sums + sums.map { it + die } } - 0
+        val plays = (1..BAR).filter { state.position[seat, it] > 0 }.flatMap { from ->
+            far.map { maxOf(from - it, OFF) }.distinct().map { to ->
+                Try(state.playing(from, to)) {
+                    when {
+                        from != BAR && state.position[seat, BAR] > 0 -> "The checker on the bar goes first"
+                        state.trips(from).any { it.first == to } -> "Move it one die at a time"
+                        else -> "That can't move there"
+                    }
+                }
+            }
+        }
+
+        // In the order their buttons always are
+        return plays + listOfNotNull(Try(takeBack).takeIf { stage.before != null }, Try(done) { "There is still a move to make" })
     }
 
     /** What comes of the first dice, and of dice that no checker can be moved by, once they have been seen. */
@@ -238,13 +263,15 @@ object Backgammon : Game<BackgammonState> {
     private fun BackgammonState.moves(moving: Stage.Moving): List<Choice<BackgammonState>> {
         val plays = steps.map { it.from }.distinct().flatMap { from ->
             trips(from).groupBy({ it.first }, { it.second }).mapNotNull { (to, ways) ->
-                ways.shortest()?.let { after -> Move.Play(pile(turn, from), listOf(position[turn, from] - 1), pile(turn, to)).then { after.takenBackTo(this) } }
+                ways.shortest()?.let { after -> playing(from, to).then { after.takenBackTo(this) } }
             }
         }
         val back = moving.before?.let { before -> takeBack.then { before } }
 
         return plays + listOfNotNull(back, done.then { passed() }.takeIf { plays.isEmpty() })
     }
+
+    private fun BackgammonState.playing(from: Int, to: Int) = Move.Play(pile(turn, from), listOf(position[turn, from] - 1), pile(turn, to))
 
     /** Everywhere one checker can come to [from] there, by one die or more, with what each way there comes to. */
     private fun BackgammonState.trips(from: Int): List<Pair<Int, BackgammonState>> = steps.filter { it.from == from }.flatMap { step ->

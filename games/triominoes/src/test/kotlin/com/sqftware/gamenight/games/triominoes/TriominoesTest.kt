@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Triomino
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextRound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -115,10 +116,11 @@ class TriominoesTest : GameContract<TriominoesState>(Triominoes) {
 
     @Test
     fun onlyThePlayerSeesHowATileWouldLie() {
-        fun turned(seat: Seat) = Triominoes.view(turn("144 432"), seat).piles.filter { it.turned.isNotEmpty() }.associate { it.id to it.turned }
+        fun turned(seat: Seat, rules: Rules = movesShown) = Triominoes.view(turn("144 432").copy(rules = rules), seat).piles.filter { it.turned.isNotEmpty() }.associate { it.id to it.turned }
 
         assertEquals(mapOf(pile(Place(0, 1)) to mapOf(1 to tile("324").copy(isUp = false))), turned(ann))
         assertEquals(emptyMap<PileId, Map<Int, Piece>>(), turned(Seat(1)))
+        assertEquals("which would show that it fits", emptyMap<PileId, Map<Int, Piece>>(), turned(ann, Rules.DEFAULT))
     }
 
     @Test

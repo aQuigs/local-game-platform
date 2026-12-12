@@ -18,11 +18,14 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
 
 data class KingsState(
@@ -47,8 +50,9 @@ object Kings : CardGame<KingsState> {
     val drawIfIdle = RuleOption.Switch("kings.drawIfIdle", "Draw only if you don't play", default = false)
 
     override val name = "Kings in the Corner"
+    override val wire = 60
     override val players = 2..4
-    override val options = listOf(handOption, drawIfIdle)
+    override val options = listOf(handOption, drawIfIdle, showMoves)
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf(
@@ -106,6 +110,12 @@ object Kings : CardGame<KingsState> {
     override fun choices(state: KingsState, seat: Seat): List<Choice<KingsState>> =
         if (seat == state.turn) state.plays(seat) + state.shifts() + done.then { state.ending() } else emptyList()
 
+    override fun tries(state: KingsState, seat: Seat): List<Try> {
+        val shifts = sides.filter { state.table[it].isNotEmpty() }.flatMap { from -> (piles - from).map { Try(Move.Take(from, it)) } }
+
+        return piles.map { tryAny(hand(seat), state.table[hand(seat)].size, it) } + shifts
+    }
+
     /** A seat out of cards wins. Failing one, the game is stuck once every seat has passed with no card left to draw. */
     override fun outcome(state: KingsState): Outcome? {
         val left = seats(state.players).associateWith { state.table[hand(it)].size }
@@ -122,8 +132,8 @@ object Kings : CardGame<KingsState> {
     private fun KingsState.shifts(): List<Choice<KingsState>> = sides.flatMap { from ->
         val first = table[from].firstOrNull() ?: return@flatMap emptyList()
 
-        // Empty corners are all alike, and touching the pile to move it could not say which was meant
-        (piles - from).filter { accepts(it, first) }.distinctBy { table[it] }.map { to -> Move.Take(from, to).then { moving(table.moveAll(from, to), "moves a pile") } }
+        // Empty corners are all alike, so where they are shown there is nothing to choose
+        (piles - from).filter { accepts(it, first) }.distinctBy { if (rules[showMoves]) table[it] else it }.map { to -> Move.Take(from, to).then { moving(table.moveAll(from, to), "moves a pile") } }
     }
 
     private fun KingsState.accepts(pile: PileId, card: Card): Boolean {

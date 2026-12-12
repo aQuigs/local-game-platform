@@ -16,16 +16,20 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.table.dots
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.goingOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
 
@@ -50,8 +54,9 @@ object Dominoes : Game<DominoesState> {
     val targetOption = RuleOption.Pick("dominoes.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Dominoes"
+    override val wire = 60
     override val players = 2..4
-    override val options = listOf(drawOption, targetOption)
+    override val options = listOf(drawOption, targetOption, showMoves)
     override val medium = PieceKind.DOMINO
     override val hasHands = true
 
@@ -103,8 +108,19 @@ object Dominoes : Game<DominoesState> {
 
     override fun choices(state: DominoesState, seat: Seat): List<Choice<DominoesState>> = when (state.turn) {
         null -> listOf(nextHand.then { state.dealtAgain() })
-        seat -> state.plays(seat).ifEmpty { listOf(if (state.canDraw) state.draw(seat) else pass.then { state.passedOn(Notice("passes", seat)) }) }
+        seat -> state.plays(seat).ifEmpty { listOf(state.givingUp(seat)) }
         else -> emptyList()
+    }
+
+    override fun tries(state: DominoesState, seat: Seat): List<Try> {
+        if (seat != state.turn) return emptyList()
+
+        val held = state.hands.getValue(seat)
+        val isFirst = state.line.getValue(start).isEmpty()
+        val ends = if (isFirst) listOf(start) else listOf(left, right)
+        val plays = ends.map { tryAny(hand(seat), held.size, it, word = held.goingOut) { if (isFirst) "The highest double goes first" else "That doesn't match" } }
+
+        return plays + Try(state.givingUp(seat).move) { "You have a tile that fits" }
     }
 
     override fun outcome(state: DominoesState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
@@ -142,13 +158,11 @@ object Dominoes : Game<DominoesState> {
     private fun DominoesState.plays(seat: Seat): List<Choice<DominoesState>> {
         val held = hands.getValue(seat)
 
-        val word = "Domino!".takeIf { held.size == 1 }
-
-        fun laying(position: Int, to: PileId, tile: Domino) = Move.Play(hand(seat), listOf(position), to, word = word).then { played(seat, position, to, tile) }
+        fun laying(position: Int, to: PileId, tile: Domino) = Move.Play(hand(seat), listOf(position), to, word = held.goingOut).then { played(seat, position, to, tile) }
 
         val first = line.getValue(start).singleOrNull() ?: return listOfNotNull(opening(hands.values)).filter { it in held }.map { laying(held.indexOf(it), start, it) }
-        // Between ends that are alike there is nothing to choose, so a tile goes to the shorter side
-        val ends = listOf(left, right).sortedBy { line.getValue(it).size }.map { it to (line.getValue(it).lastOrNull() ?: first).second }.distinctBy { it.second }
+        // Between ends that are alike there is nothing to choose, so where they are shown a tile goes to the shorter side
+        val ends = listOf(left, right).sortedBy { line.getValue(it).size }.map { it to (line.getValue(it).lastOrNull() ?: first).second }.distinctBy { (arm, end) -> if (rules[showMoves]) end else arm }
 
         return held.flatMapIndexed { position, tile -> ends.mapNotNull { (arm, end) -> tile.from(end)?.let { laying(position, arm, it) } } }
     }
@@ -159,6 +173,8 @@ object Dominoes : Game<DominoesState> {
 
         return if (kept.isEmpty()) played.wonBy(seat, "goes out") else played.passedOn(Notice("plays $tile", seat))
     }
+
+    private fun DominoesState.givingUp(seat: Seat): Choice<DominoesState> = if (canDraw) draw(seat) else pass.then { passedOn(Notice("passes", seat)) }
 
     private fun DominoesState.draw(seat: Seat): Choice<DominoesState> = Move.Flip(Dominoes.boneyard, hand(seat), "Draw a tile").then {
         copy(hands = hands + (seat to hands.getValue(seat) + boneyard.last()), boneyard = boneyard.dropLast(1), notice = Notice("draws a tile", seat)).unlessBlocked()

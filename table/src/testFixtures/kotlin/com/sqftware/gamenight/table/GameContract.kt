@@ -50,6 +50,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner,
         ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
+        ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
     )
 
     @Test
@@ -100,7 +101,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun theGameSaysHowItIsPlayedUnderEachHouseRule() {
-        val said = ruleChoices().map { (ruleName, rules) -> ruleName to game.howToPlay(rules) }
+        // Showing moves changes nothing about how it is played
+        val said = ruleChoices().filterNot { (_, rules) -> rules[showMoves] }.map { (ruleName, rules) -> ruleName to game.howToPlay(rules) }
 
         for ((ruleName, text) in said) {
             assertTrue("${game.name}, $ruleName: $text", text.isNotEmpty() && text.none { it.isBlank() })
@@ -217,9 +219,23 @@ abstract class GameContract<S>(private val game: Game<S>) {
             assertEquals(told, emptyList<Move>(), amiss)
 
             if (tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
-                assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> seen.moves.count { it == move || it.covers(move) } > 1 })
+                val times = seen.moves.groupingBy { it }.eachCount()
+                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Roll || it is Move.Write }
+                assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 || many.any { it != move && it.covers(move) } })
                 assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
             }
+        }
+    }
+
+    /** Or the table would offer it apart from the others, for all to see that it is legal. */
+    fun whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry(match: Match<S>, told: String) {
+        for (seat in match.able) {
+            val offered = match.snapshot(seat)
+            val tries = if (offered.view.hidesMoves) game.tries(match.state, seat) else emptyList()
+            if (tries.isEmpty()) continue
+
+            assertTrue("$told: says nothing of showMoves", showMoves in game.options)
+            assertEquals("$told, $seat", emptyList<Move>(), offered.moves.drop(tries.size).filter { it !is Move.Say })
         }
     }
 
@@ -245,7 +261,11 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {
             for ((ruleName, rules) in ruleChoices()) {
-                for (seed in seeds) {
+                // The same games, but for what the table shows of them
+                val isShown = rules[showMoves]
+                if (isShown && players != game.players.first) continue
+
+                for (seed in if (isShown) seeds.take(1) else seeds) {
                     val description = "${game.name}, $players players, $ruleName, seed $seed"
                     add(Playthrough(description, players, rules, playAtRandom(description, players, rules, seed)))
                 }
@@ -292,7 +312,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
             }
 
             val seat = match.able.random(random)
-            val move = choose(match.snapshot(seat), random)
+            val offered = match.snapshot(seat)
+            val move = choose(if (offered.view.hidesMoves) offered.copy(moves = game.legalMoves(match.state, seat)) else offered, random)
             val before = match
             val unchanged = before.state.hashCode()
 
