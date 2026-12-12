@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -15,6 +16,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
@@ -709,7 +711,7 @@ class ShitheadTest {
         assertEquals(a, burned.turn)
         assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(burned, a))
         assertEquals(b, goingOut.turn)
-        assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(goingOut, a))
+        assertEquals(Notice("is out first!", a, Sound.CHEER), Shithead.notice(goingOut, a))
     }
 
     @Test
@@ -778,6 +780,8 @@ class ShitheadTest {
         val out = game(seat("KC"), seat("3C 4C"), seat("5C 6C")).playing(a, "KC")
 
         assertEquals(listOf(a), out.out)
+        assertEquals(Notice("is out first!", a, Sound.CHEER), Shithead.notice(out, b))
+        assertEquals(listOf(Fact("Out", "first", setOf(a))), Shithead.facts(out, b))
         assertEquals(b, out.turn)
         assertNull(Shithead.outcome(out))
 
@@ -802,7 +806,7 @@ class ShitheadTest {
 
         assertEquals(listOf(a), out.out)
         assertEquals(b, out.turn)
-        assertEquals(Notice("burns the pile with a 10", a), Shithead.notice(out, a))
+        assertEquals(Notice("is out first!", a, Sound.CHEER), Shithead.notice(out, a))
     }
 
     @Test

@@ -42,7 +42,7 @@ class HeartsTest {
 
     /** Every seat passes the first three cards of its hand. */
     private fun HeartsState.passing() = tricks.playing.fold(this) { state, seat ->
-        Hearts.making(state, seat, Move.Play(Tricks.hand(seat), listOf(0, 1, 2), Hearts.passed(seat)))
+        Hearts.making(state, seat, Move.Play(Tricks.hand(seat), listOf(0, 1, 2), Hearts.passed(seat), word = "Pass"))
     }
 
     /** Seat d has already won all of its hand but the first card. */
@@ -93,7 +93,7 @@ class HeartsTest {
     @Test
     fun everySeatPicksAnyThreeCardsAtOnceAndPlayStartsOnceAllHave() {
         val dealt = hand(count = 4, number = 1)
-        val pass = Move.Play(Tricks.hand(b), listOf(0, 4, 12), Hearts.passed(b))
+        val pass = Move.Play(Tricks.hand(b), listOf(0, 4, 12), Hearts.passed(b), word = "Pass")
 
         assertEquals(List(4) { 286 }, seats(4).map { Hearts.legalMoves(dealt, it).toSet().size })
 
@@ -147,7 +147,7 @@ class HeartsTest {
     fun heartsCostAPointEachAndTheQueenOfSpadesThirteenOnceTheHandIsOver() {
         val taken = dealt("2C AS 9D", "KC QS 4D", "3C 5H KD").scoring(40, 2, 3).playing("2C KC 3C QS 5H AS")
 
-        assertEquals(Notice("wins the trick", a), Hearts.notice(taken, b))
+        assertEquals(Notice("takes the queen of spades!", a), Hearts.notice(taken, b))
         assertEquals(listOf(40, 2, 3), taken.scores.values.toList())
         assertEquals(listOf("14", "0", "0"), Hearts.facts(taken, b).filter { it.label == "This hand" }.map(Fact::value))
 
@@ -156,6 +156,15 @@ class HeartsTest {
         assertEquals(listOf(54, 2, 3), over.scores.values.toList())
         assertEquals(Notice("takes 14 points", a), Hearts.notice(over, b))
         assertEquals(List(3) { listOf(nextHand) }, seats(3).map { Hearts.legalMoves(over, it) })
+    }
+
+    @Test
+    fun theTableIsToldWhatATrickCosts() {
+        val first = dealt("2C AS 9D 10C", "3C 4S 5H 7C", "4C 5S 6H 8C").playing("2C 3C 4C")
+        assertEquals(Notice("wins the trick", c), Hearts.notice(first, a))
+
+        val costly = first.playing("5S AS 4S").playing("9D 5H 6H")
+        assertEquals(Notice("takes 2 points", a), Hearts.notice(costly, b))
     }
 
     @Test

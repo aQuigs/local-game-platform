@@ -202,6 +202,7 @@ class UnoTest {
     fun aWildIsOfTheColorItsPlayerNames() {
         val laid = game("W B1 B2", "R2 G3 Y4", "R6 R7").playing("W")
         assertEquals(a to colors, laid.turn to laid.words())
+        assertEquals(listOf("Name a color", ""), listOf(a, b).map { Uno.view(laid, it).ask })
 
         val named = laid.saying("Green")
         assertEquals(b to cards("G3"), named.turn to named.playable())

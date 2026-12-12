@@ -56,7 +56,7 @@ class SpoonsTest {
     private fun SpoonsState.drawing(seat: Seat, from: PileId = Spoons.passed(seat)) = making(seat, Move.Flip(from, Spoons.hand(seat)))
 
     private fun SpoonsState.passing(seat: Seat, text: String, to: PileId) =
-        making(seat, Move.Play(Spoons.hand(seat), listOf(table[Spoons.hand(seat)].indexOf(card(text))), to))
+        making(seat, Move.Play(Spoons.hand(seat), listOf(table[Spoons.hand(seat)].indexOf(card(text))), to, word = "Pass"))
 
     private fun SpoonsState.grabbing(seat: Seat) = making(seat, Spoons.grab)
 
@@ -83,7 +83,7 @@ class SpoonsTest {
         assertEquals(listOf(emptyList(), emptyList(), listOf(Move.Flip(Spoons.deck, Spoons.hand(c)))), dealt.offered())
 
         val drawn = dealt.drawing(c, from = Spoons.deck)
-        assertEquals((0..4).map { Move.Play(Spoons.hand(c), listOf(it), Spoons.passed(a)) }, Spoons.legalMoves(drawn, c))
+        assertEquals((0..4).map { Move.Play(Spoons.hand(c), listOf(it), Spoons.passed(a), word = "Pass") }, Spoons.legalMoves(drawn, c))
 
         val around = drawn.passing(c, "2H", to = Spoons.passed(a))
             .drawing(a).passing(a, "3C", to = Spoons.passed(b))
@@ -153,8 +153,8 @@ class SpoonsTest {
         // The deal would have come to a, which is out
         assertEquals(b, next.dealer)
 
-        val around = next.drawing(b, Spoons.deck).making(b, Move.Play(Spoons.hand(b), listOf(0), Spoons.passed(c))).drawing(c)
-        around.making(c, Move.Play(Spoons.hand(c), listOf(0), Spoons.discards))
+        val around = next.drawing(b, Spoons.deck).making(b, Move.Play(Spoons.hand(b), listOf(0), Spoons.passed(c), word = "Pass")).drawing(c)
+        around.making(c, Move.Play(Spoons.hand(c), listOf(0), Spoons.discards, word = "Pass"))
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.oldmaid
 
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
@@ -106,7 +108,6 @@ class OldMaidTest {
         val taken = OldMaid.play(game("7C QD", "2C 3C", "7D"), a, Move.Flip(OldMaid.hand(c), OldMaid.hand(a)))
 
         taken.assertPile("7C QD 7D", OldMaid.hand(a))
-        taken.assertTold("takes a card", a)
     }
 
     @Test
@@ -114,10 +115,25 @@ class OldMaidTest {
         val dealt = game("7C QD", "2C 3C", "", "7D 2D", "9C 9D")
 
         assertEquals(listOf(setOf(c, Seat(4))), dealt.out)
+        assertNull(OldMaid.notice(dealt, a))
 
         val round = dealt.taking(a, from = d).taking(b, from = a)
         assertEquals(d, round.turn)
         round.taking(d, from = b)
+    }
+
+    @Test
+    fun aSeatThatGoesOutIsCheeredAndKeepsItsPlace() {
+        val taken = OldMaid.play(game("7C QD", "2C 3C", "7D"), a, Move.Flip(OldMaid.hand(c), OldMaid.hand(a)))
+        assertEquals(Notice("is out first!", c, Sound.CHEER), OldMaid.notice(taken, b))
+
+        val paired = game("7C", "QD 2C", "3C", "7D").taking(a, from = d)
+        assertEquals(Notice("is out second!", a, Sound.CHEER), OldMaid.notice(paired, b))
+        assertEquals(listOf(Fact("Out", "first", setOf(d)), Fact("Out", "second", setOf(a))), OldMaid.facts(paired, b))
+
+        // Two that the deal left with none share first place, so the next is third
+        val next = game("7C QD", "2C 3C", "", "7D", "").taking(a, from = d)
+        assertEquals(listOf(Fact("Out", "first", setOf(c, Seat(4))), Fact("Out", "third", setOf(d))), OldMaid.facts(next, a))
     }
 
     @Test

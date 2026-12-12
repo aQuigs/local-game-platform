@@ -60,7 +60,7 @@ class WhistTest {
 
     @Test
     fun aSeatThatTakesNoTrickIsOutAndTheNextHandIsACardShorter() {
-        assertEquals(Notice("names trump next", a), Whist.notice(over, b))
+        assertEquals(Notice("{2} is knocked out! {0} names trump next"), Whist.notice(over, b))
         assertEquals(listOf(Fact("Out", seats = setOf(c))), Whist.facts(over, a).filter { it.label == "Out" })
         assertEquals(listOf(listOf(nextHand), listOf(nextHand), emptyList()), seats(3).map { Whist.legalMoves(over, it) })
         assertNull(Whist.outcome(over))
@@ -111,7 +111,7 @@ class WhistTest {
     @Test
     fun trumpMayBeTurnedUpForEveryHand() {
         val turnedUp = over.copy(rules = Rules.DEFAULT.with(Whist.winnerNames, false))
-        assertEquals(Notice("leads next", a), Whist.notice(turnedUp, b))
+        assertEquals(Notice("{2} is knocked out! {0} leads next"), Whist.notice(turnedUp, b))
 
         val next = Whist.making(turnedUp, b, nextHand)
 

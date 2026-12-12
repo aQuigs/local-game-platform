@@ -82,6 +82,7 @@ class GolfTest {
 
         assertEquals(spots(a).map { Move.Flip(it, it) }, dealt.offered(a))
         assertEquals(Notice("Everyone turns over two cards"), Golf.notice(dealt, b))
+        assertEquals("Turn over any two cards", Golf.view(dealt, a).ask)
         assertEquals(List(6) { null }, dealt.seen(a))
 
         val turned = dealt.turning(b, 5).turning(a, 0).turning(a, 3)
@@ -95,6 +96,7 @@ class GolfTest {
 
         assertEquals(a, begun.turn)
         assertNull(Golf.notice(begun, a))
+        assertEquals("", Golf.view(begun, a).ask)
     }
 
     @Test

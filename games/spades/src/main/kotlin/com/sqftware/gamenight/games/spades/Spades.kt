@@ -38,6 +38,8 @@ data class SpadesState(
     val scores: Scores,
     /** The tricks each side has taken over its bids since it last paid for ten. */
     val bags: Scores,
+    /** What the last hand came to. */
+    val earned: Scores,
 )
 
 /** Spades: partners bid how many tricks they will take, and score by taking that many. Spades are always trump. */
@@ -52,6 +54,7 @@ object Spades : CardGame<SpadesState> {
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val hasHands = true
+    override val isSortedBySuit = true
     override fun teams(state: SpadesState) = partners
 
     private const val HAND = 13
@@ -101,7 +104,7 @@ object Spades : CardGame<SpadesState> {
         val tricks = Tricks(Tricks.table(hands, undealt, "Out of play"), everyone, leader = Seat(0))
         val none = partners.associateWith { 0 }
 
-        return SpadesState(tricks, rules, seed, dealer = Seat(3), bids = emptyMap(), scores = none, bags = none)
+        return SpadesState(tricks, rules, seed, dealer = Seat(3), bids = emptyMap(), scores = none, bags = none, earned = none)
     }
 
     override fun table(state: SpadesState) = state.tricks.table
@@ -109,18 +112,22 @@ object Spades : CardGame<SpadesState> {
     override fun notice(state: SpadesState, seat: Seat): Notice? = outcome(state)?.lastWord(side = 2) ?: when {
         state.tricks.over -> state.handWord()
         seat == state.bidder -> Notice("How many tricks will you take?")
-        else -> state.tricks.winner?.let { Notice("wins the trick", it) }
+        else -> state.tricks.winner?.let { Notice(if (state.brokeNil(it) && state.tricks.taken(it) == 1) "breaks their nil!" else "wins the trick", it) }
     }
 
     override fun facts(state: SpadesState, seat: Seat) = buildList {
-        addAll(state.scores.facts())
+        state.scores.mapTo(this) { (side, score) ->
+            val change = state.earned.getValue(side)
+
+            Fact("Score", if (state.tricks.over) "$score (${if (change > 0) "+" else ""}$change)" else "$score", side)
+        }
         if (state.rules[bagsOption]) {
             addAll(state.bags.facts("Bags"))
         }
         add(Fact("Dealer", seats = setOf(state.dealer)))
-        state.bids.mapTo(this) { (seat, bid) -> Fact("Bid", bidWords[bid], setOf(seat)) }
+        state.bids.mapTo(this) { (seat, bid) -> Fact("Bid", if (state.brokeNil(seat)) "Nil, broken" else bidWords[bid], setOf(seat)) }
         if (state.bidder == null) {
-            everyone.mapTo(this) { Fact("Tricks", "${state.tricks.taken(it)}", setOf(it)) }
+            partners.mapTo(this) { Fact("Tricks", "${state.takenForBid(it)} of ${state.bid(it)}", it) }
         }
     }
 
@@ -158,8 +165,11 @@ object Spades : CardGame<SpadesState> {
 
     private fun SpadesState.takenOnNil(side: Set<Seat>) = side.filter { bids[it] == 0 }.sumOf { tricks.taken(it) }
 
-    /** How many more tricks a side took than it bid, or with fewer, how far below none. Those that break a nil are no help to its partner. */
-    private fun SpadesState.over(side: Set<Seat>) = tricks.taken(side) - takenOnNil(side) - bid(side)
+    /** Those that break a nil are no help to its partner. */
+    private fun SpadesState.takenForBid(side: Set<Seat>) = tricks.taken(side) - takenOnNil(side)
+
+    /** How many more tricks a side took than it bid, or with fewer, how far below none. */
+    private fun SpadesState.over(side: Set<Seat>) = takenForBid(side) - bid(side)
 
     private fun SpadesState.bagsOf(side: Set<Seat>) = maxOf(over(side), 0) + takenOnNil(side)
 
@@ -168,7 +178,7 @@ object Spades : CardGame<SpadesState> {
     private fun SpadesState.scored(): SpadesState {
         val collected = bags.adding { bagsOf(it) }
 
-        val scored = scores.adding { side ->
+        val earned = scores.mapValues { (side, _) ->
             val forBid = bid(side) * (if (over(side) >= 0) 10 else -10) + bagsOf(side)
             val forNils = side.filter { bids[it] == 0 }.sumOf { if (brokeNil(it)) -NIL else NIL }
             val forBags = if (rules[bagsOption]) collected.getValue(side) / BAGS * BAGS_COST else 0
@@ -176,7 +186,7 @@ object Spades : CardGame<SpadesState> {
             forBid + forNils - forBags
         }
 
-        return copy(scores = scored, bags = collected.mapValues { it.value % BAGS })
+        return copy(scores = scores.adding(earned::getValue), earned = earned, bags = collected.mapValues { it.value % BAGS })
     }
 
     private fun SpadesState.handWord(): Notice {

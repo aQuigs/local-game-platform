@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -42,6 +43,7 @@ object Whist : CardGame<WhistState> {
     override val players = 2..5
     override val options = listOf(cardsOption, winnerNames)
     override val hasHands = true
+    override val isSortedBySuit = true
 
     override fun howToPlay(rules: Rules) = listOf(
         "Don't get knocked out. Take at least one trick in every hand, or you're out of the game.",
@@ -71,7 +73,7 @@ object Whist : CardGame<WhistState> {
     override fun table(state: WhistState) = state.tricks.table
 
     override fun notice(state: WhistState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
-        state.tricks.over -> Notice(if (state.rules[winnerNames]) "names trump next" else "leads next", state.best)
+        state.tricks.over -> state.handWord()
         state.trump == null -> if (seat == state.tricks.leader) Notice("Name the trump suit") else null
         else -> state.tricks.winner?.let { Notice("wins the trick", it) }
     }
@@ -90,6 +92,17 @@ object Whist : CardGame<WhistState> {
 
     /** The seat that took the most tricks of a hand that is over. */
     private val WhistState.best: Seat get() = tricks.playing.groupBy { tricks.taken(it) }.maxBy { it.key }.value.random(Random(seed))
+
+    private fun WhistState.handWord(): Notice {
+        val out = tricks.playing - contenders.stillIn
+        val next = if (rules[winnerNames]) "names trump next" else "leads next"
+
+        if (out.isEmpty()) return Notice(next, best)
+
+        val gone = out.joinToString(" and ") { it.named }
+
+        return Notice("$gone ${if (out.size == 1) "is" else "are"} knocked out! ${best.named} $next")
+    }
 
     private fun WhistState.trumps() = Suit.entries.map { suit -> Move.Say(suit.word).then { copy(trump = suit) } }
 

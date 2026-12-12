@@ -9,8 +9,10 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -19,6 +21,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dealtOut
@@ -111,6 +114,8 @@ object OldMaid : CardGame<OldMaidState> {
         return seen.copy(piles = seen.piles.map { if (it.id == hand(owner)) it.copy(id = offered, layout = PileLayout.ROW, place = PilePlace.Owned(owner)) else it })
     }
 
+    override fun facts(state: OldMaidState, seat: Seat) = state.out.mapIndexed { at, seats -> Fact("Out", ORDINALS[state.out.take(at).sumOf { it.size }], seats) }
+
     override fun choices(state: OldMaidState, seat: Seat): List<Choice<OldMaidState>> {
         if (seat != state.turn) return emptyList()
 
@@ -169,7 +174,9 @@ object OldMaid : CardGame<OldMaidState> {
     private fun OldMaidState.withEmptyHandsOut(): OldMaidState {
         val empty = holding.filterTo(mutableSetOf()) { table[hand(it)].isEmpty() }
 
-        return if (empty.isEmpty()) this else copy(out = out + listOf(empty))
+        val said = empty.singleOrNull()?.let { Notice("is out ${ORDINALS[players - holding.size]}!", it, Sound.CHEER) }
+
+        return if (empty.isEmpty()) this else copy(out = out + listOf(empty), notice = said ?: notice)
     }
 
     private fun Table.withPairsLaid(seat: Seat, rules: Rules): Table {

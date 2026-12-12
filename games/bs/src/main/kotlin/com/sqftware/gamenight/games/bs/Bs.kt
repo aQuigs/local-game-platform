@@ -18,16 +18,22 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
 
 /** The top [count] cards of the pile, which [seat] says are of [rank]. */
 data class Claim(val seat: Seat, val rank: Rank, val count: Int)
+
+/** The cards of the last play lie turned over for everyone to see, as [caller] said BS on them, or with no caller as the last of a hand. */
+data class Reveal(val caller: Seat?)
 
 data class BsState(
     val table: Table,
@@ -40,6 +46,7 @@ data class BsState(
     val notice: Notice?,
     /** The most cards a seat may play at once, which is all there are of a rank. */
     val most: Int,
+    val reveal: Reveal? = null,
 )
 
 /**
@@ -74,6 +81,9 @@ object Bs : CardGame<BsState> {
 
     val pile = PileId("pile")
 
+    /** The cards of a play that are turned over, apart from the rest of the pile, which nobody gets to see. */
+    val shown = PileId("shown")
+
     override fun start(players: Int, rules: Rules, seed: Long) =
         deal(pack(rules[decks], rules[jokers]).shuffled(Random(seed)).dealtOut(players), most = OF_A_RANK * rules[decks])
 
@@ -81,7 +91,7 @@ object Bs : CardGame<BsState> {
     internal fun deal(hands: List<List<Card>>, most: Int = OF_A_RANK): BsState {
         val everyone = seats(hands.size)
         val piles = everyone.associate { hand(it) to Pile(hands[it.index], Faces.OWNER, "Hand", PileLayout.SPREAD) } +
-            (pile to Pile(emptyList(), Faces.DOWN, "Pile"))
+            (pile to Pile(emptyList(), Faces.DOWN, "Pile")) + (shown to Pile(emptyList(), Faces.UP, "", PileLayout.ROW))
 
         return BsState(Table(piles), hands.size, everyone.first { opener in hands[it.index] }, opener.rank, claim = null, notice = null, most)
     }
@@ -92,22 +102,34 @@ object Bs : CardGame<BsState> {
 
     override fun facts(state: BsState, seat: Seat) = listOf(Fact("Next:", state.rank.plural))
 
+    override fun view(state: BsState, seat: Seat): TableView {
+        val whole = super.view(state, seat)
+
+        return whole.copy(piles = whole.piles.filter { it.id != shown || it.pieces.isNotEmpty() }, ask = if (seat == state.turn) "Play ${state.rank.plural}" else "")
+    }
+
     override fun choices(state: BsState, seat: Seat): List<Choice<BsState>> =
         listOfNotNull(state.playing(seat).takeIf { seat == state.turn }, state.claim?.takeIf { it.seat != seat }?.let { state.calling(seat, it) })
 
     override fun waitingOn(state: BsState, able: Set<Seat>) = able.filterTo(mutableSetOf()) { it == state.turn }
 
+    override fun onward(state: BsState): BsState? = state.reveal?.let { state.settled(it.caller) }
+
+    override fun pause(state: BsState) = 2.seconds
+
     /** A seat that lied about its last cards has taken the pile, so one with no cards has won. */
     override fun outcome(state: BsState): Outcome? {
         val held = seats(state.players).map { state.table[hand(it)].size }
 
-        return if (0 in held) placedByLowest(state.players) { held[it.index] } else null
+        return if (state.reveal == null && 0 in held) placedByLowest(state.players) { held[it.index] } else null
     }
 
     private fun BsState.playing(seat: Seat) = Move.Play(hand(seat), table[hand(seat)].indices.toList(), pile, most, "Play as ${rank.plural}").then { played(seat, it) }
 
     /** To be made before anyone else does, and before the next play. It names the rank, so that one which comes after that is stale and not a call on it. */
-    private fun BsState.calling(seat: Seat, claim: Claim) = Move.Say("BS on ${claim.rank.plural}").then(prompt = claim) { turnedOver(caller = seat) }
+    private fun BsState.calling(seat: Seat, claim: Claim) = Move.Say("BS on ${claim.rank.plural}").then(prompt = claim) {
+        copy(notice = Notice("calls BS on ${claim.rank.counted(claim.count)}!", seat)).turnedOver(caller = seat)
+    }
 
     private fun BsState.played(seat: Seat, move: Move.Play): BsState {
         val count = move.positions.size
@@ -123,18 +145,19 @@ object Bs : CardGame<BsState> {
         return if (next.table[hand(seat)].isEmpty()) next.turnedOver(caller = null) else next
     }
 
+    private fun BsState.turnedOver(caller: Seat?) = copy(table = table.moveTop(pile, checkNotNull(claim).count, shown), reveal = Reveal(caller))
+
     /** Whoever was wrong about the last play takes the pile: nobody, where it was real and had no [caller]. */
-    private fun BsState.turnedOver(caller: Seat?): BsState {
-        val (seat, rank, count) = checkNotNull(claim)
-        val cards = table[pile].takeLast(count)
-        val shown = cards.joinToString()
+    private fun BsState.settled(caller: Seat?): BsState {
+        val (seat, rank) = checkNotNull(claim)
 
         return when {
-            cards.any { it.rank != rank && !it.isJoker } -> takenBy(seat, "is caught with $shown and takes the pile")
-            caller != null -> takenBy(caller, "calls BS on $shown and takes the pile")
-            else -> this
+            table[shown].any { it.rank != rank && !it.isJoker } -> takenBy(seat, "is caught${caller?.let { " by ${it.named}" }.orEmpty()} and takes the pile")
+            caller != null -> takenBy(caller, "was wrong and takes the pile")
+            else -> copy(reveal = null)
         }
     }
 
-    private fun BsState.takenBy(seat: Seat, said: String) = copy(table = table.moveAll(pile, hand(seat)), claim = null, notice = Notice(said, seat))
+    private fun BsState.takenBy(seat: Seat, said: String) =
+        copy(table = table.moveAll(pile, hand(seat)).moveAll(shown, hand(seat)), claim = null, reveal = null, notice = Notice(said, seat))
 }

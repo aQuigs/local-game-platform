@@ -74,12 +74,21 @@ class GoFishTest {
     }
 
     @Test
+    fun theSeatInTurnIsToldWhatToPick() {
+        fun GoFishState.asked() = seats(players).map { GoFish.view(this, it).ask }
+
+        assertEquals(listOf("Pick a rank and a player", "", ""), game("7C KC", "9C", "2C", deck = "3C").asked())
+        assertEquals(listOf("Pick a rank to ask for", ""), game("7C KC", "9C", deck = "3C").asked())
+        assertEquals(listOf("", ""), game("7C KC", "9C", deck = "3C").asking(a, b, with = "7C").asked())
+    }
+
+    @Test
     fun aSeatGetsEveryCardOfTheRankItAskedForAndGoesAgain() {
         val got = game("7C KC", "9C 7D 7H", deck = "3C").asking(a, b, with = "7C")
 
         got.assertPile("7C KC 7D 7H", GoFish.hand(a))
         got.assertPile("9C", GoFish.hand(b))
-        got.assertTold("gets two 7s", a)
+        got.assertTold("gets two 7s from {1}", a)
         assertEquals(a, got.turn)
     }
 
@@ -87,14 +96,14 @@ class GoFishTest {
     fun aSeatToldToGoFishDrawsAndItsTurnIsOver() {
         val refused = game("7C KC", "9C", deck = "3C KD").asking(a, b, with = "7C")
 
-        refused.assertTold("has no 7s: go fish!", b)
+        refused.assertTold("has no 7s for {0}: go fish!", b)
         assertEquals(emptyList<Move>(), GoFish.legalMoves(refused, b))
 
         val fished = refused.fishing(a)
 
         fished.assertPile("7C KC KD", GoFish.hand(a))
         // What it drew is its own business
-        fished.assertTold("goes fishing", a)
+        fished.assertTold("goes fishing for 7s", a)
         assertEquals(b, fished.turn)
     }
 
@@ -111,7 +120,7 @@ class GoFishTest {
     fun withNoDeckThereIsNothingToFishForAndTheTurnPasses() {
         val refused = game("7C KC", "9C").asking(a, b, with = "7C")
 
-        refused.assertTold("has no 7s", b)
+        refused.assertTold("has no 7s for {0}", b)
         assertEquals(b, refused.turn)
     }
 
@@ -137,7 +146,7 @@ class GoFishTest {
         val got = GoFish.play(game("7C 7D KC", "9C 7H 7S", deck = "3C"), a, Move.Play(GoFish.hand(a), listOf(0), GoFish.hand(b)))
 
         got.assertPile("7C 7D KC 7H 7S", GoFish.hand(a))
-        got.assertTold("gets two 7s", a)
+        got.assertTold("gets two 7s from {1}", a)
     }
 
     @Test
@@ -205,6 +214,6 @@ class GoFishTest {
         val fished = GoFish.deal(listOf("7C KC", "9C").map(::cards), cards("3C 7D"), Rules.DEFAULT.with(GoFish.goAgain, false)).asking(a, b, with = "7C").fishing(a)
 
         assertEquals(b, fished.turn)
-        fished.assertTold("goes fishing", a)
+        fished.assertTold("goes fishing for 7s", a)
     }
 }

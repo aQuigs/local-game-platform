@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.rummy
 
 import com.sqftware.gamenight.cards.CardGameContract
+import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.games.rummy.Rummy.deck
@@ -52,7 +53,7 @@ class RummyTest {
     private fun RummyState.drawing(from: PileId = deck) = turn!!.let { Rummy.making(this, it, Move.Flip(from, hand(it))) }
 
     private fun RummyState.playing(text: String, to: PileId) = turn!!.let { seat ->
-        Rummy.making(this, seat, Move.Play(hand(seat), cards(text).map(table[hand(seat)]::indexOf).sorted(), to))
+        Rummy.making(this, seat, Move.Play(hand(seat), cards(text).map(table[hand(seat)]::indexOf).sorted(), to, word = "Lay meld".takeIf { to in melds && table[to].isEmpty() }))
     }
 
     private fun RummyState.discarding(text: String) = playing(text, discard)
@@ -313,16 +314,17 @@ class RummyTest {
         assertEquals(listOf("72", "30", "40").mapIndexed { seat, score -> Fact("Score", score, setOf(Seat(seat))) }, Rummy.facts(over, c))
         assertEquals(List(3) { listOf(nextHand) }, seats(3).map { Rummy.legalMoves(over, it) })
         over.assertPile("4C 4H 4S 4D", melds[0])
-        over.assertPile("KS QD JC 10D", hand(b))
+        assertEquals(cards("KS QD JC 10D"), Rummy.view(over, c).piles.single { it.id == hand(b) }.pieces)
     }
 
     @Test
     fun theNextHandIsDealtAfreshAndStartedByTheNextSeat() {
         val first = Rummy.start(3, Rules.DEFAULT, seed = 1)
-        val next = Rummy.making(first.copy(turn = null, restocked = true).scoring(1, 2, 3), c, nextHand)
+        val shown = seats(3).fold(first.table) { table, seat -> table.turned(hand(seat), Faces.UP) }
+        val next = Rummy.making(first.copy(table = shown, turn = null, restocked = true).scoring(1, 2, 3), c, nextHand)
 
         assertEquals(listOf(a, b), listOf(first.turn, next.turn))
-        assertEquals(List(3) { 7 }, seats(3).map { next.table[hand(it)].size })
+        assertEquals(List(3) { List(7) { null } }, seats(3).map { seat -> Rummy.view(next, Seat((seat.index + 1) % 3)).piles.single { it.id == hand(seat) }.pieces })
         assertEquals(listOf(1, 2, 3), next.scores.values.toList())
         assertEquals(false, next.restocked)
         assertTrue(first.table != next.table)

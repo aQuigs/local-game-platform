@@ -97,6 +97,7 @@ object Rummy : CardGame<RummyState> {
     /** As many as there can ever be. A hand never grows, so at most five seats lay two melds each: only the ten cards two players get are enough for three. */
     val melds = (1..10).map { PileId("meld$it") }
 
+    private const val LAY = "Lay meld"
     private const val KEEP_ONE = "Keep a card to discard"
 
     fun hand(seat: Seat) = PileId("hand", seat)
@@ -178,7 +179,7 @@ object Rummy : CardGame<RummyState> {
         }
 
         return adds +
-            tryAny(hand(seat), held.size, places.first(), most = held.size) { if (state.kinds.makes(held, it)) KEEP_ONE else "That isn't a meld" } +
+            tryAny(hand(seat), held.size, places.first(), most = held.size, word = LAY) { if (state.kinds.makes(held, it)) KEEP_ONE else "That isn't a meld" } +
             tryAny(hand(seat), held.size, discard) { "You just took that card" }
     }
 
@@ -193,7 +194,7 @@ object Rummy : CardGame<RummyState> {
             else -> 6
         }
         val random = Random(seed)
-        val dealt = table.gathered(deck).shuffle(deck, random).dealt(deck, everyone.map(::hand), each).moveTop(deck, 1, discard)
+        val dealt = withHands(Faces.OWNER, PileLayout.SPREAD).gathered(deck).shuffle(deck, random).dealt(deck, everyone.map(::hand), each).moveTop(deck, 1, discard)
 
         // Another seat starts each hand
         return copy(table = dealt, seed = random.nextLong(), handsDealt = handsDealt + 1, melded = emptySet(), restocked = false, notice = null).turnTo(everyone[handsDealt % scores.size])
@@ -205,7 +206,7 @@ object Rummy : CardGame<RummyState> {
         val place = melds.first { table[it].isEmpty() }
 
         // Whoever is to find them may well lay a joker more than it takes
-        return kinds.among(table[hand(seat)], withSpare = !rules[showMoves]).filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }
+        return kinds.among(table[hand(seat)], withSpare = !rules[showMoves]).filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place, word = LAY).then { laying(seat, cards, place) } }
     }
 
     /** Whether [seat] may be rid of so many cards without a discard. */
@@ -266,8 +267,10 @@ object Rummy : CardGame<RummyState> {
         val isDouble = rules[doubleOption] && isFresh
         val points = everyone.sumOf { other -> table[hand(other)].sumOf { points(it) } } * if (isDouble) 2 else 1
 
-        return copy(turn = null, notice = Notice("goes out${if (isDouble) " in one turn" else ""} and scores $points", seat), scores = scores.adding { if (seat in it) points else 0 })
+        return copy(table = withHands(Faces.UP, PileLayout.ROW), turn = null, notice = Notice("goes out${if (isDouble) " in one turn" else ""} and scores $points", seat), scores = scores.adding { if (seat in it) points else 0 })
     }
+
+    private fun RummyState.withHands(faces: Faces, layout: PileLayout) = everyone.fold(table) { table, seat -> table.turned(hand(seat), faces, layout) }
 
     private fun RummyState.points(card: Card) = when {
         card.isJoker -> JOKER_POINTS

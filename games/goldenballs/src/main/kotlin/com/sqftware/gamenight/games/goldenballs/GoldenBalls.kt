@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -198,8 +199,6 @@ object GoldenBalls : Game<GoldenState> {
     }
 
     override fun view(state: GoldenState, seat: Seat): TableView = state.view(seat)
-
-    private val ORDINALS = listOf("first", "second", "third", "fourth", "fifth")
 
     private fun saying(ball: Int) = if (ball == KILLER) "a killer" else ball.dollars
 

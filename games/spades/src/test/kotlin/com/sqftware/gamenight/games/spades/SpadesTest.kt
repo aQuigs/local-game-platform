@@ -143,6 +143,24 @@ class SpadesTest {
     }
 
     @Test
+    fun aSideIsToldHowNearItsBidItIsAndThenWhatTheHandCameTo() {
+        fun SpadesState.told(label: String) = Spades.facts(this, a).filter { it.label == label }.map { it.value to it.seats }
+
+        val bid = dealt().bidding("1", "1", "2", "Nil")
+        assertEquals(listOf("1 of 3", "0 of 1").zip(partners), bid.playing("AC 2C 3C 4C").told("Tricks"))
+        assertEquals(listOf("50", "-20").zip(partners), bid.scoring(50, -20).told("Score"))
+        assertEquals(listOf("20 (-30)", "90 (+110)").zip(partners), bid.scoring(50, -20).playingBoth().told("Score"))
+    }
+
+    @Test
+    fun theTrickThatBreaksANilIsToldAndIsNoneOfItsSidesBid() {
+        val broken = dealt().bidding("Nil", "1", "2", "1").playing("AC 2C 3C 4C")
+
+        assertEquals(Notice("breaks their nil!", a), Spades.notice(broken, b))
+        assertEquals(listOf(Fact("Bid", "Nil, broken", setOf(a)), Fact("Tricks", "0 of 2", setOf(a, c))), Spades.facts(broken, b).filter { a in it.seats && it.label in setOf("Bid", "Tricks") })
+    }
+
+    @Test
     fun theNextSeatDealsTheNextHandAndTheScoresAreKept() {
         val next = Spades.making(dealt().bidding("1", "1", "1", "1").playingBoth(), d, nextHand)
 

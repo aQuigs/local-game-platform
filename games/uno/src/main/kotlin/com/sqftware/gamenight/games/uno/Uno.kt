@@ -146,7 +146,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
 
     /** A wild shows the color named for it. */
     override fun view(state: UnoState, seat: Seat): TableView = super.view(state, seat).run {
-        copy(piles = piles.map { if (it.id == discard) it.copy(pieces = state.table[discard].dropLast(1) + listOfNotNull(state.top?.copy(color = state.color))) else it })
+        copy(piles = piles.map { if (it.id == discard) it.copy(pieces = state.table[discard].dropLast(1) + listOfNotNull(state.top?.copy(color = state.color))) else it }, ask = if (state.stage == Stage.NAME_COLOR && seat == state.turn) "Name a color" else "")
     }
 
     override fun choices(state: UnoState, seat: Seat): List<Choice<UnoState>> = with(state) {
