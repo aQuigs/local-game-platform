@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
@@ -19,6 +20,11 @@ class CardGameContractTest {
     // Anonymous, because the test runner would take a named subclass of the contract for a test class of its own
     private fun contractFor(game: CardGame<Turnover.State>) = object : CardGameContract<Turnover.State>(game) {}
 
+    private fun assertFails(game: CardGame<Turnover.State>, check: CardGameContract<Turnover.State>.() -> MatchCheck<Turnover.State>) {
+        assertThrows(AssertionError::class.java) { contractFor(game).run { everyMatch(check()) } }
+        assertThrows(AssertionError::class.java) { contractFor(game).everyMatchHoldsToTheContract() }
+    }
+
     @Test
     fun aGameThatLosesACardFails() {
         val lossy = object : Broken() {
@@ -32,7 +38,7 @@ class CardGameContractTest {
             }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(lossy).theTableAlwaysHoldsExactlyThePack() }
+        assertFails(lossy) { theTableAlwaysHoldsExactly(standardDeck()) }
     }
 
     @Test
@@ -44,7 +50,7 @@ class CardGameContractTest {
             }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(scribbler).randomPlayEndsWithEverySeatPlacedOnceAndNoMovesLeft() }
+        assertFails(scribbler) { { _, _ -> } }
     }
 
     @Test
@@ -59,7 +65,7 @@ class CardGameContractTest {
             }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(doubled).theTableAlwaysHoldsExactlyThePack() }
+        assertFails(doubled) { theTableAlwaysHoldsExactly(standardDeck()) }
     }
 
     @Test
@@ -78,7 +84,7 @@ class CardGameContractTest {
                 TableView(state.table.viewFor(seat).map { it.copy(pieces = state.table[it.id]) })
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(leaky).aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() }
+        assertFails(leaky) { ::aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows }
     }
 
     @Test
@@ -87,7 +93,7 @@ class CardGameContractTest {
             override fun view(state: Turnover.State, seat: Seat) = TableView(state.table.viewFor(seat).filter { it.id != Turnover.stock })
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(secretive).aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows() }
+        assertFails(secretive) { ::aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows }
     }
 
     @Test
@@ -96,7 +102,7 @@ class CardGameContractTest {
             override val hasHands = false
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(open).seatsSeeDifferentCardsOnlyInAGameThatHasHands() }
+        assertFails(open) { ::everySeatSeesTheSameCardsInAGameWithoutHands }
     }
 
     @Test
@@ -106,7 +112,7 @@ class CardGameContractTest {
                 Turnover.choices(state, seat).map { Move.Flip(PileId("nowhere"), Turnover.pile).then(effect = it.effect) }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(lost).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
+        assertFails(lost) { ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice }
     }
 
     @Test
@@ -116,7 +122,7 @@ class CardGameContractTest {
                 Turnover.choices(state, seat).map { Move.Play(Turnover.hand(seat), listOf(2), Turnover.pile).then { state } }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(short).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
+        assertFails(short) { ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice }
     }
 
     @Test
@@ -125,7 +131,7 @@ class CardGameContractTest {
             override fun choices(state: Turnover.State, seat: Seat) = Turnover.choices(state, seat).flatMap { listOf(it, it) }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(ambiguous).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
+        assertFails(ambiguous) { ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice }
     }
 
     @Test
@@ -136,6 +142,6 @@ class CardGameContractTest {
             }
         }
 
-        assertThrows(AssertionError::class.java) { contractFor(alike).everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice() }
+        assertFails(alike) { ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice }
     }
 }
