@@ -19,9 +19,15 @@ fun <S> Match<S>.next(random: Random): Match<S>? =
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
+ * With a gadget in hand it nearly always does what is called.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
+    val called = moves.firstOrNull { it is Move.Say && it.word == view.notice?.text }.takeIf { view.piles.any { it.kind == PieceKind.GADGET } }
+    if (called != null && random.nextInt(20) > 0) {
+        return called
+    }
+
     val bids = (if (view.hasKeyboard) emptyList() else moves).mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
     if (bids.isNotEmpty()) {
         return Move.Say("${bids.random(random)}")
