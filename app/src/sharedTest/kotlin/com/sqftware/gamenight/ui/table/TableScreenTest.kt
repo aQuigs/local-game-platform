@@ -25,6 +25,8 @@ import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.openAtTable
+import com.sqftware.gamenight.pixels
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
@@ -197,6 +199,33 @@ class TableScreenTest {
         returning = false
         compose.mainClock.advanceTimeBy(1_000)
         picked.assertIsOff()
+    }
+
+    @Test
+    fun aCardThatCameWhileThePhoneWasElsewhereIsTintedUntilItsPlayerMoves() {
+        val table = HandTable(players = 2)
+        val link = WrittenLink(ann, table.view(hand = "2C 5C 9C"), listOf(Move.Say("Pass")))
+        val orders = HandOrders(TestStore())
+        var links by mutableStateOf(listOf(link))
+        fun tinted() = (0..3).filter { position ->
+            val card = compose.onNodeWithTag(pieceTag(table.hand(), position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+            compose.pixels()[(card.left + card.width * 0.08f).toInt(), card.center.y.toInt()].run { blue < red * 0.8f }
+        }
+
+        compose.setContent { GameNightTheme { TableScreen(players, links, onePhone, orders = orders) } }
+        compose.settle()
+        links = listOf(WrittenLink(bea, HandTable(players = 2, me = bea).view(hand = "KD")))
+        compose.settle()
+        link.snapshots.value = link.snapshots.value.copy(version = 1, view = table.view(hand = "2C 5C 7D 9C"))
+        links = listOf(link)
+        compose.settle()
+        assertEquals(listOf(2), tinted())
+
+        compose.onNodeWithText("Pass").performClick()
+        link.snapshots.value = link.snapshots.value.copy(version = 2, view = table.view(hand = "2C 5C 7D 9C", pile = "KC"))
+        compose.settle()
+        assertEquals(emptyList<Int>(), tinted())
     }
 
     @Test

@@ -2,6 +2,7 @@ import './drag.js';
 import './move.js';
 import { lookClosely } from './closeup.js';
 import { draw } from './draw.js';
+import { marking, seeing } from './fresh.js';
 import { heard } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
@@ -80,6 +81,8 @@ let made = null;
 let live = new Map();
 // What the host showed last
 let last = null;
+// What has come to this seat's hand since its last move
+let fresh = {};
 
 const act = {
     join(name) {
@@ -110,6 +113,7 @@ const act = {
         // A score was chosen for the dice as they lay
         if (['roll', 'write'].includes(move.type)) chosen = null;
         spent = move.type === 'play' || (move.type === 'take' && picked?.from === keyOf(move.from));
+        fresh = { ...fresh, hasMoved: true };
         line.play(move);
     },
 
@@ -266,7 +270,9 @@ function changed() {
     }
     // Nobody has asked to see what is dealt next, or what another pile hides
     if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
+    if (showing && last?.match !== showing.match) fresh = {};
     last = showing;
+    if (showing) fresh = seeing(fresh, showing.view, line.state.place.seat);
     show();
     roll(document.getElementById('page'), dice);
 }
@@ -284,7 +290,8 @@ function seen() {
     const { showing } = line.state;
     if (!showing) return showing;
 
-    const { view, moves } = showing;
+    const { moves } = showing;
+    const view = marking(showing.view, fresh, line.state.place.seat);
     const isSecret = ({ type, from }) => type === 'play' && view.piles.some(({ id, secret }) => secret && keyOf(id) === keyOf(from));
 
     const isHidden = secrets(view) ? !peeking : undefined;

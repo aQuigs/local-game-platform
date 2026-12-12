@@ -194,7 +194,8 @@ object Clue : Game<ClueState> {
     override fun view(state: ClueState, seat: Seat): TableView = with(state) {
         val naming = (phase as? Phase.Naming)?.takeIf { seat == turn }
         val away = onShow?.takeIf { it.by == seat }?.card
-        val hand = PileView(hand(seat), "Hand", PileLayout.SPREAD, (handOf(seat) - setOfNotNull(away)).map { it.card }, kind = PieceKind.PICTURE_CARD)
+        val gaps = setOfNotNull(away?.let { handOf(seat).indexOf(it) })
+        val hand = PileView(hand(seat), "Hand", PileLayout.SPREAD, (handOf(seat) - setOfNotNull(away)).map { it.card }, gaps = gaps, kind = PieceKind.PICTURE_CARD)
 
         TableView(
             (if (naming == null) board(seat) else toPickFrom(naming, known(seat).keys)) + hand,

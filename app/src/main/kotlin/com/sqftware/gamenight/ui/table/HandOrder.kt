@@ -48,6 +48,7 @@ enum class HandOrder {
 /** What a hand of each game was last sorted by on this device, if its player has ever said. */
 class HandOrders(private val store: KeyValueStore) {
     val racks = Racks()
+    val fresh = FreshHands()
 
     operator fun get(game: String): HandOrder? = HandOrder.entries.firstOrNull { it.name == store[game] }
 

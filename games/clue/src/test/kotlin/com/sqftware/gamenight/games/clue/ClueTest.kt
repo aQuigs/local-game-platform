@@ -210,6 +210,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
         assertEquals(listOf(Weapon.WRENCH.card, null, Weapon.WRENCH.card), shown.seats.map { shown.shows(it, Clue.shown).single() })
         assertEquals(listOf("shows you a card", "showed a card", "showed a card"), shown.seats.map { shown.notice(it) })
         assertEquals(listOf(endTurn, Clue.accuse), shown.moves())
+        assertEquals("its place is kept", setOf(1), Clue.view(shown, cy).piles.first { it.id == Clue.hand(cy) }.gaps)
     }
 
     @Test
