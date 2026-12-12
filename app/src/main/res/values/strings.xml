@@ -321,6 +321,7 @@
     <string name="table_pick_face">Tap a face</string>
     <string name="table_pick_piece">Tap a piece</string>
     <string name="table_pick_block">Tap a block</string>
+    <string name="table_pick_one">Tap one</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>
