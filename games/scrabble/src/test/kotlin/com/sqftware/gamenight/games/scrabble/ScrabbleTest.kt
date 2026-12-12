@@ -164,6 +164,16 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
     }
 
     @Test
+    fun aTieGoesToWhoeverWasAheadBeforeTheTilesLeftWereCounted() {
+        fun ended(anns: Int, beas: Int) = dealt("QX", beas = "CAT").copy(scores = mapOf(setOf(ann) to anns, setOf(bea) to beas), end = End.PLAYED).ended()
+
+        val tied = ended(anns = 113, beas = 100)
+        assertEquals(mapOf(ann to 95, bea to 95), tied.points)
+        assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), Scrabble.outcome(tied))
+        assertEquals(Outcome(listOf(setOf(ann, bea))), Scrabble.outcome(dealt("CAT", beas = "CAT").copy(end = End.PLAYED).ended()))
+    }
+
+    @Test
     fun theGameEndsOnceNobodyHasScoredForAWhile() {
         val passed = generateSequence(dealt("CAT", beas = "QX")) { it.say(Scrabble.exchange).say(Scrabble.pass) }.take(7).toList()
 

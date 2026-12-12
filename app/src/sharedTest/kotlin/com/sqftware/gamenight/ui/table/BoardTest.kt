@@ -50,6 +50,7 @@ import com.sqftware.gamenight.games.life.Tile
 import com.sqftware.gamenight.games.monopoly.Board as Streets
 import com.sqftware.gamenight.games.monopoly.Debt
 import com.sqftware.gamenight.games.monopoly.Desk
+import com.sqftware.gamenight.games.monopoly.DrawPile
 import com.sqftware.gamenight.games.monopoly.Holding
 import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.monopoly.MonopolyState
@@ -501,7 +502,7 @@ class BoardTest {
         val me = start.turn
         val one = start.copy(holdings = mapOf(Property.READING to Holding(me)))
         val all = start.copy(holdings = Property.entries.withIndex().associate { (index, property) -> property to Holding(Seat((me.index + index % 3 * (index % 7)) % 8)) })
-        val jailed = all.copy(players = start.players.map { it.copy(spot = Streets.jail, jailed = 0) })
+        val jailed = all.copy(players = start.players.map { it.copy(spot = Streets.jail, jailed = 0) }, pardons = mapOf(DrawPile.CHANCE to me))
         val buying = all.copy(holdings = all.holdings - Property.BOARDWALK, phase = Phase.Buying(Property.BOARDWALK))
         val other = Seat((me.index + 1) % 8)
         val owing = all.copy(debts = listOf(Debt(me, other, 4000)))
@@ -552,6 +553,7 @@ class BoardTest {
         val trading = five.copy(phase = RiskPhase.Placing(isStart = true), traded = cards.take(3))
         val placing = trading.copy(hands = List(6) { cards.take(4) }, reserves = List(6) { Reserve(5, listOf(route.from)) })
         val attacking = five.copy(phase = RiskPhase.Attacking(route))
+        val fewer = attacking.copy(dice = 1, attack = emptyList(), defense = emptyList())
         val rolled = five.copy(phase = RiskPhase.Rolled(route))
         val moving = five.copy(phase = RiskPhase.Moving(route, least = 3))
         val fortifying = five.copy(phase = RiskPhase.Fortifying())
@@ -559,7 +561,7 @@ class BoardTest {
         showMatch({ match })
 
         onPhones(20, 20, 23, 26) { space, on ->
-            val lies = listOf(start, none, trading, placing, attacking, rolled, moving, fortifying).map { state ->
+            val lies = listOf(start, none, trading, placing, attacking, fewer, rolled, moving, fortifying).map { state ->
                 match = state.match()
                 compose.waitForIdle()
                 val case = "${state.phase} on $on"
@@ -626,6 +628,15 @@ class BoardTest {
         val match = start.copy(armies = Territory.entries.associateWith { if (it in mine) Army(Seat(0), 5) else Army(Seat(1)) }).match()
 
         showMatch({ match })
+    }
+
+    @Test
+    fun diceOnAMapAreTouchedToRollFewer() {
+        val dice = PileId("attack")
+        showMatch({ Risk.start(3, Rules.DEFAULT, seed = 1).copy(turn = Seat(0), phase = RiskPhase.Attacking()).run { copy(armies = armies.mapValues { (_, army) -> army.copy(count = 2) }) }.match() })
+
+        compose.onNodeWithTag(pileTag(dice)).performClick()
+        assertEquals(listOf(Move.Flip(dice, dice, word = "Change dice")), played)
     }
 
     @Test

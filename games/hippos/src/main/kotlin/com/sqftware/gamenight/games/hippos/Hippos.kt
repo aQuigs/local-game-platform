@@ -123,5 +123,5 @@ object Hippos : Game<HipposState> {
     }
 
     override fun outcome(state: HipposState): Outcome? =
-        if (state.roll.isNotEmpty() || state.hippos.any { it.isOut }) null else placedByHighest(state.hippos.size, state::score)
+        if (state.roll.isNotEmpty() || state.hippos.any { it.isOut }) null else placedByHighest(state.hippos.size, score = state::score)
 }

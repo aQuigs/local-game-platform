@@ -53,6 +53,8 @@ class CodenamesTest {
 
     private fun CodenamesState.clue(count: Int) = making(teams.getValue(turn)[0].index, Move.Say("$count"))
 
+    private fun CodenamesState.unlimited() = making(teams.getValue(turn)[0].index, Codenames.unlimited)
+
     private fun CodenamesState.guess(at: Int) = teams.getValue(turn)[1].index.let { seat -> making(seat, moves(seat).first { it is Move.Play && it.from == Codenames.word(at) }) }
 
     @Test
@@ -83,7 +85,7 @@ class CodenamesTest {
     @Test
     fun aTeamMayGuessOnceMoreThanItsClueSays() {
         val guessed = start.clue(2).guess(red).guess(red + 1)
-        assertEquals(Stage.Guessing(clue = 2, left = 1), guessed.stage)
+        assertEquals(Stage.Guessing(clue = 2, guessed = 2), guessed.stage)
 
         val done = guessed.guess(red + 2)
         assertEquals(Team.BLUE to Stage.Clue, done.turn to done.stage)
@@ -96,6 +98,27 @@ class CodenamesTest {
 
         val stopped = clued.guess(red).making(1, stop)
         assertEquals(Team.BLUE to Stage.Clue, stopped.turn to stopped.stage)
+    }
+
+    @Test
+    fun aClueIsForAnyOfTheWordsLeftOrForNoneOrForAnyNumber() {
+        assertEquals((0..9).map { "$it" } + "∞", start.moves(0).map { (it as Move.Say).word })
+
+        val clued = start.unlimited()
+        assertEquals("gives an unlimited clue", clued.notice?.text)
+        assertTrue("unlimited" in Codenames.view(clued, Seat(1)).facts.map { it.value })
+    }
+
+    @Test
+    fun aTeamGuessesAsOftenAsItLikesByAClueForNoneOrForAnyNumber() {
+        for (clued in listOf(start.clue(0), start.unlimited())) {
+            assertFalse(stop in clued.moves(1))
+
+            val most = (red until red + 8).fold(clued) { state, at -> state.guess(at) }
+            assertEquals(Team.RED, most.turn)
+            assertEquals(Team.BLUE, most.making(1, stop).turn)
+            assertEquals(Team.BLUE, most.guess(bystander).turn)
+        }
     }
 
     @Test

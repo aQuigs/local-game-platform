@@ -342,6 +342,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table:has(.board, .keyboard, .shaker) .buttons { flex: 0 0 100%; flex-wrap: nowrap; min-height: 42px; }
     .table:has(.board, .keyboard, .shaker) .buttons button { padding-inline: 12px; white-space: nowrap; }
     .table:has(.board) .buttons:has(> :nth-child(9)) button { padding-inline: 8px; }
+    .table:has(.board) .buttons:has(> :nth-child(11)) button { flex: 1; padding-inline: 0; }
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {

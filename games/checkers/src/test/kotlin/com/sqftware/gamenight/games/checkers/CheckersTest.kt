@@ -186,6 +186,15 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
     }
 
     @Test
+    fun theSamePositionThreeTimesIsADraw() {
+        fun CheckersState.around() = go("c3", "b4").go("f6", "g7").go("b4", "c3").go("g7", "f6")
+        val twice = turn("C3", "F6").around()
+
+        assertNull(Checkers.outcome(twice))
+        assertEquals(draw, Checkers.outcome(twice.around()))
+    }
+
+    @Test
     fun aDrawIsTheOtherSeatsToAcceptAndIsAskedForOnceATurn() {
         val asked = turn("c3", "h8").make(EarlyEnd.DRAW.ask)
         assertEquals(Notice("offers a draw", ann), asked.said)

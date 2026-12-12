@@ -18,8 +18,11 @@ import com.sqftware.gamenight.games.risk.Territory.URAL
 import com.sqftware.gamenight.games.risk.Territory.VENEZUELA
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.DieShape
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -287,6 +290,43 @@ class RiskRulesTest {
         fun dice(ours: Int, theirs: Int) = Risk.play(fight(ours, theirs), ann, going(ALASKA, ALBERTA)).run { attack.size to defense.size }
 
         assertEquals(listOf(1 to 1, 2 to 2, 3 to 2, 3 to 2), listOf(dice(2, 1), dice(3, 2), dice(4, 3), dice(9, 9)))
+    }
+
+    private val changing = Move.Flip(Piles.attack, Piles.attack, word = "Change dice")
+
+    @Test
+    fun theAttackerCanRollFewerDiceUntilTheTurnIsOver() {
+        val ready = start.with(ALASKA to 2, ONTARIO to 9).placing(1).after(placing(ALASKA))
+        assertEquals(listOf(3, 2, 1, 3), generateSequence(ready) { it.after(changing) }.take(4).map { it.lying().pieces.size }.toList())
+        assertEquals(listOf("Attack or stop", "Attack with 2 dice", "Attack with 1 die"), generateSequence(ready) { it.after(changing) }.take(3).map { Risk.view(it, ann).ask }.toList())
+
+        val one = ready.after(changing, changing)
+        assertEquals(1, one.after(going(ONTARIO, ALBERTA)).attack.size)
+        assertEquals(listOf(8, 1), one.attacking(ONTARIO, ALBERTA).counts(ONTARIO, ALBERTA))
+
+        val again = one.attacking(ONTARIO, ALBERTA, isWon = false)
+        assertEquals(1, again.after(Say.roll).attack.size)
+        assertEquals("with armies for cards won", 1, again.placing(1, isStart = false).after(placing(ALASKA)).dice)
+        assertEquals("in the next turn", 3, again.after(endTurn).dice)
+    }
+
+    private fun RiskState.lying() = Risk.view(this, ann).piles.single { it.id == Piles.attack }
+
+    @Test
+    fun diceLieReadyBlankUnfadedAndNotAsRolled() {
+        val fought = fight(9, 9).attacking(ALASKA, ALBERTA, isWon = false)
+        assertEquals(List(3) { fought.rolls }, fought.lying().rolls)
+
+        val next = fought.after(endTurn)
+        val attacking = next.after(placing(ALBERTA), Say.restHere)
+
+        for ((state, count) in listOf(fought.after(changing) to 2, fought.after(changing, changing, changing) to 3, attacking to 3)) {
+            assertEquals(List(count) { OddDie(DieShape.LARGE, Dye.RED) }, state.lying().pieces)
+            assertEquals(emptySet<Int>() to emptyList<Int>(), state.lying().run { faded to rolls })
+            assertEquals(emptyList<Int>(), state.defense)
+        }
+
+        assertEquals("not before anyone can attack", listOf(0, 0), listOf(Risk.start(3, Rules.DEFAULT, seed = 1), next).map { it.lying().pieces.size })
     }
 
     /** As they are known to be, of all the ways the dice can fall. */
