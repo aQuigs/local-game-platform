@@ -271,6 +271,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#d9e0e4" stroke-width="2" d="M4.5 2L4.5 41C4.5 51 14 51 14 44"/>
     </symbol>
 
+    <symbol id="GoldenBalls" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#ffc21f" stroke="#1e1b16" d="M11 25A21 21 0 1 1 53 25A21 21 0 1 1 11 25Z"/>
+        <path fill="#ffdf5a" stroke="none" d="M17 25A15 15 0 1 1 47 25A15 15 0 1 1 17 25Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="4" d="M39 18.5Q36 15.5 32 15.5Q25.5 15.5 25.5 20Q25.5 24.2 32 24.8Q38.5 25.4 38.5 29.8Q38.5 34.3 32 34.3Q27.5 34.3 24.8 31.2M32 11.5V38"/>
+        <path fill="#d8942a" stroke="#1e1b16" d="M9 39Q32 47 55 39Q54 60 32 60Q10 60 9 39Z"/>
+        <path fill="none" stroke="#ffe9ad" stroke-width="3" d="M16 47.5Q19 53 24 55"/>
+    </symbol>
+
     <symbol id="Golf" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#79b96a" stroke="#1e1b16" d="M4 52C4 47 16.5 43 32 43C47.5 43 60 47 60 52C60 57 47.5 61 32 61C16.5 61 4 57 4 52Z"/>
         <path fill="#1e1b16" stroke="none" d="M21 52C21 50.8 23.7 49.8 27 49.8C30.3 49.8 33 50.8 33 52C33 53.2 30.3 54.2 27 54.2C23.7 54.2 21 53.2 21 52Z"/>

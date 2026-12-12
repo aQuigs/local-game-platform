@@ -15,6 +15,9 @@ const NEXT_BILL = 64;
 const TURN = 400;
 const NEXT = 90;
 
+// How long a ball takes to open
+const OPENING = 400;
+
 // How long a piece takes to drop into an upright board
 const DROP = 480;
 
@@ -75,16 +78,39 @@ function ahead(page, { cell }) {
     return steps.length ? Math.max(Math.min(...steps) - 1, 0) : 0;
 }
 
-/** Turns a piece over where it lies: what it was, which is drawn over it until halfway, and then what it is. */
-function turnOver({ node }, html, later) {
+/** Draws what a piece was over it. */
+function lay(node, html) {
     const was = document.createElement('div');
     was.className = 'was';
     was.innerHTML = html;
     was.firstChild.removeAttribute('data-pile');
+    was.firstChild.removeAttribute('data-panel');
     node.parentElement.append(was);
+
+    return was;
+}
+
+/** Turns a piece over where it lies: what it was, which is drawn over it until halfway, and then what it is. */
+function turnOver({ node }, html, later) {
+    const was = lay(node, html);
 
     was.animate([{ transform: 'none' }, { transform: 'rotateY(90deg) scale(1.25)' }], { duration: TURN / 2, delay: later, easing: 'ease-in', fill: 'forwards' }).finished.then(() => was.remove(), () => {});
     node.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'none' }], { duration: TURN / 2, delay: later + TURN / 2, easing: 'ease-out', fill: 'backwards' });
+}
+
+/** Every panel there is, by the key of its pile, and how it looks now. */
+const panels = (page) => new Map([...page.querySelectorAll('[data-panel]')].map((node) => [node.dataset.panel, { node, says: node.dataset.says, isBall: node.matches('.BALL'), html: node.outerHTML }]));
+
+/** Fades what each panel was into what it is, which springs up out of it if that was a ball, as the app's `FillingFace` has it. */
+function openPanels(before, page) {
+    for (const [key, { node, says }] of panels(page)) {
+        const old = before.get(key);
+        if (!old || old.says === says) continue;
+
+        const was = lay(node, old.html);
+        was.animate({ opacity: [1, 0] }, { duration: OPENING / 2, fill: 'forwards' }).finished.then(() => was.remove(), () => {});
+        if (old.isBall) node.animate({ scale: [.6, 1.12, 1], transformOrigin: Array(3).fill('50% 70%') }, { duration: OPENING, easing: 'ease-out' });
+    }
 }
 
 /** Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was dragged did not. */
@@ -156,6 +182,7 @@ function payBills(before, page) {
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
 export function flying(page, change) {
+    const shown = panels(page);
     const [before, held, had, told] = [look(page), purses(page), cash(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
@@ -164,6 +191,7 @@ export function flying(page, change) {
 
     payChips(held, page);
     payBills(had, page);
+    openPanels(shown, page);
     // Nothing has come from a board to the cards that take its place
     if (isChoosing() !== wasChoosing) return;
 

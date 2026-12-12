@@ -111,9 +111,9 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         id.getValue("name").jsonPrimitive.content == "role" && id["seat"]?.jsonPrimitive?.intOrNull == seat.index && pile.jsonObject.getValue("pieces").jsonArray.none { it is JsonNull }
     }
 
-    /** Whether [seat] gives the clues, and so may know whose every word is. */
-    private fun isSpymaster(view: JsonElement, seat: Seat) = view.jsonObject["facts"]?.jsonArray.orEmpty().map { it.jsonObject }.any { fact ->
-        fact.getValue("label").jsonPrimitive.content.startsWith("🕵") && fact["seats"]?.jsonArray.orEmpty().any { it.jsonPrimitive.intOrNull == seat.index }
+    /** Whether [seat] gives the clues, and so may know whose every word is, or is out of Golden Balls, and may look on as the rest bluff. */
+    private fun seesAll(view: JsonElement, seat: Seat, name: String) = view.jsonObject["facts"]?.jsonArray.orEmpty().map { it.jsonObject }.any { fact ->
+        fact.getValue("label").jsonPrimitive.content.let { it.startsWith("🕵") || it == "Out" && name == "ball" } && fact["seats"]?.jsonArray.orEmpty().any { it.jsonPrimitive.intOrNull == seat.index }
     }
 
     /** A card in a pile [seat] may not see, by what the games' players would say and not by what their rules do. */
@@ -124,7 +124,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
         val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
-        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || isSpymaster(view, seat) }
+        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }
 
         seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
     }

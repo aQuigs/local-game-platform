@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.Piece
@@ -276,7 +277,7 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
     // A hollow is as round as can be
     val corner = if (pile.isHollow) 3f else pile.kind.look.corner
 
-    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset, pile.cut)
+    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset, pile.outline)
 }
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
@@ -290,6 +291,9 @@ private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 
 /** As its look has it, where it lies. */
 internal val PileView.cut: Shape? get() = kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
+
+/** What a ring goes around. */
+private val PileView.outline: Shape? get() = (pieces.singleOrNull() as? Panel)?.make?.look?.outline ?: cut
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
@@ -374,7 +378,7 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.cut) else this)
+    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.outline) else this)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)
