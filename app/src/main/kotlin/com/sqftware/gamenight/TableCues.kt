@@ -6,17 +6,20 @@ import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.table.comparable
+import com.sqftware.gamenight.ui.table.get
 import com.sqftware.gamenight.ui.table.isHollow
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright
 import com.sqftware.gamenight.ui.table.rolled
 import com.sqftware.gamenight.ui.table.travels
 import com.sqftware.gamenight.ui.table.turnedOver
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +42,13 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
         else -> null
     },
 )).distinct()
+
+/** When something is heard of each prop that has been set going, in milliseconds from now. */
+private fun hits(was: TableView, shown: TableView): List<Int> {
+    val (before, now) = comparable(was, shown)
+
+    return rolled(before, now).flatMap { (now[it] as? Prop)?.hits.orEmpty() }
+}
 
 /** What is heard of what has become of the pieces. The browser's page works out the same in `heard.js`. */
 internal fun moves(was: TableView, shown: TableView): List<Cue> {
@@ -82,8 +92,8 @@ private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
-    PieceKind.SPINNER, PieceKind.WHEEL, PieceKind.PROP -> Cue.WHEEL_SPUN
-    PieceKind.POND -> null
+    PieceKind.SPINNER, PieceKind.WHEEL -> Cue.WHEEL_SPUN
+    PieceKind.POND, PieceKind.PROP -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -145,6 +155,12 @@ class TableCues(private val settings: () -> CueSettings) {
                 last = link to now
 
                 cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
+                before?.let { hits(it.view, now.view) }.orEmpty().forEach { hit ->
+                    launch {
+                        delay(hit.milliseconds)
+                        cues.give(Cue.PROP_HIT)
+                    }
+                }
             }
         }
 
