@@ -476,8 +476,9 @@ function drawBadge(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-const drawCoin = (pile, position, looks = '', onclick = undefined) =>
-    h(onclick ? 'button' : 'div', { class: `card coin ${looks}`, onclick, 'aria-label': 'coin', ...followed(pile, 'coin') }, carved('COIN'));
+/** A piece that looks like all others of its kind. */
+const drawAlike = (name) => (pile, position, looks = '', onclick = undefined) =>
+    h(onclick ? 'button' : 'div', { class: `card ${name} ${looks}`, onclick, 'aria-label': name, ...followed(pile, name) }, carved(name.toUpperCase()));
 
 // As many as the app's LetterTileFace has
 const WOODS = 4;
@@ -519,7 +520,8 @@ export const LOOKS = {
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { called: 'Cards', draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },
-    COIN: { called: 'Cards', draw: drawCoin, pile: 'coins' },
+    COIN: { called: 'Cards', draw: drawAlike('coin'), pile: 'coins' },
+    SPOON: { called: 'Cards', draw: drawAlike('spoon'), pile: 'spoons' },
     GEM: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} stone` },
     MARBLE: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} marble` },
     PIN: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} peg` },

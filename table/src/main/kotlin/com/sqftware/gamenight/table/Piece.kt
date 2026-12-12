@@ -43,6 +43,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     PICTURE_CARD(isCard = true),
     BADGE(isCard = true),
     COIN,
+    SPOON,
 
     /** A little stone of glass. */
     GEM,
@@ -416,6 +417,11 @@ enum class Agent { RED, BLUE, BYSTANDER, ASSASSIN }
 @Serializable
 @SerialName("coin")
 data object Coin : Piece
+
+/** Of steel, for tea. */
+@Serializable
+@SerialName("spoon")
+data object Spoon : Piece
 
 /** A stand for a card, by the color of the card, in a [tray] of the same. */
 enum class Frame(val tray: Shade) {

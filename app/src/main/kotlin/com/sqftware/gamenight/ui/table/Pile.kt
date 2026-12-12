@@ -109,6 +109,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
         fun Density.at(index: Int) = when {
             spot.loose -> spot.inHandful(index) * card.toPx()
+            spot.held -> Offset(spreadOf(spot, card, width).x(places[index], scroll = 0f), 0f)
             spot.stacked || spot.heaped -> Offset.Zero
             spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * spot.rowStep * it.y).toPx()) }
             else -> Offset((step * places[index]).toPx(), 0f)
