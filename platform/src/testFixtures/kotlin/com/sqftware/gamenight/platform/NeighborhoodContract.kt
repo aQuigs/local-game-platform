@@ -152,8 +152,8 @@ abstract class NeighborhoodContract {
     @Test
     fun aTableIsReachedByTypingWhatItsHostIsTold() = nearby {
         neighborhood.open(hung, room::serve) { typed ->
-            assumeTrue("a table here is reached only by being found", typed.isNotEmpty())
-            val table = neighborhood.tableAt(" ${typed.first()}\n")!!
+            assumeTrue("a table here is reached only by being found", typed.value.isNotEmpty())
+            val table = neighborhood.tableAt(" ${typed.value.first()}\n")!!
             val (bea) = visiting(table)
 
             assertNull("nothing is known of a table until its host answers", table.sign)

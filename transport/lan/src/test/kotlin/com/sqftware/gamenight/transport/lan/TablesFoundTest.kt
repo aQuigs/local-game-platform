@@ -22,7 +22,7 @@ import org.junit.Test
 class TablesFoundTest {
     private val sightings = Channel<Sighting>(Channel.UNLIMITED)
     private val neighborhood = thisMachine(object : TableDirectory {
-        override suspend fun <T> announcing(sign: Sign, port: Int, whileAnnounced: suspend () -> T): T = whileAnnounced()
+        override suspend fun announce(sign: Sign, port: Int): Nothing = awaitCancellation()
 
         override val sightings = this@TablesFoundTest.sightings.receiveAsFlow()
     })

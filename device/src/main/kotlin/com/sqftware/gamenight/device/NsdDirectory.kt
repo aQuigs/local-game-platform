@@ -45,15 +45,14 @@ class NsdDirectory(context: Context) : TableDirectory {
     // The resolver some devices still run refuses a second resolution while a first is running
     private val resolving = Mutex()
 
-    override suspend fun <T> announcing(sign: Sign, port: Int, whileAnnounced: suspend () -> T): T {
-        val announced = CompletableDeferred<Unit>()
+    override suspend fun announce(sign: Sign, port: Int): Nothing {
+        val refusal = CompletableDeferred<Nothing>()
         val listener = object : NsdManager.RegistrationListener {
-            override fun onServiceRegistered(registered: NsdServiceInfo) {
-                announced.complete(Unit)
-            }
+            // Not waited for: Android says so only once a network has it, which on mobile data alone is never
+            override fun onServiceRegistered(registered: NsdServiceInfo) = Unit
 
             override fun onRegistrationFailed(refused: NsdServiceInfo, error: Int) {
-                announced.completeExceptionally(IOException("The table could not be announced: NSD error $error"))
+                refusal.completeExceptionally(IOException("The table could not be announced: NSD error $error"))
             }
 
             override fun onServiceUnregistered(unregistered: NsdServiceInfo) = Unit
@@ -69,12 +68,11 @@ class NsdDirectory(context: Context) : TableDirectory {
             setAttribute(GAME, sign.game)
         }
 
-        return hearingMulticast {
+        hearingMulticast {
             nsd.registerService(service, NsdManager.PROTOCOL_DNS_SD, listener)
 
             try {
-                withTimeoutOrNull(ANSWER_WAIT) { announced.await() } ?: throw IOException("Android never said whether the table was announced")
-                whileAnnounced()
+                refusal.await()
             } finally {
                 unlessForgotten { nsd.unregisterService(listener) }
             }

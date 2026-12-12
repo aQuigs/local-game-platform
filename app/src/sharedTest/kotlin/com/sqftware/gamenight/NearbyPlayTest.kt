@@ -472,7 +472,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("War")
         tap("Open a table")
 
-        awaitText("Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.")
+        awaitText("Could not open a table. Try again, or close Game Night and open it again.")
         shoot("setup-could-not-open")
 
         neighborhood.cannotOpen = false
