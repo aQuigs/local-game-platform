@@ -126,7 +126,7 @@ object RatScrew : SlapGame<RatScrewState>() {
             challenge == null -> after.wonIfSpent(seat)
             // A challenger who is out can win nothing, and nobody else could take the pile for them
             challenge.by !in after.slaps.contenders.stillIn -> after.copy(challenge = null)
-            slaps.turn == null -> after.copy(slaps = after.slaps.run { copy(notice = notice?.run { copy(text = "$text. ${challenge.by.named} wins the pile") }) })
+            slaps.turn == null && slaps.hasCards(seat) -> after.copy(slaps = after.slaps.copy(notice = Notice("slaps wrong: it's ${challenge.by.named}'s pile", seat)))
             // The seat challenged has lost the last card it could have answered with
             else -> after.wonIf(after.slaps.turn != slaps.turn)
         }

@@ -163,6 +163,14 @@ class GinRummyTest {
     }
 
     @Test
+    fun ofMeldsThatLeaveAKnockerAsLittleSetsAreLaidBeforeRuns() {
+        // Either way it is left with 10, but the other seat could lay off a 3 or a 7 on 4 5 6 of hearts
+        val knocked = game("4H 5H 6H 5S 5D 9C 10C JC QC KC", b = "3H 7H 2S").copy(stage = Stage.Knocked)
+
+        assertEquals(each("5H 5S 5D", "9C 10C JC QC KC"), GinRummy.settled(knocked).laid(a))
+    }
+
+    @Test
     fun theOtherSeatLaysItsMeldsAndLaysOff() {
         val answering = game("7H 7S 7D 3C 4C 5C AD", b = "7C 6C KS KD KH 9D", deck = "2C 3S 4D 6S QH").drawing().playing("QH", knock)
         assertEquals(b, answering.turn)

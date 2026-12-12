@@ -33,7 +33,7 @@ class BsContractTest : CardGameContract<BsState>(Bs) {
 
     @Test
     fun theTableWaitsOnlyOnTheSeatWhoseTurnItIs() = everyMatch { match, told ->
-        assertEquals(told, if (match.outcome == null && match.onward == null) setOf(match.state.turn) else emptySet(), match.toAct)
+        assertEquals(told, if (match.outcome == null && match.state.reveal != Reveal(caller = null)) setOf(match.state.turn) else emptySet(), match.toAct)
     }
 }
 
@@ -98,7 +98,7 @@ class BsTest {
 
         called.assertPile("4D AS 7C JC 4C 2C", Bs.hand(a))
         called.assertPile("", Bs.pile)
-        called.assertTold("is caught by {2} and takes the pile", a)
+        called.assertTold("is caught and takes the pile", a)
         assertEquals(b to Rank.FIVE, called.turn to called.rank)
     }
 

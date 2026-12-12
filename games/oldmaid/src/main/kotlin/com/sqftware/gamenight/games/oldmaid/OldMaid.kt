@@ -9,7 +9,6 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -113,8 +112,6 @@ object OldMaid : CardGame<OldMaidState> {
 
         return seen.copy(piles = seen.piles.map { if (it.id == hand(owner)) it.copy(id = offered, layout = PileLayout.ROW, place = PilePlace.Owned(owner)) else it })
     }
-
-    override fun facts(state: OldMaidState, seat: Seat) = state.out.mapIndexed { at, seats -> Fact("Out", ORDINALS[state.out.take(at).sumOf { it.size }], seats) }
 
     override fun choices(state: OldMaidState, seat: Seat): List<Choice<OldMaidState>> {
         if (seat != state.turn) return emptyList()

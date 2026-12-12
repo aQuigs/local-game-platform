@@ -132,9 +132,10 @@ class OfferedAlikeTest {
     private fun ask(told: String, view: TableView, moves: List<Move>, fresh: Boolean, random: Random) {
         val pieces = view.piles.associate { it.id to it.pieces.indices }
         var chosen: Move? = null
+        var offered = moves
         if (fresh) picked = null
 
-        fun offer() = Offer(view, moves, picked, chosen = chosen).also { picked = it.pick }
+        fun offer() = Offer(view, offered, picked, chosen = chosen, isWaitedOn = true).also { picked = it.pick }
 
         fun ask(question: Map<String, Any>) {
             asking.appendLine("${json(question)}")
@@ -154,6 +155,12 @@ class OfferedAlikeTest {
 
             touch()
             ask(question)
+        }
+
+        // For a moment it has nothing to do. A pile that is lifted whole is no pile of cards to pick from by then
+        if (offer().run { pick?.from !in lifts }) {
+            offered = emptyList()
+            ask(mapOf("between" to true))
         }
     }
 

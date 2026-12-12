@@ -99,9 +99,7 @@ object Whist : CardGame<WhistState> {
 
         if (out.isEmpty()) return Notice(next, best)
 
-        val gone = out.joinToString(" and ") { it.named }
-
-        return Notice("$gone ${if (out.size == 1) "is" else "are"} knocked out! ${best.named} $next")
+        return Notice("${if (out.size == 1) "${out.single().named} is" else "${out.size} are"} out! ${best.named} $next")
     }
 
     private fun WhistState.trumps() = Suit.entries.map { suit -> Move.Say(suit.word).then { copy(trump = suit) } }

@@ -14,9 +14,10 @@ data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece
 /**
  * What one seat can do, worked out from its legal [moves] alone. [picked] may have been picked, and a bid or a score [chosen],
  * before they were what they are. Only those that are [live] can be made yet, but what a touch means follows from them all, and so
- * never from its timing. The browser's page works out the same in `offer.js`.
+ * never from its timing. A seat with none that [isWaitedOn] all the same is still at its turn, and will have some in a moment.
+ * The browser's page works out the same in `offer.js`.
  */
-class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Collection<Move> = moves, chosen: Move? = null) {
+class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Collection<Move> = moves, chosen: Move? = null, isWaitedOn: Boolean = false) {
     /** Whether it shows what can be touched, or leaves its player to find out. */
     val showsMoves = !view.hidesMoves
 
@@ -90,8 +91,11 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     private val swapsAt = swaps.flatMap { swap -> swap.ends.map { it to swap } }.groupBy({ it.first }, { it.second })
 
+    /** What stays picked while its seat has nothing to do, as what it can do next is yet to be seen. */
+    private val resting: Pick? = picked?.takeIf { moves.isEmpty() && isWaitedOn && piles[it.from] == it.among }
+
     /** The piles whose pieces are picked. */
-    val sources: Set<PileId> = plays.map { it.from }.toSet() + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps })
+    val sources: Set<PileId> = plays.map { it.from }.toSet() + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps }, resting?.from)
 
     val picks: Boolean = sources.isNotEmpty()
 
@@ -115,7 +119,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     }
 
     /** A pick is dropped with the moves it was made for, and so also while those it could be for now are not yet live. */
-    val pick: Pick? = picked?.let(::kept) ?: picked?.takeIf { piles[it.from] == it.among && (isLive(it) || it.from in lifts && taken.any { take -> take.from == it.from && isLive(take) }) } ?: inHand
+    val pick: Pick? = resting ?: picked?.let(::kept) ?: picked?.takeIf { piles[it.from] == it.among && (isLive(it) || it.from in lifts && taken.any { take -> take.from == it.from && isLive(take) }) } ?: inHand
 
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, Move> = pick?.let { whole ->
@@ -167,7 +171,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 
     /** Whatever is picked now. */
-    fun canPlay(pile: PileId, position: Int): Boolean = canKeep(pile, position) || playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty()
+    fun canPlay(pile: PileId, position: Int): Boolean = resting?.from == pile || canKeep(pile, position) || playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty()
 
     fun canTouch(pile: PileId, position: Int): Boolean = swap(pile, position) != null || touch(pile, position) != pick
 

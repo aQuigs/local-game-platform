@@ -22,7 +22,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -111,7 +110,8 @@ object Bs : CardGame<BsState> {
     override fun choices(state: BsState, seat: Seat): List<Choice<BsState>> =
         listOfNotNull(state.playing(seat).takeIf { seat == state.turn }, state.claim?.takeIf { it.seat != seat }?.let { state.calling(seat, it) })
 
-    override fun waitingOn(state: BsState, able: Set<Seat>) = able.filterTo(mutableSetOf()) { it == state.turn }
+    /** A call comes in the middle of the next seat's turn, which goes on once the cards have been seen. A hand's last cards may end the game. */
+    override fun waitingOn(state: BsState, able: Set<Seat>) = if (state.reveal?.caller != null) setOf(state.turn) else able intersect setOf(state.turn)
 
     override fun onward(state: BsState): BsState? = state.reveal?.let { state.settled(it.caller) }
 
@@ -152,7 +152,7 @@ object Bs : CardGame<BsState> {
         val (seat, rank) = checkNotNull(claim)
 
         return when {
-            table[shown].any { it.rank != rank && !it.isJoker } -> takenBy(seat, "is caught${caller?.let { " by ${it.named}" }.orEmpty()} and takes the pile")
+            table[shown].any { it.rank != rank && !it.isJoker } -> takenBy(seat, "is caught and takes the pile")
             caller != null -> takenBy(caller, "was wrong and takes the pile")
             else -> copy(reveal = null)
         }

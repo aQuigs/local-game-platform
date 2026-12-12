@@ -63,7 +63,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val spent = remember { mutableMapOf<Seat, Pair<TableView, List<Move>?>>() }
     val table = ui.view.withoutFacts
     fun isGone(seat: Seat) = spent[seat].let { it != null && it != table to ui.live[seat] }
-    fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat].takeUnless { isGone(seat) }, ui.live[seat].orEmpty(), chosen[seat])
+    fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat].takeUnless { isGone(seat) }, ui.live[seat].orEmpty(), chosen[seat], isWaitedOn = ui.seats.any { it.seat == seat && it.toAct })
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
     // A pick the table has dropped stays dropped, rather than coming back should its cards be offered again. So does what

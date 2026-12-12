@@ -343,6 +343,17 @@ class PickingTest {
     }
 
     @Test
+    fun aPickOutlastsAMomentOfItsSeatsTurnWithNothingToDo() {
+        val picked = touching(aboveTheSix, 1, 2).pick
+        fun between(now: Pick?, view: TableView = view()) = Offer(view, emptyList(), now, isWaitedOn = true)
+
+        assertEquals(picked, between(picked).pick)
+        assertEquals("another card waits for its play", listOf(true, true, false), listOf(1, 2, 3).map { between(picked).canTouch(hand, it) })
+        assertNull("no play holds it", Offer(view(), listOf(play(3)), picked, isWaitedOn = true).pick)
+        assertNull("its pile has changed", between(picked, view(inHand = listOf(three) + sevens)).pick)
+    }
+
+    @Test
     fun aPileToTurnOrToTakeIsOfferedAsItIs() {
         val turn = Move.Flip(unseen, laid)
         val take = Move.Take(heap, hand)

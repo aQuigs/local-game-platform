@@ -143,7 +143,7 @@ object GoFish : CardGame<GoFishState> {
         return when {
             given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gets ${rank.counted(given.size)} from ${other.named}", seat)).turnTo(seat)
             table[deck].isEmpty() -> copy(notice = Notice("has ${rank.counted(0)} for ${seat.named}", other)).turnTo(after(seat))
-            else -> copy(notice = Notice("has ${rank.counted(0)} for ${seat.named}: go fish!", other), fishingFor = rank)
+            else -> copy(notice = Notice("has ${rank.counted(0)}: go fish, ${seat.named}!", other), fishingFor = rank)
         }
     }
 

@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.oldmaid
 
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -129,11 +128,10 @@ class OldMaidTest {
 
         val paired = game("7C", "QD 2C", "3C", "7D").taking(a, from = d)
         assertEquals(Notice("is out second!", a, Sound.CHEER), OldMaid.notice(paired, b))
-        assertEquals(listOf(Fact("Out", "first", setOf(d)), Fact("Out", "second", setOf(a))), OldMaid.facts(paired, b))
 
         // Two that the deal left with none share first place, so the next is third
-        val next = game("7C QD", "2C 3C", "", "7D", "").taking(a, from = d)
-        assertEquals(listOf(Fact("Out", "first", setOf(c, Seat(4))), Fact("Out", "third", setOf(d))), OldMaid.facts(next, a))
+        val next = OldMaid.play(game("7C QD", "2C 3C", "", "7D", ""), a, Move.Flip(OldMaid.hand(d), OldMaid.hand(a)))
+        assertEquals(Notice("is out third!", d, Sound.CHEER), OldMaid.notice(next, a))
     }
 
     @Test

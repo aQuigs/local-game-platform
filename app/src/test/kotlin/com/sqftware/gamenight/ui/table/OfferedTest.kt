@@ -92,5 +92,17 @@ class OfferedTest {
         assertEquals(listOf(flip, slap), both.making(flip).then(1, listOf(flip, slap)).then(2, listOf(flip, slap)).live(seen = 1))
 
     @Test
+    fun aPlayIsAsItWasAfterAMomentOfItsSeatsTurnWithNothingToDo() {
+        val play = Move.Play(PileId("hand", Seat(0)), listOf(0), PileId("middle"))
+        val before = Offered().then(0, listOf(play, flip))
+
+        fun Offered.afterAMoment(isWaitedOn: Boolean = true) = then(1, emptyList(), isWaitedOn = isWaitedOn).then(2, listOf(play, flip)).live(seen = 1)
+
+        assertEquals(listOf(play), before.afterAMoment())
+        assertEquals("its turn was over", emptyList<Move>(), before.afterAMoment(isWaitedOn = false))
+        assertEquals("the moment came of its own play", emptyList<Move>(), before.making(play).afterAMoment())
+    }
+
+    @Test
     fun aMoveThatWasWithdrawnIsNewWhenItIsBack() = assertEquals(listOf(slap), both.then(1, listOf(slap)).then(2, listOf(flip, slap)).live(seen = 1))
 }

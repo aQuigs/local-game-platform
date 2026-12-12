@@ -374,11 +374,13 @@ object GinRummy : CardGame<GinRummyState> {
 
         fun discards(stage: Stage.Discarding) = positions.filter { cards[it] != stage.taken }
 
-        /** The melds to lay of those at [left], so that the rest come to the least. */
+        /** The melds to lay of those at [left], so that the rest come to the least, and then with the fewest runs, as more can be laid off on those. */
         fun best(left: Set<Int> = positions): List<List<Int>> =
-            melds.filter(left::containsAll).map { listOf(it) + best(left - it.toSet()) }.minByOrNull { worth(left, it) }.orEmpty()
+            melds.filter(left::containsAll).map { listOf(it) + best(left - it.toSet()) }.minWithOrNull(compareBy({ worth(left, it) }, { it.count(::isRun) })).orEmpty()
 
         fun least(left: Set<Int> = positions): Int = worth(left, best(left))
+
+        private fun isRun(meld: List<Int>) = meld.distinctBy { cards[it].suit }.size == 1
 
         private fun worth(left: Set<Int>, laid: List<List<Int>>) = (left - laid.flatten().toSet()).sumOf { cards[it].points }
     }

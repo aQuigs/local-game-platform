@@ -96,7 +96,7 @@ class GoFishTest {
     fun aSeatToldToGoFishDrawsAndItsTurnIsOver() {
         val refused = game("7C KC", "9C", deck = "3C KD").asking(a, b, with = "7C")
 
-        refused.assertTold("has no 7s for {0}: go fish!", b)
+        refused.assertTold("has no 7s: go fish, {0}!", b)
         assertEquals(emptyList<Move>(), GoFish.legalMoves(refused, b))
 
         val fished = refused.fishing(a)

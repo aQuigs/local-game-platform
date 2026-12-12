@@ -4,7 +4,6 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -651,7 +650,7 @@ class ShitheadTest {
 
         assertEquals(listOf(a), twoLeft.out)
         assertEquals(c, twoLeft.turn)
-        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(twoLeft, a))
+        assertEquals(Notice("is out first! {1} is skipped", a, Sound.CHEER), Shithead.notice(twoLeft, a))
         assertEquals(Notice("is the Shithead", b), Shithead.notice(oneLeft, a))
     }
 
@@ -777,11 +776,13 @@ class ShitheadTest {
 
     @Test
     fun aSeatWithNoCardLeftIsOutAndTheTurnPassesOverIt() {
+        val under = game(seat("7C"), seat("3C"), seat("4C"), rules = plain.with(Shithead.playUnder, 7)).playing(a, "7C")
+        assertEquals(Notice("is out first! Next: 7 or lower", a, Sound.CHEER), Shithead.notice(under, b))
+
         val out = game(seat("KC"), seat("3C 4C"), seat("5C 6C")).playing(a, "KC")
 
         assertEquals(listOf(a), out.out)
         assertEquals(Notice("is out first!", a, Sound.CHEER), Shithead.notice(out, b))
-        assertEquals(listOf(Fact("Out", "first", setOf(a))), Shithead.facts(out, b))
         assertEquals(b, out.turn)
         assertNull(Shithead.outcome(out))
 

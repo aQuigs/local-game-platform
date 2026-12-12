@@ -112,7 +112,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForPonds) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
-    val settled = snapshots.mapValues { (_, snapshot) -> settled(snapshot.takeUnless { returning }) }
+    val settled = snapshots.mapValues { (seat, snapshot) -> settled(snapshot.takeUnless { returning }, isWaitedOn = snapshot?.toAct?.contains(seat) == true) }
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[links.first().seat]
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
@@ -274,12 +274,12 @@ private class Settled(val moves: List<Move>, val live: List<Move>, val onMove: (
 
 /** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once on a table that holds none back. */
 @Composable
-private fun settled(snapshot: Snapshot?): Settled {
+private fun settled(snapshot: Snapshot?, isWaitedOn: Boolean): Settled {
     val scope = rememberCoroutineScope()
     var offered by remember(snapshot == null) { mutableStateOf(Offered()) }
     var seen by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
     var glimpsed by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
-    val now = if (snapshot == null) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.raced)
+    val now = if (snapshot == null) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.raced, isWaitedOn)
 
     SideEffect { offered = now }
 
