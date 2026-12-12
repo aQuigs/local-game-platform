@@ -17,6 +17,12 @@ const TALL = 1.4;
 
 const pen = (symbol, x, y, width, box = 10, tall = TALL) => h('use', { class: 'stroke', href: `#${symbol}`, x, y, width, height: width * tall, style: `stroke-width: ${Math.min(.8, width * .14) * box / width}` });
 
+/** What is written as it reads where it is not drawn: a ^ stands for the Batman symbol, as the app's Move.Write has it. */
+export const readable = (text) => text.replaceAll('^', '🦇');
+
+/** A sign off the sheet. */
+export const penned = (sign) => h('svg', { class: 'penned', viewBox: '0 0 10 14' }, h('use', { href: `#PEN_${sign}` }));
+
 /** Each with its mark, if any, which is a blank under it or a line through it. What is new is last in its group, for it alone to be seen drawn. */
 const letters = (text, x, y, size, mark) => [...text].map((each, at) => {
     const put = (symbol) => pen(`PEN_${symbol}`, x + at * size * PITCH, y, size);
@@ -76,7 +82,7 @@ function listed(words, onclick) {
     return sheet('list', onclick, LIST.high, LIST.y + rule / LINE * 1.7, rule, words, list);
 }
 
-const sheet = (looks, onclick, high, firstRule, rule, written, ...drawn) => h('svg', { class: `paper ${looks} ${onclick ? 'can' : ''}`, onclick, viewBox: `0 0 ${WIDE} ${high}`, role: 'img', 'aria-label': ['Paper', ...written.map(({ text, isCrossed }) => (isCrossed ? `no ${text}` : text))].join(', ') },
+const sheet = (looks, onclick, high, firstRule, rule, written, ...drawn) => h('svg', { class: `paper ${looks} ${onclick ? 'can' : ''}`, onclick, viewBox: `0 0 ${WIDE} ${high}`, role: 'img', 'aria-label': readable(['Paper', ...written.map(({ text, isCrossed }) => (isCrossed ? `no ${text}` : text))].join(', ')) },
     h('path', { class: 'rules', d: Array.from({ length: Math.ceil((high - 2 - firstRule) / rule) }, (_, at) => `M0 ${firstRule + at * rule}H${WIDE}`).join('') }),
     h('path', { class: 'margin', d: `M9 0V${high}` }),
     ...drawn.flat(),

@@ -116,3 +116,5 @@
 56 type mahjongTile
 57 PieceKind TRAY
 58 TableView cash
+59 TableView signs
+59 write signs

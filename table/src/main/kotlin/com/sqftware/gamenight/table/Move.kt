@@ -80,26 +80,38 @@ sealed interface Move {
     data class Point(val seat: Seat) : Move
 
     /**
-     * Writes [text] that its player thinks up: capital letters, or if [spaced] words of them, [least] to [most] long with the spaces. It is offered
+     * Writes [text] that its player thinks up: capital letters and any of the [signs], or if [spaced] words of them, [least] to [most] long with the spaces. It is offered
      * with none, or with some to start from, and made with any such text. Where that only fills in what is there, each `_` of the [blanks] is
      * for one letter of it. [word] is what a table's button for it reads.
      */
     @Serializable
     @SerialName("write")
-    data class Write(val word: String, val least: Int, val most: Int, val spaced: Boolean = false, val blanks: String = "", val text: String = "") : Move {
+    data class Write(val word: String, val least: Int, val most: Int, val spaced: Boolean = false, val blanks: String = "", val signs: String = "", val text: String = "") : Move {
         init {
             require(least in 1..most && maxOf(most, text.length, blanks.length) <= LONGEST) { "Nobody can write $this" }
         }
 
         override fun covers(move: Move): Boolean = move is Write && copy(text = move.text) == move && move.text.length in least..most &&
-            Regex(if (spaced) "[A-Z]+( [A-Z]+)*" else "[A-Z]+").matches(move.text)
+            (if (spaced) move.text.split(' ') else listOf(move.text)).all { word -> word.isNotEmpty() && word.all(::takes) }
+
+        /** Whether [key] can be part of a word. */
+        fun takes(key: Char): Boolean = key in LETTERS || key in signs
 
         /** How it reads so far, with a `_` wherever there is more to come. */
         val line: String get() = if (blanks.isEmpty()) "${text}_".take(most) else text.fold(blanks) { line, letter -> line.replaceFirst('_', letter) }
 
         companion object {
             val LETTERS = 'A'..'Z'
+
+            /** Stands for the Batman symbol, which is no character. */
+            const val BAT = '^'
             const val LONGEST = 100
+
+            /** All that a keyboard with these [signs] has, besides a space. */
+            fun keys(signs: String): List<Char> = LETTERS + signs.toList()
+
+            /** [text] as it reads where it is not drawn. */
+            fun readable(text: String): String = text.replace("$BAT", "🦇")
         }
     }
 }
