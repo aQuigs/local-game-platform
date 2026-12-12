@@ -212,7 +212,10 @@ class PickingTest {
         for (moves in listOf(listOf(play(1), play(1, to = other)), both.take(1), both + play(3), both + Move.Say("Pass"), both + Move.Take(heap, hand))) {
             assertNull(Offer(view(), moves).pick)
         }
-        assertNull(Offer(view(), both, live = emptyList()).pick)
+
+        val held = Offer(view(), both, live = emptyList())
+        assertEquals(setOf(0), held.pick?.positions)
+        assertEquals("picked, but not yet to be placed", emptyMap<PileId, Move>(), held.touches)
     }
 
     @Test
