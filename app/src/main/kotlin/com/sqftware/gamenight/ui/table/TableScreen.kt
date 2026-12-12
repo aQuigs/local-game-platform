@@ -166,7 +166,17 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         Box(Modifier.fillMaxSize()) {
             val near = links.first().seat
             val drawings = links.first().drawings.collectAsState(emptyMap())
-            val newlyCome = fresh.see(near, shown)
+            // Counted, for the table to be drawn again without what has faded
+            var fades by remember { mutableIntStateOf(0) }
+            val newlyCome = remember(shown, fades) { fresh.see(near, shown) }
+
+            LaunchedEffect(newlyCome, hidden) {
+                if (newlyCome.isNotEmpty() && !hidden) {
+                    delay(FRESH_MILLIS)
+                    fresh.fade(near)
+                    fades++
+                }
+            }
 
             GameTable(
                 TableUi(

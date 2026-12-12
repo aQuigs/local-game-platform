@@ -238,7 +238,7 @@ class TableScreenTest {
     }
 
     @Test
-    fun aCardThatCameWhileThePhoneWasElsewhereIsTintedUntilItsPlayerMoves() {
+    fun aCardThatCameWhileThePhoneWasElsewhereIsTintedUntilItsPlayerMovesOrHasSeenItForAWhile() {
         val table = HandTable(players = 2)
         val link = WrittenLink(ann, table.view(hand = "2C 5C 9C"), listOf(Move.Say("Pass")))
         val orders = HandOrders(TestStore())
@@ -260,6 +260,13 @@ class TableScreenTest {
 
         compose.onNodeWithText("Pass").performClick()
         link.snapshots.value = link.snapshots.value.copy(version = 2, view = table.view(hand = "2C 5C 7D 9C", pile = "KC"))
+        compose.settle()
+        assertEquals(emptyList<Int>(), tinted())
+
+        link.snapshots.value = link.snapshots.value.copy(version = 3, view = table.view(hand = "2C 3C 5C 7D 9C", pile = "KC"))
+        compose.settle()
+        assertEquals(listOf(1), tinted())
+        compose.mainClock.advanceTimeBy(FRESH_MILLIS)
         compose.settle()
         assertEquals(emptyList<Int>(), tinted())
     }

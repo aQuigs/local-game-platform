@@ -2,7 +2,7 @@ import './drag.js';
 import './move.js';
 import { lookClosely } from './closeup.js';
 import { draw } from './draw.js';
-import { marking, seeing } from './fresh.js';
+import { FRESH, marking, seeing } from './fresh.js';
 import { heard } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
@@ -85,8 +85,9 @@ let live = new Map();
 let last = null;
 // What the game has said, the last of it first
 let told = [];
-// What has come to this seat's hand since its last move
+// What has come to this seat's hand since its last move, and what waits to mark it no longer
 let fresh = {};
+let fading = null;
 
 const act = {
     join(name) {
@@ -282,9 +283,24 @@ function changed() {
     if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     if (showing && last?.match !== showing.match) fresh = {};
     last = showing;
-    if (showing) fresh = seeing(fresh, showing.view, line.state.place.seat);
+    if (showing) {
+        const were = JSON.stringify(fresh.pieces);
+        fresh = seeing(fresh, showing.view, line.state.place.seat);
+        if (JSON.stringify(fresh.pieces) !== were) fade();
+    }
     show();
     roll(document.getElementById('page'), dice);
+}
+
+/** Marks what has come to the hand no longer, once it has been seen for a while. */
+function fade() {
+    clearTimeout(fading);
+    if (!fresh.pieces?.length || document.hidden) return;
+
+    fading = setTimeout(() => {
+        fresh = { ...fresh, pieces: [] };
+        show();
+    }, FRESH);
 }
 
 /** Kept, since a page that shows none of a picture may let go of it. */
@@ -408,4 +424,5 @@ addEventListener('arrange', ({ detail }) => {
 
 document.addEventListener('visibilitychange', () => {
     if (document.hidden && peeking) act.peek();
+    fade();
 });
