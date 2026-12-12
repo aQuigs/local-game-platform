@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -228,7 +227,7 @@ fun ChatMark(chat: ChatState, modifier: Modifier) {
     val described = if (chat.unread == 0) stringResource(R.string.chat) else stringResource(R.string.chat_unread, chat.unread)
 
     BadgedBox(badge = { if (chat.unread > 0) Unread(Modifier.offset((-2).dp, 2.dp)) }, modifier) {
-        Mark(described, { chat.isOpen = true }) { Icon(painterResource(R.drawable.ic_chat), contentDescription = null, Modifier.size(16.dp)) }
+        Mark(described, R.drawable.ic_chat, { chat.isOpen = true })
     }
 }
 

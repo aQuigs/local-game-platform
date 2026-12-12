@@ -285,6 +285,7 @@ class GameNightModel(
     fun wear(chosen: Look) {
         looks.current = chosen
         look = chosen
+        (screen as? Screen.Hosting)?.table?.wear(chosen.written)
     }
 
     fun reword(chosen: Wording) {

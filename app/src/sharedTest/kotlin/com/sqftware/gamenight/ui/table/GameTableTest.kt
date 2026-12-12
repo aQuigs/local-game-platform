@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.show
@@ -397,7 +398,7 @@ class GameTableTest {
         compose.setContent {
             GameNightTheme {
                 DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(fontScale)) {
-                    GameTable(shown, onMove = { _, _ -> }, onHowToPlay = {})
+                    GameTable(shown, onMove = { _, _ -> }, menu = listOf(MenuItem(R.string.how_to_play) {}))
                 }
             }
         }
@@ -416,7 +417,7 @@ class GameTableTest {
         val moves = mapOf(ann to listOf(five.play(0, from = five.up())))
         compose.show {
             DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(1.3f)) {
-                GameTable(TableUi(five.view(hand = ""), seats, moves), onMove = { _, _ -> }, onHowToPlay = {})
+                GameTable(TableUi(five.view(hand = ""), seats, moves), onMove = { _, _ -> }, menu = listOf(MenuItem(R.string.how_to_play) {}))
             }
         }
 
@@ -458,7 +459,7 @@ class GameTableTest {
         var last by mutableStateOf(SeatUi(five.seats.last(), "Bartholomew Fitzgerald", toAct = false, here = false))
         compose.show {
             DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(1.3f)) {
-                GameTable(TableUi(five.view(hand = "3C"), others + last, emptyMap()), onMove = { _, _ -> }, onHowToPlay = {})
+                GameTable(TableUi(five.view(hand = "3C"), others + last, emptyMap()), onMove = { _, _ -> }, menu = listOf(MenuItem(R.string.how_to_play) {}))
             }
         }
         val piles = five.seats.flatMap { listOf(five.hand(it), five.up(it), five.down(it)) } + five.deck + five.pile

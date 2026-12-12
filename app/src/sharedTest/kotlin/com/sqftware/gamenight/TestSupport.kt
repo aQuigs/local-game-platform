@@ -36,6 +36,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -172,6 +173,12 @@ fun ComposeTestRule.tap(text: String) = onNode(hasText(text) and !isOpenTab).run
         performScrollTo()
     }
     performClick()
+}
+
+/** Opens the page called [title] from the menu of the table on screen. */
+fun ComposeTestRule.openAtTable(title: String) {
+    onNodeWithContentDescription("Menu").performClick()
+    onNodeWithText(title).performClick()
 }
 
 /** Deals the game being set up to players sharing this phone. */

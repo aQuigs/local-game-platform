@@ -1,6 +1,8 @@
 package com.sqftware.gamenight
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -22,6 +24,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.table.pileTag
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,7 +87,7 @@ class GameNightAppTest : PhonesNearby() {
         tap("War")
         stake(1).performClick()
         compose.dealHere()
-        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.openAtTable("How to play")
         compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
         tap("Close")
         compose.back()
@@ -104,6 +107,29 @@ class GameNightAppTest : PhonesNearby() {
         tap("Close table")
         tap("War")
         stake(2).assertIsSelected()
+    }
+
+    @Test
+    fun soundIsSwitchedInTheMiddleOfAGameWhichGoesOn() {
+        dealWar()
+        compose.turnACard(Seat(0))
+        assertTrue("sounds stand by", given.isStandingBy)
+
+        compose.onNodeWithContentDescription("Menu").performClick()
+        shoot("table-menu")
+        compose.onNodeWithText("Sound").performClick()
+        shoot("table-sound")
+        compose.onNodeWithTag("sound").performClick().assertIsOff()
+        compose.waitForIdle()
+        assertFalse("sounds stand by once off", given.isStandingBy)
+
+        compose.onNodeWithTag("sound").performClick().assertIsOn()
+        compose.waitForIdle()
+        assertTrue("sounds stand by once on again", given.isStandingBy)
+
+        tap("Back")
+        compose.onNodeWithTag("sound").assertDoesNotExist()
+        compose.turnACard(Seat(1))
     }
 
     @Test

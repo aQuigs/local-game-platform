@@ -108,4 +108,6 @@ class HostedTable(
     fun vote(game: String, isFor: Boolean) = room.vote(game, isFor)
 
     fun clearBoard() = room.clearBoard()
+
+    fun wear(look: Map<String, String>) = room.wear(look)
 }

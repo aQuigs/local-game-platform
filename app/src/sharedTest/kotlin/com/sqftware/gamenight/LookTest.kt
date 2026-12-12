@@ -7,7 +7,9 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -31,6 +33,7 @@ import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,6 +118,36 @@ class LookTest : PhonesNearby() {
         awaitText("Ann closed the table.")
         tap("OK")
         assertOn(Felt.BURGUNDY)
+    }
+
+    @Test
+    fun aLookTheHostChoosesInTheMiddleOfAGameReachesItsGuests() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(ann)
+        // Whose cards are not those there is a look for
+        hostByTouch("Uno")
+        bea.joins()
+        ann.deals()
+        await("the table") { bea.link() != null && compose.shows(hasContentDescription("Menu")) }
+        val link = bea.link()
+
+        compose.openAtTable("Look")
+        shoot("table-look")
+        choose("Burgundy")
+        tap("Back")
+        assertOn(Felt.BURGUNDY)
+        shoot("table-look-changed")
+
+        await("the look to reach Bea") { bea.visit().place?.look == Look(Felt.BURGUNDY).written }
+        assertSame("the same game", link, bea.link())
+
+        show(bea)
+        assertOn(Felt.BURGUNDY)
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Sound").assertExists()
+        compose.onNodeWithText("Look").assertDoesNotExist()
+        shoot("guest-table-menu")
     }
 
     @Test

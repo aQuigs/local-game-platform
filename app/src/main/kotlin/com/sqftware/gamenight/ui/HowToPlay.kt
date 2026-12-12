@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
@@ -20,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,15 +58,13 @@ fun GameTitle(game: String, guide: Guide) {
     }
 }
 
-/** The way to read how a game is played from its table, where there is no room for the words. */
-@Composable
-fun HowToPlayMark(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    Mark(stringResource(R.string.how_to_play), "?", onOpen, modifier)
-}
-
 @Composable
 fun Mark(described: String, sign: String, onTouch: () -> Unit, modifier: Modifier = Modifier) =
     Mark(described, onTouch, modifier) { Text(sign, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge) }
+
+@Composable
+fun Mark(described: String, @DrawableRes icon: Int, onTouch: () -> Unit, modifier: Modifier = Modifier) =
+    Mark(described, onTouch, modifier) { Icon(painterResource(icon), contentDescription = null, Modifier.size(16.dp)) }
 
 /** A control for a table, where there is no room for the words it is [described] by. */
 @Composable

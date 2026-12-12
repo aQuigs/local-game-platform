@@ -179,8 +179,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
                 },
                 Modifier.insideRail(),
-                onHowToPlay = { reading = true }.takeUnless { guide.isEmpty },
-                order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
+                menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }) + LocalSettings.current,
+                order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->
                     {
                         order = it
