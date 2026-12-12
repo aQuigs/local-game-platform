@@ -36,8 +36,8 @@ class Match<S> private constructor(
     previous: Match<S>?,
     private val mover: Seat?,
     isTimeUp: Boolean = false,
-    /** Why what [mover] tried came to nothing, if it did. */
-    private val refusal: String? = null,
+    /** Why what a seat tried came to nothing, until it moves again, or until anyone does where they take turns. */
+    private val refusals: Map<Seat, String> = emptyMap(),
 ) {
     val outcome: Outcome? = game.outcome(state)
 
@@ -91,10 +91,10 @@ class Match<S> private constructor(
     val timerSince: Int = if (previous != null && previous.timer == timer && !isTimeUp) previous.timerSince else version
 
     /** The match once that time is up. */
-    fun timeUp(): Match<S> = then(game.timeUp(state), isTimeUp = true)
+    fun timeUp(): Match<S> = then(game.timeUp(state), isTimeUp = true, refusals = refusals)
 
-    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusal: String? = null) =
-        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusal)
+    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap()) =
+        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals)
 
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
@@ -113,7 +113,9 @@ class Match<S> private constructor(
         val view = game.view(state, seat).copy(hidesMoves = tries.values.any { it.isNotEmpty() })
 
         // What was tried from a hand is nobody else's business, nor what was while they were all busy with their own
-        return if (refusal != null && (seat == mover || !game.hasHands && game.takesTurns)) view.copy(notice = Notice(refusal)) else view
+        val why = refusals[seat] ?: if (!game.hasHands && game.takesTurns) refusals.values.firstOrNull() else null
+
+        return if (why != null) view.copy(notice = Notice(why)) else view
     }
 
     /**
@@ -128,13 +130,14 @@ class Match<S> private constructor(
             return null
         }
 
+        val others = if (game.takesTurns) emptyMap() else refusals - seat
         val choice = choices.getValue(seat).firstOrNull { it.move.covers(move) }
-            ?: return then(state, mover = seat, refusal = tries.getValue(seat).first { it.move.covers(move) }.refusal(move))
+            ?: return then(state, mover = seat, refusals = others + (seat to tries.getValue(seat).first { it.move.covers(move) }.refusal(move)))
         val played = choice.effect(move)
         val clocked = if (took == null || prompts.getValue(seat)[move] == null) played else game.clocked(played, seat, took)
 
         // What it writes is no slip of its finger, so more of it may be on its way
-        return then(clocked, mover = seat.takeUnless { move is Move.Write })
+        return then(clocked, mover = seat.takeUnless { move is Move.Write }, refusals = others)
     }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */

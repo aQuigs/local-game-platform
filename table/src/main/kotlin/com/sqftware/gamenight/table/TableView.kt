@@ -34,6 +34,12 @@ enum class PileLayout {
     /** One past another from the nearer edge of a board, in a [PilePlace.Cell] long enough for a few. */
     COLUMN,
 
+    /**
+     * Each on the one before, so that its rank shows, down a [PilePlace.Cell] of the table itself, or along one that is wider than it is long.
+     * One that is moved takes those that lie on it along.
+     */
+    FAN,
+
     /** Out of the way: pieces that have left play, where all that matters is how many. Only for a pile no seat owns, so far. */
     ASIDE,
 }

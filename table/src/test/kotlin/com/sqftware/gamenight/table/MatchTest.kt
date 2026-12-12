@@ -73,8 +73,23 @@ class MatchTest {
 
         assertEquals(start.state, tried.state)
         assertEquals(listOf("That's too many", "10"), seats(2).map { tried.snapshot(it).view.notice?.text })
+        assertEquals("as a clock ticks", listOf("That's too many", "10"), seats(2).map { tried.timeUp().snapshot(it).view.notice?.text })
         assertNull("a second tap", tried.play(Seat(0), taking(3), seen = 0))
         assertEquals(listOf("8", "8"), tried.afterPlaying(seat = 0, take = 2).let { next -> seats(2).map { next.snapshot(it).view.notice?.text } })
+    }
+
+    @Test
+    fun whereEveryoneIsBusyWithTheirOwnEachIsToldWhyUntilTheyMoveThemselves() {
+        val game = object : Game<Countdown.State> by Scramble {
+            override val takesTurns = false
+
+            override fun tries(state: Countdown.State, seat: Seat) = listOf(1, 3).map { Try(taking(it)) { "That's too many" } }
+        }
+        val tried = seats(2).fold(Match.start(game, players = 2, Rules.DEFAULT, seed = 0)) { match, seat -> match.play(seat, taking(3), match.version)!! }
+        fun Match<Countdown.State>.told() = seats(2).map { snapshot(it).view.notice?.text == "That's too many" }
+
+        assertEquals(listOf(true, true), tried.told())
+        assertEquals(listOf(true, false), tried.play(Seat(1), taking(1), tried.version)!!.told())
     }
 
     @Test

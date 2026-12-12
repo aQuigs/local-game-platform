@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.bills
 import com.sqftware.gamenight.ui.pieces.look
@@ -18,10 +17,17 @@ import kotlin.math.abs
 
 private val TableView.travelPiles: List<PileView> get() = piles.filterNot { it.kind.isRolled }
 
-/** [before] and [now] without what lies on their boards, where one has taken the other's place: none of that has moved. */
-fun comparable(before: TableView, now: TableView): Pair<TableView, TableView> = if (before.isChoosing == now.isChoosing && before.hasBoard == now.hasBoard) before to now else before.offBoard to now.offBoard
+/** [before] and [now] without what lies on their boards, where one has taken the other's place, as another player's may, or what there is to choose from: none of that has moved. */
+fun comparable(before: TableView, now: TableView): Pair<TableView, TableView> = if (before.sharesBoardWith(now)) before to now else before.offBoard to now.offBoard
 
-private val TableView.isChoosing get() = piles.any { (it.place as? PilePlace.Cell)?.shade == Shade.CHOICE }
+private fun TableView.sharesBoardWith(other: TableView): Boolean {
+    val (these, those) = listOf(this, other).map { view -> view.piles.filter { it.place is PilePlace.Cell }.map { it.id } }
+
+    return these == those || these.any(those::contains)
+}
+
+/** Without what is only said meanwhile, as the time or how others get on, which neither cuts a card off on its way nor drops a pick. */
+internal val TableView.withoutFacts: TableView get() = copy(facts = emptyList())
 
 private val TableView.offBoard get() = copy(piles = piles.filterNot { it.place is PilePlace.Cell })
 

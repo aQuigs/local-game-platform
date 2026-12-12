@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.runsDownTo
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
@@ -139,7 +140,7 @@ object Kings : CardGame<KingsState> {
     private fun KingsState.accepts(pile: PileId, card: Card): Boolean {
         val top = table[pile].lastOrNull() ?: return pile in corners && card.rank == Rank.KING
 
-        return card.rank.aceLow == top.rank.aceLow - 1 && card.suit.isRed != top.suit.isRed
+        return top.runsDownTo(card)
     }
 
     private fun KingsState.moving(to: Table, did: String) = copy(table = to, moved = true, notice = Notice(did, turn))

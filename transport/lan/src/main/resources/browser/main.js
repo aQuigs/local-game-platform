@@ -340,6 +340,7 @@ function show() {
     for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, notes: noting && notes().marks }, act);
+    dispatchEvent(new Event('drawn'));
 }
 
 // Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not

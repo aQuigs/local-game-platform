@@ -41,8 +41,8 @@ data class TableUi(
 
 /** How a pile answers a touch. */
 sealed interface Touch {
-    /** The whole pile is touched, to make the one move that can mean, or to lift it. One that [isRinged] shows that it can be. */
-    class Whole(val lifted: Boolean = false, val isRinged: Boolean = true, val onTouch: () -> Unit) : Touch
+    /** The whole pile is touched, to make the one move that can mean, or to lift it. One that [isRinged] shows that it can be, and what is picked goes to one that [takesPick]. */
+    class Whole(val lifted: Boolean = false, val isRinged: Boolean = true, val takesPick: Boolean = false, val onTouch: () -> Unit) : Touch
 
     /** Its pieces are touched one by one, each picked or put back as [offer] allows. */
     class Pieces(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
@@ -61,7 +61,8 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     // The table each seat last played a pick on, which is gone on the next. Where there are always more of it, as of a color of peg, it would otherwise stay picked,
     // as would one refused twice, which may change no more than what can be touched
     val spent = remember { mutableMapOf<Seat, Pair<TableView, List<Move>?>>() }
-    fun isGone(seat: Seat) = spent[seat].let { it != null && it != ui.view to ui.live[seat] }
+    val table = ui.view.withoutFacts
+    fun isGone(seat: Seat) = spent[seat].let { it != null && it != table to ui.live[seat] }
     fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat].takeUnless { isGone(seat) }, ui.live[seat].orEmpty(), chosen[seat])
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
@@ -83,7 +84,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     fun make(seat: Seat, move: Move) {
         // A score was chosen for the dice as they lay, and what was typed may be a secret
         if (move is Move.Roll || move is Move.Write) chosen.remove(seat)
-        if (move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) spent[seat] = ui.view to ui.live[seat]
+        if (move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) spent[seat] = table to ui.live[seat]
         onMove(seat, move)
     }
 
@@ -98,7 +99,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
             pile to Touch.Whole(isLifted, isRinged = offer.showsMoves || isLifted) { pick(seat) { lift(pile) } }
         }
         // Whichever seat here turns it, it is turned
-        val wholes = offer.touches.filterValues { it !is Move.Flip || turns.add(it) }.map { (pile, move) -> pile to Touch.Whole(isRinged = if (offer.showsMoves) move !is Move.Point else move is Move.Flip) { make(seat, move) } }
+        val wholes = offer.touches.filterValues { it !is Move.Flip || turns.add(it) }.map { (pile, move) -> pile to Touch.Whole(isRinged = if (offer.showsMoves) move !is Move.Point else move is Move.Flip, takesPick = pile in offer.ready) { make(seat, move) } }
 
         (picks + lifts + wholes).toMap()
     }

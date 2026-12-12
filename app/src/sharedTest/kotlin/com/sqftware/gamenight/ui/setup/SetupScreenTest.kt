@@ -27,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.games.pig.Pig
+import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -81,6 +82,15 @@ class SetupScreenTest {
 
         compose.onNodeWithText("Open a table").assertExists()
         compose.onNodeWithText("Share this phone").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGameForOneIsPlayedAloneOrWithPhonesNearby() {
+        show(Screen.Setup(Solitaire, players = 1, Rules.DEFAULT))
+
+        compose.onNodeWithText("Open a table").assertExists()
+        compose.onNodeWithText("Play alone").performScrollTo().performClick()
+        assertEquals(1, dealt)
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.takes
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -141,6 +142,26 @@ class HostedMatchTest {
         late.take(1, seen = 1)
         due.removeFirst()()
         assertEquals(2, late.snapshots.first().version)
+    }
+
+    @Test
+    fun nobodyIsToldOfTimeThatChangesNothingTheySee() = runBlocking {
+        val ticking = object : Game<Countdown.State> by Dwindling {
+            override fun showsTimer(state: Countdown.State) = false
+
+            override fun timeUp(state: Countdown.State) = state
+        }
+        val due = ArrayDeque<() -> Unit>()
+        val (first) = Match.start(ticking, players = 2, Rules.DEFAULT, seed = 0).hosted({ _, next -> due += next })
+        val told = mutableListOf<Int>()
+        val telling = launch(Dispatchers.Unconfined) { first.snapshots.collect { told += it.version } }
+
+        repeat(3) { due.removeFirst()() }
+        // What it was told of last still stands
+        first.take(1, seen = 0)
+        telling.cancel()
+
+        assertEquals(listOf(0, 4), told)
     }
 
     @Test

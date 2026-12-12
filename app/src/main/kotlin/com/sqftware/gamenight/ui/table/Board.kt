@@ -165,6 +165,10 @@ private const val DOTTED = 2
 internal const val IN_SQUARE = 0.84f
 private const val IN_ROW = 0.94f
 
+/** How much of a card of a fan shows from under the next, in card widths, if there is room for it: its rank, or of one that lies face down only its edge. */
+private const val FACE_SHOWS = 0.58f
+private const val BACK_SHOWS = 0.18f
+
 /** How much of a square a piece leaves to what is printed there. */
 private const val PRINT = 0.42f
 
@@ -208,6 +212,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     private val rows = printed?.rows ?: cells.keys.maxOf { it.row + it.rows }
     private val hasColumns = cells.any { (cell, pile) -> pile.layout == PileLayout.COLUMN && cell.rows == 1 }
     private val isLined = cells.values.any { it.layout == PileLayout.ROW }
+    private val isFanned = cells.any { (cell, pile) -> pile.isFannedToEnd(cell) }
 
     /** How it lies, unless it is seen from straight above or in front. */
     val slant = if (cells.keys.any { it.isSlanted }) Slant(columns, rows) else null
@@ -258,8 +263,10 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     fun flat(cell: PilePlace.Cell, pile: PileView, size: DpSize, whole: DpSize): Spread {
         val corner = DpOffset(size.width * cell.column, size.height * cell.row)
         // Not as the box has them, which is only nearly so
-        val (across, long) = if (pile.layout == PileLayout.ROW) DpSize(whole.width, whole.height - corner.y) else DpSize(size.width * cell.columns, size.height * cell.rows)
+        val across = if (pile.layout == PileLayout.ROW) whole.width else size.width * cell.columns
+        val long = if (pile.layout == PileLayout.ROW || pile.isFannedToEnd(cell)) whole.height - corner.y else size.height * cell.rows
         val box = DpRect(corner, DpSize(across, long))
+        if (pile.layout == PileLayout.FAN) return fanned(pile, size, box)
         if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
         if (cell.shade == Shade.BARE || cell.shade == Shade.CHOICE) return inRows(pile, size, box)
@@ -273,6 +280,22 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
         return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
+
+    /** Each piece on the one before, from the top of its [box] down or along it, and all of them closer together where there would be no room. */
+    private fun fanned(pile: PileView, size: DpSize, box: DpRect): Spread {
+        val aspect = pile.kind.look.aspect
+        val piece = size.width * IN_ROW
+        val inset = (size.width - piece) / 2
+        val isAcross = box.width > box.height
+        val room = if (isAcross) box.width - size.width else box.height - size.width * aspect
+        val starts = pile.pieces.dropLast(1).runningFold(0f) { start, under -> start + if (under == null) BACK_SHOWS else FACE_SHOWS }
+        val step = if (starts.last() == 0f) piece else min(piece, room / starts.last())
+
+        return Spread(box, box, piece, at = { (step * starts[it]).let { start -> if (isAcross) DpOffset(inset + start, inset * aspect) else DpOffset(inset, inset * aspect + start) } })
+    }
+
+    /** Whether it has all the height there is. */
+    private fun PileView.isFannedToEnd(cell: PilePlace.Cell) = layout == PileLayout.FAN && cell.row + cell.rows == rows
 
     /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are only moved about a board two cells or a twelfth of a printed one, with so much of it left [above] them. */
     private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
@@ -313,11 +336,12 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether there is a dot where the upper left corner of [cell] is. */
     fun isDotted(cell: PilePlace.Cell): Boolean = cell.shade == Shade.FELT && cell.column in listOf(DOTTED, columns - DOTTED) && cell.row in listOf(DOTTED, rows - DOTTED)
 
-    /** Its size without its frame: cloth to throw dice on is up to twice as deep as a cell, if [height] allows. */
+    /** Its size without its frame: cloth to throw dice on is up to twice as deep as a cell, if [height] allows, and a fan has all of that. */
     fun size(cell: DpSize, height: Dp): DpSize {
         val least = cell.height * extent.height
+        val room = height - frame * 2
 
-        return DpSize(cell.width * extent.width, if (isLined) (height - frame * 2).coerceIn(least, least + cell.height) else least)
+        return DpSize(cell.width * extent.width, if (isFanned) max(least, room) else if (isLined) room.coerceIn(least, least + cell.height) else least)
     }
 
     /** How wide it is with its frame, if it is as high as [room]. A printed board and what is laid out in its place take as much, for all to stay where it is. */
@@ -327,8 +351,11 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     fun height(width: Dp, room: Dp): Dp = frame * 2 + if (print != null) min((width - frame * 2) / print.columns, (room - frame * 2) / print.rows) * print.rows else size(cell(width, room), room).height
 }
 
-/** The [piles] of a board where they lie, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. Only one piece of each is dragged. */
-private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>) : DragGround {
+/** Where a [pile] of a board lies, and each of its [pieces]. */
+private class Lying(val pile: PileView, val box: Rect, val pieces: List<Rect>)
+
+/** The [piles] of a board, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. Only one piece of each is dragged, but for a fan, where any that can be played is. */
+private class BoardGround(private val piles: List<Lying>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>) : DragGround {
     private fun touchable(box: Rect): Rect {
         val reach = Offset(maxOf(least.width, box.width), maxOf(least.height, box.height)) / 2f
 
@@ -336,20 +363,28 @@ private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private
     }
 
     /** What stands in front of something is out of the way of it. */
-    private fun under(at: Offset, isSought: (Touch?) -> Boolean): PileView? {
-        val hit = piles.filter { at in it.second }
-        fun nearby() = if (solid.any { at in it }) null else piles.filter { (pile, box) -> isSought(touches[pile.id]) && at in touchable(box) }.minByOrNull { (_, box) -> (box.center - at).getDistance() }
+    private fun under(at: Offset, isSought: (Touch?) -> Boolean): Lying? {
+        val hit = piles.filter { at in it.box }
+        fun nearby() = if (solid.any { at in it }) null else piles.filter { isSought(touches[it.pile.id]) && at in touchable(it.box) }.minByOrNull { (it.box.center - at).getDistance() }
 
-        return (hit.lastOrNull { (pile, _) -> isSought(touches[pile.id]) } ?: nearby() ?: hit.lastOrNull())?.first
+        return hit.lastOrNull { isSought(touches[it.pile.id]) } ?: nearby() ?: hit.lastOrNull()
     }
 
-    override fun pieceAt(at: Offset) = under(at) { it is Touch.Pieces }?.let { PiecePlace(it.id, touches[it.id].mover(it)) }
+    override fun pieceAt(at: Offset) = under(at) { it is Touch.Pieces }?.let { PiecePlace(it.pile.id, it.touchedAt(at) ?: touches[it.pile.id].mover(it.pile)) }
+
+    private fun Lying.touchedAt(at: Offset): Int? {
+        val offer = (touches[pile.id] as? Touch.Pieces)?.offer ?: return null
+
+        return if (pile.layout == PileLayout.FAN) pieces.indexOfLast { at in it }.takeIf { offer.canPlay(pile.id, it) } else null
+    }
+
+    override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = piles.first { it.pile.id == pile }.pile.carried(positions).sorted()
 
     /** A slip over a tower is no drag to what is behind it. */
     override fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId? {
-        val box = piles.first { it.first.id == from.pile }.second
+        val box = piles.first { it.pile.id == from.pile }.box
 
-        return if (at in box && by.getDistance() < box.width / 2) from.pile else under(at) { it is Touch.Whole }?.id
+        return if (at in box && by.getDistance() < box.width / 2) from.pile else under(at) { it is Touch.Whole }?.pile?.id
     }
 }
 
@@ -369,9 +404,10 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
             // The spaces of a printed board may be too small to hit
             val least = if (board.printed == null) DpSize.Zero else LocalViewConfiguration.current.minimumTouchTargetSize
+            fun pieces(pile: PileView, spread: Spread) = pile.pieces.indices.map { spread.piece(it, pile.kind.look.aspect) }
             // A touch on a piece that has more than one cell of it is never for what is beside it, unless it is a die, which only lies there
-            val solid = if (board.printed == null) emptyList() else spreads.filter { (cell, pile) -> cell.columns * cell.rows > 1 && !pile.kind.isRolled }.flatMap { (_, pile, spread) -> pile.pieces.indices.map { spread.piece(it, pile.kind.look.aspect) } }
-            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> pile to spread.all.toRect() }, touches, least.toSize(), solid.map { it.toRect() }) }
+            val solid = if (board.printed == null) emptyList() else spreads.filter { (cell, pile) -> cell.columns * cell.rows > 1 && !pile.kind.isRolled }.flatMap { (_, pile, spread) -> pieces(pile, spread) }
+            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> Lying(pile, spread.all.toRect(), pieces(pile, spread).map { it.toRect() }) }, touches, least.toSize(), solid.map { it.toRect() }) }
             val framed = board.ground.run { Modifier.background(edge, RoundedCornerShape(Gap)).padding(frame).size(whole).then(surface(size)) }
 
             // Those that can go back to a rack are dragged about all of the table
@@ -399,6 +435,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
 
                             Box(at(flat.cell).then(marked), if (dye != null && pile.pieces.isNotEmpty()) Alignment.TopCenter else Alignment.Center) {
                                 if (cell.shade == Shade.MARQUEE) MarqueeLabel(pile, flat.piece)
+                                if (board.isLaid && pile.kind.isCard) Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(flat.at(0).x, flat.at(0).y).size(flat.piece, flat.piece * pile.kind.look.aspect).slot(pile, flat.piece))
                                 if (dye != null) PrintedLine(pile.label.shown(), flat.cell.width * minOf(0.4f, 1.5f / pile.label.length), TextStyle(if (dye == Dye.BLACK) Color.White else Black, fontFamily = FontFamily.Serif))
                                 if (cell.shade.print != null) SquareLabel(cell.shade, size.width)
                             }
@@ -494,7 +531,7 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
         val at = spread.at(index)
         val aloft = (at.y + spread.all.width) * flight.aloft(PiecePlace(pile.id, index))
 
-        Offset(at.x.toPx(), (at.y - aloft).toPx()) + if (drag.pile == pile.id && index == moves) drag.by else Offset.Zero
+        Offset(at.x.toPx(), (at.y - aloft).toPx()) + if (drag.holds(PiecePlace(pile.id, index))) drag.by else Offset.Zero
     })
 }
 

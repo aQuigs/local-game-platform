@@ -198,7 +198,7 @@ private fun WithSettings(model: GameNightModel, offered: List<Setting> = Setting
 private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val setup = screen.setup
     val game = setup.game
-    val players = screen.links.map { Player(it.seat, setup.nameOf(it.seat)) }
+    val players = screen.links.map { Player(it.seat, if (setup.players == 1) model.player.name else setup.nameOf(it.seat)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
     val table = @Composable { links: List<SeatLink>, onlookers: List<SeatLink> ->
         TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers) { model.notebooks[screen, it] }

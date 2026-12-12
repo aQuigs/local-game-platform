@@ -625,6 +625,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M44.2 32.8L47.4 38.6L42.3 43.1L39.1 37.2Z"/>
     </symbol>
 
+    <symbol id="Solitaire" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#4a5c94" stroke="#1e1b16" d="M17 2L47 2Q50 2 50 5L50 37Q50 40 47 40L17 40Q14 40 14 37L14 5Q14 2 17 2Z"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="1.6" d="M19 6L45 6"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M17 10L47 10Q50 10 50 13L50 45Q50 48 47 48L17 48Q14 48 14 45L14 13Q14 10 17 10Z"/>
+        <path fill="none" stroke="#26232a" stroke-width="2.2" d="M19.5 13.5L19.5 21M24.5 13.5L19.5 18M21.4 16.4L24.8 21"/>
+        <path fill="#26232a" stroke="none" d="M41 12.6C43.4 14.8 45.6 16.2 45.6 18.2C45.6 20.6 42.8 21 41.8 19.6L42.6 22L39.4 22L40.2 19.6C39.2 21 36.4 20.6 36.4 18.2C36.4 16.2 38.6 14.8 41 12.6Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M17 24L47 24Q50 24 50 27L50 59Q50 62 47 62L17 62Q14 62 14 59L14 27Q14 24 17 24Z"/>
+        <path fill="none" stroke="#c0362c" stroke-width="2.2" d="M19 32C19 26.6 25 26.6 25 32C25 37.2 19 37.2 19 32M22.6 33.6L25.4 36.6"/>
+        <path fill="#c0362c" stroke="none" d="M32 55C26.4 50 22.6 47 22.6 43C22.6 38.4 29 37 32 41.6C35 37 41.4 38.4 41.4 43C41.4 47 37.6 50 32 55Z"/>
+    </symbol>
+
     <symbol id="Spades" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#26232a" stroke="#fbf7ec" stroke-width="2.6" d="M32 6C47.6 19 58 26.8 58 36.2C58 43.4 51.2 47.6 45 47.6C40.8 47.6 37.2 46 35.1 44L40.3 58L23.7 58L28.9 44C26.8 46 23.2 47.6 19 47.6C12.8 47.6 6 43.4 6 36.2C6 26.8 16.4 19 32 6Z"/>
     </symbol>

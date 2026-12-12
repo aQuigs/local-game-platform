@@ -172,7 +172,7 @@ val LocalFlight = compositionLocalOf { Flight(Drawn(), emptyList()) }
 fun rememberFlight(view: TableView, animated: Boolean): Flight {
     val drawn = remember { Drawn() }
     val throwing = rememberCoroutineScope()
-    val flight = remember(view) {
+    val flight = remember(view.withoutFacts) {
         val before = drawn.view
 
         if (animated && before != null) {
@@ -185,7 +185,7 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
     }
 
     SideEffect {
-        if (drawn.view != view && drawn.drag.isDropped) drawn.drag.putBack()
+        if (drawn.view?.piles != view.piles && drawn.drag.isDropped) drawn.drag.putBack()
         drawn.view = view
     }
     LaunchedEffect(flight) {

@@ -162,3 +162,4 @@
 62 type Wedge prizeWheel
 62 write letters:Boolean=
 63 cell turn:Int=
+64 PileLayout FAN

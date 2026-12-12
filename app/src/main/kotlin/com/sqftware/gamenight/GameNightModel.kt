@@ -212,7 +212,7 @@ class GameNightModel(
     // How the last table this phone hosted left the night, which goes on at the next, whatever its game
     private var night = Night()
 
-    // Ends the table this phone hosts or is visiting, if it has one
+    // Ends the game this phone plays by itself, or the table it hosts or is visiting, if it has one
     private var leaveTable: () -> Unit = {}
 
     private fun show(next: Screen) {
@@ -296,17 +296,19 @@ class GameNightModel(
     }
 
     /** A phone is shared by two at least, unless they say otherwise. */
-    fun setUp(game: Game<*>, players: Int = maxOf(2, game.players.first), rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
+    fun setUp(game: Game<*>, players: Int = if (game.takesTurns) maxOf(2, game.players.first) else game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
         seatNames = names
         show(Screen.Setup(game, players, rules, names, sharing))
     }
 
     /** Deals a game with every seat played on this phone. */
     fun deal(setup: Screen.Setup) {
-        check(setup.game.takesTurns) { "${setup.game.name} takes a screen for each seat" }
+        check(setup.game.takesTurns || setup.players == 1) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
-        show(Screen.Playing(setup, stock.deal(setup.game, setup.players, setup.rules, seeds()).hosted(pace)))
+        var isLeft = false
+        show(Screen.Playing(setup, stock.deal(setup.game, setup.players, setup.rules, seeds()).hosted(pace, isPutAway = { isLeft })))
+        leaveTable = { isLeft = true }
     }
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */

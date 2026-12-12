@@ -132,7 +132,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
                     pick()
                     drag.by += change.positionChange()
                     last = change
-                    drag.over = lies.pileAt(last.position, from, drag.by)?.takeIf { isTouched && now[it] is Touch.Whole }
+                    drag.over = lies.pileAt(last.position, from, drag.by)?.takeIf { isTouched && (now[it] as? Touch.Whole)?.takesPick == true }
                     change.consume()
                 }
             } catch (cancelled: CancellationException) {
@@ -145,7 +145,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             val onto = lies.pieceAt(end)?.takeIf { it.pile == on }?.position
             // What else is picked is not what was dragged
             val to: (() -> Unit)? = when (val found = now[on].takeIf { isTouched }) {
-                is Touch.Whole -> found.onTouch
+                is Touch.Whole -> found.onTouch.takeIf { found.takesPick }
                 is Touch.Pieces if on != null && onto != null && found.offer.swap(on, onto) != null -> { { found.onTouch(onto) } }
                 else -> null
             }
