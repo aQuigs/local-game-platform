@@ -13,15 +13,16 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.table.wonByCount
@@ -49,7 +50,7 @@ data class ReversiState(
 object Reversi : Game<ReversiState> {
     override val name = "Reversi"
     override val players = 2..2
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(showMoves)
     override val medium = PieceKind.CHECKER
     override val hasHands = false
 
@@ -74,8 +75,11 @@ object Reversi : Game<ReversiState> {
     override fun choices(state: ReversiState, seat: Seat): List<Choice<ReversiState>> = when {
         seat != state.turn -> emptyList()
         state.caught.isNotEmpty() -> state.caught.flatMap { line -> line.map { square -> flip(square).then { state.flipped(line) } } }
-        else -> state.open(seat).map { square -> Move.Play(supply(seat), listOf(state.left(seat) - 1), square.pile).then { state.placed(square) } }
+        else -> state.open(seat).map { square -> state.placing(seat, square).then { state.placed(square) } }
     }
+
+    override fun tries(state: ReversiState, seat: Seat): List<Try> =
+        if (state.caught.isEmpty()) (board.squares - state.discs.keys).map { Try(state.placing(seat, it)) { "That wouldn't catch any" } } else emptyList()
 
     /** The turn of a seat that cannot move, once everyone has seen so. */
     override fun onward(state: ReversiState): ReversiState? =
@@ -101,6 +105,8 @@ object Reversi : Game<ReversiState> {
 
     /** How many [seat] has to place, of which the odd one is for whoever is to place next. */
     private fun ReversiState.left(seat: Seat) = (board.squares.size - discs.size + if ((seat == turn) == caught.isEmpty()) 1 else 0) / 2
+
+    private fun ReversiState.placing(seat: Seat, square: Square) = Move.Play(supply(seat), listOf(left(seat) - 1), square.pile)
 
     private fun ReversiState.count(seat: Seat) = discs.values.count { it == seat }
 

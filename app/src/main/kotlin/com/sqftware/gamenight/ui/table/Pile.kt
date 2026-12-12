@@ -193,7 +193,7 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 /** The outline of a piece, where there is none but a pile has its place. */
 @Composable
 internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.pieces.isEmpty() && pile.label.isNotEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
+    if (pile.pieces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
 @Composable
@@ -368,7 +368,7 @@ private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return (if (picked || pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.cut) else this)
+    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.cut) else this)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)

@@ -154,6 +154,9 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
     const pileAt = (id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id));
 
+    // Where its player is to find out what can be done, what may be tried looks like anything else
+    const can = view.hidesMoves ? 'untold' : 'can';
+
     /** How a card of a pile looks and what clicking it does. A pile that a pick can go to is clicked for that, even one to pick from. */
     function touch(pile, position) {
         const key = keyOf(pile.id);
@@ -161,11 +164,11 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         if (isHidden && pile.secret) return ['whole', act.peek];
         // Their name alone is ringed
-        if (move) return [move.type === 'point' ? 'whole' : 'whole can', () => act.play(move)];
-        if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : 'whole can', () => act.lift(key)];
+        if (move) return [move.type === 'point' ? 'whole' : move.type === 'flip' ? 'whole can' : `whole ${can}`, () => act.play(move)];
+        if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
         if (!offer.sources.has(key)) return [];
 
-        const looks = offer.isPicked(key, position) ? 'picked' : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? 'can' : 'dim';
+        const looks = offer.isPicked(key, position) ? 'picked' : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? can : 'dim';
         return [looks, offer.canTouch(key, position) ? () => act.touch(key, position) : undefined];
     }
 

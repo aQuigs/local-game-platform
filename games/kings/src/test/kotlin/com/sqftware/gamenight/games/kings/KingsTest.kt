@@ -8,6 +8,7 @@ import com.sqftware.gamenight.games.kings.Kings.done
 import com.sqftware.gamenight.games.kings.Kings.sides
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -18,6 +19,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -42,7 +44,7 @@ class KingsTest {
     private val b = Seat(1)
     private val c = Seat(2)
 
-    private fun game(a: String, around: String, b: String = "2C 2D", deck: String = "") = Kings.deal(listOf(cards(a), cards(b)), cards(around), cards(deck))
+    private fun game(a: String, around: String, b: String = "2C 2D", deck: String = "", rules: Rules = movesShown) = Kings.deal(listOf(cards(a), cards(b)), cards(around), cards(deck), rules)
 
     private fun KingsState.making(move: Move) = Kings.making(this, turn, move)
 
@@ -119,6 +121,15 @@ class KingsTest {
 
         assertEquals(listOf(Move.Take(sides[0], corners[0])), game.shifts())
         assertEquals("a corner stays where it is", emptyList<Move>(), game.making(Move.Take(sides[0], corners[0])).shifts())
+        assertEquals("or to any its player finds", corners.map { Move.Take(sides[0], it) }, game(a = "2H", around = "KS 7D 9C JC", rules = Rules.DEFAULT).shifts())
+    }
+
+    @Test
+    fun whatIsOfferedTellsNothingOfWhatCanBePlayed() {
+        fun tried(around: String) = Kings.tries(game(a = "2H 9D", around = around), a).map { it.move }
+
+        assertEquals(tried("3S 10C 9C JC"), tried("QH QD KH KD"))
+        assertEquals(setOf(sides + corners), tried("3S 10C 9C JC").filterIsInstance<Move.Play>().groupBy { it.positions }.map { (_, plays) -> plays.map { it.to } }.toSet())
     }
 
     @Test

@@ -53,6 +53,51 @@ class MatchTest {
         assertEquals(8, taken.play(Seat(1), taking(1), seen = 0)?.state?.left)
     }
 
+    /** As [Countdown], where a seat may also try to take 3, unless it is shown that it cannot. */
+    private class Guessing(override val hasHands: Boolean) : Game<Countdown.State> by Countdown {
+        override fun tries(state: Countdown.State, seat: Seat) = listOf(1, 2, 3).map { Try(taking(it)) { "That's too many" } }
+    }
+
+    @Test
+    fun whereMovesAreHiddenASeatIsOfferedAllItMayTryAndEverySeatIsToldThatTheyAre() {
+        fun offered(rules: Rules) = seats(2).map { Match.start(Guessing(hasHands = true), players = 2, rules, seed = 0).snapshot(it) }.map { it.takes to it.view.hidesMoves }
+
+        assertEquals(listOf(listOf(1, 2, 3) to true, emptyList<Int>() to true), offered(Rules.DEFAULT))
+        assertEquals(listOf(listOf(1, 2) to false, emptyList<Int>() to false), offered(movesShown))
+    }
+
+    @Test
+    fun aTryThatIsNotLegalChangesNothingAndItsSeatAloneIsToldWhy() {
+        val start = Match.start(Guessing(hasHands = true), players = 2, Rules.DEFAULT, seed = 0)
+        val tried = start.afterPlaying(seat = 0, take = 3)
+
+        assertEquals(start.state, tried.state)
+        assertEquals(listOf("That's too many", "10"), seats(2).map { tried.snapshot(it).view.notice?.text })
+        assertNull("a second tap", tried.play(Seat(0), taking(3), seen = 0))
+        assertEquals(listOf("8", "8"), tried.afterPlaying(seat = 0, take = 2).let { next -> seats(2).map { next.snapshot(it).view.notice?.text } })
+    }
+
+    @Test
+    fun whereNobodyHasAnythingToHideEveryoneIsToldWhy() {
+        val tried = Match.start(Guessing(hasHands = false), players = 2, Rules.DEFAULT, seed = 0).afterPlaying(seat = 0, take = 3)
+
+        assertEquals(List(2) { "That's too many" }, seats(2).map { tried.snapshot(it).view.notice?.text })
+    }
+
+    @Test
+    fun aPlayMadeOfManyToTryIsTheLegalOneOfThosePieces() {
+        val (hand, pile) = PileId("hand", Seat(0)) to PileId("pile")
+        val game = object : Game<Countdown.State> by Countdown {
+            override fun choices(state: Countdown.State, seat: Seat) = if (seat == state.turn) listOf(Move.Play(hand, listOf(0, 2), pile).then { state.copy(left = 0) }) else emptyList()
+
+            override fun tries(state: Countdown.State, seat: Seat) = listOf(tryAny(hand, 3, pile, most = 2))
+        }
+        val start = Match.start(game, players = 2, Rules.DEFAULT, seed = 0)
+        fun playing(vararg positions: Int) = start.play(Seat(0), (start.snapshot(Seat(0)).moves.single() as Move.Play).copy(positions = positions.toList()), seen = 0)?.state?.left
+
+        assertEquals(listOf(0, 10, 10, null), listOf(playing(0, 2), playing(0, 1), playing(2), playing(0, 1, 2)))
+    }
+
     @Test
     fun whereSeatsActAtOnceTheGameWaitsOnlyOnThoseYetToAct() {
         // Each seat acts once, and here in order

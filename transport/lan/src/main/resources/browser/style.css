@@ -373,7 +373,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
 .cell { touch-action: manipulation; }
-button.cell:has(.can, .picked) { touch-action: none; }
+button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
 :is(.squares, .tray, .poster, .painted, .triangular) .cell .slot { flex: none; width: auto; }
@@ -1052,7 +1052,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .sets > * { position: absolute; }
 .sets .racked .slot:not(:last-child) { width: var(--step); }
 /* Any of those can be moved, so that a ring around each would say nothing */
-.sets .racked:has(.whole) .cards, .hand .racked:has(.whole) { border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 2px 8px #0008; }
+.sets .racked:has(.whole:not(.untold)) .cards, .hand .racked:has(.whole:not(.untold)) { border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 2px 8px #0008; }
 @media (max-width: 480px) {
     .controls:has(+ .hand .racked) .buttons { flex-wrap: nowrap; }
     .controls:has(+ .hand .racked) .buttons button { padding-inline: 14px; white-space: nowrap; }
@@ -1123,7 +1123,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .triomino text { fill: #1b1a1c; font: 700 27px ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
 .triomino circle { fill: #c9a227; stroke: #7a5c10; stroke-width: 1; }
 .stack .deep .card.triomino { filter: drop-shadow(2px 2px #b9a680) drop-shadow(2px 2px #e6d9bd); }
-.triomino:is(.picked, .whole) .edge { fill: var(--gold); stroke: var(--gold); stroke-width: 16; transform: none; }
+.triomino:is(.picked, .whole:not(.untold)) .edge { fill: var(--gold); stroke: var(--gold); stroke-width: 16; transform: none; }
 /* Against each other on the table itself, each over half of those beside it */
 .board.triangular { --tall: 1.732; --longest: 1.732; --least: 11px; --most: 28px; border: 0; background: none; box-shadow: none; }
 .table:has(.triangular) { --rest: 366px; }
@@ -1222,7 +1222,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .cell :is(.man, .portrait, .headshot, .badge).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
 .cell :is(.man, .portrait, .headshot, .badge).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked, .laid .badge.picked { transform: scale(1.1); }
-:is(.squares, .slanted) .man:is(.can, .picked) { cursor: grab; }
+:is(.squares, .slanted) .man:is(.can, .untold, .picked) { cursor: grab; }
 
 /* Seen from above, with room in its picture for a shadow */
 .card.orb { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }

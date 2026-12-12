@@ -32,10 +32,9 @@ sealed interface Move {
             require(positions.zipWithNext().all { (lower, higher) -> lower < higher }) { "$positions do not rise" }
         }
 
-        override fun covers(move: Move): Boolean = when {
-            most == null -> this == move
-            else -> move is Play && from == move.from && to == move.to && most == move.most && word == move.word && move.positions.size in 1..most && positions.containsAll(move.positions)
-        }
+        /** Whatever [most] that has: it says what else could have been played. */
+        override fun covers(move: Move): Boolean = move is Play && from == move.from && to == move.to && word == move.word &&
+            if (most == null) positions == move.positions else move.positions.size in 1..most && positions.containsAll(move.positions)
     }
 
     /** Puts the piece at [position] in [from] where the one at [other] in [with] lies, and that one where it lay. */

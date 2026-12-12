@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
@@ -15,6 +16,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.nextRound
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.ui.lobby.playerTag
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
@@ -108,7 +110,8 @@ class HostedNightTest {
     /** Opens a table of [game] by the house [rules] tapped and waits for two guests to sit down at it. It answers who is at the table. */
     private fun opensATableOf(game: String, vararg rules: String): List<String> {
         tap(game)
-        rules.forEach(::tap)
+        // A switch may be on already, from the game before
+        rules.filterNot { compose.shows(hasText(it) and isOn()) }.forEach(::tap)
         tap("Open a table")
         await("the lobby of a table that opened", OPEN_MILLIS) { shows("Your table") }
         await("two guests to sit down", JOIN_MILLIS) { compose.shows(hasTestTag(playerTag(Seat(2)))) }
@@ -170,13 +173,13 @@ class HostedNightTest {
     @Test
     fun aHostPlaysAGameOfDominoesToItsEndWithItsGuests() {
         tap("Tiles")
-        playsToItsEnd("Dominoes", "50")
+        playsToItsEnd("Dominoes", "50", showMoves.label)
     }
 
     @Test
     fun aHostPlaysAGameOfMexicanTrainToItsEndWithItsGuests() {
         tap("Tiles")
-        playsToItsEnd("Mexican Train", "3")
+        playsToItsEnd("Mexican Train", "3", showMoves.label)
     }
 
     /** Calls that race each other. */
@@ -185,7 +188,7 @@ class HostedNightTest {
 
     /** Rows of everyone's in the middle of the table, which any hand adds to. */
     @Test
-    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() = playsToItsEnd("Phase 10", "5")
+    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() = playsToItsEnd("Phase 10", "5", showMoves.label)
 
     /** Cards given to others by touching theirs. */
     @Test
