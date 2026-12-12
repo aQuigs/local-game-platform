@@ -75,6 +75,7 @@ object Scrabble : Game<ScrabbleState> {
     val strictOption = RuleOption.Switch("scrabble.strict", "A word that isn't one loses the turn", default = false)
 
     override val name = "Scrabble"
+    override val wire = 45
     override val players = 2..4
     override val options = listOf(strictOption)
     override val medium = PieceKind.PAPER

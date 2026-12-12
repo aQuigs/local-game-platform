@@ -20,6 +20,7 @@ object Monopoly : Game<MonopolyState> {
     val shortGame = RuleOption.Switch("monopoly.short", "Short game", default = false)
 
     override val name = "Monopoly"
+    override val wire = 49
     override val players = 2..8
     override val options = listOf(auctions, parkingPot, shortGame)
     override val medium = PieceKind.CHECKER

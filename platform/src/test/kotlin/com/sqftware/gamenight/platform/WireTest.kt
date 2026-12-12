@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.WIRE_WORDS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -13,6 +14,11 @@ import org.junit.Test
 /** The messages as they cross a line. A change here is a change every app already out there has to follow. */
 class WireTest {
     private val playing = Snapshot(version = 4, TableView(emptyList()), moves = listOf(Move.Say("1"), Move.Say("2")), offeredSince = 3, toAct = setOf(Seat(0)), outcome = null)
+
+    @Test
+    fun theLatestWordsOfMovesAndViewsCameWithTheirVersion() {
+        assertEquals(WIRE_WORDS.values.max(), TABLE_WIRE)
+    }
 
     @Test
     fun aGuestIsToldWhereItStandsLikeThis() {

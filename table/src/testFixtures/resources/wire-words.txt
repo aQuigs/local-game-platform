@@ -1,0 +1,117 @@
+44 Bid count face suit
+44 CardColor BLUE GREEN RED YELLOW
+44 CardSign DISCARD DIVIDE FLIP FREEZE HEART LUCKY MINUS NUMBER ONE_MORE PLUS REVERSE SKIP STEAL SWAP TIMES UNLUCKY WILD WILD_DRAW
+44 ChessRole BISHOP KING KNIGHT PAWN QUEEN ROOK
+44 Deck BANDED COURT DECO LOYALTY MISSION OVAL PLAYING TABLEAU
+44 DieShape CUBE EIGHT FOUR LARGE MEDIUM SMALL TEN TWELVE TWENTY
+44 Direction DOWN DOWN_LEFT DOWN_RIGHT LEFT RIGHT UP UP_LEFT UP_RIGHT
+44 Dye BLACK BLUE GREEN IVORY ORANGE PURPLE RED WHITE YELLOW
+44 Fact isSecret label seats value
+44 Frame BLUE RED
+44 Glow MOVED THREATENED WON
+44 Notice seat sound text
+44 Person ALEX ALFRED ANITA ANNE BERNARD BILL CHARLES CLAIRE DAVID ERIC FRANS GEORGE HERMAN JOE MARIA MAX PAUL PETER PHILIP RICHARD ROBERT SAM SUSAN TOM
+44 PieceColor BLACK RED WHITE YELLOW
+44 PieceKind BLOCK CARD CHECKER CHESSMAN COIN DEED DIE DOMINO FLAP GEM HEADSHOT LETTER_DIE MARBLE MARK NUMBER_TILE PAD PAPER PEG PHRASE PICTURE_CARD PIG PIN PORTRAIT SOLDIER STONE TOKEN
+44 PigPose DOT JOWLER PLAIN RAZORBACK SNOUTER TROTTER
+44 PileId name seat
+44 PileLayout ASIDE CHAIN COLUMN HEAP JOINED LOOSE ROW SPREAD STACK
+44 PileView chips counts deck faded gaps glow id kind label layout pieces place rolls secret tally
+44 Print AMBASSADOR APPROVE ASSASSIN CAPTAIN CONTESSA DUKE FAIL FAILED LEADER LOYAL_A LOYAL_B LOYAL_C LOYAL_D LOYAL_E LOYAL_F MISSION_2 MISSION_3 MISSION_4 MISSION_4_TWICE MISSION_5 MISSION_5_TWICE REJECT SPY_A SPY_B SPY_C SPY_D SUCCEEDED SUCCESS TEAM
+44 PrintedBoard MANSION
+44 Property ATLANTIC BALTIC BOARDWALK B_AND_O CONNECTICUT ELECTRIC ILLINOIS INDIANA KENTUCKY MARVIN_GARDENS MEDITERRANEAN NEW_YORK NORTH_CAROLINA ORIENTAL PACIFIC PARK_PLACE PENNSYLVANIA PENNSYLVANIA_RAILROAD READING SHORT_LINE STATES ST_CHARLES ST_JAMES TENNESSEE VENTNOR VERMONT VIRGINIA WATER_WORKS
+44 Rank ACE EIGHT FIVE FOUR JACK JOKER KING NINE QUEEN SEVEN SIX TEN THREE TWO
+44 Shade BARE BLUE_TRAY CHOICE CROSSING DARK DIMPLE FELT FIELD HOLES LIGHT MARQUEE PEGHOLE PIT PLAIN PRINTED RED_TRAY SHEET
+44 Sheet lines
+44 SheetLine label marks sum
+44 SideScore points side
+44 Sign O X
+44 SoldierRole BOMB CAPTAIN COLONEL FLAG GENERAL LIEUTENANT MAJOR MARSHAL MINER SCOUT SERGEANT SPY
+44 Sound BLAST BUST CHEER KNOCK TIME_UP
+44 Suit CLUBS DIAMONDS HEARTS SPADES
+44 TableView acesLow ask board bySuit deck draws facts hasChoices hasKeyboard notebook notice partners piles scores sheet
+44 TileColor BLACK BLUE ORANGE RED
+44 WordLine color mark word
+44 Worth kind name pieces worth
+44 around direction pile
+44 block color
+44 card rank suit
+44 cell column columns dye part row rows shade
+44 checker color crowned under
+44 chessman color role
+44 colorcard color number sign
+44 deed property
+44 die face
+44 domino first second
+44 flap isUp number
+44 flip from to word
+44 gallows strokes
+44 headshot aside name picture traits
+44 letterDie letters turns
+44 mark sign
+44 numberTile color number
+44 oddDie color face ink shape
+44 orb color isMark
+44 over pile
+44 owned seat
+44 peg hole track
+44 phrase lead words
+44 pictureCard name picture
+44 pig isTouching isTurned pose
+44 play from most positions to word
+44 point seat
+44 portrait frame isUp person
+44 print print
+44 roll kept pile
+44 say at bid color word
+44 score line points
+44 sketch color number
+44 soldier color role
+44 swap from other position with
+44 take from to word
+44 token name picture
+44 type Bid Fact Notice PileId PileView Sheet SheetLine SideScore TableView WordLine Worth around block card cell checker chessman coin colorcard deed die domino flap flip gallows headshot letterDie mark middle numberTile oddDie orb over owned peg phrase pictureCard pig play point portrait print roll say score seat sketch soldier swap take token wordCard write written
+44 wordCard at lines
+44 write blanks least most spaced text word
+44 written isCrossed text
+45 PieceKind BAG LETTER_TILE
+45 Shade DOUBLE_LETTER DOUBLE_WORD LETTERS STAR TRIPLE_LETTER TRIPLE_WORD
+45 letterTile letter points
+45 type letterTile
+46 Deck VILLAGE
+46 Print DOCTOR HUNTER SEER VILLAGER WEREWOLF WITCH
+46 Sound DAWN NIGHTFALL
+47 PieceKind TRIOMINO
+47 PileView turned
+47 Shade TRIANGLE_DOWN TRIANGLE_UP
+47 triomino first isUp second third
+47 type triomino
+48 Agent ASSASSIN BLUE BYSTANDER RED
+48 PieceKind BADGE
+48 badge agent word
+48 type badge
+49 Paper GREEN ORANGE POSTER YELLOW
+49 PieceKind SLIP
+49 PrintedBoard STREETS
+49 deed isMortgaged
+49 phrase paper
+50 PrintedBoard WORLD
+51 Head isUp reach seat
+51 Marble isGold x y
+51 PieceKind POND
+51 pond heads marbles
+51 type Head Marble pond
+55 Deck CAREER HOME PAPER SALARY STOCK
+55 Paper BLUE RED WHITE
+55 PieceKind CAR SPINNER
+55 Print ACCOUNTANT ARTIST ATHLETE BEACH_HOUSE CAR_INSURANCE COUNTRY_COTTAGE DUTCH_COLONIAL FARMHOUSE HOME_INSURANCE LOG_CABIN MOBILE_HOME PHYSICIAN POLICE_OFFICER SALARY_100 SALARY_20 SALARY_30 SALARY_40 SALARY_50 SALARY_60 SALARY_70 SALARY_80 SALARY_90 SALESPERSON SPLIT_LEVEL STOCK_1 STOCK_2 STOCK_3 STOCK_4 STOCK_5 STOCK_6 STOCK_7 STOCK_8 STOCK_9 SUPERSTAR TEACHER TRAVEL_AGENT TUDOR VICTORIAN
+55 PrintedBoard ROAD
+55 Rider BLUE PINK
+55 car color heading riders
+55 spinner number
+55 type car spinner
+56 MahjongSuit BAMBOO CHARACTERS CIRCLES DRAGONS FLOWERS WINDS
+56 PieceKind MAHJONG_TILE
+56 mahjongTile number suit
+56 type mahjongTile
+57 PieceKind TRAY

@@ -37,6 +37,9 @@ class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: A
 
 inline fun <reified M : Move, S> M.then(prompt: Any? = null, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt) { effect(it as M) }
 
+/** The oldest version that any device still speaks. */
+const val FIRST_WIRE = 44
+
 /** The rules of one game, as pure functions over a state [S]. */
 interface Game<S> {
     val name: String
@@ -108,6 +111,12 @@ interface Game<S> {
 
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
+
+    /**
+     * The first version of the moves and views on a line, as the platform's `TABLE_WIRE` counts them, with everything in it that this
+     * game shows and offers. A device that knows only those before is not let in where this is played, and any other is.
+     */
+    val wire: Int get() = FIRST_WIRE
 
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
     fun view(state: S, seat: Seat): TableView

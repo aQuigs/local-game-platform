@@ -140,18 +140,47 @@ class RoomTest {
     }
 
     @Test
-    fun aGuestWhoseAppSpeaksAnotherVersionIsTurnedAway() = runTest {
+    fun aGuestWhoseAppCannotShowTheGameIsTurnedAway() = runTest {
         val bea = seated("Bea")
 
-        for (join in listOf("""{"type":"join","protocol":0,"wire":$TABLE_WIRE,"name":"Old"}""", """{"type":"join","protocol":$PROTOCOL,"wire":${TABLE_WIRE + 1},"name":"New"}""")) {
-            val (hostEnd, guestEnd) = connectedLines()
-            backgroundScope.launch { room.serve(hostEnd) }
-
-            guestEnd.send(join)
-
-            assertEquals(FromHost.Parted(Parting.OTHER_VERSION), readFromHost(guestEnd.incoming.first()))
+        for ((protocol, wire) in listOf(0 to TABLE_WIRE, PROTOCOL + 1 to TABLE_WIRE, PROTOCOL to Countdown.wire - 1)) {
+            assertEquals(FromHost.Parted(Parting.OTHER_VERSION), readFromHost(joinWith(protocol, wire).incoming.first()))
         }
         assertEquals(listOf("Ann", "Bea"), bea.place().players)
+    }
+
+    @Test
+    fun aGuestWhoseAppIsOlderOrNewerIsSeatedWhereItCanShowTheGame() = runTest {
+        for (wire in listOf(Countdown.wire, TABLE_WIRE + 1)) joinWith(PROTOCOL, wire)
+
+        assertEquals(3, room.place.first { it.players.size == 3 }.players.size)
+    }
+
+    @Test
+    fun aGuestWhoseAppCannotShowTheNextGameIsTurnedAwayAndNeitherCountedNorDealtIn() = runTest {
+        val newer = object : Game<Countdown.State> by Countdown {
+            override val wire = TABLE_WIRE
+            override val players = 2..2
+        }
+        val bea = seated("Bea")
+        val older = joinWith(PROTOCOL, Countdown.wire)
+        room.place.first { it.players.size == 3 }
+
+        assertTrue(room.change(newer, Rules.DEFAULT))
+        assertTrue(room.deal())
+
+        older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
+        assertEquals(listOf("Ann", "Bea"), bea.guest.visit.first { it.place?.players?.size == 2 }.place?.players)
+    }
+
+    /** The guest's end of a line that has asked for a seat as another version of the app does. */
+    private suspend fun TestScope.joinWith(protocol: Int, wire: Int): Connection {
+        val (hostEnd, guestEnd) = connectedLines()
+        backgroundScope.launch { room.serve(hostEnd) }
+
+        guestEnd.send("""{"type":"join","protocol":$protocol,"wire":$wire,"name":"Old"}""")
+
+        return guestEnd
     }
 
     @Test

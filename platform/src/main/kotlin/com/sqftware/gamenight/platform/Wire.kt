@@ -42,7 +42,11 @@ enum class Parting {
 /** Raised with any change to the messages below that an app from before it could not read, such as a new kind of message. */
 const val PROTOCOL = 4
 
-/** As [PROTOCOL], for the moves and views in them: any change that `TableWireTest` shows up. */
+/**
+ * Counts the versions of the moves and views in them: raised with any change that `TableWireTest` shows up. Each only adds to the one
+ * before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A change to
+ * what is already there would leave every older device behind, and raises [PROTOCOL] instead.
+ */
 const val TABLE_WIRE = 57
 
 @Serializable

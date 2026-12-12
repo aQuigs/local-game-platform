@@ -104,6 +104,7 @@ object Mahjong : Game<MahjongState> {
     val staysOption = RuleOption.Switch("mahjong.stays", "Dealer deals again after a win or a draw", default = true)
 
     override val name = "Mahjong"
+    override val wire = 56
     override val players = 4..4
     override val options = listOf(leastOption, roundsOption, flowersOption, staysOption)
     override val medium = PieceKind.DOMINO

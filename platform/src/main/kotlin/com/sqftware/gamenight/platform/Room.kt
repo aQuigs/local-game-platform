@@ -84,6 +84,12 @@ class Room(
         private val calls = AtomicInteger()
         private val unanswered = ConcurrentHashMap<Int, CompletableJob>()
 
+        /** The latest version of moves and views that the device on it knows, once that has said. */
+        @Volatile
+        var wire = TABLE_WIRE
+
+        fun canShow(game: Game<*>) = wire >= game.wire
+
         /** Hears the guest out on what it did in a race, as a job that is over when it has answered or is waited for no longer. */
         fun hearOut(match: Int, upTo: Moment): Job = serving.launch {
             val call = calls.incrementAndGet()
@@ -201,9 +207,11 @@ class Room(
 
     /** Puts any game away and plays [game] from then on, or answers false when it takes fewer than are at the table. */
     fun change(game: Game<*>, rules: Rules): Boolean {
-        fun Seating.fits() = withoutTheGone().members.size <= game.players.last
+        // Any other guest is turned away on its line
+        fun Seating.staying() = gathered().run { copy(members = members.filter { it.line?.canShow(game) != false }) }
+        fun Seating.fits() = staying().members.size <= game.players.last
 
-        return seating.getAndUpdate { if (it.fits()) it.gathered().withoutVotes().copy(game = game, rules = rules) else it }.fits()
+        return seating.getAndUpdate { if (it.fits()) it.staying().withoutVotes().copy(game = game, rules = rules) else it }.fits()
     }
 
     /** Puts any game away and has everyone vote on which of [games] to play next. */
@@ -263,6 +271,7 @@ class Room(
 
     /** Seats a guest, or answers why it is turned away. One that comes back on a new line takes its seat from the old one. */
     private fun admit(join: FromGuest.Join, line: Line): Parting? {
+        line.wire = join.wire
         val before = seating.getAndUpdate { if (refusal(join, it) == null) joined(join, line, it) else it }
         val refusal = refusal(join, before)
 
@@ -274,7 +283,7 @@ class Room(
     }
 
     private fun refusal(join: FromGuest.Join, now: Seating): Parting? = when {
-        join.protocol != PROTOCOL || join.wire != TABLE_WIRE -> Parting.OTHER_VERSION
+        join.protocol != PROTOCOL || join.wire < now.game.wire -> Parting.OTHER_VERSION
         !now.open -> Parting.ENDED
         now.seatKeptFor(join.key) >= 0 -> null
         now.dealt != null -> Parting.UNDER_WAY
@@ -303,6 +312,8 @@ class Room(
 
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
+            } else if (!line.canShow(now.game)) {
+                line.connection.part(Parting.OTHER_VERSION)
             } else if (key != null) {
                 line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, now.look, now.ballot, moved).written())
                 now.dealt?.run {

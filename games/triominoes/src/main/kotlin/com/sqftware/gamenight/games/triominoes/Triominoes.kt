@@ -51,6 +51,7 @@ object Triominoes : Game<TriominoesState> {
     val targetOption = RuleOption.Pick("triominoes.target", "Points to win", choices = listOf(ONE_ROUND, 200, 400), default = 400, words = mapOf(ONE_ROUND to "One round"))
 
     override val name = "Triominoes"
+    override val wire = 47
     override val players = 2..4
     override val options = listOf(targetOption)
     override val medium = PieceKind.DOMINO
