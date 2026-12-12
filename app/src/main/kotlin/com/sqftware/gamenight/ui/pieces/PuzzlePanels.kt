@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -18,7 +19,7 @@ internal val LitTile = tile(Color(0xFF8FB0FF)) { Brush.radialGradient(listOf(Col
 
 /** Lit from behind, in a black frame. */
 private fun tile(edge: Color, light: DrawScope.() -> Brush) = PanelLook(TileInk, across = 0.88f, high = 0.8f) {
-    val lit = part(0.04f, 0.04f, 0.96f, 0.96f)
+    val lit = Rect(Offset.Zero, size).deflate(size.minDimension * 0.04f)
 
     drawRect(Grout)
     drawRect(light(), lit.topLeft, lit.size)

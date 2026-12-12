@@ -16,6 +16,7 @@ import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
@@ -95,6 +96,7 @@ val Catalog: List<Game<*>> = listOf(
     DiceJiuJitsu,
     Dominoes,
     Euchre,
+    FamilyFeud,
     Flip7,
     FourInARow,
     Fs,

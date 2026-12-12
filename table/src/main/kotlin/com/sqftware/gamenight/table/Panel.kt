@@ -65,6 +65,17 @@ enum class PanelMake {
 
     /** Red, over what is used up. */
     CROSS,
+
+    /** Blue glass with a number in an oval, and the same once it has turned to what leads up to nothing else, and a brighter piece of it for a count. */
+    SLOT,
+    OPEN_SLOT,
+    COUNT,
+
+    /** Amber and set with light bulbs, around what is in front of it. */
+    FRAME,
+
+    /** A red sign for something that went wrong, lit up. */
+    STRIKE,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

@@ -87,6 +87,11 @@ private val PanelMake.look get() = when (this) {
     PanelMake.AUDIENCE -> Audience
     PanelMake.PHONE -> Telephone
     PanelMake.CROSS -> Cross
+    PanelMake.SLOT -> Slot
+    PanelMake.OPEN_SLOT -> OpenSlot
+    PanelMake.COUNT -> Count
+    PanelMake.FRAME -> BulbFrame
+    PanelMake.STRIKE -> StrikeSign
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
