@@ -68,6 +68,7 @@
 44 flip from:PileId to:PileId word:String?=
 44 gallows strokes:Int
 44 headshot aside:String= name:String picture:Int traits:String?=
+44 headshot.picture 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
 44 letterDie letters:String turns:Int
 44 mark sign:Sign
 44 numberTile color:TileColor number:Int?=
@@ -79,6 +80,7 @@
 44 phrase lead:String= words:String
 44 pick choice:String label:String
 44 pictureCard name:String picture:Int
+44 pictureCard.picture 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
 44 pig isTouching:Boolean= isTurned:Boolean= pose:PigPose
 44 play from:PileId most:Int?= positions:list<Int> to:PileId word:String?=
 44 point seat:Seat
@@ -93,6 +95,7 @@
 44 switch label:String on:Boolean
 44 take from:PileId to:PileId word:String?=
 44 token name:String picture:Int
+44 token.picture 0 1 2 3 4 5 6 7 8 9 10 11
 44 type Bid Candidate Fact FromGuest.draw FromGuest.heard FromGuest.join FromGuest.play FromGuest.say FromGuest.vote FromHost.call FromHost.drawn FromHost.parted FromHost.said FromHost.seated FromHost.showing Guide Moment Notice PileId PileView Remark Seat Sheet SheetLine SideScore Standing TableView Tally TimeLeft WordLine Worth around block card cell checker chessman coin colorcard deed die domino flap flip gallows headshot letterDie mark middle numberTile oddDie orb over owned peg phrase pick pictureCard pig play point portrait print roll say score seat sketch soldier swap switch take token wordCard write written
 44 wordCard at:Int lines:list<WordLine>
 44 write blanks:String= least:Int most:Int spaced:Boolean= text:String= word:String
@@ -118,7 +121,10 @@
 49 PrintedBoard STREETS
 49 deed isMortgaged:Boolean=
 49 phrase paper:Paper=
+49 token.picture 12 13 14 15 16 17 18 19 20 21
 50 PrintedBoard WORLD
+50 pictureCard.picture 21 22 23 24
+50 token.picture 22 23 24 25 26 27 28
 51 Head isUp:Boolean= reach:Int= seat:Seat?=
 51 Marble isGold:Boolean= x:Int y:Int
 51 PieceKind POND

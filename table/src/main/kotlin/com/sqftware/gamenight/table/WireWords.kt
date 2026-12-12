@@ -17,7 +17,7 @@ data class WireWord(val since: Int, val shape: String)
 
 /**
  * All that devices can say to each other. A line of the file has a version, a kind of thing, and what came with that version of its fields
- * and values. A field is declared again when its shape changes, and only the last counts.
+ * and values. A field is declared again when its shape changes, and only the last counts. Pictures that go by number are declared by it.
  */
 val WIRE_WORDS: Map<String, WireWord> by lazy {
     WireWord::class.java.getResource("/wire-words.txt")!!.readText().trim().lines().flatMap { line ->
@@ -43,6 +43,8 @@ private class Words : AbstractEncoder() {
 
     val said = mutableSetOf<String>()
 
+    private var field = ""
+
     // As on a line, where what is as usual is left out
     override fun shouldEncodeElementDefault(descriptor: SerialDescriptor, index: Int) = false
 
@@ -60,7 +62,10 @@ private class Words : AbstractEncoder() {
     }
 
     override fun encodeElement(descriptor: SerialDescriptor, index: Int): Boolean {
-        if (descriptor.hasFields) said += "${descriptor.wireName}.${descriptor.getElementName(index)}"
+        if (descriptor.hasFields) {
+            field = "${descriptor.wireName}.${descriptor.getElementName(index)}"
+            said += field
+        }
 
         return true
     }
@@ -69,7 +74,9 @@ private class Words : AbstractEncoder() {
         said += "${enumDescriptor.wireName}.${enumDescriptor.getElementName(index)}"
     }
 
-    override fun encodeValue(value: Any) = Unit
+    override fun encodeValue(value: Any) {
+        if (field.endsWith(".picture")) said += "$field.$value"
+    }
 
     override fun encodeNull() = Unit
 

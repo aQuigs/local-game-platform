@@ -24,7 +24,8 @@ class WireWordsTest {
 
     @Test
     fun allThatCanBeSaidIsDeclaredInItsShape() {
-        val declared = WIRE_WORDS.mapValues { it.value.shape }
+        // The number of a picture is told only by a game that shows it
+        val declared = WIRE_WORDS.filterKeys { it.substringBeforeLast('.') !in sayable }.mapValues { it.value.shape }
 
         assertEquals("new or changed, so to declare in wire-words.txt under a raised TABLE_WIRE", emptyList<String>(), (sayable.entries - declared.entries).map { (word, shape) -> "$word:$shape" }.sorted())
         assertEquals("gone, which an older app may not bear, so raise PROTOCOL", emptyList<String>(), (declared.keys - sayable.keys).sorted())

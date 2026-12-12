@@ -177,6 +177,20 @@ class RoomTest {
     }
 
     @Test
+    fun aVoteIsOnlyOnGamesThatEveryGuestsAppCanShow() = runTest {
+        val newer = object : Game<Countdown.State> by Countdown {
+            override val name = "Newer"
+            override val wire = TABLE_WIRE
+        }
+        joinWith(PROTOCOL, Countdown.wire)
+        room.place.first { it.players.size == 2 }
+
+        room.takeVote(listOf(Countdown, newer))
+
+        assertEquals(listOf(Countdown.name), room.place.first { it.ballot != null }.ballot?.map { it.game })
+    }
+
+    @Test
     fun aGuestIsSentNothingItsAppCannotReadEvenFromAGameThatSaysItCan() = runTest {
         val mistaken = object : Game<Countdown.State> by Countdown {
             override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).copy(signs = "!")
