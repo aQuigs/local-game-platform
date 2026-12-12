@@ -82,7 +82,7 @@ button.main { border-color: var(--gold); background: var(--gold); color: var(--i
 button.main:hover { background: #f1cd80; }
 button.dyed { border-color: var(--dye); background: var(--dye); color: #fff; font-weight: 600; }
 button.dyed.YELLOW { color: var(--ink); }
-button.dyed:hover { filter: brightness(1.15); }
+:is(button.dyed, .arrivals button):hover { filter: brightness(1.15); }
 a { color: var(--gold); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
@@ -144,13 +144,16 @@ a { color: var(--gold); }
 .door[data-unread]::after { content: attr(data-unread); position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--gold); color: var(--ink); font-size: .75rem; line-height: 20px; font-weight: 700; text-align: center; }
 
 /* Over the end of a game too, when there is most to say */
+.arrivals { position: fixed; inset: 10px 12px auto; z-index: 4; width: fit-content; max-width: 340px; margin: auto; }
+.arrivals button { display: flex; flex-direction: column; padding: 8px 16px; border: 0; border-radius: 14px; background: var(--felt-highest); box-shadow: 0 6px 24px #000a; text-align: left; overflow-wrap: anywhere; animation: appear .2s; }
+.arrivals span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .chat { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 24px)); height: min(440px, 60vh); height: min(440px, 60dvh); padding: 14px; border-radius: 20px; background: var(--felt-raised); box-shadow: 0 12px 40px #000a; overflow-wrap: anywhere; }
 .chat header { display: flex; align-items: center; justify-content: space-between; }
 .chat > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow-y: auto; }
 .chat ol { display: flex; flex-direction: column; gap: 6px; margin-bottom: auto; }
 .chat li { display: flex; flex-direction: column; align-self: flex-start; max-width: 85%; padding: 6px 12px; border-radius: 14px; background: var(--felt); }
 .chat .mine { align-self: flex-end; background: var(--felt-highest); }
-.chat small { color: var(--gold); font-weight: 600; }
+:is(.chat, .arrivals) small { color: var(--gold); font-weight: 600; }
 .chat form { display: flex; gap: 8px; }
 .chat input { flex: 1; min-width: 0; font-size: 1rem; }
 

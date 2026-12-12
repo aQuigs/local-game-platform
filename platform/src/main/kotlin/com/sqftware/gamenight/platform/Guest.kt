@@ -132,7 +132,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
     // A move is made from a screen, which cannot wait on the line, so it is queued for the one coroutine that sends
     private val outbox = Channel<String>(Channel.UNLIMITED)
     private val standing = MutableStateFlow(Visit())
-    private val said = MutableStateFlow(emptyList<Remark>())
+    private val said = MutableStateFlow<List<Remark>?>(null)
     private var link: Link? = null
 
     // The invite to where the table last moved

@@ -21,6 +21,9 @@ const SETTLE = 400;
 // For a move that seats race to make: less than anyone takes to see it and click
 const GLIMPSE = 150;
 
+// How long what someone says pops up for, as in the app
+const POP_UP = 4_000;
+
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
 
@@ -60,6 +63,9 @@ let noting = false;
 let chatting = false;
 // The number of the last remark that has been read
 let read = 0;
+// That of the last one there was, once what was said before has been told, and the timer for as long as it pops up
+let newest;
+let popping = null;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
 // Which games are looked through in a vote
@@ -282,12 +288,24 @@ const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
 function chat() {
     const { remarks, state: { place } } = line;
-    const last = remarks.at(-1)?.number ?? 0;
+    const last = remarks?.at(-1)?.number ?? 0;
 
     // Another table begins again at 1
     read = chatting ? last : Math.min(read, last);
 
-    return { remarks, unread: remarks.filter(({ number, by }) => number > read && by !== place?.players[place.seat]).length };
+    const unread = (remarks ?? []).filter(({ number, by }) => number > read && by !== place?.players[place.seat]);
+    const arrival = unread.find(({ number }) => number === last);
+
+    if (arrival && newest !== undefined && newest !== last) {
+        clearTimeout(popping);
+        popping = setTimeout(() => {
+            popping = null;
+            show();
+        }, POP_UP);
+    }
+    if (remarks) newest = last;
+
+    return { remarks: remarks ?? [], unread: unread.length, arrival: popping && arrival };
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
