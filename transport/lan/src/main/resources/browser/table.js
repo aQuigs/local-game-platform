@@ -164,7 +164,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         if (isHidden && pile.secret) return ['whole', act.peek];
         // Their name alone is ringed
-        if (move) return [move.type === 'point' ? 'whole' : move.type === 'flip' ? 'whole can' : `whole ${can}`, () => act.play(move)];
+        if (move) return [move.type === 'point' ? 'whole' : move.type === 'flip' ? 'whole can' : `whole ${can} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
         if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
         if (!offer.sources.has(key)) return [];
 
@@ -296,20 +296,32 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             // A card is seen under the one that is on its way to it
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
+            // Each card of a fan is clicked by itself, unless all of it is where another goes
+            const isFan = pile.layout === 'FAN' && !isWhole;
+            const carried = isFan && offer.pick?.from === keyOf(pile.id) ? Math.min(...offer.pick.positions) : Infinity;
+            const isPlace = sort === 'laid' && look.isCard && pile.label && !pile.pieces.length;
+
+            function drawn(position) {
+                const [own = '', click] = isFan ? touch(pile, position) : position === top && !isWhole ? [looks] : [];
+
+                return drawPiece(pile, position, `${own === 'dim' ? '' : own} ${position >= carried ? 'carried' : ''}`, click);
+            }
+
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''}`;
-            const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
+            const marked = `cell ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''}`;
+            const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick ? 'button' : 'div', { class: marked, style: lies + clear, onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', ') },
+            return h(onclick && !isFan ? 'button' : 'div', { class: marked, style: lies + clear, onclick: isFan ? undefined : onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', ') },
                 isDotted && h('i', { class: 'dot' }),
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
                 PRINT[shade] && h('span', { class: 'print' }, h('b', {}, PRINT[shade]), shade !== 'STAR' && h('i', {}, `${shade.replace('_', ' ')} SCORE`)),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
-                alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, position !== undefined && drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''), pile.counts && h('b', {}, `${pile.counts[position]}`))),
+                isPlace && h('div', { class: 'slot' }, emptyPlace()),
+                alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, position !== undefined && drawn(position), pile.counts && h('b', {}, `${pile.counts[position]}`))),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
@@ -321,7 +333,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         const { aspect = ASPECT } = lookOf(cells[0]);
 
-        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isStrewn ? 'strewn' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }), ...purse() }, slant?.sheet(cells), cells.map(cell));
+        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isStrewn ? 'strewn' : ''}`, style: style({ columns, rows, above: rows - 1, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }), ...purse() }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -385,7 +397,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         if (offer.ready.size > 1 || [...offer.ready.keys()].some((key) => isCell(key))) return 'Click where it goes';
         if (offer.score) return '';
         if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
-        if (offer.points.size) return 'Click a player';
+        if (offer.points.size && !offer.sources.size) return 'Click a player';
         if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id)))).pick;
         const turn = LOOKS[view.piles.find(({ id }) => offer.touches.has(keyOf(id)))?.kind]?.turn;
         if (near.toAct && offer.turns.length && turn) return turn;
@@ -478,7 +490,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         return h('div', { class: 'over late' }, h('section', { class: 'sheet' },
             h('h1', {}, 'Game over'),
             said && h('h2', {}, said),
-            h('ol', { class: 'places' }, showing.places.map((tied, index) =>
+            place.players.length > 1 && h('ol', { class: 'places' }, showing.places.map((tied, index) =>
                 h('li', { class: tied.includes(near.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])))))),
             h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.players[0]} to deal`),
             chatButton(chat, act),

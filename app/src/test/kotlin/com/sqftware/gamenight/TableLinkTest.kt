@@ -1,23 +1,9 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.games.catalog.Catalog
-import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.OpenTable
-import com.sqftware.gamenight.platform.PlayerStats
-import com.sqftware.gamenight.platform.SavedCueSettings
-import com.sqftware.gamenight.platform.SavedFavorites
-import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Sign
-import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
-import com.sqftware.gamenight.platform.TestUpdates
-import com.sqftware.gamenight.platform.Visits
-import com.sqftware.gamenight.transport.internet.DirectInternet
-import com.sqftware.gamenight.transport.internet.UpnpRouter
-import com.sqftware.gamenight.transport.lan.thisMachine
-import com.sqftware.gamenight.ui.SavedWording
-import com.sqftware.gamenight.ui.table.HandOrders
-import com.sqftware.gamenight.ui.theme.SavedLook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -26,21 +12,7 @@ import org.junit.Test
 class TableLinkTest {
     private val invite = "gamenight:AcsAcQdzDQABAgMEBQYHCAkKCwwNDg8AA0FubgADV2Fy"
 
-    private val model = GameNightModel(
-        thisMachine(),
-        DirectInternet(UpnpRouter({ null })),
-        SavedPlayerName(TestStore("name" to "Bea"), device = "Pixel 8"),
-        SavedFavorites(TestStore()),
-        HouseRules(TestStore()),
-        PlayerStats(TestStore()),
-        SavedLook(TestStore()),
-        SavedWording(TestStore()),
-        SavedCueSettings(TestStore()),
-        Visits(TestStore()),
-        TestPresence(),
-        TestUpdates(),
-        HandOrders(TestStore()),
-    )
+    private val model = testModel(playerName = TestStore("name" to "Bea"))
 
     private fun follow(link: String) = model.run {
         follow(link)

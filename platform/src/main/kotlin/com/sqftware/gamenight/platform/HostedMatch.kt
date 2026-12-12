@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Timer
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
@@ -31,19 +32,20 @@ internal val LONGEST_WAIT = 300.milliseconds
 internal data class Moment(val since: Int, val after: Long)
 
 /** Runs this match on this device, and answers with a link to each of its seats. [onOver] is told once how it ends. */
-fun Match<*>.hosted(pace: Pace = Pace.UNHURRIED, onOver: (Outcome) -> Unit = {}): List<SeatLink> =
-    HostedMatch(this, pace = pace, onOver = onOver).links
+fun Match<*>.hosted(pace: Pace = Pace.UNHURRIED, isPutAway: () -> Boolean = { false }, onOver: (Outcome) -> Unit = {}): List<SeatLink> =
+    HostedMatch(this, pace = pace, isPutAway = isPutAway, onOver = onOver).links
 
 /**
  * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get
  * here in, or whoever hosts would win: each is held until [hearOut] has heard from its rivals on anything they did up to that
- * [Moment]. A guest is taken at its word for when, since players are friends. [onOver] is told once how the match ends.
+ * [Moment]. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends.
  */
 internal class HostedMatch(
     match: Match<*>,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val hearOut: suspend (rivals: Set<Seat>, upTo: Moment) -> Unit = { _, _ -> },
     private val pace: Pace = Pace.UNHURRIED,
+    private val isPutAway: () -> Boolean = { false },
     private val onOver: (Outcome) -> Unit = {},
 ) {
     private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
@@ -60,7 +62,7 @@ internal class HostedMatch(
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink {
             override val seat = seat
-            override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }) }
+            override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }) }.distinctUntilChanged(::isNoNews)
 
             override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }
 
@@ -69,6 +71,9 @@ internal class HostedMatch(
             override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.size ?: 0, more)
         }
     }
+
+    /** Whether all that has changed is the version, as when a clock ticks. A move answers the older one as well, but in a race it is timed from the version that its seat was shown. */
+    private fun isNoNews(old: Snapshot, new: Snapshot) = new.promptedSince.isEmpty() && old.copy(version = new.version) == new
 
     init {
         synchronized(lock) {
@@ -138,13 +143,15 @@ internal class HostedMatch(
         val match = current.value
         val lasts = match.timer.takeIf { match.timerSince == match.version } ?: return
 
-        pace.after(lasts) { synchronized(lock) { if (current.value.timerSince == match.version) reach(current.value.timeUp()) } }
+        goOnAfter(lasts) { if (current.value.timerSince == match.version) reach(current.value.timeUp()) }
     }
 
     /** Nobody can move until what happens by itself has, so only the end of their time can come first. */
     private fun goOnward() {
         val match = current.value
 
-        match.onward?.let { next -> pace.after(match.pause) { synchronized(lock) { if (current.value === match) reach(next) } } }
+        match.onward?.let { next -> goOnAfter(match.pause) { if (current.value === match) reach(next) } }
     }
+
+    private fun goOnAfter(pause: Duration, next: () -> Unit) = pace.after(pause) { synchronized(lock) { if (!isPutAway()) next() } }
 }

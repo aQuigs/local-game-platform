@@ -58,6 +58,8 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
 
             if (game.takesTurns) {
                 OutlinedButton(onClick = { onChange(setup.copy(sharing = true)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_share)) }
+            } else if (setup.players == 1) {
+                OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_alone)) }
             }
         }
     }

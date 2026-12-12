@@ -40,7 +40,8 @@ function middleOf(node) {
     return [left + width / 2, top + height / 2];
 }
 
-const isWhole = (cell) => cell?.matches('button.whole');
+/** Whether what is dragged can go there. */
+const isGoal = (cell) => cell?.matches('button.goal');
 
 // What is dragged is over where it goes, and not to be found there, and others may stand in front of it
 const cellsAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).filter(Boolean);
@@ -48,10 +49,10 @@ const cellsAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.cl
 // A board's piece lies in a button, and one on a rack is one. Where what else is picked can go, a click would be for that
 const LIVE = ':is(button, button *):is(.picked, :is(.can, .untold):not(.whole))';
 
-const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece().matches('.picked') && card.matches('.picked'));
+const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece().matches('.picked') && card.matches('.picked, .carried'));
 
 /** The nearest of the `spaces` of a `board`, if it is near enough. */
-function nearTo(board, x, y, spaces = 'button.whole') {
+function nearTo(board, x, y, spaces = 'button.goal') {
     // Each triangle's box lies over half of the next one's
     const isTriangular = board?.matches('.triangular');
     const far = (cell) => (isTriangular ? Math.hypot(middleOf(cell)[0] - x, middleOf(cell)[1] - y) : farFrom(cell, x, y));
@@ -64,6 +65,14 @@ addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
     if (isTrusted && !target.closest?.(`button, ${SOLID}`)) nearTo(target.closest?.(SCANT), clientX, clientY, 'button.whole, .printed button.cell')?.click();
 });
 
+/** A card of a fan. Looked up each time, since the page may have been drawn anew. */
+function onFan(card) {
+    const own = card.closest('.cell');
+    const at = [...own.querySelectorAll('.card')].indexOf(card);
+
+    return { ...onBoard(own), piece: () => own.querySelectorAll('.card')[at] };
+}
+
 /** The piece of a cell of a board that moves. */
 function onBoard(cell) {
     return {
@@ -74,9 +83,9 @@ function onBoard(cell) {
             const cells = cellsAt(up.clientX, up.clientY);
             const isSolid = document.elementsFromPoint(up.clientX, up.clientY).some((node) => node.matches(SOLID));
             // A slip over a tower is no drag to what is behind it
-            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isWhole) ?? (isSolid ? null : nearTo(document.querySelector(SCANT), up.clientX, up.clientY)) ?? cells[0];
+            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isGoal) ?? (isSolid ? null : nearTo(document.querySelector(SCANT), up.clientX, up.clientY)) ?? cells[0];
 
-            return { to: (isWhole(to) || to !== cell && to && moverOf(to)?.matches('.swap')) && to, stays: to === cell };
+            return { to: (isGoal(to) || to !== cell && to && moverOf(to)?.matches('.swap')) && to, stays: to === cell };
         },
     };
 }
@@ -95,7 +104,7 @@ function onRack(tile, isTouch) {
     // Held over a finger, for it to be seen on a board, whose cells are smaller than that, if there is room under the board
     const [rackEnd, boardEnd] = ['.hand .pile', '.board'].map((at) => document.querySelector(at)?.getBoundingClientRect().bottom);
     const lift = isTouch ? Math.max(0, Math.min(document.querySelector('.hand .card')?.offsetHeight, rackEnd - boardEnd)) || 0 : 0;
-    const cellAt = (at) => !isHome(at) && (cellsAt(at.clientX, at.clientY - lift).find(isWhole) ?? nearTo(document.querySelector(SCANT), at.clientX, at.clientY - lift));
+    const cellAt = (at) => !isHome(at) && (cellsAt(at.clientX, at.clientY - lift).find(isGoal) ?? nearTo(document.querySelector(SCANT), at.clientX, at.clientY - lift));
 
     function far(set, { clientX: x, clientY: y }) {
         const tiles = set.querySelector('.cards');
@@ -153,7 +162,7 @@ function onRack(tile, isTouch) {
     };
 }
 
-/** Tells `drag` of each move of the pointer that went `down`, and `drop` of its end. */
+/** Tells `drag` of each move of the pointer that went `down`, and `drop` of its end, up to which what it returns is not aborted. */
 export function follow(down, drag, drop) {
     const over = new AbortController();
     const hear = (type, heard) => addEventListener(type, (event) => event.pointerId === down.pointerId && heard(event), { signal: over.signal });
@@ -165,6 +174,8 @@ export function follow(down, drag, drop) {
             drop(event);
         });
     }
+
+    return over.signal;
 }
 
 /**
@@ -174,15 +185,18 @@ export function follow(down, drag, drop) {
 addEventListener('pointerdown', (down) => {
     const cell = down.target.closest?.('button.cell');
     const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .table:has(.hand .racked) .cell .card');
-    const held = tile ? onRack(tile, down.pointerType === 'touch') : cell && onBoard(cell);
+    const fanned = down.target.closest?.('.fan button.card');
+    const held = tile ? onRack(tile, down.pointerType === 'touch') : fanned ? onFan(fanned) : cell && onBoard(cell);
     const isLive = () => held.piece()?.matches(LIVE);
     if (!held || down.button || !(held.canArrange || isLive())) return;
 
     let isDragged = false;
     let isTouched = false;
     let hasPicked = false;
+    let last;
 
     function drag(move) {
+        last = move;
         const [x, y] = [move.clientX - down.clientX, move.clientY - down.clientY];
         if (!isDragged && Math.hypot(x, y) < SLOP) return;
 
@@ -197,8 +211,13 @@ addEventListener('pointerdown', (down) => {
         // Again each time, since the page may have been drawn anew
         held.own.classList.add('dragged');
         const [toX, toY, size] = isTouched && held.shownAt?.(move, x, y) || [x, y];
-        // Several gather about the one under the pointer
         const pieces = piecesOf(held);
+        if (held.own.matches('.fan')) {
+            pieces.forEach((piece) => lay(piece, toX, toY));
+            return;
+        }
+
+        // Several gather about the one under the pointer
         const places = pieces.map((piece) => piece.parentElement.getBoundingClientRect());
         const first = pieces.indexOf(held.piece());
         places.forEach(({ left, top }, at) => lay(pieces[at], toX + places[first].left - left + pieces[at].offsetWidth * (at - first), toY + places[first].top - top, size));
@@ -228,5 +247,7 @@ addEventListener('pointerdown', (down) => {
         if (!goes && places?.length) dispatchEvent(new CustomEvent('arrange', { detail: places }));
     }
 
-    follow(down, drag, drop);
+    const signal = follow(down, drag, drop);
+    // Which puts back what is dragged
+    addEventListener('drawn', () => isDragged && drag(last), { signal });
 });

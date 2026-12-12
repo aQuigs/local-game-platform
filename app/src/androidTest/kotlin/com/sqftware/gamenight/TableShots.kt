@@ -51,6 +51,11 @@ import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.games.solitaire.Column
+import com.sqftware.gamenight.games.solitaire.Hand
+import com.sqftware.gamenight.games.solitaire.Layout
+import com.sqftware.gamenight.games.solitaire.Solitaire
+import com.sqftware.gamenight.games.solitaire.SolitaireState
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -882,10 +887,53 @@ class TableShots {
         Chess.shootHidden("chess", square("a1").pile, position = 0, square("a5").pile)
     }
 
-    private fun showSetup(game: Game<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {
+    @Test
+    fun solitaire() {
+        val me = Seat(0)
+        fun columns(vararg columns: String) = List(7) { index -> columns.getOrElse(index) { "|" }.split("|").map(::cards).let { (down, up) -> Column(down, up) } }
+        fun homes(vararg homes: String) = homes.map(::cards)
+        fun SolitaireState.shoot(name: String) {
+            val table = HandTable(hands.size)
+            val moves = Solitaire.tries(this, me).map { it.move } + Solitaire.legalMoves(this, me).filter { it !is Move.Play && it !is Move.Flip }
+
+            show(table, listOf(WrittenLink(me, Solitaire.view(this, me).copy(hidesMoves = true), moves, emptySet(), Solitaire.outcome(this))), if (hands.size == 1) Role.OnePhone(onPlayAgain = {}, onLeave = {}) else host, game = Solitaire)
+            compose.shoot("solitaire-$name")
+        }
+
+        val middle = Layout(
+            stock = cards("6C JC 4D"),
+            columns = columns("|KS QH JS 10H 9S 8D 7S", "5C|KH QC JH 10C", "KD 8C|9H 8S 7H 6S 5D 4C", "7C 2H|QS JD 10S 9D", "6H 3D QD|9C 8H", "|", "KC 4H 5S 10D|6D"),
+            drawn = cards("7D 3H 5H"),
+            homes = homes("AC 2C 3C", "AD 2D", "AH", "AS 2S 3S 4S"),
+        )
+        val nearly = Layout(
+            stock = emptyList(),
+            columns = columns("|KS QH JC 10H 9C", "|KH QC JH 10C 9H", "|KD QS JD 10S 9D", "|KC QD JS 10D"),
+            homes = homes("AC 2C 3C 4C 5C 6C 7C 8C", "AD 2D 3D 4D 5D 6D 7D 8D", "AH 2H 3H 4H 5H 6H 7H 8H", "AS 2S 3S 4S 5S 6S 7S 8S 9S"),
+        )
+
+        showSetup(Solitaire, players = 1)
+        compose.shoot("solitaire-setup")
+        Solitaire.start(players = 1, Rules.DEFAULT, seed = 1).shoot("dealt")
+
+        fun alone(layout: Layout, ended: Int? = null) = SolitaireState(listOf(Hand(layout, moves = 118, ended)), Rules.DEFAULT, seconds = 400)
+        alone(middle).shoot("middle")
+        pick(Solitaire.column(me, 2), 3)
+        compose.shoot("solitaire-picked")
+        shootTurned("solitaire-picked")
+        alone(nearly).shoot("can-finish")
+        alone(nearly.finished(), ended = 400).shoot("won")
+
+        val three = SolitaireState(listOf(Hand(middle, moves = 74), Hand(nearly, moves = 131), Hand(nearly.finished(), moves = 128, ended = 371)), Rules.DEFAULT.with(Solitaire.drawOption, 3), seconds = 400)
+        three.shoot("three-players")
+        three.copy(hands = three.hands.take(1).map { it.copy(watched = Seat(1)) } + three.hands.drop(1)).shoot("another-board")
+        three.copy(hands = listOf(Hand(middle, moves = 74, ended = 410), Hand(nearly.finished(), moves = 128, ended = 420)) + three.hands.drop(2)).shoot("three-over")
+    }
+
+    private fun showSetup(game: Game<*>, rules: Rules = Rules.DEFAULT, players: Int = 4) = compose.runOnUiThread {
         compose.activity.setContent {
             GameNightTheme {
-                SetupScreen(Screen.Setup(game, players = 4, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {})
+                SetupScreen(Screen.Setup(game, players, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {})
             }
         }
     }

@@ -43,6 +43,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - A setup starts from the house rules last played with on that phone.
 - Shithead, on by default: swapping before play, a 2 on anything, a 10 or four of a kind burns. Off: jokers, a 5 or 7 to play under (which may go on anything), more decks (two or more past 5 players), an 8 skips (with two left, its player goes again only if they can follow it). Fixed: 3 down, 3 up and 3 in hand; equal or higher; several of a rank only from the hand; a burn plays again; the pile may be taken by choice; the first to play the lowest rank starts.
 - War is played until one player has every card. Its rules: how many cards a war lays face down, whether everyone fights in it (off), and jokers that beat aces (off).
+- Solitaire is Klondike, alone or with the same deal for everyone: of those who finish, the fewest moves wins, then the least time. Players may look at each other's boards, where a card they have not turned up themselves lies face down.
 - Naming: Shithead in the app, "Palace" in the store listing, where Play allows no profanity. Censored mode shows Poophead, and Liar for BS, so a screen passes all of a game's words through `Wording`.
 - A game's words are plain English in its module. Translating them would mean sending keys.
 - A game show is played by the rules of its US version, with the app as its host, so that nobody sits out. What it asks or shows comes with the app, written for it, since the shows' own is theirs.

@@ -607,6 +607,19 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board.laid .cell.spread { display: flex; }
 .board.laid .cell.spread:has(.slot:empty) { align-content: flex-start; }
 .laid .spread .slot { grid-area: auto; min-width: var(--card); }
+/* Each on the one before, for its rank to show, and closer where there is no room for that */
+.board.laid:has(.fan) { grid-template-rows: repeat(var(--above), calc(var(--card) * var(--tall))) 1fr; height: max(var(--card) * var(--tall) * var(--rows), 100dvh - 320px); }
+.board.laid .cell.fan { display: flex; flex-flow: column; align-items: flex-start; justify-content: flex-start; padding: calc(var(--space) * .042) calc(var(--space) * .03); }
+.board.laid .cell.fan.along { flex-flow: row; }
+.board .cell.fan .slot { flex: 0 1 calc(var(--card) * .58); align-items: flex-start; margin: 0; }
+.board .cell.fan .slot:has(> .back) { flex-basis: calc(var(--card) * .18); }
+.board .cell.fan .slot:last-child { flex: none; }
+.fan.along .slot:not(:last-child) { width: 0; }
+div.cell.fan { pointer-events: none; }
+.fan button.card { flex: none; pointer-events: auto; touch-action: none; }
+.laid .cell.can::after { border-radius: calc(var(--space) * .085); }
+.fan.dragged button.card { pointer-events: none; }
+.fan .card.carried { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--gold), 0 6px 12px #0008; }
 .table:has(.laid) .hint { font-size: .85rem; line-height: 1.1; white-space: normal; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }

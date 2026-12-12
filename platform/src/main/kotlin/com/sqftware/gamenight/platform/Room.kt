@@ -184,7 +184,7 @@ class Room(
         val staying = now.withoutTheGone().withoutVotes()
         val number = now.deals + 1
         val match = stock.deal(now.game, staying.members.size, now.rules, seeds())
-        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, { pause, next -> pace.after(pause) { if (!isPutAway(number)) next() } }, onOver = { over(number, it) })
+        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { over(number, it) })
 
         return staying.copy(dealt = Dealt(number, hosted), deals = number)
     }

@@ -289,7 +289,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             if (deal != null) {
                 val screen = sitting.screen?.takeIf { it.link === at.link } ?: return "$sitting shows no game"
                 val real = deal.snapshot(deal.latest, at.seat)
-                if (screen.now != real) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
+                if (!screen.now.saysWhat(real)) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
             }
         }
 
@@ -305,12 +305,15 @@ internal class Night(private val seed: Long, private val world: World, private v
         if (deal != null) {
             val screen = hostScreen ?: return "the host shows no game"
             val real = deal.snapshot(deal.latest, Seat(0))!!
-            if (screen.now != real) return "the host shows ${screen.now.version} when the table is at ${real.version}"
+            if (!screen.now.saysWhat(real)) return "the host shows ${screen.now.version} when the table is at ${real.version}"
             if (real.outcome == null && real.toAct.isEmpty() && timers.isEmpty()) return "it waits on nobody, and it is not over: $real"
         }
 
         return wrong()
     }
+
+    /** Nobody is told of a version that changed nothing for them. */
+    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version) == real
 
     private fun wrong() = ends.firstNotNullOfOrNull { it.wrong(deals, named.keys) }
 

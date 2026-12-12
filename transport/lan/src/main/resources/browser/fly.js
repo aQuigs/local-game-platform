@@ -168,6 +168,10 @@ export function flying(page, change) {
     if (isChoosing() !== wasChoosing) return;
 
     const now = look(page);
+    const [left, lies] = [before, now].map((piles) => [...piles].filter(([, { cards }]) => cards[0].cell).map(([key]) => key));
+    // Nor from one board to another that takes its place, as another player's
+    if (left.length && lies.length && !lies.some((key) => left.includes(key))) return;
+
     const come = moved(before, now);
     const known = new Set([...come.values()].map((from) => from?.node));
     const isKnown = ({ node }) => known.has(node) || come.get(node);

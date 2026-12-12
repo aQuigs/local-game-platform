@@ -314,14 +314,15 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val piece = pile.pieces[position]
     val offer = (touch as? Touch.Pieces)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
-    val lift = if (offer?.isPicked(pile.id, position) != true) 0.dp else if (pile.isFilled) Ring else Lift
+    val isCarried = offer?.pick?.let { it.from == pile.id && position in pile.carried(it.positions) } == true
+    val lift = if (!isCarried) 0.dp else if (pile.isFilled) Ring else Lift
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)
     val face = turning?.faceOf(piece) ?: piece
     // A column or a tower is read out by its count and its top piece, and what is strewn about by its count
     val under = pile.place is PilePlace.Cell && when (pile.layout) {
-        PileLayout.ROW, PileLayout.SPREAD -> false
+        PileLayout.ROW, PileLayout.SPREAD, PileLayout.FAN -> false
         PileLayout.HEAP -> true
         else -> position < pile.pieces.lastIndex
     }
@@ -334,6 +335,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .offset(width * lean, width * lean * -0.8f - lift)
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
+            .then(if (isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, width * pile.kind.look.corner) else Modifier)
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
@@ -347,6 +349,9 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         step,
     )
 }
+
+/** These [positions] with all that goes along: in a fan, whatever lies on them. */
+internal fun PileView.carried(positions: Set<Int>): Set<Int> = if (layout == PileLayout.FAN && positions.isNotEmpty()) (positions.min()..pieces.lastIndex).toSet() else positions
 
 /** A piece that is to be looked at, where no board under it shows that. What is written on it keeps its color. */
 private fun Modifier.tinted(glow: Glow?, shape: Shape): Modifier {
