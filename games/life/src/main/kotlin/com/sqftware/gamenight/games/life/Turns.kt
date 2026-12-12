@@ -39,15 +39,22 @@ internal fun LifeState.spinning(then: (Int) -> Task): LifeState {
     return done(Task.Spun, then(number)).copy(spun = number, spins = spins + 1, seed = random.nextLong(), speeder = null).telling("spins the wheel")
 }
 
-/** What [from] pays [to] someone or the bank, which lends them what they are short of, but not once they have come to retire and nobody would collect it. */
+/** What [from] pays [to] someone or the bank, which lends them what they are short of. */
 internal fun LifeState.paid(amount: Int, to: Seat? = null, from: Seat = turn): LifeState {
-    val short = (amount - player(from).cash).coerceAtLeast(0)
-    val loans = if (player(from).left == 0) 0 else (short + LOAN - 1) / LOAN
+    val loans = loansFor(amount, from)
     val paid = earned(from, loans * LOAN - amount).changed(from) { copy(loans = this.loans + loans) }
-    val how = if (loans == 0) "" else ", with ${if (loans == 1) "a loan" else "$loans loans"}"
 
-    return (if (to == null) paid else paid.earned(to, amount)).telling("pays ${to?.named ?: "the bank"} ${amount.dollars}$how", from)
+    return (if (to == null) paid else paid.earned(to, amount)).telling("pays ${to?.named ?: "the bank"} ${amount.dollars}${borrowing(loans)}", from)
 }
+
+/** None once [seat] has come to retire, when nobody would collect them. */
+internal fun LifeState.loansFor(amount: Int, seat: Seat = turn): Int {
+    val short = (amount - player(seat).cash).coerceAtLeast(0)
+
+    return if (player(seat).left == 0) 0 else (short + LOAN - 1) / LOAN
+}
+
+private fun borrowing(loans: Int) = if (loans == 0) "" else ", with ${if (loans == 1) "a loan" else "$loans loans"}"
 
 internal fun LifeState.caught(speeder: Seat, officer: Seat) = paid(TICKET, officer, speeder).copy(speeder = null).telling("catches ${speeder.named} speeding, and collects ${TICKET.dollars}", officer)
 
@@ -71,6 +78,8 @@ internal fun LifeState.tradedSalary(with: Seat) =
     done().changed(turn) { copy(salary = player(with).salary) }.changed(with) { copy(salary = mover.salary) }.telling("trades salaries with ${with.named}")
 
 internal fun LifeState.insured(policy: Policy) = paid(cost(policy)).changed(turn) { copy(policies = policies + policy) }.telling("insures their ${policy.name.lowercase()} for ${cost(policy).dollars}")
+
+internal fun LifeState.bought(stock: Stock) = paid(STOCK).invested(stock).telling("buys stock ${stock.number} for ${STOCK.dollars}${borrowing(loansFor(STOCK))}")
 
 internal fun LifeState.invested(stock: Stock) = changed(turn) { copy(stocks = stocks + stock) }.telling("has stock ${stock.number}")
 

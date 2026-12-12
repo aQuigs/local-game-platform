@@ -24,6 +24,9 @@ sealed interface Task {
 
     data object Shop : Asked
 
+    /** For a [stock] that the mover can't pay for. */
+    data class Borrow(val stock: Stock) : Asked
+
     data object SpinPension : Asked
 
     /** Which way to go on, where the road forks, with so many spaces [left]. */

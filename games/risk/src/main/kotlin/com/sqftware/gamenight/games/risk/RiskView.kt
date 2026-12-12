@@ -104,10 +104,10 @@ private fun RiskState.ask(seat: Seat): String = when (phase) {
     is Phase.Placing if mustTrade -> "Trade in three cards"
     is Phase.Setup, is Phase.Placing -> "Place ${armies(reserve(seat).left)}"
     is Phase.Attacking if dice < MOST_DICE -> "Attack with ${Say.dice(dice).word}"
-    is Phase.Attacking -> "Attack or stop"
-    is Phase.Moving -> "Tap to move more"
-    is Phase.Rolled -> "Pick your dice"
-    is Phase.Fortifying -> ""
+    is Phase.Attacking -> if (phase.route == null) "Attack or stop" else "Attack from ${phase.route.from.title} again?"
+    is Phase.Moving -> "Move more to ${phase.route.to.title}?"
+    is Phase.Rolled -> "Defend ${phase.route.to.title} with how many?"
+    is Phase.Fortifying -> "Pick armies to move"
 }.takeIf { phase is Phase.Setup || seat == mover || seat == defender }.orEmpty()
 
 private fun armies(count: Int) = if (count == 1) "1 army" else "$count armies"

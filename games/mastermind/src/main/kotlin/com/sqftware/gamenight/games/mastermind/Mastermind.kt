@@ -111,7 +111,7 @@ object Mastermind : Game<MastermindState> {
 
         return listOf(
             "One player hides a code of four colored pegs, and the other has $GUESSES guesses to crack it. $turns Whoever needs fewer guesses wins.",
-            "To make a code, tap a color and then the hole it goes in, or drag it there. Tap a peg to take it back, or put another color in its place. $repeated",
+            "To make a code, tap a color for each hole, from the left. Tap a peg to take it back, and the next color goes there. $repeated",
             "Guess the same way. Each guess is scored with little pegs: a black one for each peg of the right color in the right hole, and a white one for each of a right color in the wrong hole. Which is which, you have to work out.",
             "A code that is not cracked counts as ${GUESSES + 1} guesses.",
         )
@@ -133,6 +133,7 @@ object Mastermind : Game<MastermindState> {
 
     override fun view(state: MastermindState, seat: Seat): TableView = state.run {
         val isSeen = stage == Stage.SHOWN || seat == maker
+        val isFilling = seat == placer && null in row
         val secret = List(HOLES) { at -> pile(hole(0, at), "Code, hole ${at + 1}", cell(at + KEY, 0), if (isSeen) peg(code[at]) else listOf(null)) }
 
         val rows = (1..GUESSES).flatMap { row ->
@@ -144,7 +145,7 @@ object Mastermind : Game<MastermindState> {
         }
         val tray = colors.mapIndexed { at, color -> pile(tray(color), color.word, cell(at, GUESSES + 1), peg(color)) }
 
-        TableView(secret + rows + tray, said(seat), seats(2).map { Fact("Guesses", "${needed[it.index]}", setOf(it)) }, ask = if (placer == null) "" else "Choose a color, then a hole for it")
+        TableView(secret + rows + tray, said(seat), seats(2).map { Fact("Guesses", "${needed[it.index]}", setOf(it)) }, holdsTaps = !isFilling, ask = if (isFilling) "Pick a color for the next hole" else if (seat == placer) "Tap a peg to change it" else "")
     }
 
     private fun pile(id: PileId, label: String, place: PilePlace, pegs: List<Orb?>, layout: PileLayout = PileLayout.STACK) =
@@ -167,12 +168,18 @@ object Mastermind : Game<MastermindState> {
         return if (fewest == most) Notice("It's a tie at $fewest") else Notice("needed fewer guesses, $fewest to $most", Seat(needed.indexOf(fewest)), Sound.CHEER)
     }
 
+    /** A color goes to the first hole with none. Only once there is no such hole does its player say where. */
     private fun MastermindState.placing(): List<Choice<MastermindState>> {
         val at = guesses.size
+        val next = row.indexOf(null)
         val open = colors.filter { repeats || stage == Stage.GUESSING || it !in code }
         val filled = row.indices.filter { row[it] != null }
 
-        val placed = open.flatMap { color -> row.indices.filter { row[it] != color }.map { Move.Play(tray(color), listOf(0), hole(at, it)).then { _ -> with(it, color) } } }
+        val placed = if (next >= 0) {
+            open.map { color -> Move.Take(tray(color), hole(at, next)).then { _ -> with(next, color) } }
+        } else {
+            open.flatMap { color -> row.indices.filter { row[it] != color }.map { Move.Play(tray(color), listOf(0), hole(at, it)).then { _ -> with(it, color) } } }
+        }
         val takenBack = filled.map { Move.Take(hole(at, it), tray(checkNotNull(row[it]))).then { _ -> with(it, null) } }
         val done = if (stage == Stage.HIDING) hide.then { copy(stage = Stage.GUESSING, guesses = listOf(none)) } else guess.then { copy(stage = Stage.SCORING) }
 

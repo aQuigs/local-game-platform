@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceColor
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -119,7 +120,7 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
         val hit = rolled.move(20, 17)
 
         assertEquals(position(anns = mapOf(17 to 1, 10 to 1), bobs = mapOf(BAR to 1)), hit.position)
-        assertEquals(Notice("hits!", ann), hit.said)
+        assertEquals(Notice("moves 20 to 17, and hits!", ann), hit.said)
     }
 
     @Test
@@ -185,6 +186,17 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
         assertEquals(rolled, once.make(ann, Backgammon.takeBack))
         assertEquals(rolled, rolled.move(20, 12).make(ann, Backgammon.takeBack))
         assertEquals(bob, twice.make(ann, Backgammon.done).turn)
+    }
+
+    @Test
+    fun whereCheckersWentIsToldAndMarkedUntilTheNextRoll() {
+        fun BackgammonState.marked() = Backgammon.view(this, bob).piles.filter { it.glow.isNotEmpty() }.map { it.id }.toSet()
+        val moved = turn(3, 5, anns = mapOf(BAR to 1, 4 to 1)).move(BAR, 22).move(22, 17).make(ann, Backgammon.done)
+
+        assertEquals(Notice("moves bar to 17", ann), moved.said)
+        assertEquals(setOf(Backgammon.pile(ann, 17)), moved.marked())
+        assertEquals(emptySet<PileId>(), moved.make(bob, Move.Roll(Backgammon.dice)).marked())
+        assertEquals("moves 5 off, 6 to 3", turn(3, 5, anns = mapOf(6 to 2, 5 to 2)).move(5, OFF).move(6, 3).said.text)
     }
 
     @Test

@@ -134,7 +134,7 @@ private fun RiskState.resolved(roll: Phase.Rolled): RiskState {
 
 private fun RiskState.taken(route: Route): RiskState {
     val loser = owner(route.to)
-    val taken = copy(armies = armies + (route.to to Army(turn, 0)), hasTaken = true, phase = Phase.Attacking(), notice = Notice("takes ${route.to.title}", turn)).moved(route, attack.size)
+    val taken = copy(armies = armies + (route.to to Army(turn, 0)), hasTaken = true, phase = Phase.Attacking(), notice = Notice("takes ${route.to.title}${loser?.let { " from ${it.named}" }.orEmpty()}", turn)).moved(route, attack.size)
     val now = if (loser != null && taken.ownedBy(loser).isEmpty()) taken.without(loser, route.to) else taken
 
     return when {
