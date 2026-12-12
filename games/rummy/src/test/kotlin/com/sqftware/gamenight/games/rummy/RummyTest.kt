@@ -33,6 +33,8 @@ class RummyContractTest : CardGameContract<RummyState>(Rummy) {
     /** Cards drawn and discarded at random seldom come to a meld, and nobody would get anywhere near the points to win. */
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
+    override val beyondRandomPlay = setOf("rummy.double=true")
+
     override fun pack(players: Int, rules: Rules) = pack(if (rules[Rummy.twoPacksOption]) 2 else 1, rules[Rummy.jokersOption])
 }
 
@@ -385,5 +387,28 @@ class RummyTest {
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Rummy.outcome(fifty))
         assertNull(Rummy.outcome(fifty.copy(rules = Rules.DEFAULT)))
+    }
+
+    @Test
+    fun anAceLeftInAHandCountsFifteenWhereAcesAreHighToo() {
+        for ((isHigh, points) in mapOf(false to 11, true to 25)) {
+            game("4C 4H", b = "KS AH", acesHigh = isHigh).drawing().playing("4C 4H 4D", melds[0]).assertTold("goes out and scores $points", a)
+        }
+    }
+
+    @Test
+    fun goingOutInOneTurnScoresDoubleWhereThatIsTheRule() {
+        val double = Rules.DEFAULT.with(Rummy.doubleOption, true)
+        game("4C 4H", rules = double).drawing().playing("4C 4H 4D", melds[0]).assertTold("goes out in one turn and scores 20", a)
+        game("4C 4H 5H 5C 5D", rules = double).drawing().playing("4C 4H 4D", melds[0]).playing("5H 5C 5D", melds[1]).assertTold("goes out in one turn and scores 20", a)
+    }
+
+    @Test
+    fun aSeatThatLaidInAnEarlierTurnDoesNotScoreDouble() {
+        game("4C 4H 5H 6H", b = "KS QS", deck = "2C 4S 9D 4D", rules = Rules.DEFAULT.with(Rummy.doubleOption, true))
+            .drawing().playing("4C 4H 4D", melds[0]).discarding("6H")
+            .drawing().discarding("9D")
+            .drawing().playing("4S", melds[0]).discarding("5H")
+            .assertTold("goes out and scores 20", a)
     }
 }

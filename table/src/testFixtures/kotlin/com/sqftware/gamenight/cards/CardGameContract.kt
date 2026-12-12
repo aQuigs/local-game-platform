@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,6 +23,9 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
 
     /** A card as it lies in its pile, for one that a view marks, as a wild with the color named for it. */
     protected open fun unmarked(card: Piece?): Piece? = card
+
+    /** A [pile] as it lies on the table, where a view lays it elsewhere. */
+    protected open fun asOnTable(pile: PileView): PileView = pile
 
     override fun checks(playthrough: Playthrough<S>) =
         super.checks(playthrough) + theTableAlwaysHoldsExactly(pack(playthrough.players, playthrough.rules)) + ::aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows
@@ -57,7 +61,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
         for (seat in match.seats) {
             val lying = game.table(match.state).viewFor(seat, game.stakes(match.state))
             // What is not of its deck, as a board, is for its view to say
-            val shown = match.snapshot(seat).view.piles.filter { pile -> lying.any { it.kind == pile.kind } }.map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "", faded = emptySet()) }
+            val shown = match.snapshot(seat).view.piles.filter { pile -> lying.any { it.kind == pile.kind } }.map(::asOnTable).map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "", faded = emptySet()) }
             val due = lying.filter { pile -> pile.pieces.isNotEmpty() || shown.any { it.id == pile.id } }
 
             assertEquals("$told, $seat", due, shown)

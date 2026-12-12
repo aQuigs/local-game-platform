@@ -14,11 +14,13 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
@@ -28,13 +30,15 @@ import kotlin.random.Random
 data class OldMaidState(
     val table: Table,
     val players: Int,
-    /** Picks the next card to be taken, and moves on with every use, so a replay takes the same cards. */
+    /** Picks the next card to be taken, or shuffles the hand it is taken from, and moves on with every use, so a replay takes the same cards. */
     val seed: Long,
     val turn: Seat,
     /** The seats with no card left, first out first; seats the deal itself left with none share an entry. */
     val out: List<Set<Seat>>,
     val notice: Notice?,
     val rules: Rules,
+    /** Whether the seat in turn has chosen its card, which is then seen to reach its hand before that is shuffled for the next. */
+    val hasChosen: Boolean = false,
 )
 
 /**
@@ -44,20 +48,24 @@ data class OldMaidState(
 object OldMaid : CardGame<OldMaidState> {
     val joker = RuleOption.Switch("oldmaid.joker", "The Old Maid is a joker", default = false)
     val colors = RuleOption.Switch("oldmaid.colors", "Pairs match in color", default = false)
+    val chooseOption = RuleOption.Switch("oldmaid.choose", "Choose which card to take", default = false)
 
     override val name = "Old Maid"
     override val players = 2..5
-    override val options = listOf(joker, colors)
+    override val options = listOf(joker, colors, chooseOption)
     override val hasHands = true
 
     /** With one queen gone, the last of the other three can never be paired. */
     internal fun packFor(rules: Rules) = if (rules[joker]) standardDeck() + twoJokers.last() else standardDeck() - Card(Rank.QUEEN, Suit.CLUBS)
 
+    /** The hand that a seat chooses from, whosever it is. */
+    internal val offered = PileId("offered")
+
     override fun howToPlay(rules: Rules) = listOf(
         "Don't be left with the Old Maid. " +
             if (rules[joker]) "It's a joker, which nothing pairs with." else "One queen is taken out of the pack, so one of the other three can never be paired.",
         "All the cards are dealt out. Two cards of the same rank${if (rules[colors]) " and color" else ""} are a pair, and pairs go face up in the middle as soon as you have them.",
-        "On your turn, take a card from the hand of the player before you, without seeing which. If it makes a pair, the pair goes too.",
+        "On your turn, ${if (rules[chooseOption]) "choose a card from the hand of the player before you, which you see only the backs of" else "take a card from the hand of the player before you, without seeing which"}. If it makes a pair, the pair goes too.",
         "Once your hand is empty, you're safe. The player left holding the ${if (rules[joker]) "joker" else "last queen"} is the Old Maid and loses.",
     )
 
@@ -92,13 +100,33 @@ object OldMaid : CardGame<OldMaidState> {
 
     override fun notice(state: OldMaidState, seat: Seat) = outcome(state)?.let { Notice("is the Old Maid", it.places.last().single()) } ?: state.notice
 
-    override fun choices(state: OldMaidState, seat: Seat): List<Choice<OldMaidState>> =
-        if (seat == state.turn) listOf(Move.Flip(hand(state.before(seat)), hand(seat)).then { state.taking(it) }) else emptyList()
+    /** Once a seat may choose, it sees the hand that is held out to it as [offered], with the whole width of the table to choose from. */
+    override fun view(state: OldMaidState, seat: Seat): TableView {
+        val seen = super.view(state, seat)
+        val isChoosing = state.rules[chooseOption] && seat == state.turn && outcome(state) == null && onward(state) == null
+        if (!isChoosing) return seen
+
+        val owner = state.before(seat)
+
+        return seen.copy(piles = seen.piles.map { if (it.id == hand(owner)) it.copy(id = offered, layout = PileLayout.ROW, place = PilePlace.Owned(owner)) else it })
+    }
+
+    override fun choices(state: OldMaidState, seat: Seat): List<Choice<OldMaidState>> {
+        if (seat != state.turn) return emptyList()
+
+        val from = hand(state.before(seat))
+
+        return if (state.rules[chooseOption]) {
+            state.table[from].indices.map { at -> Move.Play(offered, listOf(at), hand(seat), word = "Take").then { state.taking(from, at).copy(hasChosen = true) } }
+        } else {
+            listOf(Move.Flip(from, hand(seat)).then { state.takingAny(from) })
+        }
+    }
 
     /** A pair is laid once its seat has seen the card that makes it. */
     override fun onward(state: OldMaidState): OldMaidState? {
         val laid = state.table.withPairsLaid(state.turn, state.rules)
-        if (laid == state.table) return null
+        if (laid == state.table) return if (state.hasChosen) state.turnPassed() else null
 
         return state.copy(table = laid, notice = Notice("lays ${laid[pairs].last().rank.counted(2)}", state.turn)).withEmptyHandsOut().turnPassed()
     }
@@ -109,12 +137,17 @@ object OldMaid : CardGame<OldMaidState> {
         return if (holding.size > 1 || state.hasPair) null else Outcome(state.out + listOf(holding))
     }
 
-    private fun OldMaidState.taking(flip: Move.Flip): OldMaidState {
+    private fun OldMaidState.takingAny(from: PileId): OldMaidState {
         val random = Random(seed)
-        val position = table[flip.from].indices.random(random)
-        val taken = copy(table = table.move(flip.from, listOf(position), flip.to), seed = random.nextLong(), notice = Notice("takes a card", turn)).withEmptyHandsOut()
+        val position = table[from].indices.random(random)
 
-        return if (taken.hasPair) taken else taken.turnPassed()
+        return copy(seed = random.nextLong()).taking(from, position)
+    }
+
+    private fun OldMaidState.taking(from: PileId, position: Int): OldMaidState {
+        val taken = copy(table = table.move(from, listOf(position), hand(turn)), notice = Notice("takes a card", turn)).withEmptyHandsOut()
+
+        return if (taken.hasPair || rules[chooseOption]) taken else taken.turnPassed()
     }
 
     private val OldMaidState.hasPair get() = table.withPairsLaid(turn, rules) != table
@@ -123,7 +156,15 @@ object OldMaid : CardGame<OldMaidState> {
 
     private fun OldMaidState.before(seat: Seat) = (holding - seat).inTurnAfter(seat).last()
 
-    private fun OldMaidState.turnPassed() = copy(turn = holding.inTurnAfter(turn).first())
+    /** A hand to choose from is shuffled first, or the next seat would know where the last card taken lies. */
+    private fun OldMaidState.turnPassed(): OldMaidState {
+        val next = holding.inTurnAfter(turn).first()
+        if (!rules[chooseOption] || holding.size < 2) return copy(turn = next)
+
+        val random = Random(seed)
+
+        return copy(table = table.shuffle(hand(before(next)), random), seed = random.nextLong(), turn = next, hasChosen = false)
+    }
 
     private fun OldMaidState.withEmptyHandsOut(): OldMaidState {
         val empty = holding.filterTo(mutableSetOf()) { table[hand(it)].isEmpty() }
