@@ -245,7 +245,7 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
 }
 
 @Composable
-private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
+internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
     val picked = stringResource(R.string.piece_picked)
 
     // A heap can be touched wherever its cards may lie, though it counts as no larger than one

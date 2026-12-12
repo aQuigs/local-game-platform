@@ -34,7 +34,7 @@ data class HangmanState(
     val scores: Scores,
     /** Who thinks up the next word, or has thought up the one that is guessed at. */
     val setter: Seat,
-    /** Whose turn it is to guess, or null while a word is thought up, and once it is out. */
+    /** Whose turn it is to guess, or whose guess is being drawn, or null while a word is thought up, and once it is out. */
     val guesser: Seat? = null,
     /** Whether they are to guess the rest of it, and not a letter. */
     val isSolving: Boolean = false,
@@ -44,8 +44,12 @@ data class HangmanState(
     val word: String = "",
     /** What its setter would have for a word, though it is not in the word list. */
     val unlisted: String? = null,
-    /** The letters called so far, and what it was guessed to be. */
-    val guesses: List<String> = emptyList(),
+    /** Where in it its setter has written the letter in. */
+    val written: Set<Int> = emptySet(),
+    /** The letters that are not in it, and what it was wrongly guessed to be, each drawn as more of the man. */
+    val missed: List<String> = emptyList(),
+    /** What was guessed last, while its setter has yet to draw what comes of it. */
+    val guess: String? = null,
     val said: Notice? = null,
     /** Whether everyone has had time to read the last word of all. */
     val isOver: Boolean = false,
@@ -74,7 +78,7 @@ object Hangman : Game<HangmanState> {
     override fun howToPlay(rules: Rules) = listOf(
         "One player secretly thinks up a word or a phrase. The others guess it, a letter at a time, before the man hangs. " +
             "Everyone thinks up ${if (rules[wordsOption] == 1) "one" else "${rules[wordsOption]}"}, and whoever has the most points at the end wins.",
-        "Guessers take turns calling a letter. If it's in the word, it's written in everywhere it goes. If it isn't, another part of the ${if (rules[missesOption] == MAN) "man" else "gallows, then of the man,"} is drawn. ${rules[missesOption]} misses and he hangs.",
+        "Guessers take turns calling a letter. If it's in the word, whoever thought it up taps the paper to write it in, once for each place it goes. If it isn't, they tap to draw another part of the ${if (rules[missesOption] == MAN) "man" else "gallows, then of the man"}. ${rules[missesOption]} misses and he hangs.",
         "Think you know it? On your turn, you can guess the whole word instead. A wrong guess is one miss.",
         "Whoever gets the word scores a point. If the man hangs, whoever thought it up does.",
     )
@@ -91,6 +95,9 @@ object Hangman : Game<HangmanState> {
     val solve = Move.Say("Guess the word")
     val thinkAgain = Move.Say("Guess a letter")
 
+    fun write(letter: Char) = Move.Say("Write $letter", at = listOf(paper))
+    val drawMan = Move.Say("Draw the next part", at = listOf(paper))
+
     /** The rest of it, as it is [shown] so far. */
     fun guessWord(shown: String) = shown.count { it == '_' }.let { Move.Write("Guess it", it, it, blanks = shown) }
 
@@ -98,9 +105,10 @@ object Hangman : Game<HangmanState> {
 
     override fun choices(state: HangmanState, seat: Seat): List<Choice<HangmanState>> = when {
         seat != state.turn -> emptyList()
+        state.guess != null -> listOf(state.drawing(state.guess))
         state.guesser == null -> listOf((state.unlisted?.let(::useAnyway) ?: setWord).then { state.thinkingUp(it.text) })
         state.isSolving -> listOf(thinkAgain.then { state.copy(isSolving = false) }, guessWord(state.shown).then { state.guessing(it.line) })
-        else -> Move.Write.LETTERS.map(::call).filter { it.word !in state.guesses }.map { call -> call.then { state.guessing(it.word) } } + solve.then { state.copy(isSolving = true) }
+        else -> Move.Write.LETTERS.filter { it !in state.shown && "$it" !in state.missed }.map(::call).map { call -> call.then { state.guessing(it.word) } } + solve.then { state.copy(isSolving = true) }
     }
 
     override fun view(state: HangmanState, seat: Seat): TableView {
@@ -116,7 +124,12 @@ object Hangman : Game<HangmanState> {
                 else -> state.said ?: Notice("is thinking of a word", state.setter)
             },
             listOf(Fact("Word ${state.done + 1} of ${state.all},", "by ${state.setter.named}")) + state.scores.facts("Points"),
-            ask = if (seat != state.turn) "" else if (state.guesser == null) "Your word" else "Your guess",
+            ask = when {
+                seat != state.turn -> ""
+                state.guess != null -> "Draw it"
+                state.guesser == null -> "Your word"
+                else -> "Your guess"
+            },
             hasKeyboard = true,
         )
     }
@@ -137,17 +150,14 @@ object Hangman : Game<HangmanState> {
 
     private val HangmanState.isLast get() = done + 1 == all
 
-    private val HangmanState.turn get() = guesser ?: setter.takeIf { word.isEmpty() }
+    private val HangmanState.turn get() = if (guess != null || word.isEmpty()) setter else guesser
 
     private val HangmanState.allowed get() = rules[missesOption]
 
     private val String.isListed get() = split(' ').all { it in WordList || it in SHORTEST }
 
     /** The word as it is on the paper, which once it has been guessed at is all of it. */
-    private val HangmanState.shown get() = if (guesser == null) word else word.map { if (it == ' ' || "$it" in guesses) it else '_' }.joinToString("")
-
-    /** Whatever guess is as long as the word is in it only if it is the word. */
-    private val HangmanState.missed get() = guesses.filter { it !in word }
+    private val HangmanState.shown get() = if (guesser == null) word else word.mapIndexed { at, letter -> if (letter == ' ' || at in written) letter else '_' }.joinToString("")
 
     private fun HangmanState.thinkingUp(word: String) = if (word == unlisted || word.isListed) setting(word) else copy(unlisted = word)
 
@@ -155,11 +165,21 @@ object Hangman : Game<HangmanState> {
         guesser = (seats - setter).inTurnAfter(setter).first(),
         word = word,
         unlisted = null,
-        guesses = emptyList(),
         said = Notice("has a word", setter),
     )
 
-    private fun HangmanState.guessing(guess: String): HangmanState = copy(guesses = guesses + guess, isSolving = false).run {
+    private fun HangmanState.guessing(guess: String) = copy(guess = guess, isSolving = false, said = Notice(if (guess.length > 1) "guesses $guess" else "calls $guess", guesser))
+
+    /** The next of what comes of a [guess]: a letter where it goes, or more of the man if it goes nowhere. */
+    private fun HangmanState.drawing(guess: String): Choice<HangmanState> {
+        val spots = word.indices.filter { it !in written && word[it] != ' ' && (guess == word || guess == "${word[it]}") }
+        val spot = spots.firstOrNull() ?: return drawMan.then { copy(missed = missed + guess).drawn(guess) }
+
+        return write(word[spot]).then { copy(written = written + spot).run { if (spots.size > 1) this else drawn(guess) } }
+    }
+
+    /** Once all that comes of a [guess] is on the paper. */
+    private fun HangmanState.drawn(guess: String): HangmanState {
         val turn = checkNotNull(guesser)
         val count = word.count { "$it" == guess }
         val said = when {
@@ -169,12 +189,12 @@ object Hangman : Game<HangmanState> {
             else -> "calls $guess. There are $count"
         }
 
-        when {
-            guess == word || '_' !in shown -> over(turn, Notice("gets it!", turn, Sound.CHEER))
+        return when {
+            '_' !in shown -> over(turn, Notice("gets it!", turn, Sound.CHEER))
             missed.size == allowed -> over(setter, Notice("The man hangs. A point for ${setter.named}", sound = Sound.BUST))
-            else -> copy(guesser = (seats - setter).inTurnAfter(turn).first(), said = Notice(said, turn))
+            else -> copy(guesser = (seats - setter).inTurnAfter(turn).first(), guess = null, said = Notice(said, turn))
         }
     }
 
-    private fun HangmanState.over(winner: Seat, said: Notice) = copy(scores = scores.adding { if (winner in it) 1 else 0 }, guesser = null, said = said)
+    private fun HangmanState.over(winner: Seat, said: Notice) = copy(scores = scores.adding { if (winner in it) 1 else 0 }, guesser = null, guess = null, said = said)
 }

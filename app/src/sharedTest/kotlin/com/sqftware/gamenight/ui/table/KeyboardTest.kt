@@ -84,6 +84,15 @@ class KeyboardTest {
     }
 
     @Test
+    fun aSheetIsTouchedToDrawOnIt() {
+        val write = Move.Say("Write A", at = listOf(paper.id))
+        show(write)
+
+        compose.onNodeWithTag(pileTag(paper.id)).performClick()
+        assertEquals(listOf<Move>(write), played)
+    }
+
+    @Test
     fun theKeysAreThereWhileOthersPlay() {
         show()
 

@@ -59,7 +59,7 @@ function misses(texts, most = MISSES.letter) {
 }
 
 /** In columns, on rules as far apart as leaves room for them all. */
-function listed(words) {
+function listed(words, onclick) {
     const rows = (rule) => Math.floor((LIST.high - LIST.y) / rule);
     // How far from the left each column starts, and the last ends
     const lefts = (rule) => words.reduce((all, _, at) => {
@@ -73,24 +73,24 @@ function listed(words) {
 
     const list = words.map(({ text, isCrossed }, at) => h('g', {}, letters(text, lefts(rule)[Math.floor(at / rows(rule))], LIST.y + at % rows(rule) * rule, rule / LINE, isCrossed && 'STRUCK')));
 
-    return sheet('list', LIST.high, LIST.y + rule / LINE * 1.7, rule, words, list);
+    return sheet('list', onclick, LIST.high, LIST.y + rule / LINE * 1.7, rule, words, list);
 }
 
-const sheet = (looks, high, firstRule, rule, written, ...drawn) => h('svg', { class: `paper ${looks}`, viewBox: `0 0 ${WIDE} ${high}`, role: 'img', 'aria-label': ['Paper', ...written.map(({ text, isCrossed }) => (isCrossed ? `no ${text}` : text))].join(', ') },
+const sheet = (looks, onclick, high, firstRule, rule, written, ...drawn) => h('svg', { class: `paper ${looks} ${onclick ? 'can' : ''}`, onclick, viewBox: `0 0 ${WIDE} ${high}`, role: 'img', 'aria-label': ['Paper', ...written.map(({ text, isCrossed }) => (isCrossed ? `no ${text}` : text))].join(', ') },
     h('path', { class: 'rules', d: Array.from({ length: Math.ceil((high - 2 - firstRule) / rule) }, (_, at) => `M0 ${firstRule + at * rule}H${WIDE}`).join('') }),
     h('path', { class: 'margin', d: `M9 0V${high}` }),
     ...drawn.flat(),
 );
 
 /** A sheet of paper with all that is put down on it. */
-export function paper({ pieces }) {
+export function paper({ pieces }, onclick) {
     const gallows = pieces.find(({ type }) => type === 'gallows');
     const written = pieces.filter(({ type }) => type === 'written');
-    if (!gallows) return listed(written);
+    if (!gallows) return listed(written, onclick);
 
     const [missed, shown] = [true, false].map((crossed) => written.filter(({ isCrossed = false }) => isCrossed === crossed).map(({ text }) => text));
 
-    return sheet('', HIGH, 13, RULE, written,
+    return sheet('', onclick, HIGH, 13, RULE, written,
         h('g', {}, Array.from({ length: gallows.strokes }, (_, at) => pen(`GALLOWS_${at + 1}`, GALLOWS.x, GALLOWS.y, GALLOWS.size, 100, 1))),
         h('g', {}, misses(missed)),
         h('g', {}, shown.flatMap(word)),
