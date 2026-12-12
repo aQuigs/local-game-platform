@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
@@ -107,7 +108,7 @@ object Dominoes : Game<DominoesState> {
     }
 
     override fun choices(state: DominoesState, seat: Seat): List<Choice<DominoesState>> = when (state.turn) {
-        null -> listOf(nextHand.then { state.dealtAgain() })
+        null -> listOf(nextHand.together { state.dealtAgain() })
         seat -> state.plays(seat).ifEmpty { listOf(state.givingUp(seat)) }
         else -> emptyList()
     }

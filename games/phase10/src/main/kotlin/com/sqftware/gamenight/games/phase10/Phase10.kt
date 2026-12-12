@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
 
@@ -156,7 +157,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     override fun choices(state: Phase10State, seat: Seat): List<Choice<Phase10State>> = with(state) {
         when {
-            turn == null -> listOf(nextHand.then { dealtAgain() })
+            turn == null -> listOf(nextHand.together { dealtAgain() })
             seat != turn -> emptyList()
             !drawn -> listOf(deck, discard).filterNot { table[it].last().isSkip && it == discard }.map { from -> Move.Flip(from, hand(seat)).then { drawing(seat, from) } }
             hasLaid(seat) -> hits(seat) + discards(seat)

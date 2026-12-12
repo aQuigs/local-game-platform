@@ -2,6 +2,7 @@ package com.sqftware.gamenight.table
 
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** What one seat is told after every move. */
 data class Snapshot(
@@ -38,12 +39,21 @@ class Match<S> private constructor(
     isTimeUp: Boolean = false,
     /** Why what a seat tried came to nothing, until it moves again, or until anyone does where they take turns. */
     private val refusals: Map<Seat, String> = emptyMap(),
+    /** Whether each seat has a screen of its own, and so makes for itself the moves that are made together. */
+    private val isApart: Boolean = true,
+    /** The seats that have made one, while others have yet to. */
+    private val ready: Set<Seat> = emptySet(),
 ) {
     val outcome: Outcome? = game.outcome(state)
 
     private val next: S? = if (outcome == null) game.onward(state) else null
 
-    private val choices: Map<Seat, List<Choice<S>>> = seats.associateWith { if (outcome == null && next == null) game.choices(state, it) else emptyList() }
+    private val choices: Map<Seat, List<Choice<S>>> = seats.associateWith { seat ->
+        if (outcome == null && next == null) game.choices(state, seat).filterNot { it.together && seat in ready } else emptyList()
+    }
+
+    /** What each seat that has yet to make one is offered to make together. */
+    private val together: List<Choice<S>> = choices.values.mapNotNull { offered -> offered.firstOrNull { it.together } }
 
     private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (hidesMoves && offered.isNotEmpty()) game.tries(state, seat) else emptyList() }
 
@@ -82,19 +92,27 @@ class Match<S> private constructor(
     val pause: Duration get() = game.pause(state)
 
     /** As [Game.timer]. */
-    val timer: Duration? = if (outcome == null) game.timer(state) else null
+    val timer: Duration? = when {
+        outcome != null -> null
+        ready.isNotEmpty() -> PATIENCE
+        else -> game.timer(state)
+    }
 
     /** As [Game.showsTimer]. */
-    val showsTimer: Boolean get() = game.showsTimer(state)
+    val showsTimer: Boolean get() = ready.isEmpty() && game.showsTimer(state)
 
     /** The version it runs from. */
-    val timerSince: Int = if (previous != null && previous.timer == timer && !isTimeUp) previous.timerSince else version
+    val timerSince: Int = if (previous != null && previous.timer == timer && previous.ready.isEmpty() == ready.isEmpty() && !isTimeUp) previous.timerSince else version
 
     /** The match once that time is up. */
-    fun timeUp(): Match<S> = then(game.timeUp(state), isTimeUp = true, refusals = refusals)
+    fun timeUp(): Match<S> =
+        then(if (ready.isEmpty()) game.timeUp(state) else together.first().run { effect(move) }, isTimeUp = true, refusals = refusals)
 
-    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap()) =
-        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals)
+    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet()) =
+        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready)
+
+    /** As it was dealt, to seats that share one screen. */
+    fun onOnePhone(): Match<S> = Match(game, seats, state, version, hidesMoves, previous = null, mover = null, isApart = false)
 
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
@@ -132,7 +150,12 @@ class Match<S> private constructor(
 
         val others = if (game.takesTurns) emptyMap() else refusals - seat
         val choice = choices.getValue(seat).firstOrNull { it.move.covers(move) }
-            ?: return then(state, mover = seat, refusals = others + (seat to tries.getValue(seat).first { it.move.covers(move) }.refusal(move)))
+            ?: return then(state, mover = seat, refusals = others + (seat to tries.getValue(seat).first { it.move.covers(move) }.refusal(move)), ready = ready)
+
+        if (choice.together && isApart && together.size > 1) {
+            return then(state, mover = seat, refusals = others, ready = ready + seat)
+        }
+
         val played = choice.effect(move)
         val clocked = if (took == null || choice.prompt == null) played else game.clocked(played, seat, took)
 
@@ -151,6 +174,9 @@ class Match<S> private constructor(
     fun timedFrom(seat: Seat, move: Move): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)
 
     companion object {
+        /** How long a result stays for whoever has yet to put it away, who may have put their phone down or lost their line. */
+        val PATIENCE = 30.seconds
+
         /** Deals [game], on a device that has [had] so much of it before if it is [Stocked]. */
         fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList()): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }

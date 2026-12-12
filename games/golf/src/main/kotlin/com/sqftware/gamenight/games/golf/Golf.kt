@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 data class GolfState(
@@ -126,7 +127,7 @@ object Golf : CardGame<GolfState> {
     }
 
     override fun choices(state: GolfState, seat: Seat): List<Choice<GolfState>> = when {
-        state.isHoleOver -> listOf(nextHole.then { state.copy(hole = state.hole + 1).shuffled().dealt() })
+        state.isHoleOver -> listOf(nextHole.together { state.copy(hole = state.hole + 1).shuffled().dealt() })
         state.hasToTurn(seat) -> state.faceDown(seat).map { spot -> Move.Flip(spot, spot).then { state.turning(spot) } }
         seat != state.turn -> emptyList()
         state.table[drawn(seat)].isEmpty() -> listOf(deck, discard).map { from -> Move.Flip(from, drawn(seat)).then { state.drawing(seat, from) } }

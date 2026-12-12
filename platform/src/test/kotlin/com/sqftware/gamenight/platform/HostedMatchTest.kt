@@ -4,12 +4,15 @@ import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scramble
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
+import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.takes
+import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.minutes
@@ -142,6 +145,31 @@ class HostedMatchTest {
         late.take(1, seen = 1)
         due.removeFirst()()
         assertEquals(2, late.snapshots.first().version)
+    }
+
+    @Test
+    fun aResultIsPutAwayOnceEveryoneHasOrInAWhileAfterTheFirst() = runBlocking {
+        val round = object : Game<Countdown.State> by Countdown {
+            override fun choices(state: Countdown.State, seat: Seat) =
+                if (state.left > 2) listOf(nextRound.together { state.copy(left = 2) }) else Countdown.choices(state, seat)
+        }
+        val due = ArrayDeque<() -> Unit>()
+        fun deal() = HostedMatch(Match.start(round, players = 2, Rules.DEFAULT, seed = 0), pace = { _, next -> due += next }).links
+
+        val (quick, slow) = deal()
+        assertEquals("until someone has", 0, due.size)
+        quick.play(nextRound, seen = 0)
+        assertEquals(emptyList<Move>(), quick.snapshots.first().moves)
+        assertNull(slow.snapshots.first().timer)
+        due.removeFirst()()
+        assertEquals(2, slow.snapshots.first().left)
+
+        val (first, last) = deal()
+        first.play(nextRound, seen = 0)
+        last.play(nextRound, seen = 1)
+        assertEquals(2, last.snapshots.first().left)
+        due.removeFirst()()
+        assertEquals("the time of a result that is gone", 2, last.snapshots.first().version)
     }
 
     @Test

@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 /** How a seat is doing in a round. */
@@ -168,7 +169,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         val task = tasks.firstOrNull()
 
         when {
-            won != null -> listOf(nextRound.then { cleared().dealt(by = everyone.inTurnAfter(dealer).first()) })
+            won != null -> listOf(nextRound.together { cleared().dealt(by = everyone.inTurnAfter(dealer).first()) })
             seat != (seven ?: task?.seat ?: stillIn.inTurnAfter(last).first()) -> emptyList()
             seat == seven -> rewards(seat)
             task is Flips -> listOf(flip(task.left).then { flipping(task) })

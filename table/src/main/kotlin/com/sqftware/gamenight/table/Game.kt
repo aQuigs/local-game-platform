@@ -32,10 +32,15 @@ data class Outcome(val places: List<Set<Seat>>)
  *
  * [prompt] is what the move answers, such as the card that a slap is at, where seats race to be the first to make it, and null
  * where they do not. The time a seat took is counted from when this last changed, so a change to anything else does not start it again.
+ *
+ * One made [together] has its effect once every seat offered one has made it, or [Match.PATIENCE] after the first did.
  */
-class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: Any?, val effect: (made: Move) -> S)
+class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: Any?, val together: Boolean = false, val effect: (made: Move) -> S)
 
 inline fun <reified M : Move, S> M.then(prompt: Any? = null, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt) { effect(it as M) }
+
+/** As [then], for what puts away a result that everyone is to have seen first. */
+fun <S> Move.Say.together(effect: () -> S): Choice<S> = Choice(this, prompt = null, together = true) { effect() }
 
 /**
  * A [move] that a seat may try, whether or not the rules allow it: where they don't, nothing comes of it but a [refusal] of what it made.

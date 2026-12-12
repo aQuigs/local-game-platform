@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 data class HeartsState(
@@ -108,7 +109,7 @@ object Hearts : CardGame<HeartsState> {
     override fun facts(state: HeartsState, seat: Seat) = state.scores.facts() + state.tricks.playing.map { Fact("This hand", "${state.points(it)}", setOf(it)) }
 
     override fun choices(state: HeartsState, seat: Seat): List<Choice<HeartsState>> = when {
-        state.tricks.over -> listOf(nextHand.then { state.dealtAgain() })
+        state.tricks.over -> listOf(nextHand.together { state.dealtAgain() })
         state.passing -> if (state.mayPass(seat)) state.passes(seat) else emptyList()
         else -> state.tricks.choices(seat, order, { state.isBarred(seat, it) }) { state.after(it) }
     }

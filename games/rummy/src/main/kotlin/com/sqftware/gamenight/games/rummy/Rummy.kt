@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
 
@@ -154,7 +155,7 @@ object Rummy : CardGame<RummyState> {
     }
 
     override fun choices(state: RummyState, seat: Seat): List<Choice<RummyState>> = when {
-        state.turn == null -> listOf(nextHand.then { state.dealtAgain() })
+        state.turn == null -> listOf(nextHand.together { state.dealtAgain() })
         seat != state.turn -> emptyList()
         !state.drawn -> listOf(deck, discard).map { from -> Move.Flip(from, hand(seat)).then { state.drawing(seat, from) } }
         else -> state.newMelds(seat) + state.layOffs(seat) + state.discards(seat)

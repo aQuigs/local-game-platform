@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
 
@@ -194,7 +195,7 @@ object GinRummy : CardGame<GinRummyState> {
 
         return when (val stage = state.stage) {
             Stage.Gathered -> emptyList()
-            Stage.Over -> listOf(nextHand.then { state.gathered() })
+            Stage.Over -> listOf(nextHand.together { state.gathered() })
             else if seat != state.turn -> emptyList()
             is Stage.Upcard -> listOf(drawing(discard), pass.then { state.passing(stage) })
             is Stage.Drawing -> if (stage.refused) listOf(drawing(deck)) else listOf(drawing(deck), drawing(discard))

@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 /** Who named the trump suit, and whether they play without their partner, once they have said. */
@@ -125,7 +126,7 @@ object Euchre : CardGame<EuchreState> {
     override fun scoreCards(state: EuchreState) = state.scores
 
     override fun choices(state: EuchreState, seat: Seat): List<Choice<EuchreState>> = when {
-        state.handOver || state.passedOut -> listOf(nextHand.then { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
+        state.handOver || state.passedOut -> listOf(nextHand.together { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
         state.maker == null -> if (seat == state.bidder) state.bids() else emptyList()
         state.maker.alone == null -> if (seat == state.maker.seat) state.waysToPlay() else emptyList()
         state.discarding -> if (seat == state.dealer) state.discards() else emptyList()

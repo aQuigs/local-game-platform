@@ -180,6 +180,51 @@ class MatchTest {
         assertEquals(setOf(5, 1), asked.toSet())
     }
 
+    /** As [Scramble], where a first take is all there is until everyone has seen it. */
+    private val round = object : Game<Countdown.State> by Scramble {
+        override fun choices(state: Countdown.State, seat: Seat) =
+            if (state.left == 10) Scramble.choices(state, seat) else listOf(nextRound.together { state.copy(left = 10) })
+    }
+
+    private val dealt = Match.start(round, players = 3, Rules.DEFAULT, seed = 0)
+
+    private fun roundOver(match: Match<Countdown.State> = dealt) = checkNotNull(match.play(Seat(0), taking(1), seen = 0))
+
+    private fun <S> Match<S>.saying(seat: Int) = checkNotNull(play(Seat(seat), nextRound, version))
+
+    @Test
+    fun aResultStaysUntilEveryoneHasPutItAway() {
+        val one = roundOver().saying(seat = 1)
+        assertEquals(9, one.state.left)
+        assertEquals(setOf(Seat(0), Seat(2)), one.toAct)
+        assertEquals(emptyList<Move>(), one.snapshot(Seat(1)).moves)
+
+        val two = one.saying(seat = 0)
+        assertEquals(9, two.state.left)
+        assertEquals("as long as it was", one.timerSince, two.timerSince)
+
+        val all = two.saying(seat = 2)
+        assertEquals(10, all.state.left)
+        assertEquals(seats(3).toSet(), all.toAct)
+        assertNull(all.timer)
+    }
+
+    @Test
+    fun aResultIsPutAwayForWhoeverTakesTooLong() {
+        val over = roundOver()
+        assertNull("until anyone has put it away", over.timer)
+
+        val one = over.saying(seat = 1)
+        assertEquals(Match.PATIENCE, one.timer)
+
+        assertEquals(10, one.timeUp().state.left)
+    }
+
+    @Test
+    fun oneTapPutsAResultAwayOnAPhoneThatSeveralShare() {
+        assertEquals(10, roundOver(dealt.onOnePhone()).saying(seat = 1).state.left)
+    }
+
     @Test
     fun theOutcomeAppearsWhenTheGameEndsAndNobodyMayMoveAfter() {
         val rules = Rules.DEFAULT.with(Countdown.startOption, 5)
