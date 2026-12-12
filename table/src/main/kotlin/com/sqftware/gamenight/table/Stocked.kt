@@ -16,6 +16,9 @@ interface Stocked<S> : Game<S> {
     fun drew(dealt: S): List<String>
 }
 
+/** The lines of the text at [path] in what comes with the app. */
+fun stock(path: String): List<String> = resource(path).openStream().bufferedReader().use { it.readLines() }
+
 /** So [many] of these at random, with any that has been [had] only after all that have not, and then the longest ago first. */
 fun <T> List<T>.drawn(many: Int, random: Random, had: List<String>, name: (T) -> String): List<T> {
     val last = had.withIndex().associate { (at, each) -> each to at }

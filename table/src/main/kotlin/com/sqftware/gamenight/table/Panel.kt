@@ -33,6 +33,13 @@ enum class PanelMake {
 
     /** A lit strip that says what is beside it. */
     CAPTION,
+
+    /** A screen in a wall of them, with words on it, or what stands out from those, as a price. */
+    SCREEN,
+    PRICE,
+
+    /** A strip of light, which shrinks to its middle as the table's timer runs out. */
+    LIGHT,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

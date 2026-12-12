@@ -5,6 +5,7 @@ import { h } from './dom.js';
 import { keyboard, typedLine } from './keyboard.js';
 import { bidOn, isNamed, keyOf } from './offer.js';
 import { paper } from './paper.js';
+import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
 import { LOOKS, ORDERS, SUITS, deckOf, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
 import { pond } from './pond.js';
@@ -135,7 +136,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
     /** What is printed on a piece, likewise. */
-    const worded = (piece) => (['phrase', 'panel'].includes(piece?.type) ? { ...piece, words: named(piece.words), lead: named(piece.lead), timer: piece.make === 'CLOCK' ? showing.timer : undefined } : piece);
+    const worded = (piece) => (['phrase', 'panel'].includes(piece?.type) ? { ...piece, words: named(piece.words), lead: named(piece.lead), timer: TIMED.includes(piece.make) ? showing.timer : undefined } : piece);
 
     const { isHidden } = showing;
     const view = { ...showing.view, piles: showing.view.piles.map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };

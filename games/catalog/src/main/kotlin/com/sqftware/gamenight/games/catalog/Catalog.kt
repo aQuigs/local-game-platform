@@ -28,6 +28,7 @@ import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.hippos.Hippos
 import com.sqftware.gamenight.games.indianpoker.IndianPoker
+import com.sqftware.gamenight.games.jeopardy.Jeopardy
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
@@ -105,6 +106,7 @@ val Catalog: List<Game<*>> = listOf(
     Hearts,
     Hippos,
     IndianPoker,
+    Jeopardy,
     Kings,
     LiarsDice,
     Life,
