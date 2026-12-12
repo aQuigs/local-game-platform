@@ -1,11 +1,15 @@
 import { h } from './dom.js';
-import { drawChips } from './pieces.js';
+import { drawBill, drawChips } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
 const FLIGHT = 200;
 
 // Chips are thrown farther than most cards go
 const PAYMENT = 400;
+
+// Bills take longer, to be told apart on their way, and each leaves so much after the one before
+const BILLS = 800;
+const NEXT_BILL = 64;
 
 // How long a piece takes to be turned over, and how much later each in a line is than the one before
 const TURN = 400;
@@ -104,25 +108,46 @@ const purses = (page) => new Map([...page.querySelectorAll('[data-purse]')].map(
     return [node.dataset.purse, { node, worth: chips.reduce((sum, each) => sum + each, 0), most: Math.max(...chips), box: node.getBoundingClientRect() }];
 }));
 
-/** As few chips as are worth so much, from the bottom, as the app's `chips` has it. */
-function chips(amount, most) {
-    const worth = [500, 100, 25, 5, 1].find((each) => each <= Math.min(amount, most));
+/** As few of these worths as come to so much, or of those only the first `most`, as the app's `fewest` has it. */
+function fewest(amount, worths, most = Infinity) {
+    const worth = most && worths.find((each) => each <= amount);
 
-    return worth ? [worth, ...chips(amount - worth, most)] : [];
+    return worth ? [worth, ...fewest(amount - worth, worths, most - 1)] : [];
 }
 
-/** Throws chips from each place that has fewer of them than it had to those that have more. */
-function pay(before, page) {
-    const now = [...purses(page)].filter(([key]) => before.has(key)).map(([key, purse]) => ({ ...purse, was: before.get(key) }));
-    const gained = now.filter(({ worth, was }) => worth > was.worth);
+/** Moves something thrown, which is gone once it is there. */
+const send = (thrown, way, timing) => thrown.animate(way, timing).finished.then(() => thrown.remove(), () => {});
 
-    for (const { worth: left, was } of now.filter(({ worth, was }) => worth < was.worth)) {
-        for (const { node, worth, box, was: had } of gained) {
-            const thrown = h('div', { class: 'thrown' }, drawChips(chips(Math.min(was.worth - left, worth - had.worth), was.most)));
+/** What cash each has, and where, by whose it is. */
+const cash = (page) => new Map([...page.querySelectorAll('[data-cash]')].map((node) => [node.dataset.purseOf, { worth: Number(node.dataset.cash), box: node.getBoundingClientRect() }]));
 
-            node.append(thrown);
-            thrown.animate([{ translate: `${was.box.x - box.x}px ${was.box.y - box.y}px` }, { translate: '0 0' }], { duration: PAYMENT, easing: 'ease-out' }).finished.then(() => thrown.remove(), () => {});
-        }
+/** What each that has less than before has paid to each that has more. */
+function payments(before, now) {
+    const both = [...now].filter(([key]) => before.has(key)).map(([key, purse]) => ({ ...purse, was: before.get(key) }));
+    const gained = both.filter(({ worth, was }) => worth > was.worth);
+
+    return both.filter(({ worth, was }) => worth < was.worth).flatMap(({ worth, was }) => gained.map((to) => ({ from: was, to, amount: Math.min(was.worth - worth, to.worth - to.was.worth) })));
+}
+
+function payChips(before, page) {
+    for (const { from, to: { node, box }, amount } of payments(before, purses(page))) {
+        const thrown = h('div', { class: 'thrown' }, drawChips(fewest(amount, [500, 100, 25, 5, 1].filter((worth) => worth <= from.most))));
+
+        node.append(thrown);
+        send(thrown, [{ translate: `${from.box.x - box.x}px ${from.box.y - box.y}px` }, { translate: '0 0' }], { duration: PAYMENT, easing: 'ease-out' });
+    }
+}
+
+/** Over the whole page, since what is at either end may be cut off. */
+function payBills(before, page) {
+    const at = ({ x, y, width, height }) => ({ translate: `calc(${x + width / 2}px - 50%) calc(${y + height / 2}px - 50%)` });
+
+    for (const { from, to, amount } of payments(before, cash(page))) {
+        // At most as many as the app draws
+        const bills = fewest(amount, [500, 100, 50, 20, 10, 5, 1], 6).map(drawBill);
+
+        page.append(...bills);
+        bills.forEach((bill, index) => send(bill, [at(from.box), at(to.box)], { duration: BILLS - NEXT_BILL * (bills.length - 1), delay: NEXT_BILL * index, easing: 'ease-in-out', fill: 'both' }));
     }
 }
 
@@ -131,15 +156,16 @@ function pay(before, page) {
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
 export function flying(page, change) {
-    const [before, held, told] = [look(page), purses(page), page.querySelector('.notice')?.textContent];
+    const [before, held, had, told] = [look(page), purses(page), cash(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
     change();
-    // Nothing has come from a board to the cards that take its place
-    if (isChoosing() !== wasChoosing) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    pay(held, page);
+    payChips(held, page);
+    payBills(had, page);
+    // Nothing has come from a board to the cards that take its place
+    if (isChoosing() !== wasChoosing) return;
 
     const now = look(page);
     const come = moved(before, now);

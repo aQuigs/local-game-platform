@@ -44,6 +44,7 @@ internal fun MonopolyState.seenBy(seat: Seat): TableView {
         board = PrintedBoard.STREETS,
         notebook = notebook(),
         ask = if (seat == actor) ask() else "",
+        cash = players.map { it.cash },
     )
 }
 
