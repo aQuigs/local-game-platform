@@ -279,6 +279,9 @@ private fun OrderMark(to: HandOrder, colors: List<Color>?, onOrder: (HandOrder) 
     }
 }
 
+/** The height that what is drawn whole has over a board, however little there is. */
+private val LeastWhole = 64.dp
+
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
 
@@ -322,8 +325,9 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
-        val wholes = Wholes(whole, maxWidth, room)
-        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
+        // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
+        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
+        val wholes = Wholes(whole, maxWidth, room - boarded - plan.besideBoard)
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
         val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)

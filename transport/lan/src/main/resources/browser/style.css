@@ -523,9 +523,9 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .card.flap.shut { transform: perspective(1400px) rotateX(-60deg); filter: brightness(.82); }
 
 /* A tray of frames that stand up, and fold down at their feet */
-.board.tray { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 270px) / var(--rows)); --least: 36px; --most: 110px; border-color: var(--plastic); background: var(--plastic); }
-.board:has(.red_tray) { --plastic: #d3302f; }
-.board:has(.blue_tray) { --plastic: #1d6fd1; }
+.board.tray { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 244px - var(--back) * 3.9) / var(--rows)); --least: 36px; --most: 110px; border-color: var(--plastic); background: var(--plastic); }
+:is(.board:has(.red_tray), .behind:has(.RED)) { --plastic: #d3302f; }
+:is(.board:has(.blue_tray), .behind:has(.BLUE)) { --plastic: #1d6fd1; }
 :is(.tray, .poster) .cell { flex-direction: column; border-radius: 0; }
 .tray .cell::before { inset: 4px; border-radius: 4px; background: #0005; }
 /* Any of them can be flipped, so that a ring around each would say nothing */
@@ -555,6 +555,12 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .portrait b { position: absolute; inset: auto 0 0; color: #fff; font-size: calc(var(--card) * .17); line-height: 1.2; text-align: center; text-shadow: 0 0 3px #000; text-transform: capitalize; }
 .portrait i { display: grid; place-items: center; background: var(--rim); color: #fff6; font-size: calc(var(--card) * .5); font-style: normal; font-weight: 700; line-height: 1; }
 .portrait.loose i { background: var(--edge); color: #fff; }
+/* Across the table, where only the backs are seen, three rows of them that a board leaves the height: as the app's TrayBehind */
+.table { --back: clamp(13px, 2dvh, 22px); }
+.behind { --card: var(--back); }
+.behind .cards { display: grid; grid-template-columns: repeat(8, var(--card)); gap: 2px; padding: 4px; border-radius: 6px; background: var(--plastic); box-shadow: 0 3px 8px #0008; }
+.behind .cards .slot { width: auto; border-radius: 1px; background: #0005; }
+.behind .portrait { width: 100%; margin: 0; box-shadow: none; }
 .portrait.down { transform: perspective(700px) rotateX(-55deg); filter: brightness(.7); box-shadow: none; }
 
 /* Someone in a role, as the app's HeadshotFace has them: a card, or a space on a board */

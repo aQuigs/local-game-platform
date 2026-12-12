@@ -488,9 +488,10 @@ class TableShots {
     @Test
     fun aTurnOfGuessWho() {
         val two = HandTable(2)
+        fun Snapshot.down(kind: PieceKind) = view.piles.filter { it.kind == kind }.flatMap { it.pieces }.count { (it as? Portrait)?.isUp == false }
 
         for (down in listOf(0, 6)) {
-            GuessWho.shoot(two, "guesswho-$down") { now -> Move.Say("End turn") in now.moves && now.view.piles.flatMap { it.pieces }.count { (it as? Portrait)?.isUp == false } == down }
+            GuessWho.shoot(two, "guesswho-$down") { now -> Move.Say("End turn") in now.moves && now.down(PieceKind.PORTRAIT) == down && now.down(PieceKind.TRAY) >= down / 2 }
         }
         shootTurned("guesswho-6")
 

@@ -29,6 +29,10 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     CHESSMAN,
     BLOCK,
     PORTRAIT(isHinged = true),
+
+    /** All the portraits of one tray, seen from behind. */
+    TRAY(isHinged = true),
+
     HEADSHOT(isCard = true),
     PHRASE(isCard = true),
 
@@ -338,10 +342,12 @@ enum class SoldierRole {
 @SerialName("block")
 data class Block(val color: PieceColor) : Piece
 
-/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. */
+/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. One with nobody on it is seen from behind, as anyone may see it. */
 @Serializable
 @SerialName("portrait")
-data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true) : Piece
+data class Portrait(val person: Person?, val frame: Frame? = null, val isUp: Boolean = true) : Piece {
+    override fun seenAlsoAs(other: Piece?): Portrait? = takeIf { person == null || other != null }
+}
 
 /** A card with nothing on it but [words], and what may [lead] up to them in smaller print. */
 @Serializable
@@ -402,10 +408,10 @@ enum class Agent { RED, BLUE, BYSTANDER, ASSASSIN }
 @SerialName("coin")
 data object Coin : Piece
 
-/** A stand for a card, by the color of the card. */
-enum class Frame {
-    RED,
-    BLUE,
+/** A stand for a card, by the color of the card, in a [tray] of the same. */
+enum class Frame(val tray: Shade) {
+    RED(Shade.RED_TRAY),
+    BLUE(Shade.BLUE_TRAY),
 }
 
 /** Whoever there is a portrait of, as [BoardPictures.portraits] has it. */

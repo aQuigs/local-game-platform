@@ -150,6 +150,9 @@ internal val Shade.plastic: Color? get() = when (this) {
     else -> null
 }
 
+/** How dark it is in an opening of one. */
+internal val Opening = Color.Black.copy(alpha = 0.35f)
+
 /** How many squares in from each side a board of felt has its dots. */
 private const val DOTTED = 2
 
@@ -613,7 +616,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
         Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)
         Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))
-        Shade.RED_TRAY, Shade.BLUE_TRAY -> return padding(Frame).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(Frame))
+        Shade.RED_TRAY, Shade.BLUE_TRAY -> return padding(Frame).background(Opening, RoundedCornerShape(Frame))
     }
     if (isSquare) {
         return background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.06f), lerp(color, Color.Black, 0.08f))), alpha = if (shade == Shade.FELT) 1f else INLAID)
