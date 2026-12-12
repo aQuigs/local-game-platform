@@ -1308,7 +1308,8 @@ button.card.can:hover { transform: translateY(-4px); }
     [data-deck=TABLEAU] .shared { --card: 5.4vh; }
     [data-beside-hand=true] .table .far:has(> :nth-child(7)) .seat { flex-basis: 22%; }
     [data-beside-hand=true] .table .far:has(> :nth-child(9)) .seat { flex-basis: 17%; }
-    .bidder { flex-basis: 100%; justify-content: center; gap: 6px; }
+    /* As wide as leaves six of them room beside the count */
+    .bidder { flex-basis: 100%; justify-content: center; gap: 6px; --card: min(38px, calc((100vw - 180px) / 6)); }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 
     /* Too many to lie in one row with each wide enough to touch */

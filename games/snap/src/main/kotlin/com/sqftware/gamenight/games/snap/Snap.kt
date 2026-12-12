@@ -40,10 +40,11 @@ data class SnapState(
 object Snap : CardGame<SnapState> {
     val decks = RuleOption.Pick("snap.decks", "Decks", choices = listOf(1, 2), default = 1)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
+    val poolOption = RuleOption.Switch("snap.pool", "A wrong snap makes a pool to win", default = false)
 
     override val name = "Snap"
     override val players = 2..4
-    override val options = listOf(decks, jokers)
+    override val options = listOf(decks, jokers, poolOption)
     override val hasHands = false
     override val takesTurns = false
 
@@ -54,28 +55,38 @@ object Snap : CardGame<SnapState> {
         "Take turns turning over your top card onto a pile of your own. When your deck runs out, shuffle that pile and it's your new deck.",
         "When the top cards of two piles have the same rank, press Snap! The first to do it wins both piles." +
             if (rules[jokers]) " The jokers are in too, and match each other." else "",
-        "Snap when nothing matches and you give every other player a card.",
+        if (rules[poolOption]) {
+            "Snap when nothing matches and your face-up pile goes to a pool in the middle, or your next card if you have none face up. The pool can be matched and won like any other pile."
+        } else {
+            "Snap when nothing matches and you give every other player a card."
+        },
         "Run out of cards and you're out. The last player with cards wins. " +
-            "If no two players have a card of the same rank, nothing can match, and the player with the most cards wins.",
+            "If nothing can match anymore, the player with the most cards wins.",
     )
 
     fun deck(seat: Seat) = PileId("deck", seat)
 
     fun faceUp(seat: Seat) = PileId("faceUp", seat)
 
+    /** Where wrong snaps are paid to, if not to the other seats. */
+    val pool = PileId("pool")
+
     override fun start(players: Int, rules: Rules, seed: Long): SnapState {
         val random = Random(seed)
 
-        return deal(pack(rules[decks], rules[jokers]).shuffled(random).dealtOut(players), seed = random.nextLong())
+        return deal(pack(rules[decks], rules[jokers]).shuffled(random).dealtOut(players), rules = rules, seed = random.nextLong())
     }
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
-    internal fun deal(decks: List<List<Card>>, faceUp: List<List<Card>> = decks.map { emptyList() }, seed: Long = 0): SnapState {
+    internal fun deal(decks: List<List<Card>>, faceUp: List<List<Card>> = decks.map { emptyList() }, rules: Rules = Rules.DEFAULT, seed: Long = 0): SnapState {
         val contenders = Contenders(decks.size)
         val piles = buildMap {
             for (seat in contenders.seats) {
                 put(deck(seat), Pile(decks[seat.index], Faces.DOWN, "Deck"))
                 put(faceUp(seat), Pile(faceUp[seat.index], Faces.UP, "Played", place = PilePlace.InMiddle))
+            }
+            if (rules[poolOption]) {
+                put(pool, Pile(emptyList(), Faces.UP, "Pool"))
             }
         }
 
@@ -100,17 +111,22 @@ object Snap : CardGame<SnapState> {
 
     override fun isContested(state: SnapState) = state.matching.isNotEmpty()
 
-    /** The seats whose top cards match another's. */
-    private val SnapState.matching: List<Seat>
-        get() = contenders.seats.filter { table[faceUp(it)].isNotEmpty() }.groupBy { table[faceUp(it)].last().rank }.values.filter { it.size > 1 }.flatten()
+    private val SnapState.isPooled get() = pool in table.ids
+
+    private val SnapState.turned: List<PileId> get() = contenders.seats.map { faceUp(it) } + listOf(pool).filter { isPooled }
+
+    /** The piles whose top cards match another's. */
+    private val SnapState.matching: List<PileId>
+        get() = turned.filter { table[it].isNotEmpty() }.groupBy { table[it].last().rank }.values.filter { it.size > 1 }.flatten()
 
     /** The cards that match, however many others are turned beside them, and where none do, all there are. */
-    private val SnapState.calledAt get() = matching.ifEmpty { contenders.seats }.map { table[faceUp(it)].lastOrNull() }
+    private val SnapState.calledAt get() = matching.ifEmpty { turned }.map { table[it].lastOrNull() }
 
     private fun SnapState.called(seat: Seat): SnapState = when {
         matching.isNotEmpty() -> snapped(seat)
         // Beaten to a match that has just been taken away, which is no mistake
         called -> this
+        isPooled -> pooled(seat)
         else -> snappedWrong(seat)
     }
 
@@ -124,7 +140,8 @@ object Snap : CardGame<SnapState> {
     private fun SnapState.held(seat: Seat) = table[deck(seat)] + table[faceUp(seat)]
 
     private val SnapState.canEverMatch: Boolean get() {
-        val ranks = contenders.stillIn.flatMap { seat -> held(seat).map { it.rank }.distinct() }
+        val pooled = if (isPooled) table[pool].takeLast(1) else emptyList()
+        val ranks = contenders.stillIn.flatMap { seat -> held(seat).map { it.rank }.distinct() } + pooled.map { it.rank }
 
         return ranks.distinct().size < ranks.size
     }
@@ -138,9 +155,16 @@ object Snap : CardGame<SnapState> {
     }
 
     private fun SnapState.snapped(seat: Seat): SnapState {
-        val taken = matching.fold(table) { table, matched -> table.moveAllUnder(faceUp(matched), deck(seat)) }
+        val taken = matching.fold(table) { table, matched -> table.moveAllUnder(matched, deck(seat)) }
 
         return copy(table = taken, called = true, notice = Notice("snaps first and takes the cards", seat)).droppingSeatsWithoutCards()
+    }
+
+    /** Puts [seat]'s face-up pile on the pool, or its next card if it has none. */
+    private fun SnapState.pooled(seat: Seat): SnapState {
+        val paid = if (table[faceUp(seat)].isNotEmpty()) table.moveAll(faceUp(seat), pool) else table.moveTop(deck(seat), 1, pool)
+
+        return copy(table = paid, notice = Notice("snaps wrong and pays the pool", seat)).droppingSeatsWithoutCards()
     }
 
     /** Pays the others a card each in turn, as far as [seat]'s cards go. */

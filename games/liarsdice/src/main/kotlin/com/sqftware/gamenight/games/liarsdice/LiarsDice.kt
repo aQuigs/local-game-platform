@@ -32,8 +32,7 @@ data class LiarsDiceState(
     val seed: Long,
     /** Who bids or calls next, or once the dice are shown, who rolls them again. */
     val turn: Seat,
-    val wild: Boolean,
-    val spotOn: Boolean,
+    val rules: Rules,
     /** None until the dice are first rolled. */
     val rounds: Int,
     /** This round's, each higher than the one before. */
@@ -52,11 +51,12 @@ data class LiarsDiceState(
 object LiarsDice : Game<LiarsDiceState> {
     val diceOption = RuleOption.Pick("liarsdice.dice", "Dice each", choices = listOf(3, 4, 5, 6), default = 5)
     val wildOption = RuleOption.Switch("liarsdice.wild", "1s are wild", default = true)
+    val onesOption = RuleOption.Switch("liarsdice.ones", "Bids on 1s while they're wild", default = false)
     val spotOnOption = RuleOption.Switch("liarsdice.spoton", "Bids can be called spot on", default = false)
 
     override val name = "Liar's Dice"
     override val players = 2..6
-    override val options = listOf(diceOption, wildOption, spotOnOption)
+    override val options = listOf(diceOption, wildOption, onesOption, spotOnOption)
     override val medium = PieceKind.DIE
     override val hasHands = true
 
@@ -70,7 +70,11 @@ object LiarsDice : Game<LiarsDiceState> {
         "Be the last player with any dice.",
         "Everyone rolls ${numeral(rules[diceOption])} dice, and you see only your own. Take turns bidding on how many dice of one number there are among everyone's, such as four 5s.",
         "Each bid has to be higher than the last: more dice of any number, or just as many of a higher number.",
-        "1s are wild: they count as whatever number is bid, so nobody bids on 1s.".takeIf { rules[wildOption] },
+        "1s are wild: they count as whatever number is bid${if (rules[onesOption]) "" else ", so nobody bids on 1s"}.".takeIf { rules[wildOption] },
+        (
+            "You can bid on 1s too. Half as many of them, rounded up, beat a bid on another number. " +
+                "To go back, bid more than twice as many. A round can't start with a bid on 1s, unless it's from a player with one die left."
+            ).takeIf { rules[wildOption] && rules[onesOption] },
         "If you don't believe the last bid, call its player a liar instead of bidding. Everyone's dice are shown. If there are fewer than were bid, the bidder loses a die. " +
             "If there are as many or more, you do.",
         "Or call the bid spot on. If there are exactly as many as were bid, everyone else loses a die. If not, you do.".takeIf { rules[spotOnOption] },
@@ -90,7 +94,7 @@ object LiarsDice : Game<LiarsDiceState> {
 
     /** A round from dice as given, for [start] and for tests that need to know every one. */
     internal fun round(dice: List<List<Die>>, rounds: Int, rules: Rules = Rules.DEFAULT, seed: Long = 0, first: Seat = Seat(0)) =
-        LiarsDiceState(seats(dice.size).associateWith { dice[it.index] }, Contenders(dice.size), seed, first, rules[wildOption], rules[spotOnOption], rounds)
+        LiarsDiceState(seats(dice.size).associateWith { dice[it.index] }, Contenders(dice.size), seed, first, rules, rounds)
 
     override fun choices(state: LiarsDiceState, seat: Seat): List<Choice<LiarsDiceState>> = when {
         seat != state.turn -> emptyList()
@@ -124,17 +128,26 @@ object LiarsDice : Game<LiarsDiceState> {
 
     internal fun bidding(bid: Bid) = Move.Say("Bid ${bid.said}", bid = bid)
 
+    private val LiarsDiceState.wild get() = rules[wildOption]
+
     private fun LiarsDiceState.calls(): List<Choice<LiarsDiceState>> {
         val asLie = liar.then { called(turn, asSpotOn = false) }
         val asSpotOn = LiarsDice.spotOn.then { called(turn, asSpotOn = true) }
 
-        return listOfNotNull(asLie, asSpotOn.takeIf { spotOn })
+        return listOfNotNull(asLie, asSpotOn.takeIf { rules[spotOnOption] })
     }
 
-    /** From the lowest. */
+    /**
+     * From the lowest. There are half as many wild dice as of any other face, with those counted in, so a bid on them ranks
+     * as one on twice as many, above every other face.
+     */
     private fun LiarsDiceState.higherBids(): List<Choice<LiarsDiceState>> {
-        val faces = Die.faces.filterNot { wild && it == WILD }
-        val all = (1..inPlay).flatMap { count -> faces.map { Bid(count, it) } }
+        fun isWild(bid: Bid) = wild && bid.face == WILD
+
+        val mayBidWild = rules[onesOption] && (lastBid != null || dice.getValue(turn).size == 1)
+        val all = (1..inPlay).flatMap { count -> Die.faces.map { Bid(count, it) } }
+            .filter { mayBidWild || !isWild(it) }
+            .sortedWith(compareBy({ if (isWild(it)) it.count * 2 else it.count }, { isWild(it) }, { it.face }))
 
         return all.drop(all.indexOf(lastBid) + 1).map { bid ->
             bidding(bid).then { copy(bids = bids + (turn to bid), turn = contenders.stillIn.inTurnAfter(turn).first()) }

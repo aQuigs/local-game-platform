@@ -6,6 +6,9 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -14,10 +17,13 @@ import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
     override fun pack(players: Int, rules: Rules) = OldMaid.packFor(rules)
+
+    override fun asOnTable(pile: PileView) = (pile.place as? PilePlace.Owned)?.let { pile.copy(id = OldMaid.hand(it.seat), layout = PileLayout.SPREAD, place = PilePlace.AtSeat) } ?: pile
 
     @Test
     fun onlyTheSeatWhoseTurnItIsActsAndNoHandHoldsAPair() = everyMatch { match, told ->
@@ -131,5 +137,43 @@ class OldMaidTest {
         laid.assertPile("7C 7S 9H 9D", OldMaid.pairs)
         laid.assertPile("7D", OldMaid.hand(a))
         laid.assertPile("9C 3C", OldMaid.hand(b))
+    }
+
+    private val choosing = Rules.DEFAULT.with(OldMaid.chooseOption, true)
+
+    private fun take(at: Int, by: Seat) = Move.Play(OldMaid.offered, listOf(at), OldMaid.hand(by), word = "Take")
+
+    @Test
+    fun aSeatChoosesWhichCardToTakeWhereThatIsTheRule() {
+        val dealt = OldMaid.deal(listOf("2C 3C", "4C 5C", "6C 7C 8C").map(::cards), rules = choosing)
+        assertEquals((0..2).map { take(it, by = a) }, OldMaid.legalMoves(dealt, a))
+
+        val held = dealt.table[OldMaid.hand(c)]
+        for (at in held.indices) {
+            assertTrue(held[at] in OldMaid.play(dealt, a, take(at, by = a)).table[OldMaid.hand(a)])
+        }
+    }
+
+    @Test
+    fun aHandToChooseFromIsHeldOutOnlyToTheSeatInTurnAndNeverShowsAFace() {
+        val dealt = OldMaid.deal(listOf("2C 3C", "4C 5C", "6C 7C 8C").map(::cards), rules = choosing)
+        fun seen(by: Seat) = OldMaid.view(dealt, by).piles.associateBy { it.id }
+
+        assertEquals(PilePlace.Owned(c) to listOf(null, null, null), seen(by = a).getValue(OldMaid.offered).run { place to pieces })
+        assertTrue(OldMaid.hand(c) !in seen(by = a))
+        assertTrue(listOf(b, c).none { OldMaid.offered in seen(by = it) })
+    }
+
+    @Test
+    fun aCardThatWasChosenIsSeenToReachAHandBeforeThatIsShuffledForTheNextSeat() {
+        val chosen = (1L..20).map { seed ->
+            OldMaid.play(OldMaid.deal(listOf("2C 3C", "4C 5C", "6C").map(::cards), seed, choosing), a, take(0, by = a))
+        }
+        assertTrue(chosen.all { state -> OldMaid.view(state, b).piles.none { it.id == OldMaid.offered } })
+        assertEquals(setOf(cards("2C 3C 6C")), chosen.map { it.table[OldMaid.hand(a)] }.toSet())
+
+        val offered = chosen.map { checkNotNull(OldMaid.onward(it)) }
+        assertEquals(setOf(b), offered.map { it.turn }.toSet())
+        assertEquals(setOf(0, 1, 2), offered.map { it.table[OldMaid.hand(a)].indexOf(cards("6C").single()) }.toSet())
     }
 }
