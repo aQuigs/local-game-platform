@@ -173,10 +173,11 @@ object OldMaid : CardGame<OldMaidState> {
 
     private fun OldMaidState.withEmptyHandsOut(): OldMaidState {
         val empty = holding.filterTo(mutableSetOf()) { table[hand(it)].isEmpty() }
+        if (empty.isEmpty()) return this
 
         val said = empty.singleOrNull()?.let { Notice("is out ${ORDINALS[players - holding.size]}!", it, Sound.CHEER) }
 
-        return if (empty.isEmpty()) this else copy(out = out + listOf(empty), notice = said ?: notice)
+        return copy(out = out + listOf(empty), notice = said ?: notice)
     }
 
     private fun Table.withPairsLaid(seat: Seat, rules: Rules): Table {

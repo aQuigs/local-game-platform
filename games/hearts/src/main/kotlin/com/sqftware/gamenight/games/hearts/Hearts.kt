@@ -126,11 +126,12 @@ object Hearts : CardGame<HeartsState> {
     /** What the trick on the table does to its winner. */
     private fun HeartsState.trickWord(): String {
         val cards = tricks.playing.flatMap { tricks.table[Tricks.played(it)] }
+        val cost = cards.sumOf { points(it) }
 
-        return when (val cost = cards.sumOf { points(it) }) {
-            0 -> "wins the trick"
-            1 -> "takes 1 point"
-            else -> if (queenOfSpades in cards) "takes the queen of spades!" else "takes $cost points"
+        return when {
+            queenOfSpades in cards -> "takes the queen of spades!"
+            cost == 0 -> "wins the trick"
+            else -> "takes $cost point${if (cost == 1) "" else "s"}"
         }
     }
 

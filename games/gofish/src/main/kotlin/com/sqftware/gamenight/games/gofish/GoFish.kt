@@ -96,9 +96,9 @@ object GoFish : CardGame<GoFishState> {
     override fun facts(state: GoFishState, seat: Seat) = seats(state.players).map { Fact("Books", state.bookCount(it).toString(), setOf(it)) }
 
     override fun view(state: GoFishState, seat: Seat): TableView {
-        val ask = when (if (seat == state.turn) state.toAsk.size else 0) {
-            0 -> ""
-            1 -> "Pick a rank to ask for"
+        val ask = when {
+            seat != state.turn || state.toAsk.isEmpty() -> ""
+            state.toAsk.size == 1 -> "Pick a rank to ask for"
             else -> "Pick a rank and a player"
         }
 
