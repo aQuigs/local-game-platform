@@ -62,7 +62,7 @@ class WhistTest {
     fun aSeatThatTakesNoTrickIsOutAndTheNextHandIsACardShorter() {
         assertEquals(Notice("{2}'s out! {0} picks trump"), Whist.notice(over, b))
         assertEquals(listOf(Fact("Out", seats = setOf(c))), Whist.facts(over, a).filter { it.label == "Out" })
-        assertEquals(listOf(listOf(nextHand), listOf(nextHand), emptyList()), seats(3).map { Whist.legalMoves(over, it) })
+        assertEquals(List(3) { listOf(nextHand) }, seats(3).map { Whist.legalMoves(over, it) })
         assertNull(Whist.outcome(over))
 
         val twoOut = dealt("AC AD", "3C 3D", "2C 2D", "KC KH").playing("AC 3C 2C KC AD 3D 2D KH")

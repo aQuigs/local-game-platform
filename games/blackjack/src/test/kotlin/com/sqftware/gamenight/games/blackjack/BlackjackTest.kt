@@ -236,11 +236,12 @@ class BlackjackTest {
     }
 
     @Test
-    fun theHandLiesOnTheTableUntilASeatWithChipsCallsForTheNext() {
+    fun theHandLiesOnTheTableUntilThoseWhoPlayedItCallForTheNext() {
         val over = hand("10C 9C 8D 9D KS 7H").saying(a, stand).saying(b, stand)
 
         assertEquals(listOf(nextHand), over.offered(b))
-        assertEquals(emptyList<Move>(), over.copy(chips = mapOf(a to 0, b to 110)).offered(a))
+        assertEquals("with its last chips lost", listOf(nextHand), over.copy(chips = mapOf(a to 0, b to 110)).offered(a))
+        assertEquals("out since before", emptyList<Move>(), over.copy(bets = over.bets - Blackjack.hand(a)).offered(a))
 
         val next = over.saying(b, nextHand)
 

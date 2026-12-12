@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.views
 import com.sqftware.gamenight.table.without
 import kotlin.random.Random
@@ -170,7 +171,7 @@ object Mahjong : Game<MahjongState> {
         Stage.Dealing -> state.dealing(seat)
         is Stage.Playing -> if (seat == stage.seat) state.playing(stage) else emptyList()
         is Stage.Thrown -> state.answers(seat, stage)
-        is Stage.Over -> listOf(nextHand.then { state.next(stage) })
+        is Stage.Over -> listOf(nextHand.together { state.next(stage) })
     }
 
     /** Never on whoever could call, as that would tell. */
