@@ -14,7 +14,6 @@ import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.OpenedByHand
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,10 +39,10 @@ class InternetTest {
         val internet = DirectInternet(OpenedByHand("127.0.0.1"))
 
         internet.open(sign, address = null, room::serve) { invite ->
-            val (bea) = visit(internet, internet.tableAt(invite)!!, "Bea")
+            val (bea, visiting) = visit(internet, internet.tableAt(invite)!!, "Bea")
 
             assertEquals(listOf("Ann", "Bea"), bea.place().players)
-            coroutineContext.cancelChildren()
+            visiting.cancel()
         }
     }
 
