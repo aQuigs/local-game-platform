@@ -40,13 +40,14 @@ data class Plinko(
     /** The places of the digits that were picked. */
     val picks: List<Int> = emptyList(),
     val drops: List<ChipDrop> = emptyList(),
-    /** Whether what came of the last of those is yet to be told. */
+    /** Whether what came of the last of those is yet to be told, or, once it [isTold] of a price, its prize is yet to leave the stage. */
     val isPending: Boolean = false,
+    val isTold: Boolean = false,
     override val notice: Notice = Notice("plays Plinko, for up to ${(top * 5).dollars}!", contestant),
 ) : PricingGame {
     override val products get() = prizes.map { it.product }
 
-    private val won get() = prizes.zip(if (isPending && drops.isEmpty()) picks.dropLast(1) else picks).filter { (prize, pick) -> prize.right == pick }.map { it.first.product }
+    private val won get() = prizes.zip(if (isPending && !isTold && drops.isEmpty()) picks.dropLast(1) else picks).filter { (prize, pick) -> prize.right == pick }.map { it.first.product }
     private val money get() = (if (isPending) drops.dropLast(1) else drops).sumOf { it.sum }
     private val chips get() = 1 + won.size - drops.size
     private val isPricing get() = picks.size < prizes.size || isPending && drops.isEmpty()
@@ -54,7 +55,7 @@ data class Plinko(
     override val turn get() = contestant.takeIf { !isPending && (isPricing || chips > 0) }
     override val ask get() = if (isPricing) "Which digit is right?" else "Where do you let it go?"
     override val winnings get() = mapOf(contestant to won.sumOf { it.dollars } + money)
-    override val pause get() = if (!isPending) 5.seconds else drops.lastOrNull()?.rest ?: 1.seconds
+    override val pause get() = if (isTold) 3.seconds else if (!isPending) 5.seconds else drops.lastOrNull()?.rest ?: 1.seconds
 
     override fun playedBy(seat: Seat) = copy(contestant = seat, notice = notice.copy(seat = seat))
 
@@ -72,7 +73,12 @@ data class Plinko(
         return copy(seed = random.nextLong(), drops = drops + ChipDrop(path), isPending = true, notice = Notice("lets it go…", contestant))
     }
 
-    override fun onward(): Act? = if (isPending) copy(isPending = false, notice = if (drops.isEmpty()) priced() else landed(drops.last().sum)) else null
+    override fun onward(): Act? = when {
+        !isPending -> null
+        isTold -> copy(isPending = false, isTold = false, notice = if (picks.size < prizes.size) Notice("Next up: ${prizes[picks.size].product.name}") else Notice(if (chips == 1) "has one chip" else "has $chips chips", contestant))
+        drops.isEmpty() -> copy(isTold = true, notice = priced())
+        else -> copy(isPending = false, notice = landed(drops.last().sum))
+    }
 
     private fun priced(): Notice {
         val prize = prizes[picks.lastIndex]
@@ -89,7 +95,9 @@ data class Plinko(
         val (product, shown) = prizes[picks.size - if (isPending) 1 else 0]
 
         return List(2) { place -> tag(digit(place).name, bare(53 + place * 16, 0, 15, 14), "${shown[place]}", isFaded = isPending && picks.last() != place) } +
-            Panel(PanelMake.STAGE, product.name).at(bare(0, 0, 52, 14), PileId("stage"))
+            Panel(PanelMake.STAGE, product.name).at(bare(0, 0, 52, 14), PileId("stage")) +
+            // Over the top of the board, where no chip is before all are priced
+            Panel(PanelMake.CAPTION, product.line).at(bare(0, 14, 84, 7), PileId("line"))
     }
 
     private fun dropping(): List<PileView> {

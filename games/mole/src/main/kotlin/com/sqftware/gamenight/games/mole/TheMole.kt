@@ -34,8 +34,9 @@ enum class Phase {
     QUIZ,
     PRINTS,
 
-    /** Only one is left with the Mole, who is unmasked, and then the money is counted. */
+    /** Only one is left with the Mole, who is unmasked, then what was right in the last quiz is told, and then the money is counted. */
     UNMASKING,
+    CONFESSING,
     MONEY,
     DONE,
 }
@@ -56,7 +57,7 @@ data class MoleState(
     val safe: Seat? = null,
     /** Those that have been, where the last may be under way. */
     val quizzes: List<Quiz> = emptyList(),
-    /** Whose thumbprints come up after it and who of them goes home, from whoever knew the least, and how many times the screen has changed since the first came up. */
+    /** Whose thumbprints come up after it and who of them goes home, from whoever knew the least, and how many times the screen has changed since the first came up, or since the Mole was unmasked. */
     val prints: List<Seat> = emptyList(),
     val leaving: List<Seat> = emptyList(),
     val shown: Int = 0,
@@ -113,7 +114,7 @@ object TheMole : Stocked<MoleState> {
         "After each challenge, talk about who went wrong. It goes on once more than half of those still in are ready.",
         "From the second challenge on, a quiz follows: ${QUESTIONS.inWords} questions about the Mole. Answer them for whoever you think it is. Any that you don't answer in time are guessed for you. Then your thumbprints come up one by one. Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. The Mole takes the quiz too, but never goes home.",
         "If you've gone home, you still play the challenges. Everyone knows that you aren't the Mole, and you come out ahead of the Mole if the pot wins.",
-        "Once only one player is left with the Mole, the Mole is unmasked. Each quiz in which more than half of the others named the Mole adds ${BONUS.dollars} to the pot. If the pot is then more than what the Mole has, the last one standing wins. If not, the Mole wins.",
+        "Once only one player is left with the Mole, the Mole is unmasked, and you see what was right in the last quiz. Each quiz in which more than half of the others named the Mole adds ${BONUS.dollars} to the pot. If the pot is then more than what the Mole has, the last one standing wins. If not, the Mole wins.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): MoleState {
@@ -153,7 +154,8 @@ object TheMole : Stocked<MoleState> {
         when (phase) {
             Phase.CHALLENGE -> challenges.last().run { if (isOver) talking() else onward()?.let { facing(it) } }
             Phase.PRINTS -> if (shown < prints.size * 2 - 1) showing(shown + 1) else sendingHome()
-            Phase.UNMASKING -> counting()
+            Phase.UNMASKING -> copy(phase = Phase.CONFESSING, shown = 0, notice = Notice("was the Mole!", mole, Sound.CHEER))
+            Phase.CONFESSING -> if (shown < quizzes.last().questions.lastIndex) copy(shown = shown + 1) else counting()
             Phase.MONEY -> copy(phase = Phase.DONE)
             else -> null
         }
@@ -163,6 +165,7 @@ object TheMole : Stocked<MoleState> {
         Phase.CHALLENGE -> 2.seconds
         Phase.MONEY -> 8.seconds
         Phase.UNMASKING -> 5.seconds
+        Phase.CONFESSING -> 4.seconds
         else -> 2.5.seconds
     }
 

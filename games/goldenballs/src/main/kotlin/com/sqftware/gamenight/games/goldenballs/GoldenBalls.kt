@@ -32,7 +32,8 @@ enum class Phase {
     DRAWING,
     DRAWN,
 
-    /** For whoever is out to bin their balls, while everyone's stand open. */
+    /** For everyone to see who lied, with every ball open, and then for whoever is out to bin theirs. */
+    BARED,
     BINNING,
 
     /** For the balls on the table to be binned and won by turns. */
@@ -166,6 +167,7 @@ object GoldenBalls : Game<GoldenState> {
             Phase.READING -> counted()
             Phase.DRAWING -> copy(phase = Phase.DRAWN, notice = Notice("has the killer!", loser, Sound.BUST))
             Phase.DRAWN -> losing(checkNotNull(loser))
+            Phase.BARED -> copy(phase = Phase.BINNING)
             Phase.TABLE if won.size == WON -> lastBinned()
             Phase.CHOOSING if steals.size == left.size -> settled()
             Phase.OPENED -> copy(phase = Phase.DONE)
@@ -175,7 +177,7 @@ object GoldenBalls : Game<GoldenState> {
 
     override fun pause(state: GoldenState) = when (state.phase) {
         Phase.READING -> 2.seconds
-        Phase.OPENED -> 5.seconds
+        Phase.BARED, Phase.OPENED -> 5.seconds
         else -> 3.seconds
     }
 
@@ -244,7 +246,7 @@ object GoldenBalls : Game<GoldenState> {
         }
     }
 
-    private fun GoldenState.losing(seat: Seat) = copy(phase = Phase.BINNING, loser = seat, notice = Notice("is out! Now see who lied.", seat))
+    private fun GoldenState.losing(seat: Seat) = copy(phase = Phase.BARED, loser = seat, notice = Notice("is out! Now see who lied.", seat))
 
     private fun GoldenState.binned(seat: Seat) = copy(out = out + seat).mixed((hands - seat).values.flatten())
 

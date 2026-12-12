@@ -133,9 +133,13 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
     fun aWrongSolutionEndsTheTurn() {
         val wrong = start.copy(earned = listOf(1700, 0, 0)).solved("LITTLE LATE")
 
+        assertEquals("It isn't LITTLE LATE. {1} is up.", wrong.notice.text)
         assertEquals(bob, wrong.turn)
         assertEquals(listOf(1700, 0, 0), wrong.earned)
         assertEquals(Phase.DECIDING, wrong.phase)
+
+        val long = start.copy(puzzles = listOf(Puzzle("Phrase", "BETTER LATE THAN NEVER THEY ALL SAY")) + start.puzzles)
+        assertEquals("too long to read beside who is up", "{0} is wrong. {1} is up.", long.solved("LITTLE LATE THAN NEVER THEY ALL SAY").notice.text)
     }
 
     @Test

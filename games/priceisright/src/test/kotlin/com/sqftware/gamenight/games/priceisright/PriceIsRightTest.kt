@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,7 +105,25 @@ class PriceIsRightTest : GameContract<PriceState>(PriceIsRight) {
     @Test
     fun aPriceIsToldWithWhatItIsOf() {
         assertEquals("Thing for 40: $40. 15 steps left", cliff(50).notice.text)
-        assertEquals("Thing for 35: $35. Another chip!", plinko().made(flip(Plinko.digit(0))).settled().notice.text)
+
+        val told = plinko().made(flip(Plinko.digit(0))).onward()!!
+        assertEquals("Thing for 35: $35. Another chip!", told.notice.text)
+        assertTrue("its prize is still on stage", Panel(PanelMake.STAGE, "Thing for 35") in told.set().flatMap { it.pieces })
+        assertEquals("Next up: Thing for 45", told.settled().notice.text)
+    }
+
+    @Test
+    fun whateverIsPricedIsDescribed() {
+        fun Act.words() = set().flatMap { it.pieces }.filterIsInstance<Panel>().map { it.words }
+        fun described(kind: Kind) = Product(kind, 4_200, "$kind", "The line of a $kind")
+
+        for (act in listOf(Plinko(listOf(Misprint(described(Kind.SMALL), "47")), seed = 1), CliffHangers(listOf(described(Kind.SMALL)), described(Kind.TRIP)), HiLo(listOf(described(Kind.GROCERY)), described(Kind.PRIZE)))) {
+            assertEquals(emptyList<String>(), act.products.map { it.line } - act.words().toSet())
+        }
+
+        val showcase = Showcases(listOf(ann, bob), listOf(listOf(described(Kind.PRIZE), described(Kind.CAR)), listOf(described(Kind.TRIP))))
+        assertFalse("not while it is behind its doors", "The line of a CAR" in showcase.onward()!!.words())
+        assertTrue("The line of a CAR" in showcase.settled().words())
     }
 
     private fun plinko() = Plinko(listOf(Misprint(costing(35), "30"), Misprint(costing(45), "75"), Misprint(costing(50), "55"), Misprint(costing(60), "80")), seed = 1)

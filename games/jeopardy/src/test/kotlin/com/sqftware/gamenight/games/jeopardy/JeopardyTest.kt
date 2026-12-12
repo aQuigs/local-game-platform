@@ -174,7 +174,11 @@ class JeopardyTest : GameContract<JeopardyState>(Jeopardy) {
     fun theAnswersToTheLastClueOpenFromTheLeastMoneyUpEachForItsOwnWager() {
         val sealed = last.wagered(ann to 300, bob to 400).settled().says(ann, isRight = false).says(bob, isRight = true)
         assertEquals(listOf(1_000, 400, 0), sealed.scores)
-        assertEquals(listOf(1_000, 800, 0), sealed.onward().scores)
+
+        val read = sealed.onward()
+        assertEquals("not before everyone has read it", sealed.scores, read.scores)
+        assertEquals(listOf(read.sealed[bob]), read.shows().map { it.words }.filter(read.sealed::containsValue))
+        assertEquals(listOf(1_000, 800, 0), read.onward().scores)
         assertEquals(listOf(700, 800, 0), sealed.settled().scores)
 
         val over = sealed.settled().seen().played(cat, finish)
@@ -258,6 +262,15 @@ class JeopardyTest : GameContract<JeopardyState>(Jeopardy) {
         for ((one, other) in some zip others) {
             for (seat in seats(3)) assertEquals(Jeopardy.view(one, seat) to one.moves(seat), Jeopardy.view(other, seat) to other.moves(seat))
         }
+    }
+
+    @Test
+    fun whoeverIsTimedSeesAClockClearOfTheKeys() {
+        val answering = dealt().played(ann, pick(0)).settled().played(bob, buzz)
+        fun JeopardyState.clocks() = shows(bob).count { it.make == PanelMake.CLOCK }
+
+        assertEquals(listOf(1, 1, 1), listOf(answering, last, last.wagered(ann to 300, bob to 400).settled()).map { it.clocks() })
+        assertEquals("a Daily Double's wager has no limit", 0, dealt().played(ann, pick(DOUBLE)).clocks())
     }
 
     @Test

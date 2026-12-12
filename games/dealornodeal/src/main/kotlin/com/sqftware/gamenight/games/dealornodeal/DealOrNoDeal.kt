@@ -39,10 +39,14 @@ enum class Phase {
     NAMING,
     OFFERED,
 
+    /** They took the offer, unless their finger slipped. */
+    DEALING,
+
     /** Of their own case for the only other one left, or not. */
     TRADING,
 
-    /** They are done, and their case stands open until the next contestant comes on. */
+    /** They are done, and their case is about to open, and then stands open until the next contestant comes on. */
+    SETTLED,
     OPENED,
 
     /** The game is over, and its winner has been told. */
@@ -123,6 +127,7 @@ object DealOrNoDeal : Game<DealState> {
 
     internal val deal = Move.Say("Deal", color = CardColor.RED)
     internal val noDeal = Move.Say("No deal")
+    internal val dealForSure = Move.Say("Yes, deal", color = CardColor.RED)
     internal val comeOn = Move.Say("Take the stage")
     internal val other = Move.Say("Other")
     internal val neverMind = Move.Say("Never mind")
@@ -169,12 +174,16 @@ object DealOrNoDeal : Game<DealState> {
                 neverMind.then { copy(phase = Phase.CALLING) },
             )
             Phase.OFFERED if seat == turn -> listOf(
-                deal.then { stage.offers.last().let { sum -> ending(sum, "deals for ${sum.money}. Case ${stage.own} has ${stage.kept.money}.", isDeal = true) } },
+                deal.then { copy(phase = Phase.DEALING) },
                 noDeal.then { turnedDown() },
             )
+            Phase.DEALING if seat == turn -> listOf(
+                dealForSure.then { stage.offers.last().let { sum -> settling(stage.copy(won = sum, isDeal = true), "deals for ${sum.money}! Open case ${stage.own}!") } },
+                neverMind.then { copy(phase = Phase.OFFERED) },
+            )
             Phase.TRADING if seat == turn -> listOf(
-                keep(stage).then { ending(stage.kept, "keeps case ${stage.own}, and wins ${stage.kept.money}.") },
-                trade(stage).then { having(stage.copy(own = stage.closed.single())).run { ending(stage.kept, "trades for case ${stage.own}, and wins ${stage.kept.money}.") } },
+                keep(stage).then { settling(stage, "keeps case ${stage.own}. Open it!") },
+                trade(stage).then { stage.closed.single().let { other -> settling(stage.copy(own = other), "trades for case $other. Open it!") } },
             )
             Phase.OPENED if seat == next -> listOf(comeOn.then { onStage(seat) })
             else -> emptyList()
@@ -185,6 +194,7 @@ object DealOrNoDeal : Game<DealState> {
         when (phase) {
             Phase.ENTERING -> entered()
             Phase.CALLING if !hasBanker -> Random(seed).let { random -> copy(seed = random.nextLong()).offered(stage.offer(shares[stage.offers.size] + random.nextInt(-4, 5))) }
+            Phase.SETTLED -> opened()
             Phase.OPENED if next == null -> copy(phase = Phase.DONE, notice = if (stages.size > 1) ending(this).lastWord() else notice)
             else -> null
         }
@@ -240,10 +250,16 @@ object DealOrNoDeal : Game<DealState> {
         else -> onStage(checkNotNull(next), "No deal! ")
     }
 
-    private val Stage.kept get() = sum(checkNotNull(own))
+    private fun DealState.settling(stage: Stage, said: String) = having(stage).copy(phase = Phase.SETTLED, notice = Notice(said, turn, cheer(stage.won)))
 
-    private fun DealState.ending(sum: Int, said: String, isDeal: Boolean = false) =
-        having(stage.copy(won = sum, isDeal = isDeal)).copy(phase = Phase.OPENED, notice = Notice(said, turn, Sound.CHEER.takeIf { sum >= BIG }))
+    private fun DealState.opened(): DealState {
+        val kept = stage.sum(checkNotNull(stage.own))
+        val won = stage.won ?: kept
+
+        return having(stage.copy(won = won)).copy(phase = Phase.OPENED, notice = Notice("Case ${stage.own} has ${kept.money}. ${turn.named} wins ${won.money}.", sound = cheer(won).takeUnless { stage.isDeal }))
+    }
+
+    private fun cheer(won: Int?) = Sound.CHEER.takeIf { won != null && won >= BIG }
 
     /** As much as is cheered for: $100,000. */
     private const val BIG = 10_000_000

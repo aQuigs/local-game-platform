@@ -57,8 +57,9 @@ data class HiLo(
         val words = if (order.indexOf(grocery) < told) grocery.price else if (grocery in picks) "High" else null
 
         listOfNotNull(
-            Panel(PanelMake.SHELF, grocery.name).at(bare(column, row, 42, 23), place(grocery), isFaded = turn == null && words == null),
-            words?.let { tag("price$at", bare(column + 8, row + 13, 26, 9), it) },
+            Panel(PanelMake.SHELF, grocery.name).at(bare(column, row, 42, 16), place(grocery), isFaded = turn == null && words == null),
+            Panel(PanelMake.PLAIN, grocery.line).at(bare(column + 1, row + 16, 40, 7), PileId("line$at")),
+            words?.let { tag("price$at", bare(column + 8, row + 8, 26, 8), it) },
         )
     }
 

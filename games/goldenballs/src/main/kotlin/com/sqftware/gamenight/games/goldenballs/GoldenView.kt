@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.goldenballs
 
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.PieceKind
@@ -42,7 +43,7 @@ internal fun GoldenState.view(seat: Seat) = TableView(
         Phase.CHOOSING, Phase.OPENED, Phase.DONE -> won(row = 13) + left.flatMapIndexed { side, each -> choosing(each, side, seenBy = seat) }
         else -> left.flatMapIndexed { index, each -> held(each, index, seenBy = seat) }
     },
-    notice,
+    if (phase == Phase.VOTING && seat in votes) Notice("Your vote is in. You can still change it.") else notice,
     facts() + secrets(seat),
     board = PrintedBoard.STUDIO,
     ask = when (phase) {
@@ -82,7 +83,7 @@ private fun GoldenState.held(of: Seat, index: Int, seenBy: Seat): List<PileView>
     } else {
         hands.getValue(of).mapIndexed { at, ball ->
             val id = GoldenBalls.ball(of, at)
-            val isOpen = phase == Phase.BINNING || id in opened
+            val isOpen = phase in Phase.BARED..Phase.BINNING || id in opened
             val isPeekedAt = !isOpen && at >= front && (of == seenBy || seenBy in out)
 
             (if (isOpen) openBall(ball) else closed).at(place(at), id, if (at < front) "Front ball" else "Back ball").copy(secret = if (isPeekedAt) listOf(openBall(ball)) else emptyList())

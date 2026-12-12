@@ -124,8 +124,21 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
     }
 
     @Test
-    fun aSurveyThatBothMissIsThrownOutAndTheNextInEachLineComeUp() {
-        val over = buzzing.played(bob, buzz).said(bob, "COW").said(ann, "PIG")
+    fun onceBothMissTheNextInEachLineAnswerInTurnUntilOneIsUpThere() {
+        val missed = buzzing.played(bob, buzz).said(bob, "COW").said(ann, "PIG")
+        assertEquals(Phase.FACING to dan, missed.phase to missed.up())
+
+        val first = missed.said(dan, "FISH")
+        assertEquals(Phase.CHOOSING to dan, first.phase to first.up())
+        assertEquals("whoever is after them plays", listOf(bob, ann), listOf(play, pass).map { first.played(dan, it).up() })
+
+        val second = missed.said(dan, "BIRD").said(cat, "FISH")
+        assertEquals(Phase.CHOOSING to cat, second.phase to second.up())
+    }
+
+    @Test
+    fun aSurveyThatAllMissIsThrownOutAndTheNextInEachLineComeUp() {
+        val over = buzzing.played(bob, buzz).said(bob, "COW").said(ann, "PIG").said(dan, "BIRD").said(cat, "EMU")
 
         assertEquals(Triple(1, 0 to 0, Phase.BUZZING), Triple(over.number, over.scored(), over.phase))
         assertEquals(listOf(0, 0, 1, 1), listOf(ann, bob, cat, dan).map { over.moves(it).size })
@@ -239,6 +252,9 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
         assertEquals(listOf(180, Phase.ASKED, emptyList<Move>()), listOf(short.total, short.phase, short.moves(ann)))
         assertEquals(listOf("Red wins the game!", "Red wins the game, and Fast Money too!"), short.moves(bob).map { short.played(bob, it).notice.text })
         assertEquals(Outcome(listOf(setOf(ann, cat), setOf(bob, dan))), FamilyFeud.outcome(short.played(bob, FamilyFeud.short)))
+
+        val far = pairing.played(cat, goes[0]).rushed(cat, "COW", "DOG", "DOG", "PIG", "BIRD").played(ann, goes[1]).rushed(ann, "HORSE", "HORSE", "HORSE", "BIRD", "EMU")
+        assertEquals("nobody asks whether 100 are close", 100 to Phase.DONE, far.total to far.phase)
     }
 
     @Test

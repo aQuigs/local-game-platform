@@ -27,6 +27,8 @@ data class OpenState(
     val ended: Boolean,
     /** What was done last, since with no turns nothing else tells who did it. */
     val notice: Notice?,
+    /** Who has asked to end the game, and is yet to say that it was no slip of the finger. */
+    val ending: Set<Seat> = emptySet(),
 )
 
 /** Open Table: a deck and somewhere to put cards, with no rules and no turns, for any game the players know and the app does not. */
@@ -85,10 +87,16 @@ object OpenPlay : CardGame<OpenState> {
 
     override fun table(state: OpenState) = state.table
 
-    override fun notice(state: OpenState, seat: Seat) = state.notice
+    override fun notice(state: OpenState, seat: Seat) = if (seat in state.ending) Notice("End the game for everyone?") else state.notice
 
     /** What is told of a card names it only where everyone sees it. */
     override fun choices(state: OpenState, seat: Seat): List<Choice<OpenState>> = buildList {
+        if (seat in state.ending) {
+            add(Move.Say("Yes, end it").then { state.copy(ended = true, ending = emptySet(), notice = Notice("ends the game", seat)) })
+            add(Move.Say("Keep playing").then { state.copy(ending = state.ending - seat) })
+            return@buildList
+        }
+
         val table = state.table
         val held = hand(seat)
 
@@ -117,7 +125,7 @@ object OpenPlay : CardGame<OpenState> {
             listOf(1, 5, 7).mapTo(this) { each -> Move.Say("Deal $each each").then { doing("deals $each each", state.dealt(by = seat, each)) } }
         }
         add(Move.Say("Gather and shuffle").then { state.gathered().copy(notice = Notice("gathers and shuffles", seat)) })
-        add(Move.Say("End game").then { state.copy(ended = true, notice = Notice("ends the game", seat)) })
+        add(Move.Say("End game").then { state.copy(ending = state.ending + seat) })
     }
 
     override fun outcome(state: OpenState): Outcome? = if (state.ended) Outcome(listOf(seats(state.players).toSet())) else null

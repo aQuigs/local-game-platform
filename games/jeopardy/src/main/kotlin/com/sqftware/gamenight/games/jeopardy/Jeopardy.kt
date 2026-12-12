@@ -73,6 +73,8 @@ data class JeopardyState(
     val refused: Set<Seat> = emptySet(),
     /** What was answered to the last clue and is yet to be shown. */
     val sealed: Map<Seat, String> = emptyMap(),
+    /** Whose of those everyone reads now, before they hear whether it is right. */
+    val read: Seat? = null,
     val replies: List<Reply> = emptyList(),
     /** Whether everyone has had time to say that an answer was right, so that a quick tap does not cost them it. */
     val isSettled: Boolean = false,
@@ -281,7 +283,12 @@ object Jeopardy : Stocked<JeopardyState> {
         return if (now.asked.isEmpty()) now.copy(phase = Phase.OPENING, notice = Notice("The answers are in.")) else now
     }
 
-    private fun JeopardyState.opening(): JeopardyState = finalists.getOrNull(replies.size)?.let { replied(it, sealed[it].orEmpty()) } ?: copy(phase = Phase.SHOWN, notice = Notice("That's everyone's answer."))
+    private fun JeopardyState.opening(): JeopardyState {
+        val seat = finalists.getOrNull(replies.size) ?: return copy(phase = Phase.SHOWN, notice = Notice("That's everyone's answer."))
+        val said = sealed[seat].orEmpty()
+
+        return if (said.isEmpty() || seat == read) replied(seat, said) else copy(read = seat, notice = Notice("says “$said”", seat))
+    }
 
     private fun JeopardyState.overruled(reply: Reply, by: Seat) =
         copy(replies = replies.map { if (it == reply) it.copy(isRight = true) else it }, notice = Notice("${by.named} says that ${reply.seat.named} is right!", sound = Sound.CHEER))

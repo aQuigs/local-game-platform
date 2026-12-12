@@ -41,7 +41,7 @@ class GoldenBallsTest : GameContract<GoldenState>(GoldenBalls) {
     private fun GoldenState.without(loser: Seat): GoldenState {
         val others = left.first { it != loser }
 
-        return opened().voted(left.map { if (it == loser) others else loser }).read().played(loser, GoldenBalls.bin)
+        return opened().voted(left.map { if (it == loser) others else loser }).read().next().played(loser, GoldenBalls.bin)
     }
 
     private fun GoldenState.piece(name: String, seat: Seat? = null, seenBy: Seat = ann) = pile(name, seat, seenBy).pieces.single()
@@ -72,7 +72,7 @@ class GoldenBallsTest : GameContract<GoldenState>(GoldenBalls) {
 
     @Test
     fun whoeverIsOutCannotHoldUpTheRest() {
-        val state = start().opened().voted(listOf(bob, cat, bob, bob)).read()
+        val state = start().opened().voted(listOf(bob, cat, bob, bob)).read().next()
 
         assertEquals(state.played(bob, GoldenBalls.bin), GoldenBalls.timeUp(state))
         assertFalse(GoldenBalls.showsTimer(state))
@@ -129,6 +129,7 @@ class GoldenBallsTest : GameContract<GoldenState>(GoldenBalls) {
 
         assertEquals(mapOf(ann to cat), voting.votes)
         assertEquals(setOf(bob, cat, dan), GoldenBalls.waitingOn(voting, seats(4).toSet()))
+        assertEquals("only Ann is told so", 2, seats(4).map { GoldenBalls.view(voting, it).notice }.distinct().size)
         assertEquals(emptyList<Move>(), seats(4).flatMap { GoldenBalls.legalMoves(voting.played(bob, Move.Point(cat)).played(cat, Move.Point(ann)).played(dan, Move.Point(ann)), it) })
     }
 
@@ -136,7 +137,8 @@ class GoldenBallsTest : GameContract<GoldenState>(GoldenBalls) {
     fun whoeverHasTheMostVotesIsOutAndEveryBallIsOpened() {
         val out = start().opened().voted(listOf(bob, cat, bob, bob)).read()
         assertEquals(bob, out.loser)
-        assertEquals(listOf<Move>(GoldenBalls.bin), GoldenBalls.legalMoves(out, bob))
+        assertEquals("not before everyone has seen them", Phase.BARED, out.phase)
+        assertEquals(listOf<Move>(GoldenBalls.bin), GoldenBalls.legalMoves(out.next(), bob))
         assertTrue(GoldenBalls.view(out, ann).piles.none { Panel(PanelMake.BALL) in it.pieces })
     }
 

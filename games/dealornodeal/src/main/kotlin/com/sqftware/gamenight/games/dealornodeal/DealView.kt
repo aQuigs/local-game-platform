@@ -42,6 +42,7 @@ internal fun DealState.view(isBanker: Boolean): TableView {
             Phase.CALLING if isBanker -> "What do you offer?"
             Phase.NAMING if isBanker -> with(DealOrNoDeal.ownOffers) { "${if (isRefused) "It has to be" else "Offer"} ${first.dollars} to ${last.dollars}" }
             Phase.OFFERED -> "Deal, or no deal?"
+            Phase.DEALING -> "Deal for ${stage.offers.last().money}?"
             Phase.TRADING -> "Keep your case?"
             else -> ""
         },
@@ -79,7 +80,7 @@ private fun DealState.podium(): PileView {
 
 private fun DealState.offers(): List<PileView> {
     val offers = stage.offers
-    val now = offers.lastOrNull().takeIf { phase == Phase.OFFERED || stage.isDeal }
+    val now = offers.lastOrNull().takeIf { phase in Phase.OFFERED..Phase.DEALING || stage.isDeal }
     val before = if (now == null) offers else offers.dropLast(1)
 
     return listOfNotNull(

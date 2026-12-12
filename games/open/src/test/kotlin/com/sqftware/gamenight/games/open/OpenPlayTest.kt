@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OpenPlayContractTest : CardGameContract<OpenState>(OpenPlay) {
@@ -109,7 +110,14 @@ class OpenPlayTest {
 
     @Test
     fun anyoneMayEndTheGameWhichNobodyWins() {
-        assertEquals(Outcome(listOf(setOf(a, b, c))), OpenPlay.outcome(dealt.saying(b, "End game")))
+        val asked = dealt.saying(b, "End game")
+        assertNull("it may have been a slip", OpenPlay.outcome(asked))
+        assertEquals("the others play on", OpenPlay.legalMoves(dealt, a), OpenPlay.legalMoves(asked, a))
+        assertEquals(dealt, asked.saying(b, "Keep playing"))
+
+        val over = asked.saying(c, "End game").saying(b, "Yes, end it")
+        assertEquals(Outcome(listOf(setOf(a, b, c))), OpenPlay.outcome(over))
+        assertEquals("nobody is still asked", setOf(Notice("ends the game", b)), listOf(a, b, c).map { OpenPlay.view(over, it).notice }.toSet())
     }
 
     @Test
