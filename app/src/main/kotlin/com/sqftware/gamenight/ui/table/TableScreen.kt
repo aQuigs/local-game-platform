@@ -193,7 +193,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
 
             shown.outcome?.takeIf { resultDue }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, said = shown.view.notice) { WhatNext(role, onLeave = { leaving = true }) }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, said = shown.view.notice) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }) }
             }
         }
     }
@@ -314,7 +314,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
                         Text(said.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                     }
 
-                    outcome.places.forEachIndexed { place, seats ->
+                    if (players.size > 1) outcome.places.forEachIndexed { place, seats ->
                         val names = players.filter { it.seat in seats }.joinToString { it.name }
                         // A place past the last one there is a word for is given as its number
                         val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }
@@ -338,9 +338,10 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
 }
 
 @Composable
-private fun WhatNext(role: Role, onLeave: () -> Unit) {
+private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit) {
     when (role) {
         is Role.OnePhone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_done to role.onLeave)
+        is Role.Host if isAlone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby)
         is Role.Host -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby, R.string.vote to role.onVote)
 
         is Role.Guest -> {
