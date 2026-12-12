@@ -89,9 +89,9 @@ class HostedTable(
         left.complete()
     }
 
-    /** Deals to everyone at the table, or goes back to the lobby when the game does not take that many. */
-    fun deal() {
-        if (!room.deal()) gather()
+    /** Deals to everyone at the table, or goes back to the lobby when the game does not take that many, or they are no longer as many as it was [to] be dealt to. */
+    fun deal(to: Int? = null) {
+        if (!room.deal(to)) gather()
     }
 
     /** Puts the game away, finished or not, and goes back to the lobby. */

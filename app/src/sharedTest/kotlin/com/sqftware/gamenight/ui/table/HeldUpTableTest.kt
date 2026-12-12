@@ -198,9 +198,11 @@ class HeldUpTableTest {
     }
 
     @Test
-    fun aTableWithNothingToReadOffersNothing() {
+    fun aTableWithNothingToReadOffersNothingToRead() {
         show(host, toAct = setOf(0))
 
-        compose.onNodeWithContentDescription("Menu").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("End game").assertExists()
+        compose.onNodeWithText("How to play").assertDoesNotExist()
     }
 }

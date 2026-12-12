@@ -27,6 +27,7 @@
     <string name="home_join">Join a table nearby</string>
     <string name="home_invite">Join with an invite</string>
     <string name="home_heading">Host a game</string>
+    <string name="home_or_more">%1$d+</string>
     <string name="home_favorite">Favorite %1$s</string>
     <plurals name="home_players">
         <item quantity="one">%1$d to %2$d player</item>
@@ -179,7 +180,15 @@
         <item quantity="one">The grayed-out games take fewer than %1$d player.</item>
         <item quantity="other">The grayed-out games take fewer than your %1$d players.</item>
     </plurals>
-    <string name="next_play">Play this game</string>
+    <plurals name="next_deal">
+        <item quantity="one">Deal to %1$d player</item>
+        <item quantity="other">Deal to %1$d players</item>
+    </plurals>
+    <plurals name="next_too_many">
+        <item quantity="one">%1$s takes fewer than %2$d player.</item>
+        <item quantity="other">%1$s takes fewer than your %2$d players.</item>
+    </plurals>
+    <string name="next_wait">Wait for more players</string>
     <string name="vote">Vote on next game</string>
     <string name="vote_text">Check every game you\'d play.</string>
     <string name="vote_count">%1$d of %2$d have voted</string>
@@ -326,6 +335,7 @@
     <string name="race_go">Go!</string>
     <string name="table_leave_title">Leave this game?</string>
     <string name="table_leave_text">Leaving ends it for everyone.</string>
+    <string name="table_end">End game</string>
     <string name="table_end_title">End this game?</string>
     <string name="table_end_text">Going back to the lobby ends this game for everyone and keeps the table. Closing the table sends everyone home.</string>
     <string name="table_guest_leave_text">Your seat is kept until this game ends. To come back, join this table again.</string>

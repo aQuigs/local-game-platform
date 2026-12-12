@@ -170,6 +170,9 @@ class GameNightModel(
     /** Which games the player last looked through, to go on from there after a look at one of them. */
     var medium: PieceKind by mutableStateOf(PieceKind.CARD)
 
+    /** How many are playing, to be shown only the games for so many, or null for every game. */
+    var playing: Int? by mutableStateOf(null)
+
     var look: Look by mutableStateOf(looks.current)
         private set
 
@@ -335,12 +338,14 @@ class GameNightModel(
     /** A game to play next at a table that is open. */
     fun next(game: Game<*>) = Screen.Setup(game, game.players.first, houseRules[game])
 
-    /** Plays what [next] says at [hosting]'s table from then on, unless more have sat down there than it takes. */
-    fun change(hosting: Screen.Hosting, next: Screen.Setup) {
+    /** Plays what [next] says at [hosting]'s table from then on, unless more have sat down there than it takes. It is dealt [to] so many at once, or waits in the lobby. */
+    fun change(hosting: Screen.Hosting, next: Screen.Setup, to: Int? = null) {
         if (hosting.table.change(next.game, next.rules)) {
             houseRules[next.game] = next.rules
             hosting.setup = next
             hosting.changing = false
+            // A guest whose app cannot show this game has just been turned away
+            if (to != null) hosting.table.deal(to)
         }
         hosting.next = null
     }

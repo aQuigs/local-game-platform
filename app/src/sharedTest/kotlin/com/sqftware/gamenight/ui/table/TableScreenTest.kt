@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -224,6 +225,16 @@ class TableScreenTest {
         compose.back()
 
         assertEquals(listOf("lobby"), done)
+    }
+
+    @Test
+    fun theMenuHasAWayOutOfTheGame() {
+        show(host, over = false)
+
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("End game").performClick()
+
+        compose.onNodeWithText("End this game?").assertExists()
     }
 
     @Test

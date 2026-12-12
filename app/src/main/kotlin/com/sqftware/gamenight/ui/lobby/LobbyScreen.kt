@@ -91,7 +91,30 @@ fun HostLobby(
     // A host sitting alone closes a table nobody else is at, which there is nothing to ask about
     val close = { if (seated == 1) onClose() else closing = true }
 
-    Lobby(place, stringResource(R.string.lobby_yours), onBack = close, onClear) {
+    val waitingFor = when {
+        full -> stringResource(R.string.lobby_full)
+        dealable -> pluralStringResource(R.plurals.lobby_takes, takes.last, game, takes.first, takes.last)
+        else -> pluralStringResource(R.plurals.lobby_needs, takes.first, game, takes.first)
+    }
+
+    Lobby(
+        place,
+        stringResource(R.string.lobby_yours),
+        onBack = close,
+        onClear,
+        footer = {
+            Buttons {
+                OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
+                OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.vote)) }
+            }
+            Buttons(Modifier.fillMaxWidth(), Alignment.End) {
+                OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }
+                Button(onClick = onDeal, enabled = dealable) { Text(stringResource(R.string.deal)) }
+            }
+        },
+    ) {
+        Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
+
         // A table with no seat left stops inviting
         if (!full) {
             if (reachable) {
@@ -105,22 +128,6 @@ fun HostLobby(
             }
 
             FriendsElsewhere(invitation, onInvite)
-        }
-
-        val waitingFor = when {
-            full -> stringResource(R.string.lobby_full)
-            dealable -> pluralStringResource(R.plurals.lobby_takes, takes.last, game, takes.first, takes.last)
-            else -> pluralStringResource(R.plurals.lobby_needs, takes.first, game, takes.first)
-        }
-        Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
-
-        Buttons {
-            OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
-            OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.vote)) }
-        }
-        Buttons(Modifier.fillMaxWidth(), Alignment.End) {
-            OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }
-            Button(onClick = onDeal, enabled = dealable) { Text(stringResource(R.string.deal)) }
         }
     }
 
@@ -245,7 +252,7 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     }
 
     if (ballot == null) {
-        Lobby(place, stringResource(R.string.table_of, host), onBack = leave) { Waiting(R.string.lobby_waiting) }
+        Lobby(place, stringResource(R.string.table_of, host), onBack = leave, footer = { Waiting(R.string.lobby_waiting) })
     } else {
         Vote(place, ballot, favorites, medium, onMedium = { medium = it }, onVote, onBack = leave) { Waiting(R.string.vote_waiting) }
     }
@@ -263,11 +270,11 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
 }
 
 @Composable
-private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit = {}) {
     BackHandler(onBack = onBack)
     KeepScreenOn()
 
-    Page {
+    Page(footer) {
         GameTitle(place.game, place.guide)
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(whose, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -280,7 +287,6 @@ private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() 
 
         content()
 
-        // Under the buttons, which are where they were however many have played
         if (place.standings.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.lobby_tonight), style = MaterialTheme.typography.titleMedium)
