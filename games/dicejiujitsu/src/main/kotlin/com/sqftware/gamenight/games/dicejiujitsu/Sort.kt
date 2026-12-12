@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Seat
 
 private fun upTo(highest: Int) = (1..highest).map(Int::toString)
 
@@ -43,8 +44,8 @@ enum class Sort(val shape: DieShape, val color: Dye, val faces: List<String>, va
     val unthrown get() = showing(if (this == COLORS) OddDie.COLORS else faces.last())
 }
 
-/** A die as it was thrown. */
-data class Thrown(val sort: Sort, val face: String) {
+/** A die as it was thrown, [from] whosever hat it was in. */
+data class Thrown(val sort: Sort, val face: String, val from: Seat) {
     val isCard get() = sort == Sort.CARDS
     val isAce get() = isCard && face == "A"
     val isVowel get() = sort == Sort.LETTERS && face in vowels

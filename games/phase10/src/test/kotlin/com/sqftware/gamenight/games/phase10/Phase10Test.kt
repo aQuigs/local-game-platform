@@ -8,6 +8,7 @@ import com.sqftware.gamenight.games.phase10.Phase10.place
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -439,11 +440,12 @@ class Phase10Test {
 
         val next = tied.making(nextHand, c)
         assertEquals(listOf(10, 10, 0), seats(3).map { next.table[hand(it)].size })
+        assertTrue("whoever is out of it has no places to lay in", Phase10.view(next, c).piles.none { it.id.seat == c || it.id in listOf(place(c, 0), place(c, 1)) })
         assertEquals(listOf("Phase 10", "5 pts"), listOf(next.facts(a, to = c).first(), next.facts(c).single()))
         assertEquals(b, next.copy(drawn = true).run { making(moves().last { (it as Move.Play).to == discard }) }.turn)
         assertEquals(a, next.copy(turn = b, drawn = true).run { making(moves().last { (it as Move.Play).to == discard }) }.turn)
 
-        val off = game("R7 B7 G7 Y7 R7 R9 B9 G9 R1", "B1", "", phases = listOf(10, 10, 10)).copy(tied = listOf(setOf(a, b), setOf(c)))
+        val off = game("R7 B7 G7 Y7 R7 R9 B9 G9 R1", "B1", "", phases = listOf(10, 10, 10)).copy(contenders = Contenders(3, out = listOf(setOf(c))))
         assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(off.laying("R7 B7 G7 Y7 R7 | R9 B9 G9").playing("R1")))
     }
 

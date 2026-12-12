@@ -152,7 +152,7 @@ class WerewolfTest {
         assertEquals(Stage.Witching(Seat(villager)), hour.stage)
         assertEquals(mapOf(villager to "Attacked"), hour.secrets(witch))
         assertEquals(seats(8).map(Move::Point) + heal + noHeal, hour.moves(doctor))
-        assertEquals(seats(8).map(Move::Point) + noHeal, hour.making(doctor, heal).moves(doctor))
+        assertEquals("which it said does not show", hour.moves(doctor), hour.making(doctor, heal).moves(doctor))
         assertEquals("until everyone has said both", Stage.Witching(Seat(villager)), hour.pointing().stage)
         assertEquals(Stage.Witching(null), start.pointing(wolf to villager, mate to villager, doctor to villager).stage)
         assertEquals("none for a dead one", Stage.Day, start.copy(dead = dead(witch)).pointing().stage)

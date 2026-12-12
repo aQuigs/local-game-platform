@@ -31,8 +31,8 @@ sealed interface Stage {
 
     data object Night : Dark
 
-    /** The witch's own, with who is [attacked]. */
-    data class Witching(val attacked: Seat?) : Dark
+    /** The witch's own, with who is [attacked]. Everyone says whether it [heals] them, so that nobody can tell who the witch is. */
+    data class Witching(val attacked: Seat?, val heals: Map<Seat, Boolean> = emptyMap()) : Dark
 
     /** For two to accuse the same one. */
     data object Day : Stage
@@ -58,8 +58,6 @@ data class WerewolfState(
     val dead: Set<Seat> = emptySet(),
     /** Whom each seat points at: at night in secret, and by day to accuse them, or nobody to go to sleep. */
     val points: Map<Seat, Seat?> = emptyMap(),
-    /** Who would heal whoever was attacked, which every seat says, as only the witch can. */
-    val heals: Map<Seat, Boolean> = emptyMap(),
     /** Who votes yes, of those who have voted. They stay in sight until the next accusation, or night. */
     val votes: Map<Seat, Boolean> = emptyMap(),
     /** Whom the village has voted on today, and kept. */
@@ -123,8 +121,12 @@ object Werewolf : Game<WerewolfState> {
 
     override fun choices(state: WerewolfState, seat: Seat): List<Choice<WerewolfState>> = with(state) {
         when (stage) {
-            is Stage.Dark if seat !in dead -> living.map { Move.Point(it).then { (at) -> copy(points = points + (seat to at)).darkened() } } +
-                mapOf(heal to true, noHeal to false).filterValues { stage is Stage.Witching && heals[seat] != it }.map { (say, isHealed) -> say.then { copy(heals = heals + (seat to isHealed)).darkened() } }
+            Stage.Night if seat !in dead -> picks(seat)
+
+            // Both stay, as a button that was gone would show without a peek which was pressed
+            is Stage.Witching if seat !in dead -> picks(seat) + mapOf(heal to true, noHeal to false).map { (say, isHealed) ->
+                say.then { copy(stage = stage.copy(heals = stage.heals + (seat to isHealed))).darkened() }
+            }
 
             Stage.Day if seat !in dead -> (living - seat - spared + null).filterNot { seat in points && points[seat] == it }.map { accused ->
                 (accused?.let(Move::Point) ?: sleep).then { accusing(seat, accused) }
@@ -140,7 +142,7 @@ object Werewolf : Game<WerewolfState> {
 
     override fun onward(state: WerewolfState): WerewolfState? = with(state) {
         when (stage) {
-            is Stage.Dark if done.size == living.size -> if (stage is Stage.Witching) brewed(stage.attacked) else slept()
+            is Stage.Dark if done.size == living.size -> if (stage is Stage.Witching) brewed(stage) else slept()
             is Stage.Voting if votes.size == living.size -> buried(setOfNotNull(stage.accused), stage.accused?.let { "${it.named} was ${who(it)}." } ?: "The village sleeps.", Stage.Night)
             Stage.Ending.WON -> copy(stage = Stage.Ending.REVEALED)
             Stage.Ending.REVEALED -> copy(stage = Stage.Ending.OVER)
@@ -172,7 +174,7 @@ object Werewolf : Game<WerewolfState> {
     private val WerewolfState.wolves get() = living.filter { isWolf(it) }
 
     /** Those who have nothing left to say tonight. */
-    private val WerewolfState.done get() = if (stage is Stage.Witching) points.keys intersect heals.keys else points.keys
+    private val WerewolfState.done get() = if (stage is Stage.Witching) points.keys intersect stage.heals.keys else points.keys
 
     private val WerewolfState.hasWitch get() = living.any { roles[it.index] == Print.WITCH }
 
@@ -224,7 +226,7 @@ object Werewolf : Game<WerewolfState> {
             Print.WITCH -> listOfNotNull((stage as? Stage.Witching)?.attacked.takeIf { Potion.HEAL in potions }).associateWith { "Attacked" }
             else -> emptyMap()
         }
-        val healing = heals[seat]?.let { Fact(if (it) "Healing" else "Not healing", isSecret = true) }
+        val healing = (stage as? Stage.Witching)?.heals?.get(seat)?.let { Fact(if (it) "Healing" else "Not healing", isSecret = true) }
         val pick = listOfNotNull(points[seat].takeIf { stage is Stage.Dark }).associateWith { "Your pick" }
         val prey = if (role == Print.WEREWOLF && stage == Stage.Night) bites.associateWith { at -> "${if (at == points[seat]) "Yours" else "Prey"} ${bites.count { it == at }}/${wolves.size}" } else emptyMap()
 
@@ -253,6 +255,8 @@ object Werewolf : Game<WerewolfState> {
 
     private fun question(accused: Seat?) = accused?.let { "Vote out ${it.named}?" } ?: "Go to sleep?"
 
+    private fun WerewolfState.picks(seat: Seat) = living.map { Move.Point(it).then { (at) -> copy(points = points + (seat to at)).darkened() } }
+
     private fun WerewolfState.darkened(): WerewolfState {
         val isLast = done.size == living.size && (stage is Stage.Witching || !hasWitch)
 
@@ -266,13 +270,13 @@ object Werewolf : Game<WerewolfState> {
         return if (hasWitch) seen.copy(stage = Stage.Witching(attacked), notice = Notice("Witch, heal or not, and pick someone to poison, or yourself. Everyone, do the same!")) else seen.woken(setOfNotNull(attacked))
     }
 
-    private fun WerewolfState.brewed(attacked: Seat?): WerewolfState {
+    private fun WerewolfState.brewed(hour: Stage.Witching): WerewolfState {
         val (witch, picked) = points.entries.first { roles[it.key.index] == Print.WITCH }
-        val healed = attacked.takeIf { heals.getValue(witch) && Potion.HEAL in potions }
+        val isHealed = hour.attacked != null && hour.heals.getValue(witch) && Potion.HEAL in potions
         val poisoned = picked.takeIf { it != witch && Potion.POISON in potions }
-        val used = setOfNotNull(Potion.HEAL.takeIf { healed != null }, Potion.POISON.takeIf { poisoned != null })
+        val used = setOfNotNull(Potion.HEAL.takeIf { isHealed }, Potion.POISON.takeIf { poisoned != null })
 
-        return copy(potions = potions - used).woken(setOfNotNull(attacked.takeIf { healed == null }, poisoned))
+        return copy(potions = potions - used).woken(setOfNotNull(hour.attacked.takeUnless { isHealed }, poisoned))
     }
 
     private fun WerewolfState.woken(killed: Set<Seat>): WerewolfState {
@@ -291,7 +295,7 @@ object Werewolf : Game<WerewolfState> {
 
     /** Without the [killed], and with what that comes to [said]. */
     private fun WerewolfState.buried(killed: Set<Seat>, said: String, next: Stage): WerewolfState {
-        val left = copy(dead = dead + killed, stage = next, points = emptyMap(), heals = emptyMap(), votes = emptyMap(), spared = emptySet())
+        val left = copy(dead = dead + killed, stage = next, points = emptyMap(), votes = emptyMap(), spared = emptySet())
         val hunter = killed.firstOrNull { roles[it.index] == Print.HUNTER }?.takeIf { left.villageWon != true }
         val winners = left.villageWon?.let { if (it) "The village wins!" else "The werewolves win!" }
 

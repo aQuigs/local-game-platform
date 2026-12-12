@@ -94,9 +94,10 @@ data class Phase(val parts: List<Part>) {
         fun held(wanted: Map<Any, Int>) = wanted.entries.sumOf { (what, count) -> minOf(count, has[what] ?: 0) }
 
         return ways.minOf { way ->
-            val needsNumber = way.numbered ?: way.whole.takeUnless { hasNumber }
+            val real = held(way.whole)
+            val isNumbered = way.numbered?.let { held(it) > 0 } ?: (hasNumber || real > 0)
 
-            maxOf(way.size - held(way.whole) - wilds, if (needsNumber != null && held(needsNumber) == 0) 1 else 0)
+            maxOf(way.size - real - wilds, if (isNumbered) 0 else 1)
         }
     }
 

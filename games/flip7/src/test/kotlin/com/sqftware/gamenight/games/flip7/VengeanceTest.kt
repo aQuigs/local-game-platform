@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.flip7
 import com.sqftware.gamenight.games.flip7.Flip7.above
 import com.sqftware.gamenight.games.flip7.Flip7.acting
 import com.sqftware.gamenight.games.flip7.Flip7.discard
+import com.sqftware.gamenight.games.flip7.Flip7.giveAway
 import com.sqftware.gamenight.games.flip7.Flip7.hit
 import com.sqftware.gamenight.games.flip7.Flip7.line
 import com.sqftware.gamenight.games.flip7.Flip7.lost
@@ -105,7 +106,7 @@ class VengeanceTest : Flip7Tests(vengeful) {
     fun noCardsAreSafeUntilTheirSeatHasBust() {
         val turned = game("5 3", "8 1", "9 2", next = "1 steal 4").stays(a).hits(b).hits(c)
         turned.assertTold("flips a Steal", c)
-        assertEquals(listOf<Move>(stealing(a, 0, by = c), stealing(a, 1, by = c), giving(a)), turned.moves(c))
+        assertEquals(listOf<Move>(stealing(a, 0, by = c), stealing(a, 1, by = c), giveAway), turned.moves(c))
 
         val stolen = turned.making(c, stealing(a, 0, by = c))
         stolen.assertTold("steals the 5", c)
@@ -116,7 +117,11 @@ class VengeanceTest : Flip7Tests(vengeful) {
 
     @Test
     fun aStealCanBeGivenToSomeoneWhoThenHasToStealEvenIfItBustsThem() {
-        val given = game("13", "13", "", next = "1 steal 4").stays(a).stays(b).hits(c).hits(c).gives(c, to = a)
+        val away = game("13", "13", "", next = "1 steal 4").stays(a).stays(b).hits(c).hits(c).making(c, giveAway)
+        away.assertTold("Who has to steal?", null, by = c)
+        assertEquals(listOf(giving(a), giving(b)), away.moves(c))
+
+        val given = away.gives(c, to = a)
         assertEquals(listOf<Move>(stealing(b, 0, by = a), stealing(c, 0, by = a)), given.moves(a))
         assertEquals(listOf(emptyList<Move>(), emptyList()), listOf(b, c).map { given.moves(it) })
 
