@@ -22,6 +22,7 @@ object Life : Game<LifeState> {
     private const val PRIZE = 4
 
     override val name = "Life"
+    override val wire = 55
     override val players = 2..6
     override val options = listOf(callingOut, takingTiles)
     override val medium = PieceKind.CHECKER

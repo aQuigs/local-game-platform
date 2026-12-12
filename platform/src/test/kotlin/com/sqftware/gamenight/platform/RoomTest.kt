@@ -16,6 +16,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -140,18 +143,76 @@ class RoomTest {
     }
 
     @Test
-    fun aGuestWhoseAppSpeaksAnotherVersionIsTurnedAway() = runTest {
+    fun aGuestWhoseAppCannotShowTheGameIsTurnedAway() = runTest {
         val bea = seated("Bea")
 
-        for (join in listOf("""{"type":"join","protocol":0,"wire":$TABLE_WIRE,"name":"Old"}""", """{"type":"join","protocol":$PROTOCOL,"wire":${TABLE_WIRE + 1},"name":"New"}""")) {
-            val (hostEnd, guestEnd) = connectedLines()
-            backgroundScope.launch { room.serve(hostEnd) }
-
-            guestEnd.send(join)
-
-            assertEquals(FromHost.Parted(Parting.OTHER_VERSION), readFromHost(guestEnd.incoming.first()))
+        for ((protocol, wire) in listOf(0 to TABLE_WIRE, PROTOCOL + 1 to TABLE_WIRE, PROTOCOL to Countdown.wire - 1)) {
+            assertEquals(FromHost.Parted(Parting.OTHER_VERSION), readFromHost(joinWith(protocol, wire).incoming.first()))
         }
         assertEquals(listOf("Ann", "Bea"), bea.place().players)
+    }
+
+    @Test
+    fun aGuestWhoseAppIsOlderOrNewerIsSeatedWhereItCanShowTheGame() = runTest {
+        for (wire in listOf(Countdown.wire, TABLE_WIRE + 1)) joinWith(PROTOCOL, wire)
+
+        assertEquals(3, room.place.first { it.players.size == 3 }.players.size)
+    }
+
+    @Test
+    fun aGuestWhoseAppCannotShowTheNextGameIsTurnedAwayAndNeitherCountedNorDealtIn() = runTest {
+        val newer = object : Game<Countdown.State> by Countdown {
+            override val wire = TABLE_WIRE
+            override val players = 2..2
+        }
+        val bea = seated("Bea")
+        val older = joinWith(PROTOCOL, Countdown.wire)
+        room.place.first { it.players.size == 3 }
+
+        assertTrue(room.change(newer, Rules.DEFAULT))
+        assertTrue(room.deal())
+
+        older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
+        assertEquals(listOf("Ann", "Bea"), bea.guest.visit.first { it.place?.players?.size == 2 }.place?.players)
+    }
+
+    @Test
+    fun aVoteIsOnlyOnGamesThatEveryGuestsAppCanShow() = runTest {
+        val newer = object : Game<Countdown.State> by Countdown {
+            override val name = "Newer"
+            override val wire = TABLE_WIRE
+        }
+        joinWith(PROTOCOL, Countdown.wire)
+        room.place.first { it.players.size == 2 }
+
+        room.takeVote(listOf(Countdown, newer))
+
+        assertEquals(listOf(Countdown.name), room.place.first { it.ballot != null }.ballot?.map { it.game })
+    }
+
+    @Test
+    fun aGuestIsSentNothingItsAppCannotReadEvenFromAGameThatSaysItCan() = runTest {
+        val mistaken = object : Game<Countdown.State> by Countdown {
+            override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).copy(signs = "!")
+        }
+        val older = joinWith(PROTOCOL, Countdown.wire)
+        room.place.first { it.players.size == 2 }
+
+        room.change(mistaken, Rules.DEFAULT)
+        room.deal()
+
+        val heard = older.incoming.map(::readFromHost).takeWhile { it != FromHost.Parted(Parting.OTHER_VERSION) }.toList()
+        assertTrue("$heard", heard.none { it is FromHost.Showing })
+    }
+
+    /** The guest's end of a line that has asked for a seat as another version of the app does. */
+    private suspend fun TestScope.joinWith(protocol: Int, wire: Int): Connection {
+        val (hostEnd, guestEnd) = connectedLines()
+        backgroundScope.launch { room.serve(hostEnd) }
+
+        guestEnd.send("""{"type":"join","protocol":$protocol,"wire":$wire,"name":"Old"}""")
+
+        return guestEnd
     }
 
     @Test

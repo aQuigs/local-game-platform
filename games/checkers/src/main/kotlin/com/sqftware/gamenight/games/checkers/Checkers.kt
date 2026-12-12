@@ -65,6 +65,7 @@ object Checkers : Game<CheckersState> {
     val jumpOption = RuleOption.Switch("checkers.jump", "You have to jump if you can", default = true)
 
     override val name = "Checkers"
+    override val wire = 60
     override val players = 2..2
     override val options = listOf(jumpOption, showMoves)
     override val medium = PieceKind.CHECKER

@@ -23,6 +23,7 @@ object Risk : Game<RiskState> {
     val claim = RuleOption.Switch("risk.claim", "Claim territories in turn", default = false)
 
     override val name = "Risk"
+    override val wire = 50
     override val players = 2..6
     override val options = listOf(thirty, rising, anywhere, defense, claim)
     override val medium = PieceKind.CHECKER

@@ -54,6 +54,7 @@ object Dominoes : Game<DominoesState> {
     val targetOption = RuleOption.Pick("dominoes.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Dominoes"
+    override val wire = 60
     override val players = 2..4
     override val options = listOf(drawOption, targetOption, showMoves)
     override val medium = PieceKind.DOMINO

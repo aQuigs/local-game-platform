@@ -244,6 +244,20 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     private fun Playthrough<S>.everyMatch(check: MatchCheck<S>) = matches.forEach { check(it, "$description, version ${it.version}") }
 
+    /** So that a device is turned away at the door, and not in the middle of a game. */
+    @Test
+    fun everyDeviceLetInKnowsAllThatTheGameShows() {
+        val newer = playthroughs().distinctBy { it.players to it.rules }.flatMapTo(sortedSetOf()) { playthrough ->
+            playthrough.matches.flatMap { match -> match.seats.flatMap { match.snapshot(it).wordsAfter(game.wire) } } + game.worths(playthrough.rules).wordsAfter(game.wire)
+        }
+
+        assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
+    }
+
+    /** A vote names its games and their pieces to everyone at the table, whatever each can show. */
+    @Test
+    fun everyDeviceKnowsThePiecesTheGameIsListedUnder() = assertEquals(FIRST_WIRE, WIRE_WORDS["PieceKind.${game.medium}"]?.since)
+
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {
             for ((ruleName, rules) in ruleChoices()) {

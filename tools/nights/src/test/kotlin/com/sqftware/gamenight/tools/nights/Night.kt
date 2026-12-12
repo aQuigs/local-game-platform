@@ -120,7 +120,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** A line from an app of another version. */
     private class OtherVersion(private val line: Connection) : Connection by line {
-        override suspend fun send(message: String) = line.send(message.replace(""""wire":$TABLE_WIRE""", """"wire":99"""))
+        override suspend fun send(message: String) = line.send(message.replace(""""wire":$TABLE_WIRE""", """"wire":0"""))
     }
 
     /** One visit of one device to the table. */

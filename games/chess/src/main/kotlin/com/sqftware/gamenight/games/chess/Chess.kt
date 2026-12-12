@@ -51,6 +51,7 @@ data class ChessState(
 
 object Chess : Game<ChessState> {
     override val name = "Chess"
+    override val wire = 60
     override val players = 2..2
     override val options = listOf(showMoves)
     override val medium = PieceKind.CHECKER

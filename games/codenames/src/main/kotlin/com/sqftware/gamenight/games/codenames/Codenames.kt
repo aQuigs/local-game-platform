@@ -72,6 +72,7 @@ data class CodenamesState(
 /** Codenames: each team finds its own words among those on the table, by clues that its spymaster says out loud. */
 object Codenames : Game<CodenamesState> {
     override val name = "Codenames"
+    override val wire = 48
     override val players = 4..10
     override val medium = PieceKind.CARD
     override val hasHands = true

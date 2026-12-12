@@ -49,6 +49,9 @@ private const val CANNOT_GO = "That can't go there"
 fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = null, refusal: (positions: List<Int>) -> String = { CANNOT_GO }): Try =
     Try(Move.Play(from, (0 until held).toList(), to, most, word)) { refusal((it as Move.Play).positions) }
 
+/** The oldest version that any device still speaks. */
+const val FIRST_WIRE = 44
+
 /** The rules of one game, as pure functions over a state [S]. */
 interface Game<S> {
     val name: String
@@ -127,6 +130,12 @@ interface Game<S> {
 
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
+
+    /**
+     * The first version of the moves and views on a line, as the platform's `TABLE_WIRE` counts them, with everything in it that this
+     * game shows and offers. A device that knows only those before is not let in where this is played, and any other is.
+     */
+    val wire: Int get() = FIRST_WIRE
 
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
     fun view(state: S, seat: Seat): TableView

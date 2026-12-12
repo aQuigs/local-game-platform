@@ -50,6 +50,7 @@ object Kings : CardGame<KingsState> {
     val drawIfIdle = RuleOption.Switch("kings.drawIfIdle", "Draw only if you don't play", default = false)
 
     override val name = "Kings in the Corner"
+    override val wire = 60
     override val players = 2..4
     override val options = listOf(handOption, drawIfIdle, showMoves)
     override val hasHands = true

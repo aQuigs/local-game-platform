@@ -70,6 +70,7 @@ object Hangman : Game<HangmanState> {
     val batOption = RuleOption.Switch("hangman.bat", "The Batman symbol in words", default = false)
 
     override val name = "Hangman"
+    override val wire = 59
     override val players = 2..8
     override val options = listOf(missesOption, wordsOption, numbersOption, batOption)
     override val medium = PieceKind.PAPER

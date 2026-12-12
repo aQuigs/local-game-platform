@@ -1,0 +1,151 @@
+44 Bid count:Int face:Int?= suit:Suit?=
+44 Candidate game:String medium:PieceKind= votes:list<Seat>=
+44 CardColor BLUE GREEN RED YELLOW
+44 CardSign DISCARD DIVIDE FLIP FREEZE HEART LUCKY MINUS NUMBER ONE_MORE PLUS REVERSE SKIP STEAL SWAP TIMES UNLUCKY WILD WILD_DRAW
+44 ChessRole BISHOP KING KNIGHT PAWN QUEEN ROOK
+44 Deck BANDED COURT DECO LOYALTY MISSION OVAL PLAYING TABLEAU
+44 DieShape CUBE EIGHT FOUR LARGE MEDIUM SMALL TEN TWELVE TWENTY
+44 Direction DOWN DOWN_LEFT DOWN_RIGHT LEFT RIGHT UP UP_LEFT UP_RIGHT
+44 Dye BLACK BLUE GREEN IVORY ORANGE PURPLE RED WHITE YELLOW
+44 Fact isSecret:Boolean= label:String seats:list<Seat>= value:String=
+44 Frame BLUE RED
+44 FromGuest.draw from:Int match:Int more:list<Int> sketch:Int
+44 FromGuest.heard call:Int
+44 FromGuest.join key:String?= name:String protocol:Int wire:Int
+44 FromGuest.play after:Long?= match:Int move:Move seen:Int
+44 FromGuest.say text:String
+44 FromGuest.vote game:String isFor:Boolean
+44 FromHost.call call:Int match:Int upTo:Moment
+44 FromHost.drawn from:Int more:list<Int> sketch:Int
+44 FromHost.parted why:Parting
+44 FromHost.said remarks:list<Remark>
+44 FromHost.seated away:list<Seat>= ballot:list<Candidate>?= game:String guide:Guide= key:String look:map<String,String>= match:Int? moved:String?= players:list<String> seat:Seat standings:list<Standing>=
+44 FromHost.showing match:Int moves:list<Move> offeredSince:Int places:list<list<Seat>>? promptedSince:list<Int?>= timer:TimeLeft?= toAct:list<Seat> version:Int view:TableView
+44 Glow MOVED THREATENED WON
+44 Guide howToPlay:list<String>= rules:list<HouseRule>= worths:list<Worth>=
+44 Moment after:Long since:Int
+44 Notice seat:Seat?= sound:Sound?= text:String
+44 Parting ENDED FULL LOST OLD_INVITE OTHER_VERSION UNDER_WAY UNREACHABLE
+44 Person ALEX ALFRED ANITA ANNE BERNARD BILL CHARLES CLAIRE DAVID ERIC FRANS GEORGE HERMAN JOE MARIA MAX PAUL PETER PHILIP RICHARD ROBERT SAM SUSAN TOM
+44 PieceColor BLACK RED WHITE YELLOW
+44 PieceKind BLOCK CARD CHECKER CHESSMAN COIN DEED DIE DOMINO FLAP GEM HEADSHOT LETTER_DIE MARBLE MARK NUMBER_TILE PAD PAPER PEG PHRASE PICTURE_CARD PIG PIN PORTRAIT SOLDIER STONE TOKEN
+44 PigPose DOT JOWLER PLAIN RAZORBACK SNOUTER TROTTER
+44 PileId name:String seat:Seat?=
+44 PileLayout ASIDE CHAIN COLUMN HEAP JOINED LOOSE ROW SPREAD STACK
+44 PileView chips:list<Int>= counts:list<Int>= deck:Deck?= faded:list<Int>= gaps:list<Int>= glow:map<Int,Glow>= id:PileId kind:PieceKind= label:String layout:PileLayout pieces:list<Piece?> place:PilePlace= rolls:list<Int>= secret:list<Piece?>= tally:String=
+44 Print AMBASSADOR APPROVE ASSASSIN CAPTAIN CONTESSA DUKE FAIL FAILED LEADER LOYAL_A LOYAL_B LOYAL_C LOYAL_D LOYAL_E LOYAL_F MISSION_2 MISSION_3 MISSION_4 MISSION_4_TWICE MISSION_5 MISSION_5_TWICE REJECT SPY_A SPY_B SPY_C SPY_D SUCCEEDED SUCCESS TEAM
+44 PrintedBoard MANSION
+44 Property ATLANTIC BALTIC BOARDWALK B_AND_O CONNECTICUT ELECTRIC ILLINOIS INDIANA KENTUCKY MARVIN_GARDENS MEDITERRANEAN NEW_YORK NORTH_CAROLINA ORIENTAL PACIFIC PARK_PLACE PENNSYLVANIA PENNSYLVANIA_RAILROAD READING SHORT_LINE STATES ST_CHARLES ST_JAMES TENNESSEE VENTNOR VERMONT VIRGINIA WATER_WORKS
+44 Rank ACE EIGHT FIVE FOUR JACK JOKER KING NINE QUEEN SEVEN SIX TEN THREE TWO
+44 Remark by:String number:Int text:String
+44 Seat index:Int
+44 Shade BARE BLUE_TRAY CHOICE CROSSING DARK DIMPLE FELT FIELD HOLES LIGHT MARQUEE PEGHOLE PIT PLAIN PRINTED RED_TRAY SHEET
+44 Sheet lines:list<SheetLine>
+44 SheetLine label:String marks:list<String> sum:Boolean=
+44 SideScore points:Int side:list<Seat>
+44 Sign O X
+44 SoldierRole BOMB CAPTAIN COLONEL FLAG GENERAL LIEUTENANT MAJOR MARSHAL MINER SCOUT SERGEANT SPY
+44 Sound BLAST BUST CHEER KNOCK TIME_UP
+44 Standing player:String tally:Tally
+44 Suit CLUBS DIAMONDS HEARTS SPADES
+44 TableView acesLow:Boolean= ask:String= board:PrintedBoard?= bySuit:Boolean= deck:Deck= draws:Int?= facts:list<Fact>= hasChoices:Boolean= hasKeyboard:Boolean= notebook:Sheet?= notice:Notice?= partners:list<Seat>= piles:list<PileView> scores:list<SideScore>= sheet:Sheet?=
+44 Tally lost:Int= played:Int= won:Int=
+44 TileColor BLACK BLUE ORANGE RED
+44 TimeLeft lasts:Long left:Long
+44 WordLine color:Dye mark:String word:String
+44 Worth kind:PieceKind name:String pieces:list<Piece> worth:String
+44 around direction:Direction pile:PileId
+44 block color:PieceColor
+44 card rank:Rank suit:Suit
+44 cell column:Int columns:Int= dye:Dye?= part:Int= row:Int rows:Int= shade:Shade=
+44 checker color:PieceColor crowned:Boolean= under:PieceColor?=
+44 chessman color:PieceColor role:ChessRole
+44 colorcard color:CardColor?= number:Int= sign:CardSign
+44 deed property:Property
+44 die face:Int
+44 domino first:Int second:Int
+44 flap isUp:Boolean number:Int
+44 flip from:PileId to:PileId word:String?=
+44 gallows strokes:Int
+44 headshot aside:String= name:String picture:Int traits:String?=
+44 headshot.picture 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
+44 letterDie letters:String turns:Int
+44 mark sign:Sign
+44 numberTile color:TileColor number:Int?=
+44 oddDie color:Dye face:String= ink:Dye?= shape:DieShape
+44 orb color:Dye isMark:Boolean=
+44 over pile:PileId
+44 owned seat:Seat
+44 peg hole:Int track:Int
+44 phrase lead:String= words:String
+44 pick choice:String label:String
+44 pictureCard name:String picture:Int
+44 pictureCard.picture 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+44 pig isTouching:Boolean= isTurned:Boolean= pose:PigPose
+44 play from:PileId most:Int?= positions:list<Int> to:PileId word:String?=
+44 point seat:Seat
+44 portrait frame:Frame?= isUp:Boolean= person:Person
+44 print print:Print
+44 roll kept:list<Int>= pile:PileId
+44 say at:list<PileId>= bid:Bid?= color:CardColor?= word:String
+44 score line:String points:Int
+44 sketch color:PieceColor?= number:Int
+44 soldier color:Dye role:SoldierRole?=
+44 swap from:PileId other:Int position:Int with:PileId
+44 switch label:String on:Boolean
+44 take from:PileId to:PileId word:String?=
+44 token name:String picture:Int
+44 token.picture 0 1 2 3 4 5 6 7 8 9 10 11
+44 type Bid Candidate Fact FromGuest.draw FromGuest.heard FromGuest.join FromGuest.play FromGuest.say FromGuest.vote FromHost.call FromHost.drawn FromHost.parted FromHost.said FromHost.seated FromHost.showing Guide Moment Notice PileId PileView Remark Seat Sheet SheetLine SideScore Standing TableView Tally TimeLeft WordLine Worth around block card cell checker chessman coin colorcard deed die domino flap flip gallows headshot letterDie mark middle numberTile oddDie orb over owned peg phrase pick pictureCard pig play point portrait print roll say score seat sketch soldier swap switch take token wordCard write written
+44 wordCard at:Int lines:list<WordLine>
+44 write blanks:String= least:Int most:Int spaced:Boolean= text:String= word:String
+44 written isCrossed:Boolean= text:String
+45 PieceKind BAG LETTER_TILE
+45 Shade DOUBLE_LETTER DOUBLE_WORD LETTERS STAR TRIPLE_LETTER TRIPLE_WORD
+45 letterTile letter:Char? points:Int
+45 type letterTile
+46 Deck VILLAGE
+46 Print DOCTOR HUNTER SEER VILLAGER WEREWOLF WITCH
+46 Sound DAWN NIGHTFALL
+47 PieceKind TRIOMINO
+47 PileView turned:map<Int,Piece>=
+47 Shade TRIANGLE_DOWN TRIANGLE_UP
+47 triomino first:Int isUp:Boolean= second:Int third:Int
+47 type triomino
+48 Agent ASSASSIN BLUE BYSTANDER RED
+48 PieceKind BADGE
+48 badge agent:Agent?= word:String
+48 type badge
+49 Paper GREEN ORANGE POSTER YELLOW
+49 PieceKind SLIP
+49 PrintedBoard STREETS
+49 deed isMortgaged:Boolean=
+49 phrase paper:Paper=
+49 token.picture 12 13 14 15 16 17 18 19 20 21
+50 PrintedBoard WORLD
+50 pictureCard.picture 21 22 23 24
+50 token.picture 22 23 24 25 26 27 28
+51 Head isUp:Boolean= reach:Int= seat:Seat?=
+51 Marble isGold:Boolean= x:Int y:Int
+51 PieceKind POND
+51 pond heads:list<Head> marbles:list<Marble>
+51 type Head Marble pond
+55 Deck CAREER HOME PAPER SALARY STOCK
+55 Paper BLUE RED WHITE
+55 PieceKind CAR SPINNER
+55 Print ACCOUNTANT ARTIST ATHLETE BEACH_HOUSE CAR_INSURANCE COUNTRY_COTTAGE DUTCH_COLONIAL FARMHOUSE HOME_INSURANCE LOG_CABIN MOBILE_HOME PHYSICIAN POLICE_OFFICER SALARY_100 SALARY_20 SALARY_30 SALARY_40 SALARY_50 SALARY_60 SALARY_70 SALARY_80 SALARY_90 SALESPERSON SPLIT_LEVEL STOCK_1 STOCK_2 STOCK_3 STOCK_4 STOCK_5 STOCK_6 STOCK_7 STOCK_8 STOCK_9 SUPERSTAR TEACHER TRAVEL_AGENT TUDOR VICTORIAN
+55 PrintedBoard ROAD
+55 Rider BLUE PINK
+55 car color:Dye heading:Int= riders:list<Rider>=
+55 spinner number:Int
+55 type car spinner
+56 MahjongSuit BAMBOO CHARACTERS CIRCLES DRAGONS FLOWERS WINDS
+56 PieceKind MAHJONG_TILE
+56 mahjongTile number:Int suit:MahjongSuit
+56 type mahjongTile
+57 PieceKind TRAY
+57 portrait person:Person?
+58 TableView cash:list<Int>=
+59 TableView signs:String=
+59 write signs:String=
+60 TableView hidesMoves:Boolean=

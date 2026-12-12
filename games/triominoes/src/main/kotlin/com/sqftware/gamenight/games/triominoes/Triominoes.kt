@@ -55,6 +55,7 @@ object Triominoes : Game<TriominoesState> {
     val extendOption = RuleOption.Switch("triominoes.extend", "Adding to a bridge scores $BRIDGE", default = false)
 
     override val name = "Triominoes"
+    override val wire = 60
     override val players = 2..4
     override val options = listOf(targetOption, extendOption, showMoves)
     override val medium = PieceKind.DOMINO

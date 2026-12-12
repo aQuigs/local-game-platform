@@ -71,6 +71,7 @@ object Rummikub : Game<RummikubState> {
     val handsOption = RuleOption.Pick("rummikub.hands", "Hands in a game", choices = listOf(1, 2, 3, 4), default = 1)
 
     override val name = "Rummikub"
+    override val wire = 60
     override val players = 2..4
     override val options = listOf(handsOption, showMoves)
     override val medium = PieceKind.DOMINO

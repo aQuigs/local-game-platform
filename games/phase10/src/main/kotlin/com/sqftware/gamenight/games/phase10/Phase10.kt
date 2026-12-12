@@ -62,6 +62,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     val phasesOption = RuleOption.Pick("phase10.phases", "Phases that win the game", choices = listOf(5, 10), default = 10)
 
     override val name = "Phase 10"
+    override val wire = 60
     override val players = 2..6
     override val options = listOf(phasesOption, showMoves)
     override val hasHands = true

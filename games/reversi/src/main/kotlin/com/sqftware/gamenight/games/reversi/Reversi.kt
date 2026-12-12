@@ -49,6 +49,7 @@ data class ReversiState(
 /** Reversi: a disc that is placed with others of the other color between it and one of its own flips them all. */
 object Reversi : Game<ReversiState> {
     override val name = "Reversi"
+    override val wire = 60
     override val players = 2..2
     override val options = listOf(showMoves)
     override val medium = PieceKind.CHECKER

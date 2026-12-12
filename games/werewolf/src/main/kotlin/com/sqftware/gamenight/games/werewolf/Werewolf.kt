@@ -72,6 +72,7 @@ data class WerewolfState(
 /** Werewolf: the village votes out whom it suspects by day, and the werewolves among them kill by night. Every seat points at night, so that nobody sees who has a reason to. */
 object Werewolf : Game<WerewolfState> {
     override val name = "Werewolf"
+    override val wire = 46
     override val players = 5..16
     override val medium = PieceKind.CARD
     override val hasHands = true

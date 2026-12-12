@@ -60,6 +60,7 @@ object GuessWho : Game<GuessWhoState> {
     val forgivesOption = RuleOption.Switch("guessWho.forgives", "A wrong guess only ends your turn", default = false)
 
     override val name = "Guess Who"
+    override val wire = 57
     override val players = 2..2
     override val options = listOf(forgivesOption)
     override val medium = PieceKind.CHECKER

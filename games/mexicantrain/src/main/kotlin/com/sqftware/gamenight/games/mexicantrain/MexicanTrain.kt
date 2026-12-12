@@ -67,6 +67,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     val doublesOption = RuleOption.Switch("train.doubles", "Doubles have to be covered", default = true)
 
     override val name = "Mexican Train"
+    override val wire = 60
     override val medium = PieceKind.DOMINO
     override val players = 2..8
     override val options = listOf(roundsOption, doublesOption, showMoves)

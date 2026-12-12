@@ -81,6 +81,7 @@ object Backgammon : Game<BackgammonState> {
     val cubeOption = RuleOption.Switch("backgammon.cube", "Doubling cube (in games to 3 or more)", default = false)
 
     override val name = "Backgammon"
+    override val wire = 60
     override val players = 2..2
     override val options = listOf(pointsOption, cubeOption, showMoves)
     override val medium = PieceKind.CHECKER
