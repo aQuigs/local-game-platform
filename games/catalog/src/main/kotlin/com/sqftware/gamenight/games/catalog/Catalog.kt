@@ -30,6 +30,7 @@ import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
+import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mancala.Mancala
 import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
@@ -100,6 +101,7 @@ val Catalog: List<Game<*>> = listOf(
     IndianPoker,
     Kings,
     LiarsDice,
+    Life,
     Mancala,
     Mastermind,
     MexicanTrain,

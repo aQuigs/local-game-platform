@@ -190,8 +190,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it leaves height to spare on a phone that is held upright. */
     val isWide = print != null && print.columns > print.rows
 
-    /** The farthest first, for what stands nearer to be in front of it. */
-    val cells = cells.toList().sortedBy { (cell, _) -> cell.row }.toMap()
+    /** What is part of the board and then the farthest first, for what stands nearer to be in front of it. */
+    val cells = cells.toList().sortedWith(compareBy({ (_, pile) -> !pile.kind.look.isBuiltIn }, { (cell, _) -> cell.row })).toMap()
 
     private val columns = printed?.columns ?: cells.keys.maxOf { it.column + it.columns }
     private val rows = printed?.rows ?: cells.keys.maxOf { it.row + it.rows }
@@ -270,7 +270,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val count = if (pile.layout == PileLayout.SPREAD) pile.pieces.size.coerceAtLeast(1) else 1
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
+        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.isBuiltIn) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)

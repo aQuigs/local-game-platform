@@ -5,7 +5,7 @@ import { heard } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
-import { deckOf } from './pieces.js';
+import { deckOf, deckOfPrint } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { roll, rolled } from './roll.js';
@@ -311,9 +311,9 @@ function show() {
     Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck) });
     const piles = showing?.view.piles ?? [];
     const hand = piles.find(({ id, layout }) => layout === 'SPREAD' && id.seat === place.seat);
-    document.documentElement.dataset.besideHand = Boolean(hand) && deckOf(hand) in PRINTS;
+    document.documentElement.dataset.besideHand = Boolean(hand) && !showing.view.board && deckOf(hand) in PRINTS;
     // Fetched before the first card of a deck is in play
-    for (const deck of piles.map(deckOf)) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
+    for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, notes: noting && notes().marks }, act);
 }

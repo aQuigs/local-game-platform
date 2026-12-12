@@ -156,7 +156,11 @@ enum class PrintedBoard(val columns: Int, val rows: Int) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
+    ROAD(120, 100),
 }
+
+/** Where something lies on a picture of a board, which shows through. */
+fun bare(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(column, row, Shade.BARE, columns, rows)
 
 /** Why a place in a pile is to be looked at. */
 enum class Glow {
@@ -205,6 +209,9 @@ data class PileView(
     /** Whether it can only be a place for chips, as a pot is, with neither a name nor pieces. */
     val isForChips: Boolean get() = layout == PileLayout.STACK && label.isEmpty() && pieces.isEmpty()
 }
+
+/** Each in a place of its own to choose from, so many [across], from [top] on down. */
+fun List<PileView>.laid(across: Int, top: Int = 0) = mapIndexed { index, pile -> pile.copy(place = PilePlace.Cell(index % across, top + index / across, Shade.CHOICE)) }
 
 internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pieces + gaps.size) - gaps
 

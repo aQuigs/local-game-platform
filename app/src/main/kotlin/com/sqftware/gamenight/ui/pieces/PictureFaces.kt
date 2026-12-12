@@ -28,6 +28,7 @@ private val back = PictureSheet(R.drawable.picturecardback)
 private val mansion = PictureSheet(R.drawable.mansion)
 private val streets = PictureSheet(R.drawable.streets)
 private val world = PictureSheet(R.drawable.world)
+private val road = PictureSheet(R.drawable.road)
 
 private val Paper = Color(0xFFFAF9F5)
 
@@ -76,4 +77,5 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.MANSION -> pictured(mansion)
     PrintedBoard.STREETS -> pictured(streets)
     PrintedBoard.WORLD -> pictured(world)
+    PrintedBoard.ROAD -> pictured(road)
 }

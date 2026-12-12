@@ -5,8 +5,10 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 
 /** What comes next by itself, one step at a time for all to see, once nothing is left to pay or bid on. */
@@ -220,4 +222,4 @@ private fun MonopolyState.held(property: Property, change: Holding.() -> Holding
 
 private fun MonopolyState.earned(seat: Seat, amount: Int) = changed(seat) { copy(cash = cash + amount) }
 
-internal fun MonopolyState.changed(seat: Seat, change: Player.() -> Player) = copy(players = players.mapIndexed { index, player -> if (index == seat.index) player.change() else player })
+internal fun MonopolyState.changed(seat: Seat, change: Player.() -> Player) = copy(players = players.with(seat, player(seat).change()))

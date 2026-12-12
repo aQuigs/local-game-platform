@@ -69,7 +69,7 @@ private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.asso
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.SLIP, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Cue.CARD_MOVED
-    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN -> Cue.CHECKER_MOVED
+    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN, PieceKind.CAR -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT -> Cue.FLAP_MOVED
     PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.LETTER_TILE, PieceKind.TRIOMINO -> Cue.TILE_MOVED
     PieceKind.BAG -> Cue.BAG_USED
@@ -82,6 +82,7 @@ private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
+    PieceKind.SPINNER -> Cue.WHEEL_SPUN
     PieceKind.POND -> null
 }
 

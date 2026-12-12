@@ -23,7 +23,7 @@ private const val GAMES = 2L
 private const val STEPS = 60
 
 /** What the page has no sound for, or works out with the roll it shows. */
-private val UNHEARD = setOf(Cue.CARD_MOVED, Cue.DICE_ROLLED, Cue.PIGS_ROLLED, Cue.TRAY_SHAKEN)
+private val UNHEARD = setOf(Cue.CARD_MOVED, Cue.DICE_ROLLED, Cue.PIGS_ROLLED, Cue.TRAY_SHAKEN, Cue.WHEEL_SPUN)
 
 /** One that is dropped is heard only as it lands. */
 private val LATE = WAITS.keys - Cue.PIECE_DROPPED

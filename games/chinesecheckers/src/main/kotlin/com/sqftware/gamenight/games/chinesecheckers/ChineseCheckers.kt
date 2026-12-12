@@ -86,7 +86,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
     override fun outcome(state: ChineseCheckersState): Outcome? = state.winner?.let { winner -> placedByHighest(state.players) { if (it == winner) Int.MAX_VALUE else state.homed(it) } }
 
     override fun view(state: ChineseCheckersState, seat: Seat): TableView =
-        TableView(star.map { state.seen(it, seat) }, state.said, seats(state.players).map { Fact(colors[it.index].word.replaceFirstChar(Char::titlecase), seats = setOf(it)) }, ask = if (state.ahead.isEmpty()) "Choose a marble, then a hole for it" else "")
+        TableView(star.map { state.seen(it, seat) }, state.said, seats(state.players).map { Fact(colors[it.index].title, seats = setOf(it)) }, ask = if (state.ahead.isEmpty()) "Choose a marble, then a hole for it" else "")
 
     private fun ChineseCheckersState.seen(hole: Hole, seat: Seat): PileView {
         val at = hole.turned(home(seat))

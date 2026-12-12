@@ -38,6 +38,7 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
+import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
@@ -520,6 +521,22 @@ class TableShots {
         Clue.shoot(three, "clue-accuse") { Move.Say("Don't accuse") in it.moves }
         Clue.shoot(three, "clue-show") { now -> now.moves.any { it is Move.Play && it.from.name == "hand" } }
         Clue.shoot(three, "clue-wrong") { Move.Say("Put them back") in it.moves }
+    }
+
+    @Test
+    fun aTurnOfLife() {
+        fun Snapshot.says(word: String) = moves.any { it is Move.Say && it.word == word }
+
+        for (players in listOf(2, 6)) {
+            Life.shoot(HandTable(players), "life-$players-spin") { now -> now.says("Buy") && now.says("Pay off a loan") && now.view.facts.any { it.label == "Insured" } }
+        }
+        val three = HandTable(3)
+        Life.shoot(three, "life-start") { it.says("College") }
+        Life.shoot(three, "life-read") { it.says("Skip") && it.view.ask == "Go to night school?" }
+        Life.shoot(three, "life-career") { it.view.ask == "Pick a career" }
+        Life.shoot(three, "life-buy") { now -> now.says("Done") && now.moves.size > 6 }
+        Life.shoot(three, "life-retire") { it.says("Millionaire Estates") }
+        Life.shootWon("life")
     }
 
     private val TableView.pieces get() = piles.filter { it.place is PilePlace.Cell }.sumOf { it.pieces.size }

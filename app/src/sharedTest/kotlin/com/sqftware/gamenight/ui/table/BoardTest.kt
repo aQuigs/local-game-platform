@@ -37,6 +37,16 @@ import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
 import com.sqftware.gamenight.games.clue.Mansion
 import com.sqftware.gamenight.games.clue.Room
+import com.sqftware.gamenight.games.life.Career
+import com.sqftware.gamenight.games.life.Home
+import com.sqftware.gamenight.games.life.Life
+import com.sqftware.gamenight.games.life.LifeState
+import com.sqftware.gamenight.games.life.Player as Driver
+import com.sqftware.gamenight.games.life.Policy
+import com.sqftware.gamenight.games.life.Salary
+import com.sqftware.gamenight.games.life.Stock
+import com.sqftware.gamenight.games.life.Task
+import com.sqftware.gamenight.games.life.Tile
 import com.sqftware.gamenight.games.monopoly.Board as Streets
 import com.sqftware.gamenight.games.monopoly.Debt
 import com.sqftware.gamenight.games.monopoly.Desk
@@ -77,6 +87,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.Rider
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
@@ -554,10 +565,7 @@ class BoardTest {
                 val case = "${state.phase} on $on"
                 match.assertButtonsInLine(me, case)
 
-                state.hands.first().indices.forEach { position ->
-                    val card = compose.onNodeWithTag(pieceTag(PileId("hand", me), position), useUnmergedTree = true).getUnclippedBoundsInRoot()
-                    assertTrue("$case: a card is $card", card.width >= 47.5.dp && card.right <= phone.width && card.bottom <= phone.height)
-                }
+                match.assertCardsToTouch(PileId("hand", me), case)
 
                 listOf(Territory.ALASKA, Territory.EASTERN_AUSTRALIA).map { compose.onNodeWithTag(pileTag(it.pile)).getUnclippedBoundsInRoot() }
             }
@@ -565,6 +573,52 @@ class BoardTest {
             val (first, last) = lies.first()
             assertTrue("$on: $first to $last", first.width >= space && first.left >= 0.dp && last.right <= phone.width)
         }
+    }
+
+    private fun Match<*>.assertCardsToTouch(hand: PileId, told: String) = snapshot(checkNotNull(hand.seat)).view.piles.first { it.id == hand }.pieces.indices.forEach { position ->
+        val card = compose.onNodeWithTag(pieceTag(hand, position), useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        assertTrue("$told: a card is $card", card.width >= 47.5.dp && card.right <= phone.width && card.bottom <= phone.height)
+    }
+
+    private fun LifeState.match() = Life.matchAt(this, players.size)
+
+    @Test
+    fun aRoadFitsWithEveryonesCardsAndStaysThroughEveryPartOfATurn() {
+        val me = Seat(0)
+        val family = listOf(Rider.PINK, Rider.BLUE) + List(5) { Rider.BLUE }
+        val drivers = List(6) { index ->
+            Driver(1_234_000, loans = 12, spot = 30 + index, riders = family, hasDegree = true, career = Career.entries[index], salary = Salary.entries[index], home = Home.entries[index], policies = Policy.entries.toSet(), stocks = setOf(Stock.entries[index]), tiles = Tile.entries.drop(index * 4).take(4))
+        }
+        val spinning = Life.start(6, Rules.DEFAULT, seed = 1).copy(turn = me, players = drivers, tiles = emptyList(), todo = listOf(Task.Spin(first = true)), notice = Notice("pays Christopher Alexander $1,250,000, with 12 loans"))
+        val uninsured = spinning.copy(players = listOf(drivers.first().copy(policies = emptySet(), stocks = emptySet())) + drivers.drop(1))
+        val asked = listOf(Task.PickPeg, Task.Turn(3), Task.Enroll, Task.TradeSalary, Task.PickJob(Career.entries.take(3), mayKeep = true), Task.InsureHome, Task.TakeTile, Task.PickEstate).map { spinning.copy(todo = listOf(it)) }
+        var match by mutableStateOf(spinning.match())
+        showMatch({ match })
+
+        onPhones(12, 16, 20, 18) { space, on ->
+            val lies = (listOf(spinning, uninsured, uninsured.copy(todo = listOf(Task.Shop) + uninsured.todo)) + asked).mapNotNull { state ->
+                match = state.match()
+                compose.waitForIdle()
+                val case = "${state.task} on $on"
+                match.assertButtonsInLine(me, case)
+
+                match.assertCardsToTouch(PileId("papers", me), case)
+
+                if (match.snapshot(me).view.piles.any { it.id == PileId("spinner") }) compose.onNodeWithTag(pileTag(PileId("spinner"))).getUnclippedBoundsInRoot() else null
+            }
+            assertEquals(on, lies.take(1), lies.distinct())
+            assertTrue("$on: the wheel is ${lies.first()}", lies.first().width * 8 / 26 >= space && lies.first().left >= 0.dp)
+        }
+    }
+
+    @Test
+    fun whatIsReadLiesOverTheWheelOfItsBoard() {
+        val start = Life.start(2, Rules.DEFAULT, seed = 1)
+        val landed = start.copy(players = start.players.map { it.copy(spot = 20) }, todo = listOf(Task.Land))
+        val board = checkNotNull(TablePlan(Life.view(landed, landed.turn), seats(2).map { SeatUi(it, "", toAct = false, here = true) }).board)
+
+        assertEquals(listOf(PileId("spinner"), PileId("middle")), board.cells.values.map { it.id }.filter { it.name in setOf("spinner", "middle") })
     }
 
     private fun showAttackFrom(vararg mine: Territory) {

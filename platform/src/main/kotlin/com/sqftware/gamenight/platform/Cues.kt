@@ -41,6 +41,7 @@ enum class Cue {
     DICE_ROLLED,
     PIGS_ROLLED,
     TRAY_SHAKEN,
+    WHEEL_SPUN,
     KNOCK,
     BUST,
     BLAST,

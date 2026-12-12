@@ -20,7 +20,7 @@ private val BACK = SoldierRole.entries.size
 private val sheet = PictureSheet(R.drawable.soldiers, columns = BACK + 1, rows = 2, room = 1.15f)
 
 /** As [Card.spoken][spoken]. */
-fun Soldier.spoken(): String = listOf(color.word.replaceFirstChar(Char::titlecase), role?.word?.lowercase() ?: "piece", role?.mark.orEmpty()).joinToString(" ").trim()
+fun Soldier.spoken(): String = listOf(color.title, role?.word?.lowercase() ?: "piece", role?.mark.orEmpty()).joinToString(" ").trim()
 
 internal object SoldierLook : PieceLook(R.string.board, aspect = 1f, corner = 0.16f, R.plurals.pieces_described) {
     override val isCounted get() = false

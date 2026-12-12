@@ -39,6 +39,8 @@ import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.ui.LocalWording
 import kotlin.math.sqrt
 
@@ -62,9 +64,17 @@ internal class PhraseLook(aspect: Float) : PieceLook(R.string.cards, aspect, cor
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val phrase = piece as? Phrase
-        val said = if (phrase == null) "Face-down card" else LocalWording.current.of("${phrase.lead} ${phrase.words}".replace('\n', ' ')).shown(LONGEST)
+        val print = (piece as? PrintedCard)?.print
+        val deck = print?.deck ?: LocalDeck.current
+        val said = if (phrase == null) print?.word ?: "Face-down card" else LocalWording.current.of("${phrase.lead} ${phrase.words}".replace('\n', ' ')).shown(LONGEST)
 
-        CardFrame(isBack = false, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) { if (phrase == null) MarqueeBack(width) else PhraseFace(phrase, width) }
+        CardFrame(isBack = false, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) {
+            when {
+                phrase != null -> PhraseFace(phrase, width)
+                deck in Print.sheets -> PrintFace(deck, print)
+                else -> MarqueeBack(width)
+            }
+        }
     }
 }
 
@@ -82,7 +92,7 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
         val isAmount = ' ' !in words
 
         Column(card.padding(width * 0.05f), horizontalAlignment = Alignment.CenterHorizontally) {
-            PlainText(lead, width * if (isAmount) minOf(0.15f, 1.6f / lead.length) else minOf(0.095f, 1.3f / lead.length), FontWeight.Bold)
+            if (lead.isNotEmpty()) PlainText(lead, width * if (isAmount) minOf(0.15f, 1.6f / lead.length) else minOf(0.095f, 1.3f / lead.length), FontWeight.Bold)
             // For all of them to fit
             Box(Modifier.fillMaxSize(), Alignment.Center) { PlainText(words, width * minOf(if (isAmount) 0.2f else 0.09f, 0.6f / sqrt(words.length.toFloat())), FontWeight.Medium) }
         }
@@ -94,6 +104,9 @@ private val Paper.color get() = when (this) {
     Paper.ORANGE -> Color(0xFFF59A3E)
     Paper.YELLOW -> Color(0xFFFBE36B)
     Paper.GREEN -> Color(0xFFCFE6C0)
+    Paper.BLUE -> Color(0xFF8CC9EE)
+    Paper.RED -> Color(0xFFF48A7C)
+    Paper.WHITE -> Color.White
 }
 
 @Composable

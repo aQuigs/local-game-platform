@@ -282,6 +282,9 @@ class TableWireTest {
             Phrase("$10", paper = Paper.GREEN) to """{"type":"phrase","words":"$10","paper":"GREEN"}""",
             PictureCard(11, "Wrench") to """{"type":"pictureCard","picture":11,"name":"Wrench"}""",
             Token(11, "Wrench") to """{"type":"token","picture":11,"name":"Wrench"}""",
+            PrintedCard(Print.CAR_INSURANCE) to """{"type":"print","print":"CAR_INSURANCE"}""",
+            Car(Dye.RED, listOf(Rider.PINK, Rider.BLUE), heading = 90) to """{"type":"car","color":"RED","riders":["PINK","BLUE"],"heading":90}""",
+            Spinner(7) to """{"type":"spinner","number":7}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 
