@@ -63,14 +63,15 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val spent = remember { mutableMapOf<Seat, Pair<TableView, List<Move>?>>() }
     val table = ui.view.withoutFacts
     fun isGone(seat: Seat) = spent[seat].let { it != null && it != table to ui.live[seat] }
-    fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat].takeUnless { isGone(seat) }, ui.live[seat].orEmpty(), chosen[seat], isWaitedOn = ui.seats.any { it.seat == seat && it.toAct })
+    fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat].takeUnless { isGone(seat) }, ui.live[seat].orEmpty(), chosen[seat], isWaitedOn = ui.holdup?.words == null && ui.seats.any { it.seat == seat && it.toAct })
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
     // A pick the table has dropped stays dropped, rather than coming back should its cards be offered again. So does what
     // was chosen, but not while its hand is only hidden: its turn is not over
     SideEffect {
         offers.forEach { (seat, offer) ->
-            if (offer.pick == null || isGone(seat)) picked.remove(seat)
+            val kept = offer.pick.takeUnless { isGone(seat) }
+            if (kept == null) picked.remove(seat) else if (seat in picked && picked[seat] != kept) picked[seat] = kept
             if (chosen[seat] !in ui.moves[seat].orEmpty() + offer.typed && ui.peek?.isOpen != false) chosen.remove(seat)
         }
     }

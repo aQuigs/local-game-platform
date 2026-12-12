@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Move
  * slap is not held back by its own player's flip, but for words: the buttons beside one that has gone may now be where it
  * was, with a tap meant for it on its way. So may a piece that lay under another, once seats come to race for it. A [quick]
  * one, which seats race to make, is held back only from a tap already on its way, and not for as long as anyone takes to see it.
- * A play is as it was [before] a moment in which its seat had nothing to do, unless that came of what the seat made.
  */
 data class Offered(
     val offer: Int = NONE,
@@ -16,17 +15,13 @@ data class Offered(
     private val quick: Set<Move> = emptySet(),
     private val raced: Set<Move> = emptySet(),
     private val made: Move? = null,
-    private val before: Map<Move, Int> = emptyMap(),
 ) {
     val moves: List<Move> get() = newIn.keys.toList()
 
     fun making(move: Move) = copy(made = move)
 
-    fun then(next: Int, moves: List<Move>, raced: Set<Move> = emptySet(), isWaitedOn: Boolean = false): Offered {
+    fun then(next: Int, moves: List<Move>, raced: Set<Move> = emptySet()): Offered {
         if (next == offer) return this
-
-        val newIn = before + newIn
-        if (moves.isEmpty() && isWaitedOn) return Offered(next, before = if (made == null) newIn.filterKeys { it is Move.Play } else emptyMap())
 
         val areMoved = newIn.keys.any { it is Move.Say && it !in moves }
         // As a play's own button goes, too, but for a race

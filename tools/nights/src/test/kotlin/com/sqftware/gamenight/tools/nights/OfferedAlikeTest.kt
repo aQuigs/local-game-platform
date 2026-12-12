@@ -135,7 +135,7 @@ class OfferedAlikeTest {
         var offered = moves
         if (fresh) picked = null
 
-        fun offer() = Offer(view, offered, picked, chosen = chosen, isWaitedOn = true).also { picked = it.pick }
+        fun offer() = Offer(view, offered, picked, live = moves, chosen, isWaitedOn = true).also { picked = it.pick }
 
         fun ask(question: Map<String, Any>) {
             asking.appendLine("${json(question)}")
@@ -157,11 +157,9 @@ class OfferedAlikeTest {
             ask(question)
         }
 
-        // For a moment it has nothing to do. A pile that is lifted whole is no pile of cards to pick from by then
-        if (offer().run { pick?.from !in lifts }) {
-            offered = emptyList()
-            ask(mapOf("between" to true))
-        }
+        // For a moment it has nothing to do
+        offered = emptyList()
+        ask(mapOf("between" to true))
     }
 
     private fun Offer.told(pieces: Map<PileId, IntRange>): Map<String, Any?> {

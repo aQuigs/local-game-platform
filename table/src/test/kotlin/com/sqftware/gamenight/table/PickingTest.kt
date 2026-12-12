@@ -291,7 +291,7 @@ class PickingTest {
 
         val picked = Offer(view(), aboveTheSix, offer.touch(hand, 1), live = listOf(play(1), play(2)))
         assertEquals("not joined for a pair that is held, nor put back for it", setOf(1), picked.touch(hand, 2)?.positions)
-        assertNull("dropped once none of its plays is live", Offer(view(), aboveTheSix, picked.pick, live = emptyList()).pick)
+        assertEquals("kept for what it was made for, which cannot be played yet", setOf(1) to emptyMap<PileId, Move>(), Offer(view(), aboveTheSix, picked.pick, live = emptyList()).run { pick?.positions to touches })
     }
 
     @Test
@@ -349,7 +349,8 @@ class PickingTest {
 
         assertEquals(picked, between(picked).pick)
         assertEquals("another card waits for its play", listOf(true, true, false), listOf(1, 2, 3).map { between(picked).canTouch(hand, it) })
-        assertNull("no play holds it", Offer(view(), listOf(play(3)), picked, isWaitedOn = true).pick)
+        assertEquals(picked, Offer(view(), aboveTheSix, between(picked).pick, live = emptyList()).pick)
+        assertNull("it would go elsewhere, as a peg to the next row", Offer(view(), listOf(play(1, 2, to = laid)), between(picked).pick).pick)
         assertNull("its pile has changed", between(picked, view(inHand = listOf(three) + sevens)).pick)
     }
 
