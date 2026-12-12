@@ -66,12 +66,12 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
     }
 }
 
-/** A hand of pieces that cannot lie on each other, no higher than [tallest], with room for those it has yet to draw. */
+/** A hand of pieces that cannot lie on each other, no higher than [tallest], with room for those it has yet to draw. One that is laid on the table has no rack of any [color]. */
 @Composable
-fun Rack(spot: Spot, owner: SeatUi?, touch: Touch?, width: Dp, tallest: Dp) {
+fun Rack(spot: Spot, owner: SeatUi?, touch: Touch?, width: Dp, tallest: Dp, color: Color? = spot.look.rack) {
     val plan = RackPlan.of(spot.shown.size + spot.pile.gaps.size, spot.look, width - HandMargin * 2, tallest)
 
-    val rack = spot.look.rack?.let { Modifier.rack(it, plan) } ?: Modifier
+    val rack = color?.let { Modifier.rack(it, plan) } ?: Modifier
 
     PilePieces(spot.pile, spot.shown, owner, touch, plan.piece, rack.size(width, plan.height), countedIn = null, at = { index ->
         plan.place(index, width).let { (x, y) -> Offset(x.toPx(), y.toPx()) }

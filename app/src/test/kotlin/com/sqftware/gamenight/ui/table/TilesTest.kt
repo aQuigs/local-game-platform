@@ -34,6 +34,14 @@ class TilesTest {
     }
 
     @Test
+    fun aHandThatIsDealtAnewIsAsItCameThoughSomeOfItWasInTheLast() {
+        val (kept, dealt) = tiles(9, 2, 5) to tiles(1, 2, 3, 4, 9, 11, 13)
+
+        assertEquals(dealt, dealt.shown(kept))
+        assertEquals("but not one that is filled up", tiles(9, 2, 1, 3, 4, 11, 13), dealt.indices.toList().arranged(kept, dealt, refills = true).map(dealt::get))
+    }
+
+    @Test
     fun aTileThatIsLaidAndTakenBackHasItsPlace() {
         fun laid(isLaying: Boolean) = tiles(9, 2, 5).keeping(tiles(9, 5), isLaying)
 

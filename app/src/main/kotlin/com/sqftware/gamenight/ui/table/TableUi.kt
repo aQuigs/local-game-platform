@@ -104,7 +104,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
             pile to Touch.Whole(lifted = move.text.length < offer.typed?.text.orEmpty().length) { offer(seat).typed?.touched?.get(pile)?.let { chosen[seat] = it } }
         }
         // Whichever seat here turns it, it is turned
-        val wholes = offer.touches.filterValues { it !is Move.Write && (it !is Move.Flip || turns.add(it)) }.map { (pile, move) -> pile to Touch.Whole(isRinged = if (offer.showsMoves) move !is Move.Point else move is Move.Flip, takesPick = pile in offer.ready) { make(seat, move) } }
+        val wholes = offer.touches.filterValues { it !is Move.Write && (it !is Move.Flip || turns.add(it)) }.map { (pile, move) -> pile to Touch.Whole(isRinged = move !is Move.Point && offer.shows(move), takesPick = pile in offer.ready) { make(seat, move) } }
 
         (picks + lifts + typed + wholes).toMap()
     }

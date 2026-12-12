@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Domino
@@ -40,14 +41,14 @@ class DominoTableTest {
 
     private fun playing(position: Int, to: PileId) = Move.Play(hand, listOf(position), to)
 
-    private fun show(toLeft: List<Domino>, toRight: List<Domino>, vararg moves: Move) {
+    private fun show(toLeft: List<Domino>, toRight: List<Domino>, vararg moves: Move, first: List<Domino> = listOf(Domino(6, 6))) {
         fun pile(id: PileId, layout: PileLayout, tiles: List<Domino?>, label: String = "", place: PilePlace = PilePlace.AtSeat) = PileView(id, label, layout, tiles, place, kind = PieceKind.DOMINO)
 
         val view = TableView(
             listOf(
                 pile(hand, PileLayout.SPREAD, listOf(Domino(6, 5), Domino(2, 1)), "Hand"),
                 pile(PileId("hand", Seat(1)), PileLayout.SPREAD, List(7) { null }, "Hand"),
-                pile(start, PileLayout.STACK, listOf(Domino(6, 6))),
+                pile(start, PileLayout.STACK, first),
                 pile(left, PileLayout.CHAIN, toLeft, place = PilePlace.Around(start, Direction.LEFT)),
                 pile(right, PileLayout.CHAIN, toRight, place = PilePlace.Around(start, Direction.RIGHT)),
                 pile(boneyard, PileLayout.STACK, List(14) { null }, "Boneyard"),
@@ -59,6 +60,8 @@ class DominoTableTest {
     }
 
     private fun tile(pile: PileId, position: Int) = compose.onNodeWithTag(pieceTag(pile, position), useUnmergedTree = true)
+
+    private fun middle(pile: PileId, position: Int = 0) = tile(pile, position).fetchSemanticsNode().boundsInRoot.center
 
     @Test
     fun aTileThatFitsBothEndsGoesToTheOneThatIsTouchedByAnyOfItsTiles() {
@@ -83,6 +86,30 @@ class DominoTableTest {
         compose.onNodeWithTag(pileTag(left)).performClick()
 
         assertEquals(listOf(playing(0, left)), played)
+    }
+
+    @Test
+    fun aTileIsDraggedToTheEndWhereItGoes() {
+        show(toLeft = listOf(Domino(6, 3)), toRight = listOf(Domino(6, 4), Domino(4, 1)), playing(0, left), playing(0, right))
+
+        compose.drag(middle(hand), middle(right, 1))
+        assertEquals(listOf(playing(0, right)), played)
+    }
+
+    @Test
+    fun aTileIsDraggedToTheOtherEnd() {
+        show(toLeft = listOf(Domino(6, 3)), toRight = listOf(Domino(6, 4), Domino(4, 1)), playing(0, left), playing(0, right))
+
+        compose.drag(middle(hand), middle(left))
+        assertEquals(listOf(playing(0, left)), played)
+    }
+
+    @Test
+    fun theFirstTileIsDraggedToItsPlace() {
+        show(toLeft = emptyList(), toRight = emptyList(), playing(0, start), first = emptyList())
+
+        compose.drag(middle(hand), compose.onNodeWithTag(pileTag(start)).fetchSemanticsNode().boundsInRoot.center)
+        assertEquals(listOf(playing(0, start)), played)
     }
 
     @Test

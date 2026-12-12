@@ -165,7 +165,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         if (isHidden && pile.secret) return ['whole', act.peek];
         if (move?.type === 'write') return [move.text.length < offer.typed.text.length ? 'whole picked' : 'whole can', () => act.choose(move)];
         // Their name alone is ringed
-        if (move) return [move.type === 'point' ? 'whole' : move.type === 'flip' ? 'whole can' : `whole ${can} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
+        if (move) return [move.type === 'point' ? 'whole' : `whole ${offer.shows(move) ? 'can' : 'untold'} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
         if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
         if (!offer.sources.has(key)) return [];
 
@@ -175,7 +175,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
 
-    const inHand = (pile, sorted) => (pile === hand && lookOf(pile).isRacked ? onRack(pile.pieces, sorted, order, pile.gaps?.length > 0) : sorted);
+    const inHand = (pile, sorted) => (pile === hand && lookOf(pile).isRacked ? onRack(pile.pieces, sorted, order, pile.gaps?.length > 0, lookOf(pile).isShuffled) : sorted);
 
     // The next is another
     if (!hand) onRack([], [], order);

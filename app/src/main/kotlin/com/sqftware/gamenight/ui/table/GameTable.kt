@@ -211,7 +211,8 @@ fun GameTable(
     }
 
     val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
-    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, plan.sets + plan.board?.cells?.values.orEmpty(), next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
+    val goals = ui.view.piles.filter { (touches.piles[it.id] as? Touch.Whole)?.takesPick == true }
+    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, (plan.sets + plan.board?.cells?.values.orEmpty() + goals).distinct(), next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
 
     BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)

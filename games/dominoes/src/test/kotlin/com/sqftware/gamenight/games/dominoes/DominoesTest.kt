@@ -78,6 +78,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     fun theHighestDoubleStartsAndNothingElseMay() {
         val state = deal("6-5 1-1", "4-4 6-4", "2-2 3-0")
 
+        assertEquals(Notice("has the highest double and starts", bob), state.notice)
         assertEquals(listOf(emptyList(), listOf(playing(bob, 0, start)), emptyList()), listOf(ann, bob, cat).map { state.moves(it) })
         assertEquals(cat, state.play(bob, 0, start).turn)
     }

@@ -78,7 +78,7 @@ fun Lanes(lanes: List<Lane>, view: TableView, touches: Map<PileId, Touch>, modif
 
                 LaneName(lane, view, if (tall < LowLane) 1 else 2, Modifier.width(name).fillMaxHeight())
                 if (turnedUp != null) {
-                    Rack(turnedUp, lane.seat, touch = null, room, tall)
+                    Rack(turnedUp, lane.seat, touch = null, room, tall, color = null)
                 } else {
                     Box(Modifier.width(fan)) { lane.hand?.takeIf { it.fanned }?.let { Hand(it, lane.seat, touch = null, held, held * it.firstInCards) } }
                     Track(lane, touches[lane.chain.id], piece, Modifier.weight(1f))

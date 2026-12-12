@@ -501,7 +501,7 @@ export const LOOKS = {
     CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => spokenPrint(card) ?? 'card' },
     DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', pick: 'Pick a die', spoken: ({ face }) => `${face}` },
-    DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
+    DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'racked dominoes', pick: 'Pick a tile', isRacked: true },
     NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },
     MAHJONG_TILE: { called: 'Tiles', draw: drawMahjongTile, pile: 'racked mahjongs', aspect: 4 / 3, isThick: true, pick: 'Pick a tile', isSorted: true, isRacked: true, spoken: mahjongName },
     TRIOMINO: { called: 'Tiles', draw: drawTriomino, pile: 'racked triominoes', pick: 'Pick a tile', isRacked: true, spoken: ({ first, second, third }) => `${first}-${second}-${third}` },

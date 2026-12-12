@@ -106,6 +106,13 @@ function onRack(tile, isTouch) {
     const lift = isTouch ? Math.max(0, Math.min(document.querySelector('.hand .card')?.offsetHeight, rackEnd - boardEnd)) || 0 : 0;
     const cellAt = (at) => !isHome(at) && (cellsAt(at.clientX, at.clientY - lift).find(isGoal) ?? nearTo(document.querySelector(SCANT), at.clientX, at.clientY - lift));
 
+    /** The end of a chain that it can go to, if it is near enough. */
+    function endAt({ clientX: x, clientY: y }) {
+        const far = (end) => farFrom(end, x, y);
+
+        return [...document.querySelectorAll(':is(.chains, .lanes) button.goal')].filter((end) => far(end) < tile.offsetWidth).sort((a, b) => far(a) - far(b))[0];
+    }
+
     function far(set, { clientX: x, clientY: y }) {
         const tiles = set.querySelector('.cards');
 
@@ -141,7 +148,7 @@ function onRack(tile, isTouch) {
         },
 
         drop(up) {
-            const cell = cellAt(up);
+            const cell = cellAt(up) ?? endAt(up);
             if (cell) return { to: cell };
             // A slip is no drag
             if (!held && isHome(up)) return { stays: true };

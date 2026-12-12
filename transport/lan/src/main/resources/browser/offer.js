@@ -51,6 +51,8 @@ export class Offer {
     #plays;
     #swaps;
     #roll;
+    #spread;
+    #hidesMoves;
 
     constructor(view, moves, picked, chosen, isWaitedOn = false) {
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.pieces)]));
@@ -62,6 +64,8 @@ export class Offer {
         const onlyTurns = moves.every(({ type }) => type === 'flip');
         const takes = kind('take');
 
+        this.#spread = new Set(view.piles.filter(({ layout }) => layout === 'SPREAD').map(({ id }) => keyOf(id)));
+        this.#hidesMoves = view.hidesMoves;
         this.#plays = kind('play');
         this.#swaps = kind('swap');
         this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
@@ -122,6 +126,11 @@ export class Offer {
         const off = (say) => Math.abs(say.bid.count - count);
 
         return this.bids.filter((say) => bidOn(say.bid) === bidOn(kind)).sort((a, b) => off(a) - off(b))[0];
+    }
+
+    /** Whether the pile clicked for this move shows that it can be. */
+    shows({ type, to }) {
+        return !this.#hidesMoves || (type === 'flip' && !(this.sources.has(keyOf(to)) && this.#spread.has(keyOf(to))));
     }
 
     isPicked(pile, position) {

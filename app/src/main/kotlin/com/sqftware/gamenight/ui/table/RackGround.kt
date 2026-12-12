@@ -37,8 +37,13 @@ fun List<Piece?>.keeping(hand: List<Piece?>, isLaying: Boolean): List<Piece?> = 
     else -> this + hand.without(this)
 }
 
-/** These positions of [hand] with those of its pieces that are [kept] in an order first, each of several alike in a place of its own. */
-fun List<Int>.arranged(kept: List<Piece?>, hand: List<Piece?>): List<Int> {
+/**
+ * These positions of [hand] with those of its pieces that are [kept] in an order first, each of several alike in a place of its own. One with
+ * many new at once has been dealt, and is as it came, unless it [refills] as it is played.
+ */
+fun List<Int>.arranged(kept: List<Piece?>, hand: List<Piece?>, refills: Boolean = false): List<Int> {
+    if (!refills && hand.count { it !in kept } > maxOf(1, hand.size / 3)) return this
+
     val left = toMutableList()
 
     return kept.mapNotNull { piece -> left.firstOrNull { hand[it] == piece }?.also { left -= it } } + left
@@ -80,9 +85,11 @@ class RackGround(
         val over = held.firstNotNullOfOrNull { drawn[it] }?.run { high / 2 } ?: 0f
         if (rack != null && point.x in rack.left..rack.right && point.y > rack.top - over) return hand.pile.id
 
-        fun far(pile: PileId) = drawn.piles[pile]?.box?.run { distanceTo(point + lift) / height } ?: Float.MAX_VALUE
+        // A chain among others goes on from its last piece, and has no place of its own
+        val lies = others.mapNotNull { pile -> (if (pile.isAmongOthers) drawn[PiecePlace(pile.id, pile.pieces.lastIndex)] else drawn.piles[pile.id])?.let { pile.id to it } }.toMap()
+        fun far(pile: PileId) = lies.getValue(pile).box.run { distanceTo(point + lift) / height }
         // Those that lie over each other by their middles
-        val near = others.map { it.id }.filter { far(it) < NEAR }.sortedWith(compareBy(::far, { (drawn.piles.getValue(it).middle - point - lift).getDistance() }))
+        val near = lies.keys.filter { far(it) < NEAR }.sortedWith(compareBy(::far, { (lies.getValue(it).middle - point - lift).getDistance() }))
 
         // Between two, it is for the one it can join
         return near.firstOrNull { touches[it] is Touch.Whole } ?: near.firstOrNull() ?: elsewhere ?: hand.pile.id.takeIf { from !in held }

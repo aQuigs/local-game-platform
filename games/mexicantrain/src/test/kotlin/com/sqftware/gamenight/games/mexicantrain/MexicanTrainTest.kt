@@ -185,6 +185,7 @@ class MexicanTrainTest : GameContract<MexicanTrainState>(MexicanTrain) {
         val next = turn("12-4", "4-1 0-0").make(ann, goingOut(ann, train(ann))).make(bob, nextHand)
 
         assertEquals(Domino(11, 11) to bob, next.engine to next.turn)
+        assertEquals(Notice("is next to go first", bob), next.notice)
         assertEquals(listOf(0, 5), next.scores.values.toList())
         assertTrue(Fact("Round", "2 of 5") in MexicanTrain.view(next, ann).facts)
     }
