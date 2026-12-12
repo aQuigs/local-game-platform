@@ -49,10 +49,11 @@ object Triominoes : Game<TriominoesState> {
     private const val ONE_ROUND = 0
 
     val targetOption = RuleOption.Pick("triominoes.target", "Points to win", choices = listOf(ONE_ROUND, 200, 400), default = 400, words = mapOf(ONE_ROUND to "One round"))
+    val extendOption = RuleOption.Switch("triominoes.extend", "Adding to a bridge scores $BRIDGE", default = false)
 
     override val name = "Triominoes"
     override val players = 2..4
-    override val options = listOf(targetOption)
+    override val options = listOf(targetOption, extendOption)
     override val medium = PieceKind.DOMINO
     override val hasHands = true
 
@@ -72,7 +73,7 @@ object Triominoes : Game<TriominoesState> {
         "Score points by laying three-sided tiles. " + if (rules[targetOption] == ONE_ROUND) "Whoever has the most after one round wins." else "Once someone has ${rules[targetOption]}, that round is the last, and whoever has the most wins.",
         "Whoever has the highest triple, like 5-5-5, starts with it and scores $OPENING extra. Starting with 0-0-0 scores $OPENING_ZEROS. With no triples, the highest tile starts.",
         "On your turn, lay a tile against one on the table. The numbers have to match at every corner that touches. You score the three numbers on your tile.",
-        "Build a bridge for $BRIDGE more: match one side, and the corner across from it. Close a hexagon of six tiles for $HEXAGON more.",
+        "Build a bridge for $BRIDGE more: match one side, and the corner across from it. Close a hexagon of six tiles for $HEXAGON more." + if (rules[extendOption]) " A tile that adds to a bridge by matching two sides, without closing a hexagon, scores $BRIDGE more too." else "",
         "If nothing fits, draw a tile and lose $DRAWN points, up to three times. If the third doesn't fit either, lose $STUCK more and your turn is over.",
         "Whoever runs out of tiles scores $OUT, plus the numbers on everyone else's. If nobody can play, everyone loses what's on their own tiles.",
     )
@@ -168,12 +169,12 @@ object Triominoes : Game<TriominoesState> {
     private fun TriominoesState.played(seat: Seat, fit: Fit): TriominoesState {
         val (position, place, tile) = fit
         val kept = hands.getValue(seat).filterIndexed { at, _ -> at != position }
-        val bonus = laid.bonus(place)
-        val points = tile.points + bonus + if (laid.isNotEmpty() || !tile.isTriple) 0 else if (tile.points == 0) OPENING_ZEROS else OPENING
-        val made = if (bonus == 0) "scores $points" else "${if (bonus == BRIDGE) "builds a bridge" else "closes a hexagon"} and scores $points"
+        val bonus = laid.bonus(place, extending = rules[extendOption])
+        val points = tile.points + (bonus?.points ?: 0) + if (laid.isNotEmpty() || !tile.isTriple) 0 else if (tile.points == 0) OPENING_ZEROS else OPENING
+        val made = listOfNotNull(bonus?.made, "scores $points").joinToString(" and ")
         val played = copy(hands = hands + (seat to kept), laid = laid + (place to tile)).scoring(seat, points)
 
-        return if (kept.isEmpty()) played.wonBy(seat, points) else played.passedOn(Notice(made, seat, if (bonus > 0) Sound.CHEER else null))
+        return if (kept.isEmpty()) played.wonBy(seat, points) else played.passedOn(Notice(made, seat, bonus?.let { Sound.CHEER }))
     }
 
     private fun TriominoesState.scoring(seat: Seat, points: Int) = copy(scores = scores.adding { if (seat in it) points else 0 })

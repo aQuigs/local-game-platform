@@ -37,10 +37,19 @@ fun Map<Place, Triomino>.fitted(tile: Triomino, place: Place): Triomino? {
     return tile.turns.map { it.copy(isUp = place.isUp) }.firstOrNull { turned -> turned.numbers.zip(there).all { (own, other) -> other == null || own == other } }
 }
 
-/** What laying a tile at [place] scores besides what is on it. */
-fun Map<Place, Triomino>.bonus(place: Place): Int {
-    val hexagons = place.corners.count { corner -> (corner.places - place).all(::containsKey) }
-    val isBridge = place.beside.count(::containsKey) == 1 && place.corners.all { at(it) != null }
+/** What a tile scores besides what is on it, and what it has [made] for that. */
+data class Bonus(val points: Int, val made: String)
 
-    return if (hexagons > 0) HEXAGON + HEXAGON_MORE * (hexagons - 1) else if (isBridge) BRIDGE else 0
+/** What laying a tile at [place] earns. Only with [extending] does one that adds to a bridge earn anything. */
+fun Map<Place, Triomino>.bonus(place: Place, extending: Boolean): Bonus? {
+    val hexagons = place.corners.count { corner -> (corner.places - place).all(::containsKey) }
+    val sides = place.beside.count(::containsKey)
+
+    return when {
+        hexagons > 0 -> Bonus(HEXAGON + HEXAGON_MORE * (hexagons - 1), "closes a hexagon")
+        sides == 1 && place.corners.all { at(it) != null } -> Bonus(BRIDGE, "builds a bridge")
+        // Two tiles beside it that meet at a corner without a hexagon to close there can only have met by a bridge
+        extending && sides > 1 -> Bonus(BRIDGE, "adds to a bridge")
+        else -> null
+    }
 }
