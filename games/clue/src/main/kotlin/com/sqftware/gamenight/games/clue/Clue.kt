@@ -140,7 +140,7 @@ object Clue : Game<ClueState> {
         "On your turn, roll ${if (rules[diceOption] == 1) "the die" else "the dice"} and tap where to go. In the hallway you move exactly as far as you rolled, but you can go into a room with steps to spare. You can't pass another player, or go back into the room you came from. From a corner room you can take the secret passage to the opposite corner instead.",
         "When you get to a room, suggest a suspect and a weapon. They are brought into that room. Then, starting on your left, the first player with any of the three cards has to show you one, and only you see which. Whatever you've seen can't be hidden.",
         "If a suggestion brings you into a room, you can make one there on your next turn instead of rolling.",
-        "Keep track in your notebook. It fills in the cards you've seen, and you can add marks of your own.",
+        "Keep track in your notebook. It fills in the cards you've seen, which are faded when you suggest or accuse, and you can add marks of your own.",
         "When you think you know, accuse on your turn. If you're right, you win! If you're wrong, you're out, but you still have to show cards. If everyone is wrong, nobody wins.",
     )
 
@@ -197,7 +197,7 @@ object Clue : Game<ClueState> {
         val hand = PileView(hand(seat), "Hand", PileLayout.SPREAD, (handOf(seat) - setOfNotNull(away)).map { it.card }, kind = PieceKind.PICTURE_CARD)
 
         TableView(
-            (if (naming == null) board(seat) else toPickFrom(naming)) + hand,
+            (if (naming == null) board(seat) else toPickFrom(naming, known(seat).keys)) + hand,
             notice(seat),
             facts(seat),
             board = PrintedBoard.MANSION,
@@ -223,10 +223,12 @@ object Clue : Game<ClueState> {
         return pile(Clue.shown, "", PieceKind.PICTURE_CARD, listOfNotNull(onShow).map { seen -> seen.card.card.takeIf { viewer == seen.to || viewer == seen.by } }, cardCell)
     }
 
-    private fun toPickFrom(naming: Phase.Naming): List<PileView> {
+    /** Those [known] are faded, since they can't be what happened, but may still be suggested to mislead the others. */
+    private fun toPickFrom(naming: Phase.Naming, known: Set<ClueCard>): List<PileView> {
         val across = if (naming.before == null) Suspect.entries.size else 7
         val cards = naming.choosable.mapIndexed { index, card ->
             pile(choice(card), "", PieceKind.PICTURE_CARD, listOf(card.card).filter { card !in naming.picked }, PilePlace.Cell(index % across, index / across, Shade.CHOICE), PileLayout.STACK)
+                .copy(faded = if (card in known) setOf(0) else emptySet())
         }
 
         return cards + pile(picked, "", PieceKind.PICTURE_CARD, naming.picked.map { it.card }, PilePlace.Cell(0, cards.size / across, Shade.CHOICE, columns = across))
@@ -250,7 +252,7 @@ object Clue : Game<ClueState> {
         phase is Phase.Naming && viewer == turn -> Notice(if (phase.before == null) "Who did it, and with what?" else "Who did it, with what, and where?")
         phase is Phase.Naming -> Notice(if (phase.before == null) "is suggesting…" else "is accusing…", turn)
         phase is Phase.Moving -> if (phase.targets.isNotEmpty()) Notice("rolls ${dice.sum()}", turn) else Notice(if (spot == phase.from) "can't move" else "takes the secret passage", turn)
-        phase is Phase.Suggested -> Notice("makes a suggestion", turn)
+        phase is Phase.Suggested -> Notice("suggests ${suggestion.cards.joinToString { it.word }}", turn)
         phase is Phase.Passed -> Notice("has none", phase.seat)
         phase is Phase.Showing -> if (viewer == phase.seat) Notice("needs to see a card", turn) else Notice("has a card to show", phase.seat)
         phase is Phase.Looking -> Notice("is wrong", turn)
@@ -260,13 +262,15 @@ object Clue : Game<ClueState> {
         else -> Notice(if (onShow?.to == viewer) "shows you a card" else "showed a card", suggestion.shown.by)
     }
 
-    /** The cards that [viewer] knows are another's, or its own. */
+    /** The cards that [viewer] has or has been shown, by whose they are. */
+    private fun ClueState.known(viewer: Seat): Map<ClueCard, Seat> = handOf(viewer).associateWith { viewer } + shown.filter { it.to == viewer }.associate { it.card to it.by }
+
     private fun ClueState.notebook(viewer: Seat): Sheet {
-        val seen = handOf(viewer).associateWith { viewer } + shown.filter { it.to == viewer }.associate { it.card to it.by }
+        val known = known(viewer)
 
         return Sheet(
             listOf("Suspects" to Suspect.entries, "Weapons" to Weapon.entries, "Rooms" to Room.entries).flatMap { (heading, cards) ->
-                listOf(SheetLine(heading, emptyList(), sum = true)) + cards.map { card -> SheetLine(card.word, seats.map { if (seen[card] == it) "✓" else "" }) }
+                listOf(SheetLine(heading, emptyList(), sum = true)) + cards.map { card -> SheetLine(card.word, seats.map { if (known[card] == it) "✓" else "" }) }
             },
         )
     }

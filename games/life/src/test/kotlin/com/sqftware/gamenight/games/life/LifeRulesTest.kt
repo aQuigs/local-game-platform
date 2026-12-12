@@ -202,9 +202,58 @@ class LifeRulesTest {
         val invested = shopping.making(pick(Print.STOCK_4))
         assertEquals(50_000, invested.mover.cash)
         assertFalse(Piles.of(Print.STOCK_5) in invested.making(Say.buy).picks())
+        assertEquals("buys stock 4 for $50,000", invested.notice?.text)
 
         val spun = Life.play(invested.copy(turn = bea).about(4), bea, Say.spin).let { checkNotNull(Life.onward(it)) }
         assertEquals(60_000, spun.player(ann).cash)
+    }
+
+    @Test
+    fun aStockThatTakesLoansIsAskedAboutFirst() {
+        val asked = midway { copy(cash = 10_000) }.making(Say.buy).making(pick(Print.STOCK_5))
+        assertEquals(listOf(Say.back.word, "Borrow $40,000"), asked.says())
+        assertEquals(10_000 to 0, asked.mover.run { cash to loans })
+        assertEquals(Task.Shop, asked.making(Say.back).task)
+
+        val bought = asked.making(Say.borrow(40_000))
+        assertEquals(0 to 2, bought.mover.run { cash to loans })
+        assertEquals(setOf(Stock.FIVE), bought.mover.stocks)
+        assertEquals("buys stock 5 for $50,000, with 2 loans", bought.notice?.text)
+        assertEquals(Task.Spin(first = true), bought.task)
+    }
+
+    /** The officer's ticket money may come in meanwhile. */
+    @Test
+    fun whatNoLongerTakesALoanIsBoughtOutright() {
+        val asked = midway { copy(cash = 45_000) }.making(Say.buy).making(pick(Print.STOCK_5))
+        val paid = asked.changed(ann) { copy(cash = 50_000) }
+
+        assertEquals(listOf(Say.back.word, "Buy"), paid.says())
+        assertEquals(0 to 0, paid.making(Say.buy).mover.run { cash to loans })
+    }
+
+    @Test
+    fun insuranceThatTakesALoanIsAskedAboutFirst() {
+        val car = midway { copy(cash = 0) }.making(Say.buy).making(pick(Print.CAR_INSURANCE))
+        assertEquals(listOf(Say.back.word, "Borrow $20,000"), car.says())
+        assertEquals("insures their car for $10,000, with a loan", car.making(Say.borrow(20_000)).notice?.text)
+
+        val home = midway { copy(cash = 0, home = Home.VICTORIAN) }.copy(todo = listOf(Task.InsureHome, Task.Spin()))
+        val asked = home.making(Say.insure(50_000))
+        assertEquals(Task.InsureHome, asked.making(Say.back).task)
+
+        val insured = asked.making(Say.borrow(60_000))
+        assertEquals(setOf(Policy.HOME), insured.mover.policies)
+        assertEquals(Task.Spin(), insured.task)
+    }
+
+    @Test
+    fun theCarThatMovedLastGlowsUntilAnotherMoves() {
+        fun LifeState.glowing() = Life.view(this, bea).piles.filter { it.glow.isNotEmpty() }.map { it.id }
+        val moved = midway().driving(1)
+
+        assertEquals(0, midway().glowing().size)
+        assertEquals(listOf(Piles.space(checkNotNull(moved.player(ann).spot))), moved.copy(turn = bea).glowing())
     }
 
     @Test

@@ -475,7 +475,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
                             val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier
 
                             // Around a piece that covers what is printed
-                            val disc = if (board.printed != null) Modifier.glowing(why, CircleShape, moved = 0.8f) else Modifier
+                            val disc = if (board.printed != null && why != null) Modifier.glowing(why, CircleShape, moved = 0.8f).border(Ring, Color.White, CircleShape) else Modifier
 
                             BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why, cell.column).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {

@@ -16,6 +16,7 @@ internal object Say {
     val fortify = Move.Say("Fortify")
     val back = Move.Say("Back")
     val done = Move.Say("Done")
+    val moveHalf = Move.Say("Move half")
     val moveAll = Move.Say("Move all")
 
     fun dice(count: Int) = Move.Say(if (count == 1) "1 die" else "$count dice")
@@ -84,6 +85,7 @@ private fun RiskState.moving(phase: Phase.Moving): List<Choice<RiskState>> {
     return listOfNotNull(
         touching(to) { moved(phase.route) }.takeIf { count(from) > 1 },
         touching(from) { movedBack(phase) }.takeIf { count(to) > phase.least },
+        Say.moveHalf.then { moved(phase.route, count(from) / 2).movedIn(phase) }.takeIf { count(from) > 3 },
         Say.moveAll.then { moved(phase.route, count(from) - 1).movedIn(phase) }.takeIf { count(from) > 1 },
         Say.done.then { movedIn(phase) },
     )

@@ -39,22 +39,29 @@ internal fun LifeState.spinning(then: (Int) -> Task): LifeState {
     return done(Task.Spun, then(number)).copy(spun = number, spins = spins + 1, seed = random.nextLong(), speeder = null).telling("spins the wheel")
 }
 
-/** What [from] pays [to] someone or the bank, which lends them what they are short of, but not once they have come to retire and nobody would collect it. */
+/** What [from] pays [to] someone or the bank, which lends them what they are short of. */
 internal fun LifeState.paid(amount: Int, to: Seat? = null, from: Seat = turn): LifeState {
-    val short = (amount - player(from).cash).coerceAtLeast(0)
-    val loans = if (player(from).left == 0) 0 else (short + LOAN - 1) / LOAN
+    val loans = loansFor(amount, from)
     val paid = earned(from, loans * LOAN - amount).changed(from) { copy(loans = this.loans + loans) }
-    val how = if (loans == 0) "" else ", with ${if (loans == 1) "a loan" else "$loans loans"}"
 
-    return (if (to == null) paid else paid.earned(to, amount)).telling("pays ${to?.named ?: "the bank"} ${amount.dollars}$how", from)
+    return (if (to == null) paid else paid.earned(to, amount)).telling("pays ${to?.named ?: "the bank"} ${amount.dollars}${borrowing(loans)}", from)
 }
+
+/** None once [seat] has come to retire, when nobody would collect them. */
+internal fun LifeState.loansFor(amount: Int, seat: Seat = turn): Int {
+    val short = (amount - player(seat).cash).coerceAtLeast(0)
+
+    return if (player(seat).left == 0) 0 else (short + LOAN - 1) / LOAN
+}
+
+private fun borrowing(loans: Int) = if (loans == 0) "" else ", with ${if (loans == 1) "a loan" else "$loans loans"}"
 
 internal fun LifeState.caught(speeder: Seat, officer: Seat) = paid(TICKET, officer, speeder).copy(speeder = null).telling("catches ${speeder.named} speeding, and collects ${TICKET.dollars}", officer)
 
 internal fun LifeState.started(inCollege: Boolean) = if (inCollege) {
-    done(Task.Spin(first = true)).changed(turn) { copy(spot = Road.college, loans = loans + 2) }.telling("starts college, with two loans to pay for it")
+    done(Task.Spin(first = true)).moved(Road.college).changed(turn) { copy(loans = loans + 2) }.telling("starts college, with two loans to pay for it")
 } else {
-    done(*drawingJobs(), Task.Spin(first = true)).changed(turn) { copy(spot = Road.career) }.telling("starts a career")
+    done(*drawingJobs(), Task.Spin(first = true)).moved(Road.career).telling("starts a career")
 }
 
 internal fun LifeState.enrolled() = done(*drawingJobs(2, mayKeep = true)).charged(SCHOOL, Career.TEACHER)
@@ -70,7 +77,18 @@ internal fun LifeState.hired(job: Job) = when (job) {
 internal fun LifeState.tradedSalary(with: Seat) =
     done().changed(turn) { copy(salary = player(with).salary) }.changed(with) { copy(salary = mover.salary) }.telling("trades salaries with ${with.named}")
 
-internal fun LifeState.insured(policy: Policy) = paid(cost(policy)).changed(turn) { copy(policies = policies + policy) }.telling("insures their ${policy.name.lowercase()} for ${cost(policy).dollars}")
+/** With [ware] bought and the task at hand done, or asked first where it takes a loan. */
+internal fun LifeState.buying(ware: Ware) = if (loansFor(cost(ware)) == 0) done().bought(ware) else copy(todo = listOf(Task.Borrow(ware)) + todo)
+
+internal fun LifeState.bought(ware: Ware): LifeState {
+    val paid = paid(cost(ware))
+    val price = cost(ware).dollars + borrowing(loansFor(cost(ware)))
+
+    return when (ware) {
+        is Stock -> paid.invested(ware).telling("buys stock ${ware.number} for $price")
+        is Policy -> paid.changed(turn) { copy(policies = policies + ware) }.telling("insures their ${ware.name.lowercase()} for $price")
+    }
+}
 
 internal fun LifeState.invested(stock: Stock) = changed(turn) { copy(stocks = stocks + stock) }.telling("has stock ${stock.number}")
 
@@ -93,6 +111,8 @@ internal fun LifeState.retired(to: Estate): LifeState {
 }
 
 internal fun LifeState.changed(seat: Seat, change: Player.() -> Player) = copy(players = players.with(seat, player(seat).change()))
+
+private fun LifeState.moved(to: Int) = changed(turn) { copy(spot = to) }.copy(lastMoved = turn)
 
 private fun LifeState.earned(seat: Seat, amount: Int) = changed(seat) { copy(cash = cash + amount) }
 
@@ -138,7 +158,7 @@ private fun LifeState.driven(left: Int): LifeState {
 internal fun LifeState.turned(spot: Int, left: Int): LifeState {
     val effect = Road.spaces[spot].effect
     val isPassing = left > 1 || isTaken(spot)
-    val moved = done(if (effect is Effect.Stop) Task.Land else Task.Drive(left - 1)).changed(turn) { copy(spot = spot) }
+    val moved = done(if (effect is Effect.Stop) Task.Land else Task.Drive(left - 1)).moved(spot)
 
     return if (effect == Effect.PayDay && isPassing) moved.salaried() else moved
 }

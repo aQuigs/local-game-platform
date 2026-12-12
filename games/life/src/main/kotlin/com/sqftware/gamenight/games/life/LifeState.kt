@@ -24,6 +24,9 @@ sealed interface Task {
 
     data object Shop : Asked
 
+    /** For a [ware] that the mover can't pay for, before the task at which they picked it. */
+    data class Borrow(val ware: Ware) : Asked
+
     data object SpinPension : Asked
 
     /** Which way to go on, where the road forks, with so many spaces [left]. */
@@ -120,6 +123,8 @@ data class LifeState(
     val speeder: Seat? = null,
     /** Whose tiles have been turned over. */
     val revealed: Set<Seat> = emptySet(),
+    /** Whose car went last. */
+    val lastMoved: Seat? = null,
     val notice: Notice? = null,
 ) {
     val seats: List<Seat> get() = seats(players.size)
@@ -162,7 +167,8 @@ data class LifeState(
 
     val uninsured: List<Policy> get() = listOfNotNull(Policy.CAR, Policy.HOME.takeIf { mover.home != null }) - mover.policies
 
-    fun cost(policy: Policy): Int = when (policy) {
+    fun cost(ware: Ware): Int = when (ware) {
+        is Stock -> STOCK
         Policy.CAR -> 10_000
         Policy.HOME -> checkNotNull(mover.home).insurance
     }

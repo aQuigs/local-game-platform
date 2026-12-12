@@ -93,10 +93,10 @@ class MatchTest {
     }
 
     @Test
-    fun whereNobodyHasAnythingToHideEveryoneIsToldWhy() {
+    fun whereNobodyHasAnythingToHideEveryoneIsToldWhyAndTheOthersWhoTried() {
         val tried = Match.start(Guessing(hasHands = false), players = 2, Rules.DEFAULT, seed = 0).afterPlaying(seat = 0, take = 3)
 
-        assertEquals(List(2) { "That's too many" }, seats(2).map { tried.snapshot(it).view.notice?.text })
+        assertEquals(listOf("That's too many", "{0}: That's too many"), seats(2).map { tried.snapshot(it).view.notice?.text })
     }
 
     @Test

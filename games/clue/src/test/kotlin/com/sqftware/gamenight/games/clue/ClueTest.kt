@@ -116,6 +116,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
         val suggested = entered.picking(Suspect.GREEN, Weapon.KNIFE).after(Clue.suggest)
 
         assertEquals(Phase.Suggested, suggested.phase)
+        assertEquals("suggests Mr. Green, Knife, Conservatory", suggested.notice(bea))
         assertEquals(setOf(ann), Clue.waitingOn(suggested, able = emptySet()))
     }
 
@@ -139,6 +140,15 @@ class ClueTest : GameContract<ClueState>(Clue) {
         fun known(seat: Seat) = Clue.view(told, seat).notebook?.lines.orEmpty().filter { line -> line.marks.any { it.isNotEmpty() } }.associate { it.label to it.marks.indexOf("✓") }
         assertEquals(mapOf("Miss Scarlet" to 0, "Knife" to 1, "Study" to 0), known(ann))
         assertEquals(mapOf("Mr. Green" to 2, "Wrench" to 2, "Lounge" to 2), known(cy))
+    }
+
+    @Test
+    fun whatItsNotebookRulesOutIsFadedForWhoeverPicksButCanStillBePicked() {
+        val naming = entered.suggesting(Suspect.GREEN, Weapon.KNIFE).showing(Weapon.KNIFE, bea).after(Clue.accuse)
+        val faded = Clue.view(naming, ann).piles.filter { it.faded.isNotEmpty() }.map { it.id }
+
+        assertEquals(listOf(Suspect.SCARLET, Weapon.KNIFE, Room.STUDY).map(Clue::choice), faded)
+        assertTrue(naming.moves().filterIsInstance<Move.Take>().map { it.from }.containsAll(faded))
     }
 
     @Test

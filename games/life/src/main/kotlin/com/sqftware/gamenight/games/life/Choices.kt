@@ -18,11 +18,14 @@ internal object Say {
     val buy = Move.Say("Buy")
     val repay = Move.Say("Pay off a loan")
     val done = Move.Say("Done")
+    val back = Move.Say("Back")
     val enroll = Move.Say("Pay ${SCHOOL.dollars}")
     val skip = Move.Say("Skip")
     val keep = Move.Say("Keep mine")
     val uninsured = Move.Say("Don't insure")
     val speeding = Move.Say("Speeding!")
+
+    fun borrow(amount: Int) = Move.Say("Borrow ${amount.dollars}")
 
     fun insure(cost: Int) = Move.Say("Insure ${cost.dollars}")
 
@@ -62,19 +65,20 @@ private fun LifeState.choices(): List<Choice<LifeState>> = picks().map { (print,
     Task.PickPath -> listOf(Say.college.then { started(inCollege = true) }, Say.career.then { started(inCollege = false) })
     is Task.Spin -> (if (task.first) errands() else emptyList()) + Say.spin.then { spinning(Task::Drive) }
     Task.Shop -> listOf(Say.done.then { done() })
+    is Task.Borrow -> listOf(Say.back.then { done() }, loansFor(cost(task.ware)).let { if (it == 0) Say.buy else Say.borrow(it * LOAN) }.then { done().done().bought(task.ware) })
     Task.SpinPension -> listOf(Say.spin.then { spinning { Task.DrawPension } })
     is Task.Turn -> Road.after(checkNotNull(mover.spot)).map { spot -> Say.turn(spot).then { turned(spot, task.left) } }
     Task.Enroll -> listOf(Say.skip.then { done() }, Say.enroll.then { enrolled() })
     Task.TradeSalary -> traders.map { seat -> Move.Point(seat).then { tradedSalary(seat) } } + Say.skip.then { done() }
     is Task.PickJob -> listOf(Say.keep.then { done() }).filter { task.mayKeep }
-    Task.InsureHome -> listOf(Say.uninsured.then { done() }, Say.insure(cost(Policy.HOME)).then { done().insured(Policy.HOME) })
+    Task.InsureHome -> listOf(Say.uninsured.then { done() }, Say.insure(cost(Policy.HOME)).then { buying(Policy.HOME) })
     Task.TakeTile -> givers.map { seat -> Move.Point(seat).then { tookTile(seat) } }
     Task.PickEstate -> Estate.entries.map { estate -> Say.retire(estate).then { retired(estate) } }
 }
 
 /** The cards that are laid out for the mover, and what comes of picking each. */
 internal fun LifeState.picks(): List<Pair<Print, () -> LifeState>> = when (val task = task) {
-    Task.Shop -> uninsured.map { policy -> policy.print to { done().insured(policy) } } + stocksForSale.map { stock -> stock.print to { done().paid(STOCK).invested(stock) } }
+    Task.Shop -> (uninsured + stocksForSale).map { ware -> ware.print to { buying(ware) } }
     is Task.PickJob -> task.drawn.map { job -> job.print to { done().hired(job) } }
     Task.PickStock -> stocksLeft.map { stock -> stock.print to { done().invested(stock) } }
     Task.ReturnStock -> mover.stocks.map { stock -> stock.print to { done().divested(stock) } }
@@ -90,4 +94,4 @@ private fun LifeState.errands() = listOfNotNull(
 private fun LifeState.repaid() = changed(turn) { copy(cash = cash - REPAYMENT, loans = loans - 1) }.telling("pays off a loan")
 
 /** Only one can be bought. */
-private val LifeState.stocksForSale get() = if (mover.stocks.isEmpty()) stocksLeft else emptyList()
+internal val LifeState.stocksForSale get() = if (mover.stocks.isEmpty()) stocksLeft else emptyList()

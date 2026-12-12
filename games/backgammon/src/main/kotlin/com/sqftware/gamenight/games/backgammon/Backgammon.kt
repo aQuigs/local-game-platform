@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -48,6 +49,11 @@ sealed interface Stage {
     data object Over : Stage
 }
 
+/** Where the seat [by] took a checker, all the way. */
+data class Trip(val by: Seat, val from: Int, val to: Int, val hits: Boolean) {
+    val words get() = if (to == OFF) "$from off" else "${if (from == BAR) "bar" else "$from"} to $to"
+}
+
 /** The doubling cube, which only its [owner] may turn, or either seat while it has none. */
 data class Cube(val stakes: Int = 1, val owner: Seat? = null)
 
@@ -64,6 +70,8 @@ data class BackgammonState(
     val turn: Seat = Seat(0),
     val dice: List<Int> = listOf(1, 1),
     val rolls: List<Int> = listOf(0, 0),
+    /** What has been moved since the last roll. */
+    val trips: List<Trip> = emptyList(),
     val cube: Cube? = null,
     val said: Notice = Notice("Roll to see who goes first"),
 ) {
@@ -118,7 +126,7 @@ object Backgammon : Game<BackgammonState> {
 
         return listOfNotNull(
             "Be the first to move all 15 of your checkers around the board and off it.",
-            "Your checkers go along the other player's side of the board, away from the tray, then back along your side to your home, the six points by the tray. The other player's go the opposite way.",
+            "Your checkers go along the other player's side of the board, away from the tray, then back along your side to your home, the six points by the tray. The other player's go the opposite way. Points are numbered from each player's own tray, 1 to 24.",
             "Roll one die each to see who goes first. Whoever rolls higher plays both dice. After that, take turns rolling two.",
             "Each die moves a checker as many points as it shows. Both can move the same one. With doubles, you get four moves. Tap a checker, then where it goes. You have to use every die you can.",
             "You can't land where the other player has two or more. If they have only one there, you hit it and it goes to the bar, in the middle.",
@@ -194,11 +202,14 @@ object Backgammon : Game<BackgammonState> {
 
     /** The board as it lies in front of [seat], whose home is at the right of the near side. */
     private fun BackgammonState.board(seat: Seat): List<PileView> {
+        val reached = trips.map { pile(it.by, it.to) }
+
         fun cell(owner: Seat, point: Int, label: String, cell: PilePlace.Cell): PileView {
+            val id = pile(owner, point)
             val mine = List(position[owner, point]) { Checker(owner.color) }
             val theirs = if (point == OFF || point == BAR) emptyList() else List(position[owner.other, across(point)]) { Checker(owner.other.color) }
 
-            return PileView(pile(owner, point), label, PileLayout.COLUMN, mine + theirs, cell, kind = PieceKind.CHECKER)
+            return PileView(id, label, PileLayout.COLUMN, mine + theirs, cell, kind = PieceKind.CHECKER, glow = if (id in reached) mapOf(0 to Glow.MOVED) else emptyMap())
         }
 
         val points = (1 until BAR).map { point ->
@@ -248,7 +259,7 @@ object Backgammon : Game<BackgammonState> {
     }
 
     private fun BackgammonState.rolled(): BackgammonState = rolling(setOf(0, 1)).run {
-        val rolled = copy(stage = Stage.Moving(if (isDouble) dice + dice else dice))
+        val rolled = copy(stage = Stage.Moving(if (isDouble) dice + dice else dice), trips = emptyList())
         val faces = if (isDouble) "double ${dice.first()}s" else dice.joinToString(" and ")
 
         rolled.copy(said = Notice("rolls $faces${if (rolled.isStuck) ", and can't move" else ""}", turn))
@@ -258,7 +269,7 @@ object Backgammon : Game<BackgammonState> {
 
     private val BackgammonState.isStuck get() = steps.isEmpty()
 
-    private fun BackgammonState.passed(): BackgammonState = copy(stage = Stage.Rolling, turn = turn.other, said = Notice("rolls next", turn.other))
+    private fun BackgammonState.passed(): BackgammonState = copy(stage = Stage.Rolling, turn = turn.other)
 
     private fun BackgammonState.moves(moving: Stage.Moving): List<Choice<BackgammonState>> {
         val plays = steps.map { it.from }.distinct().flatMap { from ->
@@ -284,8 +295,11 @@ object Backgammon : Game<BackgammonState> {
     private fun BackgammonState.takenBackTo(before: BackgammonState) = if (stage is Stage.Moving) copy(stage = stage.copy(before = before)) else this
 
     private fun BackgammonState.stepped(step: Step): BackgammonState {
-        val hit = position.hits(turn, step)
-        val after = copy(position = position.after(turn, step), stage = Stage.Moving(left - step.die), said = if (hit) Notice("hits!", turn) else said)
+        val last = trips.lastOrNull()?.takeIf { it.to == step.from }
+        val trip = Trip(turn, last?.from ?: step.from, step.to, hits = last?.hits == true || position.hits(turn, step))
+        val went = (if (last == null) trips else trips.dropLast(1)) + trip
+        val words = went.joinToString { it.words } + if (went.any { it.hits }) ", and hits!" else ""
+        val after = copy(position = position.after(turn, step), stage = Stage.Moving(left - step.die), trips = went, said = Notice("moves $words", turn))
 
         return if (after.position.farthest(turn) == OFF) after.borneOff() else after
     }

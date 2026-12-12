@@ -29,9 +29,9 @@ class MastermindTest : GameContract<MastermindState>(Mastermind) {
 
     private fun MastermindState.make(seat: Seat, move: Move) = Mastermind.play(this, seat, move)
 
-    private fun MastermindState.place(letters: String) = pegs(letters).foldIndexed(this) { hole, state, color ->
-        state.make(checkNotNull(placer), Move.Play(Mastermind.tray(color), listOf(0), Mastermind.hole(guesses.size, hole)))
-    }
+    private fun placing(color: Dye, row: Int, hole: Int) = Move.Take(Mastermind.tray(color), Mastermind.hole(row, hole))
+
+    private fun MastermindState.place(letters: String) = pegs(letters).foldIndexed(this) { hole, state, color -> state.make(checkNotNull(placer), placing(color, guesses.size, hole)) }
 
     private fun MastermindState.hide(letters: String) = place(letters).make(maker, Mastermind.hide)
 
@@ -80,6 +80,18 @@ class MastermindTest : GameContract<MastermindState>(Mastermind) {
     }
 
     @Test
+    fun aTouchOnAColorFillsTheFirstHoleWithNone() {
+        val placed = start.place("RGBY").make(ann, Move.Take(Mastermind.hole(0, 1), Mastermind.tray(Dye.GREEN)))
+
+        for (state in listOf(start, placed)) {
+            val moves = Mastermind.legalMoves(state, ann)
+            val touched = Offer(Mastermind.view(state, ann), moves, live = moves).touches[Mastermind.tray(Dye.BLACK)]
+
+            assertEquals(placing(Dye.BLACK, row = 0, hole = state.code.indexOf(null)), touched)
+        }
+    }
+
+    @Test
     fun withAColorPickedAPegOfItIsTakenBackAndAnyOtherIsReplaced() {
         val placed = start.place("RGBY")
         val moves = Mastermind.legalMoves(placed, ann)
@@ -92,9 +104,9 @@ class MastermindTest : GameContract<MastermindState>(Mastermind) {
     @Test
     fun aCodeHasEachColorOnceWhereItMustButAGuessNeedNot() {
         val once = start.copy(repeats = false)
-        val placed = once.make(ann, Move.Play(Mastermind.tray(Dye.RED), listOf(0), Mastermind.hole(0, 0)))
+        val placed = once.place("R")
 
-        assertTrue(Mastermind.legalMoves(placed, ann).none { it is Move.Play && it.from == Mastermind.tray(Dye.RED) })
+        assertTrue(Mastermind.legalMoves(placed, ann).none { it is Move.Take && it.from == Mastermind.tray(Dye.RED) })
         assertEquals(Stage.GUESSING, once.hide("RGBY").guess("RRRR").stage)
     }
 

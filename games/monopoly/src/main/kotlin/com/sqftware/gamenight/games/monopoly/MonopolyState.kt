@@ -8,6 +8,8 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import kotlin.math.min
 
@@ -40,8 +42,8 @@ data class Player(val cash: Int = 1500, val spot: Int = 0, val jailed: Int? = nu
  */
 data class Holding(val owner: Seat, val houses: Int = 0, val isMortgaged: Boolean = false, val hasPaidInterest: Boolean = false)
 
-/** What [from] has yet to pay, to the bank where [to] is nobody. */
-data class Debt(val from: Seat, val to: Seat?, val amount: Int)
+/** What [from] has yet to pay, to the bank or the pot where [to] is nobody, or as rent [on] a property. */
+data class Debt(val from: Seat, val to: Seat?, val amount: Int, val on: Property? = null)
 
 /** [bidders] are those still in, from the one to bid next, with whoever made the [high] bid last. */
 data class Auction(val property: Property, val bidders: List<Seat>, val high: Int = 0) {
@@ -87,6 +89,8 @@ data class MonopolyState(
     val desk: Desk? = null,
     val pot: Int = 0,
     val contenders: Contenders = Contenders(players.size),
+    /** Whose token went last. */
+    val lastMoved: Seat? = null,
     val notice: Notice? = null,
 ) {
     val stillIn: Set<Seat> = contenders.stillIn
@@ -129,6 +133,9 @@ data class MonopolyState(
 
     /** What can be traded: not a property while there are buildings on any of its color. */
     fun tradable(seat: Seat) = ownedBy(seat).filterNot { hasBuildings(it.group) }
+
+    /** Whom [debt] is paid, and how much. */
+    fun payment(debt: Debt) = "${debt.to?.named ?: if (rules[Monopoly.parkingPot]) "Free Parking" else "the bank"} ${debt.amount.dollars}"
 
     fun pardonsOf(seat: Seat) = pardons.filterValues { it == seat }.keys
 

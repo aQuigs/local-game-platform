@@ -367,6 +367,8 @@ class RiskRulesTest {
         assertEquals(listOf(Say.roll, endTurn), on.moves().filterIsInstance<Move.Say>())
         assertEquals(listOf(Say.roll, Say.blitz, Say.fortify, endTurn), on.with(ALASKA to 4, KAMCHATKA to 1).moves().filterIsInstance<Move.Say>())
 
+        assertEquals("Attack from Alaska again?", Risk.view(on, ann).ask)
+
         val view = Risk.view(on, bea).piles.associateBy { it.id }
         assertEquals(listOf(Glow.MOVED, Glow.THREATENED), listOf(ALASKA, ALBERTA).map { view.getValue(it.pile).glow[0] })
         assertEquals(listOf(setOf(0, 1, 2), emptySet()), listOf(Piles.attack, Piles.defense).map { view.getValue(it).faded })
@@ -379,10 +381,13 @@ class RiskRulesTest {
     fun asManyArmiesMoveInAsDiceWereRolledAndAllButOneCan() {
         val taken = start.with(ALASKA to 9).attacking(ALASKA, ALBERTA)
         assertEquals(listOf(6, 3), taken.counts(ALASKA, ALBERTA))
-        assertEquals(listOf(touching(ALBERTA), Say.moveAll, Say.done), taken.moves())
+        assertEquals(listOf(touching(ALBERTA), Say.moveHalf, Say.moveAll, Say.done), taken.moves())
+        assertEquals("Move more to Alberta?", Risk.view(taken, ann).ask)
 
         assertEquals(taken, taken.after(touching(ALBERTA), touching(ALASKA)))
         assertEquals(listOf(1, 8), taken.after(Say.moveAll).counts(ALASKA, ALBERTA))
+        assertEquals(listOf(3, 6), taken.after(Say.moveHalf).counts(ALASKA, ALBERTA))
+        assertFalse(Say.moveHalf in taken.after(*Array(3) { touching(ALBERTA) }).moves())
         assertEquals(Phase.Attacking(), taken.after(Say.done).phase)
         assertEquals(Phase.Attacking(), start.with(ALASKA to 2).attacking(ALASKA, ALBERTA).phase)
     }
@@ -398,7 +403,7 @@ class RiskRulesTest {
 
             steps.last().also {
                 assertTrue(it.owner(ALBERTA) == ann || it.count(ALASKA) <= 3)
-                assertEquals(if (it.owner(ALBERTA) == ann) "takes Alberta" else "kills ${110 - it.count(ALBERTA)}, loses ${100 - it.count(ALASKA)}", it.notice?.text)
+                assertEquals(if (it.owner(ALBERTA) == ann) "takes Alberta from {1}" else "kills ${110 - it.count(ALBERTA)}, loses ${100 - it.count(ALASKA)}", it.notice?.text)
             }
         }
 
@@ -413,7 +418,7 @@ class RiskRulesTest {
         fun RiskState.dice() = Risk.view(this, ann).piles.filter { it.id in listOf(Piles.attack, Piles.defense) }
 
         assertEquals(listOf(emptyList(), listOf(Say.dice(1), Say.dice(2)), emptyList()), asked.contenders.seats.map { asked.moves(it) })
-        assertEquals(listOf("", "Pick your dice", ""), asked.contenders.seats.map { Risk.view(asked, it).ask })
+        assertEquals(listOf("", "Defend Alberta with how many?", ""), asked.contenders.seats.map { Risk.view(asked, it).ask })
         assertEquals(setOf(bea), Risk.waitingOn(asked, setOf(bea)))
         assertEquals(null, Risk.onward(asked))
         assertEquals(listOf(3, 0), asked.dice().map { it.pieces.size })
