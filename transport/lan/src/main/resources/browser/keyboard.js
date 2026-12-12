@@ -1,11 +1,15 @@
 import { h } from './dom.js';
 import { penned, readable } from './paper.js';
 
-/** With digits on top, and any other sign after the L, where there is room for one. */
-const rowsWith = (signs, letters = true) => (letters ? [signs.replace(/\D/g, ''), 'QWERTYUIOP', `ASDFGHJKL${signs.replace(/\d/g, '')}`, 'ZXCVBNM'].filter((row) => row) : [signs]);
+/** With digits on top, and any other sign after the L, where there is room for one. Signs alone have larger keys, for which the last row has room for a key as wide as two. */
+const rowsWith = (signs, letters = true) => (letters ? [signs.replace(/\D/g, ''), 'QWERTYUIOP', `ASDFGHJKL${signs.replace(/\d/g, '')}`, 'ZXCVBNM'].filter((row) => row) : signs.match(/.{1,6}/g));
 
 /** How what is typed reads so far, as the app's Move.Write has it. */
-const line = ({ text, most, blanks }) => (blanks ? [...text].reduce((filled, letter) => filled.replace('_', letter), blanks) : `${text}_`.slice(0, most));
+function line({ text, most, blanks, letters = true }) {
+    if (blanks) return [...text].reduce((filled, letter) => filled.replace('_', letter), blanks);
+
+    return letters ? `${text}_`.slice(0, most) : text.replace(/\B(?=(\d{3})+$)/g, ',') + (text.length < most ? '_' : '');
+}
 
 /** What is typed so far, in room that is kept for it. */
 export function typedLine(typed) {
@@ -18,7 +22,8 @@ export function typedLine(typed) {
 export function keyboard({ typed, keys }, signs, act) {
     const button = (name, looks, isLive, label = name) => h('button', { class: looks, disabled: !isLive, 'aria-label': label, onclick: () => act.key(name) }, { Backspace: '⌫', ' ': '␣' }[name] ?? (name === '^' ? penned(name) : name));
     const key = (name) => button(name, '', typed || keys.has(name), name === '^' ? 'Batman symbol' : name);
-    const rows = rowsWith(signs, typed?.letters);
+    const hasLetters = typed?.letters ?? true;
+    const rows = rowsWith(signs, hasLetters);
 
     return h('div', { class: 'keyboard' },
         typedLine(typed),
@@ -26,9 +31,9 @@ export function keyboard({ typed, keys }, signs, act) {
             const isEdited = typed && row === rows.at(-1);
 
             return h('div', {},
-                isEdited && button(' ', 'wide', typed.spaced, 'Space'),
+                isEdited && hasLetters && button(' ', 'wide', typed.spaced, 'Space'),
                 [...row].map(key),
-                isEdited && button('Backspace', 'wide', true));
+                isEdited && button('Backspace', hasLetters ? 'wide' : 'double', true));
         }),
     );
 }

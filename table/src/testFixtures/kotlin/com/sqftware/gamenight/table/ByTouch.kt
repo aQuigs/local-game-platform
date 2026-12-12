@@ -13,7 +13,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     private fun choices(move: Move): List<Move> = when (move) {
         // One card that also has a play of its own goes by that
         is Move.Play if move.most != null -> listOf(1, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { it.copy(most = null, word = null) !in moves }
-        is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "A".repeat(it)) }
+        is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "${Move.Write.keys(move.signs).first(move::takes)}".repeat(it)) }
         is Move.Roll -> listOf(emptyList(), move.kept.drop(1)).map { move.copy(kept = it) }.distinct()
         else -> listOf(move)
     }

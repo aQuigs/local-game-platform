@@ -4,11 +4,13 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -60,25 +62,30 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
  * move it makes and then the result, naming the [players] by their seats.
  */
 suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
-    // Other seats' moves bring new snapshots of the same offer, which is to be answered only once
-    val untilOver = snapshots.distinctUntilChangedBy { it.offeredSince to it.outcome }.transformWhile {
+    // Other seats' moves bring new snapshots of the same offer, which is to be answered only once, but for what was typed, which may have been refused
+    val untilOver = snapshots.distinctUntilChangedBy { now -> Triple(now.offeredSince, now.outcome, now.version.takeIf { now.moves.any { it is Move.Write } }) }.transformWhile {
         emit(it)
         it.outcome == null
     }
 
     untilOver.collectLatest { now ->
         val outcome = now.outcome
-        val move = now.sensibleMove(random)
+        if (outcome != null) say("Result: ${outcome.named(players)}")
 
-        if (outcome != null) {
-            say("Result: ${outcome.named(players)}")
-        } else if (move != null) {
+        var move = now.sensibleMove(random)
+        while (move != null) {
             delay(pause)
             say("Played $move")
             play(move, now.version)
+
+            // A refusal that changes nothing on the screen brings no new snapshot
+            delay(LONGEST_SILENCE)
+            move = now.sensibleMove(random).takeIf { it is Move.Write }
         }
     }
 }
+
+private val LONGEST_SILENCE = 2.seconds
 
 private fun Outcome.named(players: List<String>) =
     places.withIndex().joinToString { (place, seats) -> "${place + 1}. ${seats.joinToString(" and ") { players[it.index] }}" }

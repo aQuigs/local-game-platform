@@ -349,6 +349,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     /* With a line to themselves whether there are any or not, for the board to stay where it is */
     .table:has(.board, .keyboard, .shaker) .buttons { flex: 0 0 100%; flex-wrap: nowrap; min-height: 42px; }
     .table:has(.board, .keyboard, .shaker) .buttons button { padding-inline: 12px; white-space: nowrap; }
+    .table:has(.board) .buttons:has(> :nth-child(4):last-child) button { padding-inline: 8px; font-size: .9rem; }
     .table:has(.board) .buttons:has(> :nth-child(9)) button { padding-inline: 8px; }
     .table:has(.board) .buttons:has(> :nth-child(11)) button { flex: 1; padding-inline: 0; }
 }
@@ -1425,12 +1426,13 @@ button.card.can:hover { transform: translateY(-4px); }
 .keyboard { order: 1; flex-basis: 100%; display: grid; gap: 5px; }
 .table:has(.board) .controls { position: relative; }
 .table:has(.board) .keyboard { position: absolute; z-index: 5; inset: auto 0 calc(100% + 4px); padding: 8px; border-radius: 12px; background: var(--felt); box-shadow: 0 4px 16px #0009; }
-.table:has(.board) .keyboard .typed:empty { display: none; }
+.table:has(.board) .keyboard:not(:has(button:enabled)), .table:has(.board) .keyboard .typed:empty { display: none; }
 .keyboard > div { display: flex; justify-content: center; gap: 4px; }
 .keyboard button { flex: 0 1 52px; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--felt-highest); font-weight: 600; touch-action: manipulation; }
 @media (max-height: 640px) { .keyboard button { height: 36px; } }
 .keyboard .penned { width: 20px; vertical-align: middle; overflow: visible; fill: none; stroke: currentColor; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
 .keyboard button.wide { flex-basis: 78px; font-size: .85rem; }
+.keyboard button.double { flex-basis: 108px; }
 .controls > .typed { order: -1; flex-basis: 100%; }
 .typed { height: 2.1rem; font-size: min(1.4rem, 120vw / var(--letters)); line-height: 2.1rem; font-weight: 700; letter-spacing: .15em; text-align: center; white-space: pre; }
 

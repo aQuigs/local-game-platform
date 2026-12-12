@@ -8,6 +8,7 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -50,7 +51,9 @@ class KeyboardTest {
     private fun show(vararg offered: Move, signs: String = "") {
         moves = offered.toList()
         compose.show {
-            GameTable(TableUi(TableView(listOf(paper), hasKeyboard = true, signs = signs), listOf(SeatUi(ann, "Ann", toAct = moves.isNotEmpty(), here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false)), mapOf(ann to moves)), onMove = { _, move -> played += move })
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp))) {
+                GameTable(TableUi(TableView(listOf(paper), hasKeyboard = true, signs = signs), listOf(SeatUi(ann, "Ann", toAct = moves.isNotEmpty(), here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false)), mapOf(ann to moves)), onMove = { _, move -> played += move })
+            }
         }
     }
 
@@ -115,13 +118,17 @@ class KeyboardTest {
 
     @Test
     fun aNumberIsTypedOnKeysForDigitsAlone() {
-        val bid = Move.Write("Bid", least = 1, most = 4, signs = "0123456789", letters = false)
+        val bid = Move.Write("Bid", least = 1, most = 5, signs = "0123456789", letters = false)
         show(bid, signs = bid.signs)
 
-        compose.onNodeWithTag(keyTag('A')).assertDoesNotExist()
-        "250".forEach { key(it).performClick() }
+        listOf('A', ' ').forEach { key(it).assertDoesNotExist() }
+        bid.signs.forEach { key(it).assertWidthIsAtLeast(44.dp) }
+
+        "2500".forEach { key(it).performClick() }
+        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("2,500_")
+
         compose.onNodeWithText("Bid").performClick()
-        assertEquals(listOf<Move>(bid.copy(text = "250")), played)
+        assertEquals(listOf<Move>(bid.copy(text = "2500")), played)
     }
 
     @Test

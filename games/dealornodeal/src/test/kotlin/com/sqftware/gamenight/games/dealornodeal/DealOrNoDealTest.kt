@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -19,7 +20,7 @@ import org.junit.Test
 
 class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
     /** Mostly turning offers down, for some turns to come to the last two cases. */
-    override fun choose(snapshot: Snapshot, random: Random) = DealOrNoDeal.noDeal.takeIf { it in snapshot.moves && random.nextInt(8) > 0 } ?: super.choose(snapshot, random)
+    override fun choose(snapshot: Snapshot, random: Random) = DealOrNoDeal.noDeal.takeIf { it in snapshot.moves && random.nextInt(8) > 0 } ?: checkNotNull(snapshot.sensibleMove(random))
 
     private val ann = Seat(0)
     private val bob = Seat(1)
@@ -134,11 +135,22 @@ class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
         assertNull(DealOrNoDeal.onward(calling))
 
         val offers = DealOrNoDeal.legalMoves(calling, bob)
-        assertEquals(3, offers.size)
+        assertEquals(4, offers.size)
 
         val offered = calling.played(offers.first(), bob)
         assertEquals(Phase.OFFERED, offered.phase)
         assertEquals(offers.first(), Move.Say(offered.stage.offers.single().money))
+    }
+
+    @Test
+    fun aFriendWhoIsTheBankerMayTypeAnyOfferUpToAMillion() {
+        val naming = start(Rules.DEFAULT.with(DealOrNoDeal.bankerOption, true)).played(DealOrNoDeal.pick(1)).opening(2..7).played(DealOrNoDeal.other, bob)
+        fun offered(dollars: String) = naming.played(DealOrNoDeal.ownOffer.copy(text = dollars), bob)
+
+        assertEquals(listOf(true, false), listOf(bob, ann).map { DealOrNoDeal.view(naming, it).hasKeyboard })
+        assertEquals(listOf(100, 1_234_500, 100_000_000), listOf("1", "12345", "1000000").map { offered(it).stage.offers.single() })
+        assertEquals(List(2) { "It has to be $1 to $1,000,000" }, listOf("0", "1000001").map { DealOrNoDeal.view(offered(it), bob).ask })
+        assertEquals(Phase.CALLING, naming.played(DealOrNoDeal.neverMind, bob).phase)
     }
 
     @Test
