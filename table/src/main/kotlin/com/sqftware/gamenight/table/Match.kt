@@ -34,6 +34,7 @@ class Match<S> private constructor(
     val version: Int,
     previous: Match<S>?,
     mover: Seat?,
+    isTimeUp: Boolean = false,
 ) {
     val outcome: Outcome? = game.outcome(state)
 
@@ -78,10 +79,10 @@ class Match<S> private constructor(
     val showsTimer: Boolean get() = game.showsTimer(state)
 
     /** The version it runs from. */
-    val timerSince: Int = if (previous != null && previous.timer == timer) previous.timerSince else version
+    val timerSince: Int = if (previous != null && previous.timer == timer && !isTimeUp) previous.timerSince else version
 
     /** The match once that time is up. */
-    fun timeUp(): Match<S> = Match(game, seats, game.timeUp(state), version + 1, previous = this, mover = null)
+    fun timeUp(): Match<S> = Match(game, seats, game.timeUp(state), version + 1, previous = this, mover = null, isTimeUp = true)
 
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys

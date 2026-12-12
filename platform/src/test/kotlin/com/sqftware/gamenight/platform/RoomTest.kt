@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.cards.Turnover
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.RuleOption
@@ -476,6 +477,24 @@ class RoomTest {
 
         assertEquals(Seat(1), new.seat)
         assertEquals(place(listOf("Ann", "Cy"), Seat(1), new, "${cy.guest.visit.value.key} 2"), cy.guest.visit.value.place)
+    }
+
+    @Test
+    fun aGameThatIsPutAwayHasItsTimeRunNoMore() = runTest {
+        for (putAway in listOf(Room::gather, Room::close, Room::deal)) {
+            val due = ArrayDeque<() -> Unit>()
+            val room = Room(Dwindling, host = "Ann", pace = { _, next -> due += next })
+
+            room.deal()
+            due.removeFirst()()
+            assertEquals(9, room.place.first().link?.snapshots?.first()?.left)
+
+            val running = due.removeFirst()
+            putAway(room)
+            due.clear()
+            running()
+            assertEquals(0, due.size)
+        }
     }
 
     @Test

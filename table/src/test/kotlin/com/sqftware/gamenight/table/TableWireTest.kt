@@ -259,6 +259,12 @@ class TableWireTest {
     fun aPegIsWrittenLikeThis() = assertEquals("""{"type":"peg","track":1,"hole":-1}""", written(Peg(track = 1, hole = -1)))
 
     @Test
+    fun aPondIsWrittenLikeThis() = assertEquals(
+        """{"type":"pond","marbles":[{"x":-12,"y":300},{"x":0,"y":5,"isGold":true}],"heads":[{"seat":0,"reach":50,"isUp":true},{}]}""",
+        written(Pond(listOf(Pond.Marble(-12, 300), Pond.Marble(0, 5, isGold = true)), listOf(Pond.Head(Seat(0), reach = 50, isUp = true), Pond.Head()))),
+    )
+
+    @Test
     fun aPortraitIsWrittenLikeThis() {
         val pile = PileView(PileId("ANNE", Seat(0)), "Anne", PileLayout.STACK, listOf(Portrait(Person.ANNE), Portrait(Person.TOM, Frame.BLUE, isUp = false)), PilePlace.Cell(3, 0, Shade.RED_TRAY), kind = PieceKind.PORTRAIT)
         val written = """{"id":{"name":"ANNE","seat":0},"label":"Anne","layout":"STACK","pieces":[{"type":"portrait","person":"ANNE"},{"type":"portrait","person":"TOM","frame":"BLUE","isUp":false}],""" +

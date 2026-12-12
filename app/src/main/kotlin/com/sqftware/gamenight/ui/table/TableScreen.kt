@@ -20,7 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,6 +45,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.ui.Buttons
@@ -105,7 +108,8 @@ fun TableScreen(
 
 @Composable
 private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, pencil: ((Seat) -> Pencil)?) {
-    val snapshots = links.associate { it.seat to it.snapshots.collectAsState(initial = null).value }
+    val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
+    val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForPonds) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
     val settled = snapshots.mapValues { (_, snapshot) -> settled(snapshot.takeUnless { returning }) }
@@ -165,6 +169,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     peek = peek,
                     timer = shown.timer,
                     drawings = remember { Drawings(drawings, links.first()::draw) },
+                    newest = newest.getValue(links.first().seat),
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
@@ -254,6 +259,14 @@ internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
             onLeave = role.onLeave,
         )
     }
+}
+
+/** Alike but for what lies in a pond, which is drawn by itself from the newest snapshot, since it changes many times a second. */
+private object AlikeButForPonds : SnapshotMutationPolicy<Snapshot?> {
+    override fun equivalent(a: Snapshot?, b: Snapshot?) = a != null && b != null && a.withoutPonds() == b.withoutPonds()
+
+    // A move answers the older version as well, since what it is offered is the same
+    private fun Snapshot.withoutPonds() = if (view.piles.none { it.kind == PieceKind.POND }) this else copy(version = 0, view = view.copy(piles = view.piles.map { if (it.kind == PieceKind.POND) it.copy(pieces = emptyList()) else it }))
 }
 
 /** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */

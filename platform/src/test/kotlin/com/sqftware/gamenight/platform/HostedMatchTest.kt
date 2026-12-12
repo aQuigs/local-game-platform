@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Outcome
@@ -140,5 +141,22 @@ class HostedMatchTest {
         late.take(1, seen = 1)
         due.removeFirst()()
         assertEquals(2, late.snapshots.first().version)
+    }
+
+    @Test
+    fun timeThatIsUpRunsAgainUntilTheGameIsOver() = runBlocking {
+        val due = ArrayDeque<() -> Unit>()
+        val (first) = Match.start(Dwindling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted({ _, next -> due += next })
+
+        repeat(3) { due.removeFirst()() }
+        assertEquals(2, first.snapshots.first().left)
+        assertEquals(1, due.size)
+
+        // It runs on through a move
+        first.take(1, seen = 3)
+        assertEquals(1, due.size)
+        due.removeFirst()()
+        assertEquals(0, first.snapshots.first().left)
+        assertEquals(0, due.size)
     }
 }

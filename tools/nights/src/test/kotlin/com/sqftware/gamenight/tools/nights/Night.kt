@@ -26,6 +26,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlin.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -78,7 +79,8 @@ internal class Night(private val seed: Long, private val world: World, private v
     // By twos, since odd nights go wrong more often than even ones
     private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
     private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
-    private val room = Room(game, host = "Host", rules, clock = world.clock, pace = { _, next -> next() })
+    private val timers = ConcurrentLinkedQueue<() -> Unit>()
+    private val room = Room(game, host = "Host", rules, clock = world.clock, pace = { pause, next -> if (pause == Duration.ZERO) next() else timers += next })
     private val faults = ConcurrentLinkedQueue<String>()
     private val scope = CoroutineScope(world.context + SupervisorJob() + CoroutineExceptionHandler { _, thrown -> faults += thrown.stackTraceToString() })
     private val log = ArrayDeque<String>()
@@ -477,6 +479,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             if (troubled > 0 && random.nextInt(10) == 0) ask(screen.link, move, screen.now.version)
             if (hasty == 0) world.pass(random.nextInt(30))
         }
+        if (random.nextBoolean()) repeat(timers.size) { timers.remove()() }
         world.pass(if (hasty == 1) random.nextInt(60) else 10_000)
 
         return able.isNotEmpty()
