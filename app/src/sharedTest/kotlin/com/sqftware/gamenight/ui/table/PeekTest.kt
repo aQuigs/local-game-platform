@@ -4,9 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -241,6 +245,20 @@ class PeekTest {
         val view = TableView(listOf(pile), facts = listOf(Fact("Spy", seats = setOf(Seat(1)), isSecret = true)))
 
         assertEquals(emptyList<Fact>(), view.seenAlsoBy(emptyList()).facts)
+    }
+
+    @Test
+    fun whatAPeekTellsOfItsPlayerTakesThePlaceOfWhatTheyAreToDo() {
+        val fact = Fact("You're the seer", isSecret = true)
+        ann.snapshots.value = ann.snapshots.value.let { it.copy(view = it.view.copy(ask = "Peek, then pick someone", facts = listOf(fact))) }
+        play()
+        assertFalse(compose.shows(fact.label))
+
+        button.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(false, true), listOf("Peek, then pick someone", fact.label).map(compose::shows))
+        // Or a screen reader would say it to the room
+        compose.onNodeWithText(fact.label).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
     }
 
     @Test

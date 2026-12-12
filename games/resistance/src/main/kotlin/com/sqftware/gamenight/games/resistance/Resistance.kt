@@ -44,6 +44,9 @@ sealed interface Stage {
     enum class Ending : Stage { WON, REVEALED, OVER }
 }
 
+/** Who went on a mission, how many Fails they played, and whether it was a success all the same. */
+data class Mission(val team: Set<Seat>, val fails: Int, val isSuccess: Boolean)
+
 data class ResistanceState(
     /** Of each seat in turn. */
     val roles: List<Print>,
@@ -59,8 +62,8 @@ data class ResistanceState(
     val cards: List<Print> = emptyList(),
     /** How many teams have been turned down for this mission. */
     val rejections: Int = 0,
-    /** Whether each mission so far was a success. */
-    val results: List<Boolean> = emptyList(),
+    /** Each mission so far, as it went. */
+    val results: List<Mission> = emptyList(),
     val notice: Notice? = null,
 )
 
@@ -100,6 +103,7 @@ object Resistance : Game<ResistanceState> {
         "Then everyone votes on the team. If more than half approve, it goes. If not, the next player leads, and picks another. If five teams in a row are turned down, the spies win.",
         "Everyone on the team peeks and plays a card in secret. The Resistance has to play Success. A spy can play Fail.",
         "The cards are shuffled and turned up. One Fail, and the mission fails. With seven players or more, it takes two on the fourth mission.",
+        "The table keeps count: at the top, how many Fails each mission had, and under each name, which missions they were on.",
     )
 
     val missions = PileId("missions")
@@ -189,8 +193,8 @@ object Resistance : Game<ResistanceState> {
     /** Whether it was the spies who won, once anyone has. */
     private val ResistanceState.spiesWon: Boolean?
         get() = when {
-            results.count { it } == TO_WIN -> false
-            results.count { !it } == TO_WIN || rejections == VOTES -> true
+            results.count { it.isSuccess } == TO_WIN -> false
+            results.count { !it.isSuccess } == TO_WIN || rejections == VOTES -> true
             else -> null
         }
 
@@ -202,7 +206,7 @@ object Resistance : Game<ResistanceState> {
     /** Each mission as it went, or how many it takes. */
     private val ResistanceState.panels
         get() = teams(roles.size).mapIndexed { mission, size ->
-            when (results.getOrNull(mission)) {
+            when (results.getOrNull(mission)?.isSuccess) {
                 true -> Print.SUCCEEDED
                 false -> Print.FAILED
                 null -> Print.valueOf("MISSION_$size${if (failsNeeded(mission) > 1) "_TWICE" else ""}")
@@ -235,14 +239,20 @@ object Resistance : Game<ResistanceState> {
 
     private fun secret(id: PileId, prints: List<Print>, deck: Deck) = pile(id, prints.map { null }, deck).copy(layout = PileLayout.SPREAD, secret = prints.faces)
 
-    /** What is left of the game, which side [seat] is on, and for a spy who the others are. */
-    private fun ResistanceState.known(seat: Seat) = listOfNotNull(
-        Fact("Spies", "${spies(roles.size)}"),
-        Fact("Vote", "${minOf(rejections + 1, VOTES)} of $VOTES"),
-        Fact("Two Fails needed").takeIf { failsNeeded(mission) > 1 && spiesWon == null },
-        Fact(if (isSpy(seat)) "You're a spy" else "You're in the Resistance", isSecret = true),
-        Fact("Spy", seats = everyone.filter { it != seat && isSpy(it) }.toSet(), isSecret = true).takeIf { isSpy(seat) },
-    )
+    /** What is left of the game, how each mission went and who was on it, which side [seat] is on, and for a spy who the others are. */
+    private fun ResistanceState.known(seat: Seat): List<Fact> {
+        val (side, plays) = if (isSpy(seat)) "You're a spy" to "play Success or Fail" else "You're in the Resistance" to "play Success"
+        val went = everyone.associateWith { on -> results.indices.filter { on in results[it].team }.map { it + 1 } }.filterValues { it.isNotEmpty() }
+
+        return listOfNotNull(
+            Fact("Spies", "${spies(roles.size)}"),
+            Fact("Vote", "${minOf(rejections + 1, VOTES)} of $VOTES"),
+            Fact("Fails by mission:", results.joinToString { "${it.fails}" }).takeIf { results.isNotEmpty() },
+            Fact("Two Fails needed").takeIf { failsNeeded(mission) > 1 && spiesWon == null },
+            Fact(if (isPlaying(seat)) "$side: $plays" else side, isSecret = true),
+            Fact("Spy", seats = everyone.filter { it != seat && isSpy(it) }.toSet(), isSecret = true).takeIf { isSpy(seat) },
+        ) + went.map { (on, missions) -> Fact("On", missions.joinToString(), setOf(on)) }
+    }
 
     private val ResistanceState.ask
         get() = when (stage) {
@@ -275,7 +285,7 @@ object Resistance : Game<ResistanceState> {
         val (went, sound) = if (isSuccess) "succeeds" to Sound.CHEER else "fails" to Sound.BUST
         val because = listOf("", ", with one Fail").getOrElse(fails) { ", with $fails Fails" }
 
-        return copy(results = results + isSuccess, rejections = 0).led(Notice("Mission ${mission + 1} $went$because", sound = sound))
+        return copy(results = results + Mission(team, fails, isSuccess), rejections = 0).led(Notice("Mission ${mission + 1} $went$because", sound = sound))
     }
 
     /** With the next seat to lead, unless that was the end. */

@@ -218,7 +218,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
                             Box(Modifier.ringed(isPointedAt = onPoint != null)) { SeatName(seat, lines = if (onlyNamed) 2 else 1) }
                         }
                         if (controlled && !onlyNamed) {
-                            Hint(hint(seat, ui, offer))
+                            Hint(hint(seat, ui, offer), isSecret = ui.view.secretFacts.isNotEmpty())
                         }
                     }
                     if (controlled) {
@@ -246,14 +246,14 @@ private fun Words(offer: Offer, onMove: (Move) -> Unit) {
     }
 }
 
-/** It shrinks before it takes more than its row has left for it. */
+/** It shrinks before it takes more than its row has left for it. One that [isSecret] is not read out to the room by itself. */
 @Composable
-private fun Hint(words: String) {
+private fun Hint(words: String, isSecret: Boolean) {
     val style = MaterialTheme.typography.hint
 
     Text(
         words,
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.fillMaxWidth().then(if (isSecret) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
         style = style.copy(lineHeight = 1.2.em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
@@ -273,6 +273,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
 
     return when {
         ui.holdup?.words != null -> ui.holdup.words
+        ui.view.secretFacts.isNotEmpty() -> LocalWording.current.of(ui.view.secretFacts.joinToString(" · "))
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
         offer.points.isNotEmpty() && !offer.picks -> stringResource(R.string.table_point)

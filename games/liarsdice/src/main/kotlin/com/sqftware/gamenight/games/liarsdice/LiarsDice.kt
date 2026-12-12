@@ -118,7 +118,7 @@ object LiarsDice : Game<LiarsDiceState> {
             PileView(dice(owner), "", PileLayout.ROW, dice.map { die -> die.takeIf { seen } }, kind = PieceKind.DIE, faded = faded, rolls = dice.map { state.rounds })
         }
         val lastBid = PileView(bidOn, "Bid", PileLayout.STACK, state.lastBid?.let { bid -> List(bid.count) { Die(checkNotNull(bid.face)) } }.orEmpty(), kind = PieceKind.DIE)
-        val facts = listOf(Fact("Dice in play:", "${state.inPlay}")) + state.bids.toMap().map { (bidder, bid) -> Fact(bid.said, seats = setOf(bidder)) }
+        val facts = listOfNotNull(Fact("Dice in play:", "${state.inPlay}"), Fact("1s are wild").takeIf { state.wild }) + state.bids.toMap().map { (bidder, bid) -> Fact(bid.said, seats = setOf(bidder)) }
 
         // What the last call came to is the last word too: who won shows in how the game ended
         return TableView(held + lastBid, state.reveal?.said ?: state.said(), facts)

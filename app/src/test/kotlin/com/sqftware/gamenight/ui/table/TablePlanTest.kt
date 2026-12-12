@@ -145,7 +145,7 @@ class TablePlanTest {
 
     @Test
     fun whatTheTableKeepsIsToldToThoseItIsOf() {
-        val view = TableView(emptyList(), facts = listOf(Fact("Trump", "spades"), Fact("Score", "45", setOf(ann, Seat(2))), Fact("Bid", "3", setOf(ann)), Fact("Dealer", seats = setOf(bea))))
+        val view = TableView(emptyList(), facts = listOf(Fact("Trump", "spades"), Fact("Score", "45", setOf(ann, Seat(2))), Fact("Bid", "3", setOf(ann)), Fact("Dealer", seats = setOf(bea)), Fact("You're a spy", isSecret = true)))
 
         // A space written _ is one no line is broken at
         fun said(seat: Seat?) = view.factsOf(seat).map { it.replace('\u00A0', '_') }

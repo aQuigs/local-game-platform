@@ -71,6 +71,7 @@ object Pictionary : Game<PictionaryState> {
     private val GRACE = 4.seconds
 
     private val TEAMS = listOf(PieceColor.RED, PieceColor.YELLOW)
+    private val SIGNS = listOf("🔴", "🟡")
     private const val FULL = 55
     private const val SHORT = 35
 
@@ -147,7 +148,7 @@ object Pictionary : Game<PictionaryState> {
     override fun view(state: PictionaryState, seat: Seat) = TableView(
         if (state.stage.isAtBoard) state.board() else state.pads(seat),
         state.said ?: state.notice(),
-        TEAMS.indices.map { Fact(TEAMS[it].word, seats = state.members(it).toSet()) } + if (state.stage.isAtBoard) emptyList() else listOf(Fact(state.category.called)) + state.artists.map { Fact("Drawing", seats = setOf(it)) },
+        TEAMS.indices.map { Fact("${SIGNS[it]} ${TEAMS[it].word}", seats = state.members(it).toSet()) } + if (state.stage.isAtBoard) emptyList() else listOf(Fact(state.category.called)) + state.artists.map { Fact("Drawing", seats = setOf(it)) },
         ask = when (state.stage) {
             Stage.LOOK -> "Peek, then start"
             Stage.DRAW -> if (seat in state.artists) "Draw it!" else if (seat in state.typing) "Type your guess" else "Guess out loud!"

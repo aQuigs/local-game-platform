@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
@@ -385,9 +386,14 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 /** Whether the seat played here is drawn beside the table, as on a phone on its side, where under it would leave the table no height. */
 fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
 
+/** What its player sees of themselves only while they peek. */
+val TableView.secretFacts: List<String> get() = facts.filter { it.isSecret && it.seats.isEmpty() }.map { it.words }
+
 /** What the table keeps that is [seat]'s, or with no seat the whole table's, each as words that no line is broken within. */
 fun TableView.factsOf(seat: Seat?): List<String> =
-    facts.filter { if (seat == null) it.seats.isEmpty() else seat in it.seats }.map { "${it.label} ${it.value}".trim().replace(' ', UNBROKEN) }
+    facts.filter { if (seat == null) it.seats.isEmpty() && !it.isSecret else seat in it.seats }.map { it.words.replace(' ', UNBROKEN) }
+
+private val Fact.words: String get() = "$label $value".trim()
 
 /** How far the card at [position] lies to the right of its place, in card widths, and so how far up, and how far turned clockwise. */
 fun PileView.lean(position: Int): Float = if (isThrown) LEANS[position % LEANS.size] else 0f
