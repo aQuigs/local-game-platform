@@ -45,7 +45,7 @@ class NextGameNearbyTest : PhonesNearby() {
         tap("Shithead")
         compose.onNodeWithTag("shithead.jokers").performScrollTo().assertIsOff()
         tap("Jokers")
-        tap("Play this game")
+        tap("Wait for more players")
 
         awaitText("Your table")
         compose.onNodeWithText("Shithead").assertExists()
@@ -109,13 +109,9 @@ class NextGameNearbyTest : PhonesNearby() {
         tap("Back")
         awaitText("Yahtzee")
         tap("Play Golf")
-        tap("Play this game")
+        tap("Deal to 2 players")
 
-        awaitText("Your table")
-        compose.onNodeWithText("Golf").assertExists()
-        await("Bea to hear who won") { bea.visit().place?.run { game == "Golf" && ballot == null } == true }
-        tap("Deal")
-        await("a game of Golf") { bea.link() != null }
+        await("a game of Golf") { bea.visit().place?.run { game == "Golf" && ballot == null && link != null } == true }
     }
 
     @Test

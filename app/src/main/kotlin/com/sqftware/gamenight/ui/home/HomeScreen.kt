@@ -1,12 +1,14 @@
 package com.sqftware.gamenight.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -44,20 +46,25 @@ import com.sqftware.gamenight.wordsFor
 
 const val INVITE_TAG = "invite"
 
+// So many or more are one choice, since every game for more takes six as well
+private const val MANY = 6
+
 /**
  * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [medium] at
- * a time. A [rejoinable] table may be holding a seat for them.
+ * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them.
  */
 @Composable
 fun HomeScreen(
     games: List<Game<*>>,
     favorites: Set<String>,
     medium: PieceKind,
+    playing: Int?,
     player: PlayerName,
     asksName: Boolean,
     offersUpdate: Boolean,
     onRename: (String) -> Unit,
     onMedium: (PieceKind) -> Unit,
+    onPlaying: (Int?) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
     rejoinable: OpenTable?,
@@ -109,7 +116,16 @@ fun HomeScreen(
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        GameList(games, favorites, medium, onMedium, onPick, onFavorite)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleSmall)
+            for (many in 2..MANY) {
+                val isChosen = many == playing
+
+                FilterChip(isChosen, onClick = { onPlaying(many.takeUnless { isChosen }) }, label = { Text(if (many == MANY) stringResource(R.string.home_or_more, many) else "$many") })
+            }
+        }
+
+        GameList(games.filter { playing == null || playing in it.players }, favorites, medium, onMedium, onPick, onFavorite)
     }
 
     if (renaming) {

@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.makeByTouch
+import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
@@ -224,6 +225,15 @@ class TableScreenTest {
         compose.back()
 
         assertEquals(listOf("lobby"), done)
+    }
+
+    @Test
+    fun theMenuHasAWayOutOfTheGame() {
+        show(host, over = false)
+
+        compose.openAtTable("End game")
+
+        compose.onNodeWithText("End this game?").assertExists()
     }
 
     @Test

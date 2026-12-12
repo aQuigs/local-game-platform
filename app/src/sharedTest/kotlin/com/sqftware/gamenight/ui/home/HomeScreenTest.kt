@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.platform.OpenTable
@@ -39,18 +40,21 @@ class HomeScreenTest {
     private var considered by mutableStateOf<OpenTable?>(null)
     private var rejoinable by mutableStateOf<OpenTable?>(null)
     private var offersUpdate by mutableStateOf(false)
+    private var playing by mutableStateOf<Int?>(null)
     private val accepted = mutableListOf<OpenTable>()
 
     private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) = compose.show {
         HomeScreen(
-            listOf(War),
+            listOf(War, Solitaire),
             favorites = emptySet(),
             PieceKind.CARD,
+            playing,
             PlayerName(name, isNameChosen),
             asksName,
             offersUpdate,
             onRename = { names += it },
             onMedium = {},
+            onPlaying = { playing = it },
             onPick = { picked += it },
             onFavorite = { _, _ -> },
             rejoinable = rejoinable,
@@ -116,6 +120,21 @@ class HomeScreenTest {
         compose.onNodeWithText("Playing as Ann").assertExists()
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("2 to 4 players").assertExists()
+    }
+
+    @Test
+    fun onlyTheGamesForAsManyAsArePlayingAreShown() {
+        show()
+
+        compose.onNodeWithText("2").performClick()
+        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText("6+").performClick()
+        compose.onNodeWithText("War").assertDoesNotExist()
+        compose.onNodeWithText("Solitaire").assertExists()
+
+        // Chosen again, it is let go of
+        compose.onNodeWithText("6+").performClick()
+        compose.onNodeWithText("War").assertExists()
     }
 
     @Test

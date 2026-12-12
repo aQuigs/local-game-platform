@@ -170,6 +170,7 @@ class RoomTest {
         room.place.first { it.players.size == 3 }
 
         assertTrue(room.change(newer, Rules.DEFAULT))
+        assertEquals(2, room.seated)
         assertTrue(room.deal())
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
