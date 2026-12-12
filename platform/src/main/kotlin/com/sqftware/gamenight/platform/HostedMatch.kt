@@ -31,9 +31,9 @@ internal val LONGEST_WAIT = 300.milliseconds
 @Serializable
 internal data class Moment(val since: Int, val after: Long)
 
-/** Runs this match on this device, and answers with a link to each of its seats. [onOver] is told once how it ends. */
+/** Runs this match on this device alone, and answers with a link to each of its seats. [onOver] is told once how it ends. */
 fun Match<*>.hosted(pace: Pace = Pace.UNHURRIED, isPutAway: () -> Boolean = { false }, onOver: (Outcome) -> Unit = {}): List<SeatLink> =
-    HostedMatch(this, pace = pace, isPutAway = isPutAway, onOver = onOver).links
+    HostedMatch(onOnePhone(), pace = pace, isPutAway = isPutAway, onOver = onOver).links
 
 /**
  * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get

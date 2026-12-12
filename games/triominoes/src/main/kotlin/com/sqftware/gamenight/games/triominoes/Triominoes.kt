@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
@@ -102,7 +103,7 @@ object Triominoes : Game<TriominoesState> {
     }
 
     override fun choices(state: TriominoesState, seat: Seat): List<Choice<TriominoesState>> = when {
-        state.isOver -> listOf(nextRound.then { state.gathered() })
+        state.isOver -> listOf(nextRound.together { state.gathered() })
         state.turn == null -> if (state.hands.getValue(seat).isEmpty()) listOf(Move.Flip(pool, hand(seat), "Draw ${state.each} tiles").then { state.taking(seat, state.each).begun() }) else emptyList()
         seat != state.turn -> emptyList()
         else -> state.fits(seat).map { fit -> Move.Play(hand(seat), listOf(fit.position), pile(fit.place)).then { state.played(seat, fit) } }
