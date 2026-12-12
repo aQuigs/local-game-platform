@@ -66,8 +66,8 @@ class ChatNearbyTest : PhonesNearby() {
         shoot("chat-typing", KEYBOARD)
         touch("Send")
         bea.hears("Ready when you are")
-        bea.says("Deal!")
-        awaitText("Deal!")
+        bea.says("Rules are at www.pagat.com/war/war.html. Deal!")
+        awaitText("Rules are at www.pagat.com/war/war.html. Deal!")
         shoot("chat")
         close()
 
