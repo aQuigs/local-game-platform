@@ -81,6 +81,9 @@ export const ORDERS = {
     suit: (card, acesLow) => (isMahjong(card) ? mahjongRow(card) * 10 + card.number : isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
 };
 
+/** Whether the orders of a hand differ, as they do not where no card of a deck has a color. */
+export const haveOrders = (hand) => hand.pieces.some((piece) => !isColored(piece) || piece.color);
+
 /** What a hand can be sorted by, as its player would say it. */
 export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : hand.pieces.some(isMahjong) ? { rank: 'number', suit: 'suit' } : { rank: 'rank', suit: 'suit' });
 

@@ -124,7 +124,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
         val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
-        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }
+        val seen = pile.jsonObject.getValue("pieces").jsonArray.dropLast(if (name in TOPPED) 1 else 0).filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }
 
         seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
     }
@@ -133,8 +133,11 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         /** What the games call the piles only their owners see, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
         val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles")
 
+        /** What the games call the piles whose top card everyone sees, and no other. */
+        val TOPPED = setOf("stockpile")
+
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "pool", "papers", "spoons", "spoon", "shown") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "pool", "papers", "spoons", "spoon", "shown", "build") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

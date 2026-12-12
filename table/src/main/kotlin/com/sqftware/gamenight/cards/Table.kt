@@ -20,6 +20,9 @@ enum class Faces {
 
     /** Seen by every seat but that one, as with a card held to its forehead. */
     OTHERS,
+
+    /** Face down but for the top card, which every seat sees. */
+    TOP,
     DOWN,
 }
 
@@ -130,7 +133,13 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
         val shown = pile.faces == Faces.UP || pile.faces == if (id.seat == seat) Faces.OWNER else Faces.OTHERS
         val secret = if (!shown && seat in pile.peekers) pile.cards else emptyList()
 
-        PileView(id, pile.label, pile.layout, if (shown) pile.cards else pile.cards.map { null }, pile.place, pile.gaps, stakes[id].orEmpty(), pile.kind, secret = secret)
+        val pieces = when {
+            shown -> pile.cards
+            pile.faces == Faces.TOP -> pile.cards.dropLast(1).map { null } + pile.cards.takeLast(1)
+            else -> pile.cards.map { null }
+        }
+
+        PileView(id, pile.label, pile.layout, pieces, pile.place, pile.gaps, stakes[id].orEmpty(), pile.kind, secret = secret)
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

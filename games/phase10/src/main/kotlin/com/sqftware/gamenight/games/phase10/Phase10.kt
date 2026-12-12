@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.isWild
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
