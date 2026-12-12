@@ -254,7 +254,8 @@ enum class Sound {
  * Something a table keeps that no pile shows: a score, a bid, the tricks a side has taken, the trump suit. [seats] is
  * whose it is: one seat, partners, or with none the whole table's. A [value] may be empty where the [label] says it all,
  * as for the dealer. One that [isSecret] is for nobody else who looks at the same screen, and with no seats it is told
- * in place of what its seat is to do.
+ * in place of what its seat is to do. The first of a seat's that is an amount is what it came to, for the result of the
+ * game to say.
  */
 @Serializable
 data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet(), val isSecret: Boolean = false)

@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -43,11 +44,11 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
@@ -134,6 +135,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             value = true
         }
     }
+    var isResultAside by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
@@ -165,8 +167,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     view = if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
                     moves = settled.mapValues { openly(it.value.moves) },
-                    // A game that is over has its own say of what comes next
-                    holdup = if (over) null else holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true }),
+                    holdup = when {
+                        !over -> holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true })
+                        isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
+                        else -> null
+                    },
                     live = settled.mapValues { openly(it.value.live) },
                     peek = peek,
                     timer = shown.timer,
@@ -195,9 +200,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 onNotebook = { noting = true }.takeIf { pencil != null && shown.view.notebook != null && !hidden },
             )
 
-            shown.outcome?.takeIf { resultDue }?.let { outcome ->
+            // Below the way out of the game, which it comes before
+            BackHandler(enabled = isResultAside) { isResultAside = false }
+            shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, said = shown.view.notice) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }) }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onAside = { isResultAside = true }) }
             }
         }
     }
@@ -302,12 +309,13 @@ private fun settled(snapshot: Snapshot?): Settled {
     return Settled(now.moves, live, onMove = { offered = offered.making(it) })
 }
 
-/** How the game ended. What it [said] comes first, since only the game knows what its result means. */
+/** How the game ended, over the table as the last [view] has it. What that says comes first, since only the game knows what its result means. */
 @Composable
-private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, said: Notice?, next: @Composable () -> Unit) {
+private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, view: TableView, next: @Composable () -> Unit) {
     val ordinals = stringArrayResource(R.array.places)
+    val said = view.notice
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.BottomCenter) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
                 // What to do next stays in view under it, however long it is
@@ -318,23 +326,26 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
                         Text(said.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                     }
 
-                    if (players.size > 1) outcome.places.forEachIndexed { place, seats ->
+                    // One place for all is a draw, which the game has mostly said
+                    if (outcome.places.size > 1 || said == null && players.size > 1) outcome.places.forEachIndexed { place, seats ->
                         val names = players.filter { it.seat in seats }.joinToString { it.name }
                         // A place past the last one there is a word for is given as its number
                         val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }
 
-                        Text(
-                            stringResource(R.string.over_place, ordinal, names),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (seats.any { it in mine }) FontWeight.Bold else FontWeight.Normal,
-                            textAlign = TextAlign.Center,
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                stringResource(R.string.over_place, ordinal, names),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (seats.any { it in mine }) FontWeight.Bold else FontWeight.Normal,
+                                textAlign = TextAlign.Center,
+                            )
+                            view.scoreOf(seats)?.let { SmallPrint(listOf(it)) }
+                        }
                     }
                 }
 
                 Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
                     next()
-                    ChatButton()
                 }
             }
         }
@@ -342,25 +353,29 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, s
 }
 
 @Composable
-private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit) {
-    when (role) {
-        is Role.OnePhone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_done to role.onLeave)
-        is Role.Host if isAlone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby)
-        is Role.Host -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby, R.string.vote to role.onVote)
+private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onAside: () -> Unit) {
+    if (role is Role.Guest) {
+        Text(if (role.returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
 
-        is Role.Guest -> {
-            Text(if (role.returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
+    // On as few lines as they fit, as on a phone held sideways each takes one from the places above
+    Buttons(alignment = Alignment.CenterHorizontally) {
+        when (role) {
+            is Role.OnePhone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_done to role.onLeave)
+            is Role.Host if isAlone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby)
+            is Role.Host -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby, R.string.vote to role.onVote)
+            is Role.Guest -> OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
         }
+
+        TextButton(onAside) { Text(stringResource(R.string.over_aside)) }
+        ChatButton()
     }
 }
 
 @Composable
 private fun Choices(main: Int, onMain: () -> Unit, vararg others: Pair<Int, () -> Unit>) {
-    Buttons(alignment = Alignment.CenterHorizontally) {
-        for ((other, onOther) in others) {
-            OutlinedButton(onClick = onOther) { Text(stringResource(other)) }
-        }
-        Button(onClick = onMain) { Text(stringResource(main)) }
+    for ((other, onOther) in others) {
+        OutlinedButton(onClick = onOther) { Text(stringResource(other)) }
     }
+    Button(onClick = onMain) { Text(stringResource(main)) }
 }

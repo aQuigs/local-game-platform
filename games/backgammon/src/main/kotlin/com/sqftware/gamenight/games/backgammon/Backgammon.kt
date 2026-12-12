@@ -193,7 +193,7 @@ object Backgammon : Game<BackgammonState> {
     override fun view(state: BackgammonState, seat: Seat): TableView {
         val colors = seats(2).map { Fact(it.color.word, seats = setOf(it)) }
         val scores = if (state.target == 1) emptyList() else state.scores.facts()
-        val cube = state.cube?.let { Fact("Cube", "${it.stakes}", setOfNotNull(it.owner)) }
+        val cube = state.cube?.takeIf { outcome(state) == null }?.let { Fact("Cube", "${it.stakes}", setOfNotNull(it.owner)) }
 
         // A single game is won in words of its own, as with a gammon
         val won = outcome(state)?.takeIf { state.target > 1 }?.lastWord()

@@ -120,6 +120,7 @@ a { color: var(--gold); }
 .ballot small { max-width: 100%; min-height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ballot strong { position: absolute; top: 8px; left: 8px; color: var(--gold); }
 .places li > :first-child { flex: none; }
+.places small { display: block; color: var(--soft); font-weight: 400; }
 .places li { justify-content: flex-start; padding: 3px 0; font-size: 1.1rem; }
 .status { color: var(--soft); }
 .standings { border-spacing: 0 6px; }
@@ -144,9 +145,10 @@ a { color: var(--gold); }
 .sought div.triangle_down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
 /* The last play is seen before the result covers it */
 .late { animation: appear .3s 1s both; }
-.table:has(.board, .paper, .pad, .peg-board, .pond) > .late { display: flex; animation-delay: 2.5s; background: #0006; }
-/* And most of its board after that */
-.table:has(.board, .paper, .pad, .peg-board, .pond) > .late .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
+.table:has(.board, .paper, .pad, .peg-board, .pond) > .late { animation-delay: 2.5s; }
+/* And most of the table after that */
+.ending { display: flex; background: #0006; }
+.ending .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
 
 /* A count of what is unread takes no room, so that nothing moves as it comes and goes */

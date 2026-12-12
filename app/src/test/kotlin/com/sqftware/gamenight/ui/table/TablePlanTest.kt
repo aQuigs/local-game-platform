@@ -4,11 +4,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.twoJokers
+import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Peg
 import com.sqftware.gamenight.table.PieceKind
@@ -17,10 +20,14 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.Sheet
+import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
@@ -152,6 +159,27 @@ class TablePlanTest {
 
         assertEquals(listOf("Trump_spades"), said(seat = null))
         assertEquals(listOf(listOf("Score_45", "Bid_3"), listOf("Dealer"), listOf("Score_45"), emptyList()), seats(4).map(::said))
+    }
+
+    @Test
+    fun aPlaceSaysTheAmountThatThoseInItCameTo() {
+        fun score(seats: Set<Seat>, vararg facts: Fact) = TableView(emptyList(), facts = facts.toList()).scoreOf(seats)
+        val both = setOf(ann, bea)
+
+        assertEquals("Score 43", score(setOf(ann), Fact("Dealer", seats = setOf(ann)), Fact("Score", "43", setOf(ann)), Fact("This hand", "10", setOf(ann))))
+        assertEquals("$1,010", score(setOf(ann), Fact("Car", seats = setOf(ann)), Fact("$1,010", seats = setOf(ann))))
+        assertNull(score(setOf(ann), Fact("White", seats = setOf(ann))))
+        assertNull(score(both, Fact("Score", "3", setOf(ann)), Fact("Score", "4", setOf(bea))))
+        assertEquals("Total 231", TableView(emptyList(), sheet = Sheet(listOf(SheetLine("Total", listOf("90", "231"), sum = true)))).scoreOf(setOf(bea)))
+    }
+
+    @Test
+    fun bothSidesOfAGameOfPartnersHaveTheirScore() {
+        for (game in listOf(Spades, Euchre)) {
+            val view = Match.start(game, players = 4, Rules.DEFAULT, seed = 1).snapshot(Seat(0)).view
+
+            assertEquals(game.name, listOf("Score 0", "Score 0"), partners.map(view::scoreOf))
+        }
     }
 
     @Test

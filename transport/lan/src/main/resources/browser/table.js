@@ -130,7 +130,7 @@ const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, and its notebook open if there are `notes`. */
-export function table({ place, showing, returning, chat }, offer, { order, notes }, act) {
+export function table({ place, showing, returning, chat }, offer, { order, isAside, notes }, act) {
     /** What the game says, with players' names for the seats it speaks of. */
     const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
@@ -370,11 +370,13 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     /** Marks where the cash of a seat is, or with none the bank's, as the app's `purse`. */
     const purse = (seat) => view.cash && { 'data-purse-of': seat ?? 'bank', 'data-cash': seat === undefined ? -view.cash.reduce((sum, each) => sum + each, 0) : view.cash[seat] };
 
+    const wordsOf = ({ label, value }) => (value ? `${label} ${value}` : label);
+
     /** What the table keeps that no pile shows: for a seat, or with none for everyone, either what all may see or what is `secret`. */
     function factsOf(seat, secret = false) {
         const facts = (view.facts ?? []).filter(({ seats: whose = [], isSecret = false }) => (seat === undefined ? !whose.length && isSecret === secret : whose.includes(seat)));
 
-        return named(facts.map(({ label, value }) => (value ? `${label} ${value}` : label)).join(' · '));
+        return named(facts.map(wordsOf).join(' · '));
     }
 
     const secrets = factsOf(undefined, true);
@@ -481,6 +483,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const [play, ...others] = offer.ready.values();
 
         return [
+            isAside && h('button', { onclick: () => act.setAside(false) }, 'Show the result'),
             offer.pressed.map((take) => button(named(take.word) ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${called(take.from)}`, take, lesser)),
             offer.says.map((say) => button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser)),
             offer.bid && button(named(offer.bid.word), offer.bid),
@@ -494,13 +497,25 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
     const said = view.notice && [place.players[view.notice.seat], plain(named(view.notice.text))].filter(Boolean).join(' ');
 
+    /** What seats that share a place came to, as the app's `scoreOf`. */
+    function scoreOf(tied) {
+        const last = view.sheet?.lines.at(-1);
+        const total = last?.sum ? last.marks.map((value, seat) => ({ label: last.label, value, seats: [seat] })) : [];
+        const kept = [...(view.scores ?? []).map(({ side, points }) => ({ label: 'Score', value: `${points}`, seats: side })), ...(view.facts ?? []).filter(({ isSecret }) => !isSecret), ...total];
+        const amounts = tied.filter((seat) => !view.partners?.includes(seat)).map((seat) => kept.find(({ label, value, seats: whose }) => whose?.includes(seat) && /^-?\$?\d/.test(value || label)));
+        const [score, ...others] = new Set(amounts.map((fact) => fact && wordsOf(fact)));
+
+        return score && !others.length && h('small', {}, score);
+    }
+
     function result() {
-        return h('div', { class: 'over late' }, h('section', { class: 'sheet' },
+        return h('div', { class: `over ending ${isAside === undefined ? 'late' : ''}` }, h('section', { class: 'sheet' },
             h('h1', {}, 'Game over'),
             said && h('h2', {}, said),
-            place.players.length > 1 && h('ol', { class: 'places' }, showing.places.map((tied, index) =>
-                h('li', { class: tied.includes(near.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])))))),
+            (showing.places.length > 1 || !said && place.players.length > 1) && h('ol', { class: 'places' }, showing.places.map((tied, index) =>
+                h('li', { class: tied.includes(near.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])), scoreOf(tied))))),
             h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.players[0]} to deal`),
+            h('button', { onclick: () => act.setAside(true) }, 'See the table'),
             chatButton(chat, act),
             h('button', { onclick: act.leave }, 'Leave'),
         ));
@@ -543,7 +558,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),
-        showing.places && result(),
+        showing.places && !isAside && result(),
         notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),
     );
 }

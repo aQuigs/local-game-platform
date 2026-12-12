@@ -351,6 +351,8 @@
     <string name="over_done">Done</string>
     <string name="over_lobby">Back to the lobby</string>
     <string name="over_again">Play again</string>
+    <string name="over_aside">See the table</string>
+    <string name="over_result">Show the result</string>
     <string-array name="places">
         <item>1st</item>
         <item>2nd</item>

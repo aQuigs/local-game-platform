@@ -93,7 +93,7 @@ private fun RiskState.facts(): List<Fact> {
     val ofSeats = contenders.seats.flatMap { seat ->
         val cards = hand(seat).size.let { if (it == 1) "1 card" else "$it cards" }
 
-        listOf("${tokens[seat.index].name} ${ownedBy(seat).size}", if (seat in contenders.stillIn) cards else "out").map { Fact(it, seats = setOf(seat)) }
+        listOf(Fact(tokens[seat.index].name, "${ownedBy(seat).size}", setOf(seat)), Fact(if (seat in contenders.stillIn) cards else "out", seats = setOf(seat)))
     }
 
     return ofSeats + listOf(Fact("Next set", "$nextSet")).filter { rules[Risk.rising] }
