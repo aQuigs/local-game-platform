@@ -316,11 +316,11 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const sort = printed ? `printed ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => place.shade === 'BARE') ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
         // In the room of the board that they take the place of, for all to stay where it is
-        if (isChoosing) return h('div', { class: 'board around', style: style(print) }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
+        if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
 
         const { aspect } = lookOf(cells[0]);
 
-        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }) }, slant?.sheet(cells), cells.map(cell));
+        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }), ...purse() }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -351,6 +351,9 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             (whose(pile) === undefined ? wheel(pile) : piles.findIndex((other) => whose(other) === whose(pile)) === at && owned(whose(pile)))));
     }
 
+    /** Marks where the cash of a seat is, or with none the bank's, as the app's `purse`. */
+    const purse = (seat) => view.cash && { 'data-purse-of': seat ?? 'bank', 'data-cash': seat === undefined ? -view.cash.reduce((sum, each) => sum + each, 0) : view.cash[seat] };
+
     /** What the table keeps that no pile shows: for a seat, or with none for everyone. */
     function factsOf(seat) {
         const facts = (view.facts ?? []).filter(({ seats: whose = [] }) => (seat === undefined ? !whose.length : whose.includes(seat)));
@@ -367,7 +370,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         const isSecret = view.facts?.some((fact) => fact.isSecret && fact.seats?.includes(seat));
 
-        return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)) },
+        return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)), ...purse(seat) },
             h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
     }
 

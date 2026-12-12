@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.Soldier
 import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.pieces.bills
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -143,6 +144,27 @@ class TravelsTest {
 
         assertEquals(listOf(Payment(PileId("stack"), PileId("pot"), listOf(1, 1, 1))), payments(before, table(stack = listOf(5, 1, 1), pot = listOf(1, 1, 1, 1), hand = emptyList())))
         assertEquals(emptyList<Payment>(), payments(before, table(stack = listOf(25, 5, 5), pot = listOf(1), hand = emptyList())))
+    }
+
+    @Test
+    fun cashGoesBetweenSeatsAndWhatNoneOfThemGainsOrLosesIsTheBanks() {
+        fun bills(from: PileId, to: PileId, vararg worths: Int) = Payment(from, to, worths.toList(), areBills = true)
+        fun paid(vararg now: Int) = payments(TableView(emptyList(), cash = listOf(1500, 1500, 100)), TableView(emptyList(), cash = now.toList()))
+        val (ann, bea, cat) = List(3) { purse(Seat(it)) }
+        val bank = purse(seat = null)
+
+        assertEquals("rent", listOf(bills(ann, bea, 20, 5, 1)), paid(1474, 1526, 100))
+        assertEquals("a property", listOf(bills(ann, bank, 100, 100, 100, 50)), paid(1150, 1500, 100))
+        assertEquals("passing GO", listOf(bills(bank, cat, 100, 100)), paid(1500, 1500, 300))
+        assertEquals("from each of the others", listOf(bills(ann, cat, 10), bills(bea, cat, 10)), paid(1490, 1490, 120))
+        assertEquals("nothing", emptyList<Payment>(), paid(1500, 1500, 100))
+        assertEquals("the first of a game", emptyList<Payment>(), payments(TableView(emptyList()), TableView(emptyList(), cash = listOf(1500))))
+    }
+
+    @Test
+    fun onlySoManyBillsAreDrawnWhateverAnotherPhoneSends() {
+        assertEquals(List(6) { 500 }, bills(Int.MAX_VALUE))
+        assertEquals(emptyList<Int>(), bills(Int.MIN_VALUE))
     }
 
     /** Dice at seat [at], or in the middle, each by its face or null where it is not seen. */
