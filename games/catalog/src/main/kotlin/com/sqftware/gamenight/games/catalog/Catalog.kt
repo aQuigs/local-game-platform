@@ -12,6 +12,7 @@ import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.codenames.Codenames
 import com.sqftware.gamenight.games.coup.Coup
 import com.sqftware.gamenight.games.cribbage.Cribbage
+import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -85,6 +86,7 @@ val Catalog: List<Game<*>> = listOf(
     Codenames,
     Coup,
     Cribbage,
+    DealOrNoDeal,
     DiceJiuJitsu,
     Dominoes,
     Euchre,

@@ -254,9 +254,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
     }
 
-    /** A vote names its games and their pieces to everyone at the table, whatever each can show. */
+    /** A vote names the pieces of its games to everyone at the table, all of whom can show those games. */
     @Test
-    fun everyDeviceKnowsThePiecesTheGameIsListedUnder() = assertEquals(FIRST_WIRE, WIRE_WORDS["PieceKind.${game.medium}"]?.since)
+    fun whoeverCanShowTheGameKnowsThePiecesItIsListedUnder() = assertTrue("${game.medium}", WIRE_WORDS.getValue("PieceKind.${game.medium}").since <= game.wire)
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {

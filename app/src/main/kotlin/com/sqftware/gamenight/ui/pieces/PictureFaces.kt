@@ -78,4 +78,5 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.STREETS -> pictured(streets)
     PrintedBoard.WORLD -> pictured(world)
     PrintedBoard.ROAD -> pictured(road)
+    PrintedBoard.STUDIO -> studio()
 }

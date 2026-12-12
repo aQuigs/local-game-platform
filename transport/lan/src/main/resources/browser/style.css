@@ -621,6 +621,21 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 
+/* The set of a game show, whose panels take up all of their cells, as the app's PanelFace has them */
+.board.printed.studio { background: radial-gradient(farthest-side at 50% 20%, #2b3f86, #111a40 50%, #05070f); }
+.cell.bare:has(.panel) .slot { width: 100%; height: 100%; margin: 0; padding: 1px; }
+.card.panel { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 700 1em/1.1 Jost, sans-serif; }
+.card.panel.dim { opacity: .22; filter: none; }
+.panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
+.card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
+.panel.apart > div { flex-direction: row; justify-content: space-between; }
+.panel:is(.CASE, .OPEN_CASE) { color: var(--ink); }
+.panel:is(.CASE, .OPEN_CASE)::before { content: ""; position: absolute; border: 1px solid #0008; border-radius: 4px; }
+.panel.CASE::before { inset: 13% 0 0; background: linear-gradient(#fff, #e4e7ea) 50% 45% / 82% 77% no-repeat, linear-gradient(#f4f6f8, #b4bac2 33%, #dde1e5 67%, #8a9099); }
+.panel.CASE::after { content: ""; position: absolute; inset: 3% 36% 87%; border: solid #8a9099; border-width: 2px 2px 0; border-radius: 4px 4px 0 0; }
+.panel.OPEN_CASE::before { inset: 0 4% 30%; background: linear-gradient(#fff, #e4e7ea) 50% 50% / 94% 72% no-repeat, linear-gradient(#f4f6f8, #b4bac2 33%, #dde1e5 67%, #8a9099); }
+.panel.OPEN_CASE::after { content: ""; position: absolute; inset: 70% 0 0; clip-path: polygon(4% 0, 96% 0, 100% 60%, 100% 100%, 0 100%, 0 60%); background: linear-gradient(#15171b 60%, #dde1e5 60%, #8a9099); }
+
 /* A card with a word on it, and what is laid over it, as the app's BadgeFace has them */
 .card.badge, .badges .card.empty { height: calc(var(--card) * .64); border-radius: calc(var(--card) * .06); overflow: hidden; }
 .card.badge { --ink: #f3e3cc; --faint: #8a7e6c; background: var(--ink); box-shadow: var(--ring, 0 1px 3px #0006); color: #000; text-transform: uppercase; white-space: nowrap; }

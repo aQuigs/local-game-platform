@@ -1,0 +1,188 @@
+package com.sqftware.gamenight.ui.pieces
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
+import com.sqftware.gamenight.ui.LocalWording
+
+/** What is written on one may be whatever another phone sends. */
+private const val LONGEST = 300
+
+/**
+ * How a panel is drawn, the [ink] of its words, and their share of it: of its width, of its height, and of that above them. What leads up to
+ * them is over them, or if those are [apart], as large and at the other end. As `MAKES` in panels.js.
+ */
+private class PanelLook(val ink: Color, val across: Float, val high: Float, val above: Float = (1 - high) / 2, val apart: Boolean = false, val draw: DrawScope.() -> Unit = {})
+
+private val PanelMake.look get() = when (this) {
+    PanelMake.PLAIN -> Plain
+    PanelMake.CASE -> Case
+    PanelMake.OPEN_CASE -> OpenCase
+    PanelMake.SUM -> Sum
+}
+
+private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
+private val Plate = listOf(Color.White, Color(0xFFE4E7EA))
+private val Foam = Color(0xFF15171B)
+private val Gold = listOf(Color(0xFFF0C800), Color(0xFFFFF9CF), Color(0xFFF7D820))
+private val GoldEdge = Color(0xFF6B4E00)
+
+private val Plain = PanelLook(Color.White, across = 0.96f, high = 0.96f)
+
+private val Case = PanelLook(Ink, across = 0.7f, high = 0.6f, above = 0.26f) {
+    val thick = size.height * 0.05f
+
+    drawRoundRect(Silver.last(), Offset(size.width * 0.36f, thick), Size(size.width * 0.28f, size.height * 0.2f), CornerRadius(thick * 1.5f), Stroke(thick))
+    silver(left = 0f, top = 0.13f, right = 1f, bottom = 1f)
+    plate(left = 0.09f, top = 0.23f, right = 0.91f, bottom = 0.9f)
+}
+
+/** Its lid stands up behind what was in it. */
+private val OpenCase = PanelLook(Ink, across = 0.84f, high = 0.46f, above = 0.12f) {
+    val inside = Path().apply {
+        moveTo(size.width * 0.04f, size.height * 0.7f)
+        lineTo(size.width * 0.96f, size.height * 0.7f)
+        lineTo(size.width, size.height * 0.9f)
+        lineTo(0f, size.height * 0.9f)
+        close()
+    }
+
+    silver(left = 0.04f, top = 0f, right = 0.96f, bottom = 0.7f)
+    plate(left = 0.07f, top = 0.1f, right = 0.93f, bottom = 0.6f)
+    drawPath(inside, Foam)
+    silver(left = 0f, top = 0.88f, right = 1f, bottom = 1f)
+}
+
+private val Sum = PanelLook(Color.Black, across = 0.94f, high = 0.9f, apart = true) {
+    drawRect(Brush.linearGradient(Gold))
+    drawRect(GoldEdge, style = Stroke(1.dp.toPx()))
+}
+
+private fun DrawScope.part(left: Float, top: Float, right: Float, bottom: Float) = Rect(size.width * left, size.height * top, size.width * right, size.height * bottom)
+
+private fun DrawScope.silver(left: Float, top: Float, right: Float, bottom: Float) {
+    val box = part(left, top, right, bottom)
+    val corner = CornerRadius(size.minDimension * 0.06f)
+
+    drawRoundRect(Brush.verticalGradient(Silver, box.top, box.bottom), box.topLeft, box.size, corner)
+    drawRoundRect(Color.Black, box.topLeft, box.size, corner, Stroke(Dp.Hairline.toPx()), alpha = 0.5f)
+}
+
+private fun DrawScope.plate(left: Float, top: Float, right: Float, bottom: Float) {
+    val box = part(left, top, right, bottom)
+
+    drawRect(Brush.verticalGradient(Plate, box.top, box.bottom), box.topLeft, box.size)
+}
+
+/** How much of the height is for what leads up to the words. */
+private const val LEAD = 0.3f
+
+/** A [panel] with the words on it as large as fit. */
+@Composable
+internal fun PanelFace(panel: Panel, modifier: Modifier) {
+    val look = panel.make.look
+    val (lead, words) = listOf(panel.lead, panel.words).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
+
+    BoxWithConstraints(modifier.drawBehind(look.draw), Alignment.TopCenter) {
+        val (width, height) = maxWidth * look.across to maxHeight * look.high
+
+        @Composable
+        fun Print(text: String, share: Float, size: Float = sizeOf(text, width / height, share)) {
+            if (text.isNotEmpty()) PanelText(text, height * size, look.ink)
+        }
+
+        Box(Modifier.size(maxWidth, maxHeight * look.above + height), Alignment.BottomCenter) {
+            if (look.apart) {
+                val size = sizeOf("$lead $words", width / height, 1f)
+
+                Row(Modifier.size(width, height), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Print(lead, 1f, size)
+                    Print(words, 1f, size)
+                }
+            } else {
+                val share = if (lead.isEmpty()) 0f else if (words.isEmpty()) 1f else LEAD
+
+                Column(Modifier.size(width, height), Arrangement.Center, Alignment.CenterHorizontally) {
+                    Print(lead, share)
+                    Print(words, 1 - share)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelText(words: String, size: Dp, ink: Color) {
+    val isLine = ' ' !in words
+    val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, FontWeight.Bold, fontFamily = Lettering, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading)
+
+    // The font asks for more room around a line than a panel has
+    if (isLine) PrintedLine(words, size, style) else Text(words, style = style.copy(lineHeight = LINE.em))
+}
+
+private const val LINE = 1.1f
+private const val SPACE = 0.3f
+
+/** The letters of that print that are wider or narrower than most, by how wide they are at most, for its height. */
+private val Widths = mapOf("W" to 1.05f, "MQGHNOm%…—–" to 0.9f, "ACDKUVXw4&@" to 0.77f, "cksvxyz1" to 0.55f, "IJfijlrt.,:;'’!|()-" to 0.4f)
+    .flatMap { (letters, wide) -> letters.map { it.code to wide } }.toMap()
+private const val WIDE = 0.66f
+
+/** Of one that is as wide as it is tall, as emoji and those of Chinese are, which come from here on. */
+private const val SQUARE = 1.25f
+private const val SQUARES = 0x2E80
+
+private fun widthOf(letter: Int) = Widths[letter] ?: if (letter < SQUARES) WIDE else SQUARE
+
+/** The size of the largest print in which [words] fit in a box so [wide] and [high], in lines that end between them, as `sizeOf` in panels.js has it. */
+internal fun sizeOf(words: String, wide: Float, high: Float): Float =
+    generateSequence(high / LINE) { it * 0.94f }.first { size -> linesOf(words, wide / size) * LINE * size <= high || size < high / 40 }
+
+private fun linesOf(words: String, wide: Float): Float {
+    val lengths = words.split(' ').map { word -> word.codePoints().toArray().map(::widthOf).sum() }
+    if (lengths.max() > wide) return Float.POSITIVE_INFINITY
+
+    var lines = 1f
+    var used = -SPACE
+    for (length in lengths) {
+        val isNew = used + SPACE + length > wide
+
+        if (isNew) lines++
+        used = if (isNew) length else used + SPACE + length
+    }
+
+    return lines
+}
+
+private val Wall = listOf(Color(0xFF2B3F86), Color(0xFF111A40), Color(0xFF05070F))
+
+/** The set that panels are on, lit from above. */
+internal fun Modifier.studio() = drawBehind { drawRect(Brush.radialGradient(Wall, Offset(size.width / 2, size.height * 0.2f), size.maxDimension * 0.8f)) }

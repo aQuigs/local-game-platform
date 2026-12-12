@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -31,6 +33,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -73,6 +76,8 @@ import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -80,6 +85,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.ui.pieces.PanelFace
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.pictured
@@ -172,6 +178,9 @@ private const val HOP_LATER_MILLIS = 60
 /** How often the rings around what won on an upright board swell, and how long that takes them. */
 private const val BEATS = 4
 private const val BEAT_MILLIS = 300
+
+/** How much there is left to see of a panel that is only to be looked past. */
+private const val PASSED = 0.22f
 
 /** Where a pile lies on a board: all of it, what of that is its cell, how wide a [piece] of it is, how far those are turned, and where in it each lies. */
 class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val turn: Float = 0f, val at: (Int) -> DpOffset) {
@@ -415,6 +424,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, m
 
                         if (pile.layout == PileLayout.ROW) {
                             BoardRow(pile, owner, touches[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
+                        } else if (pile.kind == PieceKind.PANEL) {
+                            PanelCell(pile, owner, touches[pile.id], at(spread.all))
                         } else {
                             val why = glow(cell, pile)
                             val isRinged = why != null && board.ground.hides && pile.pieces.isNotEmpty()
@@ -486,6 +497,16 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
 
         Offset(at.x.toPx(), (at.y - aloft).toPx()) + if (drag.pile == pile.id && index == moves) drag.by else Offset.Zero
     })
+}
+
+/** Part of the set of a show, which takes up all of its cell but for a seam around it. */
+@Composable
+private fun PanelCell(pile: PileView, owner: SeatUi?, touch: Touch?, modifier: Modifier) {
+    val picking = if (touch is Touch.Pieces && touch.offer.canTouch(pile.id, 0)) Modifier.picking(touch, pile, 0, 0.dp) else Modifier
+
+    Crossfade(pile.pieces.singleOrNull() as? Panel, modifier.padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) { panel ->
+        if (panel != null) PanelFace(panel, Modifier.fillMaxSize().alpha(if (0 in pile.faded) PASSED else 1f))
+    }
 }
 
 /** A pile that has the rest of the board to itself, in the middle of it. */
