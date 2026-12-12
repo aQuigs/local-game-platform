@@ -1,6 +1,7 @@
 import { comparable } from './heard.js';
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots, pictureAt } from './pieces.js';
+import { act } from './props.js';
 import { sound } from './sound.js';
 
 // How long the first die of a roll takes to come to rest, how much longer each one after it, and how often it shows another face
@@ -39,18 +40,20 @@ export function roll(page, places) {
     const dice = [...page.querySelectorAll('[data-die]')].filter(({ dataset }) => places.includes(dataset.die));
 
     const tray = dice[0]?.closest('.shaker');
-    const isWheel = dice.some((die) => die.matches('.spinner, [data-turn]'));
+    const isWheel = dice.some((die) => die.matches('.spinner, .prop, [data-turn]'));
     (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : clatter)();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     tray?.animate(Array.from({ length: 11 }, (_, step) => ({ translate: `${(step % 2 ? 1 : -1) * (10 - step) * .4}%` })), { duration: 700 });
-    dice.filter(({ dataset }) => dataset.face || dataset.turn).forEach(tumble);
+    dice.filter(({ dataset }) => dataset.face || dataset.turn || dataset.prop).forEach(tumble);
 }
 
 function tumble(die, position) {
-    const { turn: far } = die.dataset;
+    const { turn: far, axis = '', prop } = die.dataset;
+    if (prop) return act(die);
+
     if (far || die.matches('.spinner')) {
-        die.animate([{ rotate: `${-(far ?? SPIN)}deg` }, { rotate: '0deg' }], { duration: far ? COASTING : SPINNING, easing: 'cubic-bezier(0, 0, .2, 1)' });
+        die.animate([{ rotate: `${axis} ${-(far ?? SPIN)}deg` }, { rotate: `${axis} 0deg` }], { duration: far ? COASTING : SPINNING, easing: 'cubic-bezier(0, 0, .2, 1)' });
         return;
     }
 

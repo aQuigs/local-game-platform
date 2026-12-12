@@ -1,0 +1,55 @@
+package com.sqftware.gamenight.table
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Part of the set of a game show in which something moves by itself, once each time that its pile is rolled, and then stays where it came to.
+ * As a [Panel], it takes up all of its place. Where it goes is settled before it starts, for every screen to show the same.
+ */
+sealed interface Prop : Piece {
+    /** How long that takes. The page works out the same in `props.js`. */
+    val millis: Int
+}
+
+/**
+ * A board that stands upright, with [ROWS] of pegs and [SLOTS] under them, and a chip that falls through it, if any. Its [path] is how many
+ * half slots it is from the first: where it is let go, and then after each peg that it hits.
+ */
+@Serializable
+@SerialName("chipDrop")
+data class ChipDrop(val path: List<Int> = emptyList()) : Prop {
+    init {
+        require(path.isEmpty() || path.size == ROWS && path.all { it in HALVES } && path.zipWithNext().all { (from, to) -> to - from in setOf(-1, 1) }) { "No chip falls along $path" }
+    }
+
+    override val millis get() = if (path.isEmpty()) 0 else (ROWS + 1) * HIT
+
+    companion object {
+        const val SLOTS = 9
+
+        /** Their first is fallen past, as a chip is let go over a slot and those are over the gaps. */
+        const val ROWS = 13
+        val HALVES = 0..(SLOTS - 1) * 2
+
+        /** From one peg to the next. Into a slot it takes twice that. */
+        const val HIT = 300
+    }
+}
+
+/** A slope with so many [STEPS] up to a cliff, and a climber who goes [from] one of them up [to] another, or if that is past the last, over the edge. */
+@Serializable
+@SerialName("climb")
+data class Climb(val from: Int = 0, val to: Int = from) : Prop {
+    init {
+        require(from in 0..to && to <= STEPS + 1) { "Nobody climbs from $from to $to" }
+    }
+
+    override val millis get() = (to - from) * STEP + if (to > STEPS) FALL else 0
+
+    companion object {
+        const val STEPS = 25
+        const val STEP = 220
+        const val FALL = 1_200
+    }
+}

@@ -1,0 +1,240 @@
+grocery|2.49|Dozen eggs|Large white eggs in a carton
+grocery|4.09|Gallon of milk|Whole milk in a plastic jug
+grocery|2.29|Loaf of white bread|Sliced sandwich bread, 20 ounces
+grocery|4.29|Box of butter|Four salted sticks, one pound
+grocery|6.69|Package of bacon|Thick-cut smoked bacon, one pound
+grocery|6.79|Ground beef|One pound, 80 percent lean
+grocery|4.19|Chicken breast|One pound, boneless and skinless
+grocery|3.29|Block of cheddar cheese|Sharp cheddar, eight ounces
+grocery|1.89|Bunch of bananas|About three pounds, still a little green
+grocery|4.49|Bag of potatoes|Five pounds of russets for baking or mashing
+grocery|4.79|Carton of orange juice|No pulp, 52 ounces
+grocery|5.49|Tub of vanilla ice cream|A quart and a half, ready to scoop
+grocery|4.99|Box of cereal|Toasted oat rings, family-size box
+grocery|3.49|Jar of peanut butter|Creamy, 16 ounces
+grocery|3.79|Jar of strawberry jam|Made with real fruit, 18 ounces
+grocery|8.99|Bag of ground coffee|Medium roast, 12 ounces
+grocery|3.99|Box of tea bags|Black tea, 100 bags
+grocery|9.99|Bottle of olive oil|Extra virgin, 17 ounces
+grocery|1.69|Box of spaghetti|One pound, and dinner in ten minutes
+grocery|2.99|Jar of pasta sauce|Tomato and basil, 24 ounces
+grocery|1.29|Can of tuna|Chunk light tuna in water, five ounces
+grocery|1.99|Can of chicken noodle soup|Condensed, for when you have a cold
+grocery|1.09|Can of black beans|15 ounces, ready to heat
+grocery|1.79|Bag of white rice|Long grain, one pound
+grocery|3.59|Bag of sugar|White granulated sugar, four pounds
+grocery|2.99|Bag of flour|All-purpose flour, five pounds
+grocery|3.89|Bottle of ketchup|Squeeze bottle, 32 ounces
+grocery|1.99|Bottle of yellow mustard|Squeeze bottle, 14 ounces
+grocery|5.29|Jar of mayonnaise|30 ounces, for a lot of sandwiches
+grocery|4.79|Bag of potato chips|Salted, party-size bag
+grocery|3.99|Bag of tortilla chips|Corn chips, made for dipping
+grocery|3.49|Jar of salsa|Medium heat, 16 ounces
+grocery|4.99|Package of sandwich cookies|Chocolate with a vanilla cream filling
+grocery|2.49|Bag of baby carrots|Peeled and washed, two pounds
+grocery|3.49|Carton of strawberries|One pound, fresh and red
+grocery|5.99|Bag of apples|Three pounds, crisp and sweet
+grocery|1.29|Avocado|One, ripe for a day and a half
+grocery|0.79|Lemon|One, for tea or for fish
+grocery|2.49|Head of iceberg lettuce|For salads, burgers and tacos
+grocery|3.99|Bag of salad mix|Washed spring greens, five ounces
+grocery|5.99|Frozen pepperoni pizza|Rising crust, feeds about three
+grocery|2.29|Bag of frozen peas|12 ounces, also good on a bruise
+grocery|7.99|Rotisserie chicken|Whole, hot and ready to eat
+grocery|5.49|Package of hot dogs|Eight beef franks
+grocery|2.99|Hot dog buns|Pack of eight, for once the right number
+grocery|9.99|12-pack of cola|12-ounce cans
+grocery|5.99|Case of bottled water|24 bottles
+grocery|1.39|Cup of yogurt|Greek yogurt with fruit at the bottom
+grocery|7.49|Bottle of maple syrup|Pure maple syrup, eight ounces
+grocery|2.99|Box of pancake mix|Just add water, 32 ounces
+grocery|6.99|Jar of honey|Clover honey, 16 ounces
+grocery|5.99|Can of mixed nuts|Salted, 10 ounces
+grocery|3.49|Box of microwave popcorn|Three bags with butter flavor
+grocery|1.79|Chocolate bar|Milk chocolate, the checkout-lane size
+grocery|8.99|Toilet paper|Six mega rolls, two-ply
+grocery|6.49|Paper towels|Two big rolls
+grocery|12.99|Laundry detergent|Liquid, good for about 60 loads
+grocery|3.49|Bottle of dish soap|Cuts grease, about 18 ounces
+grocery|3.99|Tube of toothpaste|Mint, with fluoride and whitening
+grocery|19.99|Bag of dry dog food|Chicken and rice, 15 pounds
+small|28|Two-slice toaster|Wide slots, so it takes bagels too
+small|34|Electric kettle|Boils a quart and a half in minutes
+small|36|Drip coffee maker|Brews 12 cups and keeps them warm
+small|99|Single-cup coffee maker|One pod, one button, one cup
+small|48|Countertop blender|Crushes ice for smoothies
+small|32|Hand mixer|Five speeds and two beaters
+small|47|Six-quart slow cooker|Dinner cooks while you are at work
+small|89|Electric pressure cooker|Six quarts, with buttons for rice and stew
+small|84|Air fryer|Five quarts, crisp fries with little oil
+small|92|Countertop microwave oven|900 watts, with a turntable
+small|78|Toaster oven|Fits a nine-inch pizza
+small|43|Waffle maker|Flips for thick Belgian waffles
+small|29|Cast iron skillet|12 inches across and lasts for life
+small|119|Nonstick cookware set|Ten pieces, with glass lids
+small|74|Knife block set|12 knives and a pair of kitchen shears
+small|62|Enameled Dutch oven|Six quarts, for soups and bread
+small|26|Digital kitchen scale|Weighs up to 11 pounds, in ounces or grams
+small|38|Steam iron|With a spray and automatic shutoff
+small|58|Set of bath towels|Six thick cotton towels
+small|68|Queen sheet set|Cotton, with four pillowcases
+small|54|Down-alternative comforter|Queen size, machine washable
+small|39|Electric blanket|Throw size, with three heat settings
+small|57|Weighted blanket|15 pounds, like a long hug
+small|46|Memory foam pillows|A pair that keep their shape
+small|33|Box fan|20 inches, with three speeds
+small|56|Space heater|Ceramic, with a thermostat and a timer
+small|44|Humidifier|Cool mist, runs all night
+small|109|Cordless stick vacuum|Light, with a wall-mounted charger
+small|128|Carpet cleaner|Portable, for spots and stairs
+small|49|Electric toothbrush|Rechargeable, with a two-minute timer
+small|37|Hair dryer|1875 watts, with a cool-shot button
+small|42|Cordless beard trimmer|With a row of different guards
+small|27|Bathroom scale|Digital, for those who want to know
+small|35|Wireless mouse and keyboard|They run on batteries, with no cords
+small|59|Portable Bluetooth speaker|Waterproof, plays for about 12 hours
+small|139|Noise-canceling headphones|Over the ear, for planes and roommates
+small|72|Record player|Three speeds, built into a small suitcase
+small|64|Video doorbell|Shows who is at the door on your phone
+small|87|Cordless drill|With two batteries and a set of bits
+small|61|Home tool set|A hammer, pliers, wrenches and more in a case
+small|134|Electric leaf blower|Battery and charger included
+small|79|Four-person tent|Goes up in about ten minutes
+small|45|Sleeping bag|Warm down to about 30 degrees
+small|31|Folding camp chair|With a cup holder in each arm
+small|52|Hard-sided cooler|Holds 48 quarts, with wheels
+small|112|Carry-on suitcase|Hard shell, with four spinning wheels
+small|30|Basketball|Composite leather, indoor and outdoor
+small|25|Yoga mat|Extra thick, with a carrying strap
+small|94|Adjustable dumbbells|A pair, 50 pounds in all
+small|147|Acoustic guitar|Full size, for a beginner, with a bag
+small|41|Rice cooker|Holds eight cups cooked and keeps it warm
+small|53|Food processor|Eight cups, chops and slices
+small|67|Electric griddle|Cooks eight pancakes at once
+small|36|Immersion blender|Purees the soup right in the pot
+small|34|Burr coffee grinder|Manual, with a hand crank and a jar
+small|29|French press|Glass, makes eight small cups
+small|46|Wine glasses|A set of eight, with stems
+small|63|Dinnerware set|16 pieces of stoneware, service for four
+small|55|Flatware set|40 pieces of stainless steel, serves eight
+small|32|Wooden cutting board|Acacia, with a groove for the juice
+small|39|Glass food containers|Ten, with lids that really snap shut
+small|26|Electric can opener|Stands on the counter and opens hands-free
+small|69|Ice cream maker|Makes a quart and a half in half an hour
+small|28|Popcorn popper|Hot air, with no oil at all
+small|76|Bread machine|Bakes a two-pound loaf while you sleep
+small|48|Kitchen trash can|Steel, 13 gallons, with a foot pedal
+small|33|Desk lamp|LED, dims and charges a phone
+small|66|Floor lamp|Arched, with a linen shade
+small|38|Wall clock|24 inches across, with big numerals
+small|51|Full-length mirror|Five feet tall, leans or hangs
+small|73|Four-shelf bookcase|Wood finish, some assembly required
+small|88|Office chair|Mesh back, rolls and swivels
+small|27|Alarm clock radio|With a big display and a USB port
+small|43|Digital picture frame|Ten-inch screen, shows your own photos
+small|82|Electric shaver|Three heads, for wet or dry faces
+small|58|Heated foot massager|Kneads both feet at once
+small|31|Insulated water bottle|Steel, 40 ounces, with a straw lid
+small|71|Badminton and volleyball set|With a net, poles, rackets and a ball
+small|97|Cornhole set|Two wooden boards and eight bean bags
+small|49|Garden hose and reel|50 feet, winds up with a crank
+prize|400|55-inch 4K television|A smart TV with streaming built in
+prize|900|75-inch 4K television|Brighter and bigger than your neighbor's
+prize|500|Soundbar with subwoofer|Movie theater sound for the living room
+prize|1200|Laptop computer|14-inch screen, 16 gigabytes of memory
+prize|1900|Gaming desktop computer|With a graphics card for the latest games
+prize|650|Video game console|The newest kind, with one controller
+prize|1000|Smartphone|A new flagship with three cameras
+prize|600|Tablet with a stylus|11-inch screen, for drawing or movies
+prize|1300|Digital camera|Mirrorless, with a zoom lens
+prize|2200|French door refrigerator|Stainless steel, with an ice maker
+prize|900|Gas range|Five burners and a self-cleaning oven
+prize|700|Dishwasher|Stainless steel inside and very quiet
+prize|1700|Washer and dryer|A matching front-loading pair
+prize|600|Chest freezer|15 cubic feet, for half a cow
+prize|700|Espresso machine|Grinds the beans and froths the milk
+prize|500|Robot vacuum and mop|Empties itself into its own dock
+prize|600|Gas grill|Four burners and a side burner
+prize|1000|Pellet smoker|Low and slow, with a digital thermostat
+prize|900|Outdoor pizza oven|Burns gas and bakes a pizza in 90 seconds
+prize|2500|Leather sofa|Seats three, in brown top-grain leather
+prize|800|Power recliner|Leans back at the touch of a button
+prize|2000|Massage chair|Full body, with heat and zero gravity
+prize|1800|Sectional sofa|L-shaped, in gray fabric
+prize|1500|Dining table with six chairs|Solid wood, ready for Thanksgiving
+prize|2300|Bedroom set|Queen bed, dresser, mirror and nightstand
+prize|1200|Queen mattress|Memory foam and springs, 12 inches thick
+prize|2500|Adjustable bed|Queen, head and foot move, mattress included
+prize|500|Electric fireplace|Fits under the TV, with a mantel
+prize|900|Patio dining set|A table, six chairs and an umbrella
+prize|1300|Patio sofa set|Wicker, with cushions and a coffee table
+prize|250|Porch swing|Wooden, hung by chains, seats two
+prize|4200|Plug-in hot tub|Seats four and needs no electrician
+prize|4500|Barrel sauna|Cedar, with an electric heater, seats four
+prize|600|Above-ground pool|15 feet across, with a pump and a ladder
+prize|500|Trampoline|15 feet across, with a safety net
+prize|1600|Wooden backyard playset|Swings, a slide and a climbing wall
+prize|2500|Riding lawn mower|Gas engine, 42-inch deck
+prize|500|Self-propelled lawn mower|Gas engine, 21-inch deck
+prize|1100|Snow blower|Two-stage, gas engine, 24 inches wide
+prize|1000|Portable generator|Gas, keeps the fridge running in a storm
+prize|500|Pressure washer|Gas engine, for decks and driveways
+prize|1500|Garden shed|Eight by ten feet, resin, with a floor
+prize|1500|Electric bicycle|Goes about 40 miles on a charge
+prize|700|Mountain bike|Aluminum frame and disc brakes
+prize|600|Electric scooter|Folds up and goes 15 miles an hour
+prize|1000|Fishing kayak|Sit-on-top, 12 feet, with rod holders
+prize|250|Inflatable paddleboard|With a paddle, pump and backpack
+prize|1400|Treadmill|Folds up, with a big touch screen
+prize|1500|Exercise bike|With a screen for live classes
+prize|1000|Rowing machine|Uses air resistance, folds for storage
+prize|2500|Slate pool table|Eight feet long, with cues and balls
+prize|700|Table tennis table|Folds and rolls away, paddles included
+prize|500|Foosball table|Full size, with steel rods
+prize|800|Air hockey table|Seven feet long, with electronic scoring
+prize|600|Arcade cabinet|Stands up, with a dozen classic games
+prize|800|Digital piano|88 weighted keys, stand and bench
+prize|1000|Electronic drum set|Play all night with headphones on
+prize|2500|Grandfather clock|Six feet tall, in cherry wood, and it chimes
+prize|900|Sewing machine|Computerized, and it embroiders too
+prize|900|Telescope|Finds the planets by itself
+car|23500|Compact sedan|Seats five and gets 35 miles to the gallon
+car|25500|Compact hatchback|Easy to park, with fold-down rear seats
+car|23000|Subcompact SUV|Sits a little higher, front-wheel drive
+car|31000|Midsize sedan|A hybrid with room for five
+car|30000|Hybrid hatchback|Gets over 50 miles to the gallon
+car|34000|Compact SUV|All-wheel drive and a power liftgate
+car|46000|Three-row SUV|Seats seven, with a camera on every side
+car|43000|Minivan|Seats eight, with power sliding doors
+car|31500|Compact pickup truck|Four doors and a short bed, a hybrid
+car|38000|Midsize pickup truck|Four doors and four-wheel drive
+car|55000|Full-size pickup truck|Crew cab, V8 engine, tows five tons
+car|32000|Two-seat convertible|Soft top, manual gearbox, all fun
+car|36000|Sports coupe|Rear-wheel drive and 300 horsepower
+car|42000|Off-road SUV|Four doors that come off, and so does the top
+car|33000|Electric hatchback|Goes about 300 miles on a charge
+car|52000|Luxury sedan|Leather seats that heat and cool
+trip|6500|Week in Hawaii for two|Flights and an oceanfront hotel on Maui
+trip|7500|Ten days in Italy for two|Rome, Florence and Venice, with the trains
+trip|7000|Ten days in Japan for two|Tokyo and Kyoto, and the bullet train
+trip|5800|Alaska cruise for two|Seven nights with a balcony, and flights
+trip|11000|Kenyan safari for two|A week of game drives, lodges and flights
+trip|5000|Week in Paris for two|Flights and a hotel near the Seine
+trip|5500|Week in London for two|Flights, a hotel and two shows
+trip|8000|Theme parks for four|Five nights in Orlando, tickets and flights
+trip|3800|Week in Cancun for two|All-inclusive beach resort and flights
+trip|3200|Caribbean cruise for two|Seven nights with a balcony, from Miami
+trip|5500|Week in Ireland for two|Flights, a rental car and country inns
+trip|6000|Week in Iceland for two|Waterfalls, a rental car and flights
+trip|6800|Machu Picchu for two|Eight days in Peru, trains and flights
+trip|9500|Galapagos for two|A week of island hopping by boat, and flights
+trip|12000|Two weeks in Australia|For two: Sydney, the reef and flights
+trip|11500|Bora Bora for two|Six nights over the lagoon, and flights
+trip|5600|Week in Greece for two|Athens and Santorini, ferry and flights
+trip|4800|Costa Rica for two|A week of rain forest, beach and flights
+trip|4600|Ski week in Colorado|For two: a hotel, lift tickets and flights
+trip|3000|New York weekend for two|Three nights, two shows and flights
+trip|3400|Napa Valley for two|Four nights, tastings, a car and flights
+trip|9000|Danube river cruise for two|Budapest to Germany, eight days, flights
+trip|5200|Week in Spain for two|Madrid and Barcelona by train, and flights
+trip|10500|New Zealand for two|Twelve days by camper van, and flights

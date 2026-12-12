@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -13,6 +15,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrizeWheel
+import com.sqftware.gamenight.table.Prop
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -34,7 +37,7 @@ private const val SPIN_MILLIS = 1200
 private const val COAST_MILLIS = 3500
 
 /** The way of a rolled die to rest in so many [millis], of which so much is [left], from 1 to 0. */
-class Tumble(val millis: Int, turn: Float, bounce: Float = BOUNCE) {
+class Tumble(val millis: Int, turn: Float = 0f, bounce: Float = BOUNCE, val easing: Easing = LinearOutSlowInEasing) {
     val left = Animatable(1f)
 
     /** Which step of it the die is at, down to none once it is at rest. */
@@ -59,13 +62,15 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
         val millis = TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * position
 
         when {
-            piece is PrizeWheel -> Tumble(COAST_MILLIS, piece.turned * -360f / piece.wedges.size, bounce = 0f)
+            piece is PrizeWheel -> Tumble(COAST_MILLIS)
+            // What moves in one speeds up and slows down by itself
+            piece is Prop -> Tumble(piece.millis, easing = LinearEasing)
             pile.kind == PieceKind.SPINNER -> Tumble(SPIN_MILLIS, -SPIN, bounce = 0f)
             pile.kind == PieceKind.PIG -> Tumble(millis, 0f)
             else -> Tumble(millis, if (position % 2 == 0) TURN else -TURN)
         }
     }
-    LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween(tumble.millis, easing = LinearOutSlowInEasing)) }
+    LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween(tumble.millis, easing = tumble.easing)) }
 
     return tumble
 }

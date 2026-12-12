@@ -539,10 +539,10 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
 @Composable
 private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Timer?, modifier: Modifier) {
     val picking = if (touch is Touch.Pieces && touch.offer.canTouch(pile.id, 0)) Modifier.picking(touch, pile, 0, 0.dp) else Modifier
-    val motion = if (pile.pieces.isEmpty()) null else rememberTumble(pile, 0)?.motion
+    val tumble = if (pile.pieces.isEmpty()) null else rememberTumble(pile, 0)
 
     Box(modifier.padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) {
-        FillingFace(pile.pieces.singleOrNull(), timer, motion ?: Modifier, Modifier.fillMaxSize().alpha(if (0 in pile.faded) PASSED else 1f))
+        FillingFace(pile.pieces.singleOrNull(), timer, { tumble?.left?.value ?: 0f }, Modifier.fillMaxSize().alpha(if (0 in pile.faded) PASSED else 1f))
     }
 }
 

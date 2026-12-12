@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextLayoutResult
@@ -104,9 +105,9 @@ private fun Wedge.prints(): List<Painted> {
         letters.mapIndexed { index, letter -> Painted("$letter", (ends[index] + ends[index + 1]) / 2, minOf(shares[index] * each * 0.82f, TALLEST), wide = if (isSum) 0.88f else 1.4f) }
 }
 
-/** A [wheel] as large as has its middle at the foot of its place, which comes to rest by its [motion]. */
+/** A [wheel] as large as has its middle at the foot of its place, which has so much of its way [left], from 1 to 0. */
 @Composable
-internal fun PrizeWheelFace(wheel: PrizeWheel, motion: Modifier, modifier: Modifier) {
+internal fun PrizeWheelFace(wheel: PrizeWheel, left: () -> Float, modifier: Modifier) {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val apart = 360f / wheel.wedges.size
 
@@ -116,7 +117,7 @@ internal fun PrizeWheelFace(wheel: PrizeWheel, motion: Modifier, modifier: Modif
 
         Box(
             // About its middle, which is at the foot of what is seen of it
-            Modifier.offset(y = middle + radius - maxHeight / 2).requiredSize(radius * 2).then(motion).drawWithCache {
+            Modifier.offset(y = middle + radius - maxHeight / 2).requiredSize(radius * 2).graphicsLayer { rotationZ = -wheel.turned * apart * left() }.drawWithCache {
                 val prints = wheel.wedges.map { wedge -> wedge.prints().map { it to measurer.measure(it.text, styled(it.high * size.width / 2)) } }
 
                 onDrawBehind {

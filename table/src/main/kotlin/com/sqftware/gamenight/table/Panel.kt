@@ -87,6 +87,25 @@ enum class PanelMake {
 
     /** A shallow red dish, seen from its side. */
     DISH,
+
+    /** The stage, lit up for what may be won, and the doors it is behind until then. */
+    STAGE,
+    DOORS,
+
+    /** The front of a lectern, with what its player says in lit numbers on its screen. */
+    RED_LECTERN,
+    GREEN_LECTERN,
+    GOLD_LECTERN,
+    BLUE_LECTERN,
+
+    /** A price tag of yellow card, with a hole for its string. */
+    TAG,
+
+    /** The front of a shelf, where something stands to be bought. */
+    SHELF,
+
+    /** The chip of a [ChipDrop], held where it can be let go. */
+    CHIP,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

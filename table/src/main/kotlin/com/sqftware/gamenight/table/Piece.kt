@@ -86,6 +86,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** Of prizes, with its wedges in view. */
     WHEEL(isRolled = true),
+
+    /** Part of it in which something moves. */
+    PROP(isRolled = true),
 }
 
 @Serializable
