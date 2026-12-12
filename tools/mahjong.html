@@ -1,0 +1,101 @@
+<!doctype html>
+<!--
+Draws what is carved in the tiles of a Chinese set of Mahjong, on a Mac, whose fonts it needs.
+Save the picture it shows, without its background, as app/src/main/res/drawable-nodpi/mahjong.webp: a row for each MahjongSuit, and a column for each of its tiles.
+-->
+<body style="margin: 0; background: #fbfaf5">
+<script type="module">
+const [WIDTH, HEIGHT] = [120, 160];
+const [RED, GREEN, BLUE] = ['#c01f2c', '#0f7a3d', '#1f4fa8'];
+
+const at = (x, y, what, turn = 0, size = 1) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${what}</g>`;
+const several = (count, draw) => Array.from({ length: count }, (_, index) => draw(index)).join('');
+const around = (count, draw) => several(count, (index) => at(0, 0, draw, (360 / count) * index));
+const path = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
+const line = (d, color, width) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const disc = (radius, fill) => `<circle r="${radius}" fill="${fill}"/>`;
+const ring = (radius, color, width) => `<circle r="${radius}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+
+const word = (text, x, y, size, color) => `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" stroke="${color}" stroke-width="${size * .03}" text-anchor="middle" dominant-baseline="central" font-family="Kaiti TC, STKaiti" font-weight="900">${text}</text>`;
+
+const character = (number) => word('一二三四伍六七八九'[number - 1], 60, 42, 72, BLUE) + word('萬', 60, 112, 78, RED);
+
+const circle = (radius, color) => disc(radius, color) + ring(radius * .72, '#fff', radius * .12) + ring(radius * .4, '#fff', radius * .14) + disc(radius * .14, '#fff');
+
+const CIRCLES = [
+    [],
+    [[60, 44, 30, GREEN], [60, 116, 30, BLUE]],
+    [[28, 34, 21, BLUE], [60, 80, 21, RED], [92, 126, 21, GREEN]],
+    [[33, 44, 22, BLUE], [87, 44, 22, GREEN], [33, 116, 22, GREEN], [87, 116, 22, BLUE]],
+    [[30, 34, 21, BLUE], [90, 34, 21, GREEN], [60, 80, 21, RED], [30, 126, 21, GREEN], [90, 126, 21, BLUE]],
+    [[36, 32, GREEN], [84, 32, GREEN], [36, 84, RED], [84, 84, RED], [36, 128, RED], [84, 128, RED]].map(([x, y, color]) => [x, y, 20, color]),
+    [[24, 26, GREEN], [60, 42, GREEN], [96, 58, GREEN], [38, 96, RED], [82, 96, RED], [38, 136, RED], [82, 136, RED]].map(([x, y, color]) => [x, y, 18, color]),
+    [24, 61, 99, 136].flatMap((y) => [38, 82].map((x) => [x, y, 18, BLUE])),
+    [[32, BLUE], [80, RED], [128, GREEN]].flatMap(([y, color]) => [22, 60, 98].map((x) => [x, y, 17, color])),
+];
+
+const wheel = at(60, 80, disc(46, GREEN) + ring(40, '#fff', 3) + around(16, `<circle cy="-31" r="4.4" fill="#fff"/>`) + disc(23, '#fff') + disc(20, BLUE) + disc(15, '#fff') + disc(13, RED) + around(5, `<ellipse cy="-6.5" rx="3" ry="4.5" fill="#fff"/>`));
+
+const circles = (number) => number === 1 ? wheel : CIRCLES[number - 1].map(([x, y, radius, color]) => at(x, y, circle(radius, color))).join('');
+
+// A cane with a knot in its middle and at each end, so long
+const cane = (long, color) => {
+    const half = long / 2;
+    const joint = (y) => `<ellipse cy="${y}" rx="9" ry="4.6" fill="${color}"/>`;
+
+    return `<rect x="-6" y="${-half}" width="12" height="${long}" rx="5" fill="${color}"/>` + joint(4.6 - half) + joint(0) + joint(half - 4.6) + line(`M0 ${11 - half}V-8M0 8V${half - 11}`, '#fff', 2.4);
+};
+
+const inRows = (...rows) => rows.flatMap(([y, long, ...colors]) => colors.map((color, index) => at(60 + (index - (colors.length - 1) / 2) * (colors.length > 2 ? 34 : 50), y, cane(long, color)))).join('');
+const [G, R, B] = [GREEN, RED, BLUE];
+
+const slanted = (flip) => at(60, 80, [[-40, -40, 0], [-14, -40, 32], [14, -40, -32], [40, -40, 0]].map(([x, y, turn]) => at(x, y, cane(62, GREEN), turn)).join(''), 0, `1 ${flip}`);
+
+const bird = path('M66 66C88 84 92 118 104 148C84 146 68 124 60 104Z', GREEN) + path('M62 72C80 94 80 122 84 152C68 142 56 122 54 102Z', BLUE) + path('M58 76C70 96 68 124 66 152C52 138 46 116 48 98Z', RED) +
+    path('M44 40C66 42 78 60 72 84C68 102 54 110 44 104C30 96 26 62 44 40Z', GREEN) + path('M42 60C52 62 56 78 50 96C40 92 36 74 42 60Z', RED) +
+    path('M58 52C82 42 98 50 110 40C106 66 88 80 68 78Z', GREEN) + line('M72 60L98 54M72 68L92 66', '#fff', 3) +
+    at(42, 32, disc(16, BLUE)) + path('M30 26L10 36L29 41Z', RED) + at(38, 29, disc(4.6, '#fff') + disc(2.2, '#111')) + line('M46 18C48 10 54 6 60 6M50 20C54 14 60 12 66 14', RED, 3.4) + line('M46 104V124M40 128L46 122L53 128', RED, 4);
+
+const BAMBOO = [
+    bird,
+    inRows([42, 60, G], [118, 60, G]),
+    inRows([42, 60, G], [118, 60, G, G]),
+    inRows([42, 60, G, G], [118, 60, G, G]),
+    inRows([40, 56, G, G], [80, 60, R], [120, 56, G, G]),
+    inRows([42, 60, G, G, G], [118, 60, G, G, G]),
+    inRows([30, 42, R], [80, 42, G, B, G], [130, 42, G, B, G]),
+    slanted(1) + slanted(-1),
+    inRows([30, 42, G, R, G], [80, 42, G, R, G], [130, 42, G, R, G]),
+];
+
+const frame = `<rect x="22" y="20" width="76" height="120" rx="3" fill="none" stroke="${BLUE}" stroke-width="8"/><rect x="33" y="31" width="54" height="98" fill="none" stroke="${BLUE}" stroke-width="3"/>`;
+
+const blossom = (petals, color) => around(petals, `<ellipse cy="-9" rx="5.5" ry="8" fill="${color}"/>`) + disc(3.6, '#fff') + disc(2, RED);
+const leaf = path('M0 0C10 -6 22 -6 32 0C22 7 10 6 0 0Z', GREEN);
+const mum = around(14, `<ellipse cy="-15" rx="3.4" ry="9" fill="${RED}"/>`) + around(9, `<ellipse cy="-7" rx="2.4" ry="6" fill="#fff"/>`) + disc(4, RED);
+
+// In the order of the seats they are for, with the flowers first
+const PLANTS = [
+    line('M22 148C44 132 52 108 92 84M50 122L34 96M66 104L60 78', GREEN, 5) + at(92, 82, blossom(5, RED), 0, 1.1) + at(34, 92, blossom(5, RED)) + at(60, 78, blossom(5, RED), 20, .9) + at(76, 116, blossom(5, RED), 10, .8),
+    line('M58 150C52 116 34 94 14 88M60 150C60 112 76 86 104 78M60 150C66 124 86 110 108 112M56 150C48 130 30 124 14 128', GREEN, 5) + line('M60 150C58 120 56 100 58 84', GREEN, 3) + at(58, 80, blossom(5, RED), 0, .9) + at(44, 106, blossom(5, RED), 30, .6) + at(78, 98, blossom(5, RED), 30, .6),
+    line('M60 150C58 136 58 124 60 110', GREEN, 5) + at(60, 96, mum, 0, 1.15) + at(60, 138, leaf, -24, 1.2) + at(60, 138, leaf, 204, 1.2) + at(96, 128, mum, 0, .5),
+    line('M48 152V70M74 152V84', GREEN, 6) + line('M44 112H52M44 130H52M70 124H78', '#fff', 3) + at(48, 92, leaf, -20, 1.2) + at(48, 104, leaf, 200, 1.1) + at(74, 108, leaf, 24, 1.1) + at(48, 78, leaf, 160, .9) + at(74, 96, leaf, -34, 1.1) + at(48, 134, leaf, 170, .9),
+    line('M60 152C62 126 56 106 60 92', GREEN, 5) + at(60, 92, around(6, `<ellipse cy="-14" rx="9" ry="13" fill="${RED}"/>`) + around(5, `<ellipse cy="-7" rx="3" ry="6" fill="#fff"/>`) + disc(4, RED)) + at(60, 130, leaf, -30, 1.2) + at(60, 138, leaf, 208, 1.2),
+    line('M60 152C56 132 58 120 60 112', GREEN, 4) + path('M60 70C72 82 72 102 60 114C48 102 48 82 60 70ZM32 82C46 84 56 98 58 114C42 112 32 100 32 82ZM88 82C74 84 64 98 62 114C78 112 88 100 88 82Z', RED) + path('M14 130C36 118 84 118 106 130C84 146 36 146 14 130Z', GREEN) + line('M30 130H90M60 122V138', '#fff', 2),
+    line('M26 150C44 136 60 116 88 76', GREEN, 5) + [[88, 78, -30], [72, 98, 30], [56, 118, 190], [66, 106, 230], [46, 130, 20]].map(([x, y, turn]) => at(x, y, path('M0 0L8 -10L12 -4L22 -8L20 0L30 4L20 8L20 14L10 8L4 10Z', RED), turn, 1.1)).join(''),
+    line('M18 146C46 136 70 112 100 84', GREEN, 5) + [[34, 138], [52, 124], [70, 110], [88, 94]].map(([x, y]) => at(x, y, several(5, (index) => at(0, 0, line('M0 0V-24', GREEN, 3), index * 26 - 70)))).join('') + [[44, 144], [66, 130], [88, 114]].map(([x, y]) => at(x, y, disc(6, RED))).join(''),
+];
+
+const flower = (index) => word('梅蘭菊竹春夏秋冬'[index], 32, 34, 42, index < 4 ? BLUE : RED) + `<text x="94" y="46" font-size="40" font-weight="700" font-family="Georgia" font-style="italic" fill="${index < 4 ? BLUE : RED}" text-anchor="middle">${index % 4 + 1}</text>` + PLANTS[index];
+
+const ROWS = [
+    several(9, (index) => at(index * WIDTH, 0, character(index + 1))),
+    several(9, (index) => at(index * WIDTH, 0, BAMBOO[index])),
+    several(9, (index) => at(index * WIDTH, 0, circles(index + 1))),
+    several(4, (index) => at(index * WIDTH, 0, word('東南西北'[index], 60, 80, 104, BLUE))),
+    at(0, 0, word('中', 60, 80, 112, RED)) + at(WIDTH, 0, word('發', 60, 80, 104, GREEN)) + at(WIDTH * 2, 0, frame),
+    several(8, (index) => at(index * WIDTH, 0, flower(index))),
+];
+
+document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" style="display: block" width="${WIDTH * 9}" height="${HEIGHT * ROWS.length}">${ROWS.map((row, index) => at(0, index * HEIGHT, row)).join('')}</svg>`;
+</script>

@@ -41,6 +41,12 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** The color of the rack they are held on, if they are. Then most can be played, so that a ring around each would say nothing. */
     open val rack: Color? get() = null
 
+    /** How much farther up one lies that is on another, in its widths, where they are thick enough to tell. */
+    open val rise: Float get() = 0f
+
+    /** The colors that a hand of them is sorted by, if it is by those. */
+    open val sortedBy: List<Color>? get() = null
+
     /** The rows that has, however few it holds. */
     open val tiers: Int get() = 1
 
@@ -78,6 +84,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
     PieceKind.NUMBER_TILE -> NumberTileLook
+    PieceKind.MAHJONG_TILE -> MahjongTileLook
     PieceKind.TRIOMINO -> TriominoLook
     PieceKind.CHECKER -> CheckerLook
     PieceKind.FLAP -> FlapLook

@@ -170,8 +170,8 @@ private const val HOP_LATER_MILLIS = 60
 private const val BEATS = 4
 private const val BEAT_MILLIS = 300
 
-/** Where a pile lies on a board: all of it, what of that is its cell, how wide a [piece] of it is, and where in it each of those lies. */
-class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val at: (Int) -> DpOffset) {
+/** Where a pile lies on a board: all of it, what of that is its cell, how wide a [piece] of it is, how far those are turned, and where in it each lies. */
+class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val turn: Float = 0f, val at: (Int) -> DpOffset) {
     /** Where on the board the piece at [index] lies, which is [aspect] times as tall as it is wide. */
     fun piece(index: Int, aspect: Float): DpRect = DpRect(DpOffset(all.left, all.top) + at(index), DpSize(piece, piece * aspect))
 }
@@ -263,14 +263,17 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
 
-    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are not cards two cells or a twelfth of a printed board, with so much of it left [above] them. */
+    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are only moved about a board two cells or a twelfth of a printed one, with so much of it left [above] them. */
     private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
         val room = box.height * (1 - above)
         val aspect = pile.kind.look.aspect
-        val count = if (pile.layout == PileLayout.SPREAD) pile.pieces.size.coerceAtLeast(1) else 1
+        if (pile.kind.look.rise > 0 && pile.layout == PileLayout.STACK) return stacked(pile, box)
+
+        val places = if (pile.layout == PileLayout.SPREAD) pile.places else emptyList()
+        val count = (pile.pieces.size + pile.gaps.size).takeIf { pile.layout == PileLayout.SPREAD && it > 0 } ?: 1
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.isBuiltIn) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
+        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
@@ -278,7 +281,16 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val left = (box.width - each * across + each - piece) / 2
         val top = box.height - room + (room - each * aspect * rows(across) + (each - piece) * aspect) / 2
 
-        return Spread(box, box, piece, at = { (it % count).let { index -> DpOffset(left + each * (index % across), top + each * aspect * (index / across)) } })
+        return Spread(box, box, piece, at = { (places.getOrNull(it) ?: 0).let { index -> DpOffset(left + each * (index % across), top + each * aspect * (index / across)) } })
+    }
+
+    /** Tiles one on another, on their sides where they are larger so. */
+    private fun stacked(pile: PileView, box: DpRect): Spread {
+        val aspect = pile.kind.look.aspect
+        val (upright, across) = listOf(box.width to box.height, box.height to box.width).map { (wide, tall) -> min(wide, tall / aspect) * IN_ROW }
+        val piece = max(upright, across)
+
+        return Spread(box, box, piece, turn = if (across > upright) 90f else 0f, at = { DpOffset((box.width - piece) / 2, (box.height - piece * aspect) / 2 - piece * pile.kind.look.rise * it) })
     }
 
     /** As [flat], however it is seen. */
@@ -465,7 +477,7 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
 
     val shown = if (pile.layout == PileLayout.STACK && pile.kind.isCard) flight.topOf(pile) else pile.pieces.indices.toList()
 
-    PilePieces(pile, shown, owner, touch, spread.piece, touching, countedIn = spread.all.width.takeIf { pile.layout == PileLayout.HEAP }, at = { index ->
+    PilePieces(pile, shown, owner, touch, spread.piece, touching, countedIn = spread.all.width.takeIf { pile.layout == PileLayout.HEAP }, turn = { spread.turn }, at = { index ->
         val at = spread.at(index)
         val aloft = (at.y + spread.all.width) * flight.aloft(PiecePlace(pile.id, index))
 

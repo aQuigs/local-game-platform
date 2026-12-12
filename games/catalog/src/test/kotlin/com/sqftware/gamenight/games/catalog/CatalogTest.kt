@@ -31,6 +31,7 @@ import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
+import com.sqftware.gamenight.games.mahjong.Mahjong
 import com.sqftware.gamenight.games.mancala.Mancala
 import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
@@ -113,18 +114,18 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Mahjong, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Bs, Coup, RatScrew, Fs, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno), Catalog.filter { it.comesToARace() })
+        assertEquals(listOf(Bs, Coup, RatScrew, Fs, Mahjong, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno), Catalog.filter { it.comesToARace() })
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {
         val random = Random(1)
         val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { match ->
-            match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) }
+            match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) } ?: match.takeIf { it.timer != null }?.timeUp()
         }
 
         return matches.take(LONGEST).any { it.isRace }

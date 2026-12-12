@@ -58,7 +58,7 @@ class HeardAlikeTest {
                 val move = checkNotNull(match.snapshot(seat).sensibleMove(random))
 
                 checkNotNull(match.play(seat, move, match.version)) to move
-            }
+            } ?: match.takeIf { it.timer != null }?.let { it.timeUp() to null }
         }
 
         for ((before, after) in steps.take(STEPS).zipWithNext()) {

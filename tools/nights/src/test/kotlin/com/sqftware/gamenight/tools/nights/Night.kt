@@ -306,7 +306,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             val screen = hostScreen ?: return "the host shows no game"
             val real = deal.snapshot(deal.latest, Seat(0))!!
             if (screen.now != real) return "the host shows ${screen.now.version} when the table is at ${real.version}"
-            if (real.outcome == null && real.toAct.isEmpty()) return "it waits on nobody, and it is not over: $real"
+            if (real.outcome == null && real.toAct.isEmpty() && timers.isEmpty()) return "it waits on nobody, and it is not over: $real"
         }
 
         return wrong()

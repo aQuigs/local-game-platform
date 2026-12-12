@@ -37,6 +37,3 @@ internal fun List<NumberTile>.inOrder(): List<NumberTile> = sortedWith(compareBy
 
 /** Whether these could be part of one set. */
 internal fun List<NumberTile>.couldBeSet(): Boolean = real.let { it.isEmpty() || it.areOfOneNumber || it.areOfOneColor }
-
-/** These but for one of each of [others]. */
-internal fun List<NumberTile>.without(others: List<NumberTile>): List<NumberTile> = others.toMutableList().let { left -> filterNot(left::remove) }

@@ -120,7 +120,7 @@ class OfferedAlikeTest {
 
                 ask("${game.name}, $players players, seed $seed, version ${match.version}", shown.view, shown.moves, fresh, random)
                 match.play(seat, checkNotNull(shown.sensibleMove(random)), match.version)
-            }
+            } ?: match.takeIf { it.timer != null }?.timeUp()
         }
         matches.take(steps).last()
     }

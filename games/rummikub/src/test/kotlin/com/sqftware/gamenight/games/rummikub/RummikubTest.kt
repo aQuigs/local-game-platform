@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
+import com.sqftware.gamenight.table.without
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

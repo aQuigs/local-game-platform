@@ -162,6 +162,16 @@ class TableWireTest {
     }
 
     @Test
+    fun aPileOfMahjongTilesIsWrittenLikeThis() {
+        val pile = PileView(PileId("thrown"), "", PileLayout.STACK, listOf(MahjongTile(MahjongSuit.DRAGONS, 3)), kind = PieceKind.MAHJONG_TILE)
+        val written = """{"id":{"name":"thrown"},"label":"","layout":"STACK","pieces":[{"type":"mahjongTile","suit":"DRAGONS","number":3}],"kind":"MAHJONG_TILE"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("3", "4")) }
+    }
+
+    @Test
     fun aPileOfDominoesIsWrittenLikeThis() {
         val pile = PileView(PileId("left"), "", PileLayout.CHAIN, listOf(Domino(6, 4), null), kind = PieceKind.DOMINO)
         val written = """{"id":{"name":"left"},"label":"","layout":"CHAIN","pieces":[{"type":"domino","first":6,"second":4},null],"kind":"DOMINO"}"""

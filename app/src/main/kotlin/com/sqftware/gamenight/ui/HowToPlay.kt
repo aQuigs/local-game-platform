@@ -89,12 +89,12 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
         Page(footer = { close() }) {
             Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
 
+            // What to look up comes after what it is all for, but before the rest
+            Paragraphs(guide.howToPlay.take(1))
             for (worth in guide.worths) {
                 WorthRow(worth)
             }
-            for (paragraph in guide.howToPlay) {
-                Text(wording.of(paragraph), style = MaterialTheme.typography.bodyLarge)
-            }
+            Paragraphs(guide.howToPlay.drop(1))
 
             if (guide.rules.isNotEmpty()) {
                 Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -103,6 +103,13 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
                 RuleRow(rule)
             }
         }
+    }
+}
+
+@Composable
+private fun Paragraphs(paragraphs: List<String>) {
+    for (paragraph in paragraphs) {
+        Text(LocalWording.current.of(paragraph), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
