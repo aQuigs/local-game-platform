@@ -40,10 +40,10 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 
 /** With digits on top, and any other sign after the L, where there is room for one. */
-private fun rows(signs: String): List<String> {
+private fun rows(signs: String, hasLetters: Boolean): List<String> {
     val (digits, others) = signs.partition(Char::isDigit)
 
-    return listOf(digits, "QWERTYUIOP", "ASDFGHJKL$others", "ZXCVBNM").filter { it.isNotEmpty() }
+    return if (hasLetters) listOf(digits, "QWERTYUIOP", "ASDFGHJKL$others", "ZXCVBNM").filter { it.isNotEmpty() } else listOf(signs)
 }
 
 private val KeyHeight = 42.dp
@@ -60,11 +60,11 @@ fun keyTag(key: Char) = "key:$key"
 @Composable
 fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, isOver: Boolean) {
     val typed = offer.typed
-    val rows = rows(signs)
+    val rows = rows(signs, hasLetters = typed?.letters != false)
     val over = if (isOver) Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(KeyGap * 2) else Modifier
 
     Column(over.fillMaxWidth(), Arrangement.spacedBy(KeyGap), Alignment.CenterHorizontally) {
-        if (!isOver) TypedLine(typed)
+        if (!isOver || typed != null) TypedLine(typed)
         for (row in rows) {
             // For its keys to be as wide as those over them
             val isEdited = row == rows.last() && typed != null
@@ -117,7 +117,8 @@ fun TypedLine(typed: Move.Write?) = Box(Modifier.height(36.dp), Alignment.Center
         letterSpacing = 0.15.em,
         lineHeight = 1.2.em,
         textAlign = TextAlign.Center,
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 22.sp),
+        // A whole saying is larger over two
+        maxLines = 2,
+        autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 22.sp),
     )
 }

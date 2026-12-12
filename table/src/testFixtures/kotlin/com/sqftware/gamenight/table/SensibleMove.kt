@@ -80,7 +80,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     val move = (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)
 
     return when (move) {
-        is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.keys(move.signs).random(random) }.joinToString(""))
+        is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.keys(move.signs).filter(move::takes).random(random) }.joinToString(""))
         else -> move?.chosen()
     }
 }

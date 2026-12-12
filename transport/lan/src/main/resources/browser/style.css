@@ -368,7 +368,6 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table:has(.desk, .pond) header strong { flex: 1; }
     .table:has(.desk, .pond, .laid) header span { order: 1; flex-basis: 100%; }
     .table:has(.desk, .cardboard, .laid) .far:has(> :nth-child(4)) > .seat { flex: 0 0 30%; }
-    .keyboard button { height: 36px; }
 }
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
@@ -621,11 +620,13 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 
-/* The set of a game show, whose panels take up all of their cells, as the app's PanelFace has them */
+/* The set of a game show, as the app's PanelFace has it, and what else takes up all of its cell */
 .board.printed.studio { background: radial-gradient(farthest-side at 50% 20%, #2b3f86, #111a40 50%, #05070f); }
-.cell.bare:has(.panel) .slot { width: 100%; height: 100%; margin: 0; padding: 1px; }
-.card.panel { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 700 1em/1.1 Jost, sans-serif; }
-.card.panel.dim { opacity: .22; filter: none; }
+@media (max-aspect-ratio: 4/3) { .table:has(.studio) .notice { min-height: 3.2rem; } }
+.cell.bare:has(.filling) .slot { width: 100%; height: 100%; margin: 0; padding: 1px; }
+.card.filling { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.card.panel { color: #fff; font: 700 1em/1.1 Jost, sans-serif; }
+.card.filling.dim { opacity: .22; filter: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
 .panel.apart > div { flex-direction: row; justify-content: space-between; }
@@ -635,6 +636,29 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .panel.CASE::after { content: ""; position: absolute; inset: 3% 36% 87%; border: solid #8a9099; border-width: 2px 2px 0; border-radius: 4px 4px 0 0; }
 .panel.OPEN_CASE::before { inset: 0 4% 30%; background: linear-gradient(#fff, #e4e7ea) 50% 50% / 94% 72% no-repeat, linear-gradient(#f4f6f8, #b4bac2 33%, #dde1e5 67%, #8a9099); }
 .panel.OPEN_CASE::after { content: ""; position: absolute; inset: 70% 0 0; clip-path: polygon(4% 0, 96% 0, 100% 60%, 100% 100%, 0 100%, 0 60%); background: linear-gradient(#15171b 60%, #dde1e5 60%, #8a9099); }
+
+.panel.CLOCK::before { content: ""; position: absolute; inset: 0; margin: auto; height: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #3a4c9c, #0b1030 80%, #0000 81%), conic-gradient(#fff calc(360deg * var(--left)), #0b1030 0); }
+.panel.CLOCK.timed::after { content: counter(seconds); counter-reset: seconds var(--seconds); position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--space) * var(--space-high) * .45); }
+
+/* The tiles of a puzzle, a lit strip over them or under them, and a wheel of prizes, as the app's PuzzlePanels and PrizeWheelFace have them */
+@font-face { font-family: Chonburi; src: url(chonburi.ttf); }
+.panel:is(.SPARE_TILE, .LETTER_TILE, .LIT_TILE) { background: #07090f; color: #0b0b0d; }
+.panel:is(.SPARE_TILE, .LETTER_TILE, .LIT_TILE)::before { content: ""; position: absolute; inset: 4%; border-radius: 1px; }
+.panel.SPARE_TILE::before { background: radial-gradient(circle at 50% 45%, #2fa57e, #17805f 55%, #0b5a45); box-shadow: inset 0 0 0 1px #3cc39a66; }
+.panel.LETTER_TILE::before { background: linear-gradient(#fff, #f1ecf4 60%, #dcd5e3); box-shadow: inset 0 0 0 1px #fff; }
+.panel.LIT_TILE::before { background: radial-gradient(#5b8dff, #1b3df0 60%, #0f22b4); box-shadow: inset 0 0 0 1px #8fb0ff; }
+.panel.CAPTION { border-block: 1px solid #58c4ff; background: linear-gradient(90deg, #0b1a6a, #1f49c8 30% 70%, #0b1a6a); }
+.card.prize-wheel { overflow: hidden; }
+.prize-wheel svg { position: absolute; left: 50%; translate: -50%; }
+.prize-wheel svg:not(.pointer) { top: 8%; height: 184%; font-family: Chonburi, serif; text-anchor: middle; }
+.prize-wheel .rim { fill: #8d929b; stroke: #2b2e35; stroke-width: 8; }
+.prize-wheel .pin { fill: #e9edf2; stroke: #3b3f47; stroke-width: 5; }
+.prize-wheel path { stroke: #0007; stroke-width: 2; }
+.prize-wheel text { stroke: #000; }
+.prize-wheel .BLACK > g:not(.shadow) text { fill: #fff; stroke: #fff; }
+.prize-wheel .shadow { opacity: .27; }
+.prize-wheel .hub { fill: #2f9a63; stroke: #1d6b44; stroke-width: 10; }
+.prize-wheel .pointer { top: 0; height: 15%; fill: #f4f5f7; stroke: #555b66; stroke-width: 4; filter: drop-shadow(0 2px 2px #0008); }
 
 /* A card with a word on it, and what is laid over it, as the app's BadgeFace has them */
 .card.badge, .badges .card.empty { height: calc(var(--card) * .64); border-radius: calc(var(--card) * .06); overflow: hidden; }
@@ -1382,8 +1406,10 @@ button.card.can:hover { transform: translateY(-4px); }
 .keyboard { order: 1; flex-basis: 100%; display: grid; gap: 5px; }
 .table:has(.board) .controls { position: relative; }
 .table:has(.board) .keyboard { position: absolute; z-index: 5; inset: auto 0 calc(100% + 4px); padding: 8px; border-radius: 12px; background: var(--felt); box-shadow: 0 4px 16px #0009; }
+.table:has(.board) .keyboard .typed:empty { display: none; }
 .keyboard > div { display: flex; justify-content: center; gap: 4px; }
 .keyboard button { flex: 0 1 52px; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--felt-highest); font-weight: 600; touch-action: manipulation; }
+@media (max-height: 640px) { .keyboard button { height: 36px; } }
 .keyboard .penned { width: 20px; vertical-align: middle; overflow: visible; fill: none; stroke: currentColor; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
 .keyboard button.wide { flex-basis: 78px; font-size: .85rem; }
 .controls > .typed { order: -1; flex-basis: 100%; }

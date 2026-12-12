@@ -64,6 +64,7 @@ import com.sqftware.gamenight.games.triominoes.Triominoes
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
+import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -137,6 +138,7 @@ val Catalog: List<Game<*>> = listOf(
     Uno,
     War,
     Werewolf,
+    WheelOfFortune,
     Whist,
     Whosit,
     Yahtzee,

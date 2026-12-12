@@ -1,0 +1,80 @@
+Phrase|JUMP FOR JOY
+Phrase|BY THE WAY
+Phrase|GOOD GOING!
+Phrase|WHAT A JOKE!
+Phrase|FAIR ENOUGH
+Phrase|BIG WHOOP!
+Phrase|HOCUS-POCUS
+Phrase|OVER MY HEAD
+Phrase|NO BIG DEAL
+Phrase|WAY TO GO!
+Phrase|DO THE MATH
+Phrase|GO FOR BROKE
+Thing|JUKEBOX
+Thing|BOXING GLOVE
+Thing|MAGIC WAND
+Thing|FOGHORN
+Thing|HOCKEY PUCK
+Thing|BIKE PUMP
+Thing|WHIRLPOOL
+Thing|BOW AND ARROW
+Thing|COWBOY HAT
+Thing|HUBCAP
+Food & Drink|CHICKEN GUMBO
+Food & Drink|BAKED ZITI
+Food & Drink|HOT COCOA
+Food & Drink|PUMPKIN PIE
+Food & Drink|FUDGE BROWNIE
+Food & Drink|GUACAMOLE
+Food & Drink|EGG DROP SOUP
+Food & Drink|KUNG PAO BEEF
+Food & Drink|BUBBLE GUM
+Food & Drink|CHIPOTLE MAYO
+Living Things|WOODPECKER
+Living Things|CHIPMUNK
+Living Things|BABY DUCK
+Living Things|HUMPBACK WHALE
+Living Things|MOCKINGBIRD
+Living Things|WILD BOAR
+Around the House|DOORKNOB
+Around the House|COFFEE MUG
+Around the House|CHIMNEY
+Around the House|CUCKOO CLOCK
+Around the House|BABY MONITOR
+What Are You Doing?|KICKING BACK
+What Are You Doing?|CHOPPING WOOD
+What Are You Doing?|BUYING A BOAT
+What Are You Doing?|WAXING MY CAR
+What Are You Doing?|GOOFING AROUND
+What Are You Doing?|VACUUMING
+What Are You Doing?|HAVING A BALL
+Place|FOOD COURT
+Place|COFFEE SHOP
+Place|DUDE RANCH
+Place|HOCKEY RINK
+Person|BOOKWORM
+Person|GOOFBALL
+Person|COPYCAT
+Person|TOUGH COOKIE
+Occupation|DOG WALKER
+Occupation|JOCKEY
+Occupation|WINDOW WASHER
+Occupation|BOXING COACH
+Event|BOOK FAIR
+Event|PAJAMA PARTY
+Event|CHILI COOK-OFF
+Fun & Games|PING-PONG
+Fun & Games|PEEKABOO
+Fun & Games|JUMPING JACKS
+Fun & Games|HOPSCOTCH
+On the Map|MICHIGAN
+On the Map|HONG KONG
+On the Map|MEXICO CITY
+On the Map|WYOMING
+On the Map|HAVANA, CUBA
+Title|KING KONG
+Title|MOBY-DICK
+Title|MARY POPPINS
+Title|JUMANJI
+Rhyme Time|HOKEY-POKEY
+Rhyme Time|HODGEPODGE

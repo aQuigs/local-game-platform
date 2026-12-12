@@ -28,6 +28,7 @@ import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.transport.internet.DirectInternet
@@ -65,6 +66,7 @@ class MainActivity : ComponentActivity() {
                     ServicePresence(applicationContext, applicationContext::tableNotice),
                     PlayUpdates(applicationContext),
                     HandOrders(Preferences(applicationContext, "hands")),
+                    stock = Stock(Preferences(applicationContext, "stock")),
                 )
             }
         }

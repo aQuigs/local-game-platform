@@ -231,7 +231,7 @@ fun GameTable(
                     } else if (plan.board == null) {
                         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Wholes(plan.wholes, maxWidth, maxHeight).Draw(ui, touches) }
                     } else {
-                        BoardCells(plan.board.lengthwise(), ui.seats, touches.piles, Modifier.weight(1f).fillMaxHeight())
+                        BoardCells(plan.board.lengthwise(), ui.seats, touches.piles, ui.timer, Modifier.weight(1f).fillMaxHeight())
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
@@ -360,7 +360,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
             if (whole.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
-            board?.let { BoardCells(it, ui.seats, touches.piles, Modifier.fillMaxWidth().height(boarded - Gap)) }
+            board?.let { BoardCells(it, ui.seats, touches.piles, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
             if (hasFacts) {

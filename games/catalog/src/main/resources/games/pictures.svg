@@ -718,6 +718,24 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="#1e1b16" d="M28.5 47.5H35.5L32 52.5Z"/>
     </symbol>
 
+    <symbol id="WheelofFortune" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#8d929b" stroke="#1e1b16" d="M4 35A28 28 0 0 1 60 35A28 28 0 0 1 4 35Z"/>
+        <path fill="#f7f7f5" stroke="#1e1b16" stroke-width="1.2" d="M32 35L25.8 11.8A24 24 0 0 1 38.2 11.8Z"/>
+        <path fill="#d3202f" stroke="#1e1b16" stroke-width="1.2" d="M32 35L38.2 11.8A24 24 0 0 1 49.0 18.0Z"/>
+        <path fill="#5fb0e2" stroke="#1e1b16" stroke-width="1.2" d="M32 35L49.0 18.0A24 24 0 0 1 55.2 28.8Z"/>
+        <path fill="#fbe61b" stroke="#1e1b16" stroke-width="1.2" d="M32 35L55.2 28.8A24 24 0 0 1 55.2 41.2Z"/>
+        <path fill="#9a6cc4" stroke="#1e1b16" stroke-width="1.2" d="M32 35L55.2 41.2A24 24 0 0 1 49.0 52.0Z"/>
+        <path fill="#43ad6b" stroke="#1e1b16" stroke-width="1.2" d="M32 35L49.0 52.0A24 24 0 0 1 38.2 58.2Z"/>
+        <path fill="#131313" stroke="#1e1b16" stroke-width="1.2" d="M32 35L38.2 58.2A24 24 0 0 1 25.8 58.2Z"/>
+        <path fill="#f4571f" stroke="#1e1b16" stroke-width="1.2" d="M32 35L25.8 58.2A24 24 0 0 1 15.0 52.0Z"/>
+        <path fill="#5fb0e2" stroke="#1e1b16" stroke-width="1.2" d="M32 35L15.0 52.0A24 24 0 0 1 8.8 41.2Z"/>
+        <path fill="#fbe61b" stroke="#1e1b16" stroke-width="1.2" d="M32 35L8.8 41.2A24 24 0 0 1 8.8 28.8Z"/>
+        <path fill="#f093a6" stroke="#1e1b16" stroke-width="1.2" d="M32 35L8.8 28.8A24 24 0 0 1 15.0 18.0Z"/>
+        <path fill="#43ad6b" stroke="#1e1b16" stroke-width="1.2" d="M32 35L15.0 18.0A24 24 0 0 1 25.8 11.8Z"/>
+        <path fill="#2f9a63" stroke="#1e1b16" stroke-width="1.6" d="M23 35A9 9 0 0 1 41 35A9 9 0 0 1 23 35Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M32 16Q26 8 26 6A6 5 0 0 1 38 6Q38 8 32 16Z"/>
+    </symbol>
+
     <symbol id="Whosit" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#3d4fb8" stroke="#1e1b16" d="M9 5L55 5Q60 5 60 10L60 54Q60 59 55 59L9 59Q4 59 4 54L4 10Q4 5 9 5Z"/>
         <path fill="#e6d23c" stroke="#1e1b16" d="M15 14L49 14Q51 14 51 16L51 48Q51 50 49 50L15 50Q13 50 13 48L13 16Q13 14 15 14Z"/>

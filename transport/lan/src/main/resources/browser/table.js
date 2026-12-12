@@ -135,7 +135,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
     /** What is printed on a piece, likewise. */
-    const worded = (piece) => (['phrase', 'panel'].includes(piece?.type) ? { ...piece, words: named(piece.words), lead: named(piece.lead) } : piece);
+    const worded = (piece) => (['phrase', 'panel'].includes(piece?.type) ? { ...piece, words: named(piece.words), lead: named(piece.lead), timer: piece.make === 'CLOCK' ? showing.timer : undefined } : piece);
 
     const { isHidden } = showing;
     const view = { ...showing.view, piles: showing.view.piles.map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };

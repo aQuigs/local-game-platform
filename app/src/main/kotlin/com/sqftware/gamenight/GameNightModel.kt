@@ -22,6 +22,7 @@ import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.Updates
 import com.sqftware.gamenight.platform.VisitedTable
@@ -29,7 +30,6 @@ import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.platform.search
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -153,6 +153,7 @@ class GameNightModel(
     private val seeds: () -> Long = Random::nextLong,
     private val patience: Duration = 30.seconds,
     private val pace: Pace = Pace.UNHURRIED,
+    private val stock: Stock = Stock(),
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set
@@ -304,12 +305,12 @@ class GameNightModel(
         check(setup.game.takesTurns) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
-        show(Screen.Playing(setup, Match.start(setup.game, setup.players, setup.rules, seeds()).hosted(pace)))
+        show(Screen.Playing(setup, stock.deal(setup.game, setup.players, setup.rules, seeds()).hosted(pace)))
     }
 
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
     fun host(setup: Screen.Setup) {
-        val table = HostedTable(setup.game, player.name, setup.rules, seeds, night, look.written, pace)
+        val table = HostedTable(setup.game, player.name, setup.rules, seeds, night, look.written, pace, stock)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules

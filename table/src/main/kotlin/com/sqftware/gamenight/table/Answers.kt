@@ -1,0 +1,53 @@
+package com.sqftware.gamenight.table
+
+import java.text.Normalizer
+
+private val Marks = Regex("\\p{M}+")
+private val Asking = Regex("^(WHAT|WHO|WHERE|WHEN)('S|S| IS| ARE| WAS| WERE) ")
+
+/** Only before something else, as the A of "Vitamin A" says which it is, and that of "U.S.A." is a letter like any other. */
+private val Articles = Regex("(?<![^ ])(A|AN|THE) +(?=[^ ])")
+private val Others = Regex("[^A-Z0-9]")
+
+/** A word in which a slip would make another, as of NORTH or IV, and any number. */
+private val Exact = Regex(".{0,5}|[IVXLCDM]+|.*\\d.*")
+
+/** How many letters there are in any other to each that may be wrong. */
+private const val PER_SLIP = 5
+
+/** Whether what a player [typed] is any of [answers], give or take an article, its spacing or a slip in a long word. */
+fun isAnswer(typed: String, answers: List<String>): Boolean {
+    val said = typed.plain()
+
+    return said.letters.isNotEmpty() && answers.any { answer ->
+        val meant = answer.plain()
+        val (ours, theirs) = said.words to meant.words
+
+        said.letters == meant.letters || ours.joinToString("") == theirs.joinToString("") || ours.size == theirs.size && ours.zip(theirs).all { (word, right) -> word.isNearly(right) }
+    }
+}
+
+private fun String.isNearly(right: String) = this == right || !Exact.matches(right) && slips(this, right) <= right.length / PER_SLIP
+
+private fun String.plain() = Normalizer.normalize(this, Normalizer.Form.NFD).replace(Marks, "").uppercase().replace("&", " AND ").replace('-', ' ').replace('’', '\'').trim().replace(Asking, "")
+
+private val String.letters get() = replace(Others, "")
+
+private val String.words get() = replace(Articles, "").split(' ').map { it.letters }.filter { it.isNotEmpty() }
+
+/** How many letters have to be put in, left out, changed or swapped with the next to make [one] the [other]. */
+private fun slips(one: String, other: String): Int {
+    val rows = Array(one.length + 1) { row -> IntArray(other.length + 1) { if (row == 0) it else if (it == 0) row else 0 } }
+
+    for (row in 1..one.length) {
+        for (column in 1..other.length) {
+            val isSame = one[row - 1] == other[column - 1]
+            val isSwapped = row > 1 && column > 1 && one[row - 1] == other[column - 2] && one[row - 2] == other[column - 1]
+
+            rows[row][column] = minOf(rows[row - 1][column] + 1, rows[row][column - 1] + 1, rows[row - 1][column - 1] + if (isSame) 0 else 1)
+            if (isSwapped) rows[row][column] = minOf(rows[row][column], rows[row - 2][column - 2] + 1)
+        }
+    }
+
+    return rows[one.length][other.length]
+}

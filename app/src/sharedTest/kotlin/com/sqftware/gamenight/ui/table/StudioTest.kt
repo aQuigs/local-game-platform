@@ -1,6 +1,11 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -8,18 +13,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.Wedge
+import com.sqftware.gamenight.table.WedgeColor
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.ui.pieces.sizeOf
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,9 +48,11 @@ class StudioTest {
 
     private val played = mutableListOf<Move>()
 
-    private fun show(vararg panels: PileId, moves: List<Move>) {
-        val piles = panels.mapIndexed { index, id -> Panel(PanelMake.CASE, "$index").at(bare(index * 12, 0, 12, 24), id, "Case $index") }
-        val ui = TableUi(TableView(piles, board = PrintedBoard.STUDIO), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to moves))
+    private fun show(vararg panels: PileId, moves: List<Move>) =
+        show(panels.mapIndexed { index, id -> Panel(PanelMake.CASE, "$index").at(bare(index * 12, 0, 12, 24), id, "Case $index") }, moves)
+
+    private fun show(piles: List<PileView>, moves: List<Move> = emptyList(), timer: Timer? = null) {
+        val ui = TableUi(TableView(piles, board = PrintedBoard.STUDIO), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to moves), timer = timer)
 
         compose.show { GameTable(ui, onMove = { _, move -> played += move }) }
     }
@@ -50,6 +68,48 @@ class StudioTest {
 
         compose.onNodeWithTag(pileTag(other)).performClick()
         assertEquals(listOf<Move>(Move.Flip(other, other)), played)
+    }
+
+    @Test
+    fun aClockHasTheSecondsThatAreLeft() {
+        val clock = Panel(PanelMake.CLOCK).at(bare(0, 0, 20, 20), PileId("clock"), "Clock")
+        show(listOf(clock), timer = Timer(60.seconds, TimeSource.Monotonic.markNow() + 29.5.seconds))
+
+        compose.onNode(hasText("30") or hasText("29"), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun aWheelTurnsFromWhereItLayToWhereItStopsUnderItsPointer() {
+        val (red, blue) = listOf(Color(0xFFD3202F), Color(0xFF5FB0E2))
+        var wheel by mutableStateOf(PrizeWheel(listOf(WedgeColor.RED, WedgeColor.GREEN, WedgeColor.BLUE, WedgeColor.YELLOW).map { Wedge("", it) }))
+        val id = PileId("wheel")
+
+        compose.mainClock.autoAdvance = false
+        compose.show {
+            val pile = PileView(id, "Wheel", PileLayout.STACK, listOf(wheel), bare(0, 40, 84, 52), kind = PieceKind.WHEEL, rolls = listOf(wheel.turned))
+
+            GameTable(TableUi(TableView(listOf(pile), board = PrintedBoard.STUDIO), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), emptyMap()), onMove = { _, _ -> }, animated = true)
+        }
+        compose.mainClock.advanceTimeBy(100)
+
+        fun underPointer() = compose.onNodeWithTag(pileTag(id)).fetchSemanticsNode().boundsInRoot.let { compose.pixels()[it.center.x.toInt(), (it.top + it.height * 0.54f).toInt()] }
+        assertEquals(red, underPointer())
+
+        compose.runOnUiThread { wheel = wheel.copy(stop = 2, turned = 6) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(50)
+        assertNotEquals("at once", blue, underPointer())
+
+        compose.mainClock.advanceTimeBy(4_000)
+        assertEquals("in the end", blue, underPointer())
+    }
+
+    @Test
+    fun aWheelTurnsWhateverIsWrittenOnIt() {
+        val wheel = PrizeWheel(listOf("", " ", "A B C D E F G H I J K L M").map { Wedge(it, WedgeColor.GOLD) })
+        show(listOf(PileView(PileId("wheel"), "Wheel", PileLayout.STACK, listOf(wheel), bare(0, 40, 84, 52), kind = PieceKind.WHEEL)))
+
+        compose.pixels()
     }
 
     @Test

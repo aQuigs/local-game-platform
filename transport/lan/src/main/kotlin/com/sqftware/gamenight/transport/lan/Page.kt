@@ -44,6 +44,7 @@ private val FILES = mapOf(
     "paper.js" to ContentType.Text.JavaScript,
     "tray.js" to ContentType.Text.JavaScript,
     "panels.js" to ContentType.Text.JavaScript,
+    "prizewheel.js" to ContentType.Text.JavaScript,
     "pond.js" to ContentType.Text.JavaScript,
     "pegs.js" to ContentType.Text.JavaScript,
     "pieces.js" to ContentType.Text.JavaScript,
@@ -57,6 +58,8 @@ private val FILES = mapOf(
 )
 
 private val PICTURES = listOf("agents", "blocks", "cars", "crossings9", "crossings13", "crossings19", "dimples", "field", "headshots", "hippos", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "pond", "soldiers", "tokens", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys).map { it.name.lowercase() }
+
+private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
 private val RECORDINGS = listOf("dice", "chips").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
     listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
@@ -96,7 +99,7 @@ fun Route.page(browsers: Browsers) {
     FILES.forEach { (file, type) -> send(file, type) }
     RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
     PICTURES.forEach { send("$it.webp", ContentType.Image.WEBP) }
-    send("jost.ttf", ContentType.Font.Ttf)
+    FONTS.forEach { send(it, ContentType.Font.Ttf) }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }

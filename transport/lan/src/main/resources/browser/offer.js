@@ -23,7 +23,7 @@ const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
 
 /** Whether a key is one for a letter, or for one of the signs that there are. */
-export const isKey = ({ signs = '' }, key) => /^[A-Z]$/.test(key) || signs.includes(key);
+export const isKey = ({ signs = '', letters = true }, key) => (letters && /^[A-Z]$/.test(key)) || signs.includes(key);
 
 const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
 const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)

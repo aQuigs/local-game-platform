@@ -3,7 +3,6 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -19,9 +18,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Timer
-import kotlinx.coroutines.delay
-
-private const val TICK_MILLIS = 250L
+import com.sqftware.gamenight.ui.pieces.left
+import com.sqftware.gamenight.ui.pieces.seconds
 
 private const val WIDE = 14f
 private const val HIGH = 61f
@@ -36,14 +34,8 @@ private val Glass = Color(0x40BFE6F2)
 @Composable
 internal fun SandTimer(timer: Timer?, caps: Color, modifier: Modifier) {
     // All of it has run through one that has not been turned over
-    val left by produceState(initialValue = 0f, timer) {
-        do {
-            val seconds = timer?.run { -end.elapsedNow() / lasts }?.toFloat() ?: 0f
-            value = seconds.coerceIn(0f, 1f)
-            delay(TICK_MILLIS)
-        } while (seconds > 0)
-    }
-    val seconds = timer?.let { (it.lasts * left.toDouble()).inWholeSeconds } ?: 0
+    val left by timer.left()
+    val seconds = timer?.seconds(left) ?: 0
     val read = stringResource(R.string.time_left, seconds / 60, seconds % 60)
 
     Box(modifier.clearAndSetSemantics { contentDescription = read }.drawBehind { scale(size.width / WIDE, Offset.Zero) { sandTimer(left, caps) } })

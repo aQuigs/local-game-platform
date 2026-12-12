@@ -1,5 +1,6 @@
 // The set of a game show, as the app's PanelFace has it
 import { h } from './dom.js';
+import { timed } from './tray.js';
 
 // The share of each that is for its words: of its width, of its height, and of that above them. What leads up to them is over them, or if
 // those are `apart`, as large and at the other end. How they are drawn is in style.css
@@ -8,6 +9,11 @@ const MAKES = {
     CASE: { across: .7, high: .6, above: .26 },
     OPEN_CASE: { across: .84, high: .46, above: .12 },
     SUM: { across: .94, high: .9, apart: true },
+    CLOCK: { across: .7, high: .5 },
+    SPARE_TILE: { across: .88, high: .8 },
+    LETTER_TILE: { across: .88, high: .8 },
+    LIT_TILE: { across: .88, high: .8 },
+    CAPTION: { across: .9, high: .86 },
 };
 
 const LEAD = .3;
@@ -50,16 +56,17 @@ function sizeOf(words, wide, high) {
 
 export const spokenPanel = ({ lead = '', words = '' }) => `${lead} ${words}`.trim();
 
-/** A panel, which takes up all of its cell, and is clicked for with that. */
+/** A panel, which takes up all of its cell, and is clicked for with that. The table's timer comes with a clock. */
 export function drawPanel(pile, position, looks = '') {
-    const { make, lead = '', words = '' } = pile.pieces[position];
+    const { make, lead = '', words = '', timer } = pile.pieces[position];
     const { across, high, above = (1 - high) / 2, apart } = MAKES[make];
     const [wide, tall] = [pile.place.columns * across, pile.place.rows * high];
     const share = !lead ? 0 : words ? LEAD : 1;
     const whole = apart && sizeOf(`${lead} ${words}`, wide, tall);
+    const clock = make === 'CLOCK' ? timed(timer) : { style: '' };
     const print = (text, part) => text && h('span', { style: `font-size: calc(var(--space) * ${whole || sizeOf(text, wide, tall * part)})` }, text);
 
-    return h('div', { class: `card panel ${make} ${apart ? 'apart' : ''} ${looks}`, style: `--across: ${across}; --high: ${high}; --above: ${above}` },
+    return h('div', { class: `card filling panel ${make} ${apart ? 'apart' : ''} ${timer ? 'timed' : ''} ${looks}`, ...clock, style: `--across: ${across}; --high: ${high}; --above: ${above}; --space-high: ${pile.place.rows}; ${clock.style}` },
         h('div', {}, print(lead, share), print(words, 1 - share)),
     );
 }

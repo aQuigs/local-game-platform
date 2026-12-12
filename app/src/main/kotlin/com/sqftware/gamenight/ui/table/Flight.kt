@@ -146,7 +146,7 @@ class Throw(val payment: Payment, val from: Lie) {
  */
 class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: List<Throw> = emptyList(), val isNews: Boolean = true) {
     private val arriving = legs.associateBy { it.to }
-    val tumbles = mutableMapOf<PiecePlace, Tumble>()
+    val tumbles = mutableMapOf<Pair<PiecePlace, Piece>, Tumble>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
