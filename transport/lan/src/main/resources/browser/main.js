@@ -15,7 +15,7 @@ import { isWide } from './table.js';
 import { typedOn } from './tray.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
-// way lands on nothing, or at once in a game with no choices
+// way lands on nothing, or at once on a table that holds none back
 const SETTLE = 400;
 
 // For a move that seats race to make: less than anyone takes to see it and click

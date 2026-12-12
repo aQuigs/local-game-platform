@@ -397,8 +397,8 @@ class TableWireTest {
     }
 
     @Test
-    fun aGameWithNoChoicesIsWrittenLikeThis() {
-        val view = TableView(emptyList(), hasChoices = false)
+    fun aTableThatHoldsNoTapsIsWrittenLikeThis() {
+        val view = TableView(emptyList(), holdsTaps = false)
         val written = """{"piles":[],"hasChoices":false}"""
 
         assertEquals(written, Json.encodeToString(TableView.serializer(), view))

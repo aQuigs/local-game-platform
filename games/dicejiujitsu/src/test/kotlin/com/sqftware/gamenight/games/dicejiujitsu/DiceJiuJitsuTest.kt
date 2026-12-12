@@ -316,6 +316,15 @@ class DiceJiuJitsuTest {
     }
 
     @Test
+    fun tapsAreHeldOnlyWhereAChoiceTakesThePlaceOfTheButtonToCollect() {
+        fun DiceJiuJitsuState.holdsTaps() = DiceJiuJitsu.view(this, a).holdsTaps
+        val ace = won("A", over = CARDS at "10")
+
+        assertEquals(listOf(true, true), listOf(ace, won("K", over = CARDS at "Q")).map { it.holdsTaps() })
+        assertEquals(listOf(false, false, false), listOf(bout(side(TWENTY at 7), side(FOUR at 1)).onward(), won("K"), ace.plays(a, swapHats)).map { it.holdsTaps() })
+    }
+
+    @Test
     fun withTwoAcesEachCallsTheOthersDiceAndKeepsWhatItCalledRight() {
         val calling = bout(side(CARDS at "A", hat = listOf(FOUR)), side(CARDS at "A", hat = listOf(EIGHT, EIGHT))).onward()
         assertEquals(listOf(8, 4), listOf(a, b).map { calling.moves(it).size })
