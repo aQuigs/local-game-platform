@@ -205,8 +205,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it leaves height to spare on a phone that is held upright. */
     val isWide = print != null && print.columns > print.rows
 
-    /** What is part of the board and then the farthest first, for what stands nearer to be in front of it, but what was thrown down as it landed. */
-    val cells = if (cells.keys.any { it.turn != 0 }) cells else cells.toList().sortedWith(compareBy({ (_, pile) -> !pile.kind.look.isBuiltIn }, { (cell, _) -> cell.row })).toMap()
+    /** What is part of the board and then the farthest first, for what stands nearer to be in front of it. What was thrown down, and the panels of a show, are as their game lists them. */
+    val cells = if (print == PrintedBoard.STUDIO || cells.keys.any { it.turn != 0 }) cells else cells.toList().sortedWith(compareBy({ (_, pile) -> !pile.kind.look.isBuiltIn }, { (cell, _) -> cell.row })).toMap()
 
     private val columns = printed?.columns ?: cells.keys.maxOf { it.column + it.columns }
     private val rows = printed?.rows ?: cells.keys.maxOf { it.row + it.rows }

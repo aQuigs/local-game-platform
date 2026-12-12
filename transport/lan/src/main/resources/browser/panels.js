@@ -30,6 +30,11 @@ const MAKES = {
     AUDIENCE: { across: .8, high: .6 },
     PHONE: { across: .8, high: .6 },
     CROSS: { across: 1, high: 1 },
+    SLOT: { across: .3, high: .56 },
+    OPEN_SLOT: { across: .94, high: .96, lead: 'beside' },
+    COUNT: { across: .8, high: .64 },
+    FRAME: { across: 1, high: 1 },
+    STRIKE: { across: 1, high: 1 },
 };
 
 /** Those that show how much of the table's time is left. */

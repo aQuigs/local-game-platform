@@ -91,6 +91,16 @@ class StudioTest {
     }
 
     @Test
+    fun aPanelIsInFrontOfThoseListedBeforeItWhereverTheyStart() {
+        val strike = Panel(PanelMake.STRIKE).at(bare(0, 0, 40, 40), PileId("strike"), "Strike")
+        val slot = Panel(PanelMake.SLOT, "1").at(bare(0, 20, 40, 20), PileId("slot"), "Answer 1")
+        show(listOf(slot, strike))
+
+        val red = compose.onNodeWithTag(pileTag(strike.id)).fetchSemanticsNode().boundsInRoot.let { compose.pixels()[(it.left + it.width * 0.7f).toInt(), (it.top + it.height * 0.7f).toInt()] }
+        assertTrue("$red", red.red > 0.8f && red.blue < 0.3f)
+    }
+
+    @Test
     fun panelsAreTouchedInOrderToTypeWhatTheButtonSays() {
         val (one, other) = listOf("one", "other").map { PileId(it) }
         val write = Move.Write("Lock in", 2, 2, blanks = "__", signs = "AB", letters = false, at = listOf(one, other))

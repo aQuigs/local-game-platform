@@ -16,6 +16,7 @@ import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
@@ -121,12 +122,12 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Jeopardy, Mahjong, Pictionary, Slapjack, Snap, Solitaire, Speed, Spoons, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, Boggle, Codenames, Coup, RatScrew, Fs, FamilyFeud, Hippos, Jeopardy, Mahjong, Pictionary, Slapjack, Snap, Solitaire, Speed, Spoons, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, Jeopardy, Mahjong, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno, Millionaire), Catalog.filter { it.comesToARace() })
+        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, Jeopardy, Mahjong, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno, Millionaire), Catalog.filter { it.comesToARace() })
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {

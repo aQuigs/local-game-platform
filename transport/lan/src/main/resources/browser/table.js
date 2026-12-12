@@ -259,8 +259,8 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const across = Math.max(...upright.map(({ place }) => place.column + place.columns));
         const turn = ({ row, column, rows: tall, columns: wide, ...place }) => ({ ...place, row: across - column - wide, column: row, rows: wide, columns: tall });
         const isStrewn = upright.some(({ place }) => place.turn);
-        // What is part of the board and then the farthest first, for what stands nearer to be in front of it, but what was thrown down as it landed
-        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => (isStrewn ? 0 : Boolean(lookOf(b).isBuiltIn) - Boolean(lookOf(a).isBuiltIn) || a.place.row - b.place.row));
+        // What is part of the board and then the farthest first, for what stands nearer to be in front of it. What was thrown down, and the panels of a show, are as their game lists them
+        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => (isStrewn || view.board === 'STUDIO' ? 0 : Boolean(lookOf(b).isBuiltIn) - Boolean(lookOf(a).isBuiltIn) || a.place.row - b.place.row));
 
         const isChoosing = cells.some(({ place }) => place.shade === 'CHOICE');
         const print = PRINTED[view.board];

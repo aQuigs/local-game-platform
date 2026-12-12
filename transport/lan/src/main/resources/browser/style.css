@@ -675,10 +675,19 @@ div.cell.fan { pointer-events: none; }
 .panel.PHONE { --picture: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M3 5C3 4 4 3 5 3H8C8.8 3 9.2 3.5 9.4 4.2L10.2 7.4C10.4 8.1 10.2 8.7 9.7 9.1L7.9 10.6C9.1 13 11 14.9 13.4 16.1L14.9 14.3C15.3 13.8 15.9 13.6 16.6 13.8L19.8 14.6C20.5 14.8 21 15.2 21 16V19C21 20 20 21 19 21C10.2 21 3 13.8 3 5Z'/></svg>"); }
 .panel.CROSS { background: linear-gradient(to top right, #0000 47%, #e3202b 47% 53%, #0000 53%), linear-gradient(to top left, #0000 47%, #e3202b 47% 53%, #0000 53%); }
 
+/* A board of answers in a frame of light bulbs, and the signs for strikes, as the app's SurveyPanels has them */
+.card.panel:is(.SLOT, .OPEN_SLOT, .COUNT) { border-top: 1px solid #9ad0f5; background: linear-gradient(#3e86c6, #1b5596, #0d3468); }
+.panel.SLOT > div { z-index: 1; }
+.panel.SLOT::after { content: ""; position: absolute; inset: 10% auto; left: 50%; translate: -50%; aspect-ratio: 1.7; border: 1.5px solid #9ad0f5; border-radius: 50%; background: linear-gradient(#0f2f66, #061638); }
+.card.panel.COUNT { background: linear-gradient(#8cc4ee, #3f83be); }
+.card.panel.FRAME { border-radius: calc(var(--space) * var(--space-high) * .08); background: radial-gradient(circle closest-side, #fff, #fff0a8 45%, #ffd34d00 90%) 0 0 / calc(var(--space) * var(--space-high) * .08) calc(var(--space) * var(--space-high) * .08) round, linear-gradient(#ffb43a, #e07808 50%, #a84e02); }
+.panel.FRAME::before { content: ""; position: absolute; inset: calc(var(--space) * var(--space-high) * .08); background: linear-gradient(#0f2f66, #061638); }
+.panel.STRIKE::before { content: ""; position: absolute; inset: 4%; border: calc(var(--space) * var(--space-high) * .08) solid #e8141c; background: linear-gradient(to top right, #0000 41%, #e8141c 41% 59%, #0000 59%) content-box, linear-gradient(to top left, #0000 41%, #e8141c 41% 59%, #0000 59%) content-box, #12060acc; padding: 8%; }
+
 /* The tiles of a puzzle, a lit strip over them or under them, and a wheel of prizes, as the app's PuzzlePanels and PrizeWheelFace have them */
 @font-face { font-family: Chonburi; src: url(chonburi.ttf); }
 .panel:is(.SPARE_TILE, .LETTER_TILE, .LIT_TILE) { background: #07090f; color: #0b0b0d; }
-.panel:is(.SPARE_TILE, .LETTER_TILE, .LIT_TILE)::before { content: ""; position: absolute; inset: 4%; border-radius: 1px; }
+.panel:is(.SPARE_TILE, .LETTER_TILE, .LIT_TILE)::before { content: ""; position: absolute; inset: calc(var(--space) * var(--space-high) * .04); border-radius: 1px; }
 .panel.SPARE_TILE::before { background: radial-gradient(circle at 50% 45%, #2fa57e, #17805f 55%, #0b5a45); box-shadow: inset 0 0 0 1px #3cc39a66; }
 .panel.LETTER_TILE::before { background: linear-gradient(#fff, #f1ecf4 60%, #dcd5e3); box-shadow: inset 0 0 0 1px #fff; }
 .panel.LIT_TILE::before { background: radial-gradient(#5b8dff, #1b3df0 60%, #0f22b4); box-shadow: inset 0 0 0 1px #8fb0ff; }
@@ -1389,6 +1398,11 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span { font-weight: inherit; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span::before { content: none; }
+    /* Beside the set of a show, five of them to a row and no higher than their words, for all of it and the buttons to be seen on the smallest phone */
+    .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { row-gap: 2px; }
+    .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
+    .table:has(.studio) .far:has(> :nth-child(5)) .name { gap: 0; min-height: 2rem; line-height: 1.2; }
+    .far:has(> :nth-child(6)) ~ .shared .studio { --room: calc((100dvh - 342px) / var(--rows)); }
     /* Room for two lines of each, so that the cards stay where they are */
     [data-beside-hand=true] .buttons { min-height: 74px; }
     [data-beside-hand=true] .buttons button { padding: 6px 9px; font-size: .8rem; }
