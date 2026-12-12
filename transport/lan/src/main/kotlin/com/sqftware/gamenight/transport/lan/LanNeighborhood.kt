@@ -15,6 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,20 +60,20 @@ class LanNeighborhood(
     // being found: it is left off the list, and kept as a door for a guest whose line dropped to come back by.
     private val unreached = MutableStateFlow(emptySet<String>())
 
-    override val reachable: Flow<Boolean> = reachable(links = network::links)
+    override val reachable: Flow<Boolean> = following(network::links) { it.reachNearby() }
 
-    override suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
+    override suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: StateFlow<List<String>>) -> T): T {
         var opened = false
 
         try {
             return hostOverLan(serve, port, browsers) { port ->
                 coroutineScope {
-                    val announcing = launch { sign.collectLatest { announce(it, port) } }
-                    val typed = network.links().localAddresses().map { LanAddress(it, port).typed }
+                    launch { sign.collectLatest { announce(it, port) } }
+                    val typed = following(network::links) { links -> links.localAddresses().map { LanAddress(it, port).typed } }.stateIn(this)
 
-                    log.info("A table is open on port $port, and reached by typing any of $typed")
+                    log.info("A table is open on port $port, and reached by typing any of ${typed.value}")
                     opened = true
-                    whileOpen(typed).also { announcing.cancel() }
+                    whileOpen(typed).also { coroutineContext.cancelChildren() }
                 }
             }
         } catch (failure: Exception) {

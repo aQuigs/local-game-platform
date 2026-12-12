@@ -47,10 +47,10 @@ internal fun List<Link>.localAddresses(): List<String> = filter { it.over != Lin
 internal fun List<Link>.reachNearby(): Boolean = any { it.over == Link.Kind.SHARED } || localAddresses().isNotEmpty()
 
 /**
- * Whether the [links] this device has reach devices nearby, afresh each time that changes. They are read again after
- * every [pause]: before Android 16 an app is not told of a hotspot starting or stopping.
+ * What [read] makes of the [links] this device has, afresh each time that changes. They are read again after every [pause]:
+ * before Android 16 an app is not told of a hotspot starting or stopping.
  */
-internal fun reachable(pause: Duration = 2.seconds, links: () -> List<Link>): Flow<Boolean> = flow {
+internal fun <T> following(links: () -> List<Link>, pause: Duration = 2.seconds, read: (List<Link>) -> T): Flow<T> = flow {
     while (true) {
         val now = try {
             links()
@@ -59,7 +59,7 @@ internal fun reachable(pause: Duration = 2.seconds, links: () -> List<Link>): Fl
             null
         }
 
-        now?.let { emit(it.reachNearby()) }
+        now?.let { emit(read(it)) }
         delay(pause)
     }
 }.distinctUntilChanged().flowOn(Dispatchers.IO)

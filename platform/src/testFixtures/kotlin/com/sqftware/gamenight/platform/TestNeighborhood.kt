@@ -61,7 +61,7 @@ class TestNeighborhood : Neighborhood {
         combine(now.map { it.sign } + flowOf(null)) { signs -> now.mapIndexed { index, it -> OpenTable(it.id, signs[index], at = it.typed) } }
     }.distinctUntilChanged()
 
-    override suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T {
+    override suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: StateFlow<List<String>>) -> T): T {
         // No network opens a table at once, so whoever asks for one can be cancelled before it is open
         yield()
 
@@ -77,7 +77,7 @@ class TestNeighborhood : Neighborhood {
         open.update { it + table }
 
         try {
-            return whileOpen(listOf(table.typed))
+            return whileOpen(MutableStateFlow(listOf(table.typed)))
         } finally {
             open.update { it - table }
             val lines = synchronized(table) {

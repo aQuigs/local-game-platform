@@ -70,7 +70,7 @@ class LinkTest {
     fun onlyAChangeIsTold() {
         val readings = ArrayDeque(listOf(listOf(wifi), listOf(wifi, mobileData), null, listOf(mobileData), emptyList(), listOf(hotspot)))
         val read = { if (readings.size > 1) readings.removeFirst() ?: throw SocketException("wlan0 has gone") else listOf(hotspot) }
-        val told = runBlocking { withTimeout(10_000) { reachable(1.milliseconds, read).take(3).toList() } }
+        val told = runBlocking { withTimeout(10_000) { following(read, 1.milliseconds) { it.reachNearby() }.take(3).toList() } }
 
         assertEquals(listOf(true, false, true), told)
     }

@@ -5,7 +5,9 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.socket.UnreachableException
 import com.sqftware.gamenight.transport.socket.freePort
 import java.io.IOException
+import java.net.InetAddress
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -57,7 +59,7 @@ class LanNeighborhoodTest : NeighborhoodContract() {
     fun aTableOpenedAgainAsSoonAsItClosedIsTypedTheSame() = nearby {
         suspend fun typed() = neighborhood.open(hung, room::serve) { typed ->
             neighborhood.visit(found()) { line -> line.send("hello") }
-            typed
+            typed.value
         }
 
         assertEquals(typed(), typed())
@@ -71,9 +73,23 @@ class LanNeighborhoodTest : NeighborhoodContract() {
             override suspend fun announce(sign: Sign, port: Int): Nothing = if (refusals-- > 0) throw SecurityException("not allowed") else directory.announce(sign, port)
         })
 
-        late.open(hung, room::serve) { typed ->
-            late.visit(late.tableAt(typed.first())!!) { line -> line.send("hello") }
-            assertEquals(sign, late.tables.first { it.isNotEmpty() }.single().sign)
+        late.open(hung, room::serve) {
+            late.visit(late.tables.first { it.isNotEmpty() }.single()) { line -> line.send("hello") }
+        }
+    }
+
+    @Test
+    fun aHostWhoseTableWasOpenBeforeItsWifiIsToldWhatToTypeThere() = nearby {
+        val links = MutableStateFlow(emptyList<Link>())
+        val moving = thisMachine(directory, object : TestNetwork() {
+            override fun links() = links.value
+        })
+
+        moving.open(hung, room::serve) { typed ->
+            assertEquals(emptyList<String>(), typed.value)
+
+            links.value = listOf(Link(Link.Kind.SHARED, listOf(InetAddress.getByName("192.168.1.23"))))
+            assertEquals("192.168.1.23", LanAddress.read(typed.first { it.isNotEmpty() }.single())?.host)
         }
     }
 

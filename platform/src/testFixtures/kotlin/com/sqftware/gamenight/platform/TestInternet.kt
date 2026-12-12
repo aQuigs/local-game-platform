@@ -15,7 +15,7 @@ class TestInternet : Internet {
     override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (invite: String) -> Unit, whileOpen: suspend (invite: String) -> T): T {
         shut?.takeIf { address == null }?.let { throw NoWayInException(it) }
 
-        return tables.open(MutableStateFlow(sign), serve) { typed -> whileOpen(INVITE + typed.single()) }
+        return tables.open(MutableStateFlow(sign), serve) { typed -> whileOpen(INVITE + typed.value.single()) }
     }
 
     override fun tableAt(typed: String): OpenTable? = if (INVITE in typed) tables.tableAt(typed.substringAfter(INVITE))?.copy(far = true) else null

@@ -31,9 +31,9 @@ interface Route {
 interface Neighborhood : Route {
     /**
      * Opens a table for as long as [whileOpen] runs, handing [serve] a line to each device that reaches it. A guest who
-     * does not find the table can type any one of [typed], the best first. It is found under the latest [sign].
+     * does not find the table can type any one of those [typed] now, the best first. It is found under the latest [sign].
      */
-    suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: List<String>) -> T): T
+    suspend fun <T> open(sign: StateFlow<Sign>, serve: suspend (Connection) -> Unit, whileOpen: suspend (typed: StateFlow<List<String>>) -> T): T
 
     /** Whether this device is on a network others can share. */
     val reachable: Flow<Boolean>

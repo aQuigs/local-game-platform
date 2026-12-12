@@ -45,13 +45,16 @@ class HostedTable(
     /** Fails with a [java.io.IOException] if the table cannot be opened. */
     suspend fun stay(neighborhood: Neighborhood, presence: Presence) = presence.during(Stay.Hosting) {
         neighborhood.open(sign, room::serve) { typed ->
-            reachedBy.value = typed
+            coroutineScope {
+                val following = launch { typed.collect { reachedBy.value = it } }
 
-            try {
-                left.join()
-            } finally {
-                // Only a table still open can tell its guests it has ended, so it is told here even when this is cancelled
-                room.close()
+                try {
+                    left.join()
+                } finally {
+                    // Only a table still open can tell its guests it has ended, so it is told here even when this is cancelled
+                    room.close()
+                    following.cancel()
+                }
             }
         }
     }
