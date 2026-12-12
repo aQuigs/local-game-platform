@@ -26,8 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
+import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.pig.Pig
-import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -67,12 +68,12 @@ class SetupScreenTest {
     private val changes = mutableListOf<Screen.Setup>()
     private val told = mutableListOf<String>()
     private var invited = 0
-    private var dealt = 0
+    private val dealt = mutableListOf<Screen.Setup>()
     private var left = 0
 
     private fun show(setup: Screen.Setup = plain, phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() }) = compose.show {
         DeviceConfigurationOverride(phone) {
-            SetupScreen(setup, onChange = { changes += it }, onInvite = { invited++ }, onDeal = { dealt++ }, onBack = {}, onTell = { told += it })
+            SetupScreen(setup, onChange = { changes += it }, onInvite = { invited++ }, onDeal = { dealt += it }, onBack = {}, onTell = { told += it })
         }
     }
 
@@ -85,12 +86,28 @@ class SetupScreenTest {
     }
 
     @Test
-    fun aGameForOneIsPlayedAloneOrWithPhonesNearby() {
-        show(Screen.Setup(Solitaire, players = 1, Rules.DEFAULT))
+    fun everyGameForOneIsPlayedAloneAndNoOther() {
+        var setup by mutableStateOf(plain)
+        compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = { dealt += it }, onBack = {}, onTell = {}) }
 
-        compose.onNodeWithText("Open a table").assertExists()
-        compose.onNodeWithText("Play alone").performScrollTo().performClick()
-        assertEquals(1, dealt)
+        for (game in Catalog) {
+            setup = plain.copy(game = game)
+
+            if (1 in game.players) {
+                compose.onNodeWithText("Play alone").performClick()
+                assertEquals(setup.copy(players = 1), dealt.last())
+            } else {
+                compose.onNodeWithText("Play alone").assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test
+    fun aPhoneIsSharedByTwoAtLeast() {
+        show(Screen.Setup(DealOrNoDeal, players = 2, Rules.DEFAULT, sharing = true))
+
+        compose.onNodeWithTag("players:1").assertDoesNotExist()
+        compose.onNodeWithTag("players:2").assertIsSelected()
     }
 
     @Test
@@ -248,7 +265,7 @@ class SetupScreenTest {
 
         compose.onNodeWithText("Deal").performClick()
 
-        assertEquals(1, dealt)
+        assertEquals(listOf(sharing), dealt)
         assertEquals(0, invited)
     }
 
@@ -276,7 +293,7 @@ class SetupScreenTest {
         compose.onNodeWithText("Open a table").performClick()
 
         assertEquals(1, invited)
-        assertEquals(0, dealt)
+        assertEquals(emptyList<Screen.Setup>(), dealt)
     }
 
     @Test

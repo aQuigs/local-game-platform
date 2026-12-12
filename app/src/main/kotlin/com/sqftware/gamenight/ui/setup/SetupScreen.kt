@@ -42,13 +42,13 @@ import com.sqftware.gamenight.ui.SwitchRow
 
 /** A game's house rules, and where its players sit. [onTell] tells the player something in passing. */
 @Composable
-fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
+fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: (Screen.Setup) -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
     val game = setup.game
     val back = { if (setup.sharing) onChange(setup.copy(sharing = false)) else onBack() }
 
     HouseRulesPage(setup, onChange, back, onTell) {
         if (setup.sharing) {
-            Sharing(setup, onChange, onDeal)
+            Sharing(setup, onChange, onDeal = { onDeal(setup) })
         } else {
             Caption(stringResource(R.string.setup_nearby_text))
             if (setup.unopened) {
@@ -58,8 +58,9 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
 
             if (game.takesTurns) {
                 OutlinedButton(onClick = { onChange(setup.copy(sharing = true)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_share)) }
-            } else if (setup.players == 1) {
-                OutlinedButton(onClick = onDeal, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_alone)) }
+            }
+            if (1 in game.players) {
+                OutlinedButton(onClick = { onDeal(setup.copy(players = 1)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_alone)) }
             }
         }
     }
@@ -109,7 +110,7 @@ private fun Sharing(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onDea
     Caption(stringResource(if (game.isPassedAround) R.string.setup_pass_text else R.string.setup_here_text))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
-        Choices("players", game.players.toList(), setup.players) { onChange(setup.copy(players = it)) }
+        Choices("players", game.players.filter { it > 1 }, setup.players) { onChange(setup.copy(players = it)) }
     }
     Names(setup, onChange)
     Button(onClick = onDeal, Modifier.fillMaxWidth()) { Text(stringResource(R.string.deal)) }

@@ -295,8 +295,8 @@ class GameNightModel(
         wording = chosen
     }
 
-    /** A phone is shared by two at least, unless they say otherwise. */
-    fun setUp(game: Game<*>, players: Int = if (game.takesTurns) maxOf(2, game.players.first) else game.players.first, rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
+    /** A phone is shared by two at least. */
+    fun setUp(game: Game<*>, players: Int = maxOf(2, game.players.first), rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
         seatNames = names
         show(Screen.Setup(game, players, rules, names, sharing))
     }

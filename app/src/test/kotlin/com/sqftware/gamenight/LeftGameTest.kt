@@ -13,7 +13,7 @@ class LeftGameTest {
 
     @Test
     fun theClockOfAGameOnThisPhoneStopsOnceItIsLeft() {
-        model.setUp(Solitaire)
+        model.setUp(Solitaire, players = 1)
         model.deal(model.screen as Screen.Setup)
         tick()
         assertEquals("it goes on", 1, ticks.size)
