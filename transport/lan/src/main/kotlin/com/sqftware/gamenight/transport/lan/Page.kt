@@ -3,6 +3,7 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
+import com.sqftware.gamenight.platform.WEB_ADDRESS
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
@@ -97,6 +98,7 @@ fun Route.page(browsers: Browsers) {
     send("jost.ttf", ContentType.Font.Ttf)
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
+    serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }
     serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, rows: ${it.rows} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }

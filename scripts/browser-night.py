@@ -210,10 +210,15 @@ def chat(bea, cy):
     cy.get_by_role("button", name="Chat, 1 unread").click()
     expect(cy.locator(".chat li")).to_contain_text("Bea")
 
+    draft.fill("Rules: www.pagat.com/beating/shithead.html.")
+    draft.press("Enter")
+    link = cy.get_by_role("link", name="www.pagat.com/beating/shithead.html", exact=True)
+    expect(link).to_have_attribute("href", "https://www.pagat.com/beating/shithead.html")
+
     draft.fill("Still typ")
     cy.get_by_label("Message everyone").fill("You too")
     cy.get_by_role("button", name="Send").click()
-    expect(bea.locator(".chat li")).to_have_count(2)
+    expect(bea.locator(".chat li")).to_have_count(3)
     expect(draft).to_have_value("Still typ")
     expect(draft).to_be_focused()
     draft.fill("")
@@ -222,9 +227,9 @@ def chat(bea, cy):
 
     # What was said before a page was loaded is not news to it
     cy.reload()
-    cy.get_by_role("button", name="Chat, 1 unread").click(trial=True)
+    cy.get_by_role("button", name="Chat, 2 unread").click(trial=True)
     expect(arrival).to_have_count(0)
-    cy.get_by_role("button", name="Chat, 1 unread").click()
+    cy.get_by_role("button", name="Chat, 2 unread").click()
 
     for page in (bea, cy):
         page.locator(".chat").get_by_role("button", name="Close").click()

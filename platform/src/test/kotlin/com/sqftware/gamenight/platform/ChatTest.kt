@@ -89,6 +89,13 @@ class ChatTest {
     }
 
     @Test
+    fun aRemarkCannotBeMadeToReadBackward() = runTest {
+        room.chat.say("\u202Ehttps://a.com/moc.b//:sptth\u2066")
+
+        assertEquals(listOf("Ann: https://a.com/moc.b//:sptth"), room.chat.heard(1))
+    }
+
+    @Test
     fun aGuestWhoNeverStopsTalkingDoesNotSwampTheOthers() = runTest {
         val bea = seated("Bea")
         val cy = seated("Cy")
