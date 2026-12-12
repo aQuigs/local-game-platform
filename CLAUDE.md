@@ -46,7 +46,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Solitaire is Klondike, alone or with the same deal for everyone: of those who finish, the fewest moves wins, then the least time. Players may look at each other's boards, where a card they have not turned up themselves lies face down.
 - Naming: Shithead in the app, "Palace" in the store listing, where Play allows no profanity. Censored mode shows Poophead, and Liar for BS, so a screen passes all of a game's words through `Wording`.
 - A game's words are plain English in its module. Translating them would mean sending keys.
-- A game show is played by the rules of its US version, with the app as its host, so that nobody sits out. What it asks or shows comes with the app, written for it, since the shows' own is theirs.
+- A game show is played by the rules of its US version, with the app as its host, so that nobody sits out: in Who Wants to Be a Millionaire, everyone answers the same question at once. What it asks or shows comes with the app, written for it, since the shows' own is theirs.
 - Not yet: bots, and games not played with pieces in piles, such as party games.
 
 ## Don't

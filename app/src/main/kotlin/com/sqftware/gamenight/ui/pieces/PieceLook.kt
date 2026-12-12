@@ -204,6 +204,8 @@ private val PropLook = NoLook(R.string.shows, R.plurals.panels_described, isFill
 
 /** Of a pile that is drawn whole, or takes up all of its place on a board. */
 private class NoLook(called: Int, described: Int = R.plurals.pieces_described, override val isFilling: Boolean = false, override val isBuiltIn: Boolean = false) : PieceLook(called, aspect = 1f, corner = 0f, described) {
+    override val pick get() = R.string.table_pick_one
+
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Unit
 }
