@@ -1548,6 +1548,8 @@ button.card.can:hover { transform: translateY(-4px); }
 .table:has(.board) .controls { position: relative; }
 .table:has(.board) .keyboard { position: absolute; z-index: 5; inset: auto 0 calc(100% + 4px); padding: 8px; border-radius: 12px; background: var(--felt); box-shadow: 0 4px 16px #0009; }
 .table:has(.board) .keyboard:not(:has(button:enabled)), .table:has(.board) .keyboard .typed:empty { display: none; }
+/* None of the words that a clue may not be is under the keys */
+.table:has(.keyboard button:enabled) .board:has(.badge) { scale: .82; transform-origin: top; }
 .keyboard > div { display: flex; justify-content: center; gap: 4px; }
 .keyboard button { flex: 0 1 52px; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--felt-highest); font-weight: 600; touch-action: manipulation; }
 @media (max-height: 640px) { .keyboard button { height: 36px; } }

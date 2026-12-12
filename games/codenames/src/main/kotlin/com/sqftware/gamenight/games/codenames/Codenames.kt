@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.codenames
 
 import com.sqftware.gamenight.table.Agent
 import com.sqftware.gamenight.table.Badge
+import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -41,10 +42,14 @@ sealed interface Stage {
     /** For everyone to be on the team they want. */
     data object Teaming : Stage
 
+    /** For its spymaster to think of a clue, and say how many words it fits. */
     data object Clue : Stage
 
-    /** For the team to guess by a clue for so many words, or where [clue] is null for any number of them. They have [guessed] so many times by it, and do so at least once. */
-    data class Guessing(val clue: Int?, val guessed: Int = 0) : Stage {
+    /** For the spymaster to type it, or to say it aloud. One that they typed may have been refused. */
+    data class Wording(val clue: Int?, val isRefused: Boolean = false) : Stage
+
+    /** For the team to guess by a clue for so many words, or where [clue] is null for any number of them, and by its [word] unless that was said aloud. They have [guessed] so many times by it, and do so at least once. */
+    data class Guessing(val clue: Int?, val word: String? = null, val guessed: Int = 0) : Stage {
         /** How many more times they may, or null if as often as they like: a clue for no words tells them only what to avoid. */
         val left: Int? get() = clue?.takeIf { it > 0 }?.let { it + 1 - guessed }
     }
@@ -69,10 +74,11 @@ data class CodenamesState(
     val notice: Notice? = null,
 )
 
-/** Codenames: each team finds its own words among those on the table, by clues that its spymaster says out loud. */
+/** Codenames: each team finds its own words among those on the table, by clues that its spymaster gives. */
 object Codenames : Game<CodenamesState> {
     override val name = "Codenames"
-    override val wire = 48
+    // The first to show what is typed over a board
+    override val wire = 62
     override val players = 4..10
     override val medium = PieceKind.CARD
     override val hasHands = true
@@ -89,9 +95,14 @@ object Codenames : Game<CodenamesState> {
     internal val switch = Move.Say("Switch teams")
     internal val lead = Move.Say("Be spymaster")
     internal val begin = Move.Say("Start")
+    internal val zero = Move.Say("Zero")
+    internal val unlimited = Move.Say("Unlimited")
+    internal val back = Move.Say("Back")
+    internal val aloud = Move.Say("Say it aloud")
+    internal val give = Move.Write("Give clue", least = 1, most = 20)
     internal val stop = Move.Say("Stop")
-    /** As narrow as the numbers, for all of them to fit in a line on a phone. */
-    internal val unlimited = Move.Say("∞")
+
+    internal fun clue(count: Int) = Move.Say("Clue for $count", bid = Bid(count))
 
     internal fun word(at: Int) = PileId("word$at")
 
@@ -100,8 +111,8 @@ object Codenames : Game<CodenamesState> {
     override fun howToPlay(rules: Rules) = listOf(
         "There are two teams, each with a spymaster $SPYMASTER. Switch until you like yours, then a spymaster starts.",
         "Some of the words on the table are red, and some are blue. Only the spymasters can peek at which. Find all of your team's words first.",
-        "If you're the spymaster, say a one-word clue out loud that fits as many of your words as you can, like “river”, and tap how many it fits. Tap 0 if it fits none, to warn them off some, or tap ∞ to send them back for words they missed too. Don't say any word on the table, or part of one. Say nothing else, and keep a straight face!",
-        "The rest of the team talks it over. Tap a word, and guess it. If it's yours, you may guess again, up to one more than the number, or as often as you like after 0 or ∞. You can stop after the first.",
+        "If you're the spymaster, think of a one-word clue that fits as many of your words as you can, like “river”. Choose how many it fits, then type it, or say it aloud if you're all in one room. Tap Zero if it fits none, to warn them off some, or Unlimited to send them back for words they missed too. Don't use any word on the table, or part of one. Say nothing else, and keep a straight face!",
+        "The rest of the team talks it over. Tap a word, and guess it. If it's yours, you may guess again, up to one more than the number, or as often as you like after Zero or Unlimited. You can stop after the first.",
         "If it's a bystander's, or the other team's, your turn is over. If it's the assassin, your team loses!",
     )
 
@@ -124,6 +135,7 @@ object Codenames : Game<CodenamesState> {
     override fun choices(state: CodenamesState, seat: Seat): List<Choice<CodenamesState>> = with(state) {
         val team = teamOf(seat)
         val isSpymaster = seat == spymaster(team)
+        val givesClue = givesClue(seat)
 
         when (stage) {
             Stage.Teaming -> listOfNotNull(
@@ -132,7 +144,13 @@ object Codenames : Game<CodenamesState> {
                 begin.then { copy(stage = Stage.Clue, notice = Notice("${turn.word} starts")) }.takeIf { isSpymaster && teams.values.all { it.size > 1 } },
             )
 
-            Stage.Clue if team == turn && isSpymaster -> (0..left(turn.agent)).map { count -> Move.Say("$count").then { clued(count) } } + unlimited.then { clued(null) }
+            Stage.Clue if givesClue -> listOf(zero to 0, unlimited to null).plus((1..left(turn.agent)).map { clue(it) to it }).map { (move, count) -> move.then { copy(stage = Stage.Wording(count)) } }
+
+            is Stage.Wording if givesClue -> listOf(
+                back.then { copy(stage = Stage.Clue) },
+                aloud.then { clued(stage.clue) },
+                give.then { typed(it.text, stage.clue) },
+            )
 
             is Stage.Guessing if team == turn && !isSpymaster -> words.indices.filter { it !in covered }.map { at ->
                 Move.Play(word(at), listOf(0), stack(turn.agent), word = "Guess ${words[at]}").then { copy(stage = Stage.Touched(at, stage), notice = Notice("guesses ${words[at]}…", seat)) }
@@ -172,7 +190,7 @@ object Codenames : Game<CodenamesState> {
         }
         val stacks = Agent.entries.map { agent -> pile(stack(agent), agent.team?.word.orEmpty(), stacked(agent).take(left(agent))) }
 
-        TableView(grid + stacks, notice, facts, ask = ask)
+        TableView(grid + stacks, notice, facts, ask = ask(seat), hasKeyboard = stage is Stage.Wording && givesClue(seat))
     }
 
     private fun pile(id: PileId, label: String, pieces: List<Piece>, place: PilePlace = PilePlace.AtSeat) =
@@ -187,29 +205,36 @@ object Codenames : Game<CodenamesState> {
     private val CodenamesState.facts: List<Fact>
         get() = teams.flatMap { (team, members) -> members.map { Fact("${if (it == members.first()) SPYMASTER else ""}${team.sign} ${team.word}", seats = setOf(it)) } } + when (stage) {
             Stage.Teaming -> listOf(Fact("${turn.word} starts"))
-            is Stage.Guessing -> listOfNotNull(Fact("${turn.word}'s turn"), Fact("Clue", stage.clue?.toString() ?: "unlimited"), stage.left?.let { Fact("Guesses left", "$it") })
+            is Stage.Guessing -> listOfNotNull(Fact("${turn.word}'s turn"), Fact("Clue", listOfNotNull(stage.word, stage.clue ?: "unlimited").joinToString()), stage.left?.let { Fact("Guesses left", "$it") })
             is Stage.Won -> emptyList()
             else -> listOf(Fact("${turn.word}'s turn"))
         }
 
-    private val CodenamesState.ask
-        get() = when (stage) {
-            Stage.Teaming -> "Pick a team"
-            Stage.Clue -> "Say a clue for…"
-            is Stage.Guessing -> "Guess a word"
-            else -> ""
-        }
+    private fun CodenamesState.ask(seat: Seat) = when (stage) {
+        Stage.Teaming -> "Pick a team"
+        Stage.Clue -> "Clue for…"
+        is Stage.Wording if givesClue(seat) -> if (stage.isRefused) "That's on the table" else "Your clue"
+        is Stage.Guessing -> "Guess a word"
+        else -> ""
+    }
 
     private fun CodenamesState.teamOf(seat: Seat) = teams.entries.first { seat in it.value }.key
 
     private fun CodenamesState.spymaster(team: Team) = teams.getValue(team).firstOrNull()
 
+    private fun CodenamesState.givesClue(seat: Seat) = seat == spymaster(turn)
+
     /** How many words of [agent]'s are yet to be found. */
     private fun CodenamesState.left(agent: Agent) = key.count { it == agent } - covered.count { key[it] == agent }
 
-    private fun CodenamesState.clued(count: Int?) = copy(
-        stage = Stage.Guessing(count),
-        notice = Notice(if (count == null) "gives an unlimited clue" else "gives a clue for $count", spymaster(turn)),
+    /** Nobody may give a word as a clue while it is yet to be guessed. There is no space to type in a name of two words. */
+    private fun CodenamesState.typed(text: String, count: Int?) =
+        if (words.indices.any { it !in covered && words[it].replace(" ", "").equals(text, ignoreCase = true) }) copy(stage = Stage.Wording(count, isRefused = true))
+        else clued(count, text.lowercase().replaceFirstChar(Char::uppercase))
+
+    private fun CodenamesState.clued(count: Int?, word: String? = null) = copy(
+        stage = Stage.Guessing(count, word),
+        notice = Notice((if (count == null) "gives an unlimited clue" else "gives a clue for $count") + word?.let { ": $it" }.orEmpty(), spymaster(turn)),
     )
 
     private fun CodenamesState.passed(said: String, seat: Seat? = null) = copy(turn = turn.other, stage = Stage.Clue, notice = Notice("$said ${turn.other.word}'s turn.", seat))

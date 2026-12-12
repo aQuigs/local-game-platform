@@ -359,7 +359,7 @@ else show();
 
 // A button that is clicked does not take the focus, which it would keep as something else
 addEventListener('mousedown', (event) => {
-    if (isTyped() && event.target.closest('button')) event.preventDefault();
+    if (event.target.closest('button')) event.preventDefault();
 });
 
 addEventListener('keydown', (event) => {
