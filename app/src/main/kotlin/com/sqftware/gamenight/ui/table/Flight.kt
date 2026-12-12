@@ -50,6 +50,8 @@ import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
@@ -86,6 +88,15 @@ fun flightTag(to: PiecePlace) = "flight:${pieceTag(to.pile, to.position)}"
 data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f, val wide: Float = 0f) {
     /** Where it is, unless it is turned. */
     val box: Rect get() = centered(middle, Size(wide, high))
+
+    /** Whether it lies under [at], however it is turned. */
+    operator fun contains(at: Offset): Boolean {
+        val off = at - middle
+        val angle = (off.clockwise - turn) * PI.toFloat() / 180
+        val (x, y) = off.getDistance() * sin(angle) to off.getDistance() * cos(angle)
+
+        return abs(x) <= wide / 2 && abs(y) <= high / 2
+    }
 
     /** Part of the way [to] another, turning no farther than it has to. */
     fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180))

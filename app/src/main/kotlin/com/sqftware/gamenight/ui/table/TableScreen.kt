@@ -172,6 +172,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     timer = shown.timer,
                     drawings = remember { Drawings(drawings, links.first()::draw) },
                     newest = newest.getValue(links.first().seat),
+                    isRace = snapshots.values.any { it?.raced?.isNotEmpty() == true },
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)

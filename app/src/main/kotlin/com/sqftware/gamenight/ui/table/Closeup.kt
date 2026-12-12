@@ -1,0 +1,154 @@
+package com.sqftware.gamenight.ui.table
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.pieces.look
+import kotlin.math.abs
+
+/** How much of the table a piece takes up at most. */
+private const val WIDE = 0.92f
+private const val HIGH = 0.7f
+
+/** How many times its size a board is, and how far over a finger that hides it what it is on is shown. */
+private const val ZOOM = 2.5f
+private val Above = 80.dp
+
+private val Behind = Color.Black.copy(alpha = 0.67f)
+
+const val CLOSEUP_TAG = "closeup"
+
+/** What a finger is held on, to see it large: the [piece] that lies there, or a printed board about that point [on] it. */
+class Closeup {
+    var piece: PiecePlace? by mutableStateOf(null)
+    var on: Offset? by mutableStateOf(null)
+}
+
+/** The piece at this [place], if there is anything to see on it. */
+private fun TableView.faceAt(place: PiecePlace) = piles.firstOrNull { it.id == place.pile }?.pieces?.getOrNull(place.position)?.takeIf { it.isFaceSeen }
+
+/** Whether a piece of this pile that lies as [lie] does is under [at]. The box of a triangle covers half of those beside it. */
+private fun PileView.isUnder(at: Offset, lie: Lie): Boolean {
+    val (x, y) = (at - lie.middle).run { abs(x) / lie.wide to y / lie.high }
+
+    return at in lie && when ((place as? PilePlace.Cell)?.shade) {
+        Shade.TRIANGLE_UP -> x * 2 <= 0.5f + y
+        Shade.TRIANGLE_DOWN -> x * 2 <= 0.5f - y
+        else -> true
+    }
+}
+
+/** The piece that lies over any others [at] this point of the screen. */
+private fun TableView.topmost(at: Offset, drawn: Drawn, hand: Spot?): PiecePlace? {
+    val piles = piles.sortedBy { it.place is PilePlace.Over }
+    val under = drawn.cards.filter { (place, lie) -> piles.any { it.id == place.pile && it.isUnder(at, lie) } }.keys
+
+    return under.maxWithOrNull(compareBy({ place -> piles.indexOfFirst { it.id == place.pile } }, { if (it.pile == hand?.pile?.id) hand.shown.indexOf(it.position) else it.position }))
+}
+
+/** The finger that went down last, whatever others are, as the one that a peek is held open with, once it has stayed where it is for as long as a long press takes. */
+private suspend fun AwaitPointerEventScope.awaitHeld(): PointerInputChange {
+    var down: PointerInputChange? = null
+    var now = 0L
+
+    while (true) {
+        val event = down?.let { withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis - (now - it.uptimeMillis)) { awaitPointerEvent() } ?: return it } ?: awaitPointerEvent()
+
+        now = event.changes.first().uptimeMillis
+        down = event.changes.lastOrNull { it.changedToDownIgnoreConsumed() } ?: down?.takeIf { was ->
+            event.changes.any { it.id == was.id && it.pressed && !it.isConsumed && (it.position - was.position).getDistance() < viewConfiguration.touchSlop }
+        }
+    }
+}
+
+/** Moves the [closeup] of a board with the finger that is [down], until that is let go or drags something. */
+private suspend fun AwaitPointerEventScope.follow(down: PointerInputChange, closeup: Closeup) {
+    while (true) {
+        // Before what lies under it can take it for a touch
+        val up = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return
+        if (up.changedToUp()) return up.consume()
+
+        val moved = awaitPointerEvent().changes.first { it.id == down.id }
+        if (moved.isConsumed) return
+        if (closeup.on != null) closeup.on = moved.position
+    }
+}
+
+/**
+ * Lets a finger be held on a piece or a printed board for a [closeup] of it until it is let go, which then touches nothing. One that moves is a drag wherever it can be.
+ * While seats race a touch may be slow, and nothing lies over the table.
+ */
+@Composable
+internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TablePlan, drawn: Drawn): Modifier {
+    val table by rememberUpdatedState(ui)
+    val planned by rememberUpdatedState(plan)
+    fun board() = drawn.piles[purse(seat = null)]?.box?.translate(-drawn.corner)?.takeIf { planned.board?.printed != null && !table.isRace }
+
+    return pointerInput(closeup) {
+        awaitPointerEventScope {
+            while (true) {
+                val down = awaitHeld()
+                val at = down.position
+                if (table.isRace) continue
+
+                if (board()?.contains(at) == true) closeup.on = at else closeup.piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.view.faceAt(it) != null } ?: continue
+
+                try {
+                    follow(down, closeup)
+                } finally {
+                    closeup.piece = null
+                    closeup.on = null
+                }
+            }
+        }
+    }.drawWithContent {
+        drawContent()
+
+        val on = closeup.on ?: return@drawWithContent
+        val board = board() ?: return@drawWithContent
+
+        drawRect(Behind)
+        translate(top = -Above.toPx()) {
+            scale(ZOOM, on) { clipRect(board.left, board.top, board.right, board.bottom) { this@drawWithContent.drawContent() } }
+        }
+    }
+}
+
+/** Draws the piece that is looked at, as it can be seen now, over the whole table. */
+@Composable
+internal fun PieceCloseup(closeup: Closeup, ui: TableUi) {
+    val place = closeup.piece?.takeIf { !ui.isRace } ?: return
+    val piece = ui.view.faceAt(place) ?: return
+    val pile = ui.view.piles.first { it.id == place.pile }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Behind).testTag(CLOSEUP_TAG), Alignment.Center) {
+        pile.Face(piece, min(maxWidth * WIDE, maxHeight * HIGH / pile.kind.look.aspect), Modifier, speaks = false, dimmed = false, step = 0)
+    }
+}

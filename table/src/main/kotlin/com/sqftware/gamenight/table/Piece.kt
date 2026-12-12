@@ -8,6 +8,21 @@ import kotlinx.serialization.Serializable
 sealed interface Piece {
     /** As it is seen by everyone, where someone else sees it as [other], or not at all. */
     fun seenAlsoAs(other: Piece?): Piece? = takeIf { other != null }
+
+    /** Whether a side of it is seen with something on it to make out, and not only its back. Every kind says so itself, for a new one not to be shown unasked. `FACE_UP` on the page is the same. */
+    val isFaceSeen: Boolean
+        get() = when (this) {
+            is Orb -> false
+            is Flap -> isUp
+            is LetterTile -> letter != null
+            is OddDie -> face.isNotEmpty()
+            is Portrait -> isUp && person != null
+            is Soldier -> role != null
+            is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
+            is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
+            is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is Spoon, is Car, is Peg, is Spinner -> true
+            is Written, is Gallows, is Sketch, is Pond, is Panel, is PrizeWheel, is Prop -> true
+        }
 }
 
 /**

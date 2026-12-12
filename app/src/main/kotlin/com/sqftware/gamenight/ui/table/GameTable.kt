@@ -121,6 +121,7 @@ fun GameTable(
     val touches = rememberTouches(ui, onMove)
     val drawn = LocalFlight.current.drawn
     val rack = plan.hand?.takeIf { it.look.rack != null }
+    val closeup = remember { Closeup() }
 
     fun keep(hand: List<Piece?>) = racks.set(plan.near.seat, hand)
 
@@ -212,7 +213,7 @@ fun GameTable(
     val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
     val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, plan.sets + plan.board?.cells?.values.orEmpty(), next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
 
-    BoxWithConstraints(modifier.fillMaxSize().then(dragged), Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
@@ -264,6 +265,7 @@ fun GameTable(
         }
 
         Flying(LocalFlight.current, ui.view)
+        PieceCloseup(closeup, ui)
     }
 }
 

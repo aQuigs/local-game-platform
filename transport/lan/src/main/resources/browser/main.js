@@ -1,5 +1,6 @@
 import './drag.js';
 import './move.js';
+import { lookClosely } from './closeup.js';
 import { draw } from './draw.js';
 import { heard } from './heard.js';
 import { launch } from './launch.js';
@@ -52,6 +53,7 @@ const CUES = {
 const OVER = sound('game_over');
 
 launch();
+lookClosely(() => offered.raced?.size > 0);
 
 const line = new Line(changed, drawn);
 let picked = null;

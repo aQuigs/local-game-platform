@@ -110,6 +110,7 @@ function guide({ guide: { howToPlay = [], rules = [], worths = [] } = {} }) {
         paragraphs(howToPlay.slice(0, 1)),
         worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         paragraphs(howToPlay.slice(1)),
+        howToPlay.length > 0 && h('p', {}, 'Hold a card, a piece or a printed board to see it large.'),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );

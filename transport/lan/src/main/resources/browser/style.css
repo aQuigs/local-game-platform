@@ -133,6 +133,15 @@ a { color: var(--gold); }
 .rule > :last-child { flex: none; max-width: 50%; }
 
 .over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
+/* What the pointer is held on, in a copy of all that is around it, which tells how it looks */
+.closeup { position: fixed; inset: 0; z-index: 4; overflow: hidden; background: #000a; pointer-events: none; }
+.closeup > div { position: absolute; visibility: hidden; }
+.closeup .looked-at { visibility: visible; }
+/* Past the rings that lie over pieces, and within the triangles, whose boxes lie over half of one another */
+.sought .card { pointer-events: auto !important; }
+.sought ::before, .sought ::after { pointer-events: none !important; }
+.sought div.triangle_up { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sought div.triangle_down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
 /* The last play is seen before the result covers it */
 .late { animation: appear .3s 1s both; }
 .table:has(.board, .paper, .pad, .peg-board, .pond) > .late { display: flex; animation-delay: 2.5s; background: #0006; }
@@ -1038,7 +1047,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* The deed to a property, as the app's DeedFace has it */
 @font-face { font-family: Jost; src: url(jost.ttf); font-weight: 100 900; }
 .card.deed, .deeds .card.empty { height: calc(var(--card) * 1.14); border-radius: calc(var(--card) * .03); }
-.card.deed { --on-band: #fff; display: flex; flex-direction: column; align-items: center; padding: calc(var(--card) * .08); background: #fff; font: 400 calc(var(--card) * .06)/1.15 Jost, sans-serif; text-align: center; white-space: pre; }
+.card.deed { --on-band: #fff; display: flex; flex-direction: column; align-items: center; padding: calc(var(--card) * .08); border-width: calc(var(--card) * .015); background: #fff; font: 400 calc(var(--card) * .06)/1.15 Jost, sans-serif; text-align: center; white-space: pre; }
 .deed:not(.unseen, .mortgaged)::after { content: ""; position: absolute; inset: calc(var(--card) * .045); box-shadow: inset 0 0 0 calc(var(--card) * .006) var(--ink); pointer-events: none; }
 .deed .band, .deed .pictured { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
 .deed .band { flex: none; height: calc(var(--card) * .18); box-shadow: inset 0 0 0 calc(var(--card) * .008) var(--ink); background: var(--band); color: var(--on-band); }

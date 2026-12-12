@@ -98,6 +98,24 @@ class PeekTest {
     }
 
     @Test
+    fun aCardIsLargeWhileItIsHeldWithOneFingerAndThePeekWithAnother() {
+        play()
+        val card = compose.onNode(hasTestTag(pieceTag(table.hand(), 1)), useUnmergedTree = true)
+
+        button.performTouchInput { down(center) }
+        compose.waitForIdle()
+        card.performTouchInput { down(pointerId = 1, center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertTrue(compose.shows(hasTestTag(CLOSEUP_TAG)))
+
+        button.performTouchInput { up() }
+        compose.waitForIdle()
+        assertFalse(compose.shows(hasTestTag(CLOSEUP_TAG)))
+        card.performTouchInput { up(pointerId = 1) }
+    }
+
+    @Test
     fun theButtonStaysUnderTheFingerThatHoldsIt() {
         for (words in listOf(2, 14)) {
             ann.snapshots.value = ann.snapshots.value.let { it.copy(version = it.version + 1, moves = List(words) { word -> Move.Say("Bid $word") }) }
