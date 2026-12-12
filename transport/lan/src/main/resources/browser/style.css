@@ -621,7 +621,7 @@ div.cell.fan { pointer-events: none; }
 .laid .cell.can::after { border-radius: calc(var(--space) * .085); }
 .fan.dragged button.card { pointer-events: none; }
 .fan .card.carried { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--gold), 0 6px 12px #0008; }
-.table:has(.laid) .hint { font-size: .85rem; line-height: 1.1; white-space: normal; }
+:is(.table:has(.laid) .hint, .hint.secret) { font-size: .85rem; line-height: 1.1; white-space: normal; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
 .cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015); }

@@ -243,6 +243,18 @@ class PeekTest {
     }
 
     @Test
+    fun whatAPeekTellsOfItsPlayerTakesThePlaceOfWhatTheyAreToDo() {
+        val fact = Fact("You're the seer", isSecret = true)
+        ann.snapshots.value = ann.snapshots.value.let { it.copy(view = it.view.copy(ask = "Peek, then pick someone", facts = listOf(fact))) }
+        play()
+        assertFalse(compose.shows(fact.label))
+
+        button.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(false, true), listOf("Peek, then pick someone", fact.label).map(compose::shows))
+    }
+
+    @Test
     fun howManyAreAlikeIsHiddenWithTheHandItTellsOf() {
         fun view(vararg hand: Card?) = TableView(listOf(PileView(table.hand(), "", PileLayout.SPREAD, hand.toList(), counts = listOf(1, 2))))
         val mine = view(hand[0], hand[1])

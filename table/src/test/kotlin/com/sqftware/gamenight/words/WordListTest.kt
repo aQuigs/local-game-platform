@@ -18,5 +18,8 @@ class WordListTest {
     fun wordsPlayersExpectAreInItInEitherCase() = assertEquals(emptyList<String>(), listOf("QI", "za", "ok", "Hangman", "blog").filterNot { it in WordList })
 
     @Test
+    fun wordsAreFoundByTheLettersTheyAreMadeOf() = assertEquals(all.filter { word -> word.all { it in "quit" } }.map { it.uppercase() }, WordList.madeOf("QUIT".toSet()))
+
+    @Test
     fun itIsInTheOrderItIsSearchedIn() = assertEquals(all.sorted().distinct(), all)
 }

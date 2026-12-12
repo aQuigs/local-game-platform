@@ -28,6 +28,19 @@ object WordList {
         return false
     }
 
+    /** Every word of these [letters] alone, each as often as it takes, with all of them capitals. */
+    fun madeOf(letters: Set<Char>): List<String> = buildList {
+        val isOne = BooleanArray(Byte.MAX_VALUE.toInt()) { it.toChar().uppercaseChar() in letters }
+        var start = 0
+
+        // As strings, most would only be passed over
+        while (start < lines.size) {
+            val end = endOf(start)
+            if ((start until end).all { isOne[lines[it].toInt()] }) add(String(lines, start, end - start, Charsets.US_ASCII).uppercase())
+            start = end + 1
+        }
+    }
+
     /** Where the line that [position] is in starts. */
     private fun lineAt(position: Int): Int = (position downTo 1).firstOrNull { lines[it - 1] == NEW_LINE } ?: 0
 

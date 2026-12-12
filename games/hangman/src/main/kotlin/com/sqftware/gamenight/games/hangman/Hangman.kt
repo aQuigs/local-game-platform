@@ -102,6 +102,7 @@ object Hangman : Game<HangmanState> {
     val thinkAgain = Move.Say("Guess a letter")
 
     fun write(letter: Char) = Move.Say("Write ${Move.Write.readable("$letter")}", at = listOf(paper))
+    val writeRest = Move.Say("Write it in", at = listOf(paper))
     val drawMan = Move.Say("Draw the next part", at = listOf(paper))
 
     /** The rest of it, as it is [shown] so far. */
@@ -184,10 +185,11 @@ object Hangman : Game<HangmanState> {
     /** This guess, as everyone is told of it. */
     private val String.told get() = "${if (length > 1) "guesses" else "calls"} ${Move.Write.readable(this)}"
 
-    /** The next of what comes of a [guess]: a letter where it goes, or more of the man if it goes nowhere. */
+    /** The next of what comes of a [guess]: a letter where it goes, all that is left of the word, or more of the man if it goes nowhere. */
     private fun HangmanState.drawing(guess: String): Choice<HangmanState> {
         val spots = word.indices.filter { it !in written && word[it] != ' ' && (guess == word || guess == "${word[it]}") }
         val spot = spots.firstOrNull() ?: return drawMan.then { copy(missed = missed + guess).drawn(guess) }
+        if (guess == word) return writeRest.then { copy(written = written + spots).drawn(guess) }
 
         return write(word[spot]).then { copy(written = written + spot).run { if (spots.size > 1) this else drawn(guess) } }
     }

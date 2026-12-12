@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.resistance
 
 import com.sqftware.gamenight.games.resistance.Resistance.approve
 import com.sqftware.gamenight.games.resistance.Resistance.reject
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -141,14 +142,14 @@ class ResistanceTest {
     }
 
     @Test
-    fun oneFailFailsAMission() = assertEquals(listOf(false, true), start.sent(0, 4, failing = setOf(4)).sent(0, 1, 2).results)
+    fun oneFailFailsAMission() = assertEquals(listOf(false, true), start.sent(0, 4, failing = setOf(4)).sent(0, 1, 2).results.map { it.isSuccess })
 
     @Test
     fun withSevenPlayersTheFourthMissionTakesTwoFails() {
         val third = game(7).sent(0, 1).sent(0, 1, 6, failing = setOf(6)).sent(0, 1, 6, failing = setOf(6))
 
-        assertEquals(true, third.sent(0, 1, 2, 6, failing = setOf(6)).results.last())
-        assertEquals(false, third.sent(0, 1, 5, 6, failing = setOf(5, 6)).results.last())
+        assertEquals(true, third.sent(0, 1, 2, 6, failing = setOf(6)).results.last().isSuccess)
+        assertEquals(false, third.sent(0, 1, 5, 6, failing = setOf(5, 6)).results.last().isSuccess)
     }
 
     @Test
@@ -161,7 +162,7 @@ class ResistanceTest {
 
     @Test
     fun everyoneIsSeenBeforeTheGameIsOver() {
-        val won = start.copy(results = listOf(true, true), stage = Stage.Turning(turned = 2), team = setOf(Seat(0), Seat(1)), cards = listOf(Print.SUCCESS, Print.SUCCESS))
+        val won = start.copy(results = List(2) { Mission(emptySet(), fails = 0, isSuccess = true) }, stage = Stage.Turning(turned = 2), team = setOf(Seat(0), Seat(1)), cards = listOf(Print.SUCCESS, Print.SUCCESS))
         val steps = generateSequence(Resistance.onward(won), Resistance::onward).toList()
 
         assertEquals(listOf(false, true, true), steps.map { state -> Resistance.view(state, Seat(1)).piles.any { it.id == Resistance.role(Seat(0)) } })
@@ -174,5 +175,20 @@ class ResistanceTest {
 
         assertEquals(listOf("You're a spy" to emptySet(), "Spy" to setOf(Seat(4))), known(3))
         assertEquals(listOf("You're in the Resistance" to emptySet<Seat>()), known(0))
+    }
+
+    @Test
+    fun aPeekOnAMissionSaysWhatItsPlayerMayPlay() {
+        fun told(seat: Int) = Resistance.view(mission, Seat(seat)).facts.single { it.isSecret && it.seats.isEmpty() }.label
+
+        assertEquals(listOf("You're in the Resistance: play Success", "You're in the Resistance", "You're a spy", "You're a spy: play Success or Fail"), listOf(0, 1, 3, 4).map(::told))
+    }
+
+    @Test
+    fun whoWentOnEachMissionAndHowItWentIsKept() {
+        val facts = Resistance.view(start.sent(0, 4, failing = setOf(4)).sent(0, 1, 2), Seat(1)).facts
+
+        assertTrue(Fact("Fails by mission:", "1, 0") in facts)
+        assertEquals(mapOf(0 to "1, 2", 1 to "2", 2 to "2", 4 to "1"), facts.filter { it.label == "On" }.associate { it.seats.single().index to it.value })
     }
 }

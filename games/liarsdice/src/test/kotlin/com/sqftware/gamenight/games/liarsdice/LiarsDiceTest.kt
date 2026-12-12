@@ -6,6 +6,7 @@ import com.sqftware.gamenight.games.liarsdice.LiarsDice.roll
 import com.sqftware.gamenight.games.liarsdice.LiarsDice.spotOn
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -214,6 +215,13 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
         assertEquals(listOf(Die(5), Die(5)), view.piles.single { it.id == LiarsDice.bidOn }.pieces)
         assertEquals(listOf("one 2" to setOf(ann), "two 5s" to setOf(bob)), view.facts.filter { it.seats.isNotEmpty() }.map { it.label to it.seats })
         assertEquals(Notice("bids two 5s", bob), view.notice)
+    }
+
+    @Test
+    fun theTableSaysWhether1sAreWild() {
+        fun isSaid(isWild: Boolean) = Fact("1s are wild") in LiarsDice.view(round("25", rules = Rules.DEFAULT.with(LiarsDice.wildOption, isWild)), ann).facts
+
+        assertEquals(listOf(true, false), listOf(true, false).map(::isSaid))
     }
 
     private val ones = Rules.DEFAULT.with(LiarsDice.onesOption, true)

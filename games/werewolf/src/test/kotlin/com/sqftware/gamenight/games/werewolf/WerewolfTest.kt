@@ -170,6 +170,38 @@ class WerewolfTest {
     }
 
     @Test
+    fun aVoteTellsWhoAskedForIt() {
+        val day = start.slept()
+
+        assertEquals("{0} and {1} accuse {6}. Vote out {6}?", day.accused(villager).notice?.text)
+        assertEquals("{0} and {2} want to sleep. Go to sleep?", day.making(wolf, sleep).making(seer, sleep).notice?.text)
+    }
+
+    @Test
+    fun whoWasKilledInTheNightIsToldAllDay() {
+        fun WerewolfState.killed() = Werewolf.view(this, Seat(wolf)).facts.find { it.label == "Killed last night:" }?.value
+        val day = start.slept(wolf to villager, mate to villager)
+
+        assertEquals(listOf("{6}", "{6}", "{6}"), listOf(day, day.accused(doctor), day.accused(doctor).voting(ayes = 2)).map { it.killed() })
+        assertEquals("nobody", start.slept().killed())
+        assertNull(day.votedOut(doctor).killed())
+    }
+
+    @Test
+    fun aPeekTellsEachWhatTheyAreAndWhatThatHasThemDo() {
+        fun WerewolfState.told(seat: Int) = Werewolf.view(this, Seat(seat)).facts.filter { it.isSecret && it.seats.isEmpty() }.joinToString { it.label }
+        val hour = start.pointing(wolf to villager, mate to villager)
+
+        assertEquals("You're a werewolf: pick who to kill", start.told(wolf))
+        assertEquals("You're the seer: pick who to look at", start.told(seer))
+        assertEquals("You're a villager: pick anyone", start.told(villager))
+        assertEquals("You're the witch: you can heal or poison, Healing", hour.making(witch, heal).told(witch))
+        assertEquals("You're the doctor: pick anyone", hour.told(doctor))
+        assertEquals("You're the seer: accuse someone, or sleep", start.slept().told(seer))
+        assertEquals("", start.slept().accused(villager).told(seer))
+    }
+
+    @Test
     fun nobodyIsVotedOnTwiceInADay() {
         val kept = start.slept().accused(villager).voting(ayes = 4)
         assertFalse(Move.Point(Seat(villager)) in kept.moves(wolf))

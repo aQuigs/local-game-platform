@@ -83,7 +83,7 @@ class HangmanTest : GameContract<HangmanState>(Hangman) {
     fun aWordThatIsGuessedIsWrittenOutBeforeItScores() {
         val guessed = dealt().set("ICE CREAM").call("E").guessing("ICE CREAM")
 
-        assertEquals(listOf('I', 'C', 'C', 'R', 'A', 'M').map(Hangman::write), guessed.drawing.filter { it.guess != null }.map { Hangman.legalMoves(it, ann).single() }.toList())
+        assertEquals("all at once", listOf(Hangman.writeRest), guessed.drawing.filter { it.guess != null }.map { Hangman.legalMoves(it, ann).single() }.toList())
         assertEquals(listOf(0, 1), listOf(guessed, guessed.drawing.last()).map { it.points[cat] })
     }
 

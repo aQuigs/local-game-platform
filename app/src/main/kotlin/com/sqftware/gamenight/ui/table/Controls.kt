@@ -270,9 +270,11 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
     val turn = ui.view.piles.firstOrNull { it.id in flipped }?.kind?.look?.turn
     val taken = moves.filterIsInstance<Move.Take>().map { it.from }
     val choice = ui.view.piles.firstOrNull { it.place is PilePlace.Cell && it.id in taken }?.kind?.look?.pick
+    val secrets = ui.view.facts.filter { it.isSecret && it.seats.isEmpty() }
 
     return when {
         ui.holdup?.words != null -> ui.holdup.words
+        secrets.isNotEmpty() -> LocalWording.current.of(secrets.joinToString(" · ") { it.words })
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
         offer.points.isNotEmpty() && !offer.picks -> stringResource(R.string.table_point)

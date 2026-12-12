@@ -51,6 +51,8 @@ data class BoggleState(
     val readers: List<Seat> = emptyList(),
     /** What they found that is not a word. */
     val wrong: Set<String> = emptySet(),
+    /** The longest of those that nobody found. */
+    val missed: List<String> = emptyList(),
     val isOver: Boolean = false,
 )
 
@@ -58,6 +60,9 @@ data class BoggleState(
 object Boggle : Game<BoggleState> {
     private val TIME = 3.minutes
     private const val ONE_ROUND = 0
+
+    /** How many words are told of, of those that nobody found or that do not count. */
+    private const val TOLD = 3
 
     /** As sold since 1987. */
     private val DICE = "AAEEGN ABBJOO ACHOPS AFFKPS AOOTTW CIMOTU DEILRX DELRVY DISTTY EEGHNW EEINSU EHRTVW EIOSST ELRTTY HIMNUQ HLNNRZ".split(' ')
@@ -108,7 +113,7 @@ object Boggle : Game<BoggleState> {
 
     override fun timer(state: BoggleState) = if (state.isLooking) TIME else null
 
-    override fun timeUp(state: BoggleState) = state.copy(done = emptySet(), wrong = state.wrong()).run { readOut(seats.inTurnAfter(shaker).filter { it in found }.ifEmpty { listOf(shaker) }) }
+    override fun timeUp(state: BoggleState) = state.copy(done = emptySet(), wrong = state.wrong(), missed = state.missed()).run { readOut(seats.inTurnAfter(shaker).filter { it in found }.ifEmpty { listOf(shaker) }) }
 
     override fun view(state: BoggleState, seat: Seat): TableView {
         val reader = state.reader
@@ -127,7 +132,7 @@ object Boggle : Game<BoggleState> {
                 state.readers.size == state.found.size -> Notice("Time's up! ${reader.named} ${state.scored(reader)}", sound = Sound.TIME_UP)
                 else -> Notice(state.scored(reader), reader)
             },
-            state.scores.facts("Points") + state.done.map { Fact("Done", seats = setOf(it)) },
+            state.scores.facts("Points") + state.done.map { Fact("Done", seats = setOf(it)) } + listOfNotNull(Fact("You all missed", state.missed.joinToString()).takeIf { state.readers.size == 1 && state.missed.isNotEmpty() }),
             ask = if (state.isLooking) "Find words" else if (seat == reader && read != null) "Read out your list" else "",
         )
     }
@@ -156,14 +161,24 @@ object Boggle : Game<BoggleState> {
 
     private fun BoggleState.wrong() = LetterGrid(tray).run { found.values.flatten().filterTo(mutableSetOf()) { it !in WordList || path(it) == null } }
 
+    private fun BoggleState.missed(): List<String> {
+        val grid = LetterGrid(tray)
+        val known = found.values.flatten()
+        val words = WordList.madeOf(tray.flatMapTo(mutableSetOf()) { it.letters.toList() })
+
+        return words.filter { it.length >= write.least && it !in known && grid.path(it) != null }.sortedByDescending { it.length }.take(TOLD)
+    }
+
     private fun BoggleState.counts(word: String) = word !in wrong && found.values.count { word in it } == 1
 
     private fun BoggleState.points(seat: Seat) = found[seat].orEmpty().filter { counts(it) }.sumOf { worth(it) }
 
     private fun BoggleState.scored(seat: Seat): String {
-        val not = found.getValue(seat).filter { it in wrong }
+        val (not, shared) = found.getValue(seat).filterNot { counts(it) }.partition { it in wrong }
 
-        return "scores ${points(seat)}" + if (not.isEmpty()) "" else ". Not ${if (not.size == 1) "a word" else "words"}: ${not.joinToString(limit = 3)}"
+        return "scores ${points(seat)}" +
+            (if (not.isEmpty()) "" else ". Not ${if (not.size == 1) "a word" else "words"}: ${not.joinToString(limit = TOLD)}") +
+            (if (shared.isEmpty()) "" else ". Others had ${shared.joinToString(limit = TOLD)}")
     }
 
     private fun worth(word: String): Int = when (word.length) {

@@ -42,6 +42,8 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
 
     private fun BoggleState.paper(seat: Seat) = Boggle.view(this, seat).piles.single { it.id == Boggle.paper }.pieces
 
+    private fun BoggleState.missed() = Boggle.view(this, ann).facts.filter { it.label == "You all missed" }.map { it.value }
+
     private val BoggleState.points get() = scores.mapKeys { it.key.single() }
 
     @Test
@@ -112,6 +114,14 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     }
 
     @Test
+    fun theLongestWordsThatNobodyFoundAreToldOnceEveryListIsRead() {
+        val read = shaken("STRA REGN SXXX XXXX").write(ann, "STRANGERS", "RAN").write(bea, "RAN").timeUp()
+
+        assertEquals("Time's up! {1} scores 0. Others had RAN", Boggle.view(read, ann).notice?.text)
+        assertEquals(listOf(emptyList(), listOf("STRANGER, STRANGES, GARTERS")), listOf(read, read.say(ann, Boggle.goOnTo(ann))).map { it.missed() })
+    }
+
+    @Test
     fun longerWordsScoreMore() {
         for ((word, points) in mapOf("RAN" to 1, "STAR" to 0, "RANG" to 1, "RANGE" to 2, "RANGER" to 3, "STRANGE" to 5, "STRANGER" to 11, "STRANGERS" to 11)) {
             assertEquals(word, points, shaken("STRA REGN SXXX XXXX").write(ann, word).timeUp().points[ann])
@@ -133,6 +143,7 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     fun aRoundWithNoWordsIsFollowedByAnother() {
         val none = shaken().timeUp()
         assertEquals(Notice("Time's up! Nobody found a word", sound = Sound.TIME_UP), Boggle.view(none, bea).notice)
+        assertEquals(listOf("ANGSTIEST, RESINATES, RESISTANT"), none.missed())
 
         val next = none.say(ann, nextRound)
         assertEquals(listOf(Boggle.shake), Boggle.legalMoves(next, bea))

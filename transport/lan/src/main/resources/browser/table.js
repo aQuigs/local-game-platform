@@ -367,12 +367,14 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     /** Marks where the cash of a seat is, or with none the bank's, as the app's `purse`. */
     const purse = (seat) => view.cash && { 'data-purse-of': seat ?? 'bank', 'data-cash': seat === undefined ? -view.cash.reduce((sum, each) => sum + each, 0) : view.cash[seat] };
 
-    /** What the table keeps that no pile shows: for a seat, or with none for everyone. */
-    function factsOf(seat) {
-        const facts = (view.facts ?? []).filter(({ seats: whose = [] }) => (seat === undefined ? !whose.length : whose.includes(seat)));
+    /** What the table keeps that no pile shows: for a seat, or with none for everyone, either what all may see or what is `secret`. */
+    function factsOf(seat, secret = false) {
+        const facts = (view.facts ?? []).filter(({ seats: whose = [], isSecret = false }) => (seat === undefined ? !whose.length && isSecret === secret : whose.includes(seat)));
 
         return named(facts.map(({ label, value }) => (value ? `${label} ${value}` : label)).join(' · '));
     }
+
+    const secrets = factsOf(undefined, true);
 
     function seatName({ seat, name, toAct, away }) {
         const facts = factsOf(seat);
@@ -394,6 +396,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const touchesPiles = offer.touchesPiles && !offer.pick;
 
         if (returning) return 'Reconnecting…';
+        if (secrets) return secrets;
         if (near.toAct && isHidden && !showing.moves.length) return 'Peek to choose';
         if (near.toAct && view.ask) return named(view.ask);
         if (offer.ready.size > 1 || [...offer.ready.keys()].some((key) => isCell(key))) return 'Click where it goes';
@@ -530,7 +533,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
                 hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
-                h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
+                h('span', { class: `hint ${secrets ? 'secret' : ''}`, 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
                 h('div', { class: 'buttons' }, buttons()),
