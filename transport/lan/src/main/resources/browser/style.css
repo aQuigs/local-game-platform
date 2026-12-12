@@ -1181,7 +1181,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; color: #fff; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; -webkit-text-stroke: calc(var(--card) * .1) #14100a; paint-order: stroke; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }
@@ -1261,6 +1261,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .paper { --rest: 415px; width: min(100%, 560px, max(130px, 100dvh - var(--rest)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .paper { --rest: 445px; } }
 @media (max-width: 600px) { .far:has(> :nth-child(5)) ~ .shared .paper { --rest: 490px; } }
+.paper.can { cursor: pointer; touch-action: manipulation; }
 .paper .rules { stroke: #b9cbe0; stroke-width: .25; }
 .paper .margin { stroke: #e58aa8; stroke-width: .3; }
 @media (prefers-reduced-motion: no-preference) { .paper .stroke { animation: pen .5s ease-in-out; } }
