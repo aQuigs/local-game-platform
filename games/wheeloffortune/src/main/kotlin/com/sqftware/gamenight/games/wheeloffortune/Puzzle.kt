@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.wheeloffortune
 
+import com.sqftware.gamenight.table.stock
+
 /** What a puzzle is, in capitals, and its [category], which is all that is told of it. */
 data class Puzzle(val category: String, val text: String) {
     /** The puzzle board, row after row, with a space wherever nothing goes. */
@@ -11,7 +13,7 @@ data class Puzzle(val category: String, val text: String) {
         /** Short ones, with few of the letters that are given away in the bonus round. */
         val bonuses by lazy { read("bonus.txt") }
 
-        private fun read(file: String) = checkNotNull(Puzzle::class.java.getResourceAsStream("/wheeloffortune/$file")) { "$file is not in the app" }.bufferedReader().readLines().map { line ->
+        private fun read(file: String) = stock("wheeloffortune/$file").map { line ->
             val (category, text) = line.split('|')
 
             Puzzle(category, text)

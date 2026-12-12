@@ -61,6 +61,9 @@ private val PanelMake.look get() = when (this) {
     PanelMake.LETTER_TILE -> LetterTile
     PanelMake.LIT_TILE -> LitTile
     PanelMake.CAPTION -> Caption
+    PanelMake.SCREEN -> Screen
+    PanelMake.PRICE -> Price
+    PanelMake.LIGHT -> Light
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -141,9 +144,9 @@ private const val LEAD = 0.3f
 internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val look = panel.make.look
     // Nothing else is drawn again as it runs
-    val clock = timer.takeIf { panel.make == PanelMake.CLOCK }
-    val left by clock.left()
-    val read = clock?.seconds(left)?.toString() ?: panel.words
+    val running = timer.takeIf { panel.make == PanelMake.CLOCK || panel.make == PanelMake.LIGHT }
+    val left by running.left()
+    val read = running?.takeIf { panel.make == PanelMake.CLOCK }?.seconds(left)?.toString() ?: panel.words
     val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 
     BoxWithConstraints(modifier.drawBehind { look.draw(this, left) }, Alignment.TopCenter) {

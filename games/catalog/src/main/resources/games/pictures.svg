@@ -747,6 +747,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#ffffff" stroke="#1e1b16" d="M32 16Q26 8 26 6A6 5 0 0 1 38 6Q38 8 32 16Z"/>
     </symbol>
 
+    <symbol id="Jeopardy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#101a5c" stroke="#1e1b16" d="M9 5L55 5Q60 5 60 10L60 41Q60 46 55 46L9 46Q4 46 4 41L4 10Q4 5 9 5Z"/>
+        <path fill="#1f35c9" stroke="none" d="M9 10H22V20H9ZM25.5 10H38.5V20H25.5ZM42 10H55V20H42ZM9 23H22V32H9ZM42 23H55V32H42ZM9 35H22V42H9ZM25.5 35H38.5V42H25.5ZM42 35H55V42H42Z"/>
+        <path fill="#f0b44a" stroke="none" d="M25.5 23H38.5V32H25.5Z"/>
+        <path fill="#ece7db" stroke="#1e1b16" d="M14 52H50L54 60H10Z"/>
+        <path fill="#d8352c" stroke="#1e1b16" d="M22 52A10 7 0 0 1 42 52Z"/>
+    </symbol>
+
     <symbol id="Whosit" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#3d4fb8" stroke="#1e1b16" d="M9 5L55 5Q60 5 60 10L60 54Q60 59 55 59L9 59Q4 59 4 54L4 10Q4 5 9 5Z"/>
         <path fill="#e6d23c" stroke="#1e1b16" d="M15 14L49 14Q51 14 51 16L51 48Q51 50 49 50L15 50Q13 50 13 48L13 16Q13 14 15 14Z"/>

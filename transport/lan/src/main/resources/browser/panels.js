@@ -14,7 +14,13 @@ const MAKES = {
     LETTER_TILE: { across: .88, high: .8 },
     LIT_TILE: { across: .88, high: .8 },
     CAPTION: { across: .9, high: .86 },
+    SCREEN: { across: .96, high: .86 },
+    PRICE: { across: .84, high: .62 },
+    LIGHT: { across: 1, high: 1 },
 };
+
+/** Those that show how much of the table's time is left. */
+export const TIMED = ['CLOCK', 'LIGHT'];
 
 const LEAD = .3;
 const LINE = 1.1;
@@ -56,14 +62,14 @@ function sizeOf(words, wide, high) {
 
 export const spokenPanel = ({ lead = '', words = '' }) => `${lead} ${words}`.trim();
 
-/** A panel, which takes up all of its cell, and is clicked for with that. The table's timer comes with a clock. */
+/** A panel, which takes up all of its cell, and is clicked for with that. The table's timer comes with those that are `TIMED`. */
 export function drawPanel(pile, position, looks = '') {
     const { make, lead = '', words = '', timer } = pile.pieces[position];
     const { across, high, above = (1 - high) / 2, apart } = MAKES[make];
     const [wide, tall] = [pile.place.columns * across, pile.place.rows * high];
     const share = !lead ? 0 : words ? LEAD : 1;
     const whole = apart && sizeOf(`${lead} ${words}`, wide, tall);
-    const clock = make === 'CLOCK' ? timed(timer) : { style: '' };
+    const clock = TIMED.includes(make) ? timed(timer) : { style: '' };
     const print = (text, part) => text && h('span', { style: `font-size: calc(var(--space) * ${whole || sizeOf(text, wide, tall * part)})` }, text);
 
     return h('div', { class: `card filling panel ${make} ${apart ? 'apart' : ''} ${timer ? 'timed' : ''} ${looks}`, ...clock, style: `--across: ${across}; --high: ${high}; --above: ${above}; --space-high: ${pile.place.rows}; ${clock.style}` },

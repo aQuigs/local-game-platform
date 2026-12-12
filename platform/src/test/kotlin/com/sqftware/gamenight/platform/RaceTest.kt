@@ -254,8 +254,8 @@ class RaceTest {
     private val bea = match.links[1]
     private val cy = match.links[2]
 
-    private fun hosted(game: Game<Buzz.State>) =
-        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() })
+    private fun hosted(game: Game<Buzz.State>, pace: Pace = Pace.UNHURRIED) =
+        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() }, pace)
 
     private fun order() = runBlocking { ann.snapshots.first().shown }
 
@@ -345,5 +345,56 @@ class RaceTest {
 
         heardOut(2)
         assertEquals(listOf(0), order())
+    }
+
+    private val due = ArrayDeque<() -> Unit>()
+
+    /** One that gives a second to buzz in. */
+    private fun brief(): HostedMatch {
+        val brief = object : Game<Buzz.State> by Buzz {
+            override fun timer(state: Buzz.State) = 1_000.milliseconds.takeIf { state.order.isEmpty() }
+            override fun timeUp(state: Buzz.State) = Buzz.State(order = listOf(cy.seat))
+        }
+
+        return hosted(brief) { _, next -> due += next }
+    }
+
+    @Test
+    fun asTimeRunsOutTheRaceStillGoesToWhoeverMovedFirst() {
+        val brief = brief()
+        clock += 990.milliseconds
+        brief.links[0].play(Buzz.buzz, seen = 0)
+
+        clock += 10.milliseconds
+        due.removeFirst()()
+        clock += 100.milliseconds
+        brief.play(bea.seat, Buzz.buzz, seen = 0, after = 980)
+        hearings.forEach { it.second.complete() }
+        due.removeFirst()()
+
+        assertEquals(listOf(1, 0), runBlocking { brief.links[0].snapshots.first().shown })
+    }
+
+    @Test
+    fun theTimeOfARaceThatNobodyEntersRunsOut() {
+        val brief = brief()
+        repeat(2) { due.removeFirst()() }
+
+        assertEquals(listOf(2), runBlocking { brief.links[0].snapshots.first().shown })
+    }
+
+    @Test
+    fun whatIsWrittenInARaceIsPlayedOnceAndItsSeatMayGoOn() {
+        val guess = Move.Write("Guess", least = 1, most = 3)
+        val writing = object : Game<Buzz.State> by Buzz {
+            override fun choices(state: Buzz.State, seat: Seat) = Buzz.choices(state, seat) + guess.then { state.copy(order = state.order + cy.seat) }
+        }
+        val written = hosted(writing)
+        repeat(2) { turn ->
+            written.links[0].play(guess.copy(text = "CAT"), seen = 0)
+            heardOut(turn)
+        }
+
+        assertEquals(listOf(2, 2), runBlocking { written.links[0].snapshots.first().shown })
     }
 }

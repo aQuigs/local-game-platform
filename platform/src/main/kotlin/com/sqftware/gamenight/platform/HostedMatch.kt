@@ -119,7 +119,10 @@ internal class HostedMatch(
     /** Plays [heard], after whatever turned out to have been made before it. */
     private fun release(heard: Held) = synchronized(lock) {
         if (heard in held) {
-            held.filter { it.made <= heard.made }.sortedBy { it.made }.forEach { make(it.seat, it.move, it.seen, it.took) }
+            held.filter { it.made <= heard.made }.sortedBy { it.made }.forEach {
+                held -= it
+                make(it.seat, it.move, it.seen, it.took)
+            }
         }
     }
 
@@ -130,7 +133,7 @@ internal class HostedMatch(
     private fun reach(next: Match<*>) {
         shown += clock.markNow()
         current.value = next
-        // The move just made, and any that it made stale, which are not to keep their seats from moving
+        // What has gone stale is not to keep its seat from moving
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
         // Only the last move of all leads to an outcome, since nothing is legal after it
         next.outcome?.let(onOver)
@@ -143,7 +146,16 @@ internal class HostedMatch(
         val match = current.value
         val lasts = match.timer.takeIf { match.timerSince == match.version } ?: return
 
-        goOnAfter(lasts) { if (current.value.timerSince == match.version) reach(current.value.timeUp()) }
+        fun end(isLate: Boolean) {
+            when {
+                current.value.timerSince != match.version -> Unit
+                // What was made in time may be as long on its way, and then as long held
+                current.value.isRace && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
+                else -> reach(current.value.timeUp())
+            }
+        }
+
+        goOnAfter(lasts) { end(isLate = false) }
     }
 
     /** Nobody can move until what happens by itself has, so only the end of their time can come first. */

@@ -163,3 +163,4 @@
 62 write letters:Boolean=
 63 cell turn:Int=
 64 PileLayout FAN
+65 PanelMake LIGHT PRICE SCREEN

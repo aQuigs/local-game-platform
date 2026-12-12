@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -76,6 +77,16 @@ class StudioTest {
         show(listOf(clock), timer = Timer(60.seconds, TimeSource.Monotonic.markNow() + 29.5.seconds))
 
         compose.onNode(hasText("30") or hasText("29"), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun aLightShrinksToItsMiddleAsTheTimeRunsOut() {
+        val light = PileId("light")
+        show(listOf(Panel(PanelMake.LIGHT).at(bare(0, 0, 84, 10), light, "Light")), timer = Timer(60.seconds, TimeSource.Monotonic.markNow() + 30.seconds))
+
+        val box = compose.onNodeWithTag(pileTag(light)).fetchSemanticsNode().boundsInRoot
+        val isLit = listOf(0.15f, 0.35f, 0.65f, 0.85f).map { compose.pixels()[(box.left + box.width * it).toInt(), box.center.y.toInt()].luminance() > 0.5f }
+        assertEquals(listOf(false, true, true, false), isLit)
     }
 
     @Test
