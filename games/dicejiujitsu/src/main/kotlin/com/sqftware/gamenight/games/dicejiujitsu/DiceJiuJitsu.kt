@@ -323,12 +323,16 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     private fun DiceJiuJitsuState.squareOffFrom(owner: Seat) =
         with(owner) { copy(hat = hat + graveyard, graveyard = emptyList()) }.copy(squareOff = owner, said = Notice("Both pick from ${owner.named}'s hat and graveyard")).picking(both)
 
-    /** A queen turns the square-off around. */
+    /** A queen turns the square-off around, with all that was thrown before it still to be won. */
     private fun DiceJiuJitsuState.afterLastResort(): DiceJiuJitsuState {
         val owner = checkNotNull(squareOff)
-        val off = cleared { owner }
+        val last = side(owner).thrown.last()
 
-        return if (side(owner).thrown.last().face == "Q") off.squareOffFrom(owner.other) else off.copy(said = Notice("did not throw a queen", owner)).next()
+        return if (last.face == "Q") {
+            with(owner) { copy(graveyard = graveyard + last.sort, thrown = thrown.dropLast(1)) }.squareOffFrom(owner.other)
+        } else {
+            cleared { owner }.copy(said = Notice("did not throw a queen", owner)).next()
+        }
     }
 
     private fun DiceJiuJitsuState.effects(seat: Seat): List<Choice<DiceJiuJitsuState>> = when (step) {

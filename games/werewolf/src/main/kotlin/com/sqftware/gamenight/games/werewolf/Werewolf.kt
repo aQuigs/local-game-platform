@@ -58,6 +58,8 @@ data class WerewolfState(
     val dead: Set<Seat> = emptySet(),
     /** Whom each seat points at: at night in secret, and by day to accuse them, or nobody to go to sleep. */
     val points: Map<Seat, Seat?> = emptyMap(),
+    /** Who would heal whoever was attacked, which every seat says, as only the witch can. */
+    val heals: Map<Seat, Boolean> = emptyMap(),
     /** Who votes yes, of those who have voted. They stay in sight until the next accusation, or night. */
     val votes: Map<Seat, Boolean> = emptyMap(),
     /** Whom the village has voted on today, and kept. */
@@ -96,7 +98,7 @@ object Werewolf : Game<WerewolfState> {
         "There's one werewolf among you, or two from 7 players, or three from 12. The rest are villagers, and two of those are the seer and the doctor. Peek at your card to see what you are. The werewolves see who the others are, too.",
         "At night, everyone picks a player, so that nobody can tell who does what. Tap one, and tap another to change it.",
         "The werewolves pick whom to kill. Peek again to see whom the others picked, and agree. The seer picks someone, and sees in the morning whether they're a werewolf. The doctor picks someone to save. If you're just a villager, pick anyone.",
-        "With a witch, everyone then picks again. The witch sees who was attacked, and heals them by picking them, or poisons anyone else. Each works once a game. Picking yourself does neither, unless you were attacked.".takeIf { rules[witch] },
+        "With a witch, everyone then says whether to heal and picks again, but only the witch's answers count. The witch sees who was attacked, and can heal them. Whoever the witch picks is poisoned, unless it's the witch. Each works once a game.".takeIf { rules[witch] },
         "In the morning, everyone peeks again, so that nobody can tell who has something to see. Then talk about who the werewolves are. You can say anything, and lie.",
         "Tap a player to accuse them. Once two of you accuse the same one, everyone votes. They're out if more than half of you say yes, and night falls. If not, they're safe until tomorrow. You can vote to sleep, too.",
         "The hunter takes someone along when they die.".takeIf { rules[hunter] },
@@ -108,6 +110,8 @@ object Werewolf : Game<WerewolfState> {
     internal fun role(seat: Seat) = PileId("role", seat)
 
     internal val sleep = Move.Say("Sleep")
+    internal val heal = Move.Say("Heal")
+    internal val noHeal = Move.Say("Don't heal")
     internal val yes = Move.Say("Yes")
     internal val no = Move.Say("No")
 
@@ -119,7 +123,8 @@ object Werewolf : Game<WerewolfState> {
 
     override fun choices(state: WerewolfState, seat: Seat): List<Choice<WerewolfState>> = with(state) {
         when (stage) {
-            is Stage.Dark if seat !in dead -> living.map { Move.Point(it).then { (at) -> pointing(seat, at) } }
+            is Stage.Dark if seat !in dead -> living.map { Move.Point(it).then { (at) -> copy(points = points + (seat to at)).darkened() } } +
+                mapOf(heal to true, noHeal to false).filterValues { stage is Stage.Witching && heals[seat] != it }.map { (say, isHealed) -> say.then { copy(heals = heals + (seat to isHealed)).darkened() } }
 
             Stage.Day if seat !in dead -> (living - seat - spared + null).filterNot { seat in points && points[seat] == it }.map { accused ->
                 (accused?.let(Move::Point) ?: sleep).then { accusing(seat, accused) }
@@ -135,7 +140,7 @@ object Werewolf : Game<WerewolfState> {
 
     override fun onward(state: WerewolfState): WerewolfState? = with(state) {
         when (stage) {
-            is Stage.Dark if points.size == living.size -> if (stage is Stage.Witching) brewed(stage.attacked) else slept()
+            is Stage.Dark if done.size == living.size -> if (stage is Stage.Witching) brewed(stage.attacked) else slept()
             is Stage.Voting if votes.size == living.size -> buried(setOfNotNull(stage.accused), stage.accused?.let { "${it.named} was ${who(it)}." } ?: "The village sleeps.", Stage.Night)
             Stage.Ending.WON -> copy(stage = Stage.Ending.REVEALED)
             Stage.Ending.REVEALED -> copy(stage = Stage.Ending.OVER)
@@ -165,6 +170,9 @@ object Werewolf : Game<WerewolfState> {
     private fun WerewolfState.pointOf(role: Print) = living.firstOrNull { roles[it.index] == role }?.let(points::get)
 
     private val WerewolfState.wolves get() = living.filter { isWolf(it) }
+
+    /** Those who have nothing left to say tonight. */
+    private val WerewolfState.done get() = if (stage is Stage.Witching) points.keys intersect heals.keys else points.keys
 
     private val WerewolfState.hasWitch get() = living.any { roles[it.index] == Print.WITCH }
 
@@ -201,7 +209,7 @@ object Werewolf : Game<WerewolfState> {
             else -> votes.mapValues { (_, isYes) -> if (isYes) yes.word else no.word } + spared.associateWith { "Safe" } + points.mapValues { (_, at) -> at?.let { "→ ${it.named}" } ?: sleep.word }
         }
 
-        return listOfNotNull(Fact("Wolves", "${wolves.size}"), Fact("Picked", "${points.size} of ${living.size}").takeIf { stage is Stage.Dark }) +
+        return listOfNotNull(Fact("Wolves", "${wolves.size}"), Fact("Picked", "${done.size} of ${living.size}").takeIf { stage is Stage.Dark }) +
             (said - seat).map { (of, word) -> Fact(word, seats = setOf(of)) }
     }
 
@@ -216,10 +224,11 @@ object Werewolf : Game<WerewolfState> {
             Print.WITCH -> listOfNotNull((stage as? Stage.Witching)?.attacked.takeIf { Potion.HEAL in potions }).associateWith { "Attacked" }
             else -> emptyMap()
         }
+        val healing = heals[seat]?.let { Fact(if (it) "Healing" else "Not healing", isSecret = true) }
         val pick = listOfNotNull(points[seat].takeIf { stage is Stage.Dark }).associateWith { "Your pick" }
         val prey = if (role == Print.WEREWOLF && stage == Stage.Night) bites.associateWith { at -> "${if (at == points[seat]) "Yours" else "Prey"} ${bites.count { it == at }}/${wolves.size}" } else emptyMap()
 
-        return listOfNotNull(task(role)?.let { Fact(it, isSecret = true) }) + (learned + pick + prey).map { (of, word) -> Fact(word, seats = setOf(of), isSecret = true) }
+        return listOfNotNull(task(role)?.let { Fact(it, isSecret = true) }, healing) + (learned + pick + prey).map { (of, word) -> Fact(word, seats = setOf(of), isSecret = true) }
     }
 
     /** What [role] does tonight. */
@@ -233,7 +242,9 @@ object Werewolf : Game<WerewolfState> {
     }
 
     private fun WerewolfState.ask(seat: Seat) = when (stage) {
-        is Stage.Dark -> if (seat in points) "Peek again, or change your pick" else "Peek, then pick someone"
+        is Stage.Dark if seat in done -> "Peek again, or change your pick"
+        is Stage.Witching -> "Peek, say whether to heal, and pick someone"
+        is Stage.Dark -> "Peek, then pick someone"
         Stage.Day -> "Peek, then accuse or sleep"
         is Stage.Voting -> question(stage.accused)
         is Stage.LastShot -> "Take someone with you"
@@ -242,28 +253,26 @@ object Werewolf : Game<WerewolfState> {
 
     private fun question(accused: Seat?) = accused?.let { "Vote out ${it.named}?" } ?: "Go to sleep?"
 
-    private fun WerewolfState.pointing(seat: Seat, at: Seat) = copy(points = points + (seat to at)).run {
-        val isLast = points.size == living.size && (stage is Stage.Witching || !hasWitch)
+    private fun WerewolfState.darkened(): WerewolfState {
+        val isLast = done.size == living.size && (stage is Stage.Witching || !hasWitch)
 
-        if (isLast) copy(notice = Notice("Dawn breaks…", sound = Sound.DAWN)) else this
+        return if (isLast) copy(notice = Notice("Dawn breaks…", sound = Sound.DAWN)) else this
     }
 
     private fun WerewolfState.slept(): WerewolfState {
         val attacked = prey.takeUnless { it == pointOf(Print.DOCTOR) }
         val seen = copy(seed = Random(seed).nextLong(), visions = visions + setOfNotNull(pointOf(Print.SEER)), points = emptyMap())
 
-        return if (hasWitch) seen.copy(stage = Stage.Witching(attacked), notice = Notice("Witch, heal, poison, or pick yourself. Everyone, pick again!")) else seen.woken(setOfNotNull(attacked))
+        return if (hasWitch) seen.copy(stage = Stage.Witching(attacked), notice = Notice("Witch, heal or not, and pick someone to poison, or yourself. Everyone, do the same!")) else seen.woken(setOfNotNull(attacked))
     }
 
     private fun WerewolfState.brewed(attacked: Seat?): WerewolfState {
-        val (witch, given) = points.entries.first { roles[it.key.index] == Print.WITCH }
-        val used = when (given) {
-            attacked -> Potion.HEAL
-            witch -> null
-            else -> Potion.POISON
-        }.takeIf { it in potions }
+        val (witch, picked) = points.entries.first { roles[it.key.index] == Print.WITCH }
+        val healed = attacked.takeIf { heals.getValue(witch) && Potion.HEAL in potions }
+        val poisoned = picked.takeIf { it != witch && Potion.POISON in potions }
+        val used = setOfNotNull(Potion.HEAL.takeIf { healed != null }, Potion.POISON.takeIf { poisoned != null })
 
-        return copy(potions = potions - setOfNotNull(used)).woken(setOfNotNull(attacked.takeUnless { used == Potion.HEAL }, given.takeIf { used == Potion.POISON }))
+        return copy(potions = potions - used).woken(setOfNotNull(attacked.takeIf { healed == null }, poisoned))
     }
 
     private fun WerewolfState.woken(killed: Set<Seat>): WerewolfState {
@@ -282,7 +291,7 @@ object Werewolf : Game<WerewolfState> {
 
     /** Without the [killed], and with what that comes to [said]. */
     private fun WerewolfState.buried(killed: Set<Seat>, said: String, next: Stage): WerewolfState {
-        val left = copy(dead = dead + killed, stage = next, points = emptyMap(), votes = emptyMap(), spared = emptySet())
+        val left = copy(dead = dead + killed, stage = next, points = emptyMap(), heals = emptyMap(), votes = emptyMap(), spared = emptySet())
         val hunter = killed.firstOrNull { roles[it.index] == Print.HUNTER }?.takeIf { left.villageWon != true }
         val winners = left.villageWon?.let { if (it) "The village wins!" else "The werewolves win!" }
 

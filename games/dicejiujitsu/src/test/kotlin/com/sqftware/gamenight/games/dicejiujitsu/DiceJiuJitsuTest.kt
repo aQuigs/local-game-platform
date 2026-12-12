@@ -105,8 +105,9 @@ class VerdictTest {
     }
 
     @Test
-    fun anAceBeatsAnyOtherCard() {
+    fun anAceBeatsAnyOtherCardButInASquareOff() {
         assertVerdict("1", CARDS at "A", CARDS at "K")
+        assertVerdict("2", CARDS at "A", CARDS at "K", inSquareOff = true)
         assertVerdict("1", CARDS at "Q", CARDS at "J")
         assertVerdict("war", CARDS at "Q", CARDS at "Q")
         assertVerdict("war", CARDS at "A", CARDS at "A")
@@ -254,6 +255,21 @@ class DiceJiuJitsuTest {
         assertEquals(a, around.squareOff)
         assertEquals((plenty + CARDS + LARGE_RED).toSet(), around.offered(b).toSet())
         assertEquals("back with its owner", listOf(CARDS), around.side(b).graveyard)
+    }
+
+    @Test
+    fun theDiceOfAWarAreStillToBeWonOnceAQueenTurnsItsSquareOffAround() {
+        fun thrown(isQueen: Boolean) = withLuck({ seed ->
+            val queen = won("Q", theirs = side(hat = listOf(FOUR, EIGHT, CARDS)), seed = seed).picks(a, FOUR).picks(b, EIGHT)
+
+            queen.copy(sides = mapOf(a to queen.side(a).copy(thrown = listOf(TWENTY at 10)), b to queen.side(b).copy(thrown = listOf(CARDS at 10)))).onward()
+        }) { (it.side(b).thrown.last().face == "Q") == isQueen }.onward()
+
+        val around = thrown(isQueen = true)
+        assertEquals(listOf(TWENTY) to listOf(CARDS), around.side(a).thrown.map { it.sort } to around.side(b).thrown.map { it.sort })
+        assertEquals(a to listOf(CARDS), around.squareOff to around.side(b).graveyard)
+
+        assertEquals("all back with their owner", listOf(TWENTY, CARDS, CARDS), thrown(isQueen = false).side(b).hat)
     }
 
     @Test

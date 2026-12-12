@@ -88,7 +88,7 @@ object Spades : CardGame<SpadesState> {
             if (rules[bagsOption]) " Extra tricks are called bags, and every ten of them cost your side 100 points." else "",
         (
             "Bid nil if you think you won't take a single trick. It scores your side 100 if you're right and costs 100 if you're wrong, " +
-                "and your partner's bid still counts."
+                "and any you take don't help your partner's bid: they only count as extra ones."
             ).takeIf { rules[nilOption] },
         "The first side to ${rules[targetOption]} points wins. If both get there in the same hand, the higher score wins.",
     )
@@ -156,16 +156,20 @@ object Spades : CardGame<SpadesState> {
 
     private fun SpadesState.bid(side: Set<Seat>) = side.sumOf { bids.getValue(it) }
 
-    /** How many more tricks a side took than it bid, or with fewer, how far below none. */
-    private fun SpadesState.over(side: Set<Seat>) = tricks.taken(side) - bid(side)
+    private fun SpadesState.takenOnNil(side: Set<Seat>) = side.filter { bids[it] == 0 }.sumOf { tricks.taken(it) }
+
+    /** How many more tricks a side took than it bid, or with fewer, how far below none. Those that break a nil are no help to its partner. */
+    private fun SpadesState.over(side: Set<Seat>) = tricks.taken(side) - takenOnNil(side) - bid(side)
+
+    private fun SpadesState.bagsOf(side: Set<Seat>) = maxOf(over(side), 0) + takenOnNil(side)
 
     private fun SpadesState.brokeNil(seat: Seat) = bids[seat] == 0 && tricks.taken(seat) > 0
 
     private fun SpadesState.scored(): SpadesState {
-        val collected = bags.adding { maxOf(over(it), 0) }
+        val collected = bags.adding { bagsOf(it) }
 
         val scored = scores.adding { side ->
-            val forBid = if (over(side) >= 0) bid(side) * 10 + over(side) else bid(side) * -10
+            val forBid = bid(side) * (if (over(side) >= 0) 10 else -10) + bagsOf(side)
             val forNils = side.filter { bids[it] == 0 }.sumOf { if (brokeNil(it)) -NIL else NIL }
             val forBags = if (rules[bagsOption]) collected.getValue(side) / BAGS * BAGS_COST else 0
 

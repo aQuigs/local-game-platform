@@ -80,7 +80,7 @@ fun verdict(one: Thrown, two: Thrown, inSquareOff: Boolean): Verdict {
     return when {
         first.sort == Sort.LETTERS -> letterAgainst(first, second, inSquareOff)
         first.sort == Sort.COLORS -> colorAgainst(first, second)
-        low.isAce && high.isCard && !high.isAce -> Verdict.Won(low, "wins with an ace")
+        low.isAce && high.isCard && !high.isAce && !inSquareOff -> Verdict.Won(low, "wins with an ace")
         low.number != high.number -> Verdict.Won(high, "wins, ${high.number} to ${low.number}")
         dice.all { it.sort.shape.isSpotted } && one.sort.shape != two.sort.shape -> Verdict.Won(dice.maxBy { it.sort.shape }, "wins the tie with the larger die")
         else -> Verdict.War("A tie: war!")

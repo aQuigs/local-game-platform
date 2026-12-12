@@ -107,8 +107,8 @@ class SpadesTest {
     @Test
     fun aNilKeptWinsAHundredAndABrokenOneCostsItBesideThePartnersBid() {
         assertEquals(listOf(10 + 100, 10 + 100), scores("1", "1", "Nil", "Nil"))
-        // The trick that breaks a nil goes to its partner's bid
-        assertEquals(listOf(10 - 100, 10 + 100), scores("Nil", "1", "1", "Nil"))
+        // The trick that breaks a nil is a bag, and no help to its partner's bid
+        assertEquals(listOf(-10 + 1 - 100, 10 + 100), scores("Nil", "1", "1", "Nil"))
         assertEquals(listOf(-100 + 100 + 1, 10 + 100), scores("Nil", "1", "Nil", "Nil"))
     }
 

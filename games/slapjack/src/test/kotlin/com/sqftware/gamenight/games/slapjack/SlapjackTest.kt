@@ -56,12 +56,12 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
     }
 
     @Test
-    fun theFirstToSlapAJackPutsThePileUnderItsDeckAndTurnsNext() {
+    fun theFirstToSlapAJackPutsThePileUnderItsDeckAndTheSeatAfterItTurnsNext() {
         val slapped = game("2C JC", "4C 5C", "6C 7C", pile = "8C 9C").flipping(a).slapping(c)
 
         slapped.assertPile("")
         slapped.assertDeck("JC 9C 8C 6C 7C", c)
-        assertEquals(c, slapped.turn)
+        assertEquals(a, slapped.turn)
         assertEquals(Notice("slaps the jack", c), Slapjack.notice(slapped, a))
     }
 
@@ -73,13 +73,25 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
     }
 
     @Test
-    fun aWrongSlapCostsTheTopCardWhichGoesUnderThePile() {
-        val slapped = game("2C 3C", "4C 5C", pile = "JC 9C").slapping(b)
+    fun aWrongSlapCostsTheTopCardWhichGoesToWhoeverTurnedTheOneSlapped() {
+        val turned = game("2C 3C", "4C 5C", "6C 7C").flipping(a)
+        val slapped = turned.slapping(c)
 
-        slapped.assertPile("5C JC 9C")
-        slapped.assertDeck("4C", b)
-        assertEquals(a, slapped.turn)
-        assertEquals(Notice("slaps wrong and loses a card", b), Slapjack.notice(slapped, a))
+        slapped.assertPile("3C")
+        slapped.assertDeck("6C", c)
+        slapped.assertDeck("7C 2C", a)
+        assertEquals(b, slapped.turn)
+        assertEquals(Notice("slaps wrong and loses a card", c), Slapjack.notice(slapped, a))
+
+        turned.slapping(a).assertPile("2C 3C")
+    }
+
+    @Test
+    fun aSeatPaidForItsLastCardIsStillIn() {
+        val paid = game("3C", "4C 5C", "6C JC").flipping(a).slapping(b).flipping(b).flipping(c).slapping(c)
+
+        assertEquals(setOf(a, c), paid.contenders.stillIn)
+        assertEquals(a, paid.turn)
     }
 
     @Test
@@ -96,7 +108,7 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
         val back = turned.flipping(c).flipping(a).slapping(b)
 
         back.assertDeck("JC 7C 3C", b)
-        assertEquals(b, back.turn)
+        assertEquals(c, back.turn)
         assertEquals(setOf(a, b, c), back.contenders.stillIn)
     }
 
@@ -169,16 +181,17 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
         slapped.state.assertTimes(*jack.seats.map(times::getValue).toTypedArray())
 
         val again = slapped.play(next, slap(next), slapped.version, 2_000.milliseconds)!!
-        val wrong = again.play(first, flip(first), again.version)!!.run { play(idle, slap(idle), version, 300.milliseconds)!! }
+        val after = again.state.turn!!
+        val wrong = again.play(after, flip(after), again.version)!!.run { play(idle, slap(idle), version, 300.milliseconds)!! }
         assertEquals(slapped.state.times, wrong.state.times)
     }
 
     @Test
-    fun aCardThatComesStraightBackUpIsAnotherToSlap() {
+    fun aCardThatComesBackUpIsAnotherToSlap() {
         val jack = game("JC", "4C 5C").flipping(a)
-        val back = jack.slapping(a).flipping(a)
+        val back = jack.slapping(a).flipping(b).flipping(a)
 
-        back.assertPile("JC")
+        back.assertPile("5C JC")
         assertNotEquals(Slapjack.prompt(jack, b, slap(b)), Slapjack.prompt(back, b, slap(b)))
     }
 
@@ -189,7 +202,7 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
 
         assertEquals(listOf(false, false, true, true), contested)
         assertTrue("the slaps it beat are timed", Slapjack.isContested(slapped))
-        assertFalse(Slapjack.isContested(slapped.flipping(a)))
+        assertFalse(Slapjack.isContested(slapped.flipping(b)))
     }
 
     @Test

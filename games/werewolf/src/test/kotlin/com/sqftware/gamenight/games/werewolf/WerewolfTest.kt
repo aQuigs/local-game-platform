@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.games.werewolf
 
+import com.sqftware.gamenight.games.werewolf.Werewolf.heal
 import com.sqftware.gamenight.games.werewolf.Werewolf.no
+import com.sqftware.gamenight.games.werewolf.Werewolf.noHeal
 import com.sqftware.gamenight.games.werewolf.Werewolf.sleep
 import com.sqftware.gamenight.games.werewolf.Werewolf.yes
 import com.sqftware.gamenight.table.GameContract
@@ -60,8 +62,10 @@ class WerewolfTest {
     /** With everyone else pointing at themselves. */
     private fun WerewolfState.pointing(vararg points: Pair<Int, Int>) = (living.associateWith { it } + points).entries.fold(this) { state, (seat, at) -> state.pointing(seat, at) }
 
-    /** The night through, with the witch pointing at [given]. */
-    private fun WerewolfState.slept(vararg points: Pair<Int, Int>, given: Int = witch) = pointing(*points).run { if (stage is Stage.Witching) pointing(witch to given) else this }
+    /** The night through, with the witch pointing at [poisoned] and everyone else saying to heal if they do not. */
+    private fun WerewolfState.slept(vararg points: Pair<Int, Int>, poisoned: Int = witch, isHealed: Boolean = false) = pointing(*points).run {
+        if (stage is Stage.Witching) living.fold(this) { state, seat -> state.making(seat, if ((seat == witch) == isHealed) heal else noHeal) }.pointing(witch to poisoned) else this
+    }
 
     private fun WerewolfState.accused(seat: Int) = (living - seat).take(2).fold(this) { state, by -> state.pointing(by, seat) }
 
@@ -126,15 +130,19 @@ class WerewolfTest {
     }
 
     @Test
-    fun theWitchHealsWhoIsAttackedOrPoisonsAnyoneElseOnceEach() {
-        fun WerewolfState.given(to: Int) = slept(wolf to villager, mate to villager, given = to).run { dead to potions }
+    fun theWitchHealsWhoIsAttackedAndPoisonsAnyoneElseOnceEach() {
+        fun WerewolfState.brewing(isHealed: Boolean, poisoned: Int) = slept(wolf to villager, mate to villager, poisoned = poisoned, isHealed = isHealed).run { dead to potions }
 
-        assertEquals(dead() to setOf(Potion.POISON), start.given(to = villager))
-        assertEquals(dead(villager, wolf) to setOf(Potion.HEAL), start.given(to = wolf))
-        assertEquals(dead(villager) to Potion.entries.toSet(), start.given(to = witch))
+        assertEquals(dead() to setOf(Potion.POISON), start.brewing(isHealed = true, poisoned = witch))
+        assertEquals(dead(villager, wolf) to setOf(Potion.HEAL), start.brewing(isHealed = false, poisoned = wolf))
+        assertEquals("both in one night", dead(wolf) to emptySet<Potion>(), start.brewing(isHealed = true, poisoned = wolf))
+        assertEquals(dead(villager) to Potion.entries.toSet(), start.brewing(isHealed = false, poisoned = witch))
+        assertEquals(dead(villager) to emptySet<Potion>(), start.copy(potions = emptySet()).brewing(isHealed = true, poisoned = wolf))
+    }
 
-        val spent = start.copy(potions = emptySet())
-        assertEquals(listOf(dead(villager), dead(villager)), listOf(villager, wolf).map { spent.given(it).first })
+    @Test
+    fun aHealIsKeptIfNobodyWasAttacked() {
+        assertEquals(Potion.entries.toSet(), start.slept(wolf to villager, mate to villager, doctor to villager, isHealed = true).potions)
     }
 
     @Test
@@ -143,7 +151,9 @@ class WerewolfTest {
 
         assertEquals(Stage.Witching(Seat(villager)), hour.stage)
         assertEquals(mapOf(villager to "Attacked"), hour.secrets(witch))
-        assertEquals(seats(8).map(Move::Point), hour.moves(doctor))
+        assertEquals(seats(8).map(Move::Point) + heal + noHeal, hour.moves(doctor))
+        assertEquals(seats(8).map(Move::Point) + noHeal, hour.making(doctor, heal).moves(doctor))
+        assertEquals("until everyone has said both", Stage.Witching(Seat(villager)), hour.pointing().stage)
         assertEquals(Stage.Witching(null), start.pointing(wolf to villager, mate to villager, doctor to villager).stage)
         assertEquals("none for a dead one", Stage.Day, start.copy(dead = dead(witch)).pointing().stage)
     }
