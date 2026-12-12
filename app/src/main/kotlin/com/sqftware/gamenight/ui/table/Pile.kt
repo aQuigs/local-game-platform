@@ -126,12 +126,10 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
     if (spot.around.isNotEmpty()) {
         Box(Modifier.size(card * spot.widthInCards, card * spot.heightInCards), Alignment.Center) {
-            fun at(middle: Offset) = (middle - spot.bounds.center).let { Modifier.absoluteOffset(card * it.x, card * it.y) }
-
-            Own(at(Offset.Zero))
+            Own()
             for (spoke in spot.around) {
                 // As long as it is, whatever room there would be for it unturned
-                val column = at(spoke.middle).rotate(spoke.turn).requiredSize(card, card * spoke.length).slot(spoke.pile, card)
+                val column = Modifier.absoluteOffset(card * spoke.middle.x, card * spoke.middle.y).rotate(spoke.turn).requiredSize(card, card * spoke.length).slot(spoke.pile, card)
 
                 PilePieces(spoke.pile, spoke.pile.pieces.indices.toList(), owner, touches[spoke.pile.id], card, column, countedIn = null, at = { Offset(0f, (card * spoke.start(it)).toPx()) })
             }

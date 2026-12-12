@@ -167,7 +167,7 @@ class GameTableTest {
     }
 
     @Test
-    fun aPileBesideAnotherLiesSidewaysAndIsTouchedThere() {
+    fun aPileBesideAnotherLiesSidewaysAndIsTouchedThereAndLeavesTheOtherInTheMiddle() {
         val deck = PileId("deck")
         fun beside(direction: Direction, vararg cards: Card) = PileView(PileId("$direction"), "", PileLayout.ROW, cards.toList(), PilePlace.Around(deck, direction))
         val (left, right) = listOf(beside(Direction.LEFT), beside(Direction.RIGHT, *List(13) { Card(Rank.SEVEN, Suit.HEARTS) }.toTypedArray()))
@@ -180,6 +180,7 @@ class GameTableTest {
         assertEquals(inMiddle.width, atLeft.height, 1f)
         assertEquals(inMiddle.height, atLeft.width, 1f)
         assertEquals(inMiddle.width, atRight.height, 1f)
+        assertEquals(compose.onRoot().fetchSemanticsNode().boundsInRoot.center.x, inMiddle.center.x, 1f)
 
         compose.onRoot().performTouchInput { click(atRight.centerRight - Offset(2f, 0f)) }
         assertEquals(listOf(ann to take), played)
