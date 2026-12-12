@@ -1,6 +1,12 @@
 package com.sqftware.gamenight.ui.pieces
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,7 +28,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -46,7 +54,8 @@ private const val LONGEST = 300
 
 /**
  * How a panel is drawn, the [ink] of its words, and their share of it: of its width, of its height, and of that above them. What leads up to
- * them is in [leadInk], and is where [lead] has it. It is drawn with how much time is left, from 1 to 0. As `MAKES` in panels.js.
+ * them is in [leadInk], and is where [lead] has it. It is drawn with how much time is left, from 1 to 0, or is a [picture] of a [sheet],
+ * which is ringed along its [outline] if it does not fill its cell. As `MAKES` in panels.js.
  */
 internal class PanelLook(
     val ink: Color,
@@ -55,13 +64,16 @@ internal class PanelLook(
     val above: Float = (1 - high) / 2,
     val lead: Lead = Lead.OVER,
     val leadInk: Color = ink,
+    val sheet: PictureSheet? = null,
+    val picture: Int = 0,
+    val outline: Shape? = null,
     val draw: DrawScope.(left: Float) -> Unit = {},
 )
 
 /** Where what leads up to the words is: over them and smaller, or as large as they are, either beside them or at the other end. */
 internal enum class Lead { OVER, BESIDE, APART }
 
-private val PanelMake.look get() = when (this) {
+internal val PanelMake.look get() = when (this) {
     PanelMake.PLAIN -> Plain
     PanelMake.CASE -> Case
     PanelMake.OPEN_CASE -> OpenCase
@@ -92,6 +104,11 @@ private val PanelMake.look get() = when (this) {
     PanelMake.COUNT -> Count
     PanelMake.FRAME -> BulbFrame
     PanelMake.STRIKE -> StrikeSign
+    PanelMake.BALL -> Ball
+    PanelMake.YELLOW_BALL -> YellowBall
+    PanelMake.RED_BALL -> RedBall
+    PanelMake.PLATE -> NamePlate
+    PanelMake.DISH -> Dish
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -157,11 +174,16 @@ private fun DrawScope.plate(left: Float, top: Float, right: Float, bottom: Float
     drawRect(Brush.verticalGradient(Plate, box.top, box.bottom), box.topLeft, box.size)
 }
 
+/** Springs up out of where its halves meet. */
+private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), 0.6f, TransformOrigin(0.5f, 0.7f))
+
 /** What takes up all of its place on a board. One that has been rolled comes to rest there by its [motion]. */
 @Composable
 internal fun FillingFace(piece: Piece?, timer: Timer?, motion: Modifier, modifier: Modifier) = when (piece) {
     is PrizeWheel -> PrizeWheelFace(piece, motion, modifier)
-    else -> Crossfade(piece as? Panel, modifier) { if (it != null) PanelFace(it, timer, Modifier.fillMaxSize()) }
+    else -> AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
+        if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
+    }
 }
 
 /** How much of the height is for what leads up to the words. */
@@ -177,7 +199,9 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val read = running?.takeIf { panel.make == PanelMake.CLOCK }?.seconds(left)?.toString() ?: panel.words
     val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 
-    BoxWithConstraints(modifier.drawBehind { look.draw(this, left) }, Alignment.TopCenter) {
+    val drawn = look.sheet?.let { modifier.pictured(it, look.picture) } ?: modifier.drawBehind { look.draw(this, left) }
+
+    BoxWithConstraints(drawn, Alignment.TopCenter) {
         val (width, height) = maxWidth * look.across to maxHeight * look.high
 
         @Composable

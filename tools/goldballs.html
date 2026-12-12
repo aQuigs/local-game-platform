@@ -1,0 +1,143 @@
+<!doctype html>
+<!--
+Draws polished gold balls on clear tubes, after the ones of Golden Balls. Save the picture it shows as app/src/main/res/drawable-nodpi/goldballs.webp:
+one that is closed, and then one that stands open for each of DISCS, with a disc to write on in its lid.
+-->
+<body style="margin: 0; background: #111a40">
+<script type="module">
+const SIZE = 288;
+const FINE = 3;
+
+// Of a picture that is 1 wide and 1 tall, from its top left
+const BALL = { x: .5, y: .42, r: .385 };
+const BOWL = { x: .5, y: .61, r: .35 };
+const DISC = { x: .5, y: .395, r: .385 };
+const TUBE = { half: .27, top: .62 };
+
+const mix = (a, b, part) => a.map((each, at) => each + (b[at] - each) * part);
+const times = (a, by) => a.map((each) => each * by);
+const plus = (...all) => all[0].map((_, at) => all.reduce((sum, each) => sum + each[at], 0));
+const step = (from, to, at) => {
+    const part = Math.min(Math.max((at - from) / (to - from), 0), 1);
+
+    return part * part * (3 - 2 * part);
+};
+const color = (code) => [1, 3, 5].map((at) => (parseInt(code.slice(at, at + 2), 16) / 255) ** 2.2);
+const over = ([r, g, b, a], [s, h, c, d]) => {
+    const solid = a + d * (1 - a);
+
+    return solid ? [...[[r, s], [g, h], [b, c]].map(([top, under]) => (top * a + under * d * (1 - a)) / solid), solid] : [0, 0, 0, 0];
+};
+const CLEAR = [0, 0, 0, 0];
+
+/** Which way a mirror that faces `n` looks, seen from the front. */
+const mirrored = (n) => [2 * n[2] * n[0], 2 * n[2] * n[1], 2 * n[2] * n[2] - 1];
+
+// The lamps of the studio, by where on a ball each is seen, how small it looks and how bright it is
+const LAMPS = [[-.5, .3, 50, 3], [-.24, .2, 300, 8], [-.36, .5, 700, 6], [.04, .6, 900, 5], [.1, .16, 160, 4], [.36, .22, 500, 5], [.5, .46, 45, 2.4], [.62, .24, 600, 5], [-.38, -.7, 900, 5], [.3, -.8, 900, 4], [.5, -.62, 1400, 4], [-.1, -.45, 60, .25]]
+    .map(([x, y, small, bright]) => ({ way: mirrored([x, y, Math.sqrt(1 - x * x - y * y)]), small, bright }));
+
+/** What a mirror sees that way: lamps in the dark above, walls of warm bulbs to the sides, and the pale table under it. */
+function studio([x, y, z]) {
+    const lamps = LAMPS.reduce((sum, { way, small, bright }) => sum + bright * Math.max(x * way[0] + y * way[1] + z * way[2], 0) ** small, 0);
+    const walls = step(.2, -.8, z);
+    const bulbs = .8 + .3 * Math.sin(x * 16) * Math.sin(y * 13) * Math.abs(x);
+    const above = plus([.1, .075, .06], times([1.5, 1.15, .75], walls * bulbs), times([1, .95, .85], lamps));
+    const table = plus(times([1, 1.02, 1], .86 - .72 * step(0, -.95, y)), times([.25, -.1, -.3], walls), times([1, 1, .9], lamps));
+
+    return mix(table, above, step(-.05, .03, y + .05 * Math.sin(x * 5)));
+}
+
+const GOLD = [.95, .58, .15];
+
+/** Polished gold that faces `n`, which is seen from the front. */
+function gold(n) {
+    const tint = mix(GOLD, [1, .82, .5], (1 - n[2]) ** 4);
+
+    return studio(mirrored(n)).map((each, at) => each * tint[at]);
+}
+
+/** Where the surface of `ball` faces at that point, if there is any of it. */
+function facing({ x, y, r }, across, down) {
+    const [sideways, up] = [(across - x) / r, (y - down) / r];
+    const flat = sideways ** 2 + up ** 2;
+
+    return flat < 1 && [sideways, up, Math.sqrt(1 - flat)];
+}
+
+/** How far over the seam around its middle, which is seen from a little above. */
+const overSeam = (n) => n[1] * .985 + n[2] * .17;
+
+function tube(across, down) {
+    const side = Math.abs(across - .5) / TUBE.half;
+    if (side > 1 || down < TUBE.top) return CLEAR;
+
+    const lit = .1 + .5 * step(.86, .98, side) + .22 * step(.12, 0, Math.abs(side - .62)) + .5 * step(.012, .004, Math.abs(down - .975));
+
+    return [.86, .9, 1, lit];
+}
+
+function closed(across, down) {
+    const n = facing(BALL, across, down);
+    if (!n) return tube(across, down);
+
+    const seam = overSeam(n);
+    const lip = step(.035, .012, Math.abs(seam));
+
+    return [...mix(gold(n), seam > 0 ? [.95, .72, .36] : [.1, .055, .02], lip * .75), 1];
+}
+
+const RING = color('#b8b2a4');
+
+/** Those that stand in an open one, by how each is painted at a distance of `r` from its middle, and so far up. */
+const DISCS = {
+    yellow: (r, up) => mix(mix(color('#ffd92a'), color('#ff9a12'), step(.35, 1, r) * .8), color('#fff08a'), .35 * step(.5, -.8, up) + .12 * step(.1, .3, Math.sin(r * 26))),
+    red: (r, up) => {
+        const rings = mix(color('#e23a22'), color('#ff9a7c'), step(.55, .85, Math.sin(r * 30)));
+
+        if (Math.abs(up) < .27) return color('#f7f1e4');
+
+        return Math.abs(up) < .33 ? color('#140c08') : rings;
+    },
+};
+
+const open = (paint) => (across, down) => {
+    const [sideways, up] = [(across - DISC.x) / DISC.r, (DISC.y - down) / DISC.r];
+    const r = Math.hypot(sideways, up);
+    const lit = .8 + .35 * step(-1, 1, up - sideways);
+    const face = r < .9 ? [...paint(r / .9, up / .9), 1] : r < 1 ? [...times(RING, lit * (r < .925 ? .25 : 1)), 1] : CLEAR;
+
+    const n = facing(BOWL, across, down);
+    const isBowl = n && overSeam(n) < 0;
+    const wall = isBowl ? [...mix(gold(n), [1, .8, .4], step(.06, .01, -overSeam(n)) * .8), 1] : CLEAR;
+
+    // Into it, over the edge that is nearer
+    const inside = Math.hypot((across - BOWL.x) / BOWL.r, (down - BOWL.y) / (BOWL.r * .17)) < 1 && !isBowl ? [...mix([.16, .08, .02], [.75, .45, .13], step(-.8, .8, (across - BOWL.x) / BOWL.r)), 1] : CLEAR;
+
+    return [wall, face, inside].reduceRight((under, top) => over(top, under), tube(across, down));
+};
+
+const pictures = [closed, ...Object.values(DISCS).map(open)];
+const canvas = Object.assign(document.createElement('canvas'), { width: SIZE * pictures.length, height: SIZE });
+const pen = canvas.getContext('2d');
+const image = pen.createImageData(canvas.width, canvas.height);
+
+pictures.forEach((seen, column) => {
+    for (let down = 0; down < SIZE; down += 1) {
+        for (let across = 0; across < SIZE; across += 1) {
+            const sum = [0, 0, 0, 0];
+
+            for (let part = 0; part < FINE * FINE; part += 1) {
+                const [r, g, b, a] = seen((across + (part % FINE + .5) / FINE) / SIZE, (down + (Math.floor(part / FINE) + .5) / FINE) / SIZE);
+                [Math.min(r, 1) * a, Math.min(g, 1) * a, Math.min(b, 1) * a, a].forEach((each, index) => { sum[index] += each; });
+            }
+
+            const pixel = (down * canvas.width + column * SIZE + across) * 4;
+            for (let index = 0; index < 3; index += 1) image.data[pixel + index] = 255 * (sum[index] / (sum[3] || 1)) ** (1 / 2.2);
+            image.data[pixel + 3] = 255 * sum[3] / (FINE * FINE);
+        }
+    }
+});
+pen.putImageData(image, 0, 0);
+document.body.append(Object.assign(new Image(), { src: canvas.toDataURL('image/webp', .92) }));
+</script>

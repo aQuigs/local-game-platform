@@ -311,6 +311,7 @@ class TableWireTest {
             Panel(PanelMake.SUM, "400", lead = "$") to """{"type":"panel","make":"SUM","words":"400","lead":"$"}""",
             PrizeWheel(listOf(Wedge("$500", WedgeColor.RED), Wedge("BANKRUPT", WedgeColor.BLACK)), stop = 1, turned = 7) to
                 """{"type":"prizeWheel","wedges":[{"words":"$500","color":"RED"},{"words":"BANKRUPT","color":"BLACK"}],"stop":1,"turned":7}""",
+            Panel(PanelMake.RED_BALL, "KILLER") to """{"type":"panel","make":"RED_BALL","words":"KILLER"}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 

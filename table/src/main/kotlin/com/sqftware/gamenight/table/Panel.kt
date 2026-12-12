@@ -76,6 +76,17 @@ enum class PanelMake {
 
     /** A red sign for something that went wrong, lit up. */
     STRIKE,
+
+    /** A shiny gold ball on a clear tube, and one that stands open, with its words on a yellow disc in it or across a red one. */
+    BALL,
+    YELLOW_BALL,
+    RED_BALL,
+
+    /** An oval of silver with a name on it. */
+    PLATE,
+
+    /** A shallow red dish, seen from its side. */
+    DISH,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

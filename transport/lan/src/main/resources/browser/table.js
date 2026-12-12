@@ -394,7 +394,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const touchesPiles = offer.touchesPiles && !offer.pick;
 
         if (returning) return 'Reconnecting…';
-        if (near.toAct && isHidden && !showing.moves.length) return 'Peek to pick a card';
+        if (near.toAct && isHidden && !showing.moves.length) return 'Peek to choose';
         if (near.toAct && view.ask) return named(view.ask);
         if (offer.ready.size > 1 || [...offer.ready.keys()].some((key) => isCell(key))) return 'Click where it goes';
         if (offer.score) return '';

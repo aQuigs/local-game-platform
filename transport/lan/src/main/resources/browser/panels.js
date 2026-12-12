@@ -1,5 +1,6 @@
 // The set of a game show, as the app's PanelFace has it
 import { h } from './dom.js';
+import { keyOf } from './offer.js';
 import { timed } from './tray.js';
 
 // The share of each that is for its words: of its width, of its height, and of that above them. What leads up to them is over them, or
@@ -35,6 +36,11 @@ const MAKES = {
     COUNT: { across: .8, high: .64 },
     FRAME: { across: 1, high: 1 },
     STRIKE: { across: 1, high: 1 },
+    BALL: { across: .6, high: .3 },
+    YELLOW_BALL: { across: .66, high: .3, above: .245 },
+    RED_BALL: { across: .63, high: .17, above: .31 },
+    PLATE: { across: .78, high: .8 },
+    DISH: { across: .9, high: .9 },
 };
 
 /** Those that show how much of the table's time is left. */
@@ -93,7 +99,7 @@ export function drawPanel(pile, position, looks = '') {
     const clock = TIMED.includes(make) ? timed(timer) : { style: '' };
     const print = (text, part) => text && h('span', { style: `font-size: calc(var(--space) * ${whole || sizeOf(text, wide, tall * part)})` }, text);
 
-    return h('div', { class: `card filling panel ${make} ${where} ${timer ? 'timed' : ''} ${looks}`, ...clock, style: `--across: ${across}; --high: ${high}; --above: ${above}; --space-high: ${pile.place.rows}; ${clock.style}` },
+    return h('div', { class: `card filling panel ${make} ${where} ${timer ? 'timed' : ''} ${looks}`, 'data-panel': keyOf(pile.id), 'data-says': [make, lead, words].join(' '), ...clock, style: `--across: ${across}; --high: ${high}; --above: ${above}; --space-high: ${pile.place.rows}; ${clock.style}` },
         h('div', {}, print(lead, share), print(words, 1 - share)),
     );
 }

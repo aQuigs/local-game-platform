@@ -709,6 +709,17 @@ div.cell.fan { pointer-events: none; }
 .prize-wheel .hub { fill: #2f9a63; stroke: #1d6b44; stroke-width: 10; }
 .prize-wheel .pointer { top: 0; height: 15%; fill: #f4f5f7; stroke: #555b66; stroke-width: 4; filter: drop-shadow(0 2px 2px #0008); }
 
+/* Gold balls that open, as the app's BallPanels has them */
+.panel:is(.YELLOW_BALL, .RED_BALL, .PLATE) { color: #000; }
+.card.panel:is(.BALL, .YELLOW_BALL, .RED_BALL) { background: url(goldballs.webp) 0 0 / 300% 100%; }
+.card.panel.YELLOW_BALL { background-position-x: 50%; }
+.card.panel.RED_BALL { background-position-x: 100%; }
+.cell:is(.can, :has(.picked)):has(.BALL, .YELLOW_BALL, .RED_BALL)::after { content: ""; position: absolute; inset: 3% 11.5% 19%; border: 3px solid var(--gold); border-radius: 50%; }
+.cell:has(.YELLOW_BALL.picked, .RED_BALL.picked)::after { border-width: 6px; box-shadow: 0 0 0 2px #0007; }
+.cell.can:has(.PLATE)::after { border-radius: 50%; }
+.card.panel.PLATE { border: 1px solid #5e5a52; border-radius: 50%; background: linear-gradient(#f7f5f0, #c9c5bc 33%, #e9e6df 67%, #8f8a80); }
+.card.panel.DISH { border-radius: 50%; background: radial-gradient(closest-side, #5e0805 98%, #0000) 50% 16% / 88% 50% no-repeat, linear-gradient(#e8473a, #b01912 50%, #5e0805); }
+
 /* A card with a word on it, and what is laid over it, as the app's BadgeFace has them */
 .card.badge, .badges .card.empty { height: calc(var(--card) * .64); border-radius: calc(var(--card) * .06); overflow: hidden; }
 .card.badge { --ink: #f3e3cc; --faint: #8a7e6c; background: var(--ink); box-shadow: var(--ring, 0 1px 3px #0006); color: #000; text-transform: uppercase; white-space: nowrap; }
