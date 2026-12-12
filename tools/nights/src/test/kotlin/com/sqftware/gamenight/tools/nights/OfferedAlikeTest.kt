@@ -16,10 +16,8 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.sensibleMove
-import com.sqftware.gamenight.transport.lan.node
-import java.io.File
+import com.sqftware.gamenight.transport.lan.answers
 import java.lang.reflect.Modifier
-import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -28,7 +26,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -208,7 +205,7 @@ class OfferedAlikeTest {
     private fun assertAlike() {
         asking.close()
         expecting.close()
-        val (asked, app, page) = listOf(questions, expected, answers()).map { it.bufferedReader().lineSequence() }
+        val (asked, app, page) = listOf(questions, expected, folder.answers(questions, mapOf("offer.mjs" to "/browser/offer.js", "offers.mjs" to "/offers.mjs"), "offers.mjs")).map { it.bufferedReader().lineSequence() }
         val since = mutableListOf<String>()
 
         for ((question, answers) in asked zip (app zip page)) {
@@ -218,22 +215,5 @@ class OfferedAlikeTest {
 
             ours.keys.firstOrNull { ours[it] != theirs[it] }?.let { assertEquals("$since: $it", ours[it], theirs[it]) }
         }
-    }
-
-    private fun answers(): File {
-        val answers = folder.newFile()
-
-        val node = folder.node(mapOf("offer.mjs" to "/browser/offer.js", "offers.mjs" to "/offers.mjs"), "offers.mjs") {
-            redirectInput(questions)
-            redirectOutput(answers)
-        }
-        // Long enough for a machine that is busy with much else
-        val ended = node.waitFor(4, TimeUnit.MINUTES)
-        if (!ended) node.destroyForcibly().waitFor()
-
-        val unanswered = questions.useLines { lines -> lines.drop(answers.useLines { it.count() }).firstOrNull() }
-        assertTrue("Node ${if (ended) "failed" else "was too slow"} at $unanswered", node.exitValue() == 0 && unanswered == null)
-
-        return answers
     }
 }

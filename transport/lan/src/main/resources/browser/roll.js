@@ -1,3 +1,4 @@
+import { comparable } from './heard.js';
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { sound } from './sound.js';
@@ -18,10 +19,11 @@ const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: 
 export function rolled(before, now) {
     if (!now || before?.match !== now.match) return [];
 
-    const were = new Map(before.view.piles.map(({ id, rolls = [] }) => [keyOf(id), rolls]));
+    const [was, is] = comparable(before.view, now.view);
+    const were = new Map(was.piles.map(({ id, rolls = [] }) => [keyOf(id), rolls]));
     const isRolled = ({ id, rolls }, position) => rolls[position] !== (were.get(keyOf(id))?.[position] ?? 0);
 
-    return now.view.piles.flatMap((pile) => [...(pile.rolls ?? []).keys()].filter((position) => isRolled(pile, position)).map((position) => dieAt(pile, position)));
+    return is.piles.flatMap((pile) => [...(pile.rolls ?? []).keys()].filter((position) => isRolled(pile, position)).map((position) => dieAt(pile, position)));
 }
 
 /** Lets dice at these `places` be heard, and those whose faces are seen tumble to rest. */

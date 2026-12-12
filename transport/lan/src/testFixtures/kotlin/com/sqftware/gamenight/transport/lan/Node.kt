@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.transport.lan
 
+import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.rules.TemporaryFolder
 
@@ -19,4 +22,22 @@ fun TemporaryFolder.node(files: Map<String, String>, vararg arguments: String, s
         assumeTrue("Node is not here", System.getenv("CI") == "true")
         throw missing
     }
+}
+
+/** What [script], one of [files] as for [node], answers to each line of [questions]. */
+fun TemporaryFolder.answers(questions: File, files: Map<String, String>, script: String): File {
+    val answers = newFile()
+
+    val node = node(files, script) {
+        redirectInput(questions)
+        redirectOutput(answers)
+    }
+    // Long enough for a machine that is busy with much else
+    val ended = node.waitFor(4, TimeUnit.MINUTES)
+    if (!ended) node.destroyForcibly().waitFor()
+
+    val unanswered = questions.useLines { lines -> lines.drop(answers.useLines { it.count() }).firstOrNull() }
+    assertTrue("Node ${if (ended) "failed" else "was too slow"} at $unanswered", node.exitValue() == 0 && unanswered == null)
+
+    return answers
 }
