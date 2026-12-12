@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
 sealed interface Prop : Piece {
     /** How long that takes. The page works out the same in `props.js`. */
     val millis: Int
+
+    /** When something is heard of it, in milliseconds from its start: each time that what moves hits a peg, lands or takes a step. The page has the same in `heard.js`. */
+    val hits: List<Int>
 }
 
 /**
@@ -24,6 +27,7 @@ data class ChipDrop(val path: List<Int> = emptyList()) : Prop {
     }
 
     override val millis get() = if (path.isEmpty()) 0 else (ROWS + 1) * HIT
+    override val hits get() = if (path.isEmpty()) emptyList() else List(path.lastIndex) { (it + 1) * HIT } + (path.lastIndex * HIT + LANDING)
 
     companion object {
         const val SLOTS = 9
@@ -34,6 +38,9 @@ data class ChipDrop(val path: List<Int> = emptyList()) : Prop {
 
         /** From one peg to the next. Into a slot it takes twice that. */
         const val HIT = 300
+
+        /** From the last peg to the bottom of its slot, where it then bounces once. */
+        const val LANDING = 360
     }
 }
 
@@ -46,6 +53,7 @@ data class Climb(val from: Int = 0, val to: Int = from) : Prop {
     }
 
     override val millis get() = (to - from) * STEP + if (to > STEPS) FALL else 0
+    override val hits get() = List(to - from) { it * STEP }
 
     companion object {
         const val STEPS = 25
