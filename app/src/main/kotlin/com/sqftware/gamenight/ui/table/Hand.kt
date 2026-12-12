@@ -25,9 +25,9 @@ internal val HandMargin = Ring * 2
 /** The cards a seat holds. At the start of its turn, one that can be played is brought to where they are spread. */
 @Composable
 fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
-    val margin = if (spot.fanned) 0.dp else HandMargin
+    val margin = spot.margin
     val density = LocalDensity.current
-    val spread = with(density) { spreadOf(spot, card, width - margin * 2) }
+    val spread = with(density) { spreadOf(spot, card, width) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
 
@@ -63,6 +63,8 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
     PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, at = { Offset(x(it), 0f) })
 }
 
-/** How a hand's cards lie in so much [width]. */
+private val Spot.margin get() = if (fanned) 0.dp else HandMargin
+
+/** How a hand's cards lie in so much [width], within its margins. */
 fun Density.spreadOf(spot: Spot, card: Dp, width: Dp) =
-    HandSpread(spot.shown.size, card.toPx(), width.toPx(), if (spot.fanned) FANNED else if (spot.isAllFace) SIDE_BY_SIDE else OVERLAP)
+    HandSpread(spot.shown.size, card.toPx(), (width - spot.margin * 2).toPx(), if (spot.fanned) FANNED else if (spot.isAllFace) SIDE_BY_SIDE else OVERLAP)

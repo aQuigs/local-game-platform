@@ -231,7 +231,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .cards { display: flex; max-width: 100%; }
 .slot { flex: 0 1 auto; width: calc(var(--card) + var(--gap)); min-width: calc(var(--card) * .3); }
 /* Beside other piles, one whose cards lay clear of each other would look like several */
-.shared .group:has(> :nth-child(2)) .row .slot:not(:last-child) { width: calc(var(--card) * .75); }
+.shared .group:has(> :nth-child(2)) .row:not(.spoons) .slot:not(:last-child) { width: calc(var(--card) * .75); }
 .shared .group:has(> :nth-child(7), > .owned:nth-child(5)) .row .slot:not(:last-child) { width: calc(var(--card) * .45); }
 /* A fan of backs beside other piles has room for three of them */
 .fanned .slot { width: calc(var(--card) * .35); }
@@ -952,6 +952,9 @@ button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag, .
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
 .card.empty.unnamed { visibility: hidden; }
+.card.empty.gone { opacity: 0; }
+/* Nor is a click lost on one that goes in the middle of it, drawing and all */
+.card.whole > * { pointer-events: none; }
 /* On the card under it, which is seen above it */
 .card + .card { margin-top: calc(var(--card) * -1.1); }
 .row.covered .slot { min-height: calc(var(--card) * 1.7); }
@@ -1360,6 +1363,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .squares .carved:is(.WHITE, .BLACK) { --fill: .94; }
 .card:is(.carved, .coin, .spoon), :is(.coins, .spoons) .card.empty, .stack .deep .card.carved { height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .card.spoon { border-radius: 20%; }
+/* In line with the middle of the cards beside it */
+.pile.spoons { margin-block: calc(var(--card) * .2); }
 .carved svg { display: block; width: 100%; height: 100%; overflow: visible; fill: url(#ivory); stroke: #5c4a26; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(.02em .12em .08em #000a); --shine: #8f7a4e; }
 .carved.BLACK svg { fill: url(#ebony); stroke: #000; --shine: #b5adaa; }
 .carved.X svg { fill: url(#sapphire); stroke: #0c2a55; --shine: #fff8; }

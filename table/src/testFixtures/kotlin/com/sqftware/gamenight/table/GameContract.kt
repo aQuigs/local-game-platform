@@ -162,7 +162,11 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val over = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { pile to it.pile } }
 
         for ((pile, under) in over) {
-            val lies = piles.any { it.id == under && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && (it.layout in setOf(PileLayout.STACK, PileLayout.ROW) || it.layout == PileLayout.SPREAD && null in it.pieces) }
+            val lies = piles.any {
+                val isUnseenHand = it.layout == PileLayout.SPREAD && it.pieces.all { piece -> piece == null } && it.id.seat != match.seats.first()
+
+                it.id == under && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && (it.layout in setOf(PileLayout.STACK, PileLayout.ROW) || isUnseenHand)
+            }
             assertTrue("$told: ${pile.id} over $under", lies)
         }
         assertEquals(told, over.size, over.distinctBy { (_, under) -> under }.size)

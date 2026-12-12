@@ -50,6 +50,8 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     // Not a transform, which would be turned with it
     const way = [{ translate: `${x}px ${y}px`, scale, zIndex: 2 }, { translate: '0 0', scale: 1, zIndex: 2 }];
     if (!cell) {
+        // A click as it sets off is for where it was
+        if (!node.matches('button')) way.forEach((frame) => Object.assign(frame, { pointerEvents: 'none' }));
         node.animate(way, { duration: FLIGHT, easing: 'ease-out', ...(isTaking && left && { delay: FLIGHT, fill: 'backwards' }) });
         return;
     }

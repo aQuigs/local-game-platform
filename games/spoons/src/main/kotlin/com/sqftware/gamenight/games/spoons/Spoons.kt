@@ -127,20 +127,20 @@ object Spoons : CardGame<SpoonsState> {
     }
 
     override fun view(state: SpoonsState, seat: Seat): TableView = super.view(state, seat).run {
-        fun pile(id: PileId, spoons: Int, place: PilePlace, gaps: IntRange = IntRange.EMPTY) =
+        fun pile(id: PileId, spoons: Int, place: PilePlace = PilePlace.AtSeat, gaps: IntRange = IntRange.EMPTY) =
             PileView(id, label = "", PileLayout.ROW, List(spoons) { Spoon }, place, gaps.toSet(), kind = PieceKind.SPOON)
 
         val left = if (state.roundOver) 0 else state.stillIn.size - 1 - state.spooned.size
-        val middle = pile(spoons, left, PilePlace.InMiddle, gaps = left until left + state.spooned.size)
+        val middle = pile(spoons, left, gaps = left until left + state.spooned.size)
 
         // Another's lies on the last card of its hand, so that nothing moves while others reach for theirs
         val grabbed = state.stillIn.map {
-            val has = state.spooned.count(it::equals)
+            val has = if (it in state.spooned) 1 else 0
 
             if (it == seat) pile(spoon(it), has, PilePlace.InMiddle) else pile(spoon(it), has, PilePlace.Over(hand(it)), gaps = 0 until state.table[hand(it)].size - 1)
         }
 
-        copy(piles = piles + middle + grabbed, ask = if (choices(state, seat).any { it.move == grab(seat) }) "Grab a spoon!" else "")
+        copy(piles = piles + middle + grabbed, ask = if (state.canGrab(seat)) "Grab a spoon!" else "")
     }
 
     override fun choices(state: SpoonsState, seat: Seat): List<Choice<SpoonsState>> = when {
@@ -148,11 +148,13 @@ object Spoons : CardGame<SpoonsState> {
         state.roundOver -> listOf(nextRound.then { state.withNextRoundDealt() })
         seat in state.spooned -> emptyList()
         // And nothing else, so that whatever other seats do meanwhile, its grab is never stale
-        state.spooned.isNotEmpty() || state.hasFourOfAKind(seat) -> listOf(grab(seat).then(prompt = spoons) { state.withSpoonGrabbedBy(seat) })
+        state.canGrab(seat) -> listOf(grab(seat).then(prompt = spoons) { state.withSpoonGrabbedBy(seat) })
         else -> state.cardMoves(seat)
     }
 
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome
+
+    private fun SpoonsState.canGrab(seat: Seat) = !roundOver && seat in stillIn && seat !in spooned && (spooned.isNotEmpty() || hasFourOfAKind(seat))
 
     private fun SpoonsState.hasFourOfAKind(seat: Seat): Boolean {
         val (jokers, real) = table[hand(seat)].partition { it.isJoker }

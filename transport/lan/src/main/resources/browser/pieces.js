@@ -478,7 +478,7 @@ function drawBadge(pile, position, looks = '', onclick = undefined) {
 
 /** A piece that looks like all others of its kind. */
 const drawAlike = (name) => (pile, position, looks = '', onclick = undefined) =>
-    h(onclick ? 'button' : 'div', { class: `card ${name} ${looks}`, onclick, 'aria-label': name, ...followed(pile, name) }, carved(name.toUpperCase()));
+    h(onclick ? 'button' : 'div', { class: `card ${name} ${looks}`, onclick, 'aria-label': `${name} ${position + 1} of ${pile.pieces.length}`, ...followed(pile, name) }, carved(name.toUpperCase()));
 
 // As many as the app's LetterTileFace has
 const WOODS = 4;
