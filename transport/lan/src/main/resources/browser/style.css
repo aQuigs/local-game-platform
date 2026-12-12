@@ -1654,3 +1654,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .table:has(.pond) .shared { flex: 1 0 190px; container-type: size; }
 .pond { width: min(100cqw, 100cqh - 2.4rem); background: url(pond.webp) 0 0 / 100%; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .pond :is(.marble, .head) { transition: transform 66ms linear; }
+
+.table:has(.gadget) .shared { flex: 1 0 190px; container-type: size; }
+.gadget { position: relative; height: min(100cqh - 2.4rem, 125cqw); aspect-ratio: 4 / 5; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.gadget img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

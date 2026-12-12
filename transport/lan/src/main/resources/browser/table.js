@@ -8,6 +8,7 @@ import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
 import { LOOKS, ORDERS, SUITS, deckOf, drawCard, drawChips, drawDie, drawPiece, drawStacks, lookOf, orderWords } from './pieces.js';
+import { gadget } from './gadget.js';
 import { pond } from './pond.js';
 import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
@@ -507,7 +508,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]) };
+    const whole = { GADGET: (pile) => gadget(pile, offer.uses, act.play), PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]) };
     const wholes = view.piles.filter(({ kind }) => kind in whole);
     const sheets = wholes.filter(({ kind }) => kind === 'PAD');
     const shared = pilesOf(undefined, ['seat', 'middle', 'owned']);

@@ -177,3 +177,8 @@
 70 PanelMake DARK_PRINT DARK_SCREEN GREEN_SCREEN JOURNAL PAGE PRINT RED_SCREEN TRAPDOOR
 71 PieceKind SPOON
 71 type spoon
+72 Control FLICK PRESS PULL SHAKE TWIST
+72 PieceKind GADGET
+72 gadget parts:list<gadgetPart>
+72 gadgetPart control:Control height:Int width:Int word:String x:Int y:Int
+72 type gadget gadgetPart

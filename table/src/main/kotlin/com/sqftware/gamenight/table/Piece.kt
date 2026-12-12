@@ -90,6 +90,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** Part of it in which something moves. */
     PROP(isRolled = true),
+
+    /** To hold, with parts to use. */
+    GADGET,
 }
 
 @Serializable

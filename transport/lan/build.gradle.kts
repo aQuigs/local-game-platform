@@ -14,7 +14,7 @@ dependencies {
 
 // The app has these as Android resources, which a page cannot be served from
 tasks.processResources {
-    from(listOf("font", "drawable-nodpi").map { rootDir.resolve("app/src/main/res/$it") }) {
+    from(listOf("app/src/main/res/font", "app/src/main/res/drawable-nodpi", "games/quickhands/skin/res/drawable-nodpi").map(rootDir::resolve)) {
         into("browser")
     }
     from(rootDir.resolve("sounds/raw")) {

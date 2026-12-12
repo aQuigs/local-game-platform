@@ -19,6 +19,7 @@ android {
 
     // Screen tests: run on the JVM by Robolectric, and on the emulator
     sourceSets {
+        getByName("main").res.srcDir(rootDir.resolve("games/quickhands/skin/res"))
         getByName("test").kotlin.directories.add("src/sharedTest/kotlin")
         getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
     }

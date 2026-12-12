@@ -540,6 +540,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#2c292b" stroke="#8b979e" stroke-width="1.6" d="M27 31L37 31Q39 31 39 33L39 43Q39 45.500 37 46L32 48L27 46Q25 45.500 25 43L25 33Q25 31 27 31Z"/>
     </symbol>
 
+    <symbol id="QuickHands" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2f4f7f" stroke="#1e1b16" d="M14 4L41 4L54 16L54 46Q54 52 48 52L14 52Q8 52 8 46L8 10Q8 4 14 4Z"/>
+        <path fill="#fbf3dd" stroke="#1e1b16" stroke-width="1.4" d="M15 9L39 9L49 18L49 44Q49 47 46 47L16 47Q13 47 13 44L13 11Q13 9 15 9Z"/>
+        <path fill="#f0742a" stroke="#1e1b16" d="M20 34C20 28 25 23.500 31 23.500C37 23.500 42 28 42 34C42 40 37 44.500 31 44.500C25 44.500 20 40 20 34Z"/>
+        <path fill="none" stroke="#ffffff" d="M24.500 31Q26 28 29 27.500"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="3.6" d="M18 13L18 22M39 20L48 12"/>
+        <path fill="#e2ac2c" stroke="#1e1b16" stroke-width="1.6" d="M44 11C44 8.500 46 6.500 48.500 6.500C51 6.500 53 8.500 53 11C53 13.500 51 15.500 48.500 15.500C46 15.500 44 13.500 44 11Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="3" d="M31 52L31 56"/>
+        <path fill="#b87a3d" stroke="#1e1b16" d="M21 55.500L41 55.500Q43.500 55.500 43.500 58.200Q43.500 61 41 61L21 61Q18.500 61 18.500 58.200Q18.500 55.500 21 55.500Z"/>
+    </symbol>
+
     <symbol id="Reversi" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2c292b" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="#2b7d4a" stroke="none" d="M8 8L56 8L56 56L8 56Z"/>

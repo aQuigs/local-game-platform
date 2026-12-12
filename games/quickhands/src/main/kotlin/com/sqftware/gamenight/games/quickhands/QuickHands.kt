@@ -1,12 +1,16 @@
 package com.sqftware.gamenight.games.quickhands
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Control
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -63,6 +67,7 @@ object QuickHands : Game<QuickHandsState> {
     val shake = RuleOption.Switch("quickhands.shake", "Shake the phone", default = true)
 
     override val name = Skin.name
+    override val wire = 72
     override val players = 1..8
     override val options = listOf(shake)
     override val medium = PieceKind.CHECKER
@@ -111,7 +116,7 @@ object QuickHands : Game<QuickHandsState> {
     }
 
     override fun view(state: QuickHandsState, seat: Seat) = TableView(
-        piles = emptyList(),
+        piles = listOf(PileView(PileId("gadget"), name, PileLayout.STACK, listOf(Skin.gadget(state.controls)), kind = PieceKind.GADGET)),
         notice = Notice(said(state)),
         facts = listOf(Fact("Cleared", "${state.cleared}")) + state.outs.map { (out, cleared) -> Fact("Out after", "$cleared", setOf(out)) },
         holdsTaps = false,

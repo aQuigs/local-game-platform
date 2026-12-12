@@ -21,7 +21,7 @@ import com.sqftware.gamenight.table.PileView
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TRAY, PieceKind.GADGET)
 
 /** How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another. */
 internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
@@ -34,6 +34,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.LETTER_DIE -> LetterTray
         PieceKind.POND -> PondBoard
         PieceKind.PAD -> pads
+        PieceKind.GADGET -> GadgetBoard
         PieceKind.TRAY -> TrayBehind
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
     }

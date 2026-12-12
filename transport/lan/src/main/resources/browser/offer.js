@@ -65,7 +65,10 @@ export class Offer {
         this.#plays = kind('play');
         this.#swaps = kind('swap');
         this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
-        this.says = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
+        const parts = view.piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'gadget').flatMap((gadget) => gadget.parts);
+        this.uses = new Map(parts.map(({ control, word }) => [control, kind('say').find((say) => say.word === word)]).filter(([, say]) => say));
+        const byHand = [...this.uses].filter(([control]) => control !== 'SHAKE').map(([, say]) => say);
+        this.says = kind('say').filter((say) => !say.bid && !this.keys.has(say.word) && !byHand.includes(say));
         [this.write] = kind('write');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };

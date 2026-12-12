@@ -41,6 +41,7 @@ private val FILES = mapOf(
     "draw.js" to ContentType.Text.JavaScript,
     "fit.js" to ContentType.Text.JavaScript,
     "fly.js" to ContentType.Text.JavaScript,
+    "gadget.js" to ContentType.Text.JavaScript,
     "heard.js" to ContentType.Text.JavaScript,
     "paper.js" to ContentType.Text.JavaScript,
     "tray.js" to ContentType.Text.JavaScript,
@@ -59,7 +60,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "blocks", "cars", "cliff", "climber", "crossings9", "crossings13", "crossings19", "dimples", "field", "goldballs", "headshots", "hippos", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "soldiers", "thumbprint", "tokens", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "blocks", "cars", "cliff", "climber", "crossings9", "crossings13", "crossings19", "dimples", "field", "gadget_body", "gadget_flick", "gadget_press", "gadget_pull", "gadget_twist", "goldballs", "headshots", "hippos", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "soldiers", "thumbprint", "tokens", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 

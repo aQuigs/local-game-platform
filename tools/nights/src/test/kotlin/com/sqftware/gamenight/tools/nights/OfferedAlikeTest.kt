@@ -169,7 +169,7 @@ class OfferedAlikeTest {
             "sources" to sources.map { it.key }.sorted(),
             "lifts" to lifts.map { it.key }.sorted(),
             "says" to says,
-            "keys" to keys.values,
+            "keys" to keys.values, "uses" to uses.values,
             "write" to write,
             "typed" to typed,
             "written" to written,

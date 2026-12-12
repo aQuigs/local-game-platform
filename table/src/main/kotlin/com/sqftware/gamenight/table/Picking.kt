@@ -67,7 +67,12 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** What is said by a letter or a sign alone, which has a key if there are any. */
     val keys: Map<Char, Move.Say> = said.filter { it.word.singleOrNull() in keyed }.associateBy { it.word.single() }
 
-    val says: List<Move.Say> = said.filter { it.bid == null && it !in keys.values }
+    /** What is said by using each part of a [Gadget]. */
+    val uses: Map<Control, Move.Say> = view.piles.flatMap { it.pieces }.filterIsInstance<Gadget>().flatMap { it.parts }
+        .mapNotNull { part -> said.firstOrNull { it.word == part.word }?.let { part.control to it } }.toMap()
+
+    /** Those with a button, as a shake has too, which not every device can feel. */
+    val says: List<Move.Say> = said.filter { it.bid == null && it !in keys.values && it !in (uses - Control.SHAKE).values }
 
     val write: Move.Write? = writes.firstOrNull()
 

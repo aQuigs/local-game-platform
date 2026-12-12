@@ -1,22 +1,28 @@
 package com.sqftware.gamenight.games.quickhands
 
+import com.sqftware.gamenight.table.Control
+import com.sqftware.gamenight.table.Gadget
 import java.util.Properties
 
-/** What a player does to the gadget, whatever a skin calls it. */
-enum class Control { PRESS, TWIST, PULL, FLICK, SHAKE }
-
-/** The game's words, which another skin has others for. */
+/** What the game is called and how its gadget is laid out, which another skin has otherwise. */
 internal object Skin {
-    private val words = Properties().apply {
+    private val lines = Properties().apply {
         // By its whole path, since a minified app has renamed the packages that a path from a class would start at
-        checkNotNull(Skin::class.java.classLoader?.getResourceAsStream("quickhands/words.properties")) { "The skin's words are not in the app" }.reader().use(::load)
+        checkNotNull(Skin::class.java.classLoader?.getResourceAsStream("quickhands/skin.properties")) { "The skin is not in the app" }.reader().use(::load)
     }
 
-    val name = word("name")
+    val name = line("name")
 
-    private val calls = Control.entries.associateWith { word("control.${it.name.lowercase()}") }
+    private val parts = Control.entries.associateWith { control ->
+        val key = control.name.lowercase()
+        val (x, y, width, height) = line("$key.place").split(' ').map(String::toInt)
 
-    fun call(control: Control) = calls.getValue(control)
+        Gadget.Part(control, line("$key.word"), x, y, width, height)
+    }
 
-    private fun word(key: String) = checkNotNull(words.getProperty(key)) { "The skin has no $key" }
+    fun call(control: Control) = parts.getValue(control).word
+
+    fun gadget(controls: List<Control>) = Gadget(controls.map(parts::getValue))
+
+    private fun line(key: String) = checkNotNull(lines.getProperty(key)) { "The skin has no $key" }
 }
