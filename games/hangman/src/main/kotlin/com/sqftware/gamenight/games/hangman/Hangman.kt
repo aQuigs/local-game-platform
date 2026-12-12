@@ -66,18 +66,23 @@ object Hangman : Game<HangmanState> {
     val missesOption = RuleOption.Pick("hangman.misses", "Misses that hang the man", choices = listOf(MAN, Gallows.STROKES), default = MAN, words = mapOf(Gallows.STROKES to "${Gallows.STROKES}, with the gallows"))
     val wordsOption = RuleOption.Pick("hangman.words", "Words each player thinks up", choices = listOf(1, 2, 3), default = 2)
 
+    val numbersOption = RuleOption.Switch("hangman.numbers", "Numbers in words", default = false)
+    val batOption = RuleOption.Switch("hangman.bat", "The Batman symbol in words", default = false)
+
     override val name = "Hangman"
     override val players = 2..8
-    override val options = listOf(missesOption, wordsOption)
+    override val options = listOf(missesOption, wordsOption, numbersOption, batOption)
     override val medium = PieceKind.PAPER
     override val hasHands = false
 
     /** Whoever thinks up a word types it where nobody else looks. */
     override val isPassedAround = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = listOfNotNull(
         "One player secretly thinks up a word or a phrase. The others guess it, a letter at a time, before the man hangs. " +
             "Everyone thinks up ${if (rules[wordsOption] == 1) "one" else "${rules[wordsOption]}"}, and whoever has the most points at the end wins.",
+        "A word can have numbers in it, which are called and written in one digit at a time.".takeIf { rules[numbersOption] },
+        "It can have the Batman symbol in it, which is called and written in as a letter is.".takeIf { rules[batOption] },
         "Guessers take turns calling a letter. If it's in the word, whoever thought it up taps the paper to write it in, once for each place it goes. If it isn't, they tap to draw another part of the ${if (rules[missesOption] == MAN) "man" else "gallows, then of the man"}. ${rules[missesOption]} misses and he hangs.",
         "Think you know it? On your turn, you can guess the whole word instead. A wrong guess is one miss.",
         "Whoever gets the word scores a point. If the man hangs, whoever thought it up does.",
@@ -95,7 +100,7 @@ object Hangman : Game<HangmanState> {
     val solve = Move.Say("Guess the word")
     val thinkAgain = Move.Say("Guess a letter")
 
-    fun write(letter: Char) = Move.Say("Write $letter", at = listOf(paper))
+    fun write(letter: Char) = Move.Say("Write ${Move.Write.readable("$letter")}", at = listOf(paper))
     val drawMan = Move.Say("Draw the next part", at = listOf(paper))
 
     /** The rest of it, as it is [shown] so far. */
@@ -106,9 +111,9 @@ object Hangman : Game<HangmanState> {
     override fun choices(state: HangmanState, seat: Seat): List<Choice<HangmanState>> = when {
         seat != state.turn -> emptyList()
         state.guess != null -> listOf(state.drawing(state.guess))
-        state.guesser == null -> listOf((state.unlisted?.let(::useAnyway) ?: setWord).then { state.thinkingUp(it.text) })
-        state.isSolving -> listOf(thinkAgain.then { state.copy(isSolving = false) }, guessWord(state.shown).then { state.guessing(it.line) })
-        else -> Move.Write.LETTERS.filter { it !in state.shown && "$it" !in state.missed }.map(::call).map { call -> call.then { state.guessing(it.word) } } + solve.then { state.copy(isSolving = true) }
+        state.guesser == null -> listOf((state.unlisted?.let(::useAnyway) ?: setWord).copy(signs = state.rules.signs).then { state.thinkingUp(it.text) })
+        state.isSolving -> listOf(thinkAgain.then { state.copy(isSolving = false) }, guessWord(state.shown).copy(signs = state.rules.signs).then { state.guessing(it.line) })
+        else -> Move.Write.keys(state.rules.signs).filter { it !in state.shown && "$it" !in state.missed }.map(::call).map { call -> call.then { state.guessing(it.word) } } + solve.then { state.copy(isSolving = true) }
     }
 
     override fun view(state: HangmanState, seat: Seat): TableView {
@@ -119,7 +124,7 @@ object Hangman : Game<HangmanState> {
             listOf(PileView(paper, "Paper", PileLayout.ROW, listOf(drawing) + lines, kind = PieceKind.PAPER)),
             when {
                 state.isOver -> state.scores.outcome().lastWord()
-                state.unlisted != null && seat == state.setter -> Notice("${state.unlisted} isn't in the word list")
+                state.unlisted != null && seat == state.setter -> Notice("${Move.Write.readable(state.unlisted)} isn't in the word list")
                 state.said == null && seat == state.setter -> Notice("${seat.named}, think of a word or phrase")
                 else -> state.said ?: Notice("is thinking of a word", state.setter)
             },
@@ -131,6 +136,7 @@ object Hangman : Game<HangmanState> {
                 else -> "Your guess"
             },
             hasKeyboard = true,
+            signs = state.rules.signs,
         )
     }
 
@@ -154,7 +160,11 @@ object Hangman : Game<HangmanState> {
 
     private val HangmanState.allowed get() = rules[missesOption]
 
-    private val String.isListed get() = split(' ').all { it in WordList || it in SHORTEST }
+    /** What can be in a word besides letters. */
+    private val Rules.signs get() = (if (this[numbersOption]) "1234567890" else "") + if (this[batOption]) "${Move.Write.BAT}" else ""
+
+    /** No list has a word with signs in it. */
+    private val String.isListed get() = split(' ').all { word -> word in WordList || word in SHORTEST || word.any { it !in Move.Write.LETTERS } }
 
     /** The word as it is on the paper, which once it has been guessed at is all of it. */
     private val HangmanState.shown get() = if (guesser == null) word else word.mapIndexed { at, letter -> if (letter == ' ' || at in written) letter else '_' }.joinToString("")
@@ -168,7 +178,10 @@ object Hangman : Game<HangmanState> {
         said = Notice("has a word", setter),
     )
 
-    private fun HangmanState.guessing(guess: String) = copy(guess = guess, isSolving = false, said = Notice(if (guess.length > 1) "guesses $guess" else "calls $guess", guesser))
+    private fun HangmanState.guessing(guess: String) = copy(guess = guess, isSolving = false, said = Notice(guess.told, guesser))
+
+    /** This guess, as everyone is told of it. */
+    private val String.told get() = "${if (length > 1) "guesses" else "calls"} ${Move.Write.readable(this)}"
 
     /** The next of what comes of a [guess]: a letter where it goes, or more of the man if it goes nowhere. */
     private fun HangmanState.drawing(guess: String): Choice<HangmanState> {
@@ -183,16 +196,16 @@ object Hangman : Game<HangmanState> {
         val turn = checkNotNull(guesser)
         val count = word.count { "$it" == guess }
         val said = when {
-            guess.length > 1 -> "guesses $guess. That's not it"
-            count == 0 -> "calls $guess. There isn't one"
-            count == 1 -> "calls $guess. There's one"
-            else -> "calls $guess. There are $count"
+            guess.length > 1 -> "That's not it"
+            count == 0 -> "There isn't one"
+            count == 1 -> "There's one"
+            else -> "There are $count"
         }
 
         return when {
             '_' !in shown -> over(turn, Notice("gets it!", turn, Sound.CHEER))
             missed.size == allowed -> over(setter, Notice("The man hangs. A point for ${setter.named}", sound = Sound.BUST))
-            else -> copy(guesser = (seats - setter).inTurnAfter(turn).first(), guess = null, said = Notice(said, turn))
+            else -> copy(guesser = (seats - setter).inTurnAfter(turn).first(), guess = null, said = Notice("${guess.told}. $said", turn))
         }
     }
 

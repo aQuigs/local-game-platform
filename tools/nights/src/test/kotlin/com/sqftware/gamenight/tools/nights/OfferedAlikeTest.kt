@@ -36,7 +36,7 @@ private const val TABLES = 5_000L
 private const val TOUCHES = 4
 
 /** By what the page calls them. */
-private val KEYS = mapOf("A" to 'A', " " to ' ', "Backspace" to Offer.BACK)
+private val KEYS = mapOf("A" to 'A', "7" to '7', "^" to '^', " " to ' ', "Backspace" to Offer.BACK)
 
 /** How a question starts that shows a seat the table anew. */
 private const val SHOWN = """{"told":"""

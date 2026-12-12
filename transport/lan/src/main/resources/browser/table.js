@@ -511,7 +511,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
-                view.hasKeyboard ? keyboard(offer, act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
+                view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
                 h('div', { class: 'buttons' }, buttons()),
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),

@@ -39,10 +39,10 @@ class KeyboardTest {
     private val played = mutableListOf<Move>()
     private var moves by mutableStateOf(emptyList<Move>())
 
-    private fun show(vararg offered: Move) {
+    private fun show(vararg offered: Move, signs: String = "") {
         moves = offered.toList()
         compose.show {
-            GameTable(TableUi(TableView(listOf(paper), hasKeyboard = true), listOf(SeatUi(ann, "Ann", toAct = moves.isNotEmpty(), here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false)), mapOf(ann to moves)), onMove = { _, move -> played += move })
+            GameTable(TableUi(TableView(listOf(paper), hasKeyboard = true, signs = signs), listOf(SeatUi(ann, "Ann", toAct = moves.isNotEmpty(), here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false)), mapOf(ann to moves)), onMove = { _, move -> played += move })
         }
     }
 
@@ -81,6 +81,18 @@ class KeyboardTest {
         compose.onNodeWithText("Use this word").performClick()
         assertEquals(listOf<Move>(think.copy(text = "ICE CREAM")), played)
         compose.onNodeWithTag(TYPED_TAG).assertTextEquals("_")
+    }
+
+    @Test
+    fun signsHaveKeysOfTheirOwnWhereThereAreAny() {
+        val signed = think.copy(signs = "1234567890^")
+        show(signed, signs = signed.signs)
+
+        "^ 66".forEach { key(it).performClick() }
+        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("🦇 66_")
+
+        compose.onNodeWithText("Use this word").performClick()
+        assertEquals(listOf<Move>(signed.copy(text = "^ 66")), played)
     }
 
     @Test

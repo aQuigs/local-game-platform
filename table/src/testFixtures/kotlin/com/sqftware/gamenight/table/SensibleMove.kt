@@ -13,11 +13,11 @@ import kotlin.random.Random
  * says something else, as to call the last bid, and mostly passes if it can. Before any of that, it mostly lays what it can, as many cards at once as it
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
- * any but all of them. What it writes is a word in a tray of letter dice, or else any letters. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
+ * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
-    val bids = moves.mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
+    val bids = (if (view.hasKeyboard) emptyList() else moves).mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
     if (bids.isNotEmpty()) {
         return Move.Say("${bids.random(random)}")
     }
@@ -75,7 +75,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     val move = (if (lowest == null || random.nextInt(4) == 0) moves else byRank.getValue(lowest)).randomOrNull(random)
 
     return when (move) {
-        is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.LETTERS.random(random) }.joinToString(""))
+        is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.keys(move.signs).random(random) }.joinToString(""))
         else -> move?.chosen()
     }
 }

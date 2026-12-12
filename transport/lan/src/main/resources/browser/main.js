@@ -360,7 +360,7 @@ addEventListener('keydown', (event) => {
     if (reading || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
 
     const name = key.length === 1 ? key.toUpperCase() : key;
-    if (!isTyped() || !/^([A-Z ]|Enter|Backspace)$/.test(name)) return;
+    if (!isTyped() || !/^(.|Enter|Backspace)$/.test(name)) return;
 
     event.preventDefault();
     act.key(name);

@@ -12,6 +12,7 @@
     <string name="tiles">Tiles</string>
     <string name="words">Words</string>
     <string name="key_space">Space</string>
+    <string name="key_bat">Batman symbol</string>
     <string name="key_back">Delete</string>
     <string name="pad_undo">Undo</string>
     <string name="pad_clear">New sheet</string>

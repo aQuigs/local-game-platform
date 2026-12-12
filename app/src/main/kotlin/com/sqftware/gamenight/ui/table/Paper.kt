@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.table.Gallows
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Written
@@ -80,6 +82,12 @@ private val Rule = Color(0xFFB9CBE0)
 private val Margin = Color(0xFFE58AA8)
 
 private val symbols: Map<String, Path> by lazy { picturesIn(BoardPictures.pen).mapValues { it.value.path } }
+
+/** A [sign] off the sheet, in a box ten wide and fourteen tall. */
+@Composable
+internal fun Penned(sign: Char, ink: Color, modifier: Modifier) = Canvas(modifier) {
+    scale(size.width / LETTER_BOX, Offset.Zero) { drawPath(symbols.getValue("PEN_$sign"), ink, style = Stroke(PEN, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+}
 
 /** A line on a sheet, by what it is of, and how thick it is. */
 private class Inked(val key: String, val line: Path, val thick: Float)
@@ -204,7 +212,7 @@ private fun Sheet(pile: PileView, page: Page, touch: Touch?, modifier: Modifier)
 
     LaunchedEffect(inked) { progress.animateTo(1f, tween(PEN_MILLIS)) }
 
-    val read = (listOf(pile.label) + pile.pieces.filterIsInstance<Written>().map { if (it.isCrossed) "no ${it.text}" else it.text }).joinToString().shown(longest = 200)
+    val read = (listOf(pile.label) + pile.pieces.filterIsInstance<Written>().map { if (it.isCrossed) "no ${it.text}" else it.text }).joinToString().let(Move.Write::readable).shown(longest = 200)
 
     Box(
         modifier
