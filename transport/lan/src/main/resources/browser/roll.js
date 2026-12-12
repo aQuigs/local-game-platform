@@ -8,9 +8,14 @@ const TUMBLE = 500;
 const LATER = 100;
 const FACE = 70;
 
+// How far a wheel turns, and how long that takes it, which is as long as it is heard
+const SPIN = 1440;
+const SPINNING = 1200;
+
 const clatter = sound('dice', 6);
 const patter = sound('pigs', 3);
 const rattle = sound('tray', 1);
+const ticking = sound('wheel', 1);
 
 // The last two rows of a pig's pictures, with one that will touch another not there yet
 const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: pictureAt(12 + step, 6, 4), translate: '0', easing: 'step-end' }));
@@ -33,7 +38,8 @@ export function roll(page, places) {
     const dice = [...page.querySelectorAll('[data-die]')].filter(({ dataset }) => places.includes(dataset.die));
 
     const tray = dice[0]?.closest('.shaker');
-    (tray ? rattle : dice.some((die) => die.matches('.pig')) ? patter : clatter)();
+    const isWheel = dice.some((die) => die.matches('.spinner'));
+    (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : clatter)();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     tray?.animate(Array.from({ length: 11 }, (_, step) => ({ translate: `${(step % 2 ? 1 : -1) * (10 - step) * .4}%` })), { duration: 700 });
@@ -41,6 +47,11 @@ export function roll(page, places) {
 }
 
 function tumble(die, position) {
+    if (die.matches('.spinner')) {
+        die.animate([{ transform: `rotate(${-SPIN}deg)` }, { transform: 'none' }], { duration: SPINNING, easing: 'cubic-bezier(0, 0, .2, 1)' });
+        return;
+    }
+
     const duration = TUMBLE + LATER * position;
     const isPig = die.matches('.pig');
     // A pig turns in its pictures, and two do not tumble alike

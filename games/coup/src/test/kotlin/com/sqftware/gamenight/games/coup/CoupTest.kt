@@ -6,6 +6,7 @@ import com.sqftware.gamenight.games.coup.Coup.hand
 import com.sqftware.gamenight.games.coup.Coup.lost
 import com.sqftware.gamenight.games.coup.Coup.purse
 import com.sqftware.gamenight.table.Coin
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Piece
@@ -43,7 +44,7 @@ class CoupTest {
     private val b = Seat(1)
     private val c = Seat(2)
 
-    private val cards = Print.entries.associateBy { it.name.take(2) }
+    private val cards = Print.sheets.getValue(Deck.COURT).associateBy { it.name.take(2) }
 
     /** As `"DU CA"`, each card by the first two letters of it. */
     private fun cards(text: String) = text.split(" ").map { PrintedCard(cards.getValue(it)) }

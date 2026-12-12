@@ -48,7 +48,7 @@ internal class OrbLook(private val row: Int, private val noun: String) : PieceLo
                 .graphicsLayer(alpha = if (dimmed) 0.45f else 1f, compositingStrategy = CompositingStrategy.ModulateAlpha)
                 .scale(if (orb?.isMark == true) MARK else 1f)
                 .drawBehind { if (orb == null) lid() else with(OrbSheet) { draw(picture, orb.color.ordinal, row) } }
-                .clearAndSetSemantics { if (speaks && orb != null) contentDescription = "${orb.color.word.replaceFirstChar(Char::titlecase)} ${if (orb.isMark) "mark" else noun}" },
+                .clearAndSetSemantics { if (speaks && orb != null) contentDescription = "${orb.color.title} ${if (orb.isMark) "mark" else noun}" },
         )
     }
 }

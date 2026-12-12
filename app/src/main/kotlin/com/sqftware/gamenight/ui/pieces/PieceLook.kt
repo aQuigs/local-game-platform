@@ -47,6 +47,9 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** How many at least have their places in a row of one with several. */
     open val abreast: Int get() = 8
 
+    /** Whether it is part of its board, and so as large as its place there. */
+    open val isBuiltIn: Boolean get() = false
+
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 
@@ -99,6 +102,8 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.SOLDIER -> SoldierLook
     PieceKind.LETTER_TILE -> LetterTileLook
     PieceKind.BAG -> BagLook
+    PieceKind.CAR -> CarLook
+    PieceKind.SPINNER -> SpinnerLook
 }
 
 private val PosterLook = PhraseLook(aspect = 1.15f)

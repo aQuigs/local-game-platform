@@ -597,6 +597,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 /* Around a piece that covers what is printed */
 .printed .cell:is(.moved, .threatened)::before { content: ""; border-radius: 50%; background: #e6b95ccc; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
+.cell.can:has(.spinner)::after { border-radius: 50%; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
@@ -616,8 +617,12 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .badge:has(em) { --ink: none; }
 
 /* A piece or a card with a picture, as the app's PictureFaces has them */
-.card.token { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
-.token i { position: absolute; inset: 0; background-image: url(tokens.webp); background-size: 600% 500%; }
+.card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
+.car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
+.token i, .car > i, .spinner i { position: absolute; inset: 0; }
+.token i { background-image: url(tokens.webp); background-size: 600% 500%; }
+.car i i { width: 17%; height: 17%; translate: -50% -50%; }
+.spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
 .card.pictureCard, .pictureCards .card.empty { height: calc(var(--card) * 1.5); border-radius: calc(var(--card) * .06); }
 .card.pictureCard { background: #faf9f5; font: 700 calc(var(--card) * .16)/1 Jost, sans-serif; overflow: hidden; }
 .pictureCard b { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: calc(var(--card) * .44); font-size: calc(var(--card) * var(--size)); line-height: 1.1; text-align: center; white-space: pre; }
@@ -690,6 +695,38 @@ button.cell:has(.can, .picked) { touch-action: none; }
             .far .name { height: 3.6em; min-height: 0; }
             .near { padding-bottom: 2px; }
             .hand { padding-top: 2px; --card: 48px; }
+        }
+
+        /* Where each seat has a pile as well as a hand, that goes beside it, and all that a seat has is in one row, to leave the board the height */
+        &:has(.near > .group) {
+            .near { display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(0, 1fr); }
+            .near > .controls { grid-column: 1 / -1; justify-self: center; width: min(100%, 900px); }
+            .near > .group { order: 1; align-self: end; justify-content: flex-end; --card: calc(var(--base) * .7); }
+            .near > .hand { order: 2; grid-column: 2; }
+            .hint { flex: 1; min-width: 0; line-height: 1.2; }
+            .buttons { flex-basis: 100%; align-content: flex-end; justify-content: center; }
+
+            @media (orientation: portrait) {
+                gap: 4px;
+
+                .far:has(> :nth-child(4)) { flex-wrap: wrap; gap: 4px; }
+                .far:has(> :nth-child(4)) .seat { flex-basis: 30%; }
+                .far:has(> :nth-child(4):last-child) .seat { flex-basis: 40%; }
+                .far .group:not(.middle) { flex-wrap: nowrap; --card: clamp(18px, calc((100vw - 40px) / var(--seats) / 5.6), 6dvh); }
+                .far:has(> :nth-child(4)) .name { height: 3em; min-height: 0; font-size: .8rem; }
+                .far:has(> :nth-child(4)) ~ .shared .board { --room: calc((100dvh - 490px) / var(--rows)); }
+            }
+            @media (orientation: landscape) {
+                .near { grid-template-columns: 72px minmax(0, 1fr); align-content: end; }
+                .near > .hand { align-self: end; --card: min(calc(var(--base) * 1.7), calc((100cqw - 80px) / 4 - 8px), 13vh); }
+                /* Each card is seen beside the next */
+                .far .group:not(.middle) { --card: min(10dvh, calc(max(34vw, 324px) / var(--seats) / 2)); }
+            }
+            @media (orientation: landscape) and (max-height: 480px) {
+                .far .group:not(.middle) { flex-wrap: nowrap; --card: 24px; }
+                .far .pile > small { display: none; }
+                .far .name { font-size: .8rem; }
+            }
         }
     }
 }
@@ -854,6 +891,10 @@ body > svg { position: absolute; width: 0; height: 0; }
 .slip.ORANGE { --paper: #f59a3e; }
 .slip.YELLOW { --paper: #fbe36b; }
 .slip.GREEN { --paper: #cfe6c0; }
+.slip.BLUE { --paper: #8cc9ee; }
+.slip.RED { --paper: #f48a7c; }
+.slip.WHITE { --paper: #fff; }
+.card.printed.slip { padding: 0; }
 
 .card.die, .card.pig, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }

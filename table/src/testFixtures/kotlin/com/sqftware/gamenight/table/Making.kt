@@ -22,4 +22,4 @@ fun <S> Game<S>.prompt(state: S, seat: Seat, move: Move): Any? = offered(state, 
 /** As [play], once all that comes of it has happened. */
 fun <S> Game<S>.making(state: S, seat: Seat, move: Move): S = settled(play(state, seat, move))
 
-private tailrec fun <S> Game<S>.settled(state: S): S = settled(onward(state) ?: return state)
+tailrec fun <S> Game<S>.settled(state: S): S = settled(onward(state) ?: return state)

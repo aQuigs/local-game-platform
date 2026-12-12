@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then

@@ -25,8 +25,12 @@ private const val BOUNCE = 0.6f
 private const val BOUNCES = 2.5
 private const val STEPS = 10
 
-/** The way of a rolled die to rest, of which so much is [left], from 1 to 0. */
-class Tumble(turn: Float) {
+/** How far a wheel turns, and how long that takes it, which is as long as it is heard. */
+private const val SPIN = 1440f
+private const val SPIN_MILLIS = 1200
+
+/** The way of a rolled die to rest in so many [millis], of which so much is [left], from 1 to 0. */
+class Tumble(val millis: Int, turn: Float, bounce: Float = BOUNCE) {
     val left = Animatable(1f)
 
     /** Which step of it the die is at, down to none once it is at rest. */
@@ -34,11 +38,11 @@ class Tumble(turn: Float) {
 
     val motion = Modifier.graphicsLayer {
         rotationZ = turn * left.value
-        translationY = -size.height * BOUNCE * left.value * abs(cos((1 - left.value) * BOUNCES * PI)).toFloat()
+        translationY = -size.height * bounce * left.value * abs(cos((1 - left.value) * BOUNCES * PI)).toFloat()
     }
 }
 
-/** How a die seen once it has been rolled tumbles, every other one the other way and each a little after the last. A pig turns in its pictures. */
+/** How a die seen once it has been rolled tumbles, every other one the other way and each a little after the last. A pig turns in its pictures, and a wheel where it is. */
 @Composable
 fun rememberTumble(pile: PileView, position: Int): Tumble? {
     val flight = LocalFlight.current
@@ -46,8 +50,16 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
     if (place !in flight.rolled || pile.pieces[position] == null) return null
 
     // Kept with the roll, since a phone that is turned draws the same dice anew
-    val tumble = flight.tumbles.getOrPut(place) { Tumble(if (pile.kind == PieceKind.PIG) 0f else if (position % 2 == 0) TURN else -TURN) }
-    LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween(TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * position, easing = LinearOutSlowInEasing)) }
+    val tumble = flight.tumbles.getOrPut(place) {
+        val millis = TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * position
+
+        when {
+            pile.kind == PieceKind.SPINNER -> Tumble(SPIN_MILLIS, -SPIN, bounce = 0f)
+            pile.kind == PieceKind.PIG -> Tumble(millis, 0f)
+            else -> Tumble(millis, if (position % 2 == 0) TURN else -TURN)
+        }
+    }
+    LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween(tumble.millis, easing = LinearOutSlowInEasing)) }
 
     return tumble
 }

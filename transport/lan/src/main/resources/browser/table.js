@@ -121,11 +121,11 @@ function laid(around, most) {
 const isReadable = ({ room: { left, right, up, down } }) => Math.min((innerWidth - 40) / (left + right), (.71 * innerHeight - 250) / (up + down)) >= READABLE;
 
 /** How wide each piece of a pile is, side by side in rows in a cell so `wide` and `tall`, as the app's Board has it. */
-function inRows({ layout, pieces }, { isCard, aspect = 1 }, wide, tall, most) {
+function inRows({ layout, pieces }, { isCard, isBuiltIn, aspect = 1 }, wide, tall, most) {
     const count = layout === 'SPREAD' ? Math.max(pieces.length, 1) : 1;
     const widest = (across) => Math.min(wide / across, tall / (Math.ceil(count / across) * aspect));
 
-    return Math.min(Math.max(...Array.from({ length: count }, (_, at) => widest(at + 1))), isCard ? Infinity : most);
+    return Math.min(Math.max(...Array.from({ length: count }, (_, at) => widest(at + 1))), isCard || isBuiltIn ? Infinity : most);
 }
 
 const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
@@ -256,8 +256,8 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const isTurned = upright[0].place.shade === 'PIT' && isWide.matches;
         const across = Math.max(...upright.map(({ place }) => place.column + place.columns));
         const turn = ({ row, column, rows: tall, columns: wide, ...place }) => ({ ...place, row: across - column - wide, column: row, rows: wide, columns: tall });
-        // The farthest first, for what stands nearer to be in front of it
-        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => a.place.row - b.place.row);
+        // What is part of the board and then the farthest first, for what stands nearer to be in front of it
+        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => Boolean(lookOf(b).isBuiltIn) - Boolean(lookOf(a).isBuiltIn) || a.place.row - b.place.row);
 
         const isChoosing = cells.some(({ place }) => place.shade === 'CHOICE');
         const print = PRINTED[view.board];
