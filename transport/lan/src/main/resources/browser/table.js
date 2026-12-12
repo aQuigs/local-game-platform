@@ -3,7 +3,7 @@ import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
 import { h } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
-import { bidOn, isNamed, keyOf } from './offer.js';
+import { bidOn, isHand, isNamed, keyOf } from './offer.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
@@ -66,7 +66,6 @@ function strewn(index, { column, row, columns, rows }) {
     return { x: out * Math.cos(turn), y: out * Math.sin(turn) };
 }
 
-const isHand = (pile) => pile.layout === 'SPREAD' && pile.id.seat !== undefined;
 const placeOf = (pile) => pile.place?.type ?? 'seat';
 const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
 
@@ -432,7 +431,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         return h('div', { class: 'bidder' },
             step('−', 'Fewer', -1), h('strong', { 'aria-live': 'polite' }, `${bid.count}`), step('+', 'More', 1),
-            offer.bidKinds.map(kind),
+            offer.bidKinds.length > 1 && offer.bidKinds.map(kind),
         );
     }
 

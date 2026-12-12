@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.PieceLook
@@ -397,8 +398,6 @@ internal val PileView.isThrown get() = layout == PileLayout.HEAP && place !is Pi
 
 /** Whether it is a chain with nothing to go out from. */
 private val PileView.isLane get() = layout == PileLayout.CHAIN && place !is PilePlace.Around
-
-private val PileView.isHand get() = layout == PileLayout.SPREAD && id.seat != null
 
 /** On so many [lines]. */
 data class Fit(val lines: Int, val card: Dp)

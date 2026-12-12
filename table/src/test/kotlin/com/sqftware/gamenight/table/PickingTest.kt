@@ -22,7 +22,7 @@ class PickingTest {
     /** A hand of 3, 7, 7, 9 over three cards nobody sees, beside a heap. */
     private fun view(inHand: List<Card?> = listOf(three) + sevens + nine, onHeap: List<Card?> = listOf(Card(Rank.SIX, Suit.CLUBS))) = TableView(
         listOf(
-            PileView(hand, "Hand", PileLayout.ROW, inHand),
+            PileView(hand, "Hand", PileLayout.SPREAD, inHand),
             PileView(unseen, "Unseen", PileLayout.ROW, listOf(null, null, null)),
             PileView(laid, "Laid", PileLayout.ROW, emptyList()),
             PileView(heap, "Heap", PileLayout.STACK, onHeap),
@@ -204,10 +204,11 @@ class PickingTest {
     }
 
     @Test
-    fun piecesOfNobodysThatAreAllThereIsToPlayToSeveralPilesArePickedAlready() {
+    fun piecesInNoHandThatAreAllThereIsToPlayToSeveralPilesArePickedAlready() {
         val both = listOf(play(0, from = heap, to = laid), play(0, from = heap, to = other))
+        val drawn = listOf(play(0, from = unseen, to = laid), play(0, from = unseen))
 
-        assertEquals(both.associateBy { it.to }, Offer(view(), both).touches)
+        for (moves in listOf(both, drawn)) assertEquals(moves.associateBy { it.to }, Offer(view(), moves).touches)
         for (moves in listOf(listOf(play(1), play(1, to = other)), both.take(1), both + play(3), both + Move.Say("Pass"), both + Move.Take(heap, hand))) {
             assertNull(Offer(view(), moves).pick)
         }

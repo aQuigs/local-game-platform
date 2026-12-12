@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
+import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
@@ -139,7 +140,9 @@ object Spades : CardGame<SpadesState> {
 
     private val SpadesState.bidder: Seat? get() = if (bids.size == everyone.size) null else (listOf(tricks.leader) + everyone.inTurnAfter(tricks.leader)).first { it !in bids }
 
-    private fun SpadesState.bidding(seat: Seat) = ((if (rules[nilOption]) 0 else 1)..HAND).map { bid -> Move.Say(bidWords[bid]).then { copy(bids = bids + (seat to bid)) } }
+    private fun SpadesState.bidding(seat: Seat) = ((if (rules[nilOption]) 0 else 1)..HAND).map { bid -> bidding(bid).then { copy(bids = bids + (seat to bid)) } }
+
+    internal fun bidding(bid: Int) = if (bid == 0) Move.Say("Bid nil") else Move.Say("Bid $bid", bid = Bid(bid))
 
     private fun isSpade(card: Card) = order.suit(card) == Suit.SPADES
 

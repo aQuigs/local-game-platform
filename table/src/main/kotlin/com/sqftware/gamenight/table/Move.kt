@@ -127,7 +127,7 @@ sealed interface Move {
     }
 }
 
-/** That at least [count] dice show [face], or that so many tricks will be taken with [suit] as trump, or with none. */
+/** That at least [count] dice show [face], or that so many tricks will be taken, with any [suit] it names as trump. */
 @Serializable
 data class Bid(val count: Int, val face: Int? = null, val suit: Suit? = null) {
     init {
