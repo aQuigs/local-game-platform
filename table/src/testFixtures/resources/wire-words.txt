@@ -115,3 +115,4 @@
 56 mahjongTile number suit
 56 type mahjongTile
 57 PieceKind TRAY
+58 TableView cash

@@ -101,7 +101,7 @@ class WireTest {
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":4,"wire":57,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":4,"wire":58,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 

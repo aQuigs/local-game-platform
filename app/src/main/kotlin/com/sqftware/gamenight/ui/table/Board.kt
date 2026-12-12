@@ -349,7 +349,7 @@ private class BoardGround(private val piles: List<Pair<PileView, Rect>>, private
 fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, modifier: Modifier = Modifier) {
     // In any language, for a piece to be dragged the way the finger goes
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BoxWithConstraints(modifier, Alignment.Center) {
+        BoxWithConstraints(modifier.drawnAs(purse(seat = null)), Alignment.Center) {
             val size = board.cell(maxWidth, maxHeight)
             val whole = board.size(size, maxHeight)
             val drag = remember(board.cells) { Drag() }

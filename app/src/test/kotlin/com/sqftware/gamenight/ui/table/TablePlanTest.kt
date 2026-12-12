@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.platform.TestStore
@@ -370,32 +371,34 @@ class TablePlanTest {
     /** Kings in the Corner, as its piles grow: on a phone of 360 by 640, over a hand. */
     @Test
     fun pilesAroundAnotherAreLargeEnoughToRead() {
-        fun fit(vararg lengths: Int): Fit {
+        fun card(vararg lengths: Int): Dp {
             val plan = plan(stack("deck"), *around(*lengths).toTypedArray(), hand(ann, seven), hand(bea, null, null), players = 2)
             val middle = plan.middleCard(336.dp, 280.dp, 16.dp)
 
             assertEquals(listOf("deck"), plan.shared.groups.single().names)
-            return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle)
+            return plan.shared.fit(336.dp, plan.shared.height(336.dp, 16.dp, middle), 16.dp, middle).card
         }
 
-        val start = fit(1, 0, 1, 0, 1, 0, 1, 0)
-        val short = fit(2, 0, 3, 0, 2, 0, 5, 0)
-        val long = fit(13, 4, 8, 1, 13, 3, 1, 9)
+        val start = card(1, 0, 1, 0, 1, 0, 1, 0)
+        val long = card(13, 4, 8, 1, 13, 3, 1, 9)
 
-        assertTrue("$start", start.card >= 48.dp)
-        assertTrue("$short", short.card >= 40.dp && short.most > 5)
-        assertTrue("$long", long.card >= 38.dp && long.most < 13)
+        assertTrue("$start", start >= 48.dp)
+        assertTrue("$long", long >= 39.dp)
     }
 
     @Test
-    fun aSqueezedPileStillShowsItsFirstCardsRankAndAllOfItsLast() {
-        val pile = spokes(13).single()
-        val squeezed = pile.copy(most = 4)
+    fun aLongPileAroundAnotherShowsItsFirstCardsRankAndAllOfItsLast() {
+        val (short, long) = listOf(LONGEST_SPOKE, 13).map { spokes(it).single() }
 
-        assertEquals(spokes(4).single().length, squeezed.length, 0.001f)
-        assertEquals(listOf(0f, PEEK), listOf(0, 1).map(squeezed::start))
-        assertEquals(squeezed.length - CARD_ASPECT, squeezed.start(12), 0.001f)
-        assertEquals(PEEK * 7, pile.start(7), 0.001f)
+        assertEquals(short.length, long.length, 0.001f)
+        assertEquals(listOf(0f, PEEK), listOf(0, 1).map(long::start))
+        assertEquals(long.length - CARD_ASPECT, long.start(12), 0.001f)
+        assertEquals(PEEK * 2, short.start(2), 0.001f)
+    }
+
+    @Test
+    fun aPileStaysInTheMiddleHoweverLongThoseAroundItAre() {
+        for (spoke in spokes(13, 1, 4, 2, 1, 13, 0, 7)) assertEquals(Offset.Zero, Spot(stack("deck"), around = listOf(spoke)).bounds.center)
     }
 
     private fun spokes(vararg lengths: Int) = around(*lengths).map { Spoke(it, (it.place as PilePlace.Around).direction) }

@@ -42,9 +42,8 @@ const ASPECT = 1.4;
 const PEEK = .36;
 const APART = .12;
 
-// Piles around another are squeezed before their cards are narrower than this many pixels, but no shorter than so many cards
-const READABLE = 40;
-const SHORTEST = 3;
+// A pile around another grows no longer than so many cards, and those between the first and the last then close up
+const LONGEST_SPOKE = 3;
 
 // With its suits as plain type and not as emoji
 const plain = (text) => text?.replace(/[♣♦♥♠]/g, '$&\uFE0E');
@@ -92,10 +91,10 @@ function scoreCards({ side, points }, called) {
 const emptyPlace = (looks = '', onclick = undefined) => h(onclick ? 'button' : 'div', { class: `card empty ${looks}`, onclick, 'aria-label': 'empty place' });
 
 /** How a pile around another lies, in card widths from its middle. The app's `Spoke` has why each thing is as it is. */
-function spoke({ pieces, place }, most) {
+function spoke({ pieces, place }) {
     const [right, down] = DIRECTIONS[place.direction];
     const [x, y] = [right, down].map((part) => part / Math.hypot(right, down));
-    const length = ASPECT + PEEK * (Math.max(Math.min(pieces.length, most), 1) - 1);
+    const length = ASPECT + PEEK * (Math.max(Math.min(pieces.length, LONGEST_SPOKE), 1) - 1);
     const start = !right ? ASPECT / 2 + APART : !down ? .5 + APART : .5 + Math.SQRT2 * (.5 + APART);
     const middle = start + length / 2;
 
@@ -109,16 +108,14 @@ function spoke({ pieces, place }, most) {
     };
 }
 
-/** How a pile and those `around` it lie, none longer than `most` cards make it, and the room that takes. */
-function laid(around, most) {
-    const lies = [{ x: 0, y: 0, turn: 0, width: 1, height: ASPECT }, ...around.map((pile) => spoke(pile, most))];
-    const reach = (way) => Math.max(...lies.map(way));
+/** How a pile and those `around` it lie, and the room that takes: as much on each side, so that the pile stays in the middle however long the others are. */
+function laid(around) {
+    const lies = [{ x: 0, y: 0, turn: 0, width: 1, height: ASPECT }, ...around.map(spoke)];
+    const across = Math.max(...lies.map(({ x, width }) => Math.abs(x) + width / 2));
+    const down = Math.max(...lies.map(({ y, height }) => Math.abs(y) + height / 2));
 
-    return { lies, room: { left: reach(({ x, width }) => width / 2 - x), right: reach(({ x, width }) => width / 2 + x), up: reach(({ y, height }) => height / 2 - y), down: reach(({ y, height }) => height / 2 + y) } };
+    return { lies, room: { left: across, right: across, up: down, down } };
 }
-
-/** Whether there is room for cards that can be read, as style.css has it. */
-const isReadable = ({ room: { left, right, up, down } }) => Math.min((innerWidth - 40) / (left + right), (.71 * innerHeight - 250) / (up + down)) >= READABLE;
 
 /** How wide each piece of a pile is, side by side in rows in a cell so `wide` and `tall`, as the app's Board has it. */
 function inRows({ layout, pieces, gaps = [] }, { isCard, isBuiltIn, isThick, aspect = 1 }, wide, tall, most) {
@@ -316,11 +313,11 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const sort = printed ? `printed ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => place.shade === 'BARE') ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
         // In the room of the board that they take the place of, for all to stay where it is
-        if (isChoosing) return h('div', { class: 'board around', style: style(print) }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
+        if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
 
         const { aspect } = lookOf(cells[0]);
 
-        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }) }, slant?.sheet(cells), cells.map(cell));
+        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }), ...purse() }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -329,9 +326,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         if (!around.length) return spot(pile);
         if (around.some(({ layout }) => layout === 'CHAIN')) return chains(pile, around);
 
-        let most = Math.max(...around.map(({ pieces }) => pieces.length));
-        while (most > SHORTEST && !isReadable(laid(around, most))) most -= 1;
-        const { lies, room } = laid(around, most);
+        const { lies, room } = laid(around);
 
         return h('div', { class: 'wheel', style: style(room) }, [pile, ...around].map((each, at) => h('div', { style: style(lies[at]) }, spot(each))));
     }
@@ -351,6 +346,9 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             (whose(pile) === undefined ? wheel(pile) : piles.findIndex((other) => whose(other) === whose(pile)) === at && owned(whose(pile)))));
     }
 
+    /** Marks where the cash of a seat is, or with none the bank's, as the app's `purse`. */
+    const purse = (seat) => view.cash && { 'data-purse-of': seat ?? 'bank', 'data-cash': seat === undefined ? -view.cash.reduce((sum, each) => sum + each, 0) : view.cash[seat] };
+
     /** What the table keeps that no pile shows: for a seat, or with none for everyone. */
     function factsOf(seat) {
         const facts = (view.facts ?? []).filter(({ seats: whose = [] }) => (seat === undefined ? !whose.length : whose.includes(seat)));
@@ -367,7 +365,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         const isSecret = view.facts?.some((fact) => fact.isSecret && fact.seats?.includes(seat));
 
-        return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)) },
+        return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)), ...purse(seat) },
             h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
     }
 

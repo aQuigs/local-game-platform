@@ -142,6 +142,11 @@ const STACKS = 4;
 
 export const drawChips = (chips) => chips?.length > 0 && h('div', { class: 'chips' }, chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` })));
 
+// The paper of each bill of a classic Monopoly set, as in the app's Bill.kt
+const PAPERS = { 500: '#f9ae14', 100: '#fbd98c', 50: '#8ccbd9', 20: '#9cddb4', 10: '#f5ec8e', 5: '#f2bfcb', 1: '#f6f5f1' };
+
+export const drawBill = (worth) => h('div', { class: 'thrown bill', style: `--paper: ${PAPERS[worth]}`, 'aria-hidden': 'true' }, h('div', {}, [1, 2, 3, 4].map(() => h('i', {}, `${worth}`)), h('b', {}, `${worth}`)));
+
 /** In stacks by color, side by side. */
 export function drawStacks(chips = []) {
     const stacks = [...new Set(chips)].flatMap((worth) => {

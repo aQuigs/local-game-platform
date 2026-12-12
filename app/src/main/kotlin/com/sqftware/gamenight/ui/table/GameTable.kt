@@ -267,12 +267,13 @@ fun GameTable(
     }
 }
 
+/** Says what a touch sorts the hand by, and shows what it is sorted by now. */
 @Composable
 private fun OrderMark(to: HandOrder, colors: List<Color>?, onOrder: (HandOrder) -> Unit) = when (to) {
-    HandOrder.RANK -> Mark(stringResource(if (colors != null) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
-    HandOrder.SUIT -> Mark(stringResource(if (colors != null) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
+    HandOrder.RANK -> Mark(stringResource(if (colors != null) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) {
         if (colors != null) ColorsMark(Modifier.size(16.dp), colors) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
     }
+    HandOrder.SUIT -> Mark(stringResource(if (colors != null) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
 }
 
 /** The height that what is drawn whole has over a board, however little there is. */
