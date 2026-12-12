@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
@@ -129,6 +132,42 @@ class TableScreenTest {
         picked.assertHasNoClickAction()
         link.snapshots.value = link.snapshots.value.copy(version = 3, moves = moves, offeredSince = 3)
         picked.assertHasNoClickAction()
+        compose.mainClock.advanceTimeBy(1_000)
+        picked.assertIsOff()
+    }
+
+    /** As when Ann calls BS in her own turn, and the cards are turned over. */
+    @Test
+    fun aPickOutlastsAMomentOfItsSeatsTurnWithNothingToDoButNotALostLine() {
+        val table = HandTable(players = 2)
+        val call = Move.Say("BS on 6s")
+        val link = WrittenLink(ann, table.view(hand = "3C 7H 7S"), listOf(table.play(1), call))
+        val picked = compose.onNodeWithTag(pieceTag(table.hand(), 1), useUnmergedTree = true)
+        val play = compose.onNodeWithTag(buttonTag(table.play(1)))
+        var returning by mutableStateOf(false)
+
+        compose.setContent {
+            GameNightTheme {
+                TableScreen(players, listOf(link), Role.Guest("Bea", returning, onLeave = {}))
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        picked.performClick()
+        compose.onNodeWithText(call.word).performClick()
+
+        link.snapshots.value = link.snapshots.value.copy(version = 1, moves = emptyList(), offeredSince = 1)
+        picked.assertIsOn()
+
+        // She has yet to see what came of it
+        link.snapshots.value = link.snapshots.value.copy(version = 2, moves = listOf(table.play(1)), offeredSince = 2)
+        picked.assertIsOn()
+        play.assertIsNotEnabled()
+        compose.mainClock.advanceTimeBy(1_000)
+        play.assertIsEnabled()
+
+        returning = true
+        compose.waitForIdle()
+        returning = false
         compose.mainClock.advanceTimeBy(1_000)
         picked.assertIsOff()
     }

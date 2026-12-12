@@ -19,8 +19,10 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -93,15 +95,20 @@ object GoFish : CardGame<GoFishState> {
 
     override fun facts(state: GoFishState, seat: Seat) = seats(state.players).map { Fact("Books", state.bookCount(it).toString(), setOf(it)) }
 
-    override fun choices(state: GoFishState, seat: Seat): List<Choice<GoFishState>> {
-        val toAsk = (seats(state.players) - seat).inTurnAfter(seat).filter { state.table[hand(it)].isNotEmpty() }
-
-        return when {
-            seat != state.turn -> emptyList()
-            // With nobody to ask, there is only the deck
-            state.fishingFor != null || toAsk.isEmpty() -> listOf(Move.Flip(deck, hand(seat)).then { state.fished(seat) })
-            else -> toAsk.flatMap { state.asks(seat, it) }
+    override fun view(state: GoFishState, seat: Seat): TableView {
+        val ask = when {
+            seat != state.turn || state.toAsk.isEmpty() -> ""
+            state.toAsk.size == 1 -> "Pick a rank to ask for"
+            else -> "Pick a rank and a player"
         }
+
+        return super.view(state, seat).copy(ask = ask)
+    }
+
+    override fun choices(state: GoFishState, seat: Seat): List<Choice<GoFishState>> = when {
+        seat != state.turn -> emptyList()
+        state.toAsk.isEmpty() -> listOf(Move.Flip(deck, hand(seat)).then { state.fished(seat) })
+        else -> state.toAsk.flatMap { state.asks(seat, it) }
     }
 
     /** A book is laid once its seat has seen the cards that make it. */
@@ -124,6 +131,9 @@ object GoFish : CardGame<GoFishState> {
 
     private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / rules[bookOption]
 
+    /** Whom the seat in turn may ask. With nobody, there is only the deck. */
+    private val GoFishState.toAsk: List<Seat> get() = if (fishingFor != null) emptyList() else (seats(players) - turn).inTurnAfter(turn).filter { table[hand(it)].isNotEmpty() }
+
     private fun GoFishState.asks(seat: Seat, other: Seat) =
         table[hand(seat)].mapIndexed { position, card -> Move.Play(hand(seat), listOf(position), hand(other)).then { asked(seat, other, card.rank) } }
 
@@ -131,8 +141,8 @@ object GoFish : CardGame<GoFishState> {
         val given = table[hand(other)].positionsOf(rank)
 
         return when {
-            given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gets ${rank.counted(given.size)}", seat)).turnTo(seat)
-            table[deck].isEmpty() -> copy(notice = Notice("has ${rank.counted(0)}", other)).turnTo(after(seat))
+            given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gives up ${rank.counted(given.size)}", other)).turnTo(seat)
+            table[deck].isEmpty() -> copy(notice = Notice("has ${rank.counted(0)} for ${seat.named}", other)).turnTo(after(seat))
             else -> copy(notice = Notice("has ${rank.counted(0)}: go fish!", other), fishingFor = rank)
         }
     }
@@ -142,7 +152,9 @@ object GoFish : CardGame<GoFishState> {
         val caught = rank == fishingFor && rules[goAgain]
         val drawn = table.moveTop(deck, 1, hand(seat))
 
-        return copy(table = drawn, fishingFor = null, notice = Notice(if (caught) "fishes ${rank.counted(1)}" else "goes fishing", seat)).turnTo(if (caught) seat else after(seat))
+        val said = if (caught) "fishes ${rank.counted(1)}" else "goes fishing${fishingFor?.let { " for ${it.plural}" }.orEmpty()}"
+
+        return copy(table = drawn, fishingFor = null, notice = Notice(said, seat)).turnTo(if (caught) seat else after(seat))
     }
 
     private fun Table.withBooksLaid(seat: Seat, book: Int) = move(hand(seat), this[hand(seat)].positionsInSets(book), books(seat))

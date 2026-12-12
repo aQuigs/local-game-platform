@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -17,7 +18,9 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -284,6 +287,10 @@ object Shithead : CardGame<ShitheadState> {
         // A joker hides the card the next play goes on
         val on = if (rank == Rank.JOKER) top?.let { " on ${it.counted(1)}" } else null
 
+        val isUnder = !burns && top != null && top == rules.under
+        // Said of a seat that goes out with it, since it tells the next what to do
+        val needed = if (burns) "" else if (skips) " ${next.named} is skipped" else if (isUnder) " Next: ${top.symbol} or lower" else ""
+
         return after.copy(
             turn = when {
                 // Before the skip, since 8s that burn the pile go with it and pass over nobody
@@ -293,10 +300,11 @@ object Shithead : CardGame<ShitheadState> {
             },
             notice = when {
                 outcome(after) != null -> Notice("is the Shithead", next)
+                seat in after.out -> Notice("is out ${ORDINALS[out.size]}!$needed", seat, Sound.CHEER)
                 burns -> Notice("burns the pile with $cards", seat)
                 // About the seat passed over, which nothing else on the table shows
                 skips -> Notice("is skipped by $cards", next)
-                top != null && top == rules.under -> Notice("$verb $cards: next must be ${top.symbol} or lower", seat)
+                isUnder -> Notice("$verb $cards: next must be ${top.symbol} or lower", seat)
                 else -> Notice("$verb $cards${on.orEmpty()}", seat)
             },
             due = Due.BURN.takeIf { burns },

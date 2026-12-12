@@ -64,6 +64,7 @@ object Euchre : CardGame<EuchreState> {
     override val players = 4..4
     override val options = listOf(stickTheDealer, aloneOption, sureWinners, jokerOption, targetOption)
     override val hasHands = true
+    override val isSortedBySuit = true
     override fun teams(state: EuchreState) = partners
 
     private const val HAND = 5

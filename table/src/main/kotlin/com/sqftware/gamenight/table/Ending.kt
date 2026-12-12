@@ -7,6 +7,9 @@ fun placedByLowest(players: Int, tied: (Seat) -> Int = { 0 }, score: (Seat) -> I
 /** The highest [score] wins. Of seats that score alike the highest [tied] is ahead, and those alike in both share a place. */
 fun placedByHighest(players: Int, tied: (Seat) -> Int = { 0 }, score: (Seat) -> Int) = placedByLowest(players, { -tied(it) }) { -score(it) }
 
+/** How places are told, from the first on. */
+val ORDINALS: List<String> = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
+
 /** How a game ends that only has [winners], or all of its [players] in a draw, once there are any. */
 fun wonBy(winners: Set<Seat>, players: Int = 2): Outcome? = if (winners.isEmpty()) null else Outcome(listOf(winners, seats(players).toSet() - winners).filter { it.isNotEmpty() })
 

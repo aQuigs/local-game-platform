@@ -15,11 +15,14 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BsContractTest : CardGameContract<BsState>(Bs) {
@@ -30,7 +33,7 @@ class BsContractTest : CardGameContract<BsState>(Bs) {
 
     @Test
     fun theTableWaitsOnlyOnTheSeatWhoseTurnItIs() = everyMatch { match, told ->
-        assertEquals(told, if (match.outcome == null) setOf(match.state.turn) else emptySet(), match.toAct)
+        assertEquals(told, if (match.outcome == null && match.state.reveal != Reveal(caller = null)) setOf(match.state.turn) else emptySet(), match.toAct)
     }
 }
 
@@ -60,6 +63,7 @@ class BsTest {
     fun theAceOfSpadesStartsWithAcesAndEachTurnIsOfTheNextRank() {
         val start = game("2C 3C", "AS 7C", "JC QC")
         assertEquals(b to Rank.ACE, start.turn to start.rank)
+        assertEquals(listOf("", "Play aces", ""), everyone.map { Bs.view(start, it).ask })
 
         val next = start.playing(b, "AS")
         assertEquals(c to Rank.TWO, next.turn to next.rank)
@@ -92,9 +96,9 @@ class BsTest {
     fun aSeatCaughtLyingTakesThePileAndTheTurnGoesOn() {
         val called = game("AS 2C 4D 4C", "7C 8C", "JC 10C").playing(a, "AS").playing(b, "7C").playing(c, "JC").playing(a, "2C 4C").calling(c, "4s")
 
-        called.assertPile("4D AS 7C JC 2C 4C", Bs.hand(a))
+        called.assertPile("4D AS 7C JC 4C 2C", Bs.hand(a))
         called.assertPile("", Bs.pile)
-        called.assertTold("is caught with 2♣, 4♣ and takes the pile", a)
+        called.assertTold("is caught and takes the pile", a)
         assertEquals(b to Rank.FIVE, called.turn to called.rank)
     }
 
@@ -102,9 +106,33 @@ class BsTest {
     fun aSeatThatCallsARealPlayTakesThePile() {
         val called = game("AS AC 3C", "7C 8C", "9C 10C").playing(a, "AS AC").calling(c, "aces")
 
-        called.assertPile("9C 10C AS AC", Bs.hand(c))
-        called.assertTold("calls BS on A♠, A♣ and takes the pile", c)
+        called.assertPile("9C 10C AC AS", Bs.hand(c))
+        called.assertTold("is wrong and takes the pile", c)
         assertEquals(b to Rank.TWO, called.turn to called.rank)
+    }
+
+    @Test
+    fun onlyTheCardsThatWereCalledAreTurnedOverForEveryoneToSeeBeforeAnyoneTakesThem() {
+        val played = game("AS 2C 4D 4C", "7C 8C", "JC 10C").playing(a, "AS").playing(b, "7C").playing(c, "JC").playing(a, "2C 4C")
+        val called = Bs.play(played, c, Move.Say("BS on 4s"))
+
+        called.assertTold("calls BS on two 4s!", c)
+        for (seat in everyone) {
+            val seen = Bs.view(called, seat).piles.associate { it.id to it.pieces }
+
+            assertEquals(cards("4C 2C"), seen[Bs.shown])
+            assertEquals(listOf(null, null, null), seen[Bs.pile])
+        }
+        assertTrue(listOf(played, Bs.settled(called)).none { state -> Bs.view(state, b).piles.any { it.id == Bs.shown } })
+    }
+
+    @Test
+    fun theLastCardsOfAHandAreSeenBeforeTheyWin() {
+        val last = Bs.play(game("AS AC", "7C 8C", "9C 10C"), a, Move.Play(Bs.hand(a), listOf(0, 1), Bs.pile, most = 4, word = "Play as aces"))
+
+        last.assertTold("plays two aces", a)
+        last.assertPile("AC AS", Bs.shown)
+        assertNull(Bs.outcome(last))
     }
 
     @Test
@@ -148,8 +176,8 @@ class BsTest {
         val caught = game("AS 5C", "7C 8C", "9C 10C").playing(a, "AS 5C")
 
         assertNull(Bs.outcome(caught))
-        caught.assertPile("AS 5C", Bs.hand(a))
-        caught.assertTold("is caught with A♠, 5♣ and takes the pile", a)
+        caught.assertPile("5C AS", Bs.hand(a))
+        caught.assertTold("is caught and takes the pile", a)
         assertEquals(everyone.map { emptyList<String>() }, caught.calls())
     }
 
@@ -157,7 +185,7 @@ class BsTest {
     fun aJokerIsAlwaysReal() {
         val called = game("AS *H 3C", "7C 8C", "9C 10C").playing(a, "AS *H").calling(c, "aces")
 
-        called.assertTold("calls BS on A♠, red joker and takes the pile", c)
+        called.assertTold("is wrong and takes the pile", c)
     }
 
     @Test

@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByLowest
@@ -124,6 +125,8 @@ object Golf : CardGame<GolfState> {
             }
         }
     }
+
+    override fun view(state: GolfState, seat: Seat): TableView = super.view(state, seat).copy(ask = if (state.turn == null && !state.isHoleOver) "Turn over any two cards" else "")
 
     override fun choices(state: GolfState, seat: Seat): List<Choice<GolfState>> = when {
         state.isHoleOver -> listOf(nextHole.then { state.copy(hole = state.hole + 1).shuffled().dealt() })

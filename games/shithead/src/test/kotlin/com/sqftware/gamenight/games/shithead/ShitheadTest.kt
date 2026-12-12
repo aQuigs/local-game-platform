@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
@@ -649,7 +650,7 @@ class ShitheadTest {
 
         assertEquals(listOf(a), twoLeft.out)
         assertEquals(c, twoLeft.turn)
-        assertEquals(Notice("is skipped by an 8", b), Shithead.notice(twoLeft, a))
+        assertEquals(Notice("is out first! {1} is skipped", a, Sound.CHEER), Shithead.notice(twoLeft, a))
         assertEquals(Notice("is the Shithead", b), Shithead.notice(oneLeft, a))
     }
 
@@ -709,7 +710,7 @@ class ShitheadTest {
         assertEquals(a, burned.turn)
         assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(burned, a))
         assertEquals(b, goingOut.turn)
-        assertEquals(Notice("burns the pile with an 8", a), Shithead.notice(goingOut, a))
+        assertEquals(Notice("is out first!", a, Sound.CHEER), Shithead.notice(goingOut, a))
     }
 
     @Test
@@ -775,9 +776,13 @@ class ShitheadTest {
 
     @Test
     fun aSeatWithNoCardLeftIsOutAndTheTurnPassesOverIt() {
+        val under = game(seat("7C"), seat("3C"), seat("4C"), rules = plain.with(Shithead.playUnder, 7)).playing(a, "7C")
+        assertEquals(Notice("is out first! Next: 7 or lower", a, Sound.CHEER), Shithead.notice(under, b))
+
         val out = game(seat("KC"), seat("3C 4C"), seat("5C 6C")).playing(a, "KC")
 
         assertEquals(listOf(a), out.out)
+        assertEquals(Notice("is out first!", a, Sound.CHEER), Shithead.notice(out, b))
         assertEquals(b, out.turn)
         assertNull(Shithead.outcome(out))
 
@@ -802,7 +807,7 @@ class ShitheadTest {
 
         assertEquals(listOf(a), out.out)
         assertEquals(b, out.turn)
-        assertEquals(Notice("burns the pile with a 10", a), Shithead.notice(out, a))
+        assertEquals(Notice("is out first!", a, Sound.CHEER), Shithead.notice(out, a))
     }
 
     @Test

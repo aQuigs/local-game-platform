@@ -73,6 +73,16 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
     }
 
     @Test
+    fun aPileThatIsWonIsSaidToBeItsWinnersEvenAfterAWrongSlap() {
+        val won = game("2C JC", "3C 4D 6D", "5C 7C").flipping(a).flipping(b)
+        assertEquals(listOf("Touch the pile", "", ""), listOf(a, b, c).map { RatScrew.view(won, it).ask })
+
+        val slapped = won.slapping(c)
+        assertEquals(Notice("slaps {0}'s pile!", c), RatScrew.notice(slapped, b))
+        assertEquals("", RatScrew.view(slapped.slapping(a), a).ask)
+    }
+
+    @Test
     fun onlyASlapIsTimedAndNotTakingAPileThatWasWon() {
         val taken = game("2C JC", "3C 4D", "5C").flipping(a).flipping(b).slapping(a)
         assertEquals(setOf("–"), RatScrew.facts(RatScrew.clocked(taken, a, 420.milliseconds), b).map { it.value }.toSet())

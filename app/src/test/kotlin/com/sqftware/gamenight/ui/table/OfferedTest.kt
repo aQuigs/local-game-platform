@@ -91,6 +91,14 @@ class OfferedTest {
     fun aMoveIsHeldForHavingBeenMadeOnlyTheFirstTimeItIsOfferedAgain() =
         assertEquals(listOf(flip, slap), both.making(flip).then(1, listOf(flip, slap)).then(2, listOf(flip, slap)).live(seen = 1))
 
+    /** As a guess in Codenames, offered again as the color of another's is seen. */
+    @Test
+    fun aPlayIsHeldAfterAMomentOfItsSeatsTurnWithNothingToDo() {
+        val guess = Move.Play(PileId("word"), listOf(0), PileId("guess"))
+
+        assertEquals(emptyList<Move>(), Offered().then(0, listOf(guess)).then(1, emptyList()).then(2, listOf(guess)).live(seen = 1))
+    }
+
     @Test
     fun aMoveThatWasWithdrawnIsNewWhenItIsBack() = assertEquals(listOf(slap), both.then(1, listOf(slap)).then(2, listOf(flip, slap)).live(seen = 1))
 }

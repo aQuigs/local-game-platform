@@ -7,7 +7,7 @@ let shown;
 let picked = null;
 let chosen = null;
 
-const offered = () => new Offer(shown.view, shown.moves, picked, chosen);
+const offered = () => new Offer(shown.view, shown.moves, picked, chosen, true);
 
 function told(offer) {
     const { sources, lifts, says, keys, write, typed, written: whole, pressed, bid, scores, score, keeps, points, touchesPiles, pick, ready, rolling, onlyTurn, turns, touches } = offer;
@@ -24,13 +24,14 @@ function told(offer) {
 }
 
 function answer(asked) {
-    const { view, fresh, touch, lift, choose, type } = asked;
+    const { view, fresh, touch, lift, choose, type, between } = asked;
 
     if (view) {
         shown = asked;
         chosen = null;
         if (fresh) picked = null;
     }
+    if (between) shown = { ...shown, moves: [] };
     if (touch) picked = offered().touch(...touch);
     if (lift) picked = offered().lift(lift);
     if (choose) chosen = choose;

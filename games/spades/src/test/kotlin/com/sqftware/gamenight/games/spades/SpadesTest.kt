@@ -143,6 +143,25 @@ class SpadesTest {
     }
 
     @Test
+    fun aSideIsToldHowNearItsBidItIsAndThenWhatTheHandCameTo() {
+        fun SpadesState.told(label: String) = Spades.facts(this, a).filter { it.label == label }.map { it.value to it.seats }
+
+        val bid = dealt().bidding("1", "1", "2", "Nil")
+        assertEquals(listOf("1 of 3", "0 of 1").zip(partners), bid.playing("AC 2C 3C 4C").told("Tricks"))
+        assertEquals(listOf("50", "-20").zip(partners), bid.scoring(50, -20).told("Score"))
+        assertEquals(listOf("20 (-30)", "90 (+110)").zip(partners), bid.scoring(50, -20).playingBoth().told("Score"))
+        assertEquals("the bags make room for the change", listOf(2, 0), listOf(bid, bid.playingBoth()).map { it.told("Bags").size })
+    }
+
+    @Test
+    fun theTrickThatBreaksANilIsToldAndIsNoneOfItsSidesBid() {
+        val broken = dealt().bidding("Nil", "1", "2", "1").playing("AC 2C 3C 4C")
+
+        assertEquals(Notice("breaks their nil!", a), Spades.notice(broken, b))
+        assertEquals(listOf(Fact("Bid", "Nil, broken", setOf(a)), Fact("Tricks", "0 of 2", setOf(a, c))), Spades.facts(broken, b).filter { a in it.seats && it.label in setOf("Bid", "Tricks") })
+    }
+
+    @Test
     fun theNextSeatDealsTheNextHandAndTheScoresAreKept() {
         val next = Spades.making(dealt().bidding("1", "1", "1", "1").playingBoth(), d, nextHand)
 
@@ -174,10 +193,11 @@ class SpadesTest {
 
     @Test
     fun bagsMayCostNothing() {
-        val over = dealt(rules = Rules.DEFAULT.with(Spades.bagsOption, false)).bags(ours = 9).scoring(200, 0).bidding("Nil", "1", "Nil", "Nil").playingBoth()
+        val dealt = dealt(rules = Rules.DEFAULT.with(Spades.bagsOption, false)).bags(ours = 9).scoring(200, 0)
+        val over = dealt.bidding("Nil", "1", "Nil", "Nil").playingBoth()
 
         assertEquals(200 + 1, over.scores.getValue(setOf(a, c)))
-        assertEquals(emptyList<Fact>(), Spades.facts(over, a).filter { it.label == "Bags" })
+        assertEquals(emptyList<Fact>(), Spades.facts(dealt, a).filter { it.label == "Bags" })
     }
 
     @Test

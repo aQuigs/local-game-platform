@@ -139,7 +139,7 @@ object Spoons : CardGame<SpoonsState> {
         val source = if (seat == dealer) deck else passed(seat)
 
         return when {
-            cards.size > HAND -> cards.indices.map { at -> Move.Play(hand(seat), listOf(at), passesTo(seat)).then { moving(hand(seat), at, passesTo(seat)) } }
+            cards.size > HAND -> cards.indices.map { at -> Move.Play(hand(seat), listOf(at), passesTo(seat), word = "Pass").then { moving(hand(seat), at, passesTo(seat)) } }
             // The bottom card is the one passed first, so no card lies under newer ones for good
             table[source].isNotEmpty() -> listOf(Move.Flip(source, hand(seat)).then { moving(source, 0, hand(seat)) })
             else -> emptyList()

@@ -295,7 +295,7 @@ object Cribbage : CardGame<CribbageState> {
         val holes = pegs.getValue(side)
         val ahead = minOf(holes.max() + points, rules[targetOption])
         val moved = if (points == 0) holes else holes.map { if (it == holes.min()) ahead else it }
-        val pegged = copy(pegs = pegs + (side to moved), due = null, said = null)
+        val pegged = copy(pegs = pegs + (side to moved), due = null)
 
         return when {
             outcome(pegged) != null -> pegged

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -19,6 +20,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dealtOut
@@ -168,8 +170,11 @@ object OldMaid : CardGame<OldMaidState> {
 
     private fun OldMaidState.withEmptyHandsOut(): OldMaidState {
         val empty = holding.filterTo(mutableSetOf()) { table[hand(it)].isEmpty() }
+        if (empty.isEmpty()) return this
 
-        return if (empty.isEmpty()) this else copy(out = out + listOf(empty))
+        val said = empty.singleOrNull()?.let { Notice("is out ${ORDINALS[players - holding.size]}!", it, Sound.CHEER) }
+
+        return copy(out = out + listOf(empty), notice = said ?: notice)
     }
 
     private fun Table.withPairsLaid(seat: Seat, rules: Rules): Table {

@@ -53,6 +53,7 @@ object Hearts : CardGame<HeartsState> {
     override val players = 3..5
     override val options = listOf(targetOption, passingOption, jackOption, queenBreaks, moonTakesOff)
     override val hasHands = true
+    override val isSortedBySuit = true
 
     /** How many cards a seat passes. */
     private const val PASS = 3
@@ -102,7 +103,7 @@ object Hearts : CardGame<HeartsState> {
         state.mayPass(seat) -> Notice("gets the $PASS cards you pick", state.receiver(seat))
         state.tricks.over -> state.shooter?.let { Notice("shoots the moon!", it) }
             ?: state.tricks.playing.maxBy { state.points(it) }.let { worst -> Notice("takes ${state.points(worst)} points", worst) }
-        else -> state.tricks.winner?.let { Notice("wins the trick", it) }
+        else -> state.tricks.winner?.let { Notice(state.trickWord(), it) }
     }
 
     override fun facts(state: HeartsState, seat: Seat) = state.scores.facts() + state.tricks.playing.map { Fact("This hand", "${state.points(it)}", setOf(it)) }
@@ -120,6 +121,18 @@ object Hearts : CardGame<HeartsState> {
         card.suit == Suit.HEARTS -> 1
         card == queenOfSpades -> 13
         else -> 0
+    }
+
+    /** What the trick on the table does to its winner. */
+    private fun HeartsState.trickWord(): String {
+        val cards = tricks.playing.flatMap { tricks.table[Tricks.played(it)] }
+        val cost = cards.sumOf { points(it) }
+
+        return when {
+            queenOfSpades in cards -> "takes the queen of spades!"
+            cost == 0 -> "wins the trick"
+            else -> "takes $cost point${if (cost == 1) "" else "s"}"
+        }
     }
 
     private fun HeartsState.cost(seat: Seat) = tricks.captured(seat).sumOf { points(it) }
@@ -163,7 +176,7 @@ object Hearts : CardGame<HeartsState> {
         val held = tricks.table[Tricks.hand(seat)].indices
         val picks = held.flatMap { low -> held.filter { it > low }.flatMap { middle -> held.filter { it > middle }.map { listOf(low, middle, it) } } }
 
-        return picks.map { cards -> Move.Play(Tricks.hand(seat), cards, passed(seat)).then { passed(seat, cards) } }
+        return picks.map { cards -> Move.Play(Tricks.hand(seat), cards, passed(seat), word = "Pass").then { passed(seat, cards) } }
     }
 
     private fun HeartsState.passed(seat: Seat, cards: List<Int>): HeartsState {

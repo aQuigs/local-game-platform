@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -114,6 +115,14 @@ class CribbageTest {
 
         assertEquals(emptyList<Card>(), next.table[played])
         assertEquals(a, next.turn)
+    }
+
+    @Test
+    fun whyASeatScoredIsSaidUntilTheNextCard() {
+        val pegged = dealt("KC KD 9C 8C", "5C QD 10D 2D").turningUp().playing(b, "5C").playing(a, "KC").pegging()
+
+        assertEquals(Notice("gets 2 for fifteen", a), Cribbage.notice(pegged, b))
+        assertNull(Cribbage.notice(pegged.playing(b, "2D"), a))
     }
 
     @Test

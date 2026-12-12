@@ -286,8 +286,9 @@ function seen() {
 
 function offer() {
     const showing = seen();
+    const { returning, place } = line.state;
 
-    return showing && new Offer(showing.view, line.state.returning ? [] : showing.moves, picked, chosen);
+    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, chosen, !returning && showing.toAct.includes(place.seat));
 }
 
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;

@@ -9,7 +9,9 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dealtOut
+import com.sqftware.gamenight.table.named
 import kotlin.random.Random
 
 /** [by] turned a face card or an ace, and the seat in turn has [chances] cards left to turn another. */
@@ -70,6 +72,9 @@ object RatScrew : SlapGame<RatScrewState>() {
 
     override fun inTurn(state: RatScrewState) = state.slaps.turn ?: state.challenge?.by
 
+    override fun view(state: RatScrewState, seat: Seat): TableView =
+        super.view(state, seat).copy(ask = if (state.slaps.turn == null && seat == state.challenge?.by) "Touch the pile" else "")
+
     override fun facts(state: RatScrewState, seat: Seat): List<Fact> {
         val challenged = state.slaps.turn?.takeIf { outcome(state) == null }
         val chances = state.challenge?.let { challenge -> challenged?.let { Fact("Chances", challenge.chances.toString(), setOf(it)) } }
@@ -121,6 +126,7 @@ object RatScrew : SlapGame<RatScrewState>() {
             challenge == null -> after.wonIfSpent(seat)
             // A challenger who is out can win nothing, and nobody else could take the pile for them
             challenge.by !in after.slaps.contenders.stillIn -> after.copy(challenge = null)
+            slaps.turn == null && slaps.hasCards(seat) -> after.copy(slaps = after.slaps.copy(notice = Notice("slaps ${challenge.by.named}'s pile!", seat)))
             // The seat challenged has lost the last card it could have answered with
             else -> after.wonIf(after.slaps.turn != slaps.turn)
         }
