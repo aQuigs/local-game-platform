@@ -1,0 +1,34 @@
+[
+    {
+        "name": "build and lint",
+        "tasks": "assembleDebug assembleDebugAndroidTest lintDebug"
+    },
+    {
+        "name": "app",
+        "tasks": ":app:testDebugUnitTest"
+    },
+    {
+        "name": "others",
+        "tasks": "testOthers"
+    },
+    {
+        "name": "games 1",
+        "tasks": "testGames1"
+    },
+    {
+        "name": "games 2",
+        "tasks": "testGames2"
+    },
+    {
+        "name": "games 3",
+        "tasks": "testGames3"
+    },
+    {
+        "name": "games 4",
+        "tasks": "testGames4"
+    },
+    {
+        "name": "games 5",
+        "tasks": "testGames5"
+    }
+]
