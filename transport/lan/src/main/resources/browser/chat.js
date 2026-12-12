@@ -7,6 +7,11 @@ export function chatButton({ unread }, act) {
     return h('button', { class: 'door', onclick: act.chat, 'data-unread': unread || undefined, 'aria-label': unread ? `Chat, ${unread} unread` : 'Chat' }, 'Chat');
 }
 
+/** What someone else has just said, popping up while the chat is closed. Always on the page, for what comes into it to be read out. */
+export function arrivals({ arrival }, act) {
+    return h('div', { class: 'arrivals', role: 'status' }, arrival && h('button', { onclick: act.chat }, h('small', {}, arrival.by), h('span', {}, arrival.text)));
+}
+
 /** What everyone says to each other, beside whatever else is on the page. */
 export function chatPanel({ place, chat: { remarks }, returning }, act) {
     const me = place.players[place.seat];

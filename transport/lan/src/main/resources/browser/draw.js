@@ -1,4 +1,4 @@
-import { chatButton, chatPanel } from './chat.js';
+import { arrivals, chatButton, chatPanel } from './chat.js';
 import { h, update } from './dom.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
@@ -12,7 +12,7 @@ const LONGEST_NAME = 24;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { reading, chatting, medium, ...mine }, act) {
-    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), chatting && state.place && !state.parted && chatPanel(state, act), reading && state.place && guideOver(state.place, act));
+    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], reading && state.place && guideOver(state.place, act));
 
     flying(page, () => {
         update(page, fresh);

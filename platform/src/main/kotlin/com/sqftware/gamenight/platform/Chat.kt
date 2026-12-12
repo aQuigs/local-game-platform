@@ -13,8 +13,8 @@ private const val MOST_REMARKS = 50
 @Serializable
 data class Remark(val number: Int, val by: String, val text: String)
 
-/** What everyone at a table says to each other there, whichever device hosts it: the latest [remarks], oldest first. */
-class Chat(val remarks: StateFlow<List<Remark>>, val say: (String) -> Unit)
+/** What everyone at a table says to each other there, whichever device hosts it: the latest [remarks], oldest first, or null until the host has told what was said before. */
+class Chat(val remarks: StateFlow<List<Remark>?>, val say: (String) -> Unit)
 
 /** Remarks typed by a player or sent by another device, made fit for a screen. */
 internal fun List<Remark>.shown() = takeLast(MOST_REMARKS).map { it.copy(by = it.by.shown(), text = it.text.shown(LONGEST_REMARK)) }
