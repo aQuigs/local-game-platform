@@ -1,18 +1,25 @@
 package com.sqftware.gamenight.games.codenames
 
+import com.sqftware.gamenight.games.codenames.Codenames.aloud
+import com.sqftware.gamenight.games.codenames.Codenames.back
 import com.sqftware.gamenight.games.codenames.Codenames.begin
+import com.sqftware.gamenight.games.codenames.Codenames.give
 import com.sqftware.gamenight.games.codenames.Codenames.lead
 import com.sqftware.gamenight.games.codenames.Codenames.stop
 import com.sqftware.gamenight.games.codenames.Codenames.switch
+import com.sqftware.gamenight.games.codenames.Codenames.unlimited
+import com.sqftware.gamenight.games.codenames.Codenames.zero
 import com.sqftware.gamenight.table.Agent
 import com.sqftware.gamenight.table.Badge
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +29,8 @@ import org.junit.Test
 
 class CodenamesContractTest : GameContract<CodenamesState>(Codenames) {
     override val seeds = 1L..2L
+
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
     @Test
     fun whoseAWordIsChangesNothingThatShowsWithoutAPeek() = everyMatch { match, told ->
@@ -51,9 +60,9 @@ class CodenamesTest {
 
     private fun CodenamesState.making(seat: Int, move: Move) = Codenames.making(this, Seat(seat), move)
 
-    private fun CodenamesState.clue(count: Int) = making(teams.getValue(turn)[0].index, Move.Say("$count"))
+    private fun CodenamesState.clue(count: Int) = clue(Codenames.clue(count))
 
-    private fun CodenamesState.unlimited() = making(teams.getValue(turn)[0].index, Codenames.unlimited)
+    private fun CodenamesState.clue(move: Move, given: Move = aloud) = teams.getValue(turn)[0].index.let { making(it, move).making(it, given) }
 
     private fun CodenamesState.guess(at: Int) = teams.getValue(turn)[1].index.let { seat -> making(seat, moves(seat).first { it is Move.Play && it.from == Codenames.word(at) }) }
 
@@ -102,16 +111,35 @@ class CodenamesTest {
 
     @Test
     fun aClueIsForAnyOfTheWordsLeftOrForNoneOrForAnyNumber() {
-        assertEquals((0..9).map { "$it" } + "∞", start.moves(0).map { (it as Move.Say).word })
-
-        val clued = start.unlimited()
-        assertEquals("gives an unlimited clue", clued.notice?.text)
-        assertTrue("unlimited" in Codenames.view(clued, Seat(1)).facts.map { it.value })
+        assertEquals(listOf(zero, unlimited) + (1..9).map(Codenames::clue), start.moves(0))
+        assertEquals("with one found", 8, start.copy(covered = listOf(red)).moves(0).count { (it as Move.Say).bid != null })
     }
 
     @Test
+    fun aClueIsTypedForAllToSeeOrSaidAloud() {
+        fun told(clued: CodenamesState) = clued.notice?.text to Codenames.view(clued, Seat(1)).facts.first { it.label == "Clue" }.value
+
+        assertEquals("gives a clue for 2: Cloud" to "Cloud, 2", told(start.clue(Codenames.clue(2), give.copy(text = "CLOUD"))))
+        assertEquals("gives a clue for 2" to "2", told(start.clue(2)))
+        assertEquals("gives an unlimited clue: Cloud" to "Cloud, unlimited", told(start.clue(unlimited, give.copy(text = "CLOUD"))))
+    }
+
+    @Test
+    fun aWordOnTheTableIsNoClueUntilItIsFound() {
+        val named = start.copy(words = listOf("Cloud") + start.words.drop(1))
+        val refused = named.clue(Codenames.clue(2), give.copy(text = "CLOUD"))
+
+        assertEquals(Stage.Wording(clue = 2, isRefused = true), refused.stage)
+        assertEquals("That's on the table", Codenames.view(refused, Seat(0)).ask)
+        assertEquals(Stage.Guessing(clue = 2, word = "Cloud"), named.copy(covered = listOf(red)).clue(Codenames.clue(2), give.copy(text = "CLOUD")).stage)
+    }
+
+    @Test
+    fun aSpymasterMayChooseHowManyAgain() = assertEquals(start, start.clue(zero, back))
+
+    @Test
     fun aTeamGuessesAsOftenAsItLikesByAClueForNoneOrForAnyNumber() {
-        for (clued in listOf(start.clue(0), start.unlimited())) {
+        for (clued in listOf(start.clue(zero), start.clue(unlimited))) {
             assertFalse(stop in clued.moves(1))
 
             val most = (red until red + 8).fold(clued) { state, at -> state.guess(at) }

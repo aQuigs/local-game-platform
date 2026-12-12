@@ -432,7 +432,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         return h('div', { class: 'bidder' },
             step('−', 'Fewer', -1), h('strong', { 'aria-live': 'polite' }, `${bid.count}`), step('+', 'More', 1),
-            offer.bidKinds.map(kind),
+            offer.bidKinds.length > 1 && offer.bidKinds.map(kind),
         );
     }
 

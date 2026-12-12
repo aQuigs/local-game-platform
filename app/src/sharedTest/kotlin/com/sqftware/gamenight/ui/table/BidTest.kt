@@ -172,6 +172,16 @@ class BidTest {
     }
 
     @Test
+    fun aBidOfNothingButACountIsChosenByThatAlone() {
+        val tricks = (1..13).map { Move.Say("Bid $it", bid = Bid(it)) }
+        show(listOf(Move.Say("Bid nil")) + tricks)
+
+        compose.onNodeWithTag(bidTag(Bid(1))).assertDoesNotExist()
+        compose.makeByTouch(tricks[2])
+        assertEquals(listOf(tricks[2]), played)
+    }
+
+    @Test
     fun diceAreReadOutByHowManyThereAreAndTheFacesThatShow() {
         show(emptyList())
 
