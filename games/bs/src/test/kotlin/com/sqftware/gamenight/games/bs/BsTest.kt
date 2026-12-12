@@ -107,7 +107,7 @@ class BsTest {
         val called = game("AS AC 3C", "7C 8C", "9C 10C").playing(a, "AS AC").calling(c, "aces")
 
         called.assertPile("9C 10C AC AS", Bs.hand(c))
-        called.assertTold("was wrong and takes the pile", c)
+        called.assertTold("is wrong and takes the pile", c)
         assertEquals(b to Rank.TWO, called.turn to called.rank)
     }
 
@@ -185,7 +185,7 @@ class BsTest {
     fun aJokerIsAlwaysReal() {
         val called = game("AS *H 3C", "7C 8C", "9C 10C").playing(a, "AS *H").calling(c, "aces")
 
-        called.assertTold("was wrong and takes the pile", c)
+        called.assertTold("is wrong and takes the pile", c)
     }
 
     @Test

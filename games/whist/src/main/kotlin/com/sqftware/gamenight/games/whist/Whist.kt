@@ -95,11 +95,11 @@ object Whist : CardGame<WhistState> {
 
     private fun WhistState.handWord(): Notice {
         val out = tricks.playing - contenders.stillIn
-        val next = if (rules[winnerNames]) "names trump next" else "leads next"
+        val next = if (rules[winnerNames]) "picks trump" else "leads"
 
-        if (out.isEmpty()) return Notice(next, best)
+        if (out.isEmpty()) return Notice("$next next", best)
 
-        return Notice("${if (out.size == 1) "${out.single().named} is" else "${out.size} are"} out! ${best.named} $next")
+        return Notice("${if (out.size == 1) "${out.single().named}'s" else "${out.size} are"} out! ${best.named} $next")
     }
 
     private fun WhistState.trumps() = Suit.entries.map { suit -> Move.Say(suit.word).then { copy(trump = suit) } }

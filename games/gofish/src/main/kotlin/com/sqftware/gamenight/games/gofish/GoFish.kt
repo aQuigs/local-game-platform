@@ -141,9 +141,9 @@ object GoFish : CardGame<GoFishState> {
         val given = table[hand(other)].positionsOf(rank)
 
         return when {
-            given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gets ${rank.counted(given.size)} from ${other.named}", seat)).turnTo(seat)
+            given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gives up ${rank.counted(given.size)}", other)).turnTo(seat)
             table[deck].isEmpty() -> copy(notice = Notice("has ${rank.counted(0)} for ${seat.named}", other)).turnTo(after(seat))
-            else -> copy(notice = Notice("has ${rank.counted(0)}: go fish, ${seat.named}!", other), fishingFor = rank)
+            else -> copy(notice = Notice("has ${rank.counted(0)}: go fish!", other), fishingFor = rank)
         }
     }
 

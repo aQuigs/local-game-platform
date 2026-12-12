@@ -73,7 +73,7 @@ object RatScrew : SlapGame<RatScrewState>() {
     override fun inTurn(state: RatScrewState) = state.slaps.turn ?: state.challenge?.by
 
     override fun view(state: RatScrewState, seat: Seat): TableView =
-        super.view(state, seat).copy(ask = if (state.slaps.turn == null && seat == state.challenge?.by) "The pile is yours: touch it" else "")
+        super.view(state, seat).copy(ask = if (state.slaps.turn == null && seat == state.challenge?.by) "Touch the pile" else "")
 
     override fun facts(state: RatScrewState, seat: Seat): List<Fact> {
         val challenged = state.slaps.turn?.takeIf { outcome(state) == null }
@@ -126,7 +126,7 @@ object RatScrew : SlapGame<RatScrewState>() {
             challenge == null -> after.wonIfSpent(seat)
             // A challenger who is out can win nothing, and nobody else could take the pile for them
             challenge.by !in after.slaps.contenders.stillIn -> after.copy(challenge = null)
-            slaps.turn == null && slaps.hasCards(seat) -> after.copy(slaps = after.slaps.copy(notice = Notice("slaps wrong: it's ${challenge.by.named}'s pile", seat)))
+            slaps.turn == null && slaps.hasCards(seat) -> after.copy(slaps = after.slaps.copy(notice = Notice("slaps ${challenge.by.named}'s pile!", seat)))
             // The seat challenged has lost the last card it could have answered with
             else -> after.wonIf(after.slaps.turn != slaps.turn)
         }

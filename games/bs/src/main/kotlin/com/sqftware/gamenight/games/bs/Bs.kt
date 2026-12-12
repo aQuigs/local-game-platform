@@ -153,7 +153,7 @@ object Bs : CardGame<BsState> {
 
         return when {
             table[shown].any { it.rank != rank && !it.isJoker } -> takenBy(seat, "is caught and takes the pile")
-            caller != null -> takenBy(caller, "was wrong and takes the pile")
+            caller != null -> takenBy(caller, "is wrong and takes the pile")
             else -> copy(reveal = null)
         }
     }

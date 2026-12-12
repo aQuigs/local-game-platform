@@ -150,6 +150,7 @@ class SpadesTest {
         assertEquals(listOf("1 of 3", "0 of 1").zip(partners), bid.playing("AC 2C 3C 4C").told("Tricks"))
         assertEquals(listOf("50", "-20").zip(partners), bid.scoring(50, -20).told("Score"))
         assertEquals(listOf("20 (-30)", "90 (+110)").zip(partners), bid.scoring(50, -20).playingBoth().told("Score"))
+        assertEquals("the bags make room for the change", listOf(2, 0), listOf(bid, bid.playingBoth()).map { it.told("Bags").size })
     }
 
     @Test
@@ -192,10 +193,11 @@ class SpadesTest {
 
     @Test
     fun bagsMayCostNothing() {
-        val over = dealt(rules = Rules.DEFAULT.with(Spades.bagsOption, false)).bags(ours = 9).scoring(200, 0).bidding("Nil", "1", "Nil", "Nil").playingBoth()
+        val dealt = dealt(rules = Rules.DEFAULT.with(Spades.bagsOption, false)).bags(ours = 9).scoring(200, 0)
+        val over = dealt.bidding("Nil", "1", "Nil", "Nil").playingBoth()
 
         assertEquals(200 + 1, over.scores.getValue(setOf(a, c)))
-        assertEquals(emptyList<Fact>(), Spades.facts(over, a).filter { it.label == "Bags" })
+        assertEquals(emptyList<Fact>(), Spades.facts(dealt, a).filter { it.label == "Bags" })
     }
 
     @Test

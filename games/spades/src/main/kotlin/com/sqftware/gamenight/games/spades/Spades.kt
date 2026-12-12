@@ -121,7 +121,8 @@ object Spades : CardGame<SpadesState> {
 
             Fact("Score", if (state.tricks.over) "$score (${if (change > 0) "+" else ""}$change)" else "$score", side)
         }
-        if (state.rules[bagsOption]) {
+        // Not beside the change in the score, as the line that would take moves every card down
+        if (state.rules[bagsOption] && !state.tricks.over) {
             addAll(state.bags.facts("Bags"))
         }
         add(Fact("Dealer", seats = setOf(state.dealer)))

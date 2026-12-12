@@ -88,7 +88,7 @@ class GoFishTest {
 
         got.assertPile("7C KC 7D 7H", GoFish.hand(a))
         got.assertPile("9C", GoFish.hand(b))
-        got.assertTold("gets two 7s from {1}", a)
+        got.assertTold("gives up two 7s", b)
         assertEquals(a, got.turn)
     }
 
@@ -96,7 +96,7 @@ class GoFishTest {
     fun aSeatToldToGoFishDrawsAndItsTurnIsOver() {
         val refused = game("7C KC", "9C", deck = "3C KD").asking(a, b, with = "7C")
 
-        refused.assertTold("has no 7s: go fish, {0}!", b)
+        refused.assertTold("has no 7s: go fish!", b)
         assertEquals(emptyList<Move>(), GoFish.legalMoves(refused, b))
 
         val fished = refused.fishing(a)
@@ -146,7 +146,7 @@ class GoFishTest {
         val got = GoFish.play(game("7C 7D KC", "9C 7H 7S", deck = "3C"), a, Move.Play(GoFish.hand(a), listOf(0), GoFish.hand(b)))
 
         got.assertPile("7C 7D KC 7H 7S", GoFish.hand(a))
-        got.assertTold("gets two 7s from {1}", a)
+        got.assertTold("gives up two 7s", b)
     }
 
     @Test
