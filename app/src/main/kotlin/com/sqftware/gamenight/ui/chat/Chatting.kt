@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,8 +48,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -56,6 +63,7 @@ import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.LONGEST_REMARK
 import com.sqftware.gamenight.platform.Remark
 import com.sqftware.gamenight.platform.cutToShow
+import com.sqftware.gamenight.platform.webLinks
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.readable
@@ -123,7 +131,8 @@ private fun Arrivals(state: ChatState, unread: List<Remark>, last: Int?, modifie
         val remark = (it.visuals as Arrival).remark
 
         Surface({ state.isOpen = true }, Modifier.widthIn(max = 400.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
-            Words(remark.by, remark.text, mostLines = 2)
+            // Without links, since a tap anywhere on it opens the chat
+            Words(remark.by, AnnotatedString(remark.text), mostLines = 2)
         }
     }
 }
@@ -139,7 +148,10 @@ private fun ChatSheet(state: ChatState, remarks: List<Remark>, me: String, retur
 
             // From the foot up, so that the latest stay in view as more come
             LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(remarks.asReversed()) { Said(it, mine = it.by == me) }
+                items(remarks.asReversed()) {
+                    // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
+                    key(it.number) { Said(it, mine = it.by == me) }
+                }
             }
 
             Saying(state, returning)
@@ -148,19 +160,29 @@ private fun ChatSheet(state: ChatState, remarks: List<Remark>, me: String, retur
 }
 
 @Composable
-private fun Said(remark: Remark, mine: Boolean) {
+internal fun Said(remark: Remark, mine: Boolean) {
     val side = Modifier.fillMaxWidth().wrapContentWidth(if (mine) Alignment.End else Alignment.Start)
 
     Surface(side.widthIn(max = 280.dp).semantics(mergeDescendants = true) {}, MaterialTheme.shapes.large, MaterialTheme.colorScheme.run { if (mine) surfaceContainerHighest else surfaceContainer }) {
-        Words(if (mine) stringResource(R.string.lobby_you) else remark.by, remark.text)
+        Words(if (mine) stringResource(R.string.lobby_you) else remark.by, remark.text.linked())
     }
 }
 
 @Composable
-private fun Words(by: String, text: String, mostLines: Int = Int.MAX_VALUE) {
+private fun Words(by: String, text: AnnotatedString, mostLines: Int = Int.MAX_VALUE) {
     Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
         Text(by, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = mostLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun String.linked(): AnnotatedString {
+    val style = TextLinkStyles(SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
+
+    return buildAnnotatedString {
+        append(this@linked)
+        webLinks().forEach { (at, to) -> addLink(LinkAnnotation.Url(to, style), at.first, at.last + 1) }
     }
 }
 

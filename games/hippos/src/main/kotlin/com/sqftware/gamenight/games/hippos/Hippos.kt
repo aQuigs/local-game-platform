@@ -117,7 +117,7 @@ object Hippos : Game<HipposState> {
             listOf(PileView(pond, "${state.roll.size} marble${if (state.roll.size == 1) "" else "s"} left", PileLayout.STACK, listOf(Pond(marbles, List(4) { heads[it] ?: Pond.Head() })), kind = PieceKind.POND)),
             notice = if (left > 0) Notice("${(left + SECOND - 1) / SECOND}") else Notice("Go!").takeIf { left > -SECOND },
             facts = state.hippos.mapIndexed { index, hippo -> Fact(colors[hippo.side], "${state.score(Seat(index))}", setOf(Seat(index))) },
-            hasChoices = false,
+            holdsTaps = false,
             ask = "Tap to chomp",
         )
     }

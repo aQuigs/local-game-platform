@@ -162,7 +162,13 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
         }
         val taking = (state.step as? Step.Taking)?.let { step -> pile(raised, "", PileLayout.SPREAD, step.dice.map { it.sort.showing(it.face) }).copy(rolls = step.dice.map { 1 }) }
 
-        return TableView(piles + listOfNotNull(taking), outcome(state)?.lastWord() ?: state.said, both.map { Fact("Dice", "${state.side(it).size}", setOf(it)) })
+        return TableView(
+            piles + listOfNotNull(taking),
+            outcome(state)?.lastWord() ?: state.said,
+            both.map { Fact("Dice", "${state.side(it).size}", setOf(it)) },
+            // Their buttons come up where the one to collect was, and a second tap on that would choose for good
+            holdsTaps = state.step == Step.Ordering || state.step == Step.Swapping,
+        )
     }
 
     private fun pile(id: PileId, label: String, layout: PileLayout, dice: List<OddDie?>) = PileView(id, label, layout, dice, kind = PieceKind.DIE)

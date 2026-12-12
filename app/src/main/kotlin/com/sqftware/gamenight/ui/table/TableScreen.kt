@@ -272,7 +272,7 @@ private object AlikeButForPonds : SnapshotMutationPolicy<Snapshot?> {
 /** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */
 private class Settled(val moves: List<Move>, val live: List<Move>, val onMove: (Move) -> Unit)
 
-/** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once in a game with no choices. */
+/** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once on a table that holds none back. */
 @Composable
 private fun settled(snapshot: Snapshot?): Settled {
     val scope = rememberCoroutineScope()
@@ -293,7 +293,7 @@ private fun settled(snapshot: Snapshot?): Settled {
         }
     }
 
-    val live = if (snapshot?.view?.hasChoices == false) now.moves else now.live(seen) { glimpsed }
+    val live = if (snapshot?.view?.holdsTaps == false) now.moves else now.live(seen) { glimpsed }
 
     return Settled(now.moves, live, onMove = { offered = offered.making(it) })
 }
