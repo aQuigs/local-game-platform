@@ -126,11 +126,12 @@ class CodenamesTest {
 
     @Test
     fun aWordOnTheTableIsNoClueUntilItIsFound() {
-        val named = start.copy(words = listOf("Cloud") + start.words.drop(1))
+        val named = start.copy(words = listOf("Cloud", "Ice Cream") + start.words.drop(2))
         val refused = named.clue(Codenames.clue(2), give.copy(text = "CLOUD"))
 
         assertEquals(Stage.Wording(clue = 2, isRefused = true), refused.stage)
-        assertEquals("That's on the table", Codenames.view(refused, Seat(0)).ask)
+        assertEquals("told only to whoever typed it", listOf("That's on the table", "", "", ""), (0..3).map { Codenames.view(refused, Seat(it)).ask })
+        assertEquals("typed without its space", refused, named.clue(Codenames.clue(2), give.copy(text = "ICECREAM")))
         assertEquals(Stage.Guessing(clue = 2, word = "Cloud"), named.copy(covered = listOf(red)).clue(Codenames.clue(2), give.copy(text = "CLOUD")).stage)
     }
 

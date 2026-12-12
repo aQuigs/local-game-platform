@@ -77,7 +77,8 @@ data class CodenamesState(
 /** Codenames: each team finds its own words among those on the table, by clues that its spymaster gives. */
 object Codenames : Game<CodenamesState> {
     override val name = "Codenames"
-    override val wire = 48
+    // The first to show what is typed over a board
+    override val wire = 62
     override val players = 4..10
     override val medium = PieceKind.CARD
     override val hasHands = true
@@ -134,6 +135,7 @@ object Codenames : Game<CodenamesState> {
     override fun choices(state: CodenamesState, seat: Seat): List<Choice<CodenamesState>> = with(state) {
         val team = teamOf(seat)
         val isSpymaster = seat == spymaster(team)
+        val givesClue = givesClue(seat)
 
         when (stage) {
             Stage.Teaming -> listOfNotNull(
@@ -142,12 +144,12 @@ object Codenames : Game<CodenamesState> {
                 begin.then { copy(stage = Stage.Clue, notice = Notice("${turn.word} starts")) }.takeIf { isSpymaster && teams.values.all { it.size > 1 } },
             )
 
-            Stage.Clue if team == turn && isSpymaster -> listOf(zero to 0, unlimited to null).plus((1..left(turn.agent)).map { clue(it) to it }).map { (move, count) -> move.then { copy(stage = Stage.Wording(count)) } }
+            Stage.Clue if givesClue -> listOf(zero to 0, unlimited to null).plus((1..left(turn.agent)).map { clue(it) to it }).map { (move, count) -> move.then { copy(stage = Stage.Wording(count)) } }
 
-            is Stage.Wording if team == turn && isSpymaster -> listOf(
+            is Stage.Wording if givesClue -> listOf(
                 back.then { copy(stage = Stage.Clue) },
                 aloud.then { clued(stage.clue) },
-                give.then { typed(it.text.lowercase().replaceFirstChar(Char::uppercase), stage.clue) },
+                give.then { typed(it.text, stage.clue) },
             )
 
             is Stage.Guessing if team == turn && !isSpymaster -> words.indices.filter { it !in covered }.map { at ->
@@ -188,7 +190,7 @@ object Codenames : Game<CodenamesState> {
         }
         val stacks = Agent.entries.map { agent -> pile(stack(agent), agent.team?.word.orEmpty(), stacked(agent).take(left(agent))) }
 
-        TableView(grid + stacks, notice, facts, ask = ask, hasKeyboard = stage is Stage.Wording && seat == spymaster(turn))
+        TableView(grid + stacks, notice, facts, ask = ask(seat), hasKeyboard = stage is Stage.Wording && givesClue(seat))
     }
 
     private fun pile(id: PileId, label: String, pieces: List<Piece>, place: PilePlace = PilePlace.AtSeat) =
@@ -208,25 +210,27 @@ object Codenames : Game<CodenamesState> {
             else -> listOf(Fact("${turn.word}'s turn"))
         }
 
-    private val CodenamesState.ask
-        get() = when (stage) {
-            Stage.Teaming -> "Pick a team"
-            Stage.Clue -> "Clue for…"
-            is Stage.Wording -> if (stage.isRefused) "That's on the table" else "Your clue"
-            is Stage.Guessing -> "Guess a word"
-            else -> ""
-        }
+    private fun CodenamesState.ask(seat: Seat) = when (stage) {
+        Stage.Teaming -> "Pick a team"
+        Stage.Clue -> "Clue for…"
+        is Stage.Wording if givesClue(seat) -> if (stage.isRefused) "That's on the table" else "Your clue"
+        is Stage.Guessing -> "Guess a word"
+        else -> ""
+    }
 
     private fun CodenamesState.teamOf(seat: Seat) = teams.entries.first { seat in it.value }.key
 
     private fun CodenamesState.spymaster(team: Team) = teams.getValue(team).firstOrNull()
 
+    private fun CodenamesState.givesClue(seat: Seat) = seat == spymaster(turn)
+
     /** How many words of [agent]'s are yet to be found. */
     private fun CodenamesState.left(agent: Agent) = key.count { it == agent } - covered.count { key[it] == agent }
 
-    /** Nobody may give a [word] as a clue while it is yet to be guessed. */
-    private fun CodenamesState.typed(word: String, count: Int?) =
-        if (words.indices.any { it !in covered && words[it] == word }) copy(stage = Stage.Wording(count, isRefused = true)) else clued(count, word)
+    /** Nobody may give a word as a clue while it is yet to be guessed. There is no space to type in a name of two words. */
+    private fun CodenamesState.typed(text: String, count: Int?) =
+        if (words.indices.any { it !in covered && words[it].replace(" ", "").equals(text, ignoreCase = true) }) copy(stage = Stage.Wording(count, isRefused = true))
+        else clued(count, text.lowercase().replaceFirstChar(Char::uppercase))
 
     private fun CodenamesState.clued(count: Int?, word: String? = null) = copy(
         stage = Stage.Guessing(count, word),
