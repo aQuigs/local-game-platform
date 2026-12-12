@@ -312,6 +312,10 @@ class TableWireTest {
             PrizeWheel(listOf(Wedge("$500", WedgeColor.RED), Wedge("BANKRUPT", WedgeColor.BLACK)), stop = 1, turned = 7) to
                 """{"type":"prizeWheel","wedges":[{"words":"$500","color":"RED"},{"words":"BANKRUPT","color":"BLACK"}],"stop":1,"turned":7}""",
             Panel(PanelMake.RED_BALL, "KILLER") to """{"type":"panel","make":"RED_BALL","words":"KILLER"}""",
+            PrizeWheel(listOf(Wedge("5", WedgeColor.GREEN), Wedge("90", WedgeColor.WHITE)), turned = 42, isOnEdge = true) to
+                """{"type":"prizeWheel","wedges":[{"words":"5","color":"GREEN"},{"words":"90","color":"WHITE"}],"turned":42,"isOnEdge":true}""",
+            ChipDrop(listOf(16, 15, 16, 15, 14, 13, 12, 13, 12, 11, 10, 9, 8)) to """{"type":"chipDrop","path":[16,15,16,15,14,13,12,13,12,11,10,9,8]}""",
+            Climb(from = 4, to = 9) to """{"type":"climb","from":4,"to":9}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 

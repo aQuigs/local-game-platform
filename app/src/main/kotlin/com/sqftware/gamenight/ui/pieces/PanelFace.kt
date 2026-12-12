@@ -46,6 +46,7 @@ import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PrizeWheel
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.ui.LocalWording
 
@@ -109,6 +110,15 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.RED_BALL -> RedBall
     PanelMake.PLATE -> NamePlate
     PanelMake.DISH -> Dish
+    PanelMake.STAGE -> Stage
+    PanelMake.DOORS -> Doors
+    PanelMake.RED_LECTERN -> RedLectern
+    PanelMake.GREEN_LECTERN -> GreenLectern
+    PanelMake.GOLD_LECTERN -> GoldLectern
+    PanelMake.BLUE_LECTERN -> BlueLectern
+    PanelMake.TAG -> Tag
+    PanelMake.SHELF -> Shelf
+    PanelMake.CHIP -> Chip
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -177,10 +187,11 @@ private fun DrawScope.plate(left: Float, top: Float, right: Float, bottom: Float
 /** Springs up out of where its halves meet. */
 private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), 0.6f, TransformOrigin(0.5f, 0.7f))
 
-/** What takes up all of its place on a board. One that has been rolled comes to rest there by its [motion]. */
+/** What takes up all of its place on a board. One that has been rolled has so much of its way to rest [left], from 1 to 0. */
 @Composable
-internal fun FillingFace(piece: Piece?, timer: Timer?, motion: Modifier, modifier: Modifier) = when (piece) {
-    is PrizeWheel -> PrizeWheelFace(piece, motion, modifier)
+internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
+    is PrizeWheel -> if (piece.isOnEdge) WheelOnEdge(piece, left, modifier) else PrizeWheelFace(piece, left, modifier)
+    is Prop -> PropFace(piece, left, modifier)
     else -> AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
         if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
     }

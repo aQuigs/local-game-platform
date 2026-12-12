@@ -50,7 +50,9 @@ const point = (radius, degrees) => [radius * Math.sin(degrees * Math.PI / 180), 
 
 /** A wheel as large as has its middle at the foot of its cell, under what points at the wedge it stopped at. */
 export function drawPrizeWheel(pile, position, looks, die) {
-    const { wedges, stop = 0, turned = 0 } = pile.pieces[position];
+    const { wedges, stop = 0, turned = 0, isOnEdge } = pile.pieces[position];
+    if (isOnEdge) return drawOnEdge(pile.pieces[position], pile.place.rows, looks, die);
+
     const apart = 360 / wedges.length;
 
     const wedge = ({ words, color }, index) => {
@@ -71,4 +73,13 @@ export function drawPrizeWheel(pile, position, looks, die) {
                 Array.from({ length: wedges.length * PINS }, (_, pin) => h('circle', { class: 'pin', r: 9, transform: `rotate(${(pin / PINS - .5) * apart}) translate(0 ${-(RADIUS + EDGE) / 2})` }))),
             h('circle', { class: 'hub', r: HUB })),
         h('svg', { class: 'pointer', viewBox: '-50 0 100 200' }, h('path', { d: 'M0 200C-8 130 -44 100 -44 50A44 44 0 0 1 44 50C44 100 8 130 0 200Z' }), h('circle', { r: 9, cy: 48 })));
+}
+
+/** Likewise one seen from its edge, in a cell of so many `rows`, as the app's WheelOnEdge has it: a drum, whose far side is turned away. */
+function drawOnEdge({ wedges, stop = 0, turned = 0 }, rows, looks, die) {
+    const apart = 360 / wedges.length;
+
+    return h('div', { class: `card filling wheel-on-edge ${looks}`, role: 'img', style: `--rows: ${rows}; --half: ${apart / 2}deg` },
+        h('div', { class: 'drum', 'data-die': die, 'data-axis': 'x', 'data-turn': -turned * apart },
+            wedges.map(({ words, color }, index) => h('b', { class: color, style: `--at: ${(stop - index) * apart}deg` }, words))));
 }

@@ -720,6 +720,40 @@ div.cell.fan { pointer-events: none; }
 .card.panel.PLATE { border: 1px solid #5e5a52; border-radius: 50%; background: linear-gradient(#f7f5f0, #c9c5bc 33%, #e9e6df 67%, #8f8a80); }
 .card.panel.DISH { border-radius: 50%; background: radial-gradient(closest-side, #5e0805 98%, #0000) 50% 16% / 88% 50% no-repeat, linear-gradient(#e8473a, #b01912 50%, #5e0805); }
 
+/* The stage with what may be won on it, and what else is there, as the app's StagePanels, PropFace and WheelOnEdge have them */
+.panel.STAGE { color: #2b1300; background: radial-gradient(closest-side, #fff 20%, #ffe9a0 45%, #c77a10 72%, #0000 76%) 0 0 / calc(var(--space) * var(--space-high) / 6) calc(100% / 6) round, #7a2e08; }
+.panel.STAGE::before { content: ""; position: absolute; inset: calc(var(--space) * var(--space-high) / 6); background: radial-gradient(circle farthest-side, #fff0b8, #ffc64a 60%, #ee7f16 120%); }
+.panel.DOORS::before { content: ""; position: absolute; inset: 0; border: 1px solid #9dd3f2; background:
+    linear-gradient(90deg, #9dd3f2 1.5px, #0000 0) -.75px 0 / calc(var(--space) * 14) 100% round, linear-gradient(#9dd3f2 1.5px, #0000 0) 0 -.75px / 100% calc(var(--space) * 15) round, linear-gradient(#2e86d1, #1b5ca8); }
+.panel.DOORS::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from 90deg at 22% 22%, #553bb0 25%, #0000 0) 0 0 / calc(var(--space) * 14) calc(var(--space) * 15) round; mask: conic-gradient(from 270deg at 78% 78%, #000 25%, #0000 0) 0 0 / calc(var(--space) * 14) calc(var(--space) * 15) round; }
+.panel:is(.RED_LECTERN, .GREEN_LECTERN, .GOLD_LECTERN, .BLUE_LECTERN) { --edge: calc(var(--space) * var(--space-high) * .07); border-radius: 4px; background: linear-gradient(#5be04a, #1e9e2c); color: #f1fff0; }
+.panel:is(.RED_LECTERN, .GREEN_LECTERN, .GOLD_LECTERN, .BLUE_LECTERN)::before { content: ""; position: absolute; inset: var(--edge); border: calc(var(--edge) / 2) solid; border-color: #f2f5ee #c0c8bd #8e9a8b; border-radius: 3px; background: linear-gradient(var(--dark), var(--light) 33% 67%, var(--dark)); }
+.RED_LECTERN { --light: #e8412f; --dark: #a30f14; }
+.GREEN_LECTERN { --light: #12a04a; --dark: #04602b; }
+.GOLD_LECTERN { --light: #e58a12; --dark: #9a5200; }
+.BLUE_LECTERN { --light: #2b4be0; --dark: #0d1c93; }
+.card.panel.TAG { --cut: calc(var(--space) * var(--space-high) * .28); color: #17120a; filter: drop-shadow(0 0 .6px #17120a) drop-shadow(0 0 .6px #17120a); }
+.card.panel.TAG.dim { filter: none; }
+.panel.TAG::before { content: ""; position: absolute; inset: 1px; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); background: radial-gradient(circle at calc(var(--cut) * .72) 50%, #fff calc(var(--cut) * .25), #17120a 0 calc(var(--cut) * .25 + 1.5px), #0000 0), linear-gradient(#ffe36b, #f2be2c); }
+.panel.SHELF { background: linear-gradient(#fff, #dce3ea) 0 0 / 100% 53% no-repeat, linear-gradient(#2b78c9, #144e92) 0 100% / 100% 47% no-repeat; color: #14202e; }
+.panel.SHELF::before { content: ""; position: absolute; inset: calc(53% - 2px) 0 auto; height: 4px; background: linear-gradient(#f2f5ee, #8e9a8b); }
+.panel.CHIP { background: url(plinkochip.webp) 50% / 70% no-repeat; }
+.card.prop { overflow: hidden; background: 0 0 / 100% 100%; }
+.prop.chipDrop { background-image: url(plinko.webp); }
+.prop.climb { background-image: url(cliff.webp); }
+.prop i { position: absolute; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; background: url(plinkochip.webp) 0 0 / 100% 100%; }
+.prop.climb i { width: 9.52%; aspect-ratio: 2 / 3; background-image: url(climber.webp); }
+.card.wheel-on-edge { --radius: calc(var(--space) * var(--rows) * .49); overflow: hidden; background: #17151c; }
+.drum { position: absolute; inset: 0 13%; transform-style: preserve-3d; }
+.drum b { --tall: calc(var(--radius) * 2 * sin(var(--half))); position: absolute; top: calc(50% - var(--tall) / 2); left: 0; right: 0; display: grid; place-items: center; height: var(--tall); border-block: calc(var(--tall) * .035) solid #d5d8dd; backface-visibility: hidden; transform: rotateX(var(--at)) translateZ(calc(var(--radius) * cos(var(--half)))); background: #0c0a0e; color: #fff; font: 900 calc(min(var(--tall) * .85, var(--space) * 12))/1 Jost, sans-serif; -webkit-text-stroke: calc(var(--tall) * .13) #d9b04c; paint-order: stroke; }
+.drum .GREEN { background: #4be04e; color: #0b5e3c; }
+.drum .RED { color: #e3202c; }
+.wheel-on-edge::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(#000000d9, #0004 25%, #0000 42% 58%, #0004 75%, #000000d9); }
+.wheel-on-edge::after { content: ""; position: absolute; z-index: 1; inset: 0; background:
+    conic-gradient(from 63deg at 80% 50%, #d92b22 54deg, #0000 0) 0 0 / 100% 100%,
+    radial-gradient(closest-side, #fff, #fff1c4 40%, #cfa64e 66%, #0000 68%) 0 0 / 13% calc(100% / 22) repeat-y, radial-gradient(closest-side, #fff, #fff1c4 40%, #cfa64e 66%, #0000 68%) 100% 0 / 13% calc(100% / 22) repeat-y,
+    linear-gradient(90deg, #9ba0a8, #f6f7f9, #9ba0a8) 0 0 / 13% 100% no-repeat, linear-gradient(90deg, #9ba0a8, #f6f7f9, #9ba0a8) 100% 0 / 13% 100% no-repeat; }
+
 /* A card with a word on it, and what is laid over it, as the app's BadgeFace has them */
 .card.badge, .badges .card.empty { height: calc(var(--card) * .64); border-radius: calc(var(--card) * .06); overflow: hidden; }
 .card.badge { --ink: #f3e3cc; --faint: #8a7e6c; background: var(--ink); box-shadow: var(--ring, 0 1px 3px #0006); color: #000; text-transform: uppercase; white-space: nowrap; }

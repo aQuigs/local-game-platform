@@ -1,0 +1,125 @@
+<!doctype html>
+<!--
+Draws what moves on the set of The Price Is Right, after photos of it: the board of pegs and its chip, and the cliff and its climber. Save each
+as a picture in app/src/main/res/drawable-nodpi, called by its id. Where the pegs, the slots and the steps are is in `PropFace.kt` and
+`props.js` too.
+-->
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+    body { margin: 0; width: max-content; background: #3b4a8c; font-family: Jost; font-weight: 800; }
+    svg { display: block; }
+</style>
+<body>
+<script>
+const many = (count, draw) => Array.from({ length: count }, (_, at) => draw(at)).join('');
+
+/** The x of so many half slots, and the y of a row of pegs from 1 on, in cells. */
+const across = (half) => 1 + 4.5 * (half + 1);
+const down = (row) => 10.1 + 3.94 * (row - 1);
+
+const SUMS = ['100', '500', '1000', '0', '10000', '0', '1000', '500', '100'];
+const STRIPES = ['#dc2a2c', '#1fae9f', '#d8338e'];
+
+function plinko() {
+    const peg = (x, y) => `<path d="M${x} ${y}l3.1 2.2" stroke="#8a7a3a" stroke-width=".7" stroke-linecap="round" opacity=".38"/><circle cx="${x + .12}" cy="${y + .14}" r=".62" fill="#6f6230" opacity=".7"/><circle cx="${x}" cy="${y}" r=".52" fill="url(#pin)"/>`;
+    const pegs = many(13, (at) => many(at % 2 ? 9 : 8, (place) => peg(across(place * 2 + (at % 2 ? 0 : 1)), down(at + 1))));
+    const tooth = (x, way) => many(7, (at) => {
+        const y = down(at * 2 + 1);
+
+        return `<path d="M${x} ${y - 3.8}L${x + way * 2.3} ${y}L${x} ${y + 3.8}Z" fill="url(#steel)" stroke="#6d7078" stroke-width=".16" filter="url(#lift)"/><circle cx="${x + way * .8}" cy="${y}" r=".26" fill="#5c5f66"/>`;
+    });
+    const labels = SUMS.map((sum, slot) => {
+        const x = 1 + slot * 9;
+        const lines = sum === '10000' ? ['10', '0', '0', '0'] : sum === '0' ? ['0'] : [...sum];
+        const tall = lines.length === 1 ? 6 : 11.2 / lines.length;
+        const top = 71.5 - tall * lines.length / 2;
+
+        return `<rect x="${slot ? x : 0}" y="65.4" width="${slot % 8 ? 9 : 11}" height="12.6" fill="${STRIPES[slot % 3]}"/>` +
+            lines.map((line, at) => `<text x="${x + 4.5}" y="${top + tall * (at + .93)}" text-anchor="middle" font-size="${tall * 1.22}" font-weight="900" fill="#fff" stroke="#14100c" stroke-width="${lines.length > 1 ? .55 : .8}" paint-order="stroke" transform="translate(${x + 4.5}) scale(${lines.length > 1 ? 1.35 : 1.1} 1) translate(${-x - 4.5})">${line}</text>`).join('');
+    }).join('');
+    const bars = many(8, (at) => `<rect x="${10 + at * 9 - .5}" y="65.4" width="1" height="12.6" fill="#f7dc2e"/>`);
+    const dividers = many(8, (at) => `<rect x="${10 + at * 9 - .25}" y="59" width="1.6" height="6" fill="#5d5020" opacity=".35"/><rect x="${10 + at * 9 - .35}" y="58.6" width=".7" height="6.4" rx=".3" fill="url(#steel)"/>`);
+
+    return `<svg id="plinko" viewBox="0 0 84 78" width="1260" height="1170">
+        <rect width="84" height="66" fill="url(#cream)"/><rect width="84" height="66" fill="url(#glow)"/>
+        <rect y="58.6" width="84" height="6.8" fill="#b79a3e" opacity=".45"/><rect y="64.6" width="84" height=".8" fill="#4c3f16" opacity=".6"/>
+        ${pegs}${dividers}${tooth(0, 1)}${tooth(84, -1)}${labels}${bars}
+        <rect y="64.9" width="84" height=".7" fill="url(#steel)"/><rect y="77.3" width="84" height=".7" fill="#f7dc2e"/>
+        <rect width="84" height="1.1" fill="url(#steel)"/><rect y="1.1" width="84" height="1.6" fill="#4c3f16" opacity=".22"/>
+    </svg>`;
+}
+
+const chip = () => `<svg id="plinkochip" viewBox="-50 -50 100 100" width="200" height="200">
+    <circle r="48" fill="#8e0f2a"/><circle r="47" fill="url(#rim)"/>
+    ${many(12, (at) => `<path d="M0-47.5V-36" stroke="#fff" stroke-width="7" transform="rotate(${at * 30})"/>`)}
+    <circle r="35" fill="#a3122f"/><circle r="33.5" fill="url(#face)"/>
+    <text y="2" text-anchor="middle" dominant-baseline="central" font-size="58" font-weight="900" fill="#d3193f">$</text>
+    <path d="M-36-24A43 43 0 0 1 10-42" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+</svg>`;
+
+/** Where the climber's feet are after so many steps, in cells. */
+const step = (at) => [7 + 2.4 * at, 32 - .68 * at];
+
+function cliff() {
+    const [x0, y0] = step(-3);
+    const [x1, y1] = step(26.7);
+    const slope = `M-1 ${step(-8 / 2.4 - .01)[1] + 2}L${x0} ${y0}L${x1} ${y1}`;
+    const tilt = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    const ticks = many(26, (at) => {
+        const [x, y] = step(at);
+        const isLong = at % 5 === 0;
+
+        return `<g transform="translate(${x} ${y}) rotate(${tilt})"><path d="M0 0V${isLong ? 1.5 : 1}" stroke="#16120c" stroke-width="${isLong ? .5 : .3}"/>${isLong ? `<text y="4.4" text-anchor="middle" font-size="3.4" fill="#16120c">${at}</text>` : ''}</g>`;
+    });
+    const cloud = (x, y, size) => `<path transform="translate(${x} ${y}) scale(${size})" d="M0 0Q-1-3 3-3.5 4-6 8-5.5 11-8 14-5 18-5.5 18-2.5 21-2 20 0Z" fill="#f4f7f6" stroke="#15120f" stroke-width=".4" stroke-linejoin="round"/>`;
+    const below = `L${x1} ${y1}Q${x1 + 1.5} ${y1 + 5} ${x1 - 1} ${y1 + 8}T${x1} 30T${x1 - 2} 37H-1Z`;
+
+    return `<svg id="cliff" viewBox="0 0 84 36" width="1260" height="540">
+        <rect width="84" height="36" fill="url(#sky)"/>${cloud(3, 8, .8)}${cloud(62, 7.5, .95)}
+        <g stroke="#15120f" stroke-width=".5" stroke-linejoin="round">
+            <path d="M-1 24Q5 17 10 18L17 9 21 12 28 3Q31 1 32 5L36 11 41 9 50 20 58 24V37H-1Z" fill="url(#rock)"/>
+            <path d="M28 3Q31 1 32 5L36 11 33.5 10 32 13 30 9.5 27 13 25.5 9.5 22.5 10.4ZM17 9 21 12 19 14.5 17.5 12.5 15 15 14 12.6Z" fill="#f3f2f6"/>
+            <path d="M-1 37V29Q12 22 24 25T50 17 62 18V37Z" fill="#6b4f86"/>
+            <path d="M22 18Q24 22 22.5 25M44 15Q47 18 46.5 21" fill="none" stroke-linecap="round"/>
+        </g>
+        <path d="M60 36Q64 33 69 34.5T84 33V37H60Z" fill="#3b7d4e" stroke="#15120f" stroke-width=".4"/>
+        <path d="${slope}${below}" fill="url(#earth)" stroke="#15120f" stroke-width=".5" stroke-linejoin="round"/>
+        <g clip-path="url(#tape)"><path d="${slope}l0 5.2L${x0} ${y0 + 5.2}L-1 ${y0 + 8}Z" fill="#f6c93b" stroke="#15120f" stroke-width=".5"/>${ticks}</g>
+        <clipPath id="tape"><rect width="84" height="36"/></clipPath>
+    </svg>`;
+}
+
+/** His feet are in the middle of its lower edge. */
+const climber = () => `<svg id="climber" viewBox="0 0 80 120" width="240" height="360">
+    <g id="cut" filter="url(#outline)" stroke="#17120f" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M64 28 58 112" stroke="#6d4526" stroke-width="4"/><path d="M46 30Q62 18 78 36 64 27 48 34Z" fill="#8d97a3"/>
+        <path d="M33 80 27 98 22 108" fill="none" stroke="#17120f" stroke-width="11"/><path d="M33 80 27 98 22 108" fill="none" stroke="#f0bd95" stroke-width="7.5"/>
+        <path d="M25.5 96 22 106" stroke="#f7f5ee" stroke-width="8"/><path d="M14 108Q22 103 28 109 31 112 29 116H11Q11 111 14 108Z" fill="#6b3f22"/>
+        <path d="M42 78 53 88 49 106" fill="none" stroke="#17120f" stroke-width="11"/><path d="M42 78 53 88 49 106" fill="none" stroke="#f0bd95" stroke-width="7.5"/>
+        <path d="M51.5 94 49.5 105" stroke="#f7f5ee" stroke-width="8"/><path d="M43 106Q51 102 57 108 61 111 59 115H42Q41 110 43 106Z" fill="#6b3f22"/>
+        <path d="M25 66H47L52 82Q46 87 40 83L38 80 36 86Q28 89 24 84Z" fill="#8a4a22"/>
+        <path d="M14 44Q10 52 13 64 20 68 25 64L26 42Z" fill="#b5332b"/>
+        <path d="M24 40Q36 34 44 41L48 67Q36 72 24 67Z" fill="#fbfaf4"/>
+        <path d="M30 39 33 68M42 40 44 67" stroke="#8a4a22" stroke-width="3.5"/><path d="M31 53H43" stroke="#8a4a22" stroke-width="3"/>
+        <path d="M36 44 45 56 60 50" fill="none" stroke="#17120f" stroke-width="10"/><path d="M36 44 45 56 54 52.5" fill="none" stroke="#fbfaf4" stroke-width="6.8"/><circle cx="60" cy="50" r="4.5" fill="#f0bd95"/>
+        <path d="M28 20H46Q48 25 51 28 50 30 47.5 30 48 38 39 39 29 39 28 30Z" fill="#f0bd95"/>
+        <path d="M28 21V32Q32 33 32 27L33 21Z" fill="#54331d"/><circle cx="42.5" cy="25.5" r="1.2" fill="#17120f" stroke="none"/><path d="M41 33Q45 35 48 32" fill="none" stroke="#54331d" stroke-width="2.6"/>
+        <path d="M27 18Q28 6 37 7 46 6 47 18Z" fill="#4f7d4a"/><path d="M27 15.5H47V19H27Z" fill="#b5332b"/><path d="M21 19Q37 15 55 19.5 38 24 21 19Z" fill="#4f7d4a"/><path d="M29 14Q24 6 27 2 32 5 31 13Z" fill="#f4d03c"/>
+    </g>
+</svg>`;
+
+document.body.innerHTML += `<svg style="position: absolute; width: 0; height: 0">
+    <linearGradient id="cream" x2=".3" y2="1"><stop stop-color="#efe2a6"/><stop offset=".55" stop-color="#e2d088"/><stop offset="1" stop-color="#c9b163"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".3" r=".7"><stop stop-color="#fff9dc" stop-opacity=".65"/><stop offset="1" stop-color="#fff9dc" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pin" cx=".35" cy=".3"><stop stop-color="#fff"/><stop offset=".5" stop-color="#c9cbd1"/><stop offset="1" stop-color="#70737b"/></radialGradient>
+    <linearGradient id="steel" x2="1" y2="1"><stop stop-color="#f7f8fa"/><stop offset=".5" stop-color="#b9bec6"/><stop offset="1" stop-color="#868b94"/></linearGradient>
+    <radialGradient id="rim" cx=".35" cy=".3" r=".8"><stop stop-color="#f2557a"/><stop offset="1" stop-color="#c01238"/></radialGradient>
+    <radialGradient id="face" cx=".35" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset="1" stop-color="#f1d7dc"/></radialGradient>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2d9b9a"/><stop offset="1" stop-color="#7fcfc5"/></linearGradient>
+    <linearGradient id="rock" x2="1" y2="1"><stop stop-color="#a78fc0"/><stop offset="1" stop-color="#7c629a"/></linearGradient>
+    <linearGradient id="earth" x2="0" y2="1"><stop stop-color="#6a4f5c"/><stop offset="1" stop-color="#3c2b35"/></linearGradient>
+    <filter id="lift" x="-.5" y="-.5" width="2" height="2"><feDropShadow dx=".3" dy=".4" stdDeviation=".35" flood-opacity=".45"/></filter>
+    <filter id="outline" x="-.1" y="-.1" width="1.2" height="1.2"><feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="wide"/><feFlood flood-color="#e9f5f2"/><feComposite in2="wide" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</svg>${plinko()}${chip()}${cliff()}${climber()}`;
+</script>

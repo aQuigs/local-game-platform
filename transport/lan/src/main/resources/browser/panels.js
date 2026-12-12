@@ -41,6 +41,15 @@ const MAKES = {
     RED_BALL: { across: .63, high: .17, above: .31 },
     PLATE: { across: .78, high: .8 },
     DISH: { across: .9, high: .9 },
+    STAGE: { across: .88, high: .6 },
+    DOORS: { across: .9, high: .6 },
+    RED_LECTERN: { across: .8, high: .72 },
+    GREEN_LECTERN: { across: .8, high: .72 },
+    GOLD_LECTERN: { across: .8, high: .72 },
+    BLUE_LECTERN: { across: .8, high: .72 },
+    TAG: { across: .74, high: .8 },
+    SHELF: { across: .9, high: .46, above: .04 },
+    CHIP: { across: 1, high: 1 },
 };
 
 /** Those that show how much of the table's time is left. */

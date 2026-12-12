@@ -168,3 +168,9 @@
 66 write at:list<PileId>=
 67 PanelMake COUNT FRAME OPEN_SLOT SLOT STRIKE
 68 PanelMake BALL DISH PLATE RED_BALL YELLOW_BALL
+69 PanelMake BLUE_LECTERN CHIP DOORS GOLD_LECTERN GREEN_LECTERN RED_LECTERN SHELF STAGE TAG
+69 PieceKind PROP
+69 chipDrop path:list<Int>=
+69 climb from:Int= to:Int=
+69 prizeWheel isOnEdge:Boolean=
+69 type chipDrop climb

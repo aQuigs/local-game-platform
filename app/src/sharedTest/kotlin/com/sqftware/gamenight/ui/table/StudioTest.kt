@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
@@ -145,6 +146,23 @@ class StudioTest {
     fun aWheelTurnsWhateverIsWrittenOnIt() {
         val wheel = PrizeWheel(listOf("", " ", "A B C D E F G H I J K L M").map { Wedge(it, WedgeColor.GOLD) })
         show(listOf(PileView(PileId("wheel"), "Wheel", PileLayout.STACK, listOf(wheel), bare(0, 40, 84, 52), kind = PieceKind.WHEEL)))
+
+        compose.pixels()
+    }
+
+    @Test
+    fun aChipIsTouchedOverTheBoardThatItFallsThrough() {
+        val chip = PileId("chip")
+        val board = PileView(PileId("board"), "Board", PileLayout.STACK, listOf(ChipDrop()), bare(0, 14, 84, 78), kind = PieceKind.PROP)
+        show(listOf(board, Panel(PanelMake.CHIP).at(bare(37, 14, 9, 9), chip)), listOf(Move.Flip(chip, chip)))
+
+        compose.onNodeWithTag(pileTag(chip)).performClick()
+        assertEquals(listOf<Move>(Move.Flip(chip, chip)), played)
+    }
+
+    @Test
+    fun aPanelOfAnyShapeIsDrawn() {
+        show(PanelMake.entries.flatMapIndexed { index, make -> listOf(bare(index % 42 * 2, 0, 1, 50), bare(index % 28 * 3, 50, 3, 18), bare(0, 68 + index % 24, 84, 1)).mapIndexed { shape, place -> Panel(make, "8").at(place, PileId("$make$shape")) } })
 
         compose.pixels()
     }

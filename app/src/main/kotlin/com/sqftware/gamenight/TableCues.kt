@@ -82,7 +82,7 @@ private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
-    PieceKind.SPINNER, PieceKind.WHEEL -> Cue.WHEEL_SPUN
+    PieceKind.SPINNER, PieceKind.WHEEL, PieceKind.PROP -> Cue.WHEEL_SPUN
     PieceKind.POND -> null
 }
 
