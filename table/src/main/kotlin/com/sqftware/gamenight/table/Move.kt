@@ -96,8 +96,13 @@ sealed interface Move {
         /** Whether [key] can be part of a word. */
         fun takes(key: Char): Boolean = letters && key in LETTERS || key in signs
 
-        /** How it reads so far, with a `_` wherever there is more to come. */
-        val line: String get() = if (blanks.isEmpty()) "${text}_".take(most) else text.fold(blanks) { line, letter -> line.replaceFirst('_', letter) }
+        /** How it reads so far, with a `_` wherever there is more to come, and commas in a number. */
+        val line: String
+            get() = when {
+                blanks.isNotEmpty() -> text.fold(blanks) { line, letter -> line.replaceFirst('_', letter) }
+                letters -> "${text}_".take(most)
+                else -> text.replace(Thousands, ",") + if (text.length < most) "_" else ""
+            }
 
         companion object {
             val LETTERS = 'A'..'Z'
@@ -105,6 +110,9 @@ sealed interface Move {
             /** Stands for the Batman symbol, which is no character. */
             const val BAT = '^'
             const val LONGEST = 100
+
+            /** Before every three digits that end a number, but at its start. */
+            private val Thousands = Regex("""\B(?=(\d{3})+$)""")
 
             /** All that a keyboard with these [signs] has, besides a space. */
             fun keys(signs: String): List<Char> = LETTERS + signs.toList()

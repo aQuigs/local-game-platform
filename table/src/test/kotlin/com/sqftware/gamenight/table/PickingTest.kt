@@ -98,6 +98,7 @@ class PickingTest {
     @Test
     fun whatIsTypedIsReadWithWhatIsStillToCome() {
         assertEquals(listOf("_", "AB_", "ABCD"), listOf("", "AB", "ABCD").map { write.copy(text = it).line })
+        assertEquals(listOf("_", "250_", "2,500_", "1,000,000"), listOf("", "250", "2500", "1000000").map { Move.Write("Bid", 1, 7, text = it, signs = "0123456789", letters = false).line })
         assertEquals(listOf("_E _T", "HE _T", "HE IT"), listOf("", "H", "HI").map { Move.Write("Guess", 2, 2, text = it, blanks = "_E _T").line })
     }
 

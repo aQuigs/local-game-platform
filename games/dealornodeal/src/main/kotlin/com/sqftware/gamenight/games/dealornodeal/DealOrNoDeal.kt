@@ -34,6 +34,9 @@ enum class Phase {
 
     /** The banker is on the phone. */
     CALLING,
+
+    /** The friend who is the banker types an offer of their own. */
+    NAMING,
     OFFERED,
 
     /** Of their own case for the only other one left, or not. */
@@ -75,6 +78,8 @@ data class DealState(
     /** Of each seat. */
     val stages: List<Stage>,
     val phase: Phase = Phase.PICKING,
+    /** Whether the banker has just typed an offer that they can't make. */
+    val isRefused: Boolean = false,
     val notice: Notice,
 ) {
     val stage: Stage get() = stages[turn.index]
@@ -102,7 +107,7 @@ object DealOrNoDeal : Game<DealState> {
     override val players = 1..6
     override val options = listOf(bankerOption)
     override val medium = PieceKind.PANEL
-    override val wire = 61
+    override val wire = 62
     override val hasHands = false
     override val isPassedAround = true
 
@@ -119,6 +124,12 @@ object DealOrNoDeal : Game<DealState> {
     internal val deal = Move.Say("Deal", color = CardColor.RED)
     internal val noDeal = Move.Say("No deal")
     internal val comeOn = Move.Say("Take the stage")
+    internal val other = Move.Say("Other")
+    internal val neverMind = Move.Say("Never mind")
+
+    /** In whole dollars, up to as much as any case can hold. */
+    internal val ownOffers = 1..1_000_000
+    internal val ownOffer = Move.Write("Offer", least = 1, most = "${ownOffers.last}".length, signs = "1234567890", letters = false)
 
     internal fun case(number: Int) = PileId("case$number")
     internal val podium = PileId("podium")
@@ -133,7 +144,7 @@ object DealOrNoDeal : Game<DealState> {
         "Each of your cases has a different sum in it, from a penny to a million dollars. Pick one to keep. Nobody knows what's in it.",
         "Then open 6 of the others, one at a time. Every sum you find is one that isn't in your case, so it goes dark on the board.",
         if (rules[bankerOption]) {
-            "The player after you is the banker, unless you play alone, and calls with an offer to buy your case. Bankers want to win too, so they'll try to get it cheap."
+            "The player after you is the banker, unless you play alone, and calls with an offer to buy your case. They pick from three sums or type their own. Bankers want to win too, so they'll try to get it cheap."
         } else {
             "Then the banker calls with an offer to buy your case. The more money is left on the board, and the longer you've played, the better the offers."
         },
@@ -152,7 +163,11 @@ object DealOrNoDeal : Game<DealState> {
         when (phase) {
             Phase.PICKING if seat == turn -> stage.closed.map { number -> pick(number).then { having(stage.copy(own = number)).copy(phase = Phase.OPENING, notice = Notice("keeps case $number. Now open ${stage.left}.", turn)) } }
             Phase.OPENING if seat == turn -> stage.closed.map { number -> open(number).then { opening(number) } }
-            Phase.CALLING if seat == banker -> friendly.map { stage.offer(it) }.distinct().map { sum -> Move.Say(sum.money).then { offered(sum) } }
+            Phase.CALLING if seat == banker -> friendly.map { stage.offer(it) }.distinct().map { sum -> Move.Say(sum.money).then { offered(sum) } } + other.then { copy(phase = Phase.NAMING, isRefused = false) }
+            Phase.NAMING if seat == banker -> listOf(
+                ownOffer.then { typed -> typed.text.toInt().let { if (it in ownOffers) offered(it * 100) else copy(isRefused = true) } },
+                neverMind.then { copy(phase = Phase.CALLING) },
+            )
             Phase.OFFERED if seat == turn -> listOf(
                 deal.then { stage.offers.last().let { sum -> ending(sum, "deals for ${sum.money}. Case ${stage.own} has ${stage.kept.money}.", isDeal = true) } },
                 noDeal.then { turnedDown() },

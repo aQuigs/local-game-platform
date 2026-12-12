@@ -40,16 +40,19 @@ internal fun DealState.view(isBanker: Boolean): TableView {
             Phase.PICKING -> "Pick a case to keep"
             Phase.OPENING -> "Open a case"
             Phase.CALLING if isBanker -> "What do you offer?"
+            Phase.NAMING if isBanker -> with(DealOrNoDeal.ownOffers) { "${if (isRefused) "It has to be" else "Offer"} ${first.dollars} to ${last.dollars}" }
             Phase.OFFERED -> "Deal, or no deal?"
             Phase.TRADING -> "Keep your case?"
             else -> ""
         },
+        hasKeyboard = isBanker && phase == Phase.NAMING,
+        signs = DealOrNoDeal.ownOffer.signs,
     )
 }
 
 /** The cases that are left, and the last to be opened until there is something else to look at. */
 private fun DealState.cases(): List<PileView> {
-    val last = stage.opened.lastOrNull().takeIf { phase == Phase.CALLING || phase == Phase.OPENING && stage.opened.size !in CALLS }
+    val last = stage.opened.lastOrNull().takeIf { phase in setOf(Phase.CALLING, Phase.NAMING) || phase == Phase.OPENING && stage.opened.size !in CALLS }
 
     return steps.flatMapIndexed { step, numbers ->
         val left = (PrintedBoard.STUDIO.columns - numbers.count() * 12) / 2

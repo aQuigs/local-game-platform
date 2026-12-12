@@ -39,12 +39,14 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 
-/** With digits on top, and any other sign after the L, where there is room for one. */
+/** With digits on top, and any other sign after the L, where there is room for one. Signs alone have larger keys, for which the last row has room for a key as wide as two. */
 private fun rows(signs: String, hasLetters: Boolean): List<String> {
     val (digits, others) = signs.partition(Char::isDigit)
 
-    return if (hasLetters) listOf(digits, "QWERTYUIOP", "ASDFGHJKL$others", "ZXCVBNM").filter { it.isNotEmpty() } else listOf(signs)
+    return if (hasLetters) listOf(digits, "QWERTYUIOP", "ASDFGHJKL$others", "ZXCVBNM").filter { it.isNotEmpty() } else signs.chunked(SIGNS_ACROSS)
 }
+
+private const val SIGNS_ACROSS = 6
 
 private val KeyHeight = 42.dp
 private val KeyGap = 4.dp
@@ -55,12 +57,15 @@ fun keyTag(key: Char) = "key:$key"
 
 /**
  * Keys to call a letter or one of the [signs], or to type with. They are the table's own and not the device's, which would suggest words to whoever is to
- * find them, and learn those that are secret. Where that [isOver] a board, they lie on it, for it to stay as large as it is.
+ * find them, and learn those that are secret. Where that [isOver] a board, they lie on it, for it to stay as large as it is, and only while there is a use for them.
  */
 @Composable
 fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, isOver: Boolean) {
     val typed = offer.typed
-    val rows = rows(signs, hasLetters = typed?.letters != false)
+    if (isOver && typed == null && offer.keys.isEmpty()) return
+
+    val hasLetters = typed?.letters != false
+    val rows = rows(signs, hasLetters)
     val over = if (isOver) Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(KeyGap * 2) else Modifier
 
     Column(over.fillMaxWidth(), Arrangement.spacedBy(KeyGap), Alignment.CenterHorizontally) {
@@ -69,14 +74,14 @@ fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, isOver: Boolean
             // For its keys to be as wide as those over them
             val isEdited = row == rows.last() && typed != null
 
-            Row(Modifier.fillMaxWidth(if (isEdited) 1f else row.length / 10f), Arrangement.spacedBy(KeyGap)) {
-                if (isEdited) Key(' ', "␣", stringResource(R.string.key_space), typed?.spaced == true, onKey, 1.5f)
+            Row(Modifier.fillMaxWidth(if (isEdited || !hasLetters) 1f else row.length / 10f), Arrangement.spacedBy(KeyGap)) {
+                if (isEdited && hasLetters) Key(' ', "␣", stringResource(R.string.key_space), typed?.spaced == true, onKey, 1.5f)
                 for (key in row) {
                     val words = if (key == Move.Write.BAT) stringResource(R.string.key_bat) else "$key"
 
                     Key(key, "$key", words, typed != null || offer.keys[key]?.let(offer::isLive) == true, onKey)
                 }
-                if (isEdited) Key(Offer.BACK, "⌫", stringResource(R.string.key_back), isLive = true, onKey, 1.5f)
+                if (isEdited) Key(Offer.BACK, "⌫", stringResource(R.string.key_back), isLive = true, onKey, if (hasLetters) 1.5f else 2f)
             }
         }
     }
