@@ -11,6 +11,9 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.table.without
 
+/** How long what has come to a hand is marked while its player sees it. The page has the same. */
+internal const val FRESH_MILLIS = 4_000L
+
 /** What is fresh in the hand of each seat played here. On a phone that is passed around, that is all since its seat last had it. */
 class FreshHands {
     private val hands = mutableMapOf<Seat, Fresh>()
@@ -27,11 +30,16 @@ class FreshHands {
     fun moved(seat: Seat) {
         hands[seat]?.let { hands[seat] = it.copy(hasMoved = true) }
     }
+
+    fun fade(seat: Seat) {
+        hands[seat]?.let { hands[seat] = it.copy(pieces = emptyList()) }
+    }
 }
 
 /**
- * The [pieces] that have come to a hand since its seat's last move, where it [held] these when last shown [view], with others [away] that were
- * laid down for now, and whether it has moved since that. The page works out the same in `fresh.js`: a change to one is a change to both.
+ * The [pieces] that have come to a hand since its seat's last move and have yet to fade, where it [held] these when last shown [view], with
+ * others [away] that were laid down for now, and whether it has moved since that. The page works out the same in `fresh.js`: a change to one
+ * is a change to both.
  */
 internal data class Fresh(val view: TableView? = null, val held: List<Piece?> = emptyList(), val away: List<Piece?> = emptyList(), val pieces: List<Piece> = emptyList(), val hasMoved: Boolean = false) {
     fun seeing(now: TableView, seat: Seat): Fresh {

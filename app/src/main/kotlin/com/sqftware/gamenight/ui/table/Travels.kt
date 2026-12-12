@@ -29,6 +29,9 @@ private fun TableView.sharesBoardWith(other: TableView): Boolean {
 /** Without what is only said meanwhile, as the time or how others get on, which neither cuts a card off on its way nor drops a pick. */
 internal val TableView.withoutFacts: TableView get() = copy(facts = emptyList())
 
+/** Without any mark either, which may fade while something is on its way. */
+internal val TableView.unmarked: TableView get() = withoutFacts.copy(piles = piles.map { it.copy(glow = emptyMap()) })
+
 private val TableView.offBoard get() = copy(piles = piles.filterNot { it.place is PilePlace.Cell })
 
 /** The dice that have been rolled since [before]. */

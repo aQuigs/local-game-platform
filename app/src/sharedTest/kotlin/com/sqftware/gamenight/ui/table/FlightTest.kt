@@ -16,6 +16,7 @@ import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -79,6 +80,21 @@ class FlightTest {
 
         compose.mainClock.advanceTimeBy(400)
         assertFalse(compose.shows(flying))
+    }
+
+    @Test
+    fun aCardFliesOnAsAMarkFades() {
+        fun marked(hand: TableView) = hand.copy(piles = hand.piles.map { if (it.id == table.hand()) it.copy(glow = mapOf(0 to Glow.MOVED)) else it })
+        view = marked(view)
+        show()
+        compose.runOnUiThread { view = marked(table.view(hand = "3C KS", pile = "9C 5H 6C 7H")) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(50)
+
+        compose.runOnUiThread { view = table.view(hand = "3C KS", pile = "9C 5H 6C 7H") }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(50)
+        assertTrue(compose.shows(flying))
     }
 
     @Test
