@@ -101,6 +101,16 @@ class NextGameNearbyTest : PhonesNearby() {
         shoot("host-vote")
         tap("Play Golf")
 
+        awaitText("House rules")
+        shoot("host-vote-rules")
+        compose.back()
+        tap("Dice")
+        tap("Play Golf")
+        tap("Back")
+        awaitText("Yahtzee")
+        tap("Play Golf")
+        tap("Play this game")
+
         awaitText("Your table")
         compose.onNodeWithText("Golf").assertExists()
         await("Bea to hear who won") { bea.visit().place?.run { game == "Golf" && ballot == null } == true }

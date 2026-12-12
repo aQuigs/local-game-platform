@@ -31,9 +31,16 @@ class HangmanTest : GameContract<HangmanState>(Hangman) {
 
     private fun HangmanState.set(word: String) = write(setter) { word }
 
-    private fun HangmanState.call(letters: String) = letters.fold(this) { state, letter -> Hangman.play(state, state.guesser!!, Hangman.call(letter)) }
+    /** What its setter may do, until there is nothing left to draw. */
+    private val HangmanState.drawing get() = generateSequence(this) { state -> if (state.guess == null) null else Hangman.play(state, state.setter, Hangman.legalMoves(state, state.setter).single()) }
 
-    private fun HangmanState.guess(word: String) = Hangman.play(this, guesser!!, Hangman.solve).run { write(guesser!!) { write -> word.filterIndexed { index, _ -> write.blanks[index] == '_' } } }
+    private fun HangmanState.calling(letter: Char) = Hangman.play(this, guesser!!, Hangman.call(letter))
+
+    private fun HangmanState.call(letters: String) = letters.fold(this) { state, letter -> state.calling(letter).drawing.last() }
+
+    private fun HangmanState.guessing(word: String) = Hangman.play(this, guesser!!, Hangman.solve).run { write(guesser!!) { write -> word.filterIndexed { index, _ -> write.blanks[index] == '_' } } }
+
+    private fun HangmanState.guess(word: String) = guessing(word).drawing.last()
 
     private val HangmanState.next get() = checkNotNull(Hangman.onward(this))
 
@@ -52,6 +59,35 @@ class HangmanTest : GameContract<HangmanState>(Hangman) {
     }
 
     @Test
+    fun itsSetterWritesALetterInOnceForEachPlaceItGoes() {
+        val called = dealt().set("BANANA").calling('A')
+        assertEquals("nothing is drawn by itself", listOf(Written("______")), called.lines)
+        assertEquals(listOf(listOf(Hangman.write('A')), emptyList(), emptyList()), listOf(ann, bea, cat).map { Hangman.legalMoves(called, it) })
+
+        assertEquals(listOf("______", "_A____", "_A_A__", "_A_A_A"), called.drawing.map { it.lines.single().text }.toList())
+        assertEquals(cat, called.drawing.last().guesser)
+    }
+
+    @Test
+    fun itsSetterDrawsTheManForAMiss() {
+        val called = dealt().set("BANANA").calling('Z')
+        assertEquals(4, called.strokes)
+        assertEquals(listOf(Hangman.drawMan), Hangman.legalMoves(called, ann))
+
+        val drawn = Hangman.play(called, ann, Hangman.drawMan)
+        assertEquals(5, drawn.strokes)
+        assertEquals(listOf(Written("______"), Written("Z", isCrossed = true)), drawn.lines)
+    }
+
+    @Test
+    fun aWordThatIsGuessedIsWrittenOutBeforeItScores() {
+        val guessed = dealt().set("ICE CREAM").call("E").guessing("ICE CREAM")
+
+        assertEquals(listOf('I', 'C', 'C', 'R', 'A', 'M').map(Hangman::write), guessed.drawing.filter { it.guess != null }.map { Hangman.legalMoves(it, ann).single() }.toList())
+        assertEquals(listOf(0, 1), listOf(guessed, guessed.drawing.last()).map { it.points[cat] })
+    }
+
+    @Test
     fun guessersTakeTurnsAndTheSetterNeverGuesses() {
         val set = dealt().set("BANANA")
         assertEquals(listOf(bea, cat, bea), listOf(set, set.call("A"), set.call("AZ")).map { it.guesser })
@@ -63,7 +99,7 @@ class HangmanTest : GameContract<HangmanState>(Hangman) {
         val solving = Hangman.play(dealt().set("BANANA"), bea, Hangman.solve)
 
         assertEquals(listOf(Hangman.thinkAgain, Hangman.guessWord("______")), Hangman.legalMoves(solving, bea))
-        assertEquals(listOf("A"), Hangman.play(solving, bea, Hangman.thinkAgain).call("A").guesses)
+        assertEquals("A", Hangman.play(solving, bea, Hangman.thinkAgain).calling('A').guess)
     }
 
     @Test
@@ -128,6 +164,35 @@ class HangmanTest : GameContract<HangmanState>(Hangman) {
         assertEquals(listOf(Hangman.useAnyway("RECEEVE")), Hangman.legalMoves(asked.set("RECEEVE"), ann))
         assertEquals("RECIEVE", asked.set("RECIEVE").word)
         assertEquals("I ATE A PIE", dealt().set("I ATE A PIE").word)
+    }
+
+    private val signed = Rules.DEFAULT.with(Hangman.numbersOption, true).with(Hangman.batOption, true)
+
+    @Test
+    fun numbersAndTheBatmanSymbolAreInAWordOnlyByTheHouseRules() {
+        fun signs(rules: Rules) = Hangman.legalMoves(dealt(rules = rules), ann).filterIsInstance<Move.Write>().single().signs
+
+        assertEquals(listOf("", "1234567890", "^"), listOf(Rules.DEFAULT, Rules.DEFAULT.with(Hangman.numbersOption, true), Rules.DEFAULT.with(Hangman.batOption, true)).map(::signs))
+        assertFalse(Hangman.call('7') in Hangman.legalMoves(dealt().set("BANANA"), bea))
+    }
+
+    @Test
+    fun signsAreCalledWrittenInAndGuessedAsLettersAre() {
+        val set = dealt(rules = signed).set("7 UP ^^")
+        assertEquals(listOf(Written("_ __ __")), set.lines)
+
+        val called = set.calling('^')
+        assertEquals("calls 🦇", called.said?.text)
+        assertEquals(listOf("_ __ __", "_ __ ^_", "_ __ ^^"), called.drawing.map { it.lines.single().text }.toList())
+
+        assertEquals(1, called.drawing.last().guess("7 UP ^^").points[cat])
+        assertEquals(listOf(Written("_ __ __"), Written("8", isCrossed = true)), set.call("8").lines)
+    }
+
+    @Test
+    fun onlyWordsOfLettersAloneAreLookedUp() {
+        assertEquals("BATMAN ^ 1989", dealt(rules = signed).set("BATMAN ^ 1989").word)
+        assertEquals("RECIEVE 2", dealt(rules = signed).set("RECIEVE 2").unlisted)
     }
 
     @Test

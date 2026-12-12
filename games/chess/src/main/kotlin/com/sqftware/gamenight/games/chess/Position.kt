@@ -41,8 +41,21 @@ private val ChessRole.steps get() = when (this) {
  * [unmoved] have yet to move, and a pawn that has just gone two squares can be taken on the one it has [passed]. Two alike allow the same moves.
  */
 data class Position(val men: Map<Square, Chessman>, val turn: PieceColor = PieceColor.WHITE, val unmoved: Set<Square> = emptySet(), val passed: Square? = null) {
-    /** Every move that does not leave the mover's own king in check. */
-    internal val legal: List<Step> by lazy { men.filterValues { it.color == turn }.keys.flatMap(::stepsFrom).filterNot { after(it).isInCheck(turn) } }
+    private val movers get() = men.filterValues { it.color == turn }.keys
+
+    /** Every move there is, were it not for the mover's own king. */
+    internal val open: List<Step> by lazy { movers.flatMap(::stepsFrom) }
+
+    /** Those that do not leave that in check. */
+    internal val legal: List<Step> by lazy { open.filterNot { after(it).isInCheck(turn) } }
+
+    /** Every move that the men would have with none in their way, and any pawn something to take. */
+    internal val imagined: List<Step> get() = movers.flatMap { from ->
+        val man = men.getValue(from)
+        val taking = if (man.role == ChessRole.PAWN) listOf(-1, 1).map { from.toward(it, turn.forward) }.filter { it in board }.map { Step(from, it) } else emptyList()
+
+        (copy(men = mapOf(from to man), passed = null).stepsFrom(from) + taking).filter { men[it.to]?.color != turn }
+    }
 
     val isCheck: Boolean get() = isInCheck(turn)
 

@@ -21,9 +21,13 @@ export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritt
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
-const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? /^[A-Z]+( [A-Z]+)*$/ : /^[A-Z]+$/).test(move.text);
-const coversOther = (offered, move) => JSON.stringify(offered.most ? { ...offered, positions: move.positions } : offered) === JSON.stringify(move)
-    && (!offered.most || move.positions.every((position) => offered.positions.includes(position)));
+
+/** Whether a key is one for a letter, or for one of the signs that there are. */
+export const isKey = ({ signs = '' }, key) => /^[A-Z]$/.test(key) || signs.includes(key);
+
+const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
+const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
+    && (!most || move.positions.every((position) => offered.positions.includes(position)));
 
 /**
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
@@ -48,7 +52,7 @@ export class Offer {
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.pieces)]));
         this.#plays = kind('play');
         this.#swaps = kind('swap');
-        this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && /^[A-Z]$/.test(word)).map((say) => [say.word, say]));
+        this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
         this.says = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
         [this.write] = kind('write');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
@@ -141,10 +145,10 @@ export class Offer {
         return { from: pile, positions: [position], among: this.#cards.get(pile) };
     }
 
-    /** What is typed once a key has been: a letter, a space, or Backspace for the last of them to go. */
+    /** What is typed once a key has been: a letter, a sign, a space, or Backspace for the last of them to go. */
     type(key) {
         const { text, most, spaced } = this.typed;
-        const fits = text.length < most && (key !== ' ' || (spaced && /[A-Z]$/.test(text)));
+        const fits = text.length < most && (isKey(this.typed, key) || (key === ' ' && spaced && /[^ ]$/.test(text)));
 
         return { ...this.typed, text: key === 'Backspace' ? text.slice(0, -1) : fits ? text + key : text };
     }

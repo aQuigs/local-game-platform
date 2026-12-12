@@ -34,7 +34,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private infix fun Sort.at(face: Any) = Thrown(this, "$face")
+private infix fun Sort.at(face: Any) = Thrown(this, "$face", from = Seat(0))
+
+private infix fun Side.of(seat: Seat) = copy(thrown = thrown.map { it.copy(from = seat) })
 
 class DiceJiuJitsuContractTest : GameContract<DiceJiuJitsuState>(DiceJiuJitsu) {
     @Test
@@ -105,8 +107,9 @@ class VerdictTest {
     }
 
     @Test
-    fun anAceBeatsAnyOtherCard() {
+    fun anAceBeatsAnyOtherCardButInASquareOff() {
         assertVerdict("1", CARDS at "A", CARDS at "K")
+        assertVerdict("2", CARDS at "A", CARDS at "K", inSquareOff = true)
         assertVerdict("1", CARDS at "Q", CARDS at "J")
         assertVerdict("war", CARDS at "Q", CARDS at "Q")
         assertVerdict("war", CARDS at "A", CARDS at "A")
@@ -120,7 +123,7 @@ class DiceJiuJitsuTest {
     private val plenty = listOf(LARGE_RED, MEDIUM_BLUE, TWENTY)
 
     /** A bout whose last dice are still rolling. */
-    private fun bout(one: Side, two: Side, rules: Rules = Rules.DEFAULT, seed: Long = 1) = DiceJiuJitsuState(mapOf(a to one, b to two), rules, seed, Step.Rolling)
+    private fun bout(one: Side, two: Side, rules: Rules = Rules.DEFAULT, seed: Long = 1) = DiceJiuJitsuState(mapOf(a to (one of a), b to (two of b)), rules, seed, Step.Rolling)
 
     private fun side(vararg thrown: Thrown, hat: List<Sort> = plenty, graveyard: List<Sort> = emptyList()) = Side(hat, graveyard, thrown.toList())
 
@@ -257,6 +260,25 @@ class DiceJiuJitsuTest {
     }
 
     @Test
+    fun theDiceOfAWarAreStillToBeWonOnceAQueenTurnsItsSquareOffAround() {
+        fun thrown(isQueen: Boolean) = withLuck({ seed ->
+            val queen = won("Q", theirs = side(hat = listOf(FOUR, EIGHT, CARDS)), seed = seed).picks(a, FOUR).picks(b, EIGHT)
+
+            queen.copy(sides = mapOf(a to (queen.side(a).copy(thrown = listOf(TWENTY at 10)) of b), b to (queen.side(b).copy(thrown = listOf(CARDS at 10)) of b))).onward()
+        }) { (it.side(b).thrown.last().face == "Q") == isQueen }.onward()
+
+        val around = thrown(isQueen = true)
+        assertEquals(listOf(TWENTY) to listOf(CARDS), around.side(a).thrown.map { it.sort } to around.side(b).thrown.map { it.sort })
+        assertEquals(a to listOf(CARDS), around.squareOff to around.side(b).graveyard)
+
+        assertEquals("all back with their owner", listOf(TWENTY, CARDS, CARDS), thrown(isQueen = false).side(b).hat)
+
+        val same = around.picks(a, MEDIUM_BLUE).picks(b, MEDIUM_BLUE)
+        assertEquals("and so they are if nobody wins it then", setOf(TWENTY, CARDS), same.side(b).run { hat + graveyard }.toSet())
+        assertEquals(listOf(MEDIUM_BLUE), same.side(a).graveyard)
+    }
+
+    @Test
     fun aHatThatRunsShortInASquareOffLosesIt() {
         val queen = won("Q", theirs = side(hat = listOf(FOUR, EIGHT, TWELVE))).picks(a, FOUR).picks(b, EIGHT)
         val war = queen.copy(sides = mapOf(a to queen.side(a).copy(thrown = listOf(FOUR at 3)), b to queen.side(b).copy(thrown = listOf(EIGHT at 3)))).onward()
@@ -294,16 +316,25 @@ class DiceJiuJitsuTest {
     }
 
     @Test
+    fun tapsAreHeldOnlyWhereAChoiceTakesThePlaceOfTheButtonToCollect() {
+        fun DiceJiuJitsuState.holdsTaps() = DiceJiuJitsu.view(this, a).holdsTaps
+        val ace = won("A", over = CARDS at "10")
+
+        assertEquals(listOf(true, true), listOf(ace, won("K", over = CARDS at "Q")).map { it.holdsTaps() })
+        assertEquals(listOf(false, false, false), listOf(bout(side(TWENTY at 7), side(FOUR at 1)).onward(), won("K"), ace.plays(a, swapHats)).map { it.holdsTaps() })
+    }
+
+    @Test
     fun withTwoAcesEachCallsTheOthersDiceAndKeepsWhatItCalledRight() {
         val calling = bout(side(CARDS at "A", hat = listOf(FOUR)), side(CARDS at "A", hat = listOf(EIGHT, EIGHT))).onward()
         assertEquals(listOf(8, 4), listOf(a, b).map { calling.moves(it).size })
 
         fun call(seat: Seat, face: Int) = Move.Play(hand(seat), listOf(face - 1), dice(seat.other), word = "Call")
-        val thrown = withLuck({ seed -> calling.copy(seed = seed).plays(a, call(a, 5)).plays(b, call(b, 3)) }) { it.side(a).thrown.last() == FOUR at 2 && it.side(b).thrown.last() == EIGHT at 5 }.onward()
+        val thrown = withLuck({ seed -> calling.copy(seed = seed).plays(a, call(a, 5)).plays(b, call(b, 3)) }) { state -> listOf(a, b).map { state.side(it).thrown.last().face } == listOf("2", "5") }.onward()
         assertEquals(listOf(EIGHT) to listOf(FOUR), thrown.side(a).graveyard to thrown.side(a).hat)
         assertEquals("has none left to call", emptyList<Move>(), thrown.moves(b))
 
-        val last = withLuck({ seed -> thrown.copy(seed = seed).plays(a, call(a, 5)) }) { it.side(b).thrown.last() != EIGHT at 5 }.onward()
+        val last = withLuck({ seed -> thrown.copy(seed = seed).plays(a, call(a, 5)) }) { it.side(b).thrown.last().face != "5" }.onward()
         assertEquals(listOf(EIGHT, CARDS) to listOf(CARDS), last.side(a).graveyard to last.side(b).graveyard)
         assertTrue(last.step is Step.Picking)
     }

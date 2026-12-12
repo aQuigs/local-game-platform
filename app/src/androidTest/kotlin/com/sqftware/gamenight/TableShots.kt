@@ -36,8 +36,11 @@ import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
+import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
+import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
@@ -55,6 +58,7 @@ import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
@@ -82,6 +86,8 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.square
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.table.HandOrders
@@ -92,6 +98,7 @@ import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.bidTag
+import com.sqftware.gamenight.ui.table.keyTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.theme.DiceSet
@@ -447,7 +454,8 @@ class TableShots {
     /** A whole game, as the seat [table] is seen from finds it after each move. */
     private fun <S> Game<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot> {
         val random = Random(seed)
-        val matches = generateSequence(Match.start(this, table.players.size, rules, seed)) { match ->
+        // Moves are shown, for whoever plays at random to have some sense
+        val matches = generateSequence(Match.start(this, table.players.size, rules.with(showMoves, true), seed)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
         }
 
@@ -487,9 +495,10 @@ class TableShots {
     @Test
     fun aTurnOfGuessWho() {
         val two = HandTable(2)
+        fun Snapshot.down(kind: PieceKind) = view.piles.filter { it.kind == kind }.flatMap { it.pieces }.count { (it as? Portrait)?.isUp == false }
 
         for (down in listOf(0, 6)) {
-            GuessWho.shoot(two, "guesswho-$down") { now -> Move.Say("End turn") in now.moves && now.view.piles.flatMap { it.pieces }.count { (it as? Portrait)?.isUp == false } == down }
+            GuessWho.shoot(two, "guesswho-$down") { now -> Move.Say("End turn") in now.moves && now.down(PieceKind.PORTRAIT) == down && now.down(PieceKind.TRAY) >= down / 2 }
         }
         shootTurned("guesswho-6")
 
@@ -497,6 +506,50 @@ class TableShots {
         pick(guess.from, *guess.positions.toIntArray())
         compose.shoot("guesswho-picked")
         GuessWho.shootWon("guesswho")
+    }
+
+    @Test
+    fun aWordOfHangmanWithNumbersAndTheBatmanSymbol() {
+        val rules = Rules.DEFAULT.with(Hangman.numbersOption, true).with(Hangman.batOption, true)
+        val (setter, bea, cat) = seats(3)
+        var match = Match.start(Hangman, players = 3, rules, seed = 0)
+
+        fun play(seat: Seat, move: Move) {
+            match = checkNotNull(match.play(seat, move, match.version))
+        }
+        fun shoot(seat: Seat, name: String, typed: String = ""): WrittenLink {
+            val link = match.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) }
+
+            show(HandTable(3, seat), listOf(link), host, game = Hangman)
+            typed.forEach { compose.onNodeWithTag(keyTag(it)).performClick() }
+            compose.shoot("hangman-$name")
+
+            return link
+        }
+
+        shoot(setter, "think", typed = "BATMAN 1989 ^")
+        play(setter, match.snapshot(setter).moves.filterIsInstance<Move.Write>().single().copy(text = "BATMAN 1989 ^"))
+
+        for ((seat, letter) in listOf(bea to '9', cat to 'A', bea to '7', cat to '0')) {
+            play(seat, Hangman.call(letter))
+            while (match.snapshot(setter).moves.isNotEmpty()) play(setter, match.snapshot(setter).moves.single())
+        }
+
+        // Drawn while it is watched, and not there from the start, for all of it to be seen to have been
+        play(bea, Hangman.call('^'))
+        val watched = shoot(setter, "write")
+        play(setter, match.snapshot(setter).moves.single())
+        compose.runOnUiThread { watched.snapshots.value = match.snapshot(setter) }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.shoot("hangman-written")
+
+        shoot(cat, "call")
+        window = DpSize(360.dp, 640.dp)
+        shoot(cat, "call-small")
+        window = null
+
+        showSetup(Hangman, rules)
+        compose.shoot("hangman-setup")
     }
 
     @Test
@@ -522,6 +575,22 @@ class TableShots {
         Clue.shoot(three, "clue-wrong") { Move.Say("Put them back") in it.moves }
     }
 
+    @Test
+    fun aTurnOfLife() {
+        fun Snapshot.says(word: String) = moves.any { it is Move.Say && it.word == word }
+
+        for (players in listOf(2, 6)) {
+            Life.shoot(HandTable(players), "life-$players-spin") { now -> now.says("Buy") && now.says("Pay off a loan") && now.view.facts.any { it.label == "Insured" } }
+        }
+        val three = HandTable(3)
+        Life.shoot(three, "life-start") { it.says("College") }
+        Life.shoot(three, "life-read") { it.says("Skip") && it.view.ask == "Go to night school?" }
+        Life.shoot(three, "life-career") { it.view.ask == "Pick a career" }
+        Life.shoot(three, "life-buy") { now -> now.says("Done") && now.moves.size > 6 }
+        Life.shoot(three, "life-retire") { it.says("Millionaire Estates") }
+        Life.shootWon("life")
+    }
+
     private val TableView.pieces get() = piles.filter { it.place is PilePlace.Cell }.sumOf { it.pieces.size }
 
     private fun Game<*>.shootWon(name: String) {
@@ -537,7 +606,7 @@ class TableShots {
         val rules = listOf(Blackjack.surrenderOption, Blackjack.insuranceOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
         val five = HandTable(5)
 
-        Blackjack.shoot(five, "blackjack-bets", rules) { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(5) in now.moves }
+        Blackjack.shoot(five, "blackjack-bets", rules) { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(10) in now.moves }
         Blackjack.shoot(five, "blackjack-won", rules) { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
         Blackjack.shoot(five, "blackjack-choices", rules) { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
         Blackjack.shoot(five, "blackjack-insurance", rules) { Blackjack.insure in it.moves }
@@ -776,6 +845,28 @@ class TableShots {
 
         show(three, long, hand.indices.filter { (hand[it] as Card).rank >= Rank.QUEEN }.map { three.play(it) })
         compose.shoot("table-3-far-cards")
+    }
+
+    /** As dealt, with a piece picked, and after it was tried where it cannot go. */
+    private fun <S> Game<S>.shootHidden(name: String, pile: PileId, position: Int, to: PileId) {
+        val two = HandTable(2)
+        val links = Match.start(this, two.players.size, Rules.DEFAULT, seed = 1).hosted()
+
+        compose.runOnUiThread { compose.activity.setContent { GameNightTheme { TableScreen(two.players, links.take(1), host, this.name) } } }
+        compose.settle()
+        compose.shoot("hidden-$name")
+        pick(pile, position)
+        compose.shoot("hidden-$name-picked")
+        touch(to)
+        compose.shoot("hidden-$name-refused")
+    }
+
+    @Test
+    fun movesThatTheirPlayerHasToFind() {
+        showSetup(Kings)
+        compose.shoot("hidden-setup")
+        Kings.shootHidden("kings", Kings.hand(Seat(0)), position = 0, Kings.sides[0])
+        Chess.shootHidden("chess", square("a1").pile, position = 0, square("a5").pile)
     }
 
     private fun showSetup(game: Game<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {

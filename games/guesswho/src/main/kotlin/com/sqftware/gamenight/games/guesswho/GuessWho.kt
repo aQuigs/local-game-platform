@@ -18,7 +18,6 @@ import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.other
@@ -32,6 +31,8 @@ data class GuessWhoState(
     /** Who each seat is, for the other to find out. */
     val secrets: List<Person>,
     val turn: Seat,
+    /** The order in which the faces of either tray seem to go down to whoever is across from it, which tells how many have and not who. */
+    val falls: List<Int>,
     /** The seats that have turned up their own cards. Until both have, nobody is asked anything. */
     val ready: Set<Seat> = emptySet(),
     /** Who still stands on each seat's tray. */
@@ -74,17 +75,19 @@ object GuessWho : Game<GuessWhoState> {
 
     fun mystery(seat: Seat) = PileId("mystery", seat)
 
+    fun tray(seat: Seat) = PileId("tray", seat)
+
     override fun howToPlay(rules: Rules) = listOf(
         "You are each dealt a yellow card with a mystery person on it. Turn yours over to see who you are. Find out who the other player is before they find out who you are. You are never both the same person.",
         "On your turn, ask the other player one yes-or-no question out loud, like “Do you wear glasses?” They answer for the person on their card.",
-        "Then tap everyone it can't be to flip them down, and end your turn. Tap one again to stand it back up.",
+        "Then tap everyone it can't be to flip them down, and end your turn. Tap one again to stand it back up. You see how many the other player has flipped down, but not who: which ones seem to fall is random.",
         "Once you think you know, guess instead of asking. If you're right, you win. " + if (rules[forgivesOption]) "If you're wrong, your turn is over." else "If you're wrong, you lose!",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): GuessWhoState {
         val random = Random(seed)
 
-        return GuessWhoState(rules[forgivesOption], Person.entries.shuffled(random).take(players), seats(players).random(random))
+        return GuessWhoState(rules[forgivesOption], Person.entries.shuffled(random).take(players), seats(players).random(random), Person.entries.indices.shuffled(random))
     }
 
     override fun choices(state: GuessWhoState, seat: Seat): List<Choice<GuessWhoState>> = state.copy(said = null).run {
@@ -101,21 +104,29 @@ object GuessWho : Game<GuessWhoState> {
 
     override fun view(state: GuessWhoState, seat: Seat): TableView {
         val sought = state.secretOf(seat.other).takeIf { state.winner != null }
-        val (frame, tray) = if (seat.index == 0) Frame.RED to Shade.RED_TRAY else Frame.BLUE to Shade.BLUE_TRAY
 
-        fun cell(index: Int) = PilePlace.Cell(index % ACROSS, index / ACROSS, tray)
+        fun cell(index: Int) = PilePlace.Cell(index % ACROSS, index / ACROSS, seat.frame.tray)
 
         fun pile(id: PileId, label: String, portrait: Portrait?, place: PilePlace, glow: Glow? = null) =
             PileView(id, label, PileLayout.STACK, listOf(portrait), place, kind = PieceKind.PORTRAIT, glow = listOfNotNull(glow).associateBy { 0 })
 
         // Whoever it was stands up at the end, even if flipped down by mistake
         val faces = Person.entries.mapIndexed { index, person ->
-            pile(face(person, seat), person.word, Portrait(person, frame, person in state.upFor(seat) || person == sought), cell(index), Glow.WON.takeIf { person == sought })
+            pile(face(person, seat), person.word, Portrait(person, seat.frame, person in state.upFor(seat) || person == sought), cell(index), Glow.WON.takeIf { person == sought })
         }
         val mine = pile(mystery(seat), "Your person", Portrait(state.secretOf(seat)).takeIf { seat in state.ready }, cell(faces.size))
         val theirs = pile(mystery(seat.other), "", portrait = null, PilePlace.AtSeat)
 
-        return TableView(faces + mine + theirs, state.said ?: state.prompt(seat), seats(2).map { Fact("Faces up", "${state.upFor(it).size}", setOf(it)) })
+        return TableView(faces + mine + theirs + state.behind(seat.other), state.said ?: state.prompt(seat), seats(2).map { Fact("Faces up", "${state.upFor(it).size}", setOf(it)) })
+    }
+
+    private val Seat.frame get() = if (index == 0) Frame.RED else Frame.BLUE
+
+    /** The tray of [seat] from across the table. */
+    private fun GuessWhoState.behind(seat: Seat): PileView {
+        val down = falls.take(Person.entries.size - upFor(seat).size)
+
+        return PileView(tray(seat), "${down.size} flipped down", PileLayout.ROW, falls.indices.map { Portrait(person = null, seat.frame, it !in down) }, kind = PieceKind.TRAY)
     }
 
     private fun GuessWhoState.flips() = Person.entries.map { person ->

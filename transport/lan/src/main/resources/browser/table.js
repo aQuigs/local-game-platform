@@ -42,9 +42,8 @@ const ASPECT = 1.4;
 const PEEK = .36;
 const APART = .12;
 
-// Piles around another are squeezed before their cards are narrower than this many pixels, but no shorter than so many cards
-const READABLE = 40;
-const SHORTEST = 3;
+// A pile around another grows no longer than so many cards, and those between the first and the last then close up
+const LONGEST_SPOKE = 3;
 
 // With its suits as plain type and not as emoji
 const plain = (text) => text?.replace(/[♣♦♥♠]/g, '$&\uFE0E');
@@ -92,10 +91,10 @@ function scoreCards({ side, points }, called) {
 const emptyPlace = (looks = '', onclick = undefined) => h(onclick ? 'button' : 'div', { class: `card empty ${looks}`, onclick, 'aria-label': 'empty place' });
 
 /** How a pile around another lies, in card widths from its middle. The app's `Spoke` has why each thing is as it is. */
-function spoke({ pieces, place }, most) {
+function spoke({ pieces, place }) {
     const [right, down] = DIRECTIONS[place.direction];
     const [x, y] = [right, down].map((part) => part / Math.hypot(right, down));
-    const length = ASPECT + PEEK * (Math.max(Math.min(pieces.length, most), 1) - 1);
+    const length = ASPECT + PEEK * (Math.max(Math.min(pieces.length, LONGEST_SPOKE), 1) - 1);
     const start = !right ? ASPECT / 2 + APART : !down ? .5 + APART : .5 + Math.SQRT2 * (.5 + APART);
     const middle = start + length / 2;
 
@@ -109,23 +108,21 @@ function spoke({ pieces, place }, most) {
     };
 }
 
-/** How a pile and those `around` it lie, none longer than `most` cards make it, and the room that takes. */
-function laid(around, most) {
-    const lies = [{ x: 0, y: 0, turn: 0, width: 1, height: ASPECT }, ...around.map((pile) => spoke(pile, most))];
-    const reach = (way) => Math.max(...lies.map(way));
+/** How a pile and those `around` it lie, and the room that takes: as much on each side, so that the pile stays in the middle however long the others are. */
+function laid(around) {
+    const lies = [{ x: 0, y: 0, turn: 0, width: 1, height: ASPECT }, ...around.map(spoke)];
+    const across = Math.max(...lies.map(({ x, width }) => Math.abs(x) + width / 2));
+    const down = Math.max(...lies.map(({ y, height }) => Math.abs(y) + height / 2));
 
-    return { lies, room: { left: reach(({ x, width }) => width / 2 - x), right: reach(({ x, width }) => width / 2 + x), up: reach(({ y, height }) => height / 2 - y), down: reach(({ y, height }) => height / 2 + y) } };
+    return { lies, room: { left: across, right: across, up: down, down } };
 }
 
-/** Whether there is room for cards that can be read, as style.css has it. */
-const isReadable = ({ room: { left, right, up, down } }) => Math.min((innerWidth - 40) / (left + right), (.71 * innerHeight - 250) / (up + down)) >= READABLE;
-
 /** How wide each piece of a pile is, side by side in rows in a cell so `wide` and `tall`, as the app's Board has it. */
-function inRows({ layout, pieces }, { isCard, aspect = 1 }, wide, tall, most) {
-    const count = layout === 'SPREAD' ? Math.max(pieces.length, 1) : 1;
+function inRows({ layout, pieces, gaps = [] }, { isCard, isBuiltIn, isThick, aspect = 1 }, wide, tall, most) {
+    const count = layout === 'SPREAD' ? Math.max(pieces.length + gaps.length, 1) : 1;
     const widest = (across) => Math.min(wide / across, tall / (Math.ceil(count / across) * aspect));
 
-    return Math.min(Math.max(...Array.from({ length: count }, (_, at) => widest(at + 1))), isCard ? Infinity : most);
+    return Math.min(Math.max(...Array.from({ length: count }, (_, at) => widest(at + 1))), isCard || isBuiltIn || isThick ? Infinity : most);
 }
 
 const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
@@ -157,6 +154,9 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
     const pileAt = (id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id));
 
+    // Where its player is to find out what can be done, what may be tried looks like anything else
+    const can = view.hidesMoves ? 'untold' : 'can';
+
     /** How a card of a pile looks and what clicking it does. A pile that a pick can go to is clicked for that, even one to pick from. */
     function touch(pile, position) {
         const key = keyOf(pile.id);
@@ -164,11 +164,11 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         if (isHidden && pile.secret) return ['whole', act.peek];
         // Their name alone is ringed
-        if (move) return [move.type === 'point' ? 'whole' : 'whole can', () => act.play(move)];
-        if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : 'whole can', () => act.lift(key)];
+        if (move) return [move.type === 'point' ? 'whole' : move.type === 'flip' ? 'whole can' : `whole ${can}`, () => act.play(move)];
+        if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
         if (!offer.sources.has(key)) return [];
 
-        const looks = offer.isPicked(key, position) ? 'picked' : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? 'can' : 'dim';
+        const looks = offer.isPicked(key, position) ? 'picked' : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? can : 'dim';
         return [looks, offer.canTouch(key, position) ? () => act.touch(key, position) : undefined];
     }
 
@@ -186,7 +186,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
         if (!pile.pieces.length && placeOf(pile) === 'middle' && !touch(clicked).length) return null;
 
-        const { pile: kind } = lookOf(pile);
+        const { pile: kind, isOne } = lookOf(pile);
         const stacked = pile.layout === 'STACK';
         const isLoose = pile.layout === 'LOOSE';
         const fanned = isFanned(pile);
@@ -206,7 +206,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), style: style({ count: slots.length }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips ? drawStacks(pile.chips) : drawChips(pile.chips),
@@ -256,8 +256,8 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const isTurned = upright[0].place.shade === 'PIT' && isWide.matches;
         const across = Math.max(...upright.map(({ place }) => place.column + place.columns));
         const turn = ({ row, column, rows: tall, columns: wide, ...place }) => ({ ...place, row: across - column - wide, column: row, rows: wide, columns: tall });
-        // The farthest first, for what stands nearer to be in front of it
-        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => a.place.row - b.place.row);
+        // What is part of the board and then the farthest first, for what stands nearer to be in front of it
+        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => Boolean(lookOf(b).isBuiltIn) - Boolean(lookOf(a).isBuiltIn) || a.place.row - b.place.row);
 
         const isChoosing = cells.some(({ place }) => place.shade === 'CHOICE');
         const print = PRINTED[view.board];
@@ -273,6 +273,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         function cell(pile) {
             const { row, column, shade, rows: tall, columns: wide, part } = pile.place;
+            const long = tall * (tallest || (sort === 'laid' ? aspect : 1));
             if (pile.layout === 'ROW') return h('div', { class: 'cell lined', style: `grid-area: ${row + 1} / 1 / auto / -1` }, spot(pile));
 
             const isDotted = shade === 'FELT' && [2, columns - 2].includes(column) && [2, rows - 2].includes(row);
@@ -286,6 +287,8 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
+            const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, (print?.columns ?? 24) / 12)) : [];
+            const isAcross = look.isThick && pile.layout === 'STACK' && across > upright;
             const preview = isWhole && pile.turned?.[offer.pick?.positions[0]];
             const isUpright = shade === 'HOLES';
             const isMarquee = shade === 'MARQUEE';
@@ -293,10 +296,10 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''}`;
+            const marked = `cell ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''}`;
             const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : pile.layout === 'SPREAD' ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
-            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${inRows(pile, look, wide, tall * (tallest || 1), (print?.columns ?? 24) / 12)}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
+            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}`;
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
@@ -305,7 +308,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
                 PRINT[shade] && h('span', { class: 'print' }, h('b', {}, PRINT[shade]), shade !== 'STAR' && h('i', {}, `${shade.replace('_', ' ')} SCORE`)),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
-                shown.map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''), pile.counts && h('b', {}, `${pile.counts[position]}`))),
+                alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${position}` }, position !== undefined && drawPiece(pile, position, position === top && !isWhole && looks !== 'dim' ? looks : ''), pile.counts && h('b', {}, `${pile.counts[position]}`))),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`));
         }
@@ -313,11 +316,11 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const sort = printed ? `printed ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => place.shade === 'BARE') ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
         // In the room of the board that they take the place of, for all to stay where it is
-        if (isChoosing) return h('div', { class: 'board around', style: style(print) }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
+        if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
 
         const { aspect } = lookOf(cells[0]);
 
-        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }) }, slant?.sheet(cells), cells.map(cell));
+        return h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''}`, style: style({ columns, rows, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }) }), ...purse() }, slant?.sheet(cells), cells.map(cell));
     }
 
     /** A pile with those around it, if any. */
@@ -326,9 +329,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         if (!around.length) return spot(pile);
         if (around.some(({ layout }) => layout === 'CHAIN')) return chains(pile, around);
 
-        let most = Math.max(...around.map(({ pieces }) => pieces.length));
-        while (most > SHORTEST && !isReadable(laid(around, most))) most -= 1;
-        const { lies, room } = laid(around, most);
+        const { lies, room } = laid(around);
 
         return h('div', { class: 'wheel', style: style(room) }, [pile, ...around].map((each, at) => h('div', { style: style(lies[at]) }, spot(each))));
     }
@@ -348,6 +349,9 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             (whose(pile) === undefined ? wheel(pile) : piles.findIndex((other) => whose(other) === whose(pile)) === at && owned(whose(pile)))));
     }
 
+    /** Marks where the cash of a seat is, or with none the bank's, as the app's `purse`. */
+    const purse = (seat) => view.cash && { 'data-purse-of': seat ?? 'bank', 'data-cash': seat === undefined ? -view.cash.reduce((sum, each) => sum + each, 0) : view.cash[seat] };
+
     /** What the table keeps that no pile shows: for a seat, or with none for everyone. */
     function factsOf(seat) {
         const facts = (view.facts ?? []).filter(({ seats: whose = [] }) => (seat === undefined ? !whose.length : whose.includes(seat)));
@@ -364,7 +368,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
 
         const isSecret = view.facts?.some((fact) => fact.isSecret && fact.seats?.includes(seat));
 
-        return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)) },
+        return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)), ...purse(seat) },
             h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
     }
 
@@ -482,7 +486,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: paper, PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]) };
+    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]) };
     const wholes = view.piles.filter(({ kind }) => kind in whole);
     const sheets = wholes.filter(({ kind }) => kind === 'PAD');
     const shared = pilesOf(undefined, ['seat', 'middle', 'owned']);
@@ -513,7 +517,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
                 hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),
-                view.hasKeyboard ? keyboard(offer, act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
+                view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
                 h('div', { class: 'buttons' }, buttons()),
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),

@@ -9,8 +9,10 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.pieces.bills
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
 
@@ -92,15 +94,44 @@ fun travels(before: TableView, now: TableView, dropped: (PiecePlace) -> Boolean 
     return (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
 }
 
-/** [chips] that go [from] one place for them [to] another. */
-data class Payment(val from: PileId, val to: PileId, val chips: List<Int>)
+/**
+ * What each piece that [travels] is seen as on its way: what it is, or where it ends up hidden, what it was. But where more than one
+ * pile hides more than it did, as when a deck that runs out is made anew, nobody can tell which went where, and only their backs are seen.
+ */
+fun facesOnTheWay(before: TableView, now: TableView, travels: Map<PiecePlace, PiecePlace> = travels(before, now)): Map<PiecePlace, Piece?> {
+    val hid = before.piles.associate { it.id to it.hidden }
+    val isPlain = now.piles.count { it.hidden > (hid[it.id] ?: 0) } <= 1
 
-/** What has been paid since [before], by the piles with less on them than they had to those with more. */
+    return travels.mapValues { (to, from) -> now[to] ?: before.inSight(from).takeIf { isPlain } }
+}
+
+private val PileView.hidden: Int get() = pieces.count { it == null }
+
+/** Chips, or where they [areBills] those, of such [worths] that go [from] one place for them [to] another. */
+data class Payment(val from: PileId, val to: PileId, val worths: List<Int>, val areBills: Boolean = false)
+
+/** Where the cash of [seat] is, or with none the bank's. */
+fun purse(seat: Seat?): PileId = PileId("$", seat)
+
+/** More than sit at any table: another one's host could send any number. */
+private const val SEATS = 32
+
+private val TableView.stakes get() = piles.filter { it.isForChips }.associate { it.id to it.chips }
+
+private val TableView.purses get() = if (cash.isEmpty()) emptyMap() else cash.take(SEATS).withIndex().associate { (seat, amount) -> purse(Seat(seat)) to amount } + (purse(null) to -cash.sum())
+
+/** What has been paid since [before], by whatever has less than it had to whatever has more. */
 fun payments(before: TableView, now: TableView): List<Payment> {
-    val had = before.piles.filter { it.isForChips }.associate { it.id to it.chips }
-    val (gained, lost) = now.piles.filter { it.id in had && it.isForChips }.map { it.id to it.chips.sum() - had.getValue(it.id).sum() }.filter { it.second != 0 }.partition { it.second > 0 }
+    val staked = before.stakes
 
-    return gained.flatMap { (to, more) -> lost.map { (from, less) -> Payment(from, to, chips(minOf(more, -less), most = had.getValue(from).max())) } }
+    return passed(staked.mapValues { it.value.sum() }, now.stakes.mapValues { it.value.sum() }) { from, to, amount -> Payment(from, to, chips(amount, most = staked.getValue(from).max())) } +
+        passed(before.purses, now.purses) { from, to, amount -> Payment(from, to, bills(amount), areBills = true) }
+}
+
+private fun passed(had: Map<PileId, Int>, has: Map<PileId, Int>, payment: (from: PileId, to: PileId, amount: Int) -> Payment): List<Payment> {
+    val (gained, lost) = has.filterKeys { it in had }.map { (id, amount) -> id to amount - had.getValue(id) }.filter { it.second != 0 }.partition { it.second > 0 }
+
+    return gained.flatMap { (to, more) -> lost.map { (from, less) -> payment(from, to, minOf(more, -less)) } }
 }
 
 /** Cards alike, each with where it lay: first as many as may have stayed in their piles, then the rest in the order they lie. */

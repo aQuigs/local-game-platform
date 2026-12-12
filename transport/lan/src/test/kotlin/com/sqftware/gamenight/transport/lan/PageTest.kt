@@ -17,11 +17,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** What a browser gets from a host. How the page then plays is for scripts/browser-night.py to say. */
 class PageTest {
     @get:Rule
     val deadline = hardDeadline()
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private val browsers = Browsers(pictures = "<svg/>", appId = "com.example.cards", scheme = "cards")
 
@@ -34,6 +38,14 @@ class PageTest {
     private fun HttpURLConnection.bytes() = (if (contentEncoding == "gzip") GZIPInputStream(inputStream) else inputStream).use { it.readBytes() }
 
     private fun HttpURLConnection.text() = String(bytes())
+
+    /** The scripts that are written out here, as any name in them could break. */
+    @Test
+    fun whatTheScriptsAreToldCanBeRead() = hosting(browsers) { address ->
+        val files = listOf("versions", "boards", "deeds", "prints", "app").map { name -> "$name.mjs".also { folder.newFile(it).writeText(get("$address/$name.js").text()) } }
+
+        assertEquals(0, folder.node(emptyMap(), "--input-type=module", "--eval", files.joinToString(";") { "import './$it'" }).waitFor())
+    }
 
     @Test
     fun aBrowserIsServedThePageAndEverythingItAsksFor() = hosting(browsers) { address ->
@@ -63,12 +75,16 @@ class PageTest {
     }
 
     @Test
-    fun aBrowserIsServedTheSoundOfDice() = hosting(browsers) { address ->
-        for (take in 1..6) {
-            val answer = get("$address/dice_$take.ogg")
+    fun aBrowserIsServedEverySound() = hosting(browsers) { address ->
+        val named = listOf("main.js", "roll.js").flatMap { Regex("""sound\('(\w+)'(?:, (\d))?\)""").findAll(get("$address/$it").text()) }.map { it.destructured }
+        val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } }
+        assertTrue("$files", files.containsAll(listOf("dice_6", "game_over")))
 
-            assertEquals("audio/ogg", answer.contentType)
-            assertEquals("OggS", answer.text().take(4))
+        for (file in files) {
+            val answer = get("$address/$file.ogg")
+
+            assertEquals(file, "audio/ogg", answer.contentType)
+            assertEquals(file, "OggS", answer.text().take(4))
         }
     }
 

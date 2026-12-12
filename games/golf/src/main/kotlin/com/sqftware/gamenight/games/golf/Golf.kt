@@ -134,7 +134,7 @@ object Golf : CardGame<GolfState> {
     }
 
     override fun outcome(state: GolfState): Outcome? =
-        if (state.isHoleOver && state.hole == state.rules[holesOption]) placedByLowest(state.players, state.scores::getValue) else null
+        if (state.isHoleOver && state.hole == state.rules[holesOption]) placedByLowest(state.players, score = state.scores::getValue) else null
 
     private val GolfState.everySpot get() = scores.keys.flatMap { spots(it, rules) }
 

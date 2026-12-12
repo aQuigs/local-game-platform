@@ -46,8 +46,11 @@ sealed interface Task {
 /** To flip so many more, which for a first card is done for it, and then to stay if it [isLast]. */
 data class Flips(override val seat: Seat, val left: Int = 1, val isDealt: Boolean = false, val isLast: Boolean = false) : Task
 
-/** To say whom [card] acts on. */
-data class Act(override val seat: Seat, val card: ColorCard) : Task
+/** To say whom [card] acts on, and if that is a Steal, by which [thief]. */
+data class Act(override val seat: Seat, val card: ColorCard, val thief: Thief = Thief.ANYONE) : Task
+
+/** Who may steal by a Steal: anyone, until its seat gives it away, and then only whoever it is given to. */
+enum class Thief { ANYONE, SOMEONE_ELSE, ITS_SEAT }
 
 data class Flip7State(
     val table: TableOf<ColorCard>,
@@ -98,7 +101,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         "−2 to −10 and ÷2: give it to ${if (rules.isBrutal) "anyone" else "anyone who hasn't bust"}. It comes off their score, which is halved first. ${if (rules.isBrutal) "A round can cost you points." else "A round never costs you points."}",
         "Just One More: give it to anyone who hasn't bust. They have to flip a card and then stay.",
         "Flip Four: give it to anyone who hasn't bust. They have to flip four cards. Whatever among those isn't a number waits until all four are flipped.",
-        "Swap: switch any two players' cards. Steal: take anyone's card. Discard: get rid of anyone's card.",
+        "Swap: switch any two players' cards. Steal: take anyone's card, or give it to someone who then has to. Discard: get rid of anyone's card.",
         "Brutal Mode: with seven, take $BONUS from someone else instead, if you like.".takeIf { rules.isBrutal },
     )
 
@@ -118,6 +121,8 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     val hit = Move.Say("Hit", listOf(deck))
     val stay = Move.Say("Stay")
     val reward = Move.Say("Score $BONUS extra")
+
+    val giveAway = Move.Say("Give it away")
 
     fun flip(left: Int) = Move.Say("Flip ($left to go)", listOf(deck))
 
@@ -243,15 +248,37 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
     private fun Flip7State.acts(act: Act): List<Choice<Flip7State>> = when (act.card.sign) {
         CardSign.SWAP -> everyone.flatMap { one -> everyone.filter { it.index > one.index }.flatMap { swaps(act, one, it) } }
-        CardSign.STEAL -> (everyone - act.seat).flatMap { loot(it) }.map { place ->
-            val card = table[place]
-
-            Move.Play(place.pile, listOf(place.position), line(act.seat), word = "Steal").then { copy(table = table.move(place, card.pileOf(act.seat))).used(act, "steals the ${card.title}").struckBy(card, act.seat) }
-        }
+        CardSign.STEAL -> steals(act)
         CardSign.DISCARD -> everyone.flatMap { loot(it) }.map { place ->
             Move.Play(place.pile, listOf(place.position), discard, word = "Discard").then { copy(table = table.move(place, discard)).used(act, "discards the ${table[place].title}") }
         }
-        else -> takers(act).map { to -> Move.Play(acting, listOf(table[acting].indexOf(act.card)), front(to)).then { given(act, to) } }
+        else -> takers(act).map { to -> handing(act, to).then { given(act, to) } }
+    }
+
+    private fun Flip7State.handing(act: Act, to: Seat) = Move.Play(acting, listOf(table[acting].indexOf(act.card)), front(to))
+
+    /** One that is bust has nowhere to put a card, but may still have someone else steal. */
+    private fun Flip7State.steals(act: Act): List<Choice<Flip7State>> {
+        val worthRobbing = everyone.filter { loot(it).isNotEmpty() }
+        val others = (takers(act) - act.seat).filter { (worthRobbing - it).isNotEmpty() }
+
+        fun next(task: Act, said: Notice? = null) = copy(tasks = listOf(task) + tasks.drop(1), notice = said)
+
+        if (isGivenAway(act)) {
+            return others.map { to -> handing(act, to).then { next(Act(to, act.card, Thief.ITS_SEAT), Notice("has to steal a card", to)) } }
+        }
+
+        val own = thefts(act)
+
+        return if (own.isEmpty() || others.isEmpty() || act.thief == Thief.ITS_SEAT) own else own + giveAway.then { next(act.copy(thief = Thief.SOMEONE_ELSE)) }
+    }
+
+    private fun Flip7State.isGivenAway(act: Act) = act.thief == Thief.SOMEONE_ELSE || act.seat in bust
+
+    private fun Flip7State.thefts(act: Act) = (everyone - act.seat).flatMap { loot(it) }.map { place ->
+        val card = table[place]
+
+        Move.Play(place.pile, listOf(place.position), line(act.seat), word = "Steal").then { copy(table = table.move(place, card.pileOf(act.seat))).used(act, "steals the ${card.title}").struckBy(card, act.seat) }
     }
 
     private fun Flip7State.swaps(act: Act, one: Seat, other: Seat) = loot(one).flatMap { from ->
@@ -286,6 +313,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
             rewarded != null -> Notice("flips seven!", rewarded, Sound.CHEER)
             act?.seat != seat || onward(this) != null -> null
             act.card.sign == CardSign.SWAP -> Notice("Swap any two players' cards")
+            act.card.sign == CardSign.STEAL && isGivenAway(act) -> Notice("Who has to steal?")
             act.card.sign == CardSign.STEAL || act.card.sign == CardSign.DISCARD -> Notice("${act.card.title} anyone's card")
             else -> Notice("Who gets the ${act.card.title}?")
         }
@@ -323,8 +351,13 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         val next = (if (card.sign == CardSign.HEART) act + more + waiting else more + waiting + act) + tasks.drop(1 + waiting.size)
 
         val flipped = copy(table = table.moveTop(deck, 1, if (acts) acting else card.pileOf(seat)), tasks = next).struckBy(card, seat)
-        val stayed = if (flips.isLast && seat in stillIn) flipped.out(seat, Standing.STAYED) else flipped
         val numbers = flipped.table[line(seat)]
+        val after = when {
+            // What a Just One More found waiting is still to be seen to, even if it busts its seat
+            flips.isLast -> if (seat in stillIn) flipped.out(seat, Standing.STAYED) else flipped
+            numbers.clash != null && !hasChance(seat) -> flipped.withoutActs(seat)
+            else -> flipped
+        }
         val also = when {
             card.sign == CardSign.UNLUCKY && loot(seat).isNotEmpty() -> " and loses all else"
             flips.left > 1 -> ", ${flips.left - 1} to go"
@@ -332,7 +365,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
             else -> ""
         }
 
-        return stayed.copy(notice = Notice("${if (flips.isDealt) "is dealt" else "flips"} ${card.said}$also", seat))
+        return after.copy(notice = Notice("${if (flips.isDealt) "is dealt" else "flips"} ${card.said}$also", seat))
     }
 
     private fun Flip7State.given(act: Act, to: Seat): Flip7State {
@@ -351,17 +384,20 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     /** Takes its card from those waiting to act. */
     private fun TableOf<ColorCard>.settled(act: Act, to: PileId) = move(acting, listOf(this[acting].indexOf(act.card)), to)
 
-    private fun TableOf<ColorCard>.swept(tasks: List<Task>) = tasks.filterIsInstance<Act>().fold(this) { left, act -> left.settled(act, discard) }
+    private fun Flip7State.withoutActs(seat: Seat): Flip7State {
+        val lost = tasks.filterIsInstance<Act>().filter { it.seat == seat }
+
+        return copy(table = lost.fold(table) { table, act -> table.settled(act, discard) }, tasks = tasks - lost)
+    }
 
     /** Once [card] has come to [seat], which loses all else to the unlucky one. */
     private fun Flip7State.struckBy(card: ColorCard, seat: Seat): Flip7State {
         if (card.sign != CardSign.UNLUCKY) return this
 
-        val (lost, left) = tasks.partition { it is Act && it.seat == seat }
         // From the last, so that the rest stay where they are
         val others = loot(seat).filter { table[it] != card }.asReversed()
 
-        return copy(table = others.fold(table) { table, place -> table.move(place, discard) }.swept(lost), tasks = left)
+        return copy(table = others.fold(table) { table, place -> table.move(place, discard) }).withoutActs(seat)
     }
 
     private fun Flip7State.clashed(seat: Seat): Flip7State {
@@ -375,12 +411,9 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         }
     }
 
-    /** [seat] has no more turns this round, nor cards to flip. One that is bust loses its say in who gets what, too. */
-    private fun Flip7State.out(seat: Seat, standing: Standing, did: String = "", sound: Sound? = null): Flip7State {
-        val (dropped, left) = tasks.partition { it.seat == seat && (it is Flips || standing == Standing.BUST) }
-
-        return copy(table = table.swept(dropped), standings = standings + (seat to standing), tasks = left, notice = Notice(did, seat, sound))
-    }
+    /** [seat] has no more turns this round, nor cards to flip. */
+    private fun Flip7State.out(seat: Seat, standing: Standing, did: String = "", sound: Sound? = null) =
+        copy(standings = standings + (seat to standing), tasks = tasks.filterNot { it is Flips && it.seat == seat }, notice = Notice(did, seat, sound))
 
     /** The points for seven are lost by [robbed], if it is anyone, rather than won. */
     private fun Flip7State.scored(said: Notice, robbed: Seat? = null): Flip7State {

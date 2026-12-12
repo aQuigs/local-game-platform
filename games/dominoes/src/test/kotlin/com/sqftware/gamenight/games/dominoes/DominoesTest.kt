@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.counted
 import com.sqftware.gamenight.table.dominoes
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -102,9 +103,10 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     }
 
     @Test
-    fun betweenEndsThatAreAlikeATileGoesToTheShorterSide() {
-        assertEquals(listOf(playing(ann, 0, left)), turn("6-4 4-6", "6-1 3-3", "5-5").moves(ann))
-        assertEquals(listOf(playing(ann, 0, left)), turn("", "6-1 3-3", "5-5").moves(ann))
+    fun betweenEndsThatAreAlikeATileGoesToTheShorterSideUnlessItsPlayerHasToFindThem() {
+        assertEquals(listOf(playing(ann, 0, left)), turn("6-4 4-6", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
+        assertEquals(listOf(playing(ann, 0, left)), turn("", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
+        assertEquals(listOf(playing(ann, 0, left), playing(ann, 0, right)), turn("", "6-1 3-3", "5-5").moves(ann))
     }
 
     @Test

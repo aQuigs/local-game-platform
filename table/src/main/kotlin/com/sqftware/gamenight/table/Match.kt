@@ -32,9 +32,12 @@ class Match<S> private constructor(
     val seats: List<Seat>,
     val state: S,
     val version: Int,
+    private val hidesMoves: Boolean,
     previous: Match<S>?,
-    mover: Seat?,
+    private val mover: Seat?,
     isTimeUp: Boolean = false,
+    /** Why what [mover] tried came to nothing, if it did. */
+    private val refusal: String? = null,
 ) {
     val outcome: Outcome? = game.outcome(state)
 
@@ -42,7 +45,13 @@ class Match<S> private constructor(
 
     private val choices: Map<Seat, List<Choice<S>>> = seats.associateWith { if (outcome == null && next == null) game.choices(state, it) else emptyList() }
 
-    private val moves: Map<Seat, List<Move>> = choices.mapValues { (_, offered) -> offered.map { it.move } }
+    private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (hidesMoves && offered.isNotEmpty()) game.tries(state, seat) else emptyList() }
+
+    private val moves: Map<Seat, List<Move>> = choices.mapValues { (seat, offered) ->
+        val tried = tries.getValue(seat)
+
+        tried.map { it.move } + offered.map { it.move }.filterNot { legal -> tried.any { it.move == legal || it.move.covers(legal) } }
+    }
 
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
         // The mover is offered its moves afresh even when they read the same, since its own move changed what they would do
@@ -67,7 +76,7 @@ class Match<S> private constructor(
     val isRace: Boolean get() = isPrompted && game.isContested(state)
 
     /** The match after what happens next by itself, if anything does. */
-    val onward: Match<S>? get() = next?.let { Match(game, seats, it, version + 1, previous = this, mover = null) }
+    val onward: Match<S>? get() = next?.let { then(it) }
 
     /** How long everyone has to see this before that happens. */
     val pause: Duration get() = game.pause(state)
@@ -82,7 +91,10 @@ class Match<S> private constructor(
     val timerSince: Int = if (previous != null && previous.timer == timer && !isTimeUp) previous.timerSince else version
 
     /** The match once that time is up. */
-    fun timeUp(): Match<S> = Match(game, seats, game.timeUp(state), version + 1, previous = this, mover = null, isTimeUp = true)
+    fun timeUp(): Match<S> = then(game.timeUp(state), isTimeUp = true)
+
+    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusal: String? = null) =
+        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusal)
 
     /** Every seat with a legal move. */
     val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
@@ -93,26 +105,36 @@ class Match<S> private constructor(
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
-        return Snapshot(version, game.view(state, seat), offered, offeredSince.getValue(seat), toAct, outcome, promptedSince)
+        return Snapshot(version, view(seat), offered, offeredSince.getValue(seat), toAct, outcome, promptedSince)
+    }
+
+    private fun view(seat: Seat): TableView {
+        // Alike for every seat, since a phone that several share shows what one of them sees
+        val view = game.view(state, seat).copy(hidesMoves = tries.values.any { it.isNotEmpty() })
+
+        // What was tried from a hand is nobody else's business
+        return if (refusal != null && (seat == mover || !game.hasHands)) view.copy(notice = Notice(refusal)) else view
     }
 
     /**
-     * The match after [seat] makes [move], or null when that is not legal or is stale. A move is stale once its seat has
+     * The match after [seat] makes [move], or null when that is not offered or is stale. A move is stale once its seat has
      * moved, or been offered other moves, since the snapshot numbered [seen], as when a second tap lands after the first
      * was played. Seats acting at once do not make each other stale. A move they race to make is good for as long as what
      * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see.
-     * [took] is how long after that the move was made, where it is known.
+     * [took] is how long after that the move was made, where it is known. One that was only a try changes nothing but what is said.
      */
     fun play(seat: Seat, move: Move, seen: Int, took: Duration? = null): Match<S>? {
         if (!accepts(seat, move, seen)) {
             return null
         }
 
-        val played = choices.getValue(seat).first { it.move.covers(move) }.effect(move)
+        val choice = choices.getValue(seat).firstOrNull { it.move.covers(move) }
+            ?: return then(state, mover = seat, refusal = tries.getValue(seat).first { it.move.covers(move) }.refusal(move))
+        val played = choice.effect(move)
         val clocked = if (took == null || prompts.getValue(seat)[move] == null) played else game.clocked(played, seat, took)
 
         // What it writes is no slip of its finger, so more of it may be on its way
-        return Match(game, seats, clocked, version + 1, previous = this, mover = seat.takeUnless { move is Move.Write })
+        return then(clocked, mover = seat.takeUnless { move is Move.Write })
     }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */
@@ -126,7 +148,7 @@ class Match<S> private constructor(
         fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
-            return Match(game, seats(players), game.start(players, rules, seed), version = 0, previous = null, mover = null)
+            return Match(game, seats(players), game.start(players, rules, seed), version = 0, hidesMoves = !rules[showMoves], previous = null, mover = null)
         }
     }
 }

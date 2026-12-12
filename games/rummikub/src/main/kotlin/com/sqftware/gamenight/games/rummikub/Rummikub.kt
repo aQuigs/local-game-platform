@@ -18,14 +18,18 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TileColor
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
+import com.sqftware.gamenight.table.without
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
@@ -68,7 +72,7 @@ object Rummikub : Game<RummikubState> {
 
     override val name = "Rummikub"
     override val players = 2..4
-    override val options = listOf(handsOption)
+    override val options = listOf(handsOption, showMoves)
     override val medium = PieceKind.DOMINO
     override val hasHands = true
 
@@ -79,7 +83,7 @@ object Rummikub : Game<RummikubState> {
     /** More than anyone can score, for hands won to count before points. */
     private const val HAND_WON = 100_000
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = listOfNotNull(
         "Be the first to get rid of all your tiles, by laying them on the table in sets.",
         "A set is a group or a run. A group is three or four tiles of one number, each a different color. A run is three or more numbers in a row, all one color. A joker stands for any tile.",
         "On your turn, play at least one tile. Pick tiles and tap where they go, or drag them there. If you can't or don't want to play, draw a tile from the pool, and your turn is over.",
@@ -129,6 +133,19 @@ object Rummikub : Game<RummikubState> {
         state.turn == null -> listOf(nextHand.then { state.drawingForTurn() })
         seat == state.turn -> state.plays(seat) + state.endings(seat)
         else -> emptyList()
+    }
+
+    /** Only adding to a set can go wrong. All else that is legal is so whatever its player holds. */
+    override fun tries(state: RummikubState, seat: Seat): List<Try> {
+        if (seat != state.turn) return emptyList()
+
+        val reached = state.reached(seat)
+        val adding = (reached + (hand(seat) to state.hands.getValue(seat))).filterValues { it.isNotEmpty() }.flatMap { (from, tiles) ->
+            (reached.keys - from).map { tryAny(from, tiles.size, it, most = tiles.size) { "That can't be part of that set" } }
+        }
+        val others = choices(state, seat).map { it.move }.filterNot { it is Move.Play && it.to in reached }
+
+        return adding + others.map { Try(it) }
     }
 
     override fun onward(state: RummikubState): RummikubState? = if (state.drawing.isNotEmpty() && state.drawn.keys.containsAll(state.drawing)) state.drawnForTurn() else null
@@ -233,10 +250,13 @@ object Rummikub : Game<RummikubState> {
         return if (dealt.hands.values.any { it.isEmpty() }) dealt else dealt.copy(first = null).turnTo(first)
     }
 
-    /** Tiles go from the rack or a set to another set or a new one, and those just laid back to the rack. Until a seat has laid its first sets, it has only those. */
+    /** The sets that [seat] may use. Until it has laid its first, it has only those. */
+    private fun RummikubState.reached(seat: Seat) = if (seat in opened) standing else standing - began.sets.keys
+
+    /** Tiles go from the rack or a set to another set or a new one, and those just laid back to the rack. */
     private fun RummikubState.plays(seat: Seat): List<Choice<RummikubState>> {
         val rack = hand(seat)
-        val reached = if (seat in opened) standing else standing - began.sets.keys
+        val reached = reached(seat)
         val piles = reached + (rack to hands.getValue(seat))
         val next = spare
         val played = laid.groupingBy { it }.eachCount()

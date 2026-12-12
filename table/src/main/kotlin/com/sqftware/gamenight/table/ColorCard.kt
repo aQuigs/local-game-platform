@@ -33,6 +33,15 @@ enum class Deck(
 
     /** Who someone in a village secretly is. */
     VILLAGE(isAllFace = true),
+
+    /** What someone does for a living, what they earn by it, where they live, and what they have stock in. */
+    CAREER(isAllFace = true),
+    SALARY(isAllFace = true),
+    HOME(isAllFace = true),
+    STOCK(isAllFace = true),
+
+    /** Not cards but slips of paper, wider than they are tall: policies, and on the back the word LIFE. */
+    PAPER(isAllFace = true),
 }
 
 enum class CardColor {

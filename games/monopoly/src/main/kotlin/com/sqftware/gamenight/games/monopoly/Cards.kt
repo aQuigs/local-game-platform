@@ -12,8 +12,8 @@ import com.sqftware.gamenight.games.monopoly.MonopolyCard.Repairs
 import com.sqftware.gamenight.games.monopoly.MonopolyCard.Treat
 import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.dollars
 
-internal val Int.dollars get() = "$" + "$this".reversed().chunked(3).joinToString(",").reversed()
 
 /** What whoever draws a card is to do, in its [words]. */
 sealed class MonopolyCard(val words: String) {

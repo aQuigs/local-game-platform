@@ -21,11 +21,11 @@ const SEAT_TAKEN = 1000;
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there, `parted` why it is no longer at the table, and `returning` since
- * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table.
+ * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table, once the host has told it.
  */
 export class Line {
     state = {};
-    remarks = [];
+    remarks;
     // What the host says is drawn, and what this browser has drawn itself, as the app's Guest has them
     #heard = {};
     #own = {};

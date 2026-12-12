@@ -1,13 +1,13 @@
 // What is heard of the pieces, worked out as the app's `moves` (TableCues.kt) does: a change to one is a change to both, as HeardAlikeTest
 // makes sure. It imports nothing, since that runs it without the rest of the page
 
-const RACKED = ['NUMBER_TILE', 'LETTER_TILE', 'TRIOMINO'];
+const RACKED = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'TRIOMINO'];
 
 // What is heard as a piece of each kind comes to another pile, but for cards, which the page has no sound for, and dice, which roll.js has
 const MOVED = {
     TILE_MOVED: ['DOMINO', ...RACKED],
-    CHECKER_MOVED: ['CHECKER', 'MARK', 'CHESSMAN', 'BLOCK', 'TOKEN', 'PEG', 'SOLDIER'],
-    FLAP_MOVED: ['FLAP', 'PORTRAIT'],
+    CHECKER_MOVED: ['CHECKER', 'MARK', 'CHESSMAN', 'BLOCK', 'TOKEN', 'PEG', 'SOLDIER', 'CAR'],
+    FLAP_MOVED: ['FLAP', 'PORTRAIT', 'TRAY'],
     BAG_USED: ['BAG'],
     COIN_MOVED: ['COIN'],
     GEM_MOVED: ['GEM'],

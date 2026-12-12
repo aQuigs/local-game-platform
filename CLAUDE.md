@@ -23,6 +23,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 ## Product decisions
 
 - The rules are enforced: the app deals, keeps the turns, allows only legal moves and names the winner. A table without rules is just another game (Open Table).
+- Where spotting a move is part of playing well, as in Kings in the Corner, chess or rummy, the table doesn't tell its players what they can do, unless its setup shows possible moves (off): a wrong try comes back, saying no more than why (`Game.tries`). Elsewhere, as in Hearts, what can't be played is dimmed.
 - A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - A game sounds as it does in person: each sound is a recording that the owner picked by ear.
 - Only the phone that hosts plays music, so that a room of phones does not play over itself, and it gives way to anything else that phone plays.
@@ -32,7 +33,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. Where the host's router cannot let them in, they come through a public relay, Pinggy, which cannot read what the app sends.
 - Every seat at one phone is offered only where seats take turns. With hands or a score sheet, the phone is passed around and shows a hand only while its player looks.
 - A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
-- Everyone at a table shares one chat, which its host keeps until the table closes. It makes no sound.
+- Everyone at a table shares one chat, which its host keeps until the table closes. What someone else says pops up at the top for a few seconds, without a sound.
 - A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. After that the home screen offers it, even if the app was killed. The host can end a game and keep the table.
 - The app stays at its table while out of sight, and says so in a notification if its player allows.
 - Everyone at a table sees the look its host likes.
@@ -41,7 +42,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Cards won in a round or a trick lie on the table until their winner takes them.
 - A setup starts from the house rules last played with on that phone.
 - Shithead, on by default: swapping before play, a 2 on anything, a 10 or four of a kind burns. Off: jokers, a 5 or 7 to play under (which may go on anything), more decks (two or more past 5 players), an 8 skips (with two left, its player goes again only if they can follow it). Fixed: 3 down, 3 up and 3 in hand; equal or higher; several of a rank only from the hand; a burn plays again; the pile may be taken by choice; the first to play the lowest rank starts.
-- War is played until one player has every card. Its rules: how many cards a war lays face down, and jokers that beat aces (off).
+- War is played until one player has every card. Its rules: how many cards a war lays face down, whether everyone fights in it (off), and jokers that beat aces (off).
 - Naming: Shithead in the app, "Palace" in the store listing, where Play allows no profanity. Censored mode shows Poophead, and Liar for BS, so a screen passes all of a game's words through `Wording`.
 - A game's words are plain English in its module. Translating them would mean sending keys.
 - Not yet: bots, and games not played with pieces in piles, such as party games.
@@ -83,7 +84,7 @@ transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (CC0, from Kenney's packs and Freesound; the two chimes are synthesized)
-app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html, court.html, resistance.html, werewolf.html and codenames.html draw its pigs, blocks and the cards of Coup, The Resistance, Werewolf and Codenames)
+app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html, court.html, resistance.html, werewolf.html, codenames.html and mahjong.html draw its pigs, blocks, the cards of Coup, The Resistance, Werewolf and Codenames, and the tiles of Mahjong)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), and music (the scores of what the app plays)
 build-logic/         # the Gradle setup modules share

@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Repeats
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -32,7 +33,7 @@ data class NoccaState(
     /** Where the last move went from and to. */
     val path: List<Square> = emptyList(),
     /** How often each position has come up. */
-    val seen: Map<Position, Int> = mapOf(position to 1),
+    val seen: Repeats<Position> = Repeats<Position>().and(position),
     val talk: Talk = Talk(),
     /** Both seats, if it is a draw. */
     val winners: Set<Seat> = emptySet(),
@@ -48,8 +49,6 @@ object NoccaNocca : Game<NoccaState> {
     override val options = emptyList<RuleOption<*>>()
     override val medium = PieceKind.CHECKER
     override val hasHands = false
-
-    private const val REPEATS = 3
 
     override fun howToPlay(rules: Rules): List<String> = listOf(
         "Get one of your blocks into the goal past the far side of the board.",
@@ -102,13 +101,12 @@ object NoccaNocca : Game<NoccaState> {
 
     private fun NoccaState.stepped(step: Step): NoccaState {
         val next = position.after(step)
-        val times = (seen[next] ?: 0) + 1
-        val after = copy(position = next, path = listOf(step.from, step.to), seen = seen + (next to times), talk = Talk(), said = null)
+        val after = copy(position = next, path = listOf(step.from, step.to), seen = seen.and(next), talk = Talk(), said = null)
 
         return when {
             step.to == goal(turn) -> after.copy(winners = setOf(turn), said = Notice("gets through and wins", turn))
             next.steps.isEmpty() -> after.copy(winners = setOf(turn), said = Notice("traps every block and wins", turn))
-            times >= REPEATS -> after.copy(winners = seats(2).toSet(), said = Notice("It's a draw, after the same position three times"))
+            after.seen.isDraw -> after.copy(winners = seats(2).toSet(), said = Notice(Repeats.DRAW))
             else -> after
         }
     }

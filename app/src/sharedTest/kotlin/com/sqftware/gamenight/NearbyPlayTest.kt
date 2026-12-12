@@ -20,6 +20,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
@@ -218,6 +219,27 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aReminderAskedForDuringATurnComesInThatTurn() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(ann)
+        hostByTouch()
+        bea.joins()
+        ann.deals()
+        await("Bea's card") { bea.turnsACard() }
+        await("Ann's turn") { ann.showing()?.toAct == setOf(Seat(0)) }
+        compose.waitForIdle()
+        assertEquals("before", 1, given.felt.count { it == Cue.YOUR_TURN })
+
+        compose.openAtTable("Sound")
+        tap("20 sec")
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(20_500)
+
+        assertEquals("after", 2, given.felt.count { it == Cue.YOUR_TURN })
+    }
+
+    @Test
     fun aPlayerWhosePhoneIsOnNoNetworkIsToldUntilItIsOnOne() {
         neighborhood.reachable.value = false
         show(phone("Ann"))
@@ -407,7 +429,7 @@ class NearbyPlayTest : PhonesNearby() {
         show(bea)
         awaitText("Dee is offline")
         shoot("guest-table-away")
-        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.openAtTable("How to play")
         shoot("table-how-to-play")
         tap("Close")
 
@@ -435,7 +457,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         ann.deals()
         awaitDescribed("Bea: Deck, 26 cards")
-        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.openAtTable("How to play")
         compose.onNode(chosen).assertExists()
     }
 
@@ -492,7 +514,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("War")
         tap("Open a table")
 
-        awaitText("Could not open a table. Connect this phone to Wi-Fi or turn on its hotspot, then try again.")
+        awaitText("Could not open a table. Try again, or close Game Night and open it again.")
         shoot("setup-could-not-open")
 
         neighborhood.cannotOpen = false

@@ -82,7 +82,7 @@ button.main { border-color: var(--gold); background: var(--gold); color: var(--i
 button.main:hover { background: #f1cd80; }
 button.dyed { border-color: var(--dye); background: var(--dye); color: #fff; font-weight: 600; }
 button.dyed.YELLOW { color: var(--ink); }
-button.dyed:hover { filter: brightness(1.15); }
+:is(button.dyed, .arrivals button):hover { filter: brightness(1.15); }
 a { color: var(--gold); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
@@ -144,13 +144,16 @@ a { color: var(--gold); }
 .door[data-unread]::after { content: attr(data-unread); position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--gold); color: var(--ink); font-size: .75rem; line-height: 20px; font-weight: 700; text-align: center; }
 
 /* Over the end of a game too, when there is most to say */
+.arrivals { position: fixed; inset: 10px 12px auto; z-index: 4; width: fit-content; max-width: 340px; margin: auto; }
+.arrivals button { display: flex; flex-direction: column; padding: 8px 16px; border: 0; border-radius: 14px; background: var(--felt-highest); box-shadow: 0 6px 24px #000a; text-align: left; overflow-wrap: anywhere; animation: appear .2s; }
+.arrivals span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .chat { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 24px)); height: min(440px, 60vh); height: min(440px, 60dvh); padding: 14px; border-radius: 20px; background: var(--felt-raised); box-shadow: 0 12px 40px #000a; overflow-wrap: anywhere; }
 .chat header { display: flex; align-items: center; justify-content: space-between; }
 .chat > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow-y: auto; }
 .chat ol { display: flex; flex-direction: column; gap: 6px; margin-bottom: auto; }
 .chat li { display: flex; flex-direction: column; align-self: flex-start; max-width: 85%; padding: 6px 12px; border-radius: 14px; background: var(--felt); }
 .chat .mine { align-self: flex-end; background: var(--felt-highest); }
-.chat small { color: var(--gold); font-weight: 600; }
+:is(.chat, .arrivals) small { color: var(--gold); font-weight: 600; }
 .chat form { display: flex; gap: 8px; }
 .chat input { flex: 1; min-width: 0; font-size: 1rem; }
 
@@ -278,6 +281,11 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .far .stacks { margin-top: 0; transform-origin: top; }
 .stacks .chips, .thrown .chips { position: static; animation: none; }
 .thrown { display: grid; place-content: center; }
+.bill { position: fixed; inset: 0 auto auto 0; box-sizing: border-box; width: 72px; aspect-ratio: 1 / .52; padding: 2.5px; place-content: stretch; background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px #0008; font: 900 5.5px/1 serif; }
+.bill > div { position: relative; display: grid; grid-template-columns: auto auto; place-content: space-between; padding: 1.5px; border: 1px solid var(--ink); outline: 2px solid var(--paper); outline-offset: -3px; background: color-mix(in srgb, var(--paper), var(--ink) 40%); }
+.bill :is(i, b) { display: grid; place-content: center; border: .5px solid var(--ink); background: var(--paper); font-style: normal; }
+.bill i { width: 12px; height: 8px; }
+.bill b { position: absolute; inset: 1px 24%; border-radius: 50%; font-size: 15px; }
 .of-5 { --chip: #b8322a; --mark: var(--cream); }
 .of-25 { --chip: #23784a; --mark: var(--cream); }
 .of-100 { --chip: #26262b; --mark: var(--cream); }
@@ -342,6 +350,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table:has(.board, .keyboard, .shaker) .buttons { flex: 0 0 100%; flex-wrap: nowrap; min-height: 42px; }
     .table:has(.board, .keyboard, .shaker) .buttons button { padding-inline: 12px; white-space: nowrap; }
     .table:has(.board) .buttons:has(> :nth-child(9)) button { padding-inline: 8px; }
+    .table:has(.board) .buttons:has(> :nth-child(11)) button { flex: 1; padding-inline: 0; }
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -351,7 +360,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board:is(.tray, .cardboard, .painted:not(.pits)) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
-    .shared .paper { --rest: 80px; max-width: 46vw; }
+    .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
     .table:has(.shared .desk, .pond) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .pond, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
@@ -364,7 +373,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
 .cell { touch-action: manipulation; }
-button.cell:has(.can, .picked) { touch-action: none; }
+button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
 :is(.squares, .tray, .poster, .painted, .triangular) .cell .slot { flex: none; width: auto; }
@@ -519,9 +528,9 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .card.flap.shut { transform: perspective(1400px) rotateX(-60deg); filter: brightness(.82); }
 
 /* A tray of frames that stand up, and fold down at their feet */
-.board.tray { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 270px) / var(--rows)); --least: 36px; --most: 110px; border-color: var(--plastic); background: var(--plastic); }
-.board:has(.red_tray) { --plastic: #d3302f; }
-.board:has(.blue_tray) { --plastic: #1d6fd1; }
+.board.tray { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 244px - var(--behind) * 3.9) / var(--rows)); --least: 36px; --most: 110px; border-color: var(--plastic); background: var(--plastic); }
+:is(.board:has(.red_tray), .behind:has(.RED)) { --plastic: #d3302f; }
+:is(.board:has(.blue_tray), .behind:has(.BLUE)) { --plastic: #1d6fd1; }
 :is(.tray, .poster) .cell { flex-direction: column; border-radius: 0; }
 .tray .cell::before { inset: 4px; border-radius: 4px; background: #0005; }
 /* Any of them can be flipped, so that a ring around each would say nothing */
@@ -551,6 +560,12 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .portrait b { position: absolute; inset: auto 0 0; color: #fff; font-size: calc(var(--card) * .17); line-height: 1.2; text-align: center; text-shadow: 0 0 3px #000; text-transform: capitalize; }
 .portrait i { display: grid; place-items: center; background: var(--rim); color: #fff6; font-size: calc(var(--card) * .5); font-style: normal; font-weight: 700; line-height: 1; }
 .portrait.loose i { background: var(--edge); color: #fff; }
+/* Across the table, where only the backs are seen, three rows of them that a board leaves the height: as the app's TrayBehind */
+.table { --behind: clamp(13px, 2dvh, 22px); }
+.behind { --card: var(--behind); }
+.behind .cards { display: grid; grid-template-columns: repeat(8, var(--card)); gap: 2px; padding: 4px; border-radius: 6px; background: var(--plastic); box-shadow: 0 3px 8px #0008; }
+.behind .cards .slot { width: auto; border-radius: 1px; background: #0005; }
+.behind .portrait { width: 100%; margin: 0; box-shadow: none; }
 .portrait.down { transform: perspective(700px) rotateX(-55deg); filter: brightness(.7); box-shadow: none; }
 
 /* Someone in a role, as the app's HeadshotFace has them: a card, or a space on a board */
@@ -590,6 +605,9 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .board.laid { --least: 0px; --most: 150px; border: 0; background: none; box-shadow: none; }
 .board.laid .cell { display: grid; }
 .laid .slot { grid-area: 1 / 1; }
+.board.laid .cell.spread { display: flex; }
+.board.laid .cell.spread:has(.slot:empty) { align-content: flex-start; }
+.laid .spread .slot { grid-area: auto; min-width: var(--card); }
 .table:has(.laid) .hint { font-size: .85rem; line-height: 1.1; white-space: normal; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
@@ -597,6 +615,7 @@ button.cell:has(.can, .picked) { touch-action: none; }
 /* Around a piece that covers what is printed */
 .printed .cell:is(.moved, .threatened)::before { content: ""; border-radius: 50%; background: #e6b95ccc; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
+.cell.can:has(.spinner)::after { border-radius: 50%; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
@@ -616,8 +635,12 @@ button.cell:has(.can, .picked) { touch-action: none; }
 .badge:has(em) { --ink: none; }
 
 /* A piece or a card with a picture, as the app's PictureFaces has them */
-.card.token { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
-.token i { position: absolute; inset: 0; background-image: url(tokens.webp); background-size: 600% 500%; }
+.card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
+.car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
+.token i, .car > i, .spinner i { position: absolute; inset: 0; }
+.token i { background-image: url(tokens.webp); background-size: 600% 500%; }
+.car i i { width: 17%; height: 17%; translate: -50% -50%; }
+.spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
 .card.pictureCard, .pictureCards .card.empty { height: calc(var(--card) * 1.5); border-radius: calc(var(--card) * .06); }
 .card.pictureCard { background: #faf9f5; font: 700 calc(var(--card) * .16)/1 Jost, sans-serif; overflow: hidden; }
 .pictureCard b { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: calc(var(--card) * .44); font-size: calc(var(--card) * var(--size)); line-height: 1.1; text-align: center; white-space: pre; }
@@ -691,11 +714,44 @@ button.cell:has(.can, .picked) { touch-action: none; }
             .near { padding-bottom: 2px; }
             .hand { padding-top: 2px; --card: 48px; }
         }
+
+        /* Where each seat has a pile as well as a hand, that goes beside it, and all that a seat has is in one row, to leave the board the height */
+        &:has(.near > .group) {
+            .near { display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(0, 1fr); }
+            .near > .controls { grid-column: 1 / -1; justify-self: center; width: min(100%, 900px); }
+            .near > .group { order: 1; align-self: end; justify-content: flex-end; --card: calc(var(--base) * .7); }
+            .near > .hand { order: 2; grid-column: 2; }
+            .hint { flex: 1; min-width: 0; line-height: 1.2; }
+            .buttons { flex-basis: 100%; align-content: flex-end; justify-content: center; }
+
+            @media (orientation: portrait) {
+                gap: 4px;
+
+                .far .name { height: 4em; }
+                .far:has(> :nth-child(4)) { flex-wrap: wrap; gap: 4px; }
+                .far:has(> :nth-child(4)) .seat { flex-basis: 30%; }
+                .far:has(> :nth-child(4):last-child) .seat { flex-basis: 40%; }
+                .far .group:not(.middle) { flex-wrap: nowrap; --card: clamp(18px, calc((100vw - 40px) / var(--seats) / 5.6), 6dvh); }
+                .far:has(> :nth-child(4)) .name { height: 3em; min-height: 0; font-size: .8rem; }
+                .far:has(> :nth-child(4)) ~ .shared .board { --room: calc((100dvh - 490px) / var(--rows)); }
+            }
+            @media (orientation: landscape) {
+                .near { grid-template-columns: 72px minmax(0, 1fr); align-content: end; }
+                .near > .hand { align-self: end; --card: min(calc(var(--base) * 1.7), calc((100cqw - 80px) / 4 - 8px), 13vh); }
+                /* Each card is seen beside the next */
+                .far .group:not(.middle) { --card: min(10dvh, calc(max(34vw, 324px) / var(--seats) / 2)); }
+            }
+            @media (orientation: landscape) and (max-height: 480px) {
+                .far .group:not(.middle) { flex-wrap: nowrap; --card: 24px; }
+                .far .pile > small { display: none; }
+                .far .name { font-size: .8rem; }
+            }
+        }
     }
 }
 
 /* What is drawn from is beside what was last said, to leave the board the height */
-.table:has(.letters, .triangular):has(.hand) {
+.table:has(.letters, .triangular, .laid):has(.hand) {
     gap: 6px;
 
     .board { --room: calc((100dvh - var(--rest, 378px)) / var(--rows)); grid-column: 1 / -1; justify-self: center; }
@@ -854,6 +910,13 @@ body > svg { position: absolute; width: 0; height: 0; }
 .slip.ORANGE { --paper: #f59a3e; }
 .slip.YELLOW { --paper: #fbe36b; }
 .slip.GREEN { --paper: #cfe6c0; }
+.slip.BLUE { --paper: #8cc9ee; }
+.slip.RED { --paper: #f48a7c; }
+.slip.WHITE { --paper: #fff; }
+.card.printed.slip { padding: 0; }
+/* All of each is there to read */
+.hand .slips .cards:has(> .slot) { flex-wrap: wrap; justify-content: center; gap: 4px; padding-right: 0; }
+.hand .slips .cards:has(> .slot) > .slot:nth-child(n) { flex: none; width: var(--card); }
 
 .card.die, .card.pig, .dice .card.empty { flex: none; height: var(--card); border-radius: calc(var(--card) * .18); }
 .card.die { border: 1px solid var(--die-edge); background: linear-gradient(135deg, var(--die-light), var(--die-dark)); color: var(--die-spot); }
@@ -989,7 +1052,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .sets > * { position: absolute; }
 .sets .racked .slot:not(:last-child) { width: var(--step); }
 /* Any of those can be moved, so that a ring around each would say nothing */
-.sets .racked:has(.whole) .cards, .hand .racked:has(.whole) { border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 2px 8px #0008; }
+.sets .racked:has(.whole:not(.untold)) .cards, .hand .racked:has(.whole:not(.untold)) { border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 2px 8px #0008; }
 @media (max-width: 480px) {
     .controls:has(+ .hand .racked) .buttons { flex-wrap: nowrap; }
     .controls:has(+ .hand .racked) .buttons button { padding-inline: 14px; white-space: nowrap; }
@@ -1020,6 +1083,37 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .hand .racked .card.empty:not(.whole) { visibility: hidden; }
 .hand .racked .slot { min-height: calc(var(--card) * var(--high)); }
 .hand .racked .cards { place-content: flex-start; width: calc((var(--card) + 1px) * var(--across)); max-width: 100%; min-height: calc(var(--row) * var(--tiers)); margin-inline: auto; column-gap: 1px; padding-bottom: var(--gap); }
+/* White on a green back, with what it is carved in it */
+.racked.mahjongs { --high: 1.333; --back: #0a3520; --shelf: #0d4a2c; --lip: #2f7a55; }
+.card.mahjong { flex: none; height: calc(var(--card) * 1.333); border: 0; border-radius: calc(var(--card) * .1); background: #fbfaf5; box-shadow: inset 0 calc(var(--card) * -.05) #1e8a55, inset 0 calc(var(--card) * -.1) #d9d4c4, var(--ring, 0 1px 3px #0008); }
+.card.mahjong.back { background: #1e8a55; box-shadow: inset 0 calc(var(--card) * -.05) #d9d4c4, inset 0 calc(var(--card) * -.1) #0f5c36, 0 1px 3px #0008; }
+.mahjong i { position: absolute; inset: 4% 5% 11%; background: url(mahjong.webp) calc(var(--column) * 100% / 8) calc(var(--row) * 100% / 5) / 900% 600%; }
+.hand:has(.mahjongs .slot) { --across: 7; }
+.table:has(.laid):has(.hand) {
+    --rest: 400px;
+
+    .notice { grid-column: 1 / -1; }
+
+    @media (max-height: 700px) and (orientation: portrait) {
+        --rest: 440px;
+    }
+    @media (max-width: 480px) {
+        .buttons:has(> :nth-child(4)) { justify-content: flex-end; gap: 4px; }
+        .buttons:has(> :nth-child(4)) button { padding-inline: 6px; font-size: .8rem; }
+        .buttons:has(> :nth-child(5)) button { padding-inline: 4px; font-size: .7rem; }
+    }
+    @media (orientation: landscape) {
+        .board { --most: calc(58vw / var(--columns)); }
+        .notice.cheered { font-size: 1.15rem; }
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+        :is(.far .group, header strong, .sort, .hint) { display: none; }
+        .hand:has(.mahjongs .slot) { --card: 30px; }
+        .far .name { font-size: .85rem; white-space: nowrap; }
+    }
+}
+.cell.across .card { rotate: 90deg; }
+.laid .stack .mahjong.back:is(.slot + .slot *) { translate: 0 -14%; }
 /* Ivory plastic too, with three sides and a brass pin */
 .card.triomino, .pile .cards .card.triomino { flex: none; height: calc(var(--card) * .866); border: 0; border-radius: 0; background: none; box-shadow: none; }
 .triomino svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -1029,7 +1123,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .triomino text { fill: #1b1a1c; font: 700 27px ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
 .triomino circle { fill: #c9a227; stroke: #7a5c10; stroke-width: 1; }
 .stack .deep .card.triomino { filter: drop-shadow(2px 2px #b9a680) drop-shadow(2px 2px #e6d9bd); }
-.triomino:is(.picked, .whole) .edge { fill: var(--gold); stroke: var(--gold); stroke-width: 16; transform: none; }
+.triomino:is(.picked, .whole:not(.untold)) .edge { fill: var(--gold); stroke: var(--gold); stroke-width: 16; transform: none; }
 /* Against each other on the table itself, each over half of those beside it */
 .board.triangular { --tall: 1.732; --longest: 1.732; --least: 11px; --most: 28px; border: 0; background: none; box-shadow: none; }
 .table:has(.triangular) { --rest: 366px; }
@@ -1128,7 +1222,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .cell :is(.man, .portrait, .headshot, .badge).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
 .cell :is(.man, .portrait, .headshot, .badge).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked, .laid .badge.picked { transform: scale(1.1); }
-:is(.squares, .slanted) .man:is(.can, .picked) { cursor: grab; }
+:is(.squares, .slanted) .man:is(.can, .untold, .picked) { cursor: grab; }
 
 /* Seen from above, with room in its picture for a shadow */
 .card.orb { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
@@ -1181,7 +1275,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; color: #fff; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; -webkit-text-stroke: calc(var(--card) * .1) #14100a; paint-order: stroke; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }
@@ -1229,7 +1323,8 @@ button.card.can:hover { transform: translateY(-4px); }
     [data-deck=TABLEAU] .shared { --card: 5.4vh; }
     [data-beside-hand=true] .table .far:has(> :nth-child(7)) .seat { flex-basis: 22%; }
     [data-beside-hand=true] .table .far:has(> :nth-child(9)) .seat { flex-basis: 17%; }
-    .bidder { flex-basis: 100%; justify-content: center; gap: 6px; }
+    /* As wide as leaves six of them room beside the count */
+    .bidder { flex-basis: 100%; justify-content: center; gap: 6px; --card: min(38px, calc((100vw - 180px) / 6)); }
     .buttons:has(> :nth-child(4)) { flex-basis: 100%; justify-content: center; }
 
     /* Too many to lie in one row with each wide enough to touch */
@@ -1258,9 +1353,12 @@ button.card.can:hover { transform: translateY(-4px); }
 .peg-board .peg.on-2 { stroke: #4ccb72; }
 .peg-board .peg.edge { stroke: #1a0f08; stroke-width: .8; }
 
-.paper { --rest: 415px; width: min(100%, 560px, max(130px, 100dvh - var(--rest)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
+.paper { --rest: 415px; --more: 0px; width: min(100%, 560px, max(130px, 100dvh - var(--rest) - var(--more)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .paper { --rest: 445px; } }
 @media (max-width: 600px) { .far:has(> :nth-child(5)) ~ .shared .paper { --rest: 490px; } }
+/* Another row of keys */
+:where(.table:has(.keyboard > :nth-child(5))) .paper { --more: 49px; }
+.paper.can { cursor: pointer; touch-action: manipulation; }
 .paper .rules { stroke: #b9cbe0; stroke-width: .25; }
 .paper .margin { stroke: #e58aa8; stroke-width: .3; }
 @media (prefers-reduced-motion: no-preference) { .paper .stroke { animation: pen .5s ease-in-out; } }
@@ -1271,6 +1369,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .table:has(.board) .keyboard { position: absolute; z-index: 5; inset: auto 0 calc(100% + 4px); padding: 8px; border-radius: 12px; background: var(--felt); box-shadow: 0 4px 16px #0009; }
 .keyboard > div { display: flex; justify-content: center; gap: 4px; }
 .keyboard button { flex: 0 1 52px; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--felt-highest); font-weight: 600; touch-action: manipulation; }
+.keyboard .penned { width: 20px; vertical-align: middle; overflow: visible; fill: none; stroke: currentColor; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
 .keyboard button.wide { flex-basis: 78px; font-size: .85rem; }
 .controls > .typed { order: -1; flex-basis: 100%; }
 .typed { height: 2.1rem; font-size: min(1.4rem, 120vw / var(--letters)); line-height: 2.1rem; font-weight: 700; letter-spacing: .15em; text-align: center; white-space: pre; }

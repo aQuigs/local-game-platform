@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Direction
@@ -21,6 +22,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,6 +139,47 @@ class FlightTest {
         compose.mainClock.advanceTimeByFrame()
 
         assertEquals(listOf<Move>(table.take), made)
+    }
+
+    @Test
+    fun cashIsSeenToGoBetweenSeatsAndTheMiddleOfTheBoard() {
+        val start = Monopoly.view(Monopoly.start(2, Rules.DEFAULT, seed = 1), table.me)
+        val (me, other) = table.seats.map(::purse)
+
+        /** How high the bill on its way [to] someone is, all along it, as they come to have this [cash]. */
+        fun heights(to: PileId, vararg cash: Int): List<Float> {
+            compose.runOnUiThread { view = start.copy(cash = cash.toList()) }
+            compose.waitForIdle()
+
+            return List(3) {
+                compose.mainClock.advanceTimeBy(230)
+                top(paymentTag(to))
+            }.also { compose.mainClock.advanceTimeBy(1000) }
+        }
+        view = start
+        show()
+
+        val rent = heights(to = other, 1450, 1550)
+        val wage = heights(to = me, 1500, 1550)
+
+        assertTrue("from near to far: $rent", rent[0] > rent[1] && rent[1] > rent[2])
+        assertTrue("from the board to near: $wage", wage[0] < wage[1] && wage[1] < wage[2] && wage[0] in rent[2]..rent[0])
+        assertFalse(compose.shows(hasTestTag(paymentTag(me))))
+    }
+
+    @Test
+    fun cashOnItsWayIsNotCutShortByTheNextMove() {
+        val start = Monopoly.view(Monopoly.start(2, Rules.DEFAULT, seed = 1), table.me)
+        val paid = start.copy(cash = listOf(1450, 1550))
+        view = start
+        show()
+
+        for (next in listOf(paid, paid.copy(ask = "What now?"))) {
+            compose.runOnUiThread { view = next }
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(300)
+            assertTrue(next.ask, compose.shows(hasTestTag(paymentTag(purse(table.seats[1])))))
+        }
     }
 
     @Test

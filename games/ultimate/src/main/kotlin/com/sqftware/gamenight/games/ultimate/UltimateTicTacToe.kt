@@ -155,7 +155,7 @@ object UltimateTicTacToe : Game<UltimateState> {
         return when {
             line != null -> copy(line = line, winners = setOf(winner), said = Notice("wins, with three boards in a row", winner))
             open.isEmpty() -> copy(winners = seats(2).toSet(), said = Notice("It's a tie"))
-            where != null -> copy(said = Notice("plays in the ${where.place} board", turn))
+            where != null -> copy(said = Notice("must play in the ${where.place} board", turn))
             else -> copy(said = Notice("can play anywhere", turn))
         }
     }

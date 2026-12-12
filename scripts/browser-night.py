@@ -152,7 +152,7 @@ def shithead(browser):
         bea, cy = window(browser), window(browser, PHONE)
         # Bea is elsewhere, where an old invite is no good, and a page given another asks for a seat by it
         join(bea, host.invite[:-40] + "A" * 40, "Bea")
-        expect(bea.get_by_text("ask for a new invite")).to_be_visible(timeout=20_000)
+        expect(bea.get_by_text("for a new invite")).to_be_visible(timeout=20_000)
         shot(bea, "invite-no-good")
         bea.goto(host.invite)
         join(cy, address, "Cy")
@@ -202,19 +202,34 @@ def chat(bea, cy):
     draft.press("Enter")
     expect(bea.locator(".chat .mine")).to_contain_text("<b>Good luck</b>")
 
+    arrival = cy.get_by_role("status").get_by_role("button")
+    expect(arrival).to_contain_text("<b>Good luck</b>")
+    shot(cy, "chat-arrives-phone")
+    expect(arrival).to_be_hidden()
     shot(cy, "chat-unread-phone")
     cy.get_by_role("button", name="Chat, 1 unread").click()
     expect(cy.locator(".chat li")).to_contain_text("Bea")
 
+    draft.fill("Rules: www.pagat.com/beating/shithead.html.")
+    draft.press("Enter")
+    link = cy.get_by_role("link", name="www.pagat.com/beating/shithead.html", exact=True)
+    expect(link).to_have_attribute("href", "https://www.pagat.com/beating/shithead.html")
+
     draft.fill("Still typ")
     cy.get_by_label("Message everyone").fill("You too")
     cy.get_by_role("button", name="Send").click()
-    expect(bea.locator(".chat li")).to_have_count(2)
+    expect(bea.locator(".chat li")).to_have_count(3)
     expect(draft).to_have_value("Still typ")
     expect(draft).to_be_focused()
     draft.fill("")
     shot(bea, "chat")
     shot(cy, "chat-phone")
+
+    # What was said before a page was loaded is not news to it
+    cy.reload()
+    cy.get_by_role("button", name="Chat, 2 unread").click(trial=True)
+    expect(arrival).to_have_count(0)
+    cy.get_by_role("button", name="Chat, 2 unread").click()
 
     for page in (bea, cy):
         page.locator(".chat").get_by_role("button", name="Close").click()

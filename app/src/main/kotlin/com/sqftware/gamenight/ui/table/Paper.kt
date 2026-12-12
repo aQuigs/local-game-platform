@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,10 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -32,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.table.Gallows
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Written
@@ -83,6 +82,12 @@ private val Rule = Color(0xFFB9CBE0)
 private val Margin = Color(0xFFE58AA8)
 
 private val symbols: Map<String, Path> by lazy { picturesIn(BoardPictures.pen).mapValues { it.value.path } }
+
+/** A [sign] off the sheet, in a box ten wide and fourteen tall. */
+@Composable
+internal fun Penned(sign: Char, ink: Color, modifier: Modifier) = Canvas(modifier) {
+    scale(size.width / LETTER_BOX, Offset.Zero) { drawPath(symbols.getValue("PEN_$sign"), ink, style = Stroke(PEN, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+}
 
 /** A line on a sheet, by what it is of, and how thick it is. */
 private class Inked(val key: String, val line: Path, val thick: Float)
@@ -178,35 +183,42 @@ private fun drawn(pieces: List<Piece?>): Page {
 }
 
 /** A sheet with a gallows on it, and the word it is drawn for. */
-internal val GallowsSheet = Whole(HIGH / WIDE) { pile, _, _, modifier -> Sheet(pile, remember(pile.pieces) { drawn(pile.pieces) }, modifier) }
+internal val GallowsSheet = Whole(HIGH / WIDE) { pile, _, touches, modifier -> Sheet(pile, remember(pile.pieces) { drawn(pile.pieces) }, touches.piles[pile.id], modifier) }
 
 /** One with a list of words. */
-internal val WordSheet = Whole(aspect = 0.42f, share = 0.3f) { pile, _, _, modifier ->
+internal val WordSheet = Whole(aspect = 0.42f, share = 0.3f) { pile, _, touches, modifier ->
     BoxWithConstraints(modifier) {
         val high = WIDE * (maxHeight / maxWidth)
 
-        Sheet(pile, remember(pile.pieces, high) { listed(pile.pieces.filterIsInstance<Written>().filter { it.text.isNotEmpty() }, high) }, Modifier.fillMaxSize())
+        Sheet(pile, remember(pile.pieces, high) { listed(pile.pieces.filterIsInstance<Written>().filter { it.text.isNotEmpty() }, high) }, touches.piles[pile.id], Modifier.fillMaxSize())
     }
+}
+
+private fun keysOf(inked: List<Inked>) = inked.map { it.key }.toSet()
+
+/** What was last put on a sheet. */
+private class LastPage(inked: List<Inked>) {
+    var keys = keysOf(inked)
 }
 
 /** A sheet of paper, where what is new on it is seen to be drawn. */
 @Composable
-private fun Sheet(pile: PileView, page: Page, modifier: Modifier) {
+private fun Sheet(pile: PileView, page: Page, touch: Touch?, modifier: Modifier) {
     val inked = page.inked
-    var drawn by remember { mutableStateOf(inked.map { it.key }.toSet()) }
+    val last = remember { LastPage(inked) }
+    // Even what the pen was not yet done with, for a quick hand not to have it drawn over again
+    val drawn = remember(inked) { last.keys.also { last.keys = keysOf(inked) } }
     val progress = remember(inked) { Animatable(0f) }
 
-    LaunchedEffect(inked) {
-        progress.animateTo(1f, tween(PEN_MILLIS))
-        drawn = inked.map { it.key }.toSet()
-    }
+    LaunchedEffect(inked) { progress.animateTo(1f, tween(PEN_MILLIS)) }
 
-    val read = (listOf(pile.label) + pile.pieces.filterIsInstance<Written>().map { if (it.isCrossed) "no ${it.text}" else it.text }).joinToString().shown(longest = 200)
+    val read = (listOf(pile.label) + pile.pieces.filterIsInstance<Written>().map { if (it.isCrossed) "no ${it.text}" else it.text }).joinToString().let(Move.Write::readable).shown(longest = 200)
 
     Box(
         modifier
             .testTag(pileTag(pile.id))
             .semantics { contentDescription = read }
+            .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card = 0.dp) else Modifier)
             .shadow(4.dp)
             .background(Paper, RoundedCornerShape(3.dp))
             .drawBehind {

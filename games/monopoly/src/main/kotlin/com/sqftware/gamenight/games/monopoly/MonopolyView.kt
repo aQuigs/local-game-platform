@@ -20,6 +20,9 @@ import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.laid
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import kotlin.math.abs
@@ -41,6 +44,7 @@ internal fun MonopolyState.seenBy(seat: Seat): TableView {
         board = PrintedBoard.STREETS,
         notebook = notebook(),
         ask = if (seat == actor) ask() else "",
+        cash = players.map { it.cash },
     )
 }
 
@@ -64,8 +68,6 @@ private val middle = bare(4, 4, 16, 13)
 
 /** GO is at the lower right, and the rest go around clockwise. */
 private val corners = listOf(bare(21, 21, 3, 3), bare(0, 22, 2, 2), bare(0, 0, 3, 3), bare(21, 0, 3, 3))
-
-private fun bare(column: Int, row: Int, columns: Int, rows: Int) = Cell(column, row, Shade.BARE, columns, rows)
 
 /** Where tokens stand on a space, along the edge of the board, unless it is a corner. */
 private fun standing(spot: Int): Cell {
@@ -140,7 +142,6 @@ private fun MonopolyState.toTrade(trade: Desk.Trading): List<PileView> {
     return ours.laid(across) + theirs.laid(across, top = rows(ours.size, across))
 }
 
-private fun List<PileView>.laid(across: Int, top: Int = 0) = mapIndexed { index, card -> card.copy(place = choice(index % across, top + index / across)) }
 
 private fun card(id: PileId, piece: Piece?, isFaded: Boolean = false, isIn: Boolean = false) = PileView(
     id, "", PileLayout.STACK, listOfNotNull(piece),

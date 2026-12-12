@@ -14,14 +14,16 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Repeats
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
@@ -37,7 +39,7 @@ data class ChessState(
     val path: List<Square> = emptyList(),
     /** How many moves there have been since a man was taken or a pawn moved, and how often each position has come up in that time. */
     val quiet: Int = 0,
-    val seen: Map<Position, Int> = mapOf(position to 1),
+    val seen: Repeats<Position> = Repeats<Position>().and(position),
     val talk: Talk = Talk(),
     /** Both seats, if it is a draw. */
     val winners: Set<Seat> = emptySet(),
@@ -50,13 +52,12 @@ data class ChessState(
 object Chess : Game<ChessState> {
     override val name = "Chess"
     override val players = 2..2
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(showMoves)
     override val medium = PieceKind.CHECKER
     override val hasHands = false
 
     /** Fifty for each seat. */
     private const val QUIET = 100
-    private const val REPEATS = 3
 
     /** What a pawn may become, the likeliest last, where the button for it stands out. */
     internal val promotions = listOf(ChessRole.KNIGHT, ChessRole.BISHOP, ChessRole.ROOK, ChessRole.QUEEN).associateWith { Move.Say(it.word) }
@@ -81,6 +82,14 @@ object Chess : Game<ChessState> {
             seat != state.turn || state.talk.asked != null -> talk
             state.promoting != null -> promotions.map { (role, say) -> say.then { state.promoted(state.promoting, role) } }
             else -> state.position.legal.map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } } + talk
+        }
+    }
+
+    override fun tries(state: ChessState, seat: Seat): List<Try> {
+        if (seat != state.turn || state.talk.asked != null || state.promoting != null) return emptyList()
+
+        return state.position.imagined.map { step ->
+            Try(Move.Play(step.from.pile, listOf(0), step.to.pile)) { if (step in state.position.open) "That would leave the king in check" else "That can't move there" }
         }
     }
 
@@ -127,15 +136,13 @@ object Chess : Game<ChessState> {
 
     /** Now that a move is done, what it has come to. */
     private fun ChessState.arrived(): ChessState {
-        val times = (seen[position] ?: 0) + 1
-        // None from before can come up again once a pawn has moved or a man is gone
-        val next = copy(seen = (if (quiet == 0) emptyMap() else seen) + (position to times), talk = Talk(), said = null)
+        val next = copy(seen = seen.and(position, isFresh = quiet == 0), talk = Talk(), said = null)
 
         return when {
             position.legal.isEmpty() && position.isCheck -> next.copy(winners = setOf(turn.other), said = Notice("wins by checkmate", turn.other))
             position.legal.isEmpty() -> next.drawn("Stalemate. It's a draw, since ${color(turn).word} can't move")
             position.isDead -> next.drawn("It's a draw, with too little left to win")
-            times >= REPEATS -> next.drawn("It's a draw, after the same position three times")
+            next.seen.isDraw -> next.drawn(Repeats.DRAW)
             quiet >= QUIET -> next.drawn("It's a draw, after 50 moves each with nothing taken")
             position.isCheck -> next.copy(said = Notice("is in check", turn))
             else -> next

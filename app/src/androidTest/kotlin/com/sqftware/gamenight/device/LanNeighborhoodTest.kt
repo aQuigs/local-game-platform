@@ -51,7 +51,7 @@ class LanNeighborhoodTest : NeighborhoodContract() {
 
     @Test
     fun aHostIsToldItsAddressOnTheWifiAndNotTheOneOnItsMobileData() = nearby {
-        neighborhood.open(hung, room::serve) { typed -> assertEquals(listOf(onWifi), typed) }
+        neighborhood.open(hung, room::serve) { typed -> assertEquals(listOf(onWifi), typed.value) }
     }
 
     @Test

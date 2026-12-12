@@ -31,10 +31,10 @@ class SnapTest {
     private val c = Seat(2)
     private val d = Seat(3)
 
-    private fun game(vararg seats: String): SnapState {
+    private fun game(vararg seats: String, rules: Rules = Rules.DEFAULT): SnapState {
         val piles = seats.map { it.split("|").map(String::trim).map(::cards) }
 
-        return Snap.deal(piles.map { it[0] }, piles.map { it.getOrElse(1) { emptyList() } })
+        return Snap.deal(piles.map { it[0] }, piles.map { it.getOrElse(1) { emptyList() } }, rules)
     }
 
     private fun flip(seat: Seat) = Move.Flip(Snap.deck(seat), Snap.faceUp(seat))
@@ -192,5 +192,34 @@ class SnapTest {
         }
 
         return false
+    }
+
+    private fun pooled(vararg seats: String) = game(*seats, rules = Rules.DEFAULT.with(Snap.poolOption, true))
+
+    @Test
+    fun aWrongSnapPutsAFaceUpPileOnThePoolWhereThatIsTheRule() {
+        val once = pooled("2C 5C | 3C 4C", "6C 7C | 8C", "JC | QC").snapping(a)
+
+        once.assertPile("3C 4C", Snap.pool)
+        once.assertPile("", Snap.faceUp(a))
+        assertEquals(Notice("snaps wrong and pays the pool", a), Snap.notice(once, b))
+
+        once.snapping(a).assertPile("3C 4C 5C", Snap.pool)
+        once.snapping(b).assertPile("3C 4C 8C", Snap.pool)
+    }
+
+    @Test
+    fun thePoolIsWonWithACardThatMatchesIt() {
+        val turned = pooled("2C 4H | 4C", "6C 7C | 8C").snapping(a).flipping(a)
+        assertTrue(Snap.isContested(turned))
+
+        val won = turned.snapping(b)
+        won.assertPile("", Snap.pool)
+        assertEquals(cards("4C 4H 6C 7C").toSet(), won.table[Snap.deck(b)].toSet())
+    }
+
+    @Test
+    fun aSeatThatPaysThePoolItsLastCardIsOut() {
+        assertEquals(setOf(b, c), pooled("| 3C", "6C | 8C", "JC | QC").snapping(a).contenders.stillIn)
     }
 }

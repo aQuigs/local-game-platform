@@ -5,7 +5,7 @@ import { heard } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf } from './offer.js';
-import { deckOf } from './pieces.js';
+import { deckOf, deckOfPrint } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { roll, rolled } from './roll.js';
@@ -15,11 +15,14 @@ import { isWide } from './table.js';
 import { typedOn } from './tray.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
-// way lands on nothing, or at once in a game with no choices
+// way lands on nothing, or at once on a table that holds none back
 const SETTLE = 400;
 
 // For a move that seats race to make: less than anyone takes to see it and click
 const GLIMPSE = 150;
+
+// How long what someone says pops up for, as in the app
+const POP_UP = 4_000;
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -60,6 +63,9 @@ let noting = false;
 let chatting = false;
 // The number of the last remark that has been read
 let read = 0;
+// That of the last one there was, once what was said before has been told, and the timer for as long as it pops up
+let newest;
+let popping = null;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
 // Which games are looked through in a vote
@@ -99,7 +105,7 @@ const act = {
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (['roll', 'write'].includes(move.type)) chosen = null;
-        spent = move.type === 'play';
+        spent = move.type === 'play' || (move.type === 'take' && picked?.from === keyOf(move.from));
         line.play(move);
     },
 
@@ -282,12 +288,24 @@ const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
 function chat() {
     const { remarks, state: { place } } = line;
-    const last = remarks.at(-1)?.number ?? 0;
+    const last = remarks?.at(-1)?.number ?? 0;
 
     // Another table begins again at 1
     read = chatting ? last : Math.min(read, last);
 
-    return { remarks, unread: remarks.filter(({ number, by }) => number > read && by !== place?.players[place.seat]).length };
+    const unread = (remarks ?? []).filter(({ number, by }) => number > read && by !== place?.players[place.seat]);
+    const arrival = unread.find(({ number }) => number === last);
+
+    if (arrival && newest !== undefined && newest !== last) {
+        clearTimeout(popping);
+        popping = setTimeout(() => {
+            popping = null;
+            show();
+        }, POP_UP);
+    }
+    if (remarks) newest = last;
+
+    return { remarks: remarks ?? [], unread: unread.length, arrival: popping && arrival };
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
@@ -311,9 +329,9 @@ function show() {
     Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck) });
     const piles = showing?.view.piles ?? [];
     const hand = piles.find(({ id, layout }) => layout === 'SPREAD' && id.seat === place.seat);
-    document.documentElement.dataset.besideHand = Boolean(hand) && deckOf(hand) in PRINTS;
+    document.documentElement.dataset.besideHand = Boolean(hand) && !showing.view.board && deckOf(hand) in PRINTS;
     // Fetched before the first card of a deck is in play
-    for (const deck of piles.map(deckOf)) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
+    for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, notes: noting && notes().marks }, act);
 }
@@ -342,7 +360,7 @@ addEventListener('keydown', (event) => {
     if (reading || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
 
     const name = key.length === 1 ? key.toUpperCase() : key;
-    if (!isTyped() || !/^([A-Z ]|Enter|Backspace)$/.test(name)) return;
+    if (!isTyped() || !/^(.|Enter|Backspace)$/.test(name)) return;
 
     event.preventDefault();
     act.key(name);

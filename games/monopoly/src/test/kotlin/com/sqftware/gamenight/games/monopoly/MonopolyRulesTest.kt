@@ -37,6 +37,9 @@ class MonopolyRulesTest {
     private val cy = Seat(2)
 
     private val browns = listOf(MEDITERRANEAN, BALTIC)
+
+    /** All the others that can be built on. */
+    private val streets = Property.entries.filter { it.isStreet } - browns.toSet()
     private val blues = listOf(PARK_PLACE, BOARDWALK)
     private val roll = Move.Roll(Piles.dice)
     private val chance = 7
@@ -174,7 +177,8 @@ class MonopolyRulesTest {
         assertFalse(Say.bail in jailed.rich(ann, 49).moves())
 
         val carded = jailed.owning(ann, READING).copy(pardons = mapOf(DrawPile.CHEST to ann), piles = start.piles + (DrawPile.CHEST to listOf(MonopolyCard.Arrest)))
-        assertEquals(listOf(Say.bail, Say.useCard, roll), carded.moves())
+        assertEquals(listOf(Say.deedsTouched(ann), Say.trade, Say.bail, Say.useCard, roll), carded.moves())
+        assertEquals(1575, jailed.owning(ann, ELECTRIC).copy(pardons = mapOf(DrawPile.CHEST to ann)).after(Say.deedsTouched(ann), Say.mortgage(ELECTRIC)).cash(ann))
 
         val free = carded.after(Say.useCard)
         assertEquals(Player(1500, Board.jail), free.player(ann))
@@ -372,7 +376,6 @@ class MonopolyRulesTest {
 
     @Test
     fun thereAreOnlySoManyHousesAndHotels() {
-        val streets = Property.entries.filter { it.isStreet } - browns.toSet()
         val houseless = start.owning(bea, streets.take(8), houses = 4).owning(ann, browns)
         assertEquals(0, houseless.housesLeft)
         assertFalse(Say.build(BALTIC) in houseless.work(BALTIC))
@@ -401,15 +404,21 @@ class MonopolyRulesTest {
         val mortgaged = start.owning(ann, ELECTRIC).after(deeds, picking(ELECTRIC), Say.mortgage(ELECTRIC))
         assertEquals(1575, mortgaged.cash(ann))
         assertEquals(listOf(Deed(ELECTRIC, isMortgaged = true)), Monopoly.view(mortgaged, bea).piles.single { it.id == Piles.deeds(ann) }.pieces)
-        assertEquals(Move.Say("Pay off $83"), Say.lift(ELECTRIC))
 
-        val lifted = mortgaged.after(Say.lift(ELECTRIC))
+        val lifted = mortgaged.after(Say.lift(83))
         assertEquals(1492, lifted.cash(ann))
         assertFalse(lifted.isMortgaged(ELECTRIC))
         assertFalse(Say.mortgage(BALTIC) in start.owning(ann, BALTIC).owning(ann, MEDITERRANEAN, houses = 1).work(BALTIC))
     }
 
     // What is shown, and to whom
+
+    @Test
+    fun everyoneSeesWhatCashEachHas() {
+        val paid = start.owning(bea, BOARDWALK).landing(BOARDWALK)
+
+        for (seat in listOf(ann, bea)) assertEquals(listOf(1450, 1550), Monopoly.view(paid, seat).cash.take(2))
+    }
 
     private fun MonopolyState.seesADesk() = contenders.seats.filter { seat -> Monopoly.view(this, seat).piles.any { (it.place as? PilePlace.Cell)?.shade == Shade.CHOICE } }
 
@@ -492,7 +501,7 @@ class MonopolyRulesTest {
 
         assertEquals(setOf(bea, cy), end.stillIn)
         assertEquals(listOf(0, 1500 + 10 + 2 * 25 - 10), listOf(ann, bea).map(end::cash))
-        assertEquals(listOf(Holding(bea), Holding(bea), Holding(bea, isMortgaged = true)), (browns + READING).map(end.holdings::get))
+        assertEquals(listOf(Holding(bea), Holding(bea), Holding(bea, isMortgaged = true, hasPaidInterest = true)), (browns + READING).map(end.holdings::get))
         assertEquals(mapOf(DrawPile.CHEST to bea), end.pardons)
         assertEquals(bea, end.turn)
         assertEquals(Phase.Starting, end.phase)
@@ -541,15 +550,36 @@ class MonopolyRulesTest {
         assertEquals(Outcome(listOf(setOf(bea), setOf(ann), setOf(cy))), Monopoly.outcome(end))
     }
 
+    private val short = Rules.DEFAULT.with(Monopoly.shortGame, true)
+
     @Test
     fun aShortGameStartsWithTwoPropertiesEachAndEndsWithTheFirstOut() {
-        val short = Rules.DEFAULT.with(Monopoly.shortGame, true)
         val dealt = Monopoly.start(8, short, seed = 1)
         assertEquals(List(8) { 2 }, dealt.contenders.seats.map { dealt.ownedBy(it).size })
 
         val end = owing.copy(rules = short).owning(bea, READING, isMortgaged = true).rich(cy, 2300).landing(BOARDWALK).after(Say.bankrupt)
         assertEquals(1510 + 750 + 100, end.worth(bea))
         assertEquals(Outcome(listOf(setOf(bea), setOf(cy), setOf(ann))), Monopoly.outcome(end))
+    }
+
+    @Test
+    fun aShortGameHasHotelsAfterThreeHouses() {
+        val built = start.copy(rules = short).owning(ann, browns, houses = 3)
+        val hotel = built.after(deeds, picking(BALTIC), Say.build(BALTIC))
+
+        assertEquals(listOf(HOTEL, 29, 11), listOf(hotel.houses(BALTIC), hotel.housesLeft, hotel.hotelsLeft))
+        assertEquals(built.worth(ann), hotel.worth(ann))
+        assertEquals(3, hotel.after(picking(BALTIC), Say.sell("hotel", 25)).houses(BALTIC))
+
+        val stuck = hotel.owning(bea, streets.take(9), houses = 3).owning(bea, streets[9], houses = 2)
+        assertEquals(0, stuck.housesLeft)
+        assertEquals(hotel.cash(ann) + 7 * 25, stuck.after(picking(BALTIC), Say.sell("all", 7 * 25)).cash(ann))
+    }
+
+    @Test
+    fun aShortGameHasOneTryToRollOutOfJail() {
+        assertEquals(Player(1450, 13), jailed.copy(rules = short).rolling(1, 2).player(ann))
+        assertEquals(Player(1500, 16), jailed.copy(rules = short).owning(ann, Property.ST_JAMES).rolling(3, 3).player(ann))
     }
 
     // Trades
@@ -572,6 +602,20 @@ class MonopolyRulesTest {
 
         assertEquals(offered.desk, offered.after(Say.decline, Say.offer).desk)
         assertEquals(traders, offered.after(Say.decline, Say.cancel).copy(notice = null))
+    }
+
+    @Test
+    fun theTenthPaidForAMortgageIsNotPaidAgainByTheEndOfTheTurn() {
+        fun MonopolyState.next(turn: Seat) = copy(phase = Phase.Ending).after(endTurn).copy(turn = turn)
+
+        val taken = trading.after(touching(BALTIC), touching(READING), Say.offer, Say.accept)
+        assertEquals(1490, taken.cash(ann))
+        assertEquals(1390, taken.after(deeds, picking(READING), Say.lift(100)).cash(ann))
+        assertTrue(Say.lift(110) in taken.next(ann).work(READING))
+
+        // Whoever is given one on another's turn has until the end of their own
+        val given = start.owning(ann, READING, isMortgaged = true).after(Say.trade, Move.Point(bea), touching(READING), Say.offer, Say.accept)
+        assertTrue(Say.lift(100) in given.next(bea).after(Say.deeds(bea), picking(READING)).moves())
     }
 
     @Test

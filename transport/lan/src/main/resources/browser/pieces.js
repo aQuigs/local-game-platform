@@ -58,16 +58,28 @@ const TILES = ['BLACK', 'RED', 'BLUE', 'ORANGE'];
 const isNumbered = (piece) => piece?.type === 'numberTile';
 const tileColor = ({ color, number }) => TILES.indexOf(color) + (number ? 0 : TILES.length);
 
+// As the app's MahjongSuit, in the order of the rows of mahjong.webp
+const MAHJONG = {
+    CHARACTERS: [],
+    BAMBOO: [],
+    CIRCLES: [],
+    WINDS: ['east wind', 'south wind', 'west wind', 'north wind'],
+    DRAGONS: ['red dragon', 'green dragon', 'white dragon'],
+    FLOWERS: ['plum flower', 'orchid', 'chrysanthemum', 'bamboo plant', 'spring', 'summer', 'autumn', 'winter'],
+};
+const isMahjong = (piece) => piece?.type === 'mahjongTile';
+const mahjongRow = ({ suit: row }) => Object.keys(MAHJONG).indexOf(row);
+
 const height = (card, acesLow) => (acesLow && card?.rank === 'ACE' ? -1 : rank(card));
 
 // What a hand is sorted by
 export const ORDERS = {
-    rank: (card, acesLow) => (isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
-    suit: (card, acesLow) => (isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
+    rank: (card, acesLow) => (isMahjong(card) ? card.number * 10 + mahjongRow(card) : isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
+    suit: (card, acesLow) => (isMahjong(card) ? mahjongRow(card) * 10 + card.number : isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
 };
 
 /** What a hand can be sorted by, as its player would say it. */
-export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : { rank: 'rank', suit: 'suit' });
+export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : hand.pieces.some(isMahjong) ? { rank: 'number', suit: 'suit' } : { rank: 'rank', suit: 'suit' });
 
 const picture = (name) => h('svg', { class: 'picture' }, h('use', { href: `#${name}` }));
 
@@ -130,6 +142,11 @@ const STACKS = 4;
 
 export const drawChips = (chips) => chips?.length > 0 && h('div', { class: 'chips' }, chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` })));
 
+// The paper of each bill of a classic Monopoly set, as in the app's Bill.kt
+const PAPERS = { 500: '#f9ae14', 100: '#fbd98c', 50: '#8ccbd9', 20: '#9cddb4', 10: '#f5ec8e', 5: '#f2bfcb', 1: '#f6f5f1' };
+
+export const drawBill = (worth) => h('div', { class: 'thrown bill', style: `--paper: ${PAPERS[worth]}`, 'aria-hidden': 'true' }, h('div', {}, [1, 2, 3, 4].map(() => h('i', {}, `${worth}`)), h('b', {}, `${worth}`)));
+
 /** In stacks by color, side by side. */
 export function drawStacks(chips = []) {
     const stacks = [...new Set(chips)].flatMap((worth) => {
@@ -156,6 +173,11 @@ const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': p
 /** What the cards of a pile are of, if not playing cards. */
 export const deckOf = (pile) => pile.deck ?? document.documentElement.dataset.deck;
 
+/** What a card with a picture is of, whatever else is in its pile. */
+export const deckOfPrint = (card) => card?.print && Object.keys(PRINTS).find((deck) => card.print in PRINTS[deck]);
+
+const spokenPrint = (card) => PRINTS[deckOfPrint(card)]?.[card.print];
+
 /** In the order of a deck's pictures in a file called after it, which ends with its back. */
 function printed(deck, print) {
     const all = [...Object.keys(PRINTS[deck]), undefined];
@@ -165,10 +187,10 @@ function printed(deck, print) {
 
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
 function drawDeckCard(pile, card, looks, onclick) {
-    const deck = deckOf(pile);
+    const deck = deckOfPrint(card) ?? deckOf(pile);
     const { print, sign = 'BACK', number = 0, color = '' } = card ?? {};
     const { says, counts } = SIGNS[sign] ?? {};
-    const name = !card ? 'face-down card' : PRINTS[deck]?.[print].toLowerCase() ?? `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim();
+    const name = !card ? 'face-down card' : spokenPrint(card)?.toLowerCase() ?? `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim();
 
     return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
         PRINTS[deck] ? printed(deck, print) : [picture(`${deck}_${sign}${counts ? `_${number}` : ''}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`), color && picture(`${deck}_${color}`)],
@@ -270,6 +292,17 @@ function drawNumberTile(pile, position, looks = '', onclick = undefined) {
         tile && (tile.number ? h('b', { class: tile.number > 9 ? 'long' : '' }, `${tile.number}`)
             : h('svg', { viewBox: '-50 -50 100 100' }, h('path', { d: 'M0-44A44 44 0 1 1 0 44A44 44 0 1 1 0-44M-15-12V-10M15-12V-10M-26-24Q-16-32-7-24M26-24Q16-32 7-24M-5 2Q0 9 5 2M-26 8Q0 46 26 8M-24 12Q0 30 24 12' }))),
         tile && h('i', {}));
+}
+
+const mahjongName = ({ suit: row, number }) => MAHJONG[row][number - 1] ?? `${number} of ${row.toLowerCase()}`;
+
+/** As the app's MahjongTileFace. */
+function drawMahjongTile(pile, position, looks = '', onclick = undefined) {
+    const tile = pile.pieces[position];
+    const said = tile && mahjongName(tile);
+
+    return h(onclick ? 'button' : 'div', { class: `card mahjong ${tile ? '' : 'back'} ${looks}`, onclick, 'aria-label': said ?? 'hidden tile', ...followed(pile, said) },
+        tile && h('i', { style: `--column: ${tile.number - 1}; --row: ${mahjongRow(tile)}` }));
 }
 
 /** As the app's TriominoFace: around its middle, each number with its foot in a corner. */
@@ -384,7 +417,9 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
 
 /** One that is wide, likewise. */
 function drawSlip(pile, position, looks = '', onclick = undefined) {
-    const { lead, words, paper } = pile.pieces[position];
+    if (!pile.pieces[position]?.words) return drawDeckCard(pile, pile.pieces[position], `slip ${looks}`, onclick);
+
+    const { lead = '', words, paper } = pile.pieces[position];
     const said = LOOKS.SLIP.spoken(pile.pieces[position]);
     const isAmount = !words.includes(' ');
 
@@ -395,6 +430,27 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 }
 
 const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 5)}` }));
+
+// In the order of their columns in cars.webp, with the heads of pegs after them
+const CARS = ['RED', 'BLUE', 'WHITE', 'GREEN', 'YELLOW', 'ORANGE', 'PINK_PEG', 'BLUE_PEG'];
+
+// Where the holes in its roof are, as the app's CarFace has them
+const HOLES = [.51, .667, .813].flatMap((down) => [.408, .585].map((across) => [across, down]));
+
+function drawCar(pile, position, looks = '') {
+    const { color, riders = [], heading = 0 } = pile.pieces[position];
+    const picture = (name) => `background-position: ${pictureAt(CARS.indexOf(name), CARS.length, 1)}`;
+
+    return drawOnBoard(pile, position, looks, 'car', h('i', { style: `${picture(color)}; rotate: ${heading}deg` },
+        riders.slice(0, HOLES.length).map((rider, at) => h('i', { style: `${picture(`${rider}_PEG`)}; left: ${HOLES[at][0] * 100}%; top: ${HOLES[at][1] * 100}%` }))));
+}
+
+/** As the app's SpinnerLook. */
+function drawSpinner(pile, position) {
+    const { number } = pile.pieces[position];
+
+    return h('div', { class: 'card man spinner', role: 'img', 'aria-label': `spinner at ${number}`, 'data-die': dieAt(pile, position), 'data-face': number }, h('i', { style: `rotate: ${165 - (number - 6) * 36}deg` }));
+}
 
 /** As the app's PictureCardLook. */
 function drawPictureCard(pile, position, looks = '', onclick = undefined) {
@@ -438,11 +494,12 @@ const drawBag = (pile, position, looks = '', onclick = undefined) =>
 
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
-    CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true },
+    CARD: { called: 'Cards', draw: drawCard, pile: '', isCard: true, pick: 'Pick cards', isSorted: true, spoken: (card) => spokenPrint(card) ?? 'card' },
     DEED: { called: 'Cards', draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { called: 'Dice', draw: drawTableDie, pile: 'dice', pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { called: 'Tiles', draw: drawDomino, pile: 'dominoes', pick: 'Pick a tile' },
     NUMBER_TILE: { called: 'Tiles', draw: drawNumberTile, pile: 'racked', pick: 'Pick a tile', isSorted: true, isRacked: true },
+    MAHJONG_TILE: { called: 'Tiles', draw: drawMahjongTile, pile: 'racked mahjongs', aspect: 4 / 3, isThick: true, pick: 'Pick a tile', isSorted: true, isRacked: true, spoken: mahjongName },
     TRIOMINO: { called: 'Tiles', draw: drawTriomino, pile: 'racked triominoes', pick: 'Pick a tile', isRacked: true, spoken: ({ first, second, third }) => `${first}-${second}-${third}` },
     CHECKER: { called: 'Board', draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { called: 'Board', draw: drawMark, pile: '', spoken: ({ sign }) => sign },
@@ -450,9 +507,12 @@ export const LOOKS = {
     BLOCK: { called: 'Board', draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${{ WHITE: 'light', BLACK: 'dark' }[color] ?? color.toLowerCase()} block` },
     FLAP: { called: 'Tiles', draw: drawFlap, pile: '', turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { called: 'Board', draw: drawPortrait, pile: '', pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
+    TRAY: { called: 'Board', draw: drawPortrait, pile: 'behind', isOne: true },
     HEADSHOT: { called: 'Board', draw: drawHeadshot, pile: '', isCard: true, pick: 'Click a face', spoken: ({ name }) => name },
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, aspect: 1.15, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
-    SLIP: { called: 'Cards', draw: drawSlip, pile: 'slips', isCard: true, aspect: .6, pick: 'Pick a card', spoken: ({ lead, words }) => `${lead} ${words}` },
+    SLIP: { called: 'Cards', draw: drawSlip, pile: 'slips', isCard: true, aspect: .6, pick: 'Pick a card', spoken: (card) => spokenPrint(card) ?? LOOKS.PHRASE.spoken(card) },
+    CAR: { called: 'Board', draw: drawCar, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} car` },
+    SPINNER: { called: 'Board', draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number }) => `at ${number}` },
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { called: 'Cards', draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },

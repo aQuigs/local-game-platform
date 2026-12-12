@@ -3,6 +3,7 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
+import com.sqftware.gamenight.platform.WEB_ADDRESS
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
@@ -54,10 +55,10 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "blocks", "crossings9", "crossings13", "crossings19", "dimples", "field", "headshots", "hippos", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "pond", "soldiers", "tokens") + (PrintedBoard.entries + Print.sheets.keys).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "blocks", "cars", "crossings9", "crossings13", "crossings19", "dimples", "field", "headshots", "hippos", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "pond", "soldiers", "tokens", "wheel") + (PrintedBoard.entries + Print.sheets.keys).map { it.name.lowercase() }
 
 private val RECORDINGS = listOf("dice", "chips").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
-    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
+    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
 
 /**
  * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its
@@ -97,6 +98,7 @@ fun Route.page(browsers: Browsers) {
     send("jost.ttf", ContentType.Font.Ttf)
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
+    serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }
     serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, rows: ${it.rows} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
@@ -113,7 +115,7 @@ fun Route.page(browsers: Browsers) {
 
 /** What each picture on a card is called, in the order they are on their deck's sheet, and the decks with nothing in the corners of their cards. */
 private val prints = """
-    export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: '${it.word}'" }} }" }} };
+    export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
 """.trimIndent()
 

@@ -1,4 +1,4 @@
-import { chatButton, chatPanel } from './chat.js';
+import { arrivals, chatButton, chatPanel } from './chat.js';
 import { h, update } from './dom.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
@@ -12,7 +12,7 @@ const LONGEST_NAME = 24;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { reading, chatting, medium, ...mine }, act) {
-    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), chatting && state.place && !state.parted && chatPanel(state, act), reading && state.place && guideOver(state.place, act));
+    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], reading && state.place && guideOver(state.place, act));
 
     flying(page, () => {
         update(page, fresh);
@@ -100,12 +100,14 @@ function standings({ standings: tonight = [] }) {
 
 function guide({ guide: { howToPlay = [], rules = [], worths = [] } = {} }) {
     const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
+    const paragraphs = (all) => all.map((paragraph) => h('p', {}, paragraph));
     const drawn = ({ kind, pieces }) => h('span', { class: 'pieces' }, pieces.map((_, position) => drawPiece({ id: { name: 'worth' }, kind, pieces }, position)));
 
     return h('div', { class: 'guide' },
-        worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         howToPlay.length > 0 && h('h3', {}, 'How to play'),
-        howToPlay.map((paragraph) => h('p', {}, paragraph)),
+        paragraphs(howToPlay.slice(0, 1)),
+        worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
+        paragraphs(howToPlay.slice(1)),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );

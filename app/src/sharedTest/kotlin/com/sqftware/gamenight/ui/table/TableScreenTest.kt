@@ -5,6 +5,8 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,7 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
+import com.sqftware.gamenight.makeByTouch
+import com.sqftware.gamenight.settle
+import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
@@ -124,6 +130,42 @@ class TableScreenTest {
         picked.assertHasNoClickAction()
         compose.mainClock.advanceTimeBy(1_000)
         picked.assertIsOff()
+    }
+
+    @Test
+    fun aNewButtonCanBeTouchedAtOnceOnlyOnATableThatHoldsNoTaps() {
+        val (collect, swap) = listOf(Move.Say("Collect"), Move.Say("Swap hats"))
+        val quick = HandTable(players = 2).view(hand = "3C").copy(holdsTaps = false)
+        val link = WrittenLink(ann, quick)
+        compose.setContent { GameNightTheme { TableScreen(players, listOf(link), host) } }
+
+        link.snapshots.value = link.snapshots.value.copy(version = 1, moves = listOf(collect), offeredSince = 1)
+        compose.onNodeWithText("Collect").assertIsEnabled()
+
+        link.snapshots.value = link.snapshots.value.copy(version = 2, view = quick.copy(holdsTaps = true), moves = listOf(swap), offeredSince = 2)
+        compose.onNodeWithText("Swap hats").assertIsNotEnabled()
+        compose.settle()
+        compose.onNodeWithText("Swap hats").assertIsEnabled()
+    }
+
+    @Test
+    fun aPickThatWasPlayedIsGoneByTheFirstFrameOfTheNextTable() {
+        val table = HandTable(players = 2)
+        val quick = table.view(hand = "3C 7H").copy(holdsTaps = false)
+        val (theirs, own) = listOf(table.play(1, to = table.burned).copy(word = "Throw theirs"), table.play(1).copy(word = "Throw"))
+        val link = WrittenLink(ann, quick, listOf(theirs))
+        compose.setContent { GameNightTheme { TableScreen(players, listOf(link), host) } }
+        compose.makeByTouch(theirs)
+
+        compose.mainClock.autoAdvance = false
+        link.snapshots.value = link.snapshots.value.copy(version = 1, view = quick.copy(notice = Notice("now picks their own die", ann)), moves = listOf(own), offeredSince = 1)
+        val shown = List(5) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.shows("Throw")
+        }
+
+        compose.onNodeWithText("Throw theirs").assertDoesNotExist()
+        assertEquals(List(5) { false }, shown)
     }
 
     @Test

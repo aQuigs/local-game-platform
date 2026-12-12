@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Triomino
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextRound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +29,9 @@ class TriominoesTest : GameContract<TriominoesState>(Triominoes) {
     private val bob = Seat(1)
 
     override val seeds = 1L..2L
+
+    /** A tile laid at random seldom fits two sides of a bridge. */
+    override val beyondRandomPlay = setOf("triominoes.extend=true")
 
     /** Tiles as `"012 555"`, each clockwise. */
     private fun tiles(text: String) = text.split(" ").filter { it.isNotEmpty() }.map { tile -> tile.map(Char::digitToInt).let { (a, b, c) -> Triomino(a, b, c) } }
@@ -112,10 +116,11 @@ class TriominoesTest : GameContract<TriominoesState>(Triominoes) {
 
     @Test
     fun onlyThePlayerSeesHowATileWouldLie() {
-        fun turned(seat: Seat) = Triominoes.view(turn("144 432"), seat).piles.filter { it.turned.isNotEmpty() }.associate { it.id to it.turned }
+        fun turned(seat: Seat, rules: Rules = movesShown) = Triominoes.view(turn("144 432").copy(rules = rules), seat).piles.filter { it.turned.isNotEmpty() }.associate { it.id to it.turned }
 
         assertEquals(mapOf(pile(Place(0, 1)) to mapOf(1 to tile("324").copy(isUp = false))), turned(ann))
         assertEquals(emptyMap<PileId, Map<Int, Piece>>(), turned(Seat(1)))
+        assertEquals("which would show that it fits", emptyMap<PileId, Map<Int, Piece>>(), turned(ann, Rules.DEFAULT))
     }
 
     @Test
@@ -130,19 +135,31 @@ class TriominoesTest : GameContract<TriominoesState>(Triominoes) {
         assertEquals(tile("055"), around.fitted(tile("505"), open))
     }
 
+    private fun Map<Place, Triomino>.earned(place: Place, extending: Boolean = false) = bonus(place, extending)?.points ?: 0
+
     @Test
     fun aBridgeMatchesASideAndTheCornerAcross() {
-        assertEquals(BRIDGE, laid(Place(0, 1), Place(0, -1)) { 1 }.bonus(Place(0, 0)))
-        assertEquals("no corner across", 0, laid(Place(0, 1)) { 1 }.bonus(Place(0, 0)))
-        assertEquals("two sides", 0, laid(Place(0, 1), Place(1, 0)) { 1 }.bonus(Place(0, 0)))
+        assertEquals(BRIDGE, laid(Place(0, 1), Place(0, -1)) { 1 }.earned(Place(0, 0)))
+        assertEquals("no corner across", 0, laid(Place(0, 1)) { 1 }.earned(Place(0, 0), extending = true))
+        assertEquals("a corner of the side", 0, laid(Place(0, 1), Place(-2, 0)) { 1 }.earned(Place(0, 0), extending = true))
+    }
+
+    @Test
+    fun addingToABridgeScoresOnlyByHouseRule() {
+        val bridge = laid(Place(0, 1), Place(1, 0)) { 1 }
+
+        fun added(isOn: Boolean) = turn("111 444").copy(laid = bridge, rules = Rules.DEFAULT.with(Triominoes.extendOption, isOn)).make(playing(0, Place(0, 0)))
+
+        assertEquals(listOf("scores 3", "adds to a bridge and scores 43"), listOf(false, true).map { added(it).notice?.text })
+        assertEquals(listOf(3, 43), listOf(false, true).map { added(it).score() })
     }
 
     @Test
     fun aHexagonIsClosedByItsSixthTile() {
         val (one, other) = listOf(Corner(1, 0), Corner(3, 0)).map { it.places.toSet() - Place(1, 0) }
 
-        assertEquals(50, laid(*one.toTypedArray()) { 2 }.bonus(Place(1, 0)))
-        assertEquals("two at once", 60, laid(*(one + other).toTypedArray()) { 2 }.bonus(Place(1, 0)))
+        assertEquals(50, laid(*one.toTypedArray()) { 2 }.earned(Place(1, 0), extending = true))
+        assertEquals("two at once", 60, laid(*(one + other).toTypedArray()) { 2 }.earned(Place(1, 0)))
     }
 
     @Test

@@ -19,5 +19,5 @@ fun Scores.outcome(lowestWins: Boolean = false): Outcome {
     val players = keys.sumOf { it.size }
     val bySeat = flatMap { (side, score) -> side.map { it to score } }.toMap()
 
-    return if (lowestWins) placedByLowest(players, bySeat::getValue) else placedByHighest(players, bySeat::getValue)
+    return if (lowestWins) placedByLowest(players, score = bySeat::getValue) else placedByHighest(players, score = bySeat::getValue)
 }

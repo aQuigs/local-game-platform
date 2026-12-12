@@ -218,6 +218,18 @@ class PickAndPlayTest {
     }
 
     @Test
+    fun aTableThatHidesMovesRingsACardOnlyOnceItIsPicked() {
+        show(listOf(table.play(0, 1, 2, 3).copy(most = 1)))
+        assertEquals(gold, colorBeside(0, fromItsLeft = (-1).dp))
+
+        view = view.copy(hidesMoves = true)
+        assertNotEquals(gold, colorBeside(0, fromItsLeft = (-1).dp))
+
+        card(0).performClick()
+        assertEquals(gold, colorBeside(0, fromItsLeft = (-2).dp))
+    }
+
+    @Test
     fun aCardThatCanBePickedSaysSoAndSaysWhenItIs() {
         show(aboveTheSix)
         fun says(state: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state)

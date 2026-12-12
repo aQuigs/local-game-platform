@@ -165,8 +165,20 @@ class GoTest : GameContract<GoState>(Go) {
         val on = turn("X").counted().mark(ann, "a9").say(bob, Go.playOn)
 
         assertNull(on.dead)
+        assertEquals("plays on. Next time, every stone left can count", on.said?.text)
         assertEquals(ann, on.turn)
         assertNull("two more passes are needed", on.say(ann, Go.pass).dead)
+    }
+
+    @Test
+    fun afterPlayingOnOnceEitherMayCountEveryStoneAsAlive() {
+        val wall = Array(9) { if (it == 4) ".O.XO...." else "...XO...." }
+        val again = turn(*wall).counted().mark(ann, "b5").say(bob, Go.playOn).counted().mark(ann, "b5")
+        assertFalse(Go.playOn in Go.legalMoves(again, bob))
+
+        val end = again.agree(ann).say(bob, Go.allAlive)
+        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), Go.outcome(end))
+        assertEquals("wins, 53½ to 9", end.said?.text)
     }
 
     @Test

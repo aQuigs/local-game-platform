@@ -27,8 +27,8 @@ object Slapjack : SlapGame<SlapTable>() {
     private fun howToPlay(target: String, rules: Rules) = listOf(
         "Win all the cards. The whole pack is dealt out face down, and nobody looks at their cards.",
         "Take turns turning over your top card onto the pile in the middle.",
-        "When the card on top is a $target, slap the pile! The first to slap it takes the pile and turns the next card.",
-        "Slap anything else and ${howPenaltyIsPaid(rules[penalty])}",
+        "When the card on top is a $target, slap the pile! The first to slap it takes the pile, and the player after them turns the next card.",
+        "Slap anything else and ${howPenaltyIsPaid(rules[penalty], "to whoever turned that card, or under the pile if you did")}",
         "Out of cards? You can still slap the next $target to get back in. If someone beats you to it, or you slap wrong, you're out. " +
             "The last player in wins, or the last one with a card to turn if nobody slaps back in.",
     )
@@ -44,7 +44,7 @@ object Slapjack : SlapGame<SlapTable>() {
 
     override fun slapped(state: SlapTable, seat: Seat): SlapTable {
         if (!isSlappable(state)) {
-            return state.slappedWrong(seat).wonIfSpent(seat)
+            return state.slappedWrong(seat, to = state.payee(seat)).wonIfSpent(seat)
         }
 
         return state.takenAlone(seat, "slaps the ${if (state.pile.last().isJoker) "joker" else "jack"}", bySlap = true)
@@ -52,8 +52,10 @@ object Slapjack : SlapGame<SlapTable>() {
 
     override fun isSlappable(state: SlapTable) = state.pile.last().run { rank == Rank.JACK || isJoker }
 
+    private fun SlapTable.payee(seat: Seat) = turner?.takeIf { it != seat && it in contenders.stillIn }?.let { deck(it) } ?: SlapGame.pile
+
     /** [seat] takes the pile, and the seats still with no cards are out. */
-    private fun SlapTable.takenAlone(seat: Seat, said: String, bySlap: Boolean) = taken(seat, said, bySlap).run { dropping(cardless) }
+    private fun SlapTable.takenAlone(seat: Seat, said: String, bySlap: Boolean) = taken(seat, said, bySlap).run { dropping(cardless) }.passedFrom(seat)
 
     /** When every card is in the pile and there is nothing to slap, they all go to [last], who had the last card. */
     private fun SlapTable.wonIfSpent(last: Seat) = if (turn == null && !isSlappable(this)) takenAlone(last, "takes every card", bySlap = false) else this

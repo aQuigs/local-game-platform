@@ -28,11 +28,17 @@ class ChatNearbyTest : PhonesNearby() {
 
     private fun GameNightModel.says(text: String) = does { chat.say(text) }
 
-    private fun GameNightModel.hears(text: String) = await("$name to hear \"$text\"") { chat.remarks.value.lastOrNull()?.text == text }
+    private fun GameNightModel.hears(text: String) = await("$name to hear \"$text\"") { chat.remarks.value?.lastOrNull()?.text == text }
 
     private fun type(text: String) = compose.onNodeWithTag(REMARK_TAG).performTextInput(text)
 
     private fun touch(described: String) = compose.onNodeWithContentDescription(described).performClick()
+
+    /** What pops up goes again by itself. */
+    private fun awaitGone(text: String) {
+        compose.mainClock.advanceTimeBy(4_000)
+        await("\"$text\" to go") { !compose.shows(text) }
+    }
 
     /** On a device, the first press of back may only put the keyboard away. */
     private fun close() {
@@ -47,6 +53,9 @@ class ChatNearbyTest : PhonesNearby() {
         bea.joins()
         awaitText("Bea")
         bea.says("Anyone there?")
+        awaitText("Anyone there?")
+        shoot("chat-arrives-lobby")
+        awaitGone("Anyone there?")
         awaitText("1")
         shoot("chat-unread-lobby")
 
@@ -57,8 +66,8 @@ class ChatNearbyTest : PhonesNearby() {
         shoot("chat-typing", KEYBOARD)
         touch("Send")
         bea.hears("Ready when you are")
-        bea.says("Deal!")
-        awaitText("Deal!")
+        bea.says("Rules are at www.pagat.com/war/war.html. Deal!")
+        awaitText("Rules are at www.pagat.com/war/war.html. Deal!")
         shoot("chat")
         close()
 
@@ -66,11 +75,19 @@ class ChatNearbyTest : PhonesNearby() {
         awaitDescribed("Chat")
         bea.says("Good luck")
         awaitDescribed("Chat, 1 unread")
+        awaitText("Good luck")
+        shoot("chat-arrives-table")
+        awaitGone("Good luck")
         shoot("chat-unread-table")
         touch("Chat, 1 unread")
         awaitText("Good luck")
         close()
         awaitDescribed("Chat")
+
+        bea.says("Nice one")
+        awaitText("Nice one")
+        tap("Nice one")
+        await("the chat") { compose.shows(hasTestTag(REMARK_TAG)) }
     }
 
     @Test
@@ -96,11 +113,27 @@ class ChatNearbyTest : PhonesNearby() {
     }
 
     @Test
+    fun onlyWhatIsSaidOnceAGuestIsThereIsNews() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        ann.hostsWar()
+        ann.says("Anyone?")
+        show(bea)
+        joinByTouch("Ann")
+        bea.hears("Anyone?")
+        awaitText("1")
+        assertFalse(compose.shows("Anyone?"))
+
+        ann.says("Welcome")
+        awaitText("Welcome")
+    }
+
+    @Test
     fun aTableOnOnePhoneHasNoChat() {
         show(phone("Ann"))
         tap("War")
         compose.dealHere()
-        awaitDescribed("How to play")
+        awaitDescribed("Menu")
 
         assertFalse(compose.shows(hasContentDescription("Chat")))
     }

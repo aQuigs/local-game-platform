@@ -35,6 +35,8 @@ class WarContractTest : CardGameContract<WarState>(War) {
 
 /** Decks are written bottom card first, so a seat turns the last card written. */
 class WarTest {
+    private val oneDown = Rules.DEFAULT.with(War.stakeOption, 1)
+
     private val a = Seat(0)
     private val b = Seat(1)
     private val c = Seat(2)
@@ -137,7 +139,7 @@ class WarTest {
 
     @Test
     fun aWarThatTiesIsAnotherWithAStakeOfItsOwn() {
-        val won = War.deal(listOf(cards("2C KD 3D 8H 4D 7H"), cards("2S QC 3S 8S 4S 7S")), stake = 1).flip(a, b, a, b).flip(a, b)
+        val won = War.deal(listOf(cards("2C KD 3D 8H 4D 7H"), cards("2S QC 3S 8S 4S 7S")), rules = oneDown).flip(a, b, a, b).flip(a, b)
 
         assertEquals(a, won.winner)
         won.assertPile("4D 3D", War.faceDown(a))
@@ -178,12 +180,10 @@ class WarTest {
     fun theStakeFollowsTheHouseRule() {
         val decks = listOf(cards("2C KD 3D 4D 5D 7H"), cards("2S QC 3S 4S 5S 7S"))
 
-        val won = War.deal(decks, stake = 1).flip(a, b, a, b)
+        val won = War.deal(decks, rules = oneDown).flip(a, b, a, b)
 
         won.assertPile("5D", War.faceDown(a))
         won.assertPile("7H 4D", War.faceUp(a))
-        assertEquals(1, War.start(players = 2, Rules.DEFAULT.with(War.stakeOption, 1), seed = 1).stake)
-        assertEquals(3, War.start(players = 2, Rules.DEFAULT, seed = 1).stake)
     }
 
     @Test
@@ -277,7 +277,7 @@ class WarTest {
     @Test
     fun theStakesOfAWarAreTurnedUpOnceItEndsAndTheNextAreFaceDownAgain() {
         fun WarState.stakes() = War.view(this, a).piles.filter { it.id in listOf(War.faceDown(a), War.faceDown(b)) }
-        val tied = War.deal(listOf(cards("2C KH 8H 9D 4D 7H"), cards("2S QS 8S 9S 4S 7S")), stake = 1).flip(a, b)
+        val tied = War.deal(listOf(cards("2C KH 8H 9D 4D 7H"), cards("2S QS 8S 9S 4S 7S")), rules = oneDown).flip(a, b)
         val secondWar = tied.flip(a, b)
         val won = secondWar.flip(a, b)
 
@@ -291,7 +291,7 @@ class WarTest {
 
     @Test
     fun theStakesOfAnAbandonedWarAreTurnedUpToo() {
-        val abandoned = War.deal(listOf(cards("9D 4D 7H"), cards("9S 4S 7S"), cards("2C 3C"), cards("2D 5D")), stake = 1).flip(a, b, c, d).flip(a, b)
+        val abandoned = War.deal(listOf(cards("9D 4D 7H"), cards("9S 4S 7S"), cards("2C 3C"), cards("2D 5D")), rules = oneDown).flip(a, b, c, d).flip(a, b)
 
         assertEquals(Ended.Abandoned, abandoned.ended)
         assertEquals(cards("4D"), War.view(abandoned, c).piles.single { it.id == War.faceDown(a) }.pieces)
@@ -327,7 +327,7 @@ class WarTest {
     fun theWarWinnerTakesTheCardOfASeatThatStayedOutAndSeatsPlaceInTheOrderTheyGoOut() {
         val decks = listOf(cards("9D AD 3D 7H"), cards("8S KC 3S 7S"), cards("2C"))
 
-        val warWon = War.deal(decks, stake = 1).flip(a, b, c, a, b)
+        val warWon = War.deal(decks, rules = oneDown).flip(a, b, c, a, b)
 
         assertEquals(a, warWon.winner)
         assertEquals(listOf(setOf(c)), warWon.contenders.out)
@@ -359,5 +359,15 @@ class WarTest {
     @Test
     fun aJokerBeatsAnAce() {
         assertEquals(b, War.deal(listOf(cards("2C AH"), cards("3C *S"))).flip(a, b).winner)
+    }
+
+    @Test
+    fun everyoneFightsInAWarWhereThatIsTheRule() {
+        val decks = listOf("2C 9H KD", "3C 5S KS", "AC 8H 4D").map(::cards)
+        val war = War.deal(decks, rules = oneDown.with(War.everyoneOption, true)).flip(a, b, c)
+
+        assertEquals(setOf(a, b, c), war.toFlip)
+        assertEquals("the lowest card may win it yet", c, war.flip(a, b, c).winner)
+        assertEquals(setOf(a, b), War.deal(decks).flip(a, b, c).toFlip)
     }
 }

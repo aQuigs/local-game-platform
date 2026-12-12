@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
@@ -26,6 +27,9 @@ internal object Say {
 
     fun deeds(of: Seat) = Move.Say("Deeds", at = listOf(Piles.deeds(of)))
 
+    /** The same with no button. */
+    fun deedsTouched(of: Seat) = Move.Flip(Piles.deeds(of), Piles.deeds(of), word = "Deeds")
+
     fun buy(property: Property) = Move.Say("Buy ${property.price.dollars}")
 
     fun bid(amount: Int) = Move.Say(amount.dollars)
@@ -38,7 +42,7 @@ internal object Say {
 
     fun mortgage(property: Property) = Move.Say("Mortgage ${property.mortgage.dollars}")
 
-    fun lift(property: Property) = Move.Say("Pay off ${(property.mortgage + property.interest).dollars}")
+    fun lift(cost: Int) = Move.Say("Pay off ${cost.dollars}")
 }
 
 internal object Piles {
@@ -82,7 +86,8 @@ internal fun MonopolyState.withdrawing(seat: Seat): List<Choice<MonopolyState>> 
     if (seat == mover && (desk as? Desk.Trading)?.isOffered == true) listOf(Say.cancel.then { copy(desk = null, notice = Notice("takes it back", mover)) }) else emptyList()
 
 private fun MonopolyState.playing(): List<Choice<MonopolyState>> = when (phase) {
-    Phase.Starting -> desks().filter { pardonsOf(turn).isEmpty() || player(turn).jailed == null } + leavingJail() + Move.Roll(Piles.dice).then { rolled() }
+    // With a card to leave jail by too, a button for the deeds would be one more than fit in a line
+    Phase.Starting -> desks(if (player(turn).jailed != null && pardonsOf(turn).isNotEmpty()) Say.deedsTouched(turn) else Say.deeds(turn)) + leavingJail() + Move.Roll(Piles.dice).then { rolled() }
     is Phase.Buying -> desks() + buying(phase.property)
     Phase.Ending -> desks() + endTurn.then { turnOver() }
     Phase.Rolled, is Phase.Moved, is Phase.Drawn -> emptyList()
@@ -109,12 +114,12 @@ private fun MonopolyState.bids(auction: Auction): List<Choice<MonopolyState>> {
 private fun MonopolyState.paying(debt: Debt) =
     listOf(Say.bankrupt.then { bankrupted() }).filter { raisable(debt.from) < debt.amount } + desks() + listOf(Say.pay(debt.amount).then { settled() }).filter { cash(debt.from) >= debt.amount }
 
-private fun MonopolyState.desks(): List<Choice<MonopolyState>> {
+private fun MonopolyState.desks(deeds: Move = Say.deeds(mover)): List<Choice<MonopolyState>> {
     val others = stillIn - mover
     val owned = ownedBy(mover)
 
     return listOfNotNull(
-        Say.deeds(mover).then { copy(desk = Desk.Managing(owned.firstOrNull(::canBuild) ?: owned.first())) }.takeIf { owned.isNotEmpty() },
+        deeds.then { copy(desk = Desk.Managing(owned.firstOrNull(::canBuild) ?: owned.first())) }.takeIf { owned.isNotEmpty() },
         Say.trade.then { copy(desk = others.singleOrNull()?.let { Desk.Trading(it) } ?: Desk.Pointing) }.takeIf { stillIn.any { tradable(it).isNotEmpty() || pardonsOf(it).isNotEmpty() } },
     )
 }
@@ -128,7 +133,7 @@ private fun MonopolyState.managing(desk: Desk.Managing): List<Choice<MonopolySta
 private fun MonopolyState.work(property: Property) = listOfNotNull(
     Say.sell(if (isStuck(property)) "all" else if (houses(property) == HOTEL) "hotel" else "house", saleOf(property)).then { sold(property) }.takeIf { canSell(property) },
     Say.mortgage(property).then { mortgaged(property) }.takeIf { canMortgage(property) },
-    Say.lift(property).then { lifted(property) }.takeIf { canLift(property) },
+    Say.lift(costToLift(property)).then { lifted(property) }.takeIf { canLift(property) },
     Say.build(property).then { built(property) }.takeIf { canBuild(property) },
 )
 

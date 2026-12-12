@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Seat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -18,7 +19,7 @@ class ChatTest {
 
     private suspend fun TestScope.seated(name: String, key: String? = null) = backgroundScope.join(room, name, key).also { it.place() }
 
-    private suspend fun Chat.heard(count: Int) = remarks.first { it.size == count }.map { "${it.by}: ${it.text}" }
+    private suspend fun Chat.heard(count: Int) = remarks.filterNotNull().first { it.size == count }.map { "${it.by}: ${it.text}" }
 
     @Test
     fun everyoneHearsWhatAnyoneSaysUnderTheNameTheySitUnder() = runTest {
@@ -31,7 +32,7 @@ class ChatTest {
 
         val heard = listOf("Ann: Hello", "Bea 2: Hi Ann")
         assertEquals(listOf(heard, heard, heard), listOf(room.chat, bea.guest.chat, other.guest.chat).map { it.heard(2) })
-        assertEquals(listOf(1, 2), bea.guest.chat.remarks.value.map { it.number })
+        assertEquals(listOf(1, 2), bea.guest.chat.remarks.value?.map { it.number })
     }
 
     @Test
@@ -88,13 +89,20 @@ class ChatTest {
     }
 
     @Test
+    fun aRemarkCannotBeMadeToReadBackward() = runTest {
+        room.chat.say("\u202Ehttps://a.com/moc.b//:sptth\u2066")
+
+        assertEquals(listOf("Ann: https://a.com/moc.b//:sptth"), room.chat.heard(1))
+    }
+
+    @Test
     fun aGuestWhoNeverStopsTalkingDoesNotSwampTheOthers() = runTest {
         val bea = seated("Bea")
         val cy = seated("Cy")
         runCurrent()
 
         repeat(1_000) { cy.guest.chat.say("$it") }
-        bea.guest.chat.remarks.first { it.lastOrNull()?.text == "999" }
+        bea.guest.chat.remarks.first { it?.lastOrNull()?.text == "999" }
 
         assertTrue(bea.hostEnd.sent.count { readFromHost(it) is FromHost.Said } < 5)
     }
@@ -103,6 +111,6 @@ class ChatTest {
     fun onlyTheLatestAreKept() = runTest {
         repeat(80) { room.chat.say("$it") }
 
-        assertEquals((31..80).toList(), room.chat.remarks.value.map { it.number })
+        assertEquals((31..80).toList(), room.chat.remarks.value?.map { it.number })
     }
 }

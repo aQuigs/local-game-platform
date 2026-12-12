@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.inDialog
+import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.shoot
@@ -177,7 +178,7 @@ class HeldUpTableTest {
     fun howToPlayCanBeReadAtTheTable() {
         show(host, toAct = setOf(0), guide = Guide(listOf("Turn a card.")))
 
-        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.openAtTable("How to play")
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("Turn a card.").assertExists()
         compose.onNodeWithText("House rules at this table").assertDoesNotExist()
@@ -190,7 +191,7 @@ class HeldUpTableTest {
     fun whatPiecesAreWorthCanBeLookedUpAtTheTable() {
         show(host, toAct = setOf(0), guide = PassThePigs.guide(Rules.DEFAULT))
 
-        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.openAtTable("How to play")
         compose.shoot("worths")
 
         compose.onNode(hasText("Razorback") and hasText("5, two for 20")).assertIsDisplayed()
@@ -200,6 +201,6 @@ class HeldUpTableTest {
     fun aTableWithNothingToReadOffersNothing() {
         show(host, toAct = setOf(0))
 
-        compose.onNodeWithContentDescription("How to play").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Menu").assertDoesNotExist()
     }
 }

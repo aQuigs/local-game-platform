@@ -19,13 +19,16 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Triomino
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
 
@@ -49,10 +52,11 @@ object Triominoes : Game<TriominoesState> {
     private const val ONE_ROUND = 0
 
     val targetOption = RuleOption.Pick("triominoes.target", "Points to win", choices = listOf(ONE_ROUND, 200, 400), default = 400, words = mapOf(ONE_ROUND to "One round"))
+    val extendOption = RuleOption.Switch("triominoes.extend", "Adding to a bridge scores $BRIDGE", default = false)
 
     override val name = "Triominoes"
     override val players = 2..4
-    override val options = listOf(targetOption)
+    override val options = listOf(targetOption, extendOption, showMoves)
     override val medium = PieceKind.DOMINO
     override val hasHands = true
 
@@ -72,7 +76,7 @@ object Triominoes : Game<TriominoesState> {
         "Score points by laying three-sided tiles. " + if (rules[targetOption] == ONE_ROUND) "Whoever has the most after one round wins." else "Once someone has ${rules[targetOption]}, that round is the last, and whoever has the most wins.",
         "Whoever has the highest triple, like 5-5-5, starts with it and scores $OPENING extra. Starting with 0-0-0 scores $OPENING_ZEROS. With no triples, the highest tile starts.",
         "On your turn, lay a tile against one on the table. The numbers have to match at every corner that touches. You score the three numbers on your tile.",
-        "Build a bridge for $BRIDGE more: match one side, and the corner across from it. Close a hexagon of six tiles for $HEXAGON more.",
+        "Build a bridge for $BRIDGE more: match one side, and the corner across from it. Close a hexagon of six tiles for $HEXAGON more." + if (rules[extendOption]) " A tile that adds to a bridge by matching two sides, without closing a hexagon, scores $BRIDGE more too." else "",
         "If nothing fits, draw a tile and lose $DRAWN points, up to three times. If the third doesn't fit either, lose $STUCK more and your turn is over.",
         "Whoever runs out of tiles scores $OUT, plus the numbers on everyone else's. If nobody can play, everyone loses what's on their own tiles.",
     )
@@ -101,7 +105,17 @@ object Triominoes : Game<TriominoesState> {
         state.turn == null -> if (state.hands.getValue(seat).isEmpty()) listOf(Move.Flip(pool, hand(seat), "Draw ${state.each} tiles").then { state.taking(seat, state.each).begun() }) else emptyList()
         seat != state.turn -> emptyList()
         else -> state.fits(seat).map { fit -> Move.Play(hand(seat), listOf(fit.position), pile(fit.place)).then { state.played(seat, fit) } }
-            .ifEmpty { listOf(if (state.pool.isEmpty()) pass.then { state.passedOn(Notice("passes", seat)) } else state.draw(seat)) }
+            .ifEmpty { listOf(state.givingUp(seat)) }
+    }
+
+    override fun tries(state: TriominoesState, seat: Seat): List<Try> {
+        if (seat != state.turn) return emptyList()
+
+        val plays = state.laid.around.ifEmpty { setOf(START) }.map { place ->
+            tryAny(hand(seat), state.hands.getValue(seat).size, pile(place)) { if (state.laid.isEmpty()) "The highest goes first" else "That doesn't match" }
+        }
+
+        return plays + Try(state.givingUp(seat).move) { "You have a tile that fits" }
     }
 
     override fun outcome(state: TriominoesState): Outcome? = if (state.isOver && state.scores.values.any { it >= state.rules[targetOption] || state.rules[targetOption] == ONE_ROUND }) state.scores.outcome() else null
@@ -110,7 +124,7 @@ object Triominoes : Game<TriominoesState> {
         // All that could be next, for the table to lie still from turn to turn
         val places = state.laid.keys + state.laid.around + START + Place(-REACH.across, -REACH.down) + REACH
         val (left, top) = places.minOf { it.across } to places.minOf { it.down }
-        val fits = if (seat == state.turn) state.fits(seat).groupBy { it.place } else emptyMap()
+        val fits = if (seat == state.turn && state.rules[showMoves]) state.fits(seat).groupBy { it.place } else emptyMap()
 
         val board = places.map { place ->
             val cell = PilePlace.Cell(place.across - left, place.down - top, if (place.isUp) Shade.TRIANGLE_UP else Shade.TRIANGLE_DOWN, columns = 2)
@@ -168,15 +182,17 @@ object Triominoes : Game<TriominoesState> {
     private fun TriominoesState.played(seat: Seat, fit: Fit): TriominoesState {
         val (position, place, tile) = fit
         val kept = hands.getValue(seat).filterIndexed { at, _ -> at != position }
-        val bonus = laid.bonus(place)
-        val points = tile.points + bonus + if (laid.isNotEmpty() || !tile.isTriple) 0 else if (tile.points == 0) OPENING_ZEROS else OPENING
-        val made = if (bonus == 0) "scores $points" else "${if (bonus == BRIDGE) "builds a bridge" else "closes a hexagon"} and scores $points"
+        val bonus = laid.bonus(place, extending = rules[extendOption])
+        val points = tile.points + (bonus?.points ?: 0) + if (laid.isNotEmpty() || !tile.isTriple) 0 else if (tile.points == 0) OPENING_ZEROS else OPENING
+        val made = listOfNotNull(bonus?.made, "scores $points").joinToString(" and ")
         val played = copy(hands = hands + (seat to kept), laid = laid + (place to tile)).scoring(seat, points)
 
-        return if (kept.isEmpty()) played.wonBy(seat, points) else played.passedOn(Notice(made, seat, if (bonus > 0) Sound.CHEER else null))
+        return if (kept.isEmpty()) played.wonBy(seat, points) else played.passedOn(Notice(made, seat, bonus?.let { Sound.CHEER }))
     }
 
     private fun TriominoesState.scoring(seat: Seat, points: Int) = copy(scores = scores.adding { if (seat in it) points else 0 })
+
+    private fun TriominoesState.givingUp(seat: Seat): Choice<TriominoesState> = if (pool.isEmpty()) pass.then { passedOn(Notice("passes", seat)) } else draw(seat)
 
     private fun TriominoesState.draw(seat: Seat): Choice<TriominoesState> = Move.Flip(Triominoes.pool, hand(seat), "Nothing fits: draw for −$DRAWN").then {
         val drew = taking(seat, 1).copy(drawn = drawn + 1).scoring(seat, -DRAWN)

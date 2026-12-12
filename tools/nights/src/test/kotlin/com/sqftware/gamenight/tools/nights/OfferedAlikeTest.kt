@@ -36,7 +36,7 @@ private const val TABLES = 5_000L
 private const val TOUCHES = 4
 
 /** By what the page calls them. */
-private val KEYS = mapOf("A" to 'A', " " to ' ', "Backspace" to Offer.BACK)
+private val KEYS = mapOf("A" to 'A', "7" to '7', "^" to '^', " " to ' ', "Backspace" to Offer.BACK)
 
 /** How a question starts that shows a seat the table anew. */
 private const val SHOWN = """{"told":"""
@@ -44,8 +44,8 @@ private const val SHOWN = """{"told":"""
 /** As long as a game is followed, since some take more sense than this to end. */
 private const val WHOLE = 4_000
 
-/** What an offer tells that follows from the rest of it, or that only makes a touch. */
-private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift", "type")
+/** What an offer tells that follows from the rest of it or is in its view, or that only makes a touch. */
+private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift", "type", "showsMoves")
 
 /** What a seat can do is worked out by `Offer` for the app and by `offer.js` for the page, which must come to the same. */
 class OfferedAlikeTest {
@@ -120,7 +120,7 @@ class OfferedAlikeTest {
 
                 ask("${game.name}, $players players, seed $seed, version ${match.version}", shown.view, shown.moves, fresh, random)
                 match.play(seat, checkNotNull(shown.sensibleMove(random)), match.version)
-            }
+            } ?: match.takeIf { it.timer != null }?.timeUp()
         }
         matches.take(steps).last()
     }

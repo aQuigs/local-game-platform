@@ -32,12 +32,15 @@ internal fun kingRow(seat: Seat): Int = if (seat.index == 0) SIZE - 1 else 0
 /** Where each checker is. */
 internal typealias Position = Map<Square, Checker>
 
-/** Every hop of the checker on [from], which only goes [forward] unless it is a king. */
+/** Which ways the checker on [from] may go: only [forward], unless it is a king. */
+internal fun Position.waysFrom(from: Square, forward: Int): List<Pair<Int, Int>> =
+    (if (getValue(from).crowned) listOf(forward, -forward) else listOf(forward)).flatMap { up -> listOf(-1, 1).map { across -> across to up } }
+
+/** Every hop of the checker on [from]. */
 internal fun Position.stepsFrom(from: Square, forward: Int): List<Step> {
     val checker = getValue(from)
-    val ways = if (checker.crowned) listOf(forward, -forward) else listOf(forward)
 
-    return ways.flatMap { up -> listOf(-1, 1).map { across -> across to up } }.mapNotNull { (across, up) ->
+    return waysFrom(from, forward).mapNotNull { (across, up) ->
         val next = from.toward(across, up)
         val beyond = from.toward(across, up, by = 2)
         val inTheWay = get(next)

@@ -60,6 +60,24 @@ class PickingTest {
     }
 
     @Test
+    fun signsAreWrittenOnlyWhereThereAreKeysForThem() {
+        val signed = write.copy(signs = "12^")
+
+        assertEquals(listOf("A1 ^", "AB"), listOf("A1 ^", "AB").filter { signed.covers(signed.copy(text = it)) })
+        assertEquals(emptyList<String>(), listOf("A3", "1 ", "A_").filter { signed.covers(signed.copy(text = it)) })
+        assertEquals("1 ^", "1 3^".fold(signed) { typed, key -> Offer(view(), listOf(signed), chosen = typed).type(key)!! }.text)
+        assertEquals("A", typing("A1", write).typed?.text)
+    }
+
+    @Test
+    fun aSignIsSaidByItsKeyIfThereIsOne() {
+        val calls = listOf(Move.Say("7"), Move.Say("^"))
+
+        assertEquals(setOf('7', '^'), Offer(view().copy(hasKeyboard = true, signs = "7^"), calls).keys.keys)
+        assertEquals(calls, Offer(view().copy(hasKeyboard = true), calls).says)
+    }
+
+    @Test
     fun aLetterIsSaidByItsKeyIfThereAreAny() {
         val call = Move.Say("E")
         val keyed = Offer(view().copy(hasKeyboard = true), listOf(call))

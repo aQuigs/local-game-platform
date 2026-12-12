@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +32,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,7 +52,6 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
@@ -63,9 +59,7 @@ import com.sqftware.gamenight.table.SideScore
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.TileColor
 import com.sqftware.gamenight.ui.pieces.look
-import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.Wording
@@ -116,7 +110,7 @@ fun GameTable(
     ui: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier = Modifier,
-    onHowToPlay: (() -> Unit)? = null,
+    menu: List<MenuItem> = emptyList(),
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
     racks: Racks = remember { Racks() },
@@ -182,10 +176,10 @@ fun GameTable(
         Controls(plan.near, isBesideBoard = isBesideBoard) {
             onNotebook?.let { NotebookMark(it) }
             if (rack?.look?.isShuffled == true) {
-                Mark(stringResource(R.string.table_shuffle), { keep(racks[plan.near.seat].shuffled()) }) { Icon(painterResource(R.drawable.shuffle), contentDescription = null, Modifier.size(16.dp)) }
+                Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { keep(racks[plan.near.seat].shuffled()) })
             }
             if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
-                val colors = plan.hand.pile.run { if (kind == PieceKind.NUMBER_TILE) TileColor.entries.map { it.ink } else if (pieces.any { it is ColorCard }) CardColor.entries.map { it.ink } else null }
+                val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->
                     rack?.run { keep(pile.pieces.sortedWith(by.comparator(ui.view.acesLow))) }
@@ -262,24 +256,28 @@ fun GameTable(
                         FarthestSeats(Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
                 }
             }
 
-            onHowToPlay?.let { AmongTheCards { HowToPlayMark(it, Modifier.align(Alignment.TopEnd).offset(Out, -Out)) } }
+            if (menu.isNotEmpty()) TableMenu(menu, Modifier.align(Alignment.TopEnd).offset(Out, -Out))
         }
 
         Flying(LocalFlight.current, ui.view)
     }
 }
 
+/** Says what a touch sorts the hand by, and shows what it is sorted by now. */
 @Composable
 private fun OrderMark(to: HandOrder, colors: List<Color>?, onOrder: (HandOrder) -> Unit) = when (to) {
-    HandOrder.RANK -> Mark(stringResource(if (colors != null) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
-    HandOrder.SUIT -> Mark(stringResource(if (colors != null) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) {
+    HandOrder.RANK -> Mark(stringResource(if (colors != null) R.string.table_by_number else R.string.table_by_rank), { onOrder(to) }) {
         if (colors != null) ColorsMark(Modifier.size(16.dp), colors) else SuitMark(Suit.SPADES, LocalContentColor.current, 14.dp)
     }
+    HandOrder.SUIT -> Mark(stringResource(if (colors != null) R.string.table_by_color else R.string.table_by_suit), { onOrder(to) }) { Text("2·3", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall) }
 }
+
+/** The height that what is drawn whole has over a board, however little there is. */
+private val LeastWhole = 64.dp
 
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
@@ -324,8 +322,9 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
-        val wholes = Wholes(whole, maxWidth, room)
-        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard) + Gap } ?: 0.dp
+        // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
+        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
+        val wholes = Wholes(whole, maxWidth, room - boarded - plan.besideBoard)
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
         val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)

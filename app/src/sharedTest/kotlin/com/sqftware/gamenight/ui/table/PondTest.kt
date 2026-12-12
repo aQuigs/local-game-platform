@@ -31,7 +31,7 @@ class PondTest {
     private val ann = Seat(0)
     private val id = PileId("pond")
     private val chomp = Move.Say("Chomp", at = listOf(id))
-    private fun view(head: Pond.Head) = TableView(listOf(PileView(id, "2 marbles left", PileLayout.STACK, listOf(Pond(listOf(Pond.Marble(0, 90), Pond.Marble(-60, 10, isGold = true)), listOf(head, Pond.Head(), Pond.Head(Seat(1), reach = 50, isUp = true), Pond.Head()))), kind = PieceKind.POND)), hasChoices = false)
+    private fun view(head: Pond.Head) = TableView(listOf(PileView(id, "2 marbles left", PileLayout.STACK, listOf(Pond(listOf(Pond.Marble(0, 90), Pond.Marble(-60, 10, isGold = true)), listOf(head, Pond.Head(), Pond.Head(Seat(1), reach = 50, isUp = true), Pond.Head()))), kind = PieceKind.POND)), holdsTaps = false)
     private val played = mutableListOf<Move>()
 
     private fun show(vararg moves: Move, head: Pond.Head = Pond.Head(ann)) = compose.show {

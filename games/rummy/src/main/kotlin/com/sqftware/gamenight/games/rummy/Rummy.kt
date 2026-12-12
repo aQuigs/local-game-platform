@@ -13,11 +13,13 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
@@ -25,7 +27,9 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
 
 data class RummyState(
@@ -42,6 +46,8 @@ data class RummyState(
     val taken: Card?,
     /** The seats that have laid cards this hand. */
     val melded: Set<Seat>,
+    /** Whether the seat in turn had laid none when its turn began. */
+    val isFresh: Boolean,
     /** Whether the discards have been turned over to be the deck. */
     val restocked: Boolean,
     /** What the last move was, or how the hand ended. */
@@ -56,18 +62,21 @@ object Rummy : CardGame<RummyState> {
     val twoPacksOption = RuleOption.Switch("rummy.twoPacks", "Two packs", default = false)
     val meldFirst = RuleOption.Switch("rummy.meldFirst", "Lay a meld before adding to others", default = false)
     val discardLast = RuleOption.Switch("rummy.discardLast", "Go out on a discard", default = false)
+    val doubleOption = RuleOption.Switch("rummy.double", "Going out in one turn scores double", default = false)
     val targetOption = RuleOption.Pick("rummy.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Rummy"
     override val players = 2..5
-    override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, targetOption)
+    override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, doubleOption, targetOption, showMoves)
     override val hasHands = true
 
     private const val JOKER_POINTS = 15
+    private const val HIGH_ACE_POINTS = 15
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Be the first to reach ${rules[targetOption]} points. Get rid of your whole hand, and you score for every card the others still hold: " +
-            "10 for a king, queen or jack, 1 for an ace, and its number for any other.",
+            "10 for a king, queen or jack, ${if (rules[acesHighOption]) HIGH_ACE_POINTS else 1} for an ace, and its number for any other." +
+            if (rules[doubleOption]) " Lay your whole hand in one turn, with nothing laid before it, and you score double." else "",
         "You get rid of cards by laying melds on the table. A meld is a set, three or four cards of one rank, or a run, three or more in a row of one suit, " +
             "like the 5, 6 and 7 of hearts. " +
             if (rules[acesHighOption]) "Aces are low or high: A-2-3 is a run and so is Q-K-A, but K-A-2 isn't." else "Aces are low: A-2-3 is a run, but Q-K-A isn't.",
@@ -86,6 +95,8 @@ object Rummy : CardGame<RummyState> {
 
     /** As many as there can ever be. A hand never grows, so at most five seats lay two melds each: only the ten cards two players get are enough for three. */
     val melds = (1..10).map { PileId("meld$it") }
+
+    private const val KEEP_ONE = "Keep a card to discard"
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -118,6 +129,7 @@ object Rummy : CardGame<RummyState> {
             drawn = false,
             taken = null,
             melded = emptySet(),
+            isFresh = true,
             restocked = false,
             notice = null,
             scores = everyone.associate { setOf(it) to 0 },
@@ -147,6 +159,28 @@ object Rummy : CardGame<RummyState> {
         else -> state.newMelds(seat) + state.layOffs(seat) + state.discards(seat)
     }
 
+    override fun tries(state: RummyState, seat: Seat): List<Try> {
+        if (seat != state.turn || !state.drawn) return emptyList()
+
+        val held = state.table[hand(seat)]
+        val (laid, places) = melds.partition { state.table[it].isNotEmpty() }
+        val mayAdd = !state.rules[meldFirst] || seat in state.melded
+
+        val adds = laid.map { meld ->
+            tryAny(hand(seat), held.size, meld) { (at) ->
+                when {
+                    !mayAdd -> "Lay a meld of your own first"
+                    state.kinds.goesOn(state.table[meld], held[at]) -> KEEP_ONE
+                    else -> "That can't be added there"
+                }
+            }
+        }
+
+        return adds +
+            tryAny(hand(seat), held.size, places.first(), most = held.size) { if (state.kinds.makes(held, it)) KEEP_ONE else "That isn't a meld" } +
+            tryAny(hand(seat), held.size, discard) { "You just took that card" }
+    }
+
     override fun outcome(state: RummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
 
     private val RummyState.everyone get() = seats(scores.size)
@@ -169,7 +203,8 @@ object Rummy : CardGame<RummyState> {
     private fun RummyState.newMelds(seat: Seat): List<Choice<RummyState>> {
         val place = melds.first { table[it].isEmpty() }
 
-        return kinds.among(table[hand(seat)]).filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }
+        // Whoever is to find them may well lay a joker more than it takes
+        return kinds.among(table[hand(seat)], withSpare = !rules[showMoves]).filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place).then { laying(seat, cards, place) } }
     }
 
     /** Whether [seat] may be rid of so many cards without a discard. */
@@ -227,9 +262,16 @@ object Rummy : CardGame<RummyState> {
     }
 
     private fun RummyState.wonBy(seat: Seat): RummyState {
-        val points = everyone.sumOf { other -> table[hand(other)].sumOf { if (it.isJoker) JOKER_POINTS else it.rank.aceLow.coerceAtMost(10) } }
+        val isDouble = rules[doubleOption] && isFresh
+        val points = everyone.sumOf { other -> table[hand(other)].sumOf { points(it) } } * if (isDouble) 2 else 1
 
-        return copy(turn = null, notice = Notice("goes out and scores $points", seat), scores = scores.adding { if (seat in it) points else 0 })
+        return copy(turn = null, notice = Notice("goes out${if (isDouble) " in one turn" else ""} and scores $points", seat), scores = scores.adding { if (seat in it) points else 0 })
+    }
+
+    private fun RummyState.points(card: Card) = when {
+        card.isJoker -> JOKER_POINTS
+        card.rank == Rank.ACE && rules[acesHighOption] -> HIGH_ACE_POINTS
+        else -> card.rank.aceLow.coerceAtMost(10)
     }
 
     private fun RummyState.turnPassed(seat: Seat): RummyState {
@@ -242,5 +284,5 @@ object Rummy : CardGame<RummyState> {
         }
     }
 
-    private fun RummyState.turnTo(seat: Seat) = copy(turn = seat, drawn = false, taken = null)
+    private fun RummyState.turnTo(seat: Seat) = copy(turn = seat, drawn = false, taken = null, isFresh = seat !in melded)
 }

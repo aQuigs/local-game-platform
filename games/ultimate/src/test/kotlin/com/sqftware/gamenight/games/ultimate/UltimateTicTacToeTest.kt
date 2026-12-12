@@ -45,7 +45,7 @@ class UltimateTicTacToeTest : GameContract<UltimateState>(UltimateTicTacToe) {
 
         val sent = start.mark("59")
         assertEquals(setOf(9), sent.boards())
-        assertEquals(Notice("plays in the top right board", bob), sent.said)
+        assertEquals(Notice("must play in the top right board", bob), sent.said)
         assertEquals(setOf(5), sent.mark("95").boards())
     }
 

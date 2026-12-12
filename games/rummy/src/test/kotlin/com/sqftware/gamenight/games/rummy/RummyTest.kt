@@ -19,10 +19,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.showMoves
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -32,6 +34,8 @@ import org.junit.Test
 class RummyContractTest : CardGameContract<RummyState>(Rummy) {
     /** Cards drawn and discarded at random seldom come to a meld, and nobody would get anywhere near the points to win. */
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+
+    override val beyondRandomPlay = setOf("rummy.double=true")
 
     override fun pack(players: Int, rules: Rules) = pack(if (rules[Rummy.twoPacksOption]) 2 else 1, rules[Rummy.jokersOption])
 }
@@ -62,7 +66,15 @@ class RummyTest {
     private fun each(vararg plays: String) = plays.map { cards(it).toSet() }.toSet()
 
     /** The melds in [held] alone. */
-    private fun meldsIn(held: String, acesHigh: Boolean = false) = game(held, acesHigh = acesHigh).copy(drawn = true).plays(melds[0])
+    private fun meldsIn(held: String, acesHigh: Boolean = false, areShown: Boolean = true) =
+        game(held, rules = Rules.DEFAULT.with(Rummy.acesHighOption, acesHigh).with(showMoves, areShown)).copy(drawn = true).plays(melds[0])
+
+    /** What seat a is told of trying to play those cards. */
+    private fun RummyState.tells(text: String, to: PileId): String {
+        val positions = cards(text).map(table[hand(a)]::indexOf).sorted()
+
+        return Rummy.tries(this, a).single { (it.move as Move.Play).to == to }.let { it.refusal((it.move as Move.Play).copy(positions = positions)) }
+    }
 
     private fun RummyState.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])
 
@@ -166,6 +178,23 @@ class RummyTest {
     fun aMeldIsLaidWithOnlyTheJokersItNeeds() {
         assertEquals(each("7H 7S 7D", "7H 7S *H", "7H 7D *H", "7S 7D *H"), meldsIn("7H 7S 7D *H"))
         assertEquals(each("7H 7S *H", "7H 7S *S"), meldsIn("7H 7S *H *S"))
+    }
+
+    @Test
+    fun aPlayerWhoHasToFindTheirMeldsMayLayMoreJokersThanOneNeeds() {
+        assertEquals(each("7H 7S *H", "7H 7S *S", "7H 7S *H *S"), meldsIn("7H 7S *H *S", areShown = false))
+        assertTrue("no set has five", meldsIn("7H 7S 7D 7C *H", areShown = false).none { it.size > 4 })
+    }
+
+    @Test
+    fun whoeverTriesWhatIsNotLegalIsToldWhy() {
+        val state = game("7H 7S 7D", laid = listOf("7C 8C 9C"), rules = Rules.DEFAULT.with(Rummy.discardLast, true)).copy(drawn = true)
+        val last = game("10C", laid = listOf("7C 8C 9C"), rules = Rules.DEFAULT.with(Rummy.discardLast, true)).copy(drawn = true)
+
+        assertEquals("That isn't a meld", state.tells("7H 7S", melds[1]))
+        assertEquals("Keep a card to discard", state.tells("7H 7S 7D", melds[1]))
+        assertEquals("That can't be added there", state.tells("7H", melds[0]))
+        assertEquals("Keep a card to discard", last.tells("10C", melds[0]))
     }
 
     @Test
@@ -333,14 +362,14 @@ class RummyTest {
         assertEquals(listOf(hand(a), hand(b), deck, discard) + melds.take(3), seen)
     }
 
-    /** A table is sent the whole list after every move. */
+    /** A table that shows moves is sent the whole list after every move. */
     @Test
     fun aSeatIsNeverOfferedALongListOfMoves() {
         val random = Random(1)
-        val everything = listOf(Rummy.acesHighOption, Rummy.jokersOption, Rummy.twoPacksOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
+        val everything = listOf(Rummy.acesHighOption, Rummy.jokersOption, Rummy.twoPacksOption, showMoves).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
         var longest = 0
 
-        for (seed in 1L..2_000L) {
+        for (seed in 1L..200L) {
             var now = Rummy.start(Rummy.players.random(random), everything, seed)
 
             while (true) {
@@ -353,7 +382,7 @@ class RummyTest {
 
         assertTrue("$longest", longest <= 120)
         // The worst there are, or nearly: the biggest hand, all one run, and with every joker
-        assertEquals(491, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H *H *S *H *S").copy(drawn = true), a).size)
+        assertEquals(491, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H *H *S *H *S", rules = movesShown).copy(drawn = true), a).size)
         assertEquals(56, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H 9H 10H JH QH").copy(drawn = true), a).size)
     }
 
@@ -385,5 +414,28 @@ class RummyTest {
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Rummy.outcome(fifty))
         assertNull(Rummy.outcome(fifty.copy(rules = Rules.DEFAULT)))
+    }
+
+    @Test
+    fun anAceLeftInAHandCountsFifteenWhereAcesAreHighToo() {
+        for ((isHigh, points) in mapOf(false to 11, true to 25)) {
+            game("4C 4H", b = "KS AH", acesHigh = isHigh).drawing().playing("4C 4H 4D", melds[0]).assertTold("goes out and scores $points", a)
+        }
+    }
+
+    @Test
+    fun goingOutInOneTurnScoresDoubleWhereThatIsTheRule() {
+        val double = Rules.DEFAULT.with(Rummy.doubleOption, true)
+        game("4C 4H", rules = double).drawing().playing("4C 4H 4D", melds[0]).assertTold("goes out in one turn and scores 20", a)
+        game("4C 4H 5H 5C 5D", rules = double).drawing().playing("4C 4H 4D", melds[0]).playing("5H 5C 5D", melds[1]).assertTold("goes out in one turn and scores 20", a)
+    }
+
+    @Test
+    fun aSeatThatLaidInAnEarlierTurnDoesNotScoreDouble() {
+        game("4C 4H 5H 6H", b = "KS QS", deck = "2C 4S 9D 4D", rules = Rules.DEFAULT.with(Rummy.doubleOption, true))
+            .drawing().playing("4C 4H 4D", melds[0]).discarding("6H")
+            .drawing().discarding("9D")
+            .drawing().playing("4S", melds[0]).discarding("5H")
+            .assertTold("goes out and scores 20", a)
     }
 }

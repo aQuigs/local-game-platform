@@ -6,11 +6,14 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.socket.UnreachableException
 import com.sqftware.gamenight.transport.socket.freePort
 import java.io.IOException
+import java.net.InetAddress
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,17 +44,16 @@ class LanNeighborhoodTest : NeighborhoodContract() {
         val tables = neighborhood.tables.stateIn(this)
 
         // What a host that has gone out of range leaves behind: its sign goes on being found, and nothing answers there
-        directory.announcing(sign, freePort()) {
-            val table = tables.first { it.isNotEmpty() }.single()
+        launch { directory.announce(sign, freePort()) }
+        val table = tables.first { it.isNotEmpty() }.single()
 
-            assertUnreachable(table)
-            tables.first { it.isEmpty() }
+        assertUnreachable(table)
+        tables.first { it.isEmpty() }
 
-            val again = runCatching { neighborhood.visit(table) { } }
-            assertTrue("it is tried again, not given up as never found: $again", again.exceptionOrNull() is UnreachableException)
+        val again = runCatching { neighborhood.visit(table) { } }
+        assertTrue("it is tried again, not given up as never found: $again", again.exceptionOrNull() is UnreachableException)
 
-            assertEquals("a table found afresh is listed again", table, found())
-        }
+        assertEquals("a table found afresh is listed again", table, found())
     }
 
     @Test
@@ -75,21 +77,46 @@ class LanNeighborhoodTest : NeighborhoodContract() {
     fun aTableOpenedAgainAsSoonAsItClosedIsTypedTheSame() = nearby {
         suspend fun typed() = neighborhood.open(hung, room::serve) { typed ->
             neighborhood.visit(found()) { line -> line.send("hello") }
-            typed
+            typed.value
         }
 
         assertEquals(typed(), typed())
     }
 
+    /** As on mobile data, where a table is for friends elsewhere. */
     @Test
-    fun aTableThatCannotBeAnnouncedOrLookedForFailsAsEveryNeighborhoodDoes() = nearby {
-        val refused = thisMachine(object : TableDirectory {
-            override suspend fun <T> announcing(sign: Sign, port: Int, whileAnnounced: suspend () -> T): T = throw SecurityException("not allowed")
+    fun aTableThatCannotBeAnnouncedIsOpenAllTheSameAndIsFoundOnceItCanBe() = nearby {
+        var refusals = 2
+        val late = thisMachine(object : TableDirectory by directory {
+            override suspend fun announce(sign: Sign, port: Int): Nothing = if (refusals-- > 0) throw SecurityException("not allowed") else directory.announce(sign, port)
+        })
 
+        late.open(hung, room::serve) {
+            late.visit(late.tables.first { it.isNotEmpty() }.single()) { line -> line.send("hello") }
+        }
+    }
+
+    @Test
+    fun aHostWhoseTableWasOpenBeforeItsWifiIsToldWhatToTypeThere() = nearby {
+        val links = MutableStateFlow(emptyList<Link>())
+        val moving = thisMachine(directory, object : TestNetwork() {
+            override fun links() = links.value
+        })
+
+        moving.open(hung, room::serve) { typed ->
+            assertEquals(emptyList<String>(), typed.value)
+
+            links.value = listOf(Link(Link.Kind.SHARED, listOf(InetAddress.getByName("192.168.1.23"))))
+            assertEquals("192.168.1.23", LanAddress.read(typed.first { it.isNotEmpty() }.single())?.host)
+        }
+    }
+
+    @Test
+    fun tablesThatCannotBeLookedForFailAsEveryNeighborhoodDoes() = nearby {
+        val refused = thisMachine(object : TableDirectory by directory {
             override val sightings: Flow<Sighting> = flow { throw SecurityException("not allowed") }
         })
 
-        assertTrue(runCatching { refused.open(hung, room::serve) { } }.exceptionOrNull() is IOException)
         assertTrue(runCatching { refused.tables.toList() }.exceptionOrNull() is IOException)
     }
 }

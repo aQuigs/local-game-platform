@@ -103,14 +103,43 @@ class ChineseCheckersTest : GameContract<ChineseCheckersState>(ChineseCheckers) 
         assertEquals(bob, swapped.marbles[from])
         assertEquals(ann, swapped.winner)
 
-        val hopped = ChineseCheckers.making(turn(listOf(Hole(1, -3), from), listOf(stays)), ann, move(Hole(1, -3), stays))
-        assertEquals(mapOf(Hole(1, -3) to bob, from to ann, stays to ann), hopped.marbles)
+        val far = Hole(1, -3)
+        val hopped = ChineseCheckers.making(turn(listOf(far, from), point(3)), ann, move(far, stays))
+        assertEquals(listOf(bob, ann, ann), listOf(far, from, stays).map(hopped.marbles::get))
+    }
+
+    @Test
+    fun aMarbleSwapsOnlyOnceItsSideHasLeftHomeAndCanReachNoEmptyHole() {
+        val (from, stays) = Hole(1, -4) to Hole(1, -5)
+
+        assertTrue(stays in turn(listOf(from), point(3)).goes(from))
+        assertTrue("with one still at home", stays !in turn(listOf(from, point(0).first()), point(3)).goes(from))
+        assertTrue("with an empty hole beside it", stays !in turn(listOf(from), point(3) - Hole(2, -5)).goes(from))
+    }
+
+    @Test
+    fun oneThatStaysDeepInAPointIsSwappedOutOfItRowByRow() {
+        val inward = listOf(Hole(4, -7) to Hole(4, -8), Hole(3, -6) to Hole(4, -7), Hole(2, -5) to Hole(3, -6), Hole(1, -4) to Hole(2, -5))
+
+        for (row in 0..2) {
+            val stays = inward[row].second
+            val end = inward.drop(row).fold(turn(point(3) - stays + Hole(1, -4), listOf(stays))) { state, (from, to) ->
+                assertTrue("only farther in", state.goes(to).none { it in state.marbles })
+                // His never moves by itself
+                ChineseCheckers.making(state, ann, move(from, to)).copy(turn = ann)
+            }
+
+            assertEquals("from $stays", ann, end.winner)
+        }
+
+        val open = turn(point(3) - Hole(4, -8) - Hole(1, -5) + Hole(1, -4), listOf(Hole(4, -8)))
+        assertTrue("with an empty hole to go to", Hole(4, -8) !in open.goes(Hole(4, -7)))
     }
 
     @Test
     fun noMarbleTakesThePlaceOfAnotherAnywhereElse() {
         assertTrue(Hole(1, 0) !in turn(listOf(Hole(0, 0)), listOf(Hole(1, 0))).goes(Hole(0, 0)))
         assertTrue("nor of its own side", Hole(1, -5) !in turn(listOf(Hole(1, -4), Hole(1, -5))).goes(Hole(1, -4)))
-        assertTrue("nor once it is there", Hole(2, -5) !in turn(listOf(Hole(1, -5)), listOf(Hole(2, -5))).goes(Hole(1, -5)))
+        assertTrue("nor beside it once it is there", Hole(2, -5) !in turn(listOf(Hole(1, -5)), listOf(Hole(2, -5))).goes(Hole(1, -5)))
     }
 }

@@ -58,6 +58,9 @@ internal fun RiskState.traded(positions: List<Int>): RiskState {
     return if (held == null) traded else traded.changed(held, 2).copy(notice = Notice("trades a set for $worth, and 2 in ${held.title}", turn))
 }
 
+/** So many [dice] lie ready for the next attack. */
+internal fun RiskState.readied(dice: Int) = copy(dice = dice, attack = emptyList(), defense = emptyList())
+
 internal fun RiskState.attacked(route: Route, blitz: Int = 0) = rolled(Phase.Rolled(route, blitz)).copy(notice = Notice("attacks ${route.to.title} from ${route.from.title}", turn))
 
 /** The losses are taken off. A blitz goes on, with ever more rolls at once, for even a long one to be over soon. */
@@ -87,7 +90,7 @@ internal fun RiskState.turnOver() = (if (hasTaken) drawn() else this).begun(cont
 private fun RiskState.begun(seat: Seat): RiskState {
     val armies = income(seat)
 
-    return copy(turn = seat, phase = Phase.Placing(isStart = true), hasTaken = false, reserves = reserves.with(seat, Reserve(armies)), notice = Notice("gets $armies armies", seat))
+    return copy(turn = seat, phase = Phase.Placing(isStart = true), hasTaken = false, reserves = reserves.with(seat, Reserve(armies)), notice = Notice("gets $armies armies", seat)).readied(MOST_DICE)
 }
 
 private fun RiskState.drawn(): RiskState {
@@ -100,7 +103,7 @@ private fun RiskState.drawn(): RiskState {
 private fun RiskState.rolled(roll: Phase.Rolled): RiskState {
     val random = Random(seed)
     val (from, to) = roll.route
-    val attacked = copy(attack = random.dice(min(MOST_DICE, count(from) - 1)), defense = emptyList(), rolls = rolls + 1, seed = random.nextLong(), phase = roll)
+    val attacked = copy(attack = random.dice(min(dice, count(from) - 1)), defense = emptyList(), rolls = rolls + 1, seed = random.nextLong(), phase = roll)
 
     return if (attacked.defender == null) attacked.defended(min(2, count(to))) else attacked
 }

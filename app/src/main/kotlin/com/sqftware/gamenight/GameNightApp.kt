@@ -1,11 +1,16 @@
 package com.sqftware.gamenight
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -20,6 +25,7 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.chat.Chatting
@@ -34,6 +40,8 @@ import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
+import com.sqftware.gamenight.ui.table.LocalSettings
+import com.sqftware.gamenight.ui.table.MenuItem
 import com.sqftware.gamenight.ui.table.PassedAround
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
@@ -54,12 +62,13 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    LaunchedEffect(model.screen) {
+    // Afresh as the settings change too, which may be during a turn
+    LaunchedEffect(model.screen, model.cues) {
         model.tableCues.follow(model.screen.games, cues)
     }
 
     // Standing by takes power, so it stops while the app is out of sight
-    LaunchedEffect(model.screen, lifecycle) {
+    LaunchedEffect(model.screen, model.cues, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.tableCues.standBy(model.screen.games, cues) }
     }
 
@@ -122,9 +131,9 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
         is Screen.Stats -> StatsScreen(screen.tallies, onBack = model::home)
 
-        Screen.Look -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack = model::home)
+        Screen.Look -> SettingScreen(Setting.LOOK, model, onBack = model::home)
 
-        Screen.Sound -> SoundScreen(model.cues, onChange = model::change, onBack = model::home)
+        Screen.Sound -> SettingScreen(Setting.SOUND, model, onBack = model::home)
 
         is Screen.Setup -> SetupScreen(
             screen,
@@ -166,6 +175,25 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
     }
 }
 
+private enum class Setting(@get:StringRes val title: Int) { SOUND(R.string.sound_title), LOOK(R.string.look_title) }
+
+@Composable
+private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () -> Unit) = when (setting) {
+    Setting.SOUND -> SoundScreen(model.cues, onChange = model::change, onBack)
+    Setting.LOOK -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack)
+}
+
+/** A [table] whose menu opens those [offered] over it. They are kept out of it, to stay open as it turns to another player or game. */
+@Composable
+private fun WithSettings(model: GameNightModel, offered: List<Setting> = Setting.entries, table: @Composable () -> Unit) {
+    var opened by rememberSaveable { mutableStateOf<Setting?>(null) }
+    val close = { opened = null }
+
+    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, table)
+
+    opened?.let { OverAll(close) { _ -> SettingScreen(it, model, onBack = close) } }
+}
+
 @Composable
 private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val setup = screen.setup
@@ -176,10 +204,12 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
         TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers) { model.notebooks[screen, it] }
     }
 
-    if (game.isPassedAround) {
-        PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.hasHands) onlookers else emptyList()) }
-    } else {
-        table(screen.links, emptyList())
+    WithSettings(model) {
+        if (game.isPassedAround) {
+            PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.hasHands) onlookers else emptyList()) }
+        } else {
+            table(screen.links, emptyList())
+        }
     }
 }
 
@@ -202,19 +232,24 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
         link != null -> {
             val role = Role.Host(onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
-            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+            WithSettings(model) {
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+            }
         }
+
+        // Before the ballot, which stays open underneath until the winner is played
+        next != null -> NextSetupScreen(next, onChange = { screen.next = it }, onPlay = { model.change(screen, next) }, onBack = { screen.next = null }, onTell)
 
         ballot != null -> HostVote(
             place,
             ballot,
             model.favorites,
+            model.medium,
+            onMedium = { model.medium = it },
             onVote = table::vote,
-            onPlay = { winner -> model.change(screen, model.next(Catalog.first { it.name == winner })) },
+            onPlay = { winner -> screen.next = model.next(Catalog.first { it.name == winner }) },
             onCancel = table::callOffVote,
         )
-
-        next != null -> NextSetupScreen(next, onChange = { screen.next = it }, onPlay = { model.change(screen, next) }, onBack = { screen.next = null }, onTell)
 
         screen.changing -> ChangeGameScreen(
             Catalog,
@@ -266,12 +301,15 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
             place == null -> JoiningScreen(table, onLeave = model::home)
 
             else -> Chatting(screen.chat, place.me, visit.returning) {
-                if (link == null) {
-                    GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
-                } else {
-                    val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
+                // Not their look, which is the host's here
+                WithSettings(model, listOf(Setting.SOUND)) {
+                    if (link == null) {
+                        GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
+                    } else {
+                        val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-                    TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+                    }
                 }
             }
         }

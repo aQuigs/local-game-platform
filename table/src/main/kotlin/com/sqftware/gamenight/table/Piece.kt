@@ -20,6 +20,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     DIE(isRolled = true),
     DOMINO,
     NUMBER_TILE,
+    MAHJONG_TILE,
     TRIOMINO,
     CHECKER,
     FLAP(isHinged = true),
@@ -28,10 +29,14 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     CHESSMAN,
     BLOCK,
     PORTRAIT(isHinged = true),
+
+    /** All the portraits of one tray, seen from behind. */
+    TRAY(isHinged = true),
+
     HEADSHOT(isCard = true),
     PHRASE(isCard = true),
 
-    /** A phrase on a card that is wider than it is tall. */
+    /** A phrase, or a printed card, that is wider than it is tall. */
     SLIP(isCard = true),
 
     TOKEN,
@@ -69,6 +74,12 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** With all that is in it. */
     POND,
+
+    /** Of plastic, with holes for pegs in its roof. */
+    CAR,
+
+    /** A numbered wheel that is part of its board. */
+    SPINNER(isRolled = true),
 }
 
 @Serializable
@@ -135,6 +146,8 @@ enum class Dye {
 
     /** As a die's face names it, and a player says it. */
     val word = name.lowercase()
+
+    val title = capitalized(name)
 }
 
 /** A domino as it lies: [first] is its upper half in a hand, and in a line the half nearer to where that starts. */
@@ -183,6 +196,31 @@ data class NumberTile(val color: TileColor, val number: Int? = null) : Piece {
 }
 
 enum class TileColor { BLACK, RED, BLUE, ORANGE }
+
+/** A tile of Mahjong, by its place in its [suit], counted from 1. */
+@Serializable
+@SerialName("mahjongTile")
+data class MahjongTile(val suit: MahjongSuit, val number: Int) : Piece {
+    init {
+        require(number in 1..suit.size) { "There is no $number of $suit" }
+    }
+
+    override fun toString() = suit.names.getOrElse(number - 1) { "$number of ${suit.name.lowercase()}" }
+}
+
+/** Nine in a row, or each with a name of its own. The flowers are of the seats in turn from east, twice. */
+enum class MahjongSuit(vararg val names: String) {
+    CHARACTERS,
+    BAMBOO,
+    CIRCLES,
+    WINDS("east wind", "south wind", "west wind", "north wind"),
+    DRAGONS("red dragon", "green dragon", "white dragon"),
+    FLOWERS("plum flower", "orchid", "chrysanthemum", "bamboo plant", "spring", "summer", "autumn", "winter"),
+    ;
+
+    val isNumbered: Boolean get() = names.isEmpty()
+    val size: Int get() = if (isNumbered) 9 else names.size
+}
 
 /** A three-sided tile with a number in each corner, clockwise from the one it points up with, or where it points down from the left of the two on top. */
 @Serializable
@@ -304,10 +342,12 @@ enum class SoldierRole {
 @SerialName("block")
 data class Block(val color: PieceColor) : Piece
 
-/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. */
+/** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. One with nobody on it is seen from behind, as anyone may see it. */
 @Serializable
 @SerialName("portrait")
-data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Boolean = true) : Piece
+data class Portrait(val person: Person?, val frame: Frame? = null, val isUp: Boolean = true) : Piece {
+    override fun seenAlsoAs(other: Piece?): Portrait? = takeIf { person == null || other != null }
+}
 
 /** A card with nothing on it but [words], and what may [lead] up to them in smaller print. */
 @Serializable
@@ -315,7 +355,7 @@ data class Portrait(val person: Person, val frame: Frame? = null, val isUp: Bool
 data class Phrase(val words: String, val lead: String = "", val paper: Paper = Paper.POSTER) : Piece
 
 /** What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. */
-enum class Paper { POSTER, ORANGE, YELLOW, GREEN }
+enum class Paper { POSTER, ORANGE, YELLOW, GREEN, BLUE, RED, WHITE }
 
 /**
  * The [picture] of somebody, by its place among those there are, over their [name]. A card of it has what is true of them printed
@@ -329,6 +369,27 @@ data class Headshot(val picture: Int, val name: String, val aside: String = "", 
 @Serializable
 @SerialName("token")
 data class Token(val picture: Int, val name: String) : Piece
+
+/** A car with its [riders], the driver first, which heads so many degrees clockwise from straight up. */
+@Serializable
+@SerialName("car")
+data class Car(val color: Dye, val riders: List<Rider> = emptyList(), val heading: Int = 0) : Piece
+
+/** A person, as a peg of one color or the other. */
+enum class Rider { PINK, BLUE }
+
+/** A wheel of numbers that has come to rest at [number]. */
+@Serializable
+@SerialName("spinner")
+data class Spinner(val number: Int) : Piece {
+    init {
+        require(number in numbers) { "A spinner has no $number" }
+    }
+
+    companion object {
+        val numbers = 1..10
+    }
+}
 
 /** A card with a [picture] on it, by its place among those there are, under its [name]. */
 @Serializable
@@ -347,10 +408,10 @@ enum class Agent { RED, BLUE, BYSTANDER, ASSASSIN }
 @SerialName("coin")
 data object Coin : Piece
 
-/** A stand for a card, by the color of the card. */
-enum class Frame {
-    RED,
-    BLUE,
+/** A stand for a card, by the color of the card, in a [tray] of the same. */
+enum class Frame(val tray: Shade) {
+    RED(Shade.RED_TRAY),
+    BLUE(Shade.BLUE_TRAY),
 }
 
 /** Whoever there is a portrait of, as [BoardPictures.portraits] has it. */

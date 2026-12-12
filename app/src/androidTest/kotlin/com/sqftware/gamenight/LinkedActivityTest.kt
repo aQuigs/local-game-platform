@@ -46,7 +46,7 @@ class LinkedActivityTest {
         val room = Room(War, host = "Ann")
 
         LanNeighborhood(NsdDirectory(phone), DeviceNetwork(phone)).open(MutableStateFlow(Sign("Ann", War.name)), room::serve) { typed ->
-            ActivityScenario.launch<MainActivity>(link(typed.first())).use { opened ->
+            ActivityScenario.launch<MainActivity>(link(typed.value.first())).use { opened ->
                 compose.waitUntil("a seat at Ann's table", 10_000) { compose.shows("Waiting for Ann to deal") }
 
                 phone.startActivity(link("203.0.113.7").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))

@@ -2,9 +2,9 @@ package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.blackjack.Blackjack
-import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.bridge.Bridge
+import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
@@ -30,6 +30,8 @@ import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
+import com.sqftware.gamenight.games.life.Life
+import com.sqftware.gamenight.games.mahjong.Mahjong
 import com.sqftware.gamenight.games.mancala.Mancala
 import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
@@ -56,8 +58,8 @@ import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.stratego.Stratego
-import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.triominoes.Triominoes
+import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
@@ -66,8 +68,9 @@ import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.isTimeUp
+import com.sqftware.gamenight.table.movesShown
+import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -96,8 +99,8 @@ class CatalogTest {
 
     /** A device remembers a house rule by its key alone. */
     @Test
-    fun noTwoGamesShareANameOrTheKeyOfAHouseRule() {
-        for (names in listOf(Catalog.map { it.name }, Catalog.flatMap { it.options }.map { it.key })) {
+    fun noTwoGamesShareANameNorTwoHouseRulesAKey() {
+        for (names in listOf(Catalog.map { it.name }, Catalog.flatMap { it.options }.distinct().map { it.key })) {
             assertEquals(names.distinct(), names)
         }
     }
@@ -107,31 +110,29 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(Backgammon, Blackjack, Checkers, Chess, ChineseCheckers, FourInARow, Go, Golf, Mancala, NoccaNocca, Reversi, UltimateTicTacToe, War), open)
-        assertEquals(listOf(Bridge, Clue, Cribbage, DiceJiuJitsu, Dominoes, Euchre, Flip7, GinRummy, GoFish, GuessWho, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Shithead, ShutTheBox, Spades, Stratego, Triominoes, Whosit, Yahtzee), passed)
+        assertEquals(listOf(Bridge, Clue, Cribbage, DiceJiuJitsu, Dominoes, Euchre, Flip7, GinRummy, GoFish, GuessWho, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Shithead, ShutTheBox, Spades, Stratego, Triominoes, Whosit, Yahtzee), passed)
     }
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Bs, Boggle, Codenames, Coup, RatScrew, Fs, Hippos, Mahjong, Pictionary, Slapjack, Snap, Speed, Spoons, Resistance, Uno, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Bs, Coup, RatScrew, Fs, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno), Catalog.filter { it.comesToARace() })
+        assertEquals(listOf(Bs, Coup, RatScrew, Fs, Mahjong, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, Uno), Catalog.filter { it.comesToARace() })
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {
         val random = Random(1)
-        val matches = generateSequence(Match.start(this, players.first, Rules.DEFAULT, seed = 1)) { match ->
-            match.onward ?: match.able.randomOrNull(random)?.let { seat -> match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version) }
-        }
+        val matches = generateSequence(Match.start(this, players.first, movesShown, seed = 1)) { it.next(random) }
 
         return matches.take(LONGEST).any { it.isRace }
     }
 
     private fun <S> Game<S>.ends(players: Int, seed: Long): Boolean {
         val random = Random(seed)
-        var match = Match.start(this, players, Rules.DEFAULT, seed)
+        var match = Match.start(this, players, movesShown, seed)
 
         while (match.outcome == null && match.version < LONGEST) {
             match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else match.able.random(random).let { seat ->

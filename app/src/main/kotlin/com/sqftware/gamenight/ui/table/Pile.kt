@@ -126,12 +126,10 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
     if (spot.around.isNotEmpty()) {
         Box(Modifier.size(card * spot.widthInCards, card * spot.heightInCards), Alignment.Center) {
-            fun at(middle: Offset) = (middle - spot.bounds.center).let { Modifier.absoluteOffset(card * it.x, card * it.y) }
-
-            Own(at(Offset.Zero))
+            Own()
             for (spoke in spot.around) {
                 // As long as it is, whatever room there would be for it unturned
-                val column = at(spoke.middle).rotate(spoke.turn).requiredSize(card, card * spoke.length).slot(spoke.pile, card)
+                val column = Modifier.absoluteOffset(card * spoke.middle.x, card * spoke.middle.y).rotate(spoke.turn).requiredSize(card, card * spoke.length).slot(spoke.pile, card)
 
                 PilePieces(spoke.pile, spoke.pile.pieces.indices.toList(), owner, touches[spoke.pile.id], card, column, countedIn = null, at = { Offset(0f, (card * spoke.start(it)).toPx()) })
             }
@@ -195,7 +193,7 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 /** The outline of a piece, where there is none but a pile has its place. */
 @Composable
 internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.pieces.isEmpty() && pile.label.isNotEmpty()) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
+    if (pile.pieces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
 @Composable
@@ -245,7 +243,7 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
 }
 
 @Composable
-private fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
+internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
     val picked = stringResource(R.string.piece_picked)
 
     // A heap can be touched wherever its cards may lie, though it counts as no larger than one
@@ -370,7 +368,7 @@ private fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return (if (picked || pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.cut) else this)
+    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.cut) else this)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)

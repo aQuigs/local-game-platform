@@ -35,6 +35,7 @@ class TableWireTest {
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
             Move.Write("Guess", 1, 1, blanks = "B_N") to """{"type":"write","word":"Guess","least":1,"most":1,"blanks":"B_N"}""",
+            Move.Write("Guess", 1, 1, signs = "1^", text = "^") to """{"type":"write","word":"Guess","least":1,"most":1,"signs":"1^","text":"^"}""",
             Move.Score("Full house", 25) to """{"type":"score","line":"Full house","points":25}""",
         )
 
@@ -62,6 +63,14 @@ class TableWireTest {
         val written = PileLayout.entries.map { Json.encodeToString(PileView.serializer(), PileView(PileId("pile"), "Pile", it, emptyList())) }
 
         assertEquals(listOf("STACK", "HEAP", "LOOSE", "ROW", "JOINED", "SPREAD", "CHAIN", "COLUMN", "ASIDE").map { """{"id":{"name":"pile"},"label":"Pile","layout":"$it","pieces":[]}""" }, written)
+    }
+
+    @Test
+    fun aTableThatHidesMovesIsWrittenLikeThis() {
+        val view = TableView(emptyList(), hidesMoves = true)
+
+        assertEquals("""{"piles":[],"hidesMoves":true}""", Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), """{"piles":[],"hidesMoves":true}"""))
     }
 
     @Test
@@ -159,6 +168,16 @@ class TableWireTest {
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
         assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("7", "14")) }
+    }
+
+    @Test
+    fun aPileOfMahjongTilesIsWrittenLikeThis() {
+        val pile = PileView(PileId("thrown"), "", PileLayout.STACK, listOf(MahjongTile(MahjongSuit.DRAGONS, 3)), kind = PieceKind.MAHJONG_TILE)
+        val written = """{"id":{"name":"thrown"},"label":"","layout":"STACK","pieces":[{"type":"mahjongTile","suit":"DRAGONS","number":3}],"kind":"MAHJONG_TILE"}"""
+
+        assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
+        assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertThrows(IllegalArgumentException::class.java) { Json.decodeFromString(PileView.serializer(), written.replace("3", "4")) }
     }
 
     @Test
@@ -272,6 +291,7 @@ class TableWireTest {
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertEquals("""{"type":"portrait","person":null,"frame":"RED"}""", written(Portrait(person = null, Frame.RED)))
     }
 
     @Test
@@ -282,6 +302,9 @@ class TableWireTest {
             Phrase("$10", paper = Paper.GREEN) to """{"type":"phrase","words":"$10","paper":"GREEN"}""",
             PictureCard(11, "Wrench") to """{"type":"pictureCard","picture":11,"name":"Wrench"}""",
             Token(11, "Wrench") to """{"type":"token","picture":11,"name":"Wrench"}""",
+            PrintedCard(Print.CAR_INSURANCE) to """{"type":"print","print":"CAR_INSURANCE"}""",
+            Car(Dye.RED, listOf(Rider.PINK, Rider.BLUE), heading = 90) to """{"type":"car","color":"RED","riders":["PINK","BLUE"],"heading":90}""",
+            Spinner(7) to """{"type":"spinner","number":7}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 
@@ -377,6 +400,15 @@ class TableWireTest {
     }
 
     @Test
+    fun theCashOfEachSeatIsWrittenLikeThis() {
+        val view = TableView(emptyList(), cash = listOf(1500, 0))
+        val written = """{"piles":[],"cash":[1500,0]}"""
+
+        assertEquals(written, Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), written))
+    }
+
+    @Test
     fun aRollMayKeepAnyOfTheDiceItIsOfferedWith() {
         val offered = Move.Roll(PileId("dice"), listOf(0, 1, 2))
 
@@ -384,8 +416,8 @@ class TableWireTest {
     }
 
     @Test
-    fun aGameWithNoChoicesIsWrittenLikeThis() {
-        val view = TableView(emptyList(), hasChoices = false)
+    fun aTableThatHoldsNoTapsIsWrittenLikeThis() {
+        val view = TableView(emptyList(), holdsTaps = false)
         val written = """{"piles":[],"hasChoices":false}"""
 
         assertEquals(written, Json.encodeToString(TableView.serializer(), view))

@@ -215,4 +215,33 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
         assertEquals(listOf("one 2" to setOf(ann), "two 5s" to setOf(bob)), view.facts.filter { it.seats.isNotEmpty() }.map { it.label to it.seats })
         assertEquals(Notice("bids two 5s", bob), view.notice)
     }
+
+    private val ones = Rules.DEFAULT.with(LiarsDice.onesOption, true)
+
+    private fun LiarsDiceState.lowest(seat: Seat) = bids(seat).groupBy { it.face }.mapValues { (_, bids) -> bids.minOf { it.count } }
+
+    @Test
+    fun halfAsManyOnesBeatABidWhereThatIsTheRule() {
+        val bid = round("22222", "33333", rules = ones).bid(ann, 5, 3)
+
+        assertEquals(mapOf(2 to 6, 3 to 6, 4 to 5, 5 to 5, 6 to 5, 1 to 3), bid.lowest(bob))
+    }
+
+    @Test
+    fun goingBackFromOnesTakesMoreThanTwiceAsMany() {
+        val bid = round("22222", "33333", rules = ones).bid(ann, 3, 3).bid(bob, 2, 1)
+
+        assertEquals(mapOf(1 to 3) + (2..6).associateWith { 5 }, bid.lowest(ann))
+    }
+
+    @Test
+    fun onlyOnesCountTowardABidOnThem() {
+        assertEquals(listOf(5, 4), round("11222", "33333", rules = ones).bid(ann, 2, 3).bid(bob, 3, 1).say(ann, liar).say(bob, roll).held)
+    }
+
+    @Test
+    fun aRoundStartsWithABidOnOnesOnlyFromASeatWithOneDie() {
+        assertEquals(setOf(2, 3, 4, 5, 6), round("22", "3", rules = ones).bids(ann).map { it.face }.toSet())
+        assertEquals(setOf(1, 2, 3, 4, 5, 6), round("2", "33", rules = ones).bids(ann).map { it.face }.toSet())
+    }
 }

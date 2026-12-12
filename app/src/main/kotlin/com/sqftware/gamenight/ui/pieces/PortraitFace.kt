@@ -63,7 +63,7 @@ private val faces by lazy { picturesIn(BoardPictures.portraits) }
 /** As [Card.spoken][spoken]. */
 fun Portrait?.spoken(): String = when {
     this == null -> "Face-down card"
-    isUp -> person.word
+    isUp -> person?.word ?: "Standing"
     else -> "Flipped down"
 }
 
@@ -84,6 +84,7 @@ fun PortraitFace(portrait: Portrait?, width: Dp, modifier: Modifier = Modifier, 
     // On edge halfway, when its other side comes into view
     val isOver by remember(fall) { derivedStateOf { fall.value > 0.5f } }
     val stock = portrait?.frame.stock
+    val person = portrait?.person
 
     Box(modifier.size(width, width * PieceKind.PORTRAIT.look.aspect).clearAndSetSemantics { if (said != null) contentDescription = said }) {
         Box(
@@ -101,8 +102,8 @@ fun PortraitFace(portrait: Portrait?, width: Dp, modifier: Modifier = Modifier, 
         ) {
             when {
                 portrait == null -> Back(stock.edge, Color.White, width)
-                isOver -> Back(stock.rim, Color.White.copy(alpha = 0.4f), width)
-                else -> Front(portrait.person, portrait.frame, width)
+                isOver || person == null -> Back(stock.rim, Color.White.copy(alpha = 0.4f), width)
+                else -> Front(person, portrait.frame, width)
             }
         }
     }
