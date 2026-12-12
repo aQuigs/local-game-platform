@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Seat
 
 private fun upTo(highest: Int) = (1..highest).map(Int::toString)
 
@@ -43,8 +44,8 @@ enum class Sort(val shape: DieShape, val color: Dye, val faces: List<String>, va
     val unthrown get() = showing(if (this == COLORS) OddDie.COLORS else faces.last())
 }
 
-/** A die as it was thrown. */
-data class Thrown(val sort: Sort, val face: String) {
+/** A die as it was thrown, [from] whosever hat it was in. */
+data class Thrown(val sort: Sort, val face: String, val from: Seat) {
     val isCard get() = sort == Sort.CARDS
     val isAce get() = isCard && face == "A"
     val isVowel get() = sort == Sort.LETTERS && face in vowels
@@ -80,7 +81,7 @@ fun verdict(one: Thrown, two: Thrown, inSquareOff: Boolean): Verdict {
     return when {
         first.sort == Sort.LETTERS -> letterAgainst(first, second, inSquareOff)
         first.sort == Sort.COLORS -> colorAgainst(first, second)
-        low.isAce && high.isCard && !high.isAce -> Verdict.Won(low, "wins with an ace")
+        low.isAce && high.isCard && !high.isAce && !inSquareOff -> Verdict.Won(low, "wins with an ace")
         low.number != high.number -> Verdict.Won(high, "wins, ${high.number} to ${low.number}")
         dice.all { it.sort.shape.isSpotted } && one.sort.shape != two.sort.shape -> Verdict.Won(dice.maxBy { it.sort.shape }, "wins the tie with the larger die")
         else -> Verdict.War("A tie: war!")

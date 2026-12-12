@@ -53,7 +53,7 @@ abstract class Flip7Tests(private val rules: Rules) {
 
     protected fun Flip7State.assertCards(expected: String, seat: Seat) = assertEquals(cards(expected).partition { it.isNumber }, table[line(seat)] to table[above(seat)])
 
-    protected fun Flip7State.assertTold(text: String, seat: Seat?) = Flip7.notice(this, a).let { assertEquals(text to seat, it?.text to it?.seat) }
+    protected fun Flip7State.assertTold(text: String, seat: Seat?, by: Seat = a) = Flip7.notice(this, by).let { assertEquals(text to seat, it?.text to it?.seat) }
 
     protected fun Flip7State.assertScores(vararg points: Int) {
         assertTrue(won != null)

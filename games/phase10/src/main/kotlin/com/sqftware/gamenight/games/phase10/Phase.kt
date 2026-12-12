@@ -17,13 +17,16 @@ enum class Kind {
     COLOR,
     ;
 
+    /** Whether it takes a card that is not wild to say what it is. A set can wait for the next card added to it. */
+    val needsNumber get() = this != SET
+
     /** How the cards at [positions] of [held] go with a row that is [laid], or make one where that is empty. Null if they do not. */
     fun fit(laid: List<ColorCard>, held: List<ColorCard>, positions: List<Int>): Fit? {
         val (wild, real) = positions.partition { held[it].isWild }
         val numbered = laid.filterNot { it.isWild } + real.map(held::get)
 
         return when {
-            numbered.isEmpty() || numbered.any { it.isSkip } -> null
+            numbered.any { it.isSkip } || needsNumber && numbered.isEmpty() -> null
             this == RUN -> real.associateBy { held[it].number }.takeIf { it.size == real.size }?.let { inRun(laid, it, wild) }
             numbered.distinctBy { if (this == SET) it.number else it.color }.size > 1 -> null
             else -> Fit(under = emptyList(), over = real.sortedBy { held[it].number } + wild)
@@ -79,12 +82,12 @@ private fun List<Any>.counted() = groupingBy { it }.eachCount()
 data class Phase(val parts: List<Part>) {
     constructor(vararg parts: Part) : this(parts.toList())
 
-    private val ways = parts.fold(listOf(emptyList<List<Any>>())) { ways, part -> ways.flatMap { way -> part.ways.map { way + listOf(it) } } }.map(::Way)
+    private val ways = parts.fold(listOf(emptyList<List<Any>>())) { ways, part -> ways.flatMap { way -> part.ways.map { way + listOf(it) } } }.map { Way(it) }
 
     override fun toString() = if (parts.size > parts.distinct().size) "${parts.size} ${parts.first()}".replace("set", "sets") else parts.joinToString(" + ")
 
-    /** How many cards [held] is short of it, at the least. */
-    fun shortfall(held: List<ColorCard>): Int {
+    /** How many cards [held] is short of it, at the least. It needs one that is not wild, unless it [hasNumber] already in what is laid. */
+    fun shortfall(held: List<ColorCard>, hasNumber: Boolean = false): Int {
         val has = held.filter { it.sign == CardSign.NUMBER }.flatMap { listOfNotNull<Any>(it.number, it.color) }.counted()
         val wilds = held.count { it.isWild }
 
@@ -92,15 +95,15 @@ data class Phase(val parts: List<Part>) {
 
         return ways.minOf { way ->
             val real = held(way.whole)
+            val isNumbered = way.numbered?.let { held(it) > 0 } ?: (hasNumber || real > 0)
 
-            // Every part needs a card of its own that is not wild
-            maxOf(way.size - real - wilds, way.parts.count { held(it) == 0 }, way.parts.size - real)
+            maxOf(way.size - real - wilds, if (isNumbered) 0 else 1)
         }
     }
 
-    /** What each of the [parts] is made of, and the [whole], as how many of each. */
-    private class Way(made: List<List<Any>>) {
-        val parts = made.map { it.counted() }
+    /** What the [whole] is made of, and the one part that needs a number of its own, if any does, as how many of each. */
+    private inner class Way(made: List<List<Any>>) {
+        val numbered = made.zip(parts).firstOrNull { (_, part) -> part.kind.needsNumber }?.first?.counted()
         val whole = made.flatten().counted()
         val size = whole.values.sum()
     }

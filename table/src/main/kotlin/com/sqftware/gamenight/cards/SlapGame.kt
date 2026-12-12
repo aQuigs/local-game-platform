@@ -23,6 +23,8 @@ data class SlapTable(
     val contenders: Contenders,
     /** Who turns the next card, or null while the pile waits to be slapped or taken. A seat has cards whenever it is its turn. */
     val turn: Seat?,
+    /** Who turned the card on top of the pile. */
+    val turner: Seat? = null,
     val notice: Notice? = null,
     /** How many cards a wrong slap costs. */
     val penalty: Int = 1,
@@ -39,7 +41,7 @@ data class SlapTable(
     fun hasCards(seat: Seat) = table[SlapGame.deck(seat)].isNotEmpty()
 
     /** Turns a card of [seat]'s onto the pile. The next seat with cards is then in turn, which is [seat] again if no other has any. */
-    fun flipped(seat: Seat): SlapTable = copy(table = table.moveTop(SlapGame.deck(seat), 1, SlapGame.pile), notice = null, turned = turned + 1).passedFrom(seat)
+    fun flipped(seat: Seat): SlapTable = copy(table = table.moveTop(SlapGame.deck(seat), 1, SlapGame.pile), turner = seat, notice = null, turned = turned + 1).passedFrom(seat)
 
     /** [seat] puts the pile under its deck and is in turn. */
     fun taken(seat: Seat, said: String, bySlap: Boolean) =
@@ -57,10 +59,10 @@ data class SlapTable(
     }
 
     /**
-     * [seat] slapped what it should not have, and its top cards go under the pile. One with no card to lose is out, or it
-     * could slap at everything.
+     * [seat] slapped what it should not have, and its top cards go under those of [to]. One with no card to lose is out, or
+     * it could slap at everything.
      */
-    fun slappedWrong(seat: Seat): SlapTable {
+    fun slappedWrong(seat: Seat, to: PileId = SlapGame.pile): SlapTable {
         if (!hasCards(seat)) {
             return dropping(setOf(seat)).copy(notice = Notice("slaps wrong with no cards and is out", seat))
         }
@@ -68,14 +70,15 @@ data class SlapTable(
         val deck = SlapGame.deck(seat)
         val lost = table[deck].indices.reversed().take(penalty)
         val said = if (lost.size == 1) "a card" else "${lost.size} cards"
-        val paid = copy(table = table.moveUnder(deck, lost, SlapGame.pile), notice = Notice("slaps wrong and loses $said", seat))
+        val paid = copy(table = table.moveUnder(deck, lost, to), notice = Notice("slaps wrong and loses $said", seat))
 
         return if (seat == turn && !paid.hasCards(seat)) paid.passedFrom(seat) else paid
     }
 
     fun dropping(seats: Set<Seat>) = copy(contenders = contenders.without(seats))
 
-    private fun passedFrom(seat: Seat) = copy(turn = contenders.stillIn.inTurnAfter(seat).firstOrNull(::hasCards))
+    /** The next seat with cards after [seat] is in turn, which is [seat] itself if no other has any. */
+    fun passedFrom(seat: Seat) = copy(turn = contenders.stillIn.inTurnAfter(seat).firstOrNull(::hasCards))
 }
 
 /**
@@ -90,7 +93,7 @@ abstract class SlapGame<S> : CardGame<S> {
     /** The house rule on what a wrong slap costs, for the game whose keys start with [game]. */
     protected fun penaltyOption(game: String) = RuleOption.Pick("$game.penalty", "Cards a wrong slap costs", choices = listOf(1, 2, 3), default = 1)
 
-    protected fun howPenaltyIsPaid(cards: Int) = "your top ${if (cards == 1) "card goes" else "$cards cards go"} to the bottom of the pile."
+    protected fun howPenaltyIsPaid(cards: Int, to: String = "to the bottom of the pile") = "your top ${if (cards == 1) "card goes" else "$cards cards go"} $to."
 
     protected abstract fun slaps(state: S): SlapTable
 

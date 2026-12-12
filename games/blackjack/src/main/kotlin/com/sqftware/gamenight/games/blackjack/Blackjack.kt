@@ -55,7 +55,7 @@ data class BlackjackState(
 object Blackjack : CardGame<BlackjackState> {
     val handsOption = RuleOption.Pick("blackjack.hands", "Hands", choices = listOf(5, 10, 20), default = 10)
     val chipsOption = RuleOption.Pick("blackjack.chips", "Chips to start with", choices = listOf(100, 200, 500), default = 100)
-    val biggestBetOption = RuleOption.Pick("blackjack.biggestBet", "Biggest bet", choices = listOf(25, 50, 100), default = 25)
+    val biggestBetOption = RuleOption.Pick("blackjack.biggestBet", "Biggest bet", choices = listOf(20, 50, 100), default = 20)
     val decksOption = RuleOption.Pick("blackjack.decks", "Decks", choices = listOf(1, 2, 4, 6), default = 1)
     val shuffleOption = RuleOption.Switch("blackjack.shuffleEveryHand", "Shuffle before every hand", default = false)
 
@@ -96,7 +96,8 @@ object Blackjack : CardGame<BlackjackState> {
     private const val HIGHEST_DOUBLE = 11
     private const val MANY_CARDS = 5
 
-    private val usualBets = listOf(5, 10, 25, 50, 100)
+    /** All of which pay 3:2 in whole chips. */
+    private val usualBets = listOf(10, 20, 50, 100)
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Have the most chips after ${rules[handsOption]} hands. Everyone starts with ${rules[chipsOption]} and plays against the dealer, not each other. " +

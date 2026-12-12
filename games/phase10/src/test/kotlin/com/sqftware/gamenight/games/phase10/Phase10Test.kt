@@ -8,6 +8,7 @@ import com.sqftware.gamenight.games.phase10.Phase10.place
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -241,7 +242,10 @@ class Phase10Test {
         assertEquals("R7 B7 G7 Y7 W", row(Kind.SET, "R7 B7 G7", "W Y7"))
         assertEquals("R1 R3 R8 W", row(Kind.COLOR, "", "R1 W R8 R3"))
 
-        val nothing = listOf(Kind.SET to "R7 R8", Kind.SET to "W W", Kind.SET to "R7 B7 S", Kind.COLOR to "R7 B7")
+        assertEquals("W W W", row(Kind.SET, "", "W W W"))
+        assertEquals("W W W R7 W", row(Kind.SET, "W W W", "W R7"))
+
+        val nothing = listOf(Kind.SET to "R7 R8", Kind.RUN to "W W W W", Kind.COLOR to "W W", Kind.SET to "R7 B7 S", Kind.COLOR to "R7 B7")
         nothing.forEach { (kind, text) -> assertNull(text, row(kind, "", text)) }
     }
 
@@ -389,20 +393,27 @@ class Phase10Test {
     }
 
     @Test
-    fun wildsAloneAreNoPartOfAPhaseHoweverMany() {
-        assertEquals(2, shortfall(1, "W W W W W W"))
-        assertEquals(1, shortfall(1, "R7 W W W W W"))
-        assertEquals(1, shortfall(2, "R4 W W W W W W"))
-        assertEquals(0, shortfall(2, "R4 R5 W W W W W"))
+    fun aPhaseNeedsACardThatIsNotWildAndSoDoesARun() {
+        assertEquals(1, shortfall(1, "W W W W W W"))
+        assertEquals(0, shortfall(1, "R7 W W W W W"))
+        assertEquals(0, shortfall(2, "R4 W W W W W W"))
+        assertEquals(1, shortfall(4, "W W W W W W W"))
+        assertEquals(1, shortfall(8, "W W W W W W W"))
     }
 
     @Test
-    fun nothingIsLaidThatLeavesOnlyWildsForTheRest() {
-        val state = game("R7 B7 G7 Y7 R7 W W S S", "B1", phases = listOf(9, 1))
+    fun aSetMayBeOfWildsAloneIfTheRestOfItsPhaseIsNot() {
+        val state = game("R7 B7 G7 W W W S S", "B1")
+        state.laying("W W W | R7 B7 G7").assertTold("makes phase 1!", a, Sound.CHEER)
+        state.laying("R7 B7 G7 | W W W").assertTold("makes phase 1!", a, Sound.CHEER)
 
-        assertTrue("R7 B7 G7 Y7 R7" !in state.plays(place(a, 0)))
-        assertTrue("R1 R2 R3 R4 R5 R6 R7 R8" !in game("R1 R2 R3 R4 R5 R6 R7 R8 W W W", "B1", phases = listOf(2, 1)).plays(place(a, 1)))
-        state.laying("R7 B7 G7 Y7 W | R7 W").assertTold("makes phase 9!", a, Sound.CHEER)
+        val wild = game("R7 W W W W W W S", "B1")
+        assertTrue("R7 W W" in wild.plays(place(a, 0)))
+        assertEquals("a wild set leaves the seven for the other", setOf("R7 W W", "R7 W W W"), wild.playing("W W W", place(a, 0)).plays(place(a, 1)))
+        assertTrue(game("W W W W W W W S", "B1").plays(place(a, 0)).isEmpty())
+
+        val run = game("R1 R2 R3 R4 R5 W W W", "B1", phases = listOf(2, 1))
+        assertTrue("R1 R2 R3 R4 R5" in run.plays(place(a, 1)))
     }
 
     @Test
@@ -420,7 +431,22 @@ class Phase10Test {
     @Test
     fun ofSeveralWhoMakeTheLastPhaseTheFewestPointsWin() {
         assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), Phase10.outcome(finished.scoring(20, 10, 5)))
-        assertEquals(Outcome(listOf(setOf(a, b), setOf(c))), Phase10.outcome(finished.scoring(10, 10, 5)))
+    }
+
+    @Test
+    fun aTieForTheFewestPointsIsPlayedOffOnTheLastPhase() {
+        val tied = finished.scoring(10, 10, 5)
+        assertNull(Phase10.outcome(tied))
+
+        val next = tied.making(nextHand, c)
+        assertEquals(listOf(10, 10, 0), seats(3).map { next.table[hand(it)].size })
+        assertTrue("whoever is out of it has no places to lay in", Phase10.view(next, c).piles.none { it.id.seat == c || it.id in listOf(place(c, 0), place(c, 1)) })
+        assertEquals(listOf("Phase 10", "5 pts"), listOf(next.facts(a, to = c).first(), next.facts(c).single()))
+        assertEquals(b, next.copy(drawn = true).run { making(moves().last { (it as Move.Play).to == discard }) }.turn)
+        assertEquals(a, next.copy(turn = b, drawn = true).run { making(moves().last { (it as Move.Play).to == discard }) }.turn)
+
+        val off = game("R7 B7 G7 Y7 R7 R9 B9 G9 R1", "B1", "", phases = listOf(10, 10, 10)).copy(contenders = Contenders(3, out = listOf(setOf(c))))
+        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(off.laying("R7 B7 G7 Y7 R7 | R9 B9 G9").playing("R1")))
     }
 
     @Test

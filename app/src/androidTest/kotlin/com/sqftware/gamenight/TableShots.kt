@@ -554,7 +554,7 @@ class TableShots {
         val rules = listOf(Blackjack.surrenderOption, Blackjack.insuranceOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
         val five = HandTable(5)
 
-        Blackjack.shoot(five, "blackjack-bets", rules) { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(5) in now.moves }
+        Blackjack.shoot(five, "blackjack-bets", rules) { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(10) in now.moves }
         Blackjack.shoot(five, "blackjack-won", rules) { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
         Blackjack.shoot(five, "blackjack-choices", rules) { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
         Blackjack.shoot(five, "blackjack-insurance", rules) { Blackjack.insure in it.moves }

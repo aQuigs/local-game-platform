@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.flip7
 import com.sqftware.gamenight.games.flip7.Flip7.above
 import com.sqftware.gamenight.games.flip7.Flip7.acting
 import com.sqftware.gamenight.games.flip7.Flip7.discard
+import com.sqftware.gamenight.games.flip7.Flip7.giveAway
 import com.sqftware.gamenight.games.flip7.Flip7.hit
 import com.sqftware.gamenight.games.flip7.Flip7.line
 import com.sqftware.gamenight.games.flip7.Flip7.lost
@@ -105,13 +106,29 @@ class VengeanceTest : Flip7Tests(vengeful) {
     fun noCardsAreSafeUntilTheirSeatHasBust() {
         val turned = game("5 3", "8 1", "9 2", next = "1 steal 4").stays(a).hits(b).hits(c)
         turned.assertTold("flips a Steal", c)
-        assertEquals(listOf<Move>(stealing(a, 0, by = c), stealing(a, 1, by = c)), turned.moves(c))
+        assertEquals(listOf<Move>(stealing(a, 0, by = c), stealing(a, 1, by = c), giveAway), turned.moves(c))
 
         val stolen = turned.making(c, stealing(a, 0, by = c))
         stolen.assertTold("steals the 5", c)
         stolen.assertCards("9 2 5", c)
         stolen.assertPile("steal", discard)
         assertEquals(Standing.STAYED, stolen.standings[a])
+    }
+
+    @Test
+    fun aStealCanBeGivenToSomeoneWhoThenHasToStealEvenIfItBustsThem() {
+        val away = game("13", "13", "", next = "1 steal 4").stays(a).stays(b).hits(c).hits(c).making(c, giveAway)
+        away.assertTold("Who has to steal?", null, by = c)
+        assertEquals(listOf(giving(a), giving(b)), away.moves(c))
+
+        val given = away.gives(c, to = a)
+        assertEquals(listOf<Move>(stealing(b, 0, by = a), stealing(c, 0, by = a)), given.moves(a))
+        assertEquals(listOf(emptyList<Move>(), emptyList()), listOf(b, c).map { given.moves(it) })
+
+        val bust = given.making(a, stealing(b, 0, by = a))
+        assertEquals(Standing.BUST, bust.standings[a])
+        bust.assertPile("steal", discard)
+        assertEquals(listOf(stay, hit), bust.moves(c))
     }
 
     @Test
@@ -193,6 +210,18 @@ class VengeanceTest : Flip7Tests(vengeful) {
         val given = done.gives(c, to = b)
         given.assertCards("8 −4", b)
         assertTrue(discarding(a, 0) in given.moves(c))
+    }
+
+    @Test
+    fun whatIsLeftOfAFlipFourIsDealtWithEvenAfterJustOneMoreBustsItsSeat() {
+        val done = game("5", "8 1", "9", next = "flip4 justonemore steal 2 3 9 4").hits(a).gives(a, to = c).flips(c, 4, 3, 2, 1)
+        val bust = done.gives(c, to = c).flips(c, 1)
+
+        assertEquals(Standing.BUST, bust.standings[c])
+        bust.assertPile("steal", acting)
+        assertEquals("it has nowhere to put a card itself", listOf(giving(a), giving(b)), bust.moves(c))
+
+        bust.gives(c, to = a).making(a, stealing(b, 0, by = a)).assertCards("5 8", a)
     }
 
     @Test
