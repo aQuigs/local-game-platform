@@ -5,7 +5,7 @@ import { penned, readable } from './paper.js';
 const rowsWith = (signs, letters = true) => (letters ? [signs.replace(/\D/g, ''), 'QWERTYUIOP', `ASDFGHJKL${signs.replace(/\d/g, '')}`, 'ZXCVBNM'].filter((row) => row) : signs.match(/.{1,6}/g));
 
 /** How what is typed reads so far, as the app's Move.Write has it. */
-function line({ text, most, blanks, letters = true }) {
+export function line({ text, most, blanks, letters = true }) {
     if (blanks) return [...text].reduce((filled, letter) => filled.replace('_', letter), blanks);
 
     return letters ? `${text}_`.slice(0, most) : text.replace(/\B(?=(\d{3})+$)/g, ',') + (text.length < most ? '_' : '');

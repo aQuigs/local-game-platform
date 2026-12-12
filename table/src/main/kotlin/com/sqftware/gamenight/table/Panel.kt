@@ -40,6 +40,31 @@ enum class PanelMake {
 
     /** A strip of light, which shrinks to its middle as the table's timer runs out. */
     LIGHT,
+
+    /** Dark with a point at each end: a question, and an answer after its letter, which is lit once it is final, or in another color if it is right. */
+    QUESTION,
+    ANSWER,
+    FINAL_ANSWER,
+    RIGHT_ANSWER,
+
+    /** As long, with a sum between two lights. */
+    WINNINGS,
+
+    /** A line of a list, with what leads up to its words at the other end: one that is safe is white, and the one it has come to is lit. */
+    RUNG,
+    SAFE_RUNG,
+    LIT_RUNG,
+
+    /** Of a chart, as tall as its place. */
+    BAR,
+
+    /** Ovals to ask for help with: one for its words, and those with people and a telephone on them. */
+    HELP,
+    AUDIENCE,
+    PHONE,
+
+    /** Red, over what is used up. */
+    CROSS,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

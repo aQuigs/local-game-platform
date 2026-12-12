@@ -148,7 +148,7 @@ class MatchTest {
         assertEquals("only where a move is raced for", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
     }
 
-    // Not how it should be, since such a play is in the race too: but a host and a guest have to agree
+    // Not from what prompted it, as it should be, since a host and a guest have to agree
     @Test
     fun aPlayOfOnlySomeOfTheCardsOfferedIsTimedAlikeByTheHostAndTheGuest() {
         val offered = Move.Play(PileId("hand"), listOf(0, 1), PileId("pile"), most = 2)
@@ -162,7 +162,7 @@ class MatchTest {
 
         assertEquals(listOf(0, 1), listOf(offered, some).map { match.timedFrom(Seat(0), it) })
         assertEquals(listOf(0, 1), listOf(offered, some).map { match.snapshot(Seat(0)).timedFrom(it) })
-        assertEquals("only the play as offered is clocked", listOf(0, 1), listOf(offered, some).map { match.play(Seat(0), it, seen = 1, took = 1.seconds)?.state?.left })
+        assertEquals("it is in the race too", listOf(0, 0), listOf(offered, some).map { match.play(Seat(0), it, seen = 1, took = 1.seconds)?.state?.left })
     }
 
     @Test

@@ -322,7 +322,10 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> U
     offer.write?.let { write ->
         val written = offer.written?.takeIf(offer::isLive)
 
-        add(Press(LocalWording.current.of(write.word), lesser = false, buttonTag(write.copy(text = "")), live = written != null) { written?.let(onMove) })
+        // Where the table itself is touched to type, nothing else shows what has been
+        val line = if (write.at.isEmpty()) "" else " ${offer.typed?.line}"
+
+        add(Press(LocalWording.current.of(write.word) + line, lesser = false, buttonTag(write.copy(text = "")), live = written != null) { written?.let(onMove) })
     }
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
     offer.played?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }

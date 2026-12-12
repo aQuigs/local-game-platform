@@ -134,7 +134,7 @@ class Match<S> private constructor(
         val choice = choices.getValue(seat).firstOrNull { it.move.covers(move) }
             ?: return then(state, mover = seat, refusals = others + (seat to tries.getValue(seat).first { it.move.covers(move) }.refusal(move)))
         val played = choice.effect(move)
-        val clocked = if (took == null || prompts.getValue(seat)[move] == null) played else game.clocked(played, seat, took)
+        val clocked = if (took == null || choice.prompt == null) played else game.clocked(played, seat, took)
 
         // What it writes is no slip of its finger, so more of it may be on its way
         return then(clocked, mover = seat.takeUnless { move is Move.Write }, refusals = others)

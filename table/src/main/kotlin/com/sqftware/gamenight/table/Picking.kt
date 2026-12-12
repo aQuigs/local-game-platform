@@ -140,14 +140,15 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /**
      * What touching a whole pile does, only where there is no doubt what was meant: nothing is taken while pieces are picked,
-     * but off a board, and a pile that pieces are played to is touched for that alone if a button takes it.
+     * but off a board, and a pile that pieces are played to is touched for that alone if a button takes it. One that types leaves what is then [typed].
      */
     val touches: Map<PileId, Move> = (buildList<Pair<PileId, Move>> {
         addAll(turned.toList())
         said.forEach { say -> say.at.mapTo(this) { it to say } }
+        typed?.touched?.toList()?.let(::addAll)
         open.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
         takes.filterNot { take -> pick != null && take.from !in cells || take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
-    }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues(::isLive)
+    }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues { isLive(if (it is Move.Write) checkNotNull(write) else it) }
 
     /** The piles whose pieces are touched one by one now. Where a pick can go is touched for that alone, even before it can go there. */
     val picking: Set<PileId> = sources - ready.keys
@@ -195,7 +196,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** What is typed once [key] has been: a letter, a sign, a space, or [BACK] for the last of them to go. */
     fun type(key: Char): Move.Write? = typed?.run {
-        val fits = text.length < most && (takes(key) || key == ' ' && spaced && (text.lastOrNull() ?: ' ') != ' ')
+        val fits = text.length < most && (at.isEmpty() || key !in text) && (takes(key) || key == ' ' && spaced && (text.lastOrNull() ?: ' ') != ' ')
 
         copy(text = if (key == BACK) text.dropLast(1) else if (fits) text + key else text)
     }

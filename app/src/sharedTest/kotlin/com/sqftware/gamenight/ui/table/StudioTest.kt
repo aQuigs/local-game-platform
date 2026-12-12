@@ -9,6 +9,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -87,6 +88,21 @@ class StudioTest {
         val box = compose.onNodeWithTag(pileTag(light)).fetchSemanticsNode().boundsInRoot
         val isLit = listOf(0.15f, 0.35f, 0.65f, 0.85f).map { compose.pixels()[(box.left + box.width * it).toInt(), box.center.y.toInt()].luminance() > 0.5f }
         assertEquals(listOf(false, true, true, false), isLit)
+    }
+
+    @Test
+    fun panelsAreTouchedInOrderToTypeWhatTheButtonSays() {
+        val (one, other) = listOf("one", "other").map { PileId(it) }
+        val write = Move.Write("Lock in", 2, 2, blanks = "__", signs = "AB", letters = false, at = listOf(one, other))
+        show(one, other, moves = listOf(write))
+
+        for ((touched, reads) in listOf(one to "A_", one to "__", other to "B_", one to "BA")) {
+            compose.onNodeWithTag(pileTag(touched)).performClick()
+            compose.onNodeWithText("Lock in $reads").assertExists()
+        }
+
+        compose.onNodeWithText("Lock in BA").performClick()
+        assertEquals(listOf<Move>(write.copy(text = "BA")), played)
     }
 
     @Test

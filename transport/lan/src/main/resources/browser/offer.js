@@ -25,6 +25,14 @@ const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, te
 /** Whether a key is one for a letter, or for one of the signs that there are. */
 export const isKey = ({ signs = '', letters = true }, key) => (letters && /^[A-Z]$/.test(key)) || signs.includes(key);
 
+/** With what touching each of its piles leaves typed, by the key of that, as the app's `Move.Write.touched`. */
+const touched = (typed) => (typed.at ?? []).map((pile, index) => {
+    const { text, signs, most } = typed;
+    const sign = signs[index];
+
+    return [keyOf(pile), { ...typed, text: text.includes(sign) ? text.slice(0, text.indexOf(sign)) : (text + sign).slice(0, most) }];
+});
+
 const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
 const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
     && (!most || move.positions.every((position) => offered.positions.includes(position)));
@@ -91,7 +99,7 @@ export class Offer {
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take))) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
         const said = this.says.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
         const pointed = view.piles.filter(({ id, secret }) => !secret && this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
-        const touches = [...[...flips, ...taken].map((move) => [from(move), move]), ...said, ...pointed];
+        const touches = [...[...flips, ...taken].map((move) => [from(move), move]), ...said, ...(typed ? touched(this.typed) : []), ...pointed];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
         this.touches = new Map([...once, ...this.ready]);
     }
@@ -147,8 +155,8 @@ export class Offer {
 
     /** What is typed once a key has been: a letter, a sign, a space, or Backspace for the last of them to go. */
     type(key) {
-        const { text, most, spaced } = this.typed;
-        const fits = text.length < most && (isKey(this.typed, key) || (key === ' ' && spaced && /[^ ]$/.test(text)));
+        const { text, most, spaced, at } = this.typed;
+        const fits = text.length < most && !(at && text.includes(key)) && (isKey(this.typed, key) || (key === ' ' && spaced && /[^ ]$/.test(text)));
 
         return { ...this.typed, text: key === 'Backspace' ? text.slice(0, -1) : fits ? text + key : text };
     }

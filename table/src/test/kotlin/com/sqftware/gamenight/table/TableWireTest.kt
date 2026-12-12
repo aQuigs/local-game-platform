@@ -37,6 +37,7 @@ class TableWireTest {
             Move.Write("Guess", 1, 1, blanks = "B_N") to """{"type":"write","word":"Guess","least":1,"most":1,"blanks":"B_N"}""",
             Move.Write("Guess", 1, 1, signs = "1^", text = "^") to """{"type":"write","word":"Guess","least":1,"most":1,"signs":"1^","text":"^"}""",
             Move.Write("Bid", 1, 1, signs = "12", letters = false) to """{"type":"write","word":"Bid","least":1,"most":1,"signs":"12","letters":false}""",
+            Move.Write("Lock in", 2, 2, signs = "AB", letters = false, at = listOf(PileId("a"), PileId("b"))) to """{"type":"write","word":"Lock in","least":2,"most":2,"signs":"AB","letters":false,"at":[{"name":"a"},{"name":"b"}]}""",
             Move.Score("Full house", 25) to """{"type":"score","line":"Full house","points":25}""",
         )
 

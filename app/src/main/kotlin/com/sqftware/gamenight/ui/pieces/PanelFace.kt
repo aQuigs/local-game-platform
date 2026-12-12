@@ -46,10 +46,20 @@ private const val LONGEST = 300
 
 /**
  * How a panel is drawn, the [ink] of its words, and their share of it: of its width, of its height, and of that above them. What leads up to
- * them is over them, or if those are [apart], as large and at the other end. It is drawn with how much time is left, from 1 to 0. As `MAKES`
- * in panels.js.
+ * them is in [leadInk], and is where [lead] has it. It is drawn with how much time is left, from 1 to 0. As `MAKES` in panels.js.
  */
-internal class PanelLook(val ink: Color, val across: Float, val high: Float, val above: Float = (1 - high) / 2, val apart: Boolean = false, val draw: DrawScope.(left: Float) -> Unit = {})
+internal class PanelLook(
+    val ink: Color,
+    val across: Float,
+    val high: Float,
+    val above: Float = (1 - high) / 2,
+    val lead: Lead = Lead.OVER,
+    val leadInk: Color = ink,
+    val draw: DrawScope.(left: Float) -> Unit = {},
+)
+
+/** Where what leads up to the words is: over them and smaller, or as large as they are, either beside them or at the other end. */
+internal enum class Lead { OVER, BESIDE, APART }
 
 private val PanelMake.look get() = when (this) {
     PanelMake.PLAIN -> Plain
@@ -64,6 +74,19 @@ private val PanelMake.look get() = when (this) {
     PanelMake.SCREEN -> Screen
     PanelMake.PRICE -> Price
     PanelMake.LIGHT -> Light
+    PanelMake.QUESTION -> AskedPanel
+    PanelMake.ANSWER -> AnswerPanel
+    PanelMake.FINAL_ANSWER -> FinalPanel
+    PanelMake.RIGHT_ANSWER -> RightPanel
+    PanelMake.WINNINGS -> Winnings
+    PanelMake.RUNG -> Rung
+    PanelMake.SAFE_RUNG -> SafeRung
+    PanelMake.LIT_RUNG -> LitRung
+    PanelMake.BAR -> ChartBar
+    PanelMake.HELP -> HelpOval
+    PanelMake.AUDIENCE -> Audience
+    PanelMake.PHONE -> Telephone
+    PanelMake.CROSS -> Cross
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -100,7 +123,7 @@ private val OpenCase = PanelLook(Ink, across = 0.84f, high = 0.46f, above = 0.12
     silver(left = 0f, top = 0.88f, right = 1f, bottom = 1f)
 }
 
-private val Sum = PanelLook(Color.Black, across = 0.94f, high = 0.9f, apart = true) {
+private val Sum = PanelLook(Color.Black, across = 0.94f, high = 0.9f, lead = Lead.APART) {
     drawRect(Brush.linearGradient(Gold))
     drawRect(GoldEdge, style = Stroke(1.dp.toPx()))
 }
@@ -153,16 +176,17 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
         val (width, height) = maxWidth * look.across to maxHeight * look.high
 
         @Composable
-        fun Print(text: String, share: Float, size: Float = sizeOf(text, width / height, share)) {
-            if (text.isNotEmpty()) PanelText(text, height * size, look.ink)
+        fun Print(text: String, share: Float, size: Float = sizeOf(text, width / height, share), ink: Color = look.ink) {
+            if (text.isNotEmpty()) PanelText(text, height * size, ink, if (look.lead == Lead.BESIDE) TextAlign.Start else TextAlign.Center)
         }
 
         Box(Modifier.size(maxWidth, maxHeight * look.above + height), Alignment.BottomCenter) {
-            if (look.apart) {
-                val size = sizeOf("$lead $words", width / height, 1f)
+            if (look.lead != Lead.OVER) {
+                // Panels of a kind lie side by side, where one line must not dwarf another panel's two
+                val size = minOf(sizeOf(words, width / height, 1f, beside = lead), if (look.lead == Lead.BESIDE) 0.5f else 1f)
 
-                Row(Modifier.size(width, height), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Print(lead, 1f, size)
+                Row(Modifier.size(width, height), if (look.lead == Lead.APART) Arrangement.SpaceBetween else Arrangement.spacedBy(height * size * SPACE), Alignment.CenterVertically) {
+                    Print(lead, 1f, size, look.leadInk)
                     Print(words, 1f, size)
                 }
             } else {
@@ -178,9 +202,9 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
 }
 
 @Composable
-private fun PanelText(words: String, size: Dp, ink: Color) {
+private fun PanelText(words: String, size: Dp, ink: Color, align: TextAlign) {
     val isLine = ' ' !in words
-    val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, FontWeight.Bold, fontFamily = Lettering, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading)
+    val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, FontWeight.Bold, fontFamily = Lettering, textAlign = align, lineBreak = LineBreak.Heading)
 
     // The font asks for more room around its lines than a panel has
     if (isLine) PrintedLine(words, size, style) else Text(words, Modifier.wrapContentHeight(unbounded = true), style = style.copy(lineHeight = LINE.em))
@@ -199,13 +223,17 @@ private const val SQUARE = 1.25f
 private const val SQUARES = 0x2E80
 
 private fun widthOf(letter: Int) = Widths[letter] ?: if (letter < SQUARES) WIDE else SQUARE
+private fun lengthOf(word: String) = word.codePoints().toArray().map(::widthOf).sum()
 
-/** The size of the largest print in which [words] fit in a box so [wide] and [high], in lines that end between them, as `sizeOf` in panels.js has it. */
-internal fun sizeOf(words: String, wide: Float, high: Float): Float =
-    generateSequence(high / LINE) { it * 0.94f }.first { size -> linesOf(words, wide / size) * LINE * size <= high || size < high / 40 }
+/** The size of the largest print in which [words] fit in a box so [wide] and [high], in lines that end between them and leave room for what is [beside] them, as `sizeOf` in panels.js has it. */
+internal fun sizeOf(words: String, wide: Float, high: Float, beside: String = ""): Float {
+    val taken = if (beside.isEmpty()) 0f else lengthOf(beside) + SPACE
+
+    return generateSequence(high / LINE) { it * 0.94f }.first { size -> linesOf(words, wide / size - taken) * LINE * size <= high || size < high / 40 }
+}
 
 private fun linesOf(words: String, wide: Float): Float {
-    val lengths = words.split(' ').map { word -> word.codePoints().toArray().map(::widthOf).sum() }
+    val lengths = words.split(' ').map(::lengthOf)
     if (lengths.max() > wide) return Float.POSITIVE_INFINITY
 
     var lines = 1f

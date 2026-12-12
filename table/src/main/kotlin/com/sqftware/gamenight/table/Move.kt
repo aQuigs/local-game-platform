@@ -82,12 +82,13 @@ sealed interface Move {
      * Writes [text] that its player thinks up: capital letters and any of the [signs], or if [spaced] words of them, [least] to [most] long with the spaces. It is offered
      * with none, or with some to start from, and made with any such text. Where that only fills in what is there, each `_` of the [blanks] is
      * for one letter of it. [word] is what a table's button for it reads. Without [letters] it is of signs alone, as a number is.
+     * Touching one of the piles it is [at] types the sign in the same place, or if that has been, takes back all from there on: none of them is in it twice.
      */
     @Serializable
     @SerialName("write")
-    data class Write(val word: String, val least: Int, val most: Int, val spaced: Boolean = false, val blanks: String = "", val signs: String = "", val letters: Boolean = true, val text: String = "") : Move {
+    data class Write(val word: String, val least: Int, val most: Int, val spaced: Boolean = false, val blanks: String = "", val signs: String = "", val letters: Boolean = true, val at: List<PileId> = emptyList(), val text: String = "") : Move {
         init {
-            require(least in 1..most && maxOf(most, text.length, blanks.length) <= LONGEST) { "Nobody can write $this" }
+            require(least in 1..most && maxOf(most, text.length, blanks.length) <= LONGEST && at.size <= signs.length) { "Nobody can write $this" }
         }
 
         override fun covers(move: Move): Boolean = move is Write && copy(text = move.text) == move && move.text.length in least..most &&
@@ -95,6 +96,9 @@ sealed interface Move {
 
         /** Whether [key] can be part of a word. */
         fun takes(key: Char): Boolean = letters && key in LETTERS || key in signs
+
+        /** With what touching each of the piles that it is [at] leaves typed. */
+        val touched: Map<PileId, Write> get() = at.zip(signs.toList()) { pile, sign -> pile to copy(text = if (sign in text) text.substringBefore(sign) else (text + sign).take(most)) }.toMap()
 
         /** How it reads so far, with a `_` wherever there is more to come, and commas in a number. */
         val line: String

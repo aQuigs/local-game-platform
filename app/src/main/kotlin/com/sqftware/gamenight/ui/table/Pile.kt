@@ -258,7 +258,7 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
         (pile.cut?.takeIf { pile.place is PilePlace.Cell }?.let { Modifier.clip(it) } ?: Modifier).clickable(onClick = whole.onTouch)
     }
 
-    return offset(y = if (whole.lifted) -Lift else 0.dp)
+    return offset(y = if (whole.lifted && !pile.kind.look.isFilling) -Lift else 0.dp)
         .then(if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
@@ -315,7 +315,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val offer = (touch as? Touch.Pieces)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
     val isCarried = offer?.pick?.let { it.from == pile.id && position in pile.carried(it.positions) } == true
-    val lift = if (!isCarried) 0.dp else if (pile.isFilled) Ring else Lift
+    // One that takes up all of its place would cover what is above it
+    val lift = if (!isCarried || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else Lift
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)

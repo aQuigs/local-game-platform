@@ -1,0 +1,50 @@
+Put these times of day in order, from morning on|Sunrise|Noon|Sunset|Midnight
+Put these months in order, earliest in the year first|February|May|August|November
+Put these coins in order, lowest value first|Penny|Nickel|Dime|Quarter
+Put these lengths in order, shortest first|Inch|Foot|Yard|Mile
+Put these kitchen measures in order, smallest first|Cup|Pint|Quart|Gallon
+Put these lengths of time in order, shortest first|Fortnight|Month|Decade|Century
+Put these holidays in order, earliest in the year first|Valentine's Day|Mother's Day|Labor Day|Thanksgiving
+Put these ways to cook a steak in order, least cooked first|Rare|Medium rare|Medium|Well done
+Put these stages of a butterfly's life in order, first to last|Egg|Caterpillar|Chrysalis|Butterfly
+Put these army ranks in order, lowest first|Private|Sergeant|Captain|General
+Put these singing voices in order, highest first|Soprano|Alto|Tenor|Bass
+Put these planets in order, closest to the sun first|Venus|Mars|Saturn|Neptune
+Put these presidents in order, first to take office first|George Washington|Abraham Lincoln|Franklin D. Roosevelt|Ronald Reagan
+Put these wars in order, earliest first|Revolutionary War|Civil War|World War I|Vietnam War
+Put these inventions in order, oldest first|Printing press|Telephone|Television|World Wide Web
+Put these states in order by land area, largest first|Alaska|Texas|California|Rhode Island
+Put these cities in order, from west to east|Los Angeles|Denver|Chicago|Boston
+Put these West Coast cities in order, from north to south|Seattle|Portland|San Francisco|San Diego
+Put these states in order, first to see the New Year first|Maine|Illinois|Colorado|California
+Put these poker hands in order, lowest first|One pair|Straight|Full house|Royal flush
+Put these chess pieces in order, by points with the lowest first|Pawn|Knight|Rook|Queen
+Put these golf scores in order, best first|Eagle|Birdie|Par|Bogey
+Put these animals in order, slowest runner first|Giant tortoise|Elephant|Horse|Cheetah
+Put these animals in order, fewest legs first|Snake|Ostrich|Ladybug|Scorpion
+Put these animals in order, shortest pregnancy first|Hamster|Dog|Cow|Elephant
+Put these animals in order, smallest first|Flea|Hamster|Goat|Hippopotamus
+Put these tempos in order, slowest first|Largo|Andante|Allegro|Presto
+Put these notes in order, shortest first|Eighth note|Quarter note|Half note|Whole note
+Put these races in order, shortest first|100-meter dash|One mile|10K|Marathon
+Put these sports in order, fewest players on a side first|Beach volleyball|Basketball|Baseball|Soccer
+Put these gifts from "The Twelve Days of Christmas" in order, fewest first|Turtle doves|French hens|Calling birds|Swans a-swimming
+Put these Harry Potter books in order, first to last|The Sorcerer's Stone|The Chamber of Secrets|The Goblet of Fire|The Deathly Hallows
+Put these Disney cartoons in order by their original version, oldest first|Snow White|Bambi|The Lion King|Frozen
+Put these movies in order, oldest first|Gone with the Wind|Jaws|Titanic|Avatar
+Put these TV comedies in order, first to air first|I Love Lucy|The Brady Bunch|Cheers|Friends
+Put these Beatles albums in order, first to come out first|Please Please Me|Rubber Soul|Sgt. Pepper's|Let It Be
+Put these novels in order, oldest first|Don Quixote|Pride and Prejudice|The Great Gatsby|The Hunger Games
+Put these books of the Bible in order, first to last|Genesis|Exodus|Psalms|Revelation
+Put these space firsts in order, earliest first|First satellite|First person in space|First moon landing|First space shuttle
+Put these moments in American history in order, earliest first|Mayflower voyage|Boston Tea Party|California Gold Rush|Prohibition
+Put these landmarks in order, oldest first|Great Pyramid|Colosseum|Eiffel Tower|Empire State Building
+Put these faces in order, by the bill they are on with the lowest first|George Washington|Abraham Lincoln|Alexander Hamilton|Benjamin Franklin
+Put these Roman numerals in order, smallest first|IX|XL|LX|XC
+Put these Greek letters in order, first in the alphabet first|Beta|Delta|Sigma|Omega
+Put these wedding anniversaries in order, fewest years first|Paper|Silver|Gold|Diamond
+Put these Monopoly spaces in order, as you pass them after leaving Go|Baltic Avenue|Illinois Avenue|Marvin Gardens|Boardwalk
+Put these temperatures in order, coldest first|Dry ice|Melting ice|Body temperature|Boiling water
+Put these oceans in order, smallest first|Arctic|Indian|Atlantic|Pacific
+Put these mountains in order, highest first|Mount Everest|Kilimanjaro|Mont Blanc|Mount Fuji
+Put these periods in order, longest ago first|Cambrian|Triassic|Jurassic|Cretaceous
