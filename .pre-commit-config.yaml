@@ -31,6 +31,12 @@ repos:
         entry: markdownlint -c ./.markdownlintrc --ignore .claude
         language: system
         files: \.(md|mdown|markdown)$
+      - id: check-wire-words
+        name: check-wire-words
+        entry: scripts/check-wire-words.sh
+        language: system
+        pass_filenames: false
+        files: /wire-words\.txt$
       - id: gradle-checks
         name: Run Gradle lint and unit tests
         entry: ./gradlew lintDebug testDebugUnitTest -q

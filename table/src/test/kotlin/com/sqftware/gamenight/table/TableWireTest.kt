@@ -10,13 +10,6 @@ import org.junit.Test
 class TableWireTest {
     private fun written(piece: Piece) = Json.encodeToString(Piece.serializer(), piece)
 
-    /** By which each game says how old an app can be and still show it. */
-    @Test
-    fun everyWordIsListedWithTheVersionItCameWith() {
-        assertEquals("new, so in wire-words.txt under a raised TABLE_WIRE", emptyList<String>(), (possibleWireWords - WIRE_WORDS.keys).sorted())
-        assertEquals("gone, which older apps may not bear, so raise PROTOCOL", emptyList<String>(), (WIRE_WORDS.keys - possibleWireWords).sorted())
-    }
-
     @Test
     fun eachKindOfMoveIsWrittenLikeThis() {
         val hand = PileId("hand", Seat(1))

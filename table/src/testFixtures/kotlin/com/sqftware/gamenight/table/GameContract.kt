@@ -231,16 +231,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** So that a device is turned away at the door, and not in the middle of a game. */
     @Test
     fun everyDeviceLetInKnowsAllThatTheGameShows() {
-        val shown = playthroughs().distinctBy { it.players to it.rules }.flatMapTo(sortedSetOf()) { playthrough ->
-            playthrough.matches.flatMap { match -> match.seats.flatMap { match.snapshot(it).wireWords } } + game.worths(playthrough.rules).wireWords
+        val newer = playthroughs().distinctBy { it.players to it.rules }.flatMapTo(sortedSetOf()) { playthrough ->
+            playthrough.matches.flatMap { match -> match.seats.flatMap { match.snapshot(it).wordsAfter(game.wire) } } + game.worths(playthrough.rules).wordsAfter(game.wire)
         }
 
-        assertEquals("${game.name}: newer than its wire, ${game.wire}", emptyMap<String, Int>(), WIRE_WORDS.filter { (word, since) -> word in shown && since > game.wire })
+        assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
     }
 
     /** A vote names its games and their pieces to everyone at the table, whatever each can show. */
     @Test
-    fun everyDeviceKnowsThePiecesTheGameIsListedUnder() = assertEquals(FIRST_WIRE, WIRE_WORDS["PieceKind.${game.medium}"])
+    fun everyDeviceKnowsThePiecesTheGameIsListedUnder() = assertEquals(FIRST_WIRE, WIRE_WORDS["PieceKind.${game.medium}"]?.since)
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {

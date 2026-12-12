@@ -5,6 +5,8 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.wordsAfter
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -89,6 +91,9 @@ class Room(
         var wire = TABLE_WIRE
 
         fun canShow(game: Game<*>) = wire >= game.wire
+
+        /** A game may come to show what is newer than it says, where no test has played it that far. */
+        fun canShow(snapshot: Snapshot) = wire >= TABLE_WIRE || snapshot.wordsAfter(wire).isEmpty()
 
         /** Hears the guest out on what it did in a race, as a job that is over when it has answered or is waited for no longer. */
         fun hearOut(match: Int, upTo: Moment): Job = serving.launch {
@@ -319,7 +324,9 @@ class Room(
                 now.dealt?.run {
                     coroutineScope {
                         launch { relayDrawings(line, match.links[seat]) }
-                        match.links[seat].snapshots.collect { line.connection.send(it.showing(number).written()) }
+                        match.links[seat].snapshots.collect {
+                            if (line.canShow(it)) line.connection.send(it.showing(number).written()) else line.connection.part(Parting.OTHER_VERSION)
+                        }
                     }
                 }
             }

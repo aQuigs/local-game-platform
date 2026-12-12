@@ -16,6 +16,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -171,6 +174,21 @@ class RoomTest {
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
         assertEquals(listOf("Ann", "Bea"), bea.guest.visit.first { it.place?.players?.size == 2 }.place?.players)
+    }
+
+    @Test
+    fun aGuestIsSentNothingItsAppCannotReadEvenFromAGameThatSaysItCan() = runTest {
+        val mistaken = object : Game<Countdown.State> by Countdown {
+            override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).copy(signs = "!")
+        }
+        val older = joinWith(PROTOCOL, Countdown.wire)
+        room.place.first { it.players.size == 2 }
+
+        room.change(mistaken, Rules.DEFAULT)
+        room.deal()
+
+        val heard = older.incoming.map(::readFromHost).takeWhile { it != FromHost.Parted(Parting.OTHER_VERSION) }.toList()
+        assertTrue("$heard", heard.none { it is FromHost.Showing })
     }
 
     /** The guest's end of a line that has asked for a seat as another version of the app does. */

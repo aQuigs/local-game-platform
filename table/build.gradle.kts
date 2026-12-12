@@ -10,6 +10,5 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
 
     testFixturesApi(libs.junit)
-    testFixturesImplementation(libs.kotlinx.serialization.core)
     testImplementation(libs.kotlinx.serialization.json)
 }
