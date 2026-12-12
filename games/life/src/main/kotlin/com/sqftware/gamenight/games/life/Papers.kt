@@ -58,13 +58,18 @@ enum class Home(val print: Print, val price: Int, val insurance: Int) {
     VICTORIAN(Print.VICTORIAN, 200_000, 50_000),
 }
 
-enum class Policy(val print: Print) {
+/** What a player may buy, with a loan if need be. */
+sealed interface Ware {
+    val print: Print
+}
+
+enum class Policy(override val print: Print) : Ware {
     CAR(Print.CAR_INSURANCE),
     HOME(Print.HOME_INSURANCE),
 }
 
 /** By its number, which pays whenever anyone spins that. */
-enum class Stock(val print: Print) {
+enum class Stock(override val print: Print) : Ware {
     ONE(Print.STOCK_1),
     TWO(Print.STOCK_2),
     THREE(Print.STOCK_3),

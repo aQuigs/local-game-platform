@@ -93,14 +93,14 @@ private fun standing(spot: Int, cars: Int): Cell {
 }
 
 private fun LifeState.cars(id: PileId, label: String, seats: List<Seat>, place: Cell) =
-    PileView(id, label, PileLayout.SPREAD, seats.map { seat -> player(seat).let { Car(colors[seat.index], it.riders, it.spot?.let(Road::heading) ?: 0) } }, place, kind = PieceKind.CAR, glow = if (turn in seats) mapOf(0 to Glow.MOVED) else emptyMap())
+    PileView(id, label, PileLayout.SPREAD, seats.map { seat -> player(seat).let { Car(colors[seat.index], it.riders, it.spot?.let(Road::heading) ?: 0) } }, place, kind = PieceKind.CAR, glow = if (lastMoved in seats) mapOf(0 to Glow.MOVED) else emptyMap())
 
 /** The card that was drawn, or what is printed on the space whose turn it is to be seen to, too small to read where it is. */
 private fun LifeState.inMiddle(): PileView? = when (val task = task) {
     null, Task.PickPath, Task.Spun, Task.Shop, is Task.Spin, is Task.Drive, is Task.Turn, Task.Award, is Task.Reveal -> null
     is Task.ShowJob -> printed(Piles.middle, task.job.print)
     Task.InsureHome -> mover.home?.let { printed(Piles.middle, it.print) }
-    is Task.Borrow -> printed(Piles.middle, task.stock.print)
+    is Task.Borrow -> printed(Piles.middle, task.ware.print)
     else -> mover.spot?.let { printed(Road.spaces[it]) }
 }
 
@@ -142,7 +142,7 @@ private fun LifeState.ask(): String = when (val task = task as? Task.Asked) {
     Task.PickPath -> "Go to college, or start a career?"
     is Task.Spin -> ""
     Task.Shop -> if (stocksForSale.isEmpty()) "You have ${mover.cash.dollars}" else "A stock costs ${STOCK.dollars}"
-    is Task.Borrow -> "A stock costs ${STOCK.dollars}"
+    is Task.Borrow -> "${if (task.ware is Stock) "A stock" else "Insurance"} costs ${cost(task.ware).dollars}"
     Task.SpinPension -> "Spin for your pension"
     is Task.Turn -> "Which way?"
     Task.Enroll -> "Go to night school?"

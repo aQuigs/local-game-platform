@@ -11,6 +11,9 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 
+/** How many letters of a trade are easy to read on the one line that a small phone has for them. */
+private const val LINE = 40
+
 /** What comes next by itself, one step at a time for all to see, once nothing is left to pay or bid on. */
 internal fun MonopolyState.step(): MonopolyState? = when {
     outcome != null || isOwing || auction != null || desk != null -> null
@@ -67,7 +70,7 @@ internal fun MonopolyState.owing(new: List<Debt>): MonopolyState {
     val state = new.filter { it.amount > 0 }.fold(this) { state, debt -> if (state.cash(debt.from) >= debt.amount) state.paid(debt) else state.copy(debts = state.debts + debt) }
     val debt = state.debts.firstOrNull() ?: return state
 
-    return state.copy(notice = Notice("owes ${debt.words}", debt.from))
+    return state.copy(notice = Notice("owes ${state.toldOf(debt)}", debt.from))
 }
 
 /** The debt that is now to be paid is, and so are those after it as far as they can be. */
@@ -88,11 +91,11 @@ internal fun MonopolyState.bankrupted(): MonopolyState {
 internal fun MonopolyState.traded(trade: Desk.Trading): MonopolyState {
     val with = trade.with
     val from = mover
-    val (ours, theirs) = terms(trade).map { (_, goods) -> goods }
+    val told = listOf(false, true).map { isBrief -> terms(trade, isBrief).let { (ours, theirs) -> "gives ${with.named} ${ours.second} for ${theirs.second}" } }
 
     return listOf(from to with, with to from).fold(earned(from, -trade.cash).earned(with, trade.cash)) { state, (giver, taker) ->
         state.given(ownedBy(giver).filter { it in trade.properties }, pardonsOf(giver) intersect trade.pardons, taker)
-    }.copy(desk = null, notice = Notice("gives ${with.named} $ours for $theirs", from))
+    }.copy(desk = null, notice = Notice(told.find { it.length <= LINE } ?: told.last(), from))
 }
 
 /** The next of its color to build on is then picked, if there is one. */
@@ -152,7 +155,7 @@ private fun MonopolyState.stood(on: Int, isNearest: Boolean = false, how: String
     val space = Board.spaces[on]
     val price = (space as? Space.Lot)?.property?.takeIf { it !in holdings }?.let { ", for sale at ${it.price.dollars}" }.orEmpty()
 
-    return changed(turn) { copy(spot = on) }.copy(phase = Phase.Moved(isNearest), notice = Notice("$how ${space.title}$price", turn))
+    return changed(turn) { copy(spot = on) }.copy(lastMoved = turn, phase = Phase.Moved(isNearest), notice = Notice("$how ${space.title}$price", turn))
 }
 
 private fun MonopolyState.landed(isNearest: Boolean): MonopolyState = when (val space = Board.spaces[player(turn).spot]) {
@@ -197,14 +200,16 @@ private fun MonopolyState.followed(pile: DrawPile): MonopolyState {
     }.copy(piles = piles + (pile to cards.drop(1) + (cards.take(1) - MonopolyCard.Pardon)))
 }
 
-private fun MonopolyState.jailed() = changed(turn) { copy(spot = Board.jail, jailed = 0) }.copy(doubles = 0, phase = Phase.Ending, notice = Notice("goes to jail", turn))
+private fun MonopolyState.jailed() = changed(turn) { copy(spot = Board.jail, jailed = 0) }.copy(lastMoved = turn, doubles = 0, phase = Phase.Ending, notice = Notice("goes to jail", turn))
 
 private fun MonopolyState.freed() = changed(turn) { copy(jailed = null) }
 
 private fun MonopolyState.fined(amount: Int) = owing(listOf(Debt(turn, null, amount)))
 
+private fun MonopolyState.toldOf(debt: Debt) = payment(debt) + debt.on?.let { " rent for ${it.heading}" }.orEmpty()
+
 private fun MonopolyState.paid(debt: Debt): MonopolyState {
-    val paid = earned(debt.from, -debt.amount).copy(notice = Notice("pays ${debt.words}", debt.from))
+    val paid = earned(debt.from, -debt.amount).copy(notice = Notice("pays ${toldOf(debt)}", debt.from))
 
     return when {
         debt.to != null -> paid.earned(debt.to, debt.amount)

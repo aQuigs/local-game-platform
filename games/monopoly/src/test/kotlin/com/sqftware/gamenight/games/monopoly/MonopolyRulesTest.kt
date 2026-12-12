@@ -444,11 +444,13 @@ class MonopolyRulesTest {
     }
 
     @Test
-    fun theTokenOfWhoeversTurnItIsGlows() {
+    fun theTokenThatMovedLastGlowsUntilAnotherMoves() {
         fun MonopolyState.glowing() = Monopoly.view(this, cy).piles.filter { it.glow.isNotEmpty() }.map { it.label }
+        val moved = start.owning(ann, BALTIC).rolling(1, 2)
 
-        assertEquals(listOf("GO"), start.glowing())
-        assertEquals(listOf("Baltic Ave."), start.landing(BALTIC).glowing())
+        assertEquals(emptyList<String>(), start.glowing())
+        assertEquals(listOf("Baltic Ave."), moved.glowing())
+        assertEquals(listOf("Baltic Ave."), moved.after(endTurn).glowing())
         assertEquals(listOf("Jail"), start.landing(30).glowing())
     }
 
@@ -469,6 +471,14 @@ class MonopolyRulesTest {
     }
 
     @Test
+    fun aTradeOfManyDeedsIsToldOnOneLine() {
+        val rails = DeedGroup.RAILROAD.properties
+        val trade = Desk.Trading(bea, rails.toSet() + BOARDWALK, cash = -200)
+
+        assertEquals("gives {1} 4 deeds for $200 and Boardwalk" to ann, start.owning(ann, *rails.toTypedArray()).owning(bea, BOARDWALK).traded(trade).told())
+    }
+
+    @Test
     fun everyoneIsToldOfAnAuction() {
         val moves = listOf(Say.auction, Say.bid(10), Say.pass, Say.bid(20), Say.pass)
         val told = moves.runningFold(buying) { state, move -> state.after(move) }.drop(1).map { it.told() }
@@ -480,6 +490,7 @@ class MonopolyRulesTest {
     fun everyoneIsToldOfADebt() {
         assertEquals("owes {1} $100 rent for Boardwalk" to ann, owing.landing(BOARDWALK).told())
         assertEquals("owes the bank $200" to ann, owing.landing(4).told())
+        assertEquals("owes Free Parking $200" to ann, owing.copy(rules = Rules.DEFAULT.with(Monopoly.parkingPot, true)).landing(4).told())
 
         val both = start.rich(bea, 5).rich(cy, 5).owning(bea, READING).drawing(MonopolyCard.Collect(10))
         assertEquals("owes {0} $10" to bea, both.told())

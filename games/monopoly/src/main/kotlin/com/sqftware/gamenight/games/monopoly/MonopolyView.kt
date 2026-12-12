@@ -85,7 +85,7 @@ private fun building(spot: Int): Cell {
 
 private fun MonopolyState.board(): List<PileView> {
     val (jailed, others) = stillIn.partition { player(it).jailed != null }
-    fun tokensOf(id: PileId, label: String, seats: List<Seat>, place: Cell) = tokens(id, label, seats.map { tokens[it.index] }, place).copy(glow = if (turn in seats) mapOf(0 to Glow.MOVED) else emptyMap())
+    fun tokensOf(id: PileId, label: String, seats: List<Seat>, place: Cell) = tokens(id, label, seats.map { tokens[it.index] }, place).copy(glow = if (lastMoved in seats) mapOf(0 to Glow.MOVED) else emptyMap())
     val spaces = others.groupBy { player(it).spot }.map { (spot, seats) -> tokensOf(PileId("space $spot"), Board.spaces[spot].title, seats, if (spot == Board.jail && seats.size + jailed.size > 1) visiting else standing(spot)) }
     val built = holdings.keys.map { property -> tokens(PileId("houses ${property.name}"), "Houses on ${property.title}", buildings(property), building(Board.spot(Space.Lot(property)))) }
 
@@ -165,12 +165,13 @@ private fun MonopolyState.facts(trade: Desk.Trading?): List<Fact> {
     return ofSeats + ofAll + listOf(Fact("Free Parking", pot.dollars)).filter { rules[Monopoly.parkingPot] }
 }
 
-/** What each side of a trade gives. */
-internal fun MonopolyState.terms(trade: Desk.Trading) = listOf(mover to trade.cash, trade.with to -trade.cash).map { (seat, cash) ->
-    val deeds = trade.properties.filter { it in ownedBy(seat) }.map { if (isMortgaged(it)) "${it.heading} (mortgaged)" else it.heading }
+/** What each side of a trade gives. Where it [isBrief], several deeds are only counted. */
+internal fun MonopolyState.terms(trade: Desk.Trading, isBrief: Boolean = false) = listOf(mover to trade.cash, trade.with to -trade.cash).map { (seat, cash) ->
+    val given = trade.properties.filter { it in ownedBy(seat) }
+    val deeds = if (isBrief && given.size > 1) listOf("${given.size} deeds") else given.map { if (isMortgaged(it)) "${it.heading} (mortgaged)" else it.heading }
     val goods = listOf(cash).filter { it > 0 }.map { it.dollars } + deeds + (trade.pardons intersect pardonsOf(seat)).map { "a jail card" }
 
-    seat to goods.joinToString().ifEmpty { "nothing" }
+    seat to goods.joinToString(if (isBrief) " and " else ", ").ifEmpty { "nothing" }
 }
 
 private fun MonopolyState.ask(): String {
@@ -179,7 +180,7 @@ private fun MonopolyState.ask(): String {
     return when {
         desk is Desk.Trading -> if (desk.isOffered) "Trade with ${mover.named}?" else "Pick what to trade"
         desk is Desk.Pointing -> "Trade with whom?"
-        debt != null -> "You owe ${debt.to?.named ?: "the bank"} ${debt.amount.dollars}"
+        debt != null -> "You owe ${payment(debt)}"
         desk is Desk.Managing -> desk.picked?.heading ?: "Pick a deed"
         auction != null -> "Bid on ${auction.property.heading}?"
         phase == Phase.Starting && player(turn).jailed != null -> "You're in jail"

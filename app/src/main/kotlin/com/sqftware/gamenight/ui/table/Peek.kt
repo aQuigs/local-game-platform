@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
@@ -42,7 +43,7 @@ fun TableView.keptFrom(theirs: Map<Seat, TableView>): TableView = copy(
     piles = piles.map { pile ->
         val own = theirs[pile.id.seat] ?: return@map pile
 
-        pile.copy(pieces = pile.pieces.mapIndexed { position, card -> card?.seenAlsoAs(own[PiecePlace(pile.id, position)]) })
+        pile.showing(pile.pieces.mapIndexed { position, card -> card?.seenAlsoAs(own[PiecePlace(pile.id, position)]) })
     },
 )
 
@@ -61,7 +62,14 @@ private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
     val seen = pieces.mapIndexed { position, piece -> others.fold(piece) { seen, other -> seen?.seenAlsoAs(other[PiecePlace(id, position)]) } }
 
     // How many are alike would tell which they are
-    return copy(pieces = seen, counts = if (seen == pieces) counts else emptyList())
+    return showing(seen).copy(counts = if (seen == pieces) counts else emptyList())
+}
+
+/** With its pieces as they are [seen], and no mark on one that now lies face down, which would tell of it. */
+private fun PileView.showing(seen: List<Piece?>): PileView {
+    val hidden = pieces.indices.filter { pieces[it] != null && seen[it] == null }.toSet()
+
+    return copy(pieces = seen, faded = faded - hidden, glow = glow - hidden)
 }
 
 /** A look at cards that lie face down, since others see this screen: it lasts while its button is held, or from one tap on it to the next. */

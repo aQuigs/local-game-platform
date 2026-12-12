@@ -18,6 +18,7 @@ import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Frame as Stand
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -249,6 +250,19 @@ class PeekTest {
 
         assertEquals(emptyList<Int>(), mine.seenAlsoBy(listOf(view(null, null))).piles.single().counts)
         assertEquals(mine, mine.seenAlsoBy(listOf(mine)))
+    }
+
+    @Test
+    fun aCardThatIsHiddenLosesWhatMarksIt() {
+        fun view(vararg hand: Card?, marked: Set<Int>) =
+            TableView(listOf(PileView(table.hand(), "", PileLayout.SPREAD, hand.toList(), faded = marked, glow = marked.associateWith { Glow.MOVED })))
+        val mine = view(hand[0], hand[1], marked = setOf(0, 1))
+        val theirs = view(null, hand[1], marked = emptySet())
+        val shared = view(null, hand[1], marked = setOf(1))
+
+        assertEquals(shared, mine.seenAlsoBy(listOf(theirs)))
+        assertEquals(shared, mine.keptFrom(mapOf(Seat(0) to theirs)))
+        assertEquals(mine, mine.seenAlsoBy(emptyList()))
     }
 
     @Test
