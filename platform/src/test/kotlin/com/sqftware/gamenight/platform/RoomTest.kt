@@ -170,7 +170,8 @@ class RoomTest {
         room.place.first { it.players.size == 3 }
 
         assertTrue(room.change(newer, Rules.DEFAULT))
-        assertTrue(room.deal())
+        assertFalse("one fewer than were there", room.deal(to = 3))
+        assertTrue(room.deal(to = 2))
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
         assertEquals(listOf("Ann", "Bea"), bea.guest.visit.first { it.place?.players?.size == 2 }.place?.players)
@@ -574,7 +575,7 @@ class RoomTest {
 
     @Test
     fun aGameThatIsPutAwayHasItsTimeRunNoMore() = runTest {
-        for (putAway in listOf(Room::gather, Room::close, Room::deal)) {
+        for (putAway in listOf<(Room) -> Unit>(Room::gather, Room::close, { it.deal() })) {
             val due = ArrayDeque<() -> Unit>()
             val room = Room(Dwindling, host = "Ann", pace = { _, next -> due += next })
 

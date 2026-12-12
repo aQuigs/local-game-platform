@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.setup
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -137,6 +138,26 @@ class SetupScreenTest {
         compose.onNodeWithText("Lives").assertExists()
         compose.onNodeWithTag("snap.pace:2").assertExists()
         compose.onNodeWithTag("snap.lives:5").assertExists()
+    }
+
+    @Test
+    fun theNextGameIsDealtToThoseSeatedOrWaitsForMoreAndOneForFewerSaysSo() {
+        var seated by mutableIntStateOf(1)
+        val played = mutableListOf<String>()
+        compose.show { NextSetupScreen(Screen.Setup(War, players = 2, Rules.DEFAULT), seated, onChange = {}, onDeal = { played += "deal" }, onWait = { played += "wait" }, onBack = {}, onTell = {}) }
+
+        compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Wait for more players").performClick()
+
+        seated = War.players.last
+        compose.onNodeWithText("Wait for more players").assertDoesNotExist()
+        compose.onNodeWithText("Deal to 4 players").performClick()
+
+        // One more sits down while the rules are set
+        seated++
+        compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("War takes fewer than your 5 players.").assertExists()
+        assertEquals(listOf("wait", "deal"), played)
     }
 
     @Test

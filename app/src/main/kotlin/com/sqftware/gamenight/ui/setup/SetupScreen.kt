@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -36,6 +37,7 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.SwitchRow
@@ -65,13 +67,24 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
     }
 }
 
-/** As [SetupScreen], for the next game at a table that is already open. */
+/** As [SetupScreen], for the next game at a table that is already open, where so many are [seated]. */
 @Composable
-fun NextSetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onPlay: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
+fun NextSetupScreen(setup: Screen.Setup, seated: Int, onChange: (Screen.Setup) -> Unit, onDeal: () -> Unit, onWait: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
+    val takes = setup.game.players
+
     KeepScreenOn()
 
     HouseRulesPage(setup, onChange, onBack, onTell) {
-        Button(onClick = onPlay, Modifier.fillMaxWidth()) { Text(stringResource(R.string.next_play)) }
+        if (seated in takes) {
+            Button(onClick = onDeal, Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.next_deal, seated, seated)) }
+        }
+        if (seated < takes.last) {
+            OutlinedButton(onClick = onWait, Modifier.fillMaxWidth()) { Text(stringResource(R.string.next_wait)) }
+        }
+        // Someone may sit down while the rules are set
+        if (seated > takes.last) {
+            Caption(pluralStringResource(R.plurals.next_too_many, seated, LocalWording.current.of(setup.game.name), seated), error = true)
+        }
     }
 }
 

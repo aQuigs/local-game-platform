@@ -139,7 +139,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
 
-    BackHandler {
+    val leave = {
         when (role) {
             // A game that is over, or whose table has yet to arrive, has nothing to lose
             is Role.OnePhone -> if (shown != null && !over) leaving = true else role.onLeave()
@@ -151,6 +151,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             is Role.Guest -> leaving = true
         }
     }
+
+    BackHandler(onBack = leave)
 
     if (shown != null) {
         KeepScreenOn()
@@ -179,7 +181,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
                 },
                 Modifier.insideRail(),
-                menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }) + LocalSettings.current,
+                menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }) + LocalSettings.current +
+                    MenuItem(if (role is Role.Host) R.string.table_end else R.string.leave, leave),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->
                     {

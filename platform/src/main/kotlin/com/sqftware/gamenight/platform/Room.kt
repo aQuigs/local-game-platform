@@ -174,8 +174,12 @@ class Room(
         Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, now.look, now.ballot)
     }.distinctUntilChanged()
 
-    /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
-    fun deal(): Boolean = canDeal(seating.getAndUpdate { if (canDeal(it)) dealt(it) else it })
+    /** Deals a game to everyone still at the table, or answers false when the game does not take that many, or they are not as many as it is [to] be dealt to. */
+    fun deal(to: Int? = null): Boolean {
+        fun canDealNow(now: Seating) = canDeal(now) && (to == null || now.withoutTheGone().members.size == to)
+
+        return canDealNow(seating.getAndUpdate { if (canDealNow(it)) dealt(it) else it })
+    }
 
     /** Nobody plays alone while the others may still be on their way back. */
     private fun canDeal(now: Seating) = now.open && now.withoutTheGone().members.size.let { it in now.game.players && (it > 1 || now.members.size == 1) }

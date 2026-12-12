@@ -108,11 +108,13 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 Catalog,
                 model.favorites,
                 model.medium,
+                model.playing,
                 model.player,
                 asksName = model.interrupted != null,
                 offersUpdate = model.offersUpdate,
                 onRename = { model.rename(it)?.let(go) },
                 onMedium = { model.medium = it },
+                onPlaying = { model.playing = it },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onFavorite = model::favorite,
                 rejoinable = rejoinable,
@@ -230,7 +232,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
 
     when {
         link != null -> {
-            val role = Role.Host(onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
+            val role = Role.Host(onPlayAgain = { table.deal() }, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
             WithSettings(model) {
                 TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
@@ -238,7 +240,15 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
         }
 
         // Before the ballot, which stays open underneath until the winner is played
-        next != null -> NextSetupScreen(next, onChange = { screen.next = it }, onPlay = { model.change(screen, next) }, onBack = { screen.next = null }, onTell)
+        next != null -> NextSetupScreen(
+            next,
+            seated = place.players.size,
+            onChange = { screen.next = it },
+            onDeal = { model.change(screen, next, to = place.players.size) },
+            onWait = { model.change(screen, next) },
+            onBack = { screen.next = null },
+            onTell,
+        )
 
         ballot != null -> HostVote(
             place,
@@ -278,7 +288,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
                 onInvite = { model.invite(screen, it) },
                 onChangeGame = { screen.changing = true },
                 onVote = takeVote,
-                onDeal = table::deal,
+                onDeal = { table.deal() },
                 onClear = table::clearBoard,
                 onClose = model::home,
             )
