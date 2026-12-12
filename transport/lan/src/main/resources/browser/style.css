@@ -754,6 +754,16 @@ div.cell.fan { pointer-events: none; }
     radial-gradient(closest-side, #fff, #fff1c4 40%, #cfa64e 66%, #0000 68%) 0 0 / 13% calc(100% / 22) repeat-y, radial-gradient(closest-side, #fff, #fff1c4 40%, #cfa64e 66%, #0000 68%) 100% 0 / 13% calc(100% / 22) repeat-y,
     linear-gradient(90deg, #9ba0a8, #f6f7f9, #9ba0a8) 0 0 / 13% 100% no-repeat, linear-gradient(90deg, #9ba0a8, #f6f7f9, #9ba0a8) 100% 0 / 13% 100% no-repeat; }
 
+/* Screens, what they show and what is told beside them, as the app's ScreenPanels has them */
+.card.panel.DARK_SCREEN { border: 1px solid #2c7a34; background: #000000d0; }
+.card.panel.GREEN_SCREEN { background: radial-gradient(farthest-side, #3fb649, #14701f 120%); }
+.card.panel.RED_SCREEN { background: radial-gradient(farthest-side, #f2544a, #b0090c 120%); }
+.card.panel:is(.PRINT, .DARK_PRINT) { background: url(thumbprint.webp) 0 0 / 200% 100%; }
+.card.panel.DARK_PRINT { background-position-x: 100%; }
+.card.panel.TRAPDOOR { border: calc(var(--space) * var(--space-high) * .06) solid #3a3a3e; background: repeating-linear-gradient(90deg, #0000 0 calc(20% - 1px), #2a170a 0 20%), linear-gradient(90deg, #8a5a30 20%, #6e4422 0 40%, #7d5029 0 60%, #8a5a30 0 80%, #6e4422 0); color: #fff3d6; }
+.card.panel.JOURNAL { border-radius: 5px; background: linear-gradient(90deg, #0000 91%, #050506 0 93.5%, #0000 0), linear-gradient(#2e2e33, #141417); color: #d9c79a; }
+.card.panel.PAGE { background: linear-gradient(90deg, #0000 5%, #d98c88 0 calc(5% + 1px), #0000 0), repeating-linear-gradient(#0000 0 calc(100% / 6 - 1px), #b9cbe0 0 calc(100% / 6)), #f7f1df; color: var(--ink); }
+
 /* A card with a word on it, and what is laid over it, as the app's BadgeFace has them */
 .card.badge, .badges .card.empty { height: calc(var(--card) * .64); border-radius: calc(var(--card) * .06); overflow: hidden; }
 .card.badge { --ink: #f3e3cc; --faint: #8a7e6c; background: var(--ink); box-shadow: var(--ring, 0 1px 3px #0006); color: #000; text-transform: uppercase; white-space: nowrap; }

@@ -106,6 +106,22 @@ enum class PanelMake {
 
     /** The chip of a [ChipDrop], held where it can be let go. */
     CHIP,
+
+    /** A black screen, and one that is lit up in a color. */
+    DARK_SCREEN,
+    GREEN_SCREEN,
+    RED_SCREEN,
+
+    /** A thumbprint in green lines, and one in black lines, for a screen to show through. */
+    PRINT,
+    DARK_PRINT,
+
+    /** A wooden trapdoor with words painted on it. */
+    TRAPDOOR,
+
+    /** A black notebook that is closed, and a page of one. */
+    JOURNAL,
+    PAGE,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */
