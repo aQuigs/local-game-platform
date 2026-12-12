@@ -74,7 +74,7 @@ class Room(
     rules: Rules = Rules.DEFAULT,
     private val seeds: () -> Long = Random::nextLong,
     night: Night = Night(),
-    private val look: Map<String, String> = emptyMap(),
+    look: Map<String, String> = emptyMap(),
     // Not a clock that stops while the device sleeps
     private val now: () -> Instant = Instant::now,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
@@ -117,6 +117,7 @@ class Room(
         val members: List<Member>,
         val game: Game<*>,
         val rules: Rules,
+        val look: Map<String, String>,
         val dealt: Dealt? = null,
         val deals: Int = 0,
         val open: Boolean = true,
@@ -147,7 +148,7 @@ class Room(
     }
 
     private val id = UUID.randomUUID().toString()
-    private val seating = MutableStateFlow(Seating(listOf(Member(host.shown(), key = null, line = null)), game, rules, night = night.at(now())))
+    private val seating = MutableStateFlow(Seating(listOf(Member(host.shown(), key = null, line = null)), game, rules, look, night = night.at(now())))
 
     private val said = MutableStateFlow(emptyList<Remark>())
 
@@ -159,7 +160,7 @@ class Room(
 
     /** Where the host's own player stands. */
     val place: Flow<Place> = seating.map { now ->
-        Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, look, now.ballot)
+        Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, now.look, now.ballot)
     }.distinctUntilChanged()
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
@@ -186,6 +187,9 @@ class Room(
     /** Counts a game that has ended, unless it was put away first. */
     private fun over(number: Int, outcome: Outcome) =
         seating.update { if (it.dealt?.number == number) it.copy(night = Night(it.night.standings.after(it.names, outcome), now())) else it }
+
+    /** Has everyone see the table in [look] from then on, in the middle of a game too. */
+    fun wear(look: Map<String, String>) = seating.update { it.copy(look = look) }
 
     /** Forgets how everyone has done tonight. */
     fun clearBoard() = seating.update { it.copy(night = Night()) }
@@ -300,7 +304,7 @@ class Room(
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
             } else if (key != null) {
-                line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, look, now.ballot, moved).written())
+                line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.night.standings, now.look, now.ballot, moved).written())
                 now.dealt?.run {
                     coroutineScope {
                         launch { relayDrawings(line, match.links[seat]) }

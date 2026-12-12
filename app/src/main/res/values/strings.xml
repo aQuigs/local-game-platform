@@ -104,6 +104,7 @@
         <item quantity="other">To set %2$s to %3$s, choose %1$d or fewer players.</item>
     </plurals>
 
+    <string name="table_menu">Menu</string>
     <string name="how_to_play">How to play</string>
     <string name="notebook">Notebook</string>
     <string name="how_to_play_rules">House rules at this table</string>

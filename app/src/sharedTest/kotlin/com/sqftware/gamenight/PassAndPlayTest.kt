@@ -109,9 +109,12 @@ class PassAndPlayTest : PhonesNearby() {
         while (first in snapshot(first).toAct) {
             compose.makeByTouch(checkNotNull(players[first.index].answer(snapshot(first))))
         }
+        compose.openAtTable("Sound")
         compose.mainClock.advanceTimeBy(2_000)
 
         await("the table to turn to the next seat") { playing.looker == Seat(1 - first.index) }
+        assertTrue("settings stay open as it does", compose.shows("My turn sound"))
+        tap("Back")
         assertTrue(compose.shows("Roll"))
         assertFalse(compose.shows(hasContentDescription("Show hand")))
     }

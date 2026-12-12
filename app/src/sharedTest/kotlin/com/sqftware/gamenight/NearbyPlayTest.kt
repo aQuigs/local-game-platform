@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
@@ -215,6 +216,27 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aReminderAskedForDuringATurnComesInThatTurn() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(ann)
+        hostByTouch()
+        bea.joins()
+        ann.deals()
+        await("Bea's card") { bea.turnsACard() }
+        await("Ann's turn") { ann.showing()?.toAct == setOf(Seat(0)) }
+        compose.waitForIdle()
+        assertEquals("before", 1, given.felt.count { it == Cue.YOUR_TURN })
+
+        compose.openAtTable("Sound")
+        tap("20 sec")
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(20_500)
+
+        assertEquals("after", 2, given.felt.count { it == Cue.YOUR_TURN })
+    }
+
+    @Test
     fun aPlayerWhosePhoneIsOnNoNetworkIsToldUntilItIsOnOne() {
         neighborhood.reachable.value = false
         show(phone("Ann"))
@@ -387,7 +409,7 @@ class NearbyPlayTest : PhonesNearby() {
         show(bea)
         awaitText("Dee is offline")
         shoot("guest-table-away")
-        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.openAtTable("How to play")
         shoot("table-how-to-play")
         tap("Close")
 
@@ -415,7 +437,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         ann.deals()
         awaitDescribed("Bea: Deck, 26 cards")
-        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.openAtTable("How to play")
         compose.onNode(chosen).assertExists()
     }
 

@@ -60,6 +60,7 @@ abstract class PhonesNearby {
     protected val notices = TestAccess()
     protected val updates = TestUpdates()
     protected val music = TestMusic()
+    protected val given = TestCues()
     private val phones = mutableListOf<GameNightModel>()
     private val strangers = CoroutineScope(Dispatchers.Default)
 
@@ -112,7 +113,7 @@ abstract class PhonesNearby {
     protected fun show(phone: GameNightModel) = compose.runOnUiThread {
         compose.activity.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides Refusals) {
-                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, TestCues(), music) }
+                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, given, music) }
             }
         }
     }

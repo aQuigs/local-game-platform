@@ -133,7 +133,7 @@ class ChatNearbyTest : PhonesNearby() {
         show(phone("Ann"))
         tap("War")
         compose.dealHere()
-        awaitDescribed("How to play")
+        awaitDescribed("Menu")
 
         assertFalse(compose.shows(hasContentDescription("Chat")))
     }

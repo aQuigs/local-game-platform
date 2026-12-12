@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +32,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,7 +60,6 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.look
-import com.sqftware.gamenight.ui.HowToPlayMark
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.Wording
@@ -114,7 +110,7 @@ fun GameTable(
     ui: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier = Modifier,
-    onHowToPlay: (() -> Unit)? = null,
+    menu: List<MenuItem> = emptyList(),
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
     racks: Racks = remember { Racks() },
@@ -180,7 +176,7 @@ fun GameTable(
         Controls(plan.near, isBesideBoard = isBesideBoard) {
             onNotebook?.let { NotebookMark(it) }
             if (rack?.look?.isShuffled == true) {
-                Mark(stringResource(R.string.table_shuffle), { keep(racks[plan.near.seat].shuffled()) }) { Icon(painterResource(R.drawable.shuffle), contentDescription = null, Modifier.size(16.dp)) }
+                Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { keep(racks[plan.near.seat].shuffled()) })
             }
             if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
@@ -264,7 +260,7 @@ fun GameTable(
                 }
             }
 
-            onHowToPlay?.let { AmongTheCards { HowToPlayMark(it, Modifier.align(Alignment.TopEnd).offset(Out, -Out)) } }
+            if (menu.isNotEmpty()) TableMenu(menu, Modifier.align(Alignment.TopEnd).offset(Out, -Out))
         }
 
         Flying(LocalFlight.current, ui.view)

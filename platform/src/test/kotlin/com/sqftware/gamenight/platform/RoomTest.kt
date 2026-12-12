@@ -343,6 +343,20 @@ class RoomTest {
     }
 
     @Test
+    fun aLookTheHostTurnsToDuringAGameReachesEveryoneInIt() = runTest {
+        val look = mapOf("felt" to "BLUE")
+        val bea = seated("Bea")
+        room.deal()
+        val link = bea.link()
+
+        room.wear(look)
+
+        val now = bea.guest.visit.first { it.place?.look == look }.place
+        assertSame(link, now?.link)
+        assertEquals(look, room.place.first().look)
+    }
+
+    @Test
     fun everyoneIsToldTheRuleThatTakesOverOnceTheyAreTooManyForTheOneChosen() = runTest {
         val game = object : Game<Countdown.State> by Countdown {
             override val options = listOf(RuleOption.Pick("decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 2)))
