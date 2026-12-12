@@ -43,6 +43,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PublicAddress
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
@@ -230,6 +231,7 @@ private fun Context.share(text: String) = startActivity(Intent.createChooser(Int
 fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onLeave: () -> Unit) {
     val host = place.host
     val ballot = place.ballot
+    var medium by rememberSaveable { mutableStateOf(PieceKind.CARD) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     val leave = { leaving = true }
 
@@ -245,7 +247,7 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     if (ballot == null) {
         Lobby(place, stringResource(R.string.table_of, host), onBack = leave) { Waiting(R.string.lobby_waiting) }
     } else {
-        Vote(place, ballot, favorites, onVote, onBack = leave) { Waiting(R.string.vote_waiting) }
+        Vote(place, ballot, favorites, medium, onMedium = { medium = it }, onVote, onBack = leave) { Waiting(R.string.vote_waiting) }
     }
 
     if (leaving) {

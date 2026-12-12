@@ -13,10 +13,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,9 +63,18 @@ fun ChangeGameScreen(
     }
 }
 
-/** A vote on the next game, which the host ends by playing the winner: [onPlay] is told its name. */
+/** A vote on the next game, those of one [medium] at a time. [onPlay] is told the winner's name, for the host to set up. */
 @Composable
-fun HostVote(place: Place, ballot: List<Candidate>, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onPlay: (String) -> Unit, onCancel: () -> Unit) {
+fun HostVote(
+    place: Place,
+    ballot: List<Candidate>,
+    favorites: Set<String>,
+    medium: PieceKind,
+    onMedium: (PieceKind) -> Unit,
+    onVote: (String, Boolean) -> Unit,
+    onPlay: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
     val leaders = ballot.leaders
     val play = when (leaders.size) {
         0 -> stringResource(R.string.vote_play_winner)
@@ -77,7 +82,7 @@ fun HostVote(place: Place, ballot: List<Candidate>, favorites: Set<String>, onVo
         else -> stringResource(R.string.vote_break_tie)
     }
 
-    Vote(place, ballot, favorites, onVote, onBack = onCancel) {
+    Vote(place, ballot, favorites, medium, onMedium, onVote, onBack = onCancel) {
         Buttons(Modifier.fillMaxWidth(), Alignment.End) {
             OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.vote_cancel)) }
             Button(onClick = { onPlay(leaders.random().game) }, enabled = leaders.isNotEmpty()) { Text(play) }
@@ -91,12 +96,13 @@ internal fun Vote(
     place: Place,
     ballot: List<Candidate>,
     favorites: Set<String>,
+    medium: PieceKind,
+    onMedium: (PieceKind) -> Unit,
     onVote: (String, Boolean) -> Unit,
     onBack: () -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     val voted = ballot.flatMap { it.votes }.distinct().size
-    var medium by rememberSaveable { mutableStateOf(PieceKind.CARD) }
 
     BackHandler(onBack = onBack)
     KeepScreenOn()
@@ -110,7 +116,7 @@ internal fun Vote(
         PageTitle(stringResource(R.string.vote)) { ChatButton() }
         Caption(stringResource(R.string.vote_text))
 
-        MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, onMedium = { medium = it }) { candidate, modifier ->
+        MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, onMedium) { candidate, modifier ->
             CandidateTile(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }, modifier) { onVote(candidate.game, it) }
         }
     }
