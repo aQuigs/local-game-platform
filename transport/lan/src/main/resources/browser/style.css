@@ -198,6 +198,11 @@ a { color: var(--gold); }
 /* Its piles, so many cards long laid end to end, take about three lines before they shrink */
 .shared { flex: 1 0 auto; justify-content: center; --card: clamp(32px, calc(240vw / var(--length)), var(--base)); }
 .notice { min-height: 1.6rem; font-size: 1.15rem; line-height: 1.6rem; font-weight: 700; text-align: center; }
+/* The icon after its last word takes no room, and is in the margin where that line is full */
+.notice button { max-width: calc(100vw - 32px); padding: 0; border: 0; border-radius: 6px; font-weight: inherit; }
+.notice button::after { content: ""; display: inline-block; width: 13px; height: 13px; margin: 0 -16px 0 3px; background: var(--soft); mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 5l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2V8z'/></svg>"); vertical-align: -1px; }
+.notice button:empty { min-width: 48px; }
+.notice button:empty::after { width: 18px; height: 18px; margin: 0; }
 /* As large as its line has room for, at about half as wide as tall to a letter */
 .notice.cheered { color: var(--gold); font-size: clamp(1.15rem, calc((100vw - 16px) * 1.7 / var(--letters)), 1.6rem); }
 @media (prefers-reduced-motion: no-preference) { .notice.cheered { animation: cheer .4s ease-out; } }

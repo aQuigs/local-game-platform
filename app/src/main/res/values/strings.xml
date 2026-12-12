@@ -110,6 +110,7 @@
     </plurals>
 
     <string name="table_menu">Menu</string>
+    <string name="table_told">What happened</string>
     <string name="how_to_play">How to play</string>
     <string name="notebook">Notebook</string>
     <string name="how_to_play_closeup">Hold a card, a piece or a printed board to see it large.</string>

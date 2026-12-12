@@ -38,6 +38,7 @@ import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.table.Notebooks
+import com.sqftware.gamenight.ui.table.Told
 import com.sqftware.gamenight.ui.theme.Look
 import com.sqftware.gamenight.ui.theme.SavedLook
 import java.io.IOException
@@ -159,6 +160,7 @@ class GameNightModel(
         private set
 
     val notebooks = Notebooks()
+    val told = Told()
 
     var player: PlayerName by mutableStateOf(names.current)
         private set

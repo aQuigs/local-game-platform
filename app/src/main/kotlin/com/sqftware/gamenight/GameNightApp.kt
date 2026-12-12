@@ -67,6 +67,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
         model.tableCues.follow(model.screen.games, cues)
     }
 
+    LaunchedEffect(model.screen) { model.told.follow(model.screen.games) }
+
     // Standing by takes power, so it stops while the app is out of sight
     LaunchedEffect(model.screen, model.cues, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.tableCues.standBy(model.screen.games, cues) }
@@ -203,7 +205,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val players = screen.links.map { Player(it.seat, if (setup.players == 1) model.player.name else setup.nameOf(it.seat)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
     val table = @Composable { links: List<SeatLink>, onlookers: List<SeatLink> ->
-        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers) { model.notebooks[screen, it] }
+        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers, model.told.notices) { model.notebooks[screen, it] }
     }
 
     WithSettings(model) {
@@ -235,7 +237,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             val role = Role.Host(onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
             WithSettings(model) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
             }
         }
 
@@ -318,7 +320,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
                     } else {
                         val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
+                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
                     }
                 }
             }
