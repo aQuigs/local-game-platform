@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.playingOn
 import com.sqftware.gamenight.table.square
@@ -36,7 +37,7 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
     private fun turn(black: String, red: String, rules: Rules = Rules.DEFAULT): CheckersState {
         fun placed(squares: String, color: PieceColor) = squares.split(' ').associate { square(it) to Checker(color, crowned = it[0].isUpperCase()) }
 
-        return CheckersState(ann, rules[Checkers.jumpOption], placed(black, PieceColor.BLACK) + placed(red, PieceColor.RED), said = null)
+        return CheckersState(ann, rules, placed(black, PieceColor.BLACK) + placed(red, PieceColor.RED), said = null)
     }
 
     private fun CheckersState.make(move: Move, seat: Seat = turn) = Checkers.making(this, seat, move)
@@ -113,7 +114,7 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
 
     @Test
     fun aSeatThatHasToJumpIsTold() {
-        assertEquals(Notice("has to jump", bob), turn("c3", "e5 h8").go("c3", "d4").said)
+        assertEquals(Notice("has to jump", bob), turn("c3", "e5 h8", movesShown).go("c3", "d4").said)
         assertNull(turn("c3", "e5 h8", optional).go("c3", "d4").said)
     }
 

@@ -18,6 +18,7 @@ fun <S> Match<S>.next(random: Random): Match<S>? =
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
+ * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
@@ -60,7 +61,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     if (onBoard.isNotEmpty()) {
         if (endTurn in moves) return if (random.nextBoolean()) endTurn else onBoard.random(random)
 
-        val said = moves.filter { it is Move.Say && it !in endings && random.nextInt(10) == 0 }
+        val said = moves.filter { (it is Move.Say && it !in endings || it is Move.Flip && view.hidesMoves) && random.nextInt(10) == 0 }
         val forward = onBoard.groupBy { cells[it.from]?.minus(cells.getValue(it.to)) ?: 0 }.maxBy { it.key }.value
 
         return said.ifEmpty { if (random.nextInt(4) == 0) onBoard else forward }.random(random).chosen()
@@ -136,3 +137,6 @@ private val Piece.height: Int? get() = when (this) {
 
 /** How many cards of the one rank these are plays of stay where they are after the largest: none, where all may be played together. */
 private val List<Move.Play>.leftBehind get() = flatMap { it.positions }.distinct().size - maxOf { it.positions.size }
+
+/** For whoever plays at random to have some sense. */
+val movesShown: Rules = Rules.DEFAULT.with(showMoves, true)

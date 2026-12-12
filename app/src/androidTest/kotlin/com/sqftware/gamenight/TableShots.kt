@@ -38,6 +38,7 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
@@ -57,6 +58,7 @@ import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
@@ -84,6 +86,8 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.square
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.table.HandOrders
@@ -450,7 +454,8 @@ class TableShots {
     /** A whole game, as the seat [table] is seen from finds it after each move. */
     private fun <S> Game<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot> {
         val random = Random(seed)
-        val matches = generateSequence(Match.start(this, table.players.size, rules, seed)) { match ->
+        // Moves are shown, for whoever plays at random to have some sense
+        val matches = generateSequence(Match.start(this, table.players.size, rules.with(showMoves, true), seed)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
         }
 
@@ -840,6 +845,28 @@ class TableShots {
 
         show(three, long, hand.indices.filter { (hand[it] as Card).rank >= Rank.QUEEN }.map { three.play(it) })
         compose.shoot("table-3-far-cards")
+    }
+
+    /** As dealt, with a piece picked, and after it was tried where it cannot go. */
+    private fun <S> Game<S>.shootHidden(name: String, pile: PileId, position: Int, to: PileId) {
+        val two = HandTable(2)
+        val links = Match.start(this, two.players.size, Rules.DEFAULT, seed = 1).hosted()
+
+        compose.runOnUiThread { compose.activity.setContent { GameNightTheme { TableScreen(two.players, links.take(1), host, this.name) } } }
+        compose.settle()
+        compose.shoot("hidden-$name")
+        pick(pile, position)
+        compose.shoot("hidden-$name-picked")
+        touch(to)
+        compose.shoot("hidden-$name-refused")
+    }
+
+    @Test
+    fun movesThatTheirPlayerHasToFind() {
+        showSetup(Kings)
+        compose.shoot("hidden-setup")
+        Kings.shootHidden("kings", Kings.hand(Seat(0)), position = 0, Kings.sides[0])
+        Chess.shootHidden("chess", square("a1").pile, position = 0, square("a5").pile)
     }
 
     private fun showSetup(game: Game<*>, rules: Rules = Rules.DEFAULT) = compose.runOnUiThread {

@@ -58,9 +58,10 @@ class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val o
 fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val picked = remember { mutableStateMapOf<Seat, Pick>() }
     val chosen = remember { mutableStateMapOf<Seat, Move>() }
-    // The table each seat last played a pick on, which is gone on the next. Where there are always more of it, as of a color of peg, it would otherwise stay picked
-    val spent = remember { mutableMapOf<Seat, TableView>() }
-    fun isGone(seat: Seat) = spent[seat].let { it != null && it != ui.view }
+    // The table each seat last played a pick on, which is gone on the next. Where there are always more of it, as of a color of peg, it would otherwise stay picked,
+    // as would one refused twice, which may change no more than what can be touched
+    val spent = remember { mutableMapOf<Seat, Pair<TableView, List<Move>?>>() }
+    fun isGone(seat: Seat) = spent[seat].let { it != null && it != ui.view to ui.live[seat] }
     fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat].takeUnless { isGone(seat) }, ui.live[seat].orEmpty(), chosen[seat])
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
@@ -82,7 +83,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     fun make(seat: Seat, move: Move) {
         // A score was chosen for the dice as they lay, and what was typed may be a secret
         if (move is Move.Roll || move is Move.Write) chosen.remove(seat)
-        if (move is Move.Play) spent[seat] = ui.view
+        if (move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) spent[seat] = ui.view to ui.live[seat]
         onMove(seat, move)
     }
 
@@ -91,9 +92,13 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         val picks = offer.picking.map { pile ->
             pile to Touch.Pieces(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } }
         }
-        val lifts = offer.lifting.map { pile -> pile to Touch.Whole(lifted = offer.pick?.from == pile) { pick(seat) { lift(pile) } } }
+        val lifts = offer.lifting.map { pile ->
+            val isLifted = offer.pick?.from == pile
+
+            pile to Touch.Whole(isLifted, isRinged = offer.showsMoves || isLifted) { pick(seat) { lift(pile) } }
+        }
         // Whichever seat here turns it, it is turned
-        val wholes = offer.touches.filterValues { it !is Move.Flip || turns.add(it) }.map { (pile, move) -> pile to Touch.Whole(isRinged = move !is Move.Point) { make(seat, move) } }
+        val wholes = offer.touches.filterValues { it !is Move.Flip || turns.add(it) }.map { (pile, move) -> pile to Touch.Whole(isRinged = if (offer.showsMoves) move !is Move.Point else move is Move.Flip) { make(seat, move) } }
 
         (picks + lifts + wholes).toMap()
     }

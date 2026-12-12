@@ -15,16 +15,20 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.table.dots
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.goingOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
 
@@ -65,7 +69,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     override val name = "Mexican Train"
     override val medium = PieceKind.DOMINO
     override val players = 2..8
-    override val options = listOf(roundsOption, doublesOption)
+    override val options = listOf(roundsOption, doublesOption, showMoves)
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
@@ -116,8 +120,18 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     override fun choices(state: MexicanTrainState, seat: Seat): List<Choice<MexicanTrainState>> = when (state.turn) {
         null -> listOf(nextHand.then { state.nextRound() })
-        seat -> state.plays(seat).ifEmpty { listOf(if (state.drew || state.boneyard.isEmpty()) state.givingUp(seat) else state.drawing(seat)) }
+        seat -> state.plays(seat).ifEmpty { listOf(state.givingUp(seat)) }
         else -> emptyList()
+    }
+
+    override fun tries(state: MexicanTrainState, seat: Seat): List<Try> {
+        if (seat != state.turn) return emptyList()
+
+        val held = state.hands.getValue(seat)
+        val allowed = state.allowed(seat)
+        fun refusal(train: PileId) = if (train in allowed) "That doesn't match" else if (state.uncovered != null) "The double has to be covered first" else "That train isn't open"
+
+        return state.trains.keys.map { train -> tryAny(hand(seat), held.size, train, word = held.goingOut ?: "Play") { refusal(train) } } + Try(state.givingUp(seat).move) { "You have a tile that fits" }
     }
 
     override fun outcome(state: MexicanTrainState): Outcome? =
@@ -160,15 +174,16 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     private fun MexicanTrainState.plays(seat: Seat): List<Choice<MexicanTrainState>> {
         val held = hands.getValue(seat)
-        val allowed = uncovered?.let(::listOf) ?: trains.keys.filter { it.seat == null || it.seat == seat || it.seat in open }
-        val word = if (held.size == 1) "Domino!" else "Play"
 
         return held.flatMapIndexed { position, tile ->
-            allowed.mapNotNull { train ->
-                tile.from(end(train))?.let { turned -> Move.Play(hand(seat), listOf(position), train, word = word).then { played(seat, position, train, turned) } }
+            allowed(seat).mapNotNull { train ->
+                tile.from(end(train))?.let { turned -> Move.Play(hand(seat), listOf(position), train, word = held.goingOut ?: "Play").then { played(seat, position, train, turned) } }
             }
         }
     }
+
+    /** The trains that [seat] may play on. */
+    private fun MexicanTrainState.allowed(seat: Seat): List<PileId> = uncovered?.let(::listOf) ?: trains.keys.filter { it.seat == null || it.seat == seat || it.seat in open }
 
     private fun MexicanTrainState.played(seat: Seat, position: Int, train: PileId, tile: Domino): MexicanTrainState {
         val kept = hands.getValue(seat).filterIndexed { at, _ -> at != position }
@@ -195,7 +210,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     }
 
     private fun MexicanTrainState.givingUp(seat: Seat): Choice<MexicanTrainState> =
-        if (seat in open) pass.then { passedOn(Notice("passes", seat)) } else opening(seat).then { copy(open = open + seat).passedOn(Notice("opens their train", seat)) }
+        if (!drew && boneyard.isNotEmpty()) drawing(seat) else if (seat in open) pass.then { passedOn(Notice("passes", seat)) } else opening(seat).then { copy(open = open + seat).passedOn(Notice("opens their train", seat)) }
 
     /** To the seat after the one in turn, which has done what [notice] says. */
     private fun MexicanTrainState.passedOn(notice: Notice) = copy(turn = everyone.inTurnAfter(checkNotNull(turn)).first(), drew = false, notice = notice).unlessBlocked()

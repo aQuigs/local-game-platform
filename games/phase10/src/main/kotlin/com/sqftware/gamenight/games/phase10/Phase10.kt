@@ -23,13 +23,16 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
 
 data class Phase10State(
@@ -60,7 +63,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     override val name = "Phase 10"
     override val players = 2..6
-    override val options = listOf(phasesOption)
+    override val options = listOf(phasesOption, showMoves)
     override val hasHands = true
     override val playedWith = Deck.BANDED
 
@@ -132,7 +135,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
                 Fact(if (hasLaid(seat)) "Made phase" else "Phase", number(seat)),
                 Fact("$points pts"),
                 Fact("${phase(seat)}").takeUnless { hasLaid(seat) },
-                if (isOwn && laid(seat).isEmpty()) Fact(shortfall(seat), isSecret = true) else null,
+                if (isOwn && rules[showMoves] && laid(seat).isEmpty()) Fact(shortfall(seat), isSecret = true) else null,
             )
         }
     }
@@ -159,6 +162,23 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
             laid(seat).isEmpty() -> lays(seat) + discards(seat)
             else -> lays(seat)
         }
+    }
+
+    override fun tries(state: Phase10State, seat: Seat): List<Try> = with(state) {
+        if (seat != turn || !drawn) return emptyList()
+
+        val held = table[hand(seat)]
+        val left = left(seat)
+        val lays = left.distinctBy { (part, _) -> part }.map { (part, place) ->
+            tryAny(hand(seat), held.size, place, most = held.size, word = "Lay $part") {
+                if (isReady(seat)) "That won't do for your $part" else "You need your whole phase first"
+            }
+        }
+        val hits = if (hasLaid(seat)) everyone.flatMap { laid(it) }.map { tryAny(hand(seat), held.size, it, most = held.size, word = "Hit") { "That can't be added there" } } else emptyList()
+        val skips = discards(seat).map { it.move }.filter { (it as Move.Play).to != discard }.map { Try(it) }
+        val discards = if (hasLaid(seat) || laid(seat).isEmpty()) skips + tryAny(hand(seat), held.size, discard, word = "Discard") { "Tap the player to skip" } else emptyList()
+
+        return lays + hits + discards
     }
 
     override fun waitingOn(state: Phase10State, able: Set<Seat>) = state.turn?.let(::setOf) ?: able
@@ -254,14 +274,22 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         return copy(table = table.moveTop(from, 1, hand(seat)), drawn = true, notice = Notice(card?.let { "takes the $it" } ?: "draws a card", seat))
     }
 
+    /** The parts of its phase that [seat] has yet to lay, with the place for each. */
+    private fun Phase10State.left(seat: Seat) = phase(seat).parts.zip(places(seat)).filter { (_, place) -> table[place].isEmpty() }
+
+    private fun Phase10State.hasNumber(seat: Seat) = laid(seat).any { place -> table[place].any { !it.isWild } }
+
+    /** Whether [seat] holds all that it has yet to lay. */
+    private fun Phase10State.isReady(seat: Seat) = Phase(left(seat).map { (part, _) -> part }).shortfall(table[hand(seat)], hasNumber(seat)) == 0
+
     /** The parts of its phase that [seat] may lay, which are only those that leave it able to lay the rest. */
     private fun Phase10State.lays(seat: Seat): List<Choice<Phase10State>> {
         val held = table[hand(seat)]
-        val left = phase(seat).parts.zip(places(seat)).filter { (_, place) -> table[place].isEmpty() }
+        val left = left(seat)
         val parts = left.map { (part, _) -> part }
-        val hasNumber = laid(seat).any { place -> table[place].any { !it.isWild } }
+        val hasNumber = hasNumber(seat)
 
-        if (Phase(parts).shortfall(held, hasNumber) > 0) {
+        if (!isReady(seat)) {
             return emptyList()
         }
 

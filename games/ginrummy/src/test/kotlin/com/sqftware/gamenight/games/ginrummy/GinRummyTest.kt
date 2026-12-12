@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import kotlin.random.Random
@@ -53,7 +54,7 @@ class GinRummyTest {
 
     private fun rules(knock: Int) = Rules.DEFAULT.with(GinRummy.knockOption, knock)
 
-    private fun game(a: String, b: String = "KS", deck: String = "2C 3S 4D 6S 8C", discard: String = "QD") = GinRummy.deal(listOf(cards(a), cards(b)), cards(deck), cards(discard))
+    private fun game(a: String, b: String = "KS", deck: String = "2C 3S 4D 6S 8C", discard: String = "QD", rules: Rules = movesShown) = GinRummy.deal(listOf(cards(a), cards(b)), cards(deck), cards(discard), rules)
 
     private fun GinRummyState.make(move: Move) = GinRummy.making(this, turn, move)
 
@@ -262,6 +263,10 @@ class GinRummyTest {
         assertTrue(GinRummy.facts(state, b).none { a in it.seats && it.label == "Unmatched" })
         assertTrue(GinRummy.facts(game("7H 7S 7D 3C 4C 5C AD 9H", b = "KS QS").drawing().playing("9H", knock).layingMelds(), b).containsAll(listOf(Fact("Left", "9", setOf(a)), Fact("Left", "20", setOf(b)))))
     }
+
+    @Test
+    fun whereMovesAreHiddenNobodyIsToldWhatTheyHaveUnmatched() =
+        assertTrue(GinRummy.facts(game("7H 7S 7D 9D AC", rules = Rules.DEFAULT), a).none { it.label == "Unmatched" })
 
     @Test
     fun theCardJustTakenCountsAsItCannotBeDiscarded() {

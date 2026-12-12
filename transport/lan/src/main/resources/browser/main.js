@@ -105,7 +105,7 @@ const act = {
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (['roll', 'write'].includes(move.type)) chosen = null;
-        spent = move.type === 'play';
+        spent = move.type === 'play' || (move.type === 'take' && picked?.from === keyOf(move.from));
         line.play(move);
     },
 

@@ -14,7 +14,7 @@ const SCANT = '.board:is(.printed, .triangular)';
 const NEAR = .37;
 
 /** The piece of a cell that moves: its top one, unless it is spread out. */
-const moverOf = (cell) => cell.querySelector('.card.picked') ?? cell.querySelector('.card.can') ?? cell.querySelector('.slot:last-child > .card');
+const moverOf = (cell) => cell.querySelector('.card.picked') ?? cell.querySelector('.card:is(.can, .untold)') ?? cell.querySelector('.slot:last-child > .card');
 
 /** What a click or a drop on is never for a cell beside it, even where they are small, as in the app. */
 const SOLID = '.printed .cell:not(.small) .slot:not(:has(.die))';
@@ -46,7 +46,7 @@ const isWhole = (cell) => cell?.matches('button.whole');
 const cellsAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.closest('.cell')).filter(Boolean);
 
 // A board's piece lies in a button, and one on a rack is one. Where what else is picked can go, a click would be for that
-const LIVE = ':is(button, button *):is(.picked, .can:not(.whole))';
+const LIVE = ':is(button, button *):is(.picked, :is(.can, .untold):not(.whole))';
 
 const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece().matches('.picked') && card.matches('.picked'));
 

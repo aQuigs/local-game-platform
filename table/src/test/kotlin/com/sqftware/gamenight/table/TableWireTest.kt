@@ -66,6 +66,14 @@ class TableWireTest {
     }
 
     @Test
+    fun aTableThatHidesMovesIsWrittenLikeThis() {
+        val view = TableView(emptyList(), hidesMoves = true)
+
+        assertEquals("""{"piles":[],"hidesMoves":true}""", Json.encodeToString(TableView.serializer(), view))
+        assertEquals(view, Json.decodeFromString(TableView.serializer(), """{"piles":[],"hidesMoves":true}"""))
+    }
+
+    @Test
     fun whereAPileLiesIsWrittenLikeThisAndOnlyWhereItIsNotAtItsSeat() {
         val places = mapOf(
             PilePlace.AtSeat to "",

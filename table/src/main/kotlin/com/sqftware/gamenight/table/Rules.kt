@@ -32,6 +32,9 @@ sealed interface RuleOption<T : Any> {
     }
 }
 
+/** Whether a table shows which moves are legal, for anyone still learning. It is one rule for every game that has it, so a phone keeps one choice for them all. */
+val showMoves = RuleOption.Switch("showMoves", "Show possible moves", default = false)
+
 /** The house rules a table chose for one game. An option nobody set keeps its default. */
 data class Rules private constructor(private val chosen: Map<String, Any>) {
     /** One of the option's own choices, even from rules set for another game. */

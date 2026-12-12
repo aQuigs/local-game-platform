@@ -47,6 +47,9 @@ class Melds(acesHigh: Boolean = false) {
         return (low until low + size).map { real[it] ?: if (spare.hasNext()) spare.next() else return null }
     }
 
+    /** Whether the cards at [positions] of [held] are a meld, in whatever order. */
+    fun makes(held: List<Card>, positions: List<Int>): Boolean = positions.count { !held[it].isJoker } >= REAL && inOrder(held, positions) != null
+
     /** Whether [card] can be added to [meld], at either end. */
     fun goesOn(meld: List<Card>, card: Card): Boolean = isMeld(meld + card) || isMeld(listOf(card) + meld)
 
@@ -57,8 +60,8 @@ class Melds(acesHigh: Boolean = false) {
     fun added(table: Table, from: PileId, position: Int, meld: PileId): Table =
         if (isMeld(table[meld] + table[from][position])) table.move(from, listOf(position), meld) else table.moveUnder(from, listOf(position), meld)
 
-    /** The positions of every meld in [held], with no more jokers than each needs, since any more can be added to it afterwards. */
-    fun among(held: List<Card>): List<List<Int>> {
+    /** The positions of every meld in [held], with no more jokers than each needs, since any more can be added to it afterwards, or else [withSpare] ones too. */
+    fun among(held: List<Card>, withSpare: Boolean = false): List<List<Int>> {
         val (jokers, real) = held.indices.partition { held[it].isJoker }
 
         // No others could be a meld
@@ -73,6 +76,10 @@ class Melds(acesHigh: Boolean = false) {
         }
         val found = sequenceOf(alike.flatMap { it.choose(REAL) }.melding()) + longer.takeWhile { it.isNotEmpty() }
 
-        return found.flatMap { it.entries }.flatMap { (cards, needed) -> jokers.choose(needed).map { (cards + it).sorted() } }.toList()
+        return found.flatMap { it.entries }.flatMap { (cards, needed) ->
+            val counts = if (withSpare) (needed..jokers.size).filter { inOrder(held, cards + jokers.take(it)) != null } else listOf(needed)
+
+            counts.flatMap(jokers::choose).map { (cards + it).sorted() }
+        }.toList()
     }
 }

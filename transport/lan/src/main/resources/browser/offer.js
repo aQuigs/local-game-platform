@@ -26,8 +26,8 @@ const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, te
 export const isKey = ({ signs = '' }, key) => /^[A-Z]$/.test(key) || signs.includes(key);
 
 const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
-const coversOther = (offered, move) => JSON.stringify(offered.most ? { ...offered, positions: move.positions } : offered) === JSON.stringify(move)
-    && (!offered.most || move.positions.every((position) => offered.positions.includes(position)));
+const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
+    && (!most || move.positions.every((position) => offered.positions.includes(position)));
 
 /**
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each

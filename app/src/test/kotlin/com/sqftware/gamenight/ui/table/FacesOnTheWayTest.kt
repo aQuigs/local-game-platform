@@ -4,7 +4,7 @@ import com.sqftware.gamenight.cards.DeckGame
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -28,7 +28,7 @@ class FacesOnTheWayTest {
     /** The first card of a game that is seen on its way to a pile it does not come to. */
     private fun <S, C : Piece> wronglySeen(game: DeckGame<S, C>, players: Int, seed: Long): String? {
         val random = Random(seed)
-        val matches = generateSequence(Match.start(game, players, Rules.DEFAULT.fitted(game.options, players), seed)) { it.next(random) }
+        val matches = generateSequence(Match.start(game, players, movesShown.fitted(game.options, players), seed)) { it.next(random) }
 
         return matches.take(STEPS).zipWithNext().firstNotNullOfOrNull { (was, match) ->
             val table = game.table(match.state)

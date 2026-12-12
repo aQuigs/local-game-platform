@@ -2,6 +2,9 @@ package com.sqftware.gamenight.table
 
 val List<Domino>.dots: Int get() = sumOf { it.dots }
 
+/** What is said as the last tile is played. */
+val List<Domino>.goingOut: String? get() = "Domino!".takeIf { size == 1 }
+
 fun dominoPile(id: PileId, label: String, layout: PileLayout, tiles: List<Domino?>, place: PilePlace = PilePlace.AtSeat) = PileView(id, label, layout, tiles, place, kind = PieceKind.DOMINO)
 
 /** Each seat's hand, as [seat] sees it: its own, and once they are [over][isOver], all the others turned up. */

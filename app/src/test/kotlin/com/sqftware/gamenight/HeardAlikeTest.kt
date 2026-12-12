@@ -5,9 +5,9 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
 import kotlin.random.Random
@@ -51,7 +51,7 @@ class HeardAlikeTest {
 
     private fun <S> play(game: Game<S>, players: Int, seed: Long) {
         val random = Random(seed)
-        val start: Pair<Match<S>, Move?> = Match.start(game, players, Rules.DEFAULT.fitted(game.options, players), seed) to null
+        val start: Pair<Match<S>, Move?> = Match.start(game, players, movesShown.fitted(game.options, players), seed) to null
 
         val steps = generateSequence(start) { (match) ->
             match.onward?.let { it to null } ?: match.able.randomOrNull(random)?.let { seat ->
