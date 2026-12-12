@@ -154,3 +154,10 @@
 61 PrintedBoard STUDIO
 61 panel lead:String= make:PanelMake words:String=
 61 type panel
+62 PanelMake CAPTION CLOCK LETTER_TILE LIT_TILE SPARE_TILE
+62 PieceKind WHEEL
+62 Wedge color:WedgeColor words:String
+62 WedgeColor BLACK BLUE GOLD GREEN ORANGE PINK PURPLE RED SILVER WHITE YELLOW
+62 prizeWheel stop:Int= turned:Int= wedges:list<Wedge>
+62 type Wedge prizeWheel
+62 write letters:Boolean=

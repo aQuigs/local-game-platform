@@ -3,13 +3,20 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Gallows
@@ -22,6 +29,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Written
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +92,16 @@ class KeyboardTest {
     }
 
     @Test
+    fun theLongestOfPuzzlesIsReadToItsEndInLargeText() {
+        val puzzle = Move.Write("Solve it", least = 1, most = 1, blanks = "DON'T COUNT YOUR CHICKENS BEFORE THEY HATC_", text = "H")
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(288.dp, 100.dp)) then DeviceConfigurationOverride.FontScale(1.3f)) { TypedLine(puzzle) }
+        }
+
+        assertFalse(compose.onNodeWithTag(TYPED_TAG).fetchSemanticsNode().layout.hasVisualOverflow)
+    }
+
+    @Test
     fun signsHaveKeysOfTheirOwnWhereThereAreAny() {
         val signed = think.copy(signs = "1234567890^")
         show(signed, signs = signed.signs)
@@ -93,6 +111,17 @@ class KeyboardTest {
 
         compose.onNodeWithText("Use this word").performClick()
         assertEquals(listOf<Move>(signed.copy(text = "^ 66")), played)
+    }
+
+    @Test
+    fun aNumberIsTypedOnKeysForDigitsAlone() {
+        val bid = Move.Write("Bid", least = 1, most = 4, signs = "0123456789", letters = false)
+        show(bid, signs = bid.signs)
+
+        compose.onNodeWithTag(keyTag('A')).assertDoesNotExist()
+        "250".forEach { key(it).performClick() }
+        compose.onNodeWithText("Bid").performClick()
+        assertEquals(listOf<Move>(bid.copy(text = "250")), played)
     }
 
     @Test

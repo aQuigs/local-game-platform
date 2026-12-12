@@ -8,9 +8,10 @@ const TUMBLE = 500;
 const LATER = 100;
 const FACE = 70;
 
-// How far a wheel turns, and how long that takes it, which is as long as it is heard
+// How far a wheel turns, and how long that takes it, which is as long as it is heard. One of prizes says how far, and is larger
 const SPIN = 1440;
 const SPINNING = 1200;
+const COASTING = 3500;
 
 const clatter = sound('dice', 6);
 const patter = sound('pigs', 3);
@@ -38,17 +39,18 @@ export function roll(page, places) {
     const dice = [...page.querySelectorAll('[data-die]')].filter(({ dataset }) => places.includes(dataset.die));
 
     const tray = dice[0]?.closest('.shaker');
-    const isWheel = dice.some((die) => die.matches('.spinner'));
+    const isWheel = dice.some((die) => die.matches('.spinner, [data-turn]'));
     (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : clatter)();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     tray?.animate(Array.from({ length: 11 }, (_, step) => ({ translate: `${(step % 2 ? 1 : -1) * (10 - step) * .4}%` })), { duration: 700 });
-    dice.filter(({ dataset }) => dataset.face).forEach(tumble);
+    dice.filter(({ dataset }) => dataset.face || dataset.turn).forEach(tumble);
 }
 
 function tumble(die, position) {
-    if (die.matches('.spinner')) {
-        die.animate([{ transform: `rotate(${-SPIN}deg)` }, { transform: 'none' }], { duration: SPINNING, easing: 'cubic-bezier(0, 0, .2, 1)' });
+    const { turn: far } = die.dataset;
+    if (far || die.matches('.spinner')) {
+        die.animate([{ rotate: `${-(far ?? SPIN)}deg` }, { rotate: '0deg' }], { duration: far ? COASTING : SPINNING, easing: 'cubic-bezier(0, 0, .2, 1)' });
         return;
     }
 

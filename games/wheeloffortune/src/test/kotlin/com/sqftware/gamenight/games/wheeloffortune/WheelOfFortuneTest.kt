@@ -1,0 +1,240 @@
+package com.sqftware.gamenight.games.wheeloffortune
+
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PrizeWheel
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.sensibleMove
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
+    override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
+
+    private val ann = Seat(0)
+    private val bob = Seat(1)
+    private val cat = Seat(2)
+
+    /** Ann is up, to solve "BETTER LATE" and then "HOT TEA" before the bonus round, "JUMP FOR JOY". */
+    private val start = WheelOfFortune.start(3, Rules.DEFAULT, seed = 1).let { dealt ->
+        dealt.copy(puzzles = listOf("BETTER LATE", "HOT TEA", "JUMP FOR JOY").map { Puzzle("Phrase", it) }, turn = ann, starter = ann, shown = emptySet())
+    }
+
+    private fun WheelState.played(move: Move) = WheelOfFortune.play(this, turn, move)
+
+    private fun WheelState.onward() = checkNotNull(WheelOfFortune.onward(this))
+
+    /** Once all that happens by itself has. */
+    private fun WheelState.settled(): WheelState = if (phase == Phase.TURNING) onward().settled() else this
+
+    /** Having spun the first wedge with such [words] on it. */
+    private fun WheelState.spun(words: String) = played(WheelOfFortune.spin).copy(stop = wedges.indexOfFirst { it.words == words }).onward()
+
+    private fun WheelState.called(letter: Char) = played(WheelOfFortune.call(letter)).settled()
+
+    private fun WheelState.solved(text: String) = (if (phase == Phase.SOLVING) this else played(WheelOfFortune.toSolve)).let { asked ->
+        asked.played(WheelOfFortune.solve(asked.line).copy(text = text.filterIndexed { at, _ -> asked.line[at] == '_' }))
+    }
+
+    private fun WheelState.moves() = WheelOfFortune.legalMoves(this, turn)
+
+    private fun WheelState.bonus() = copy(number = 2, turn = ann, earned = listOf(0, 0, 0), shown = emptySet()).let { state ->
+        "MPFU".fold(state.played(WheelOfFortune.spin).onward().settled()) { now, letter -> now.called(letter) }
+    }
+
+    @Test
+    fun aConsonantEarnsWhatWasSpunForEachTimeItIsThere() {
+        val called = start.spun("$600").called('T')
+
+        assertEquals(listOf(1800, 0, 0), called.earned)
+        assertEquals(ann, called.turn)
+        assertEquals("__TT__ __T_", called.line)
+    }
+
+    @Test
+    fun aLetterThatIsNotThereEndsTheTurnAndIsNotCalledAgain() {
+        val called = start.spun("$600").called('Z')
+
+        assertEquals(listOf(0, 0, 0), called.earned)
+        assertEquals(bob, called.turn)
+        assertFalse(WheelOfFortune.call('Z') in called.spun("$500").moves())
+    }
+
+    @Test
+    fun bankruptTakesWhatWasEarnedInThisPuzzleAlone() {
+        val state = start.copy(earned = listOf(900, 400, 0), kept = listOf(2000, 0, 0)).spun(BANKRUPT)
+
+        assertEquals(listOf(0, 400, 0), state.earned)
+        assertEquals(listOf(2000, 0, 0), state.kept)
+        assertEquals(bob, state.turn)
+    }
+
+    @Test
+    fun loseATurnTakesOnlyTheTurn() {
+        val state = start.copy(earned = listOf(900, 0, 0)).spun(LOSE_A_TURN)
+
+        assertEquals(listOf(900, 0, 0) to bob, state.earned to state.turn)
+    }
+
+    @Test
+    fun aVowelCosts250HoweverOftenItIsThere() {
+        assertEquals(listOf(WheelOfFortune.spin, WheelOfFortune.toSolve), start.copy(earned = listOf(200, 900, 0)).moves())
+
+        val rich = start.copy(earned = listOf(900, 0, 0)).played(WheelOfFortune.buy)
+        assertEquals("AEIOU".map(WheelOfFortune::call) + WheelOfFortune.neverMind, rich.moves())
+
+        val bought = rich.called('E')
+        assertEquals(listOf(650, 0, 0), bought.earned)
+        assertEquals("_E__E_ ___E", bought.line)
+        assertEquals(ann, bought.turn)
+        assertEquals(listOf(650, 0, 0) to bob, rich.called('I').let { it.earned to it.turn })
+    }
+
+    @Test
+    fun vowelsAreFreeOnceOnlyTheyAreLeft() {
+        val state = "BTRL".fold(start) { state, letter -> state.spun("$500").called(letter) }.copy(earned = listOf(0, 0, 0))
+
+        assertEquals(listOf(WheelOfFortune.pick, WheelOfFortune.toSolve), state.moves())
+        assertEquals(listOf(0, 0, 0), state.played(WheelOfFortune.pick).called('E').earned)
+    }
+
+    @Test
+    fun lettersAreTurnedOneAfterAnother() {
+        val states = generateSequence(start.spun("$500").played(WheelOfFortune.call('T'))) { state -> WheelOfFortune.onward(state).takeIf { state.phase == Phase.TURNING } }
+
+        assertEquals(listOf(0 to 3, 1 to 2, 2 to 1, 3 to 0), states.map { it.shown.size to it.lit.size }.toList())
+    }
+
+    @Test
+    fun whoeverSolvesItKeepsWhatTheyEarnedAndNobodyElseDoes() {
+        val solved = start.copy(earned = listOf(1700, 2900, 0)).solved("BETTER LATE")
+        assertEquals(listOf(1700, 0, 0), solved.kept)
+        assertEquals("BETTER LATE", solved.line)
+
+        val next = solved.onward()
+        assertEquals(listOf(0, 0, 0), next.earned)
+        assertEquals(bob, next.turn)
+    }
+
+    @Test
+    fun solvingIsWorthAtLeast1000() = assertEquals(listOf(1000, 0, 0), start.copy(earned = listOf(300, 0, 0)).solved("BETTER LATE").kept)
+
+    @Test
+    fun aWrongSolutionEndsTheTurn() {
+        val wrong = start.copy(earned = listOf(1700, 0, 0)).solved("LITTLE LATE")
+
+        assertEquals(bob, wrong.turn)
+        assertEquals(listOf(1700, 0, 0), wrong.earned)
+        assertEquals(Phase.DECIDING, wrong.phase)
+    }
+
+    @Test
+    fun theLastLetterSolvesIt() {
+        val solved = start.copy(shown = start.puzzle.board.indices.filter { start.puzzle.board[it] !in " B" }.toSet()).spun("$900").called('B')
+
+        assertEquals(listOf(1000, 0, 0), solved.kept)
+        assertEquals(Phase.OVER, solved.phase)
+    }
+
+    @Test
+    fun theLeaderPlaysTheBonusRoundAndOfThoseTiedWhoeverSolvedOneLast() {
+        fun upNext(vararg kept: Int) = start.copy(number = 1, turn = cat, kept = kept.toList(), solvers = listOf(ann, bob)).solved("HOT TEA").onward().let { it.turn to it.isBonus }
+
+        assertEquals(ann to true, upNext(5000, 1000, 0))
+        assertEquals(bob to true, upNext(2000, 2000, 0))
+        assertEquals(cat to true, upNext(2000, 2000, 1000))
+    }
+
+    @Test
+    fun theBonusRoundGivesSixLettersAndThreeConsonantsAndAVowelOfThePlayersOwn() {
+        val given = start.copy(number = 2).spun("?").settled()
+        assertEquals("____ __R ___", given.line)
+
+        val picked = "MPF".fold(given) { state, letter -> state.called(letter) }
+        assertEquals("only turned with the last of them", given.line, picked.line)
+        assertEquals("AIOU".map(WheelOfFortune::call), picked.moves())
+        assertEquals("_UMP F_R ___", picked.called('U').line)
+    }
+
+    @Test
+    fun theBonusIsSolvedInAnyNumberOfTriesUntilTimeIsUp() {
+        val solving = start.bonus()
+        assertEquals(WheelOfFortune.timer(solving), WheelOfFortune.timer(solving.solved("BUMP FOR TOY")))
+        assertEquals("It isn't BUMP FOR TOY", WheelOfFortune.view(solving.solved("BUMP FOR TOY"), ann).ask)
+        assertEquals(listOf(solving.prize, 0, 0), solving.solved("BUMP FOR TOY").solved("JUMP FOR JOY").kept)
+
+        val late = WheelOfFortune.timeUp(solving)
+        assertEquals(listOf(0, 0, 0), late.kept)
+        assertEquals("JUMP FOR JOY", late.line)
+    }
+
+    @Test
+    fun thePrizeIsShownOnlyOnceTheBonusRoundIsOver() {
+        fun WheelState.read() = WheelOfFortune.view(this, bob).piles.flatMap { it.pieces }.filterIsInstance<PrizeWheel>().single().run { wedges[stop].words }
+        val solving = start.bonus()
+
+        assertEquals("?", solving.read())
+        assertEquals("$${solving.prize}", solving.solved("JUMP FOR JOY").read())
+    }
+
+    @Test
+    fun whereTheWheelStopsTellsNothingOfThePrize() {
+        val rounds = (1L..200L).map { seed -> WheelOfFortune.start(2, Rules.DEFAULT, seed).let { it.copy(number = it.puzzles.lastIndex) }.played(WheelOfFortune.spin) }
+
+        assertTrue(rounds.groupBy { it.stop }.values.any { alike -> alike.distinctBy { it.prize }.size > 1 })
+        for (round in rounds) assertEquals(WheelOfFortune.view(round, bob), WheelOfFortune.view(round.copy(prize = 0), bob))
+    }
+
+    @Test
+    fun theMostMoneyWinsAfterTheBonusRound() {
+        val over = WheelOfFortune.timeUp(start.copy(kept = listOf(3000, 1000, 2000)).bonus())
+        assertNull(WheelOfFortune.outcome(over))
+
+        assertEquals(Outcome(listOf(setOf(ann), setOf(cat), setOf(bob))), WheelOfFortune.outcome(over.onward()))
+    }
+
+    @Test
+    fun nothingShownTellsOfALetterThatIsStillToBeTurned() {
+        val called = start.spun("$500").played(WheelOfFortune.call('T'))
+        val words = WheelOfFortune.view(called, ann).piles.flatMap { it.pieces }.filterIsInstance<Panel>().map { it.words }.filter { it.isNotEmpty() }
+
+        assertEquals(listOf("PHRASE"), words)
+    }
+
+    @Test
+    fun theWheelComesToRestWhereItsTurnsTakeItFromWhereItLay() {
+        val spun = generateSequence(start) { it.played(WheelOfFortune.spin).copy(phase = Phase.DECIDING) }.take(50).zipWithNext()
+
+        for ((from, to) in spun) assertEquals(from.stop, (to.stop + to.turned) % to.wedges.size)
+    }
+
+    @Test
+    fun everyPuzzleFitsOnTheBoardAndIsWrittenAsTheyAre() {
+        val puzzles = Puzzle.all + Puzzle.bonuses
+
+        for (puzzle in puzzles) {
+            assertTrue(puzzle.text, Regex("[A-Z][A-Z'&.,!?-]*( [A-Z'&.,!?-]+)*").matches(puzzle.text) && puzzle.category.isNotBlank())
+            assertEquals(puzzle.text, puzzle.board.chunked(ACROSS).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" "))
+            puzzle.board.chunked(ACROSS).zip(ROWS).forEach { (line, room) -> assertTrue(puzzle.text, line.indices.all { line[it] == ' ' || it in room }) }
+        }
+        assertEquals(puzzles.map { it.text }.distinct(), puzzles.map { it.text })
+    }
+
+    @Test
+    fun aPuzzleIsOnTheFewestLinesThatHoldIt() {
+        fun lines(text: String) = Puzzle("Phrase", text).board.chunked(ACROSS).map { it.trim() }
+
+        assertEquals(listOf("", "JUMP FOR JOY", "", ""), lines("JUMP FOR JOY"))
+        assertEquals(listOf("", "BETTER LATE", "THAN NEVER", ""), lines("BETTER LATE THAN NEVER"))
+    }
+}

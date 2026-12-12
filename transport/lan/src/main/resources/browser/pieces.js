@@ -3,6 +3,7 @@ import { PRINTS } from './prints.js';
 import { h } from './dom.js';
 import { keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
+import { drawPrizeWheel } from './prizewheel.js';
 
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
 export const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
@@ -525,6 +526,7 @@ export const LOOKS = {
     SOLDIER: { called: 'Board', draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice' },
     PANEL: { called: 'Shows', draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },
+    WHEEL: { called: 'Shows', draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}` },
     // Drawn by its board
     PEG: { called: 'Board', pile: '' },
     POND: { called: 'Board', pile: '' },

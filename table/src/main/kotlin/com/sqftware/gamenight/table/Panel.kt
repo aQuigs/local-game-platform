@@ -22,6 +22,17 @@ enum class PanelMake {
 
     /** A gold bar with a sum on it, whose sign is at its other end. */
     SUM,
+
+    /** A round clock, with the seconds that are left of the table's timer on it in place of any words. */
+    CLOCK,
+
+    /** Tiles of a puzzle board: one that this puzzle has no use for, one for a letter, and one where a letter is about to be turned. */
+    SPARE_TILE,
+    LETTER_TILE,
+    LIT_TILE,
+
+    /** A lit strip that says what is beside it. */
+    CAPTION,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

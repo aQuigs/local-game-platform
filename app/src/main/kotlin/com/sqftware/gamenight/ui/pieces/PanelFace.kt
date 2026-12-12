@@ -1,13 +1,17 @@
 package com.sqftware.gamenight.ui.pieces
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -18,6 +22,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +36,9 @@ import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
+import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PrizeWheel
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.ui.LocalWording
 
 /** What is written on one may be whatever another phone sends. */
@@ -38,15 +46,21 @@ private const val LONGEST = 300
 
 /**
  * How a panel is drawn, the [ink] of its words, and their share of it: of its width, of its height, and of that above them. What leads up to
- * them is over them, or if those are [apart], as large and at the other end. As `MAKES` in panels.js.
+ * them is over them, or if those are [apart], as large and at the other end. It is drawn with how much time is left, from 1 to 0. As `MAKES`
+ * in panels.js.
  */
-private class PanelLook(val ink: Color, val across: Float, val high: Float, val above: Float = (1 - high) / 2, val apart: Boolean = false, val draw: DrawScope.() -> Unit = {})
+internal class PanelLook(val ink: Color, val across: Float, val high: Float, val above: Float = (1 - high) / 2, val apart: Boolean = false, val draw: DrawScope.(left: Float) -> Unit = {})
 
 private val PanelMake.look get() = when (this) {
     PanelMake.PLAIN -> Plain
     PanelMake.CASE -> Case
     PanelMake.OPEN_CASE -> OpenCase
     PanelMake.SUM -> Sum
+    PanelMake.CLOCK -> Clock
+    PanelMake.SPARE_TILE -> SpareTile
+    PanelMake.LETTER_TILE -> LetterTile
+    PanelMake.LIT_TILE -> LitTile
+    PanelMake.CAPTION -> Caption
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -54,6 +68,8 @@ private val Plate = listOf(Color.White, Color(0xFFE4E7EA))
 private val Foam = Color(0xFF15171B)
 private val Gold = listOf(Color(0xFFF0C800), Color(0xFFFFF9CF), Color(0xFFF7D820))
 private val GoldEdge = Color(0xFF6B4E00)
+
+private val ClockFace = listOf(Color(0xFF3A4C9C), Color(0xFF0B1030))
 
 private val Plain = PanelLook(Color.White, across = 0.96f, high = 0.96f)
 
@@ -86,7 +102,15 @@ private val Sum = PanelLook(Color.Black, across = 0.94f, high = 0.9f, apart = tr
     drawRect(GoldEdge, style = Stroke(1.dp.toPx()))
 }
 
-private fun DrawScope.part(left: Float, top: Float, right: Float, bottom: Float) = Rect(size.width * left, size.height * top, size.width * right, size.height * bottom)
+private val Clock = PanelLook(Color.White, across = 0.7f, high = 0.5f) { left ->
+    val thick = size.minDimension * 0.09f
+    val ring = Rect(center, size.minDimension / 2 - thick)
+
+    drawCircle(Brush.radialGradient(ClockFace, center, size.minDimension / 2), size.minDimension / 2)
+    drawArc(Color.White, -90f, 360 * left, useCenter = false, ring.topLeft, ring.size, style = Stroke(thick, cap = StrokeCap.Round))
+}
+
+internal fun DrawScope.part(left: Float, top: Float, right: Float, bottom: Float) = Rect(size.width * left, size.height * top, size.width * right, size.height * bottom)
 
 private fun DrawScope.silver(left: Float, top: Float, right: Float, bottom: Float) {
     val box = part(left, top, right, bottom)
@@ -102,16 +126,27 @@ private fun DrawScope.plate(left: Float, top: Float, right: Float, bottom: Float
     drawRect(Brush.verticalGradient(Plate, box.top, box.bottom), box.topLeft, box.size)
 }
 
+/** What takes up all of its place on a board. One that has been rolled comes to rest there by its [motion]. */
+@Composable
+internal fun FillingFace(piece: Piece?, timer: Timer?, motion: Modifier, modifier: Modifier) = when (piece) {
+    is PrizeWheel -> PrizeWheelFace(piece, motion, modifier)
+    else -> Crossfade(piece as? Panel, modifier) { if (it != null) PanelFace(it, timer, Modifier.fillMaxSize()) }
+}
+
 /** How much of the height is for what leads up to the words. */
 private const val LEAD = 0.3f
 
-/** A [panel] with the words on it as large as fit. */
+/** A [panel] with the words on it as large as fit, at a table with that [timer]. */
 @Composable
-internal fun PanelFace(panel: Panel, modifier: Modifier) {
+internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val look = panel.make.look
-    val (lead, words) = listOf(panel.lead, panel.words).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
+    // Nothing else is drawn again as it runs
+    val clock = timer.takeIf { panel.make == PanelMake.CLOCK }
+    val left by clock.left()
+    val read = clock?.seconds(left)?.toString() ?: panel.words
+    val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 
-    BoxWithConstraints(modifier.drawBehind(look.draw), Alignment.TopCenter) {
+    BoxWithConstraints(modifier.drawBehind { look.draw(this, left) }, Alignment.TopCenter) {
         val (width, height) = maxWidth * look.across to maxHeight * look.high
 
         @Composable
@@ -144,8 +179,8 @@ private fun PanelText(words: String, size: Dp, ink: Color) {
     val isLine = ' ' !in words
     val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, FontWeight.Bold, fontFamily = Lettering, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading)
 
-    // The font asks for more room around a line than a panel has
-    if (isLine) PrintedLine(words, size, style) else Text(words, style = style.copy(lineHeight = LINE.em))
+    // The font asks for more room around its lines than a panel has
+    if (isLine) PrintedLine(words, size, style) else Text(words, Modifier.wrapContentHeight(unbounded = true), style = style.copy(lineHeight = LINE.em))
 }
 
 private const val LINE = 1.1f

@@ -81,11 +81,11 @@ sealed interface Move {
     /**
      * Writes [text] that its player thinks up: capital letters and any of the [signs], or if [spaced] words of them, [least] to [most] long with the spaces. It is offered
      * with none, or with some to start from, and made with any such text. Where that only fills in what is there, each `_` of the [blanks] is
-     * for one letter of it. [word] is what a table's button for it reads.
+     * for one letter of it. [word] is what a table's button for it reads. Without [letters] it is of signs alone, as a number is.
      */
     @Serializable
     @SerialName("write")
-    data class Write(val word: String, val least: Int, val most: Int, val spaced: Boolean = false, val blanks: String = "", val signs: String = "", val text: String = "") : Move {
+    data class Write(val word: String, val least: Int, val most: Int, val spaced: Boolean = false, val blanks: String = "", val signs: String = "", val letters: Boolean = true, val text: String = "") : Move {
         init {
             require(least in 1..most && maxOf(most, text.length, blanks.length) <= LONGEST) { "Nobody can write $this" }
         }
@@ -94,7 +94,7 @@ sealed interface Move {
             (if (spaced) move.text.split(' ') else listOf(move.text)).all { word -> word.isNotEmpty() && word.all(::takes) }
 
         /** Whether [key] can be part of a word. */
-        fun takes(key: Char): Boolean = key in LETTERS || key in signs
+        fun takes(key: Char): Boolean = letters && key in LETTERS || key in signs
 
         /** How it reads so far, with a `_` wherever there is more to come. */
         val line: String get() = if (blanks.isEmpty()) "${text}_".take(most) else text.fold(blanks) { line, letter -> line.replaceFirst('_', letter) }

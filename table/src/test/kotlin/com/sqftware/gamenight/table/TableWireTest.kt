@@ -36,6 +36,7 @@ class TableWireTest {
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
             Move.Write("Guess", 1, 1, blanks = "B_N") to """{"type":"write","word":"Guess","least":1,"most":1,"blanks":"B_N"}""",
             Move.Write("Guess", 1, 1, signs = "1^", text = "^") to """{"type":"write","word":"Guess","least":1,"most":1,"signs":"1^","text":"^"}""",
+            Move.Write("Bid", 1, 1, signs = "12", letters = false) to """{"type":"write","word":"Bid","least":1,"most":1,"signs":"12","letters":false}""",
             Move.Score("Full house", 25) to """{"type":"score","line":"Full house","points":25}""",
         )
 
@@ -307,6 +308,8 @@ class TableWireTest {
             Spinner(7) to """{"type":"spinner","number":7}""",
             Panel(PanelMake.CASE, "7") to """{"type":"panel","make":"CASE","words":"7"}""",
             Panel(PanelMake.SUM, "400", lead = "$") to """{"type":"panel","make":"SUM","words":"400","lead":"$"}""",
+            PrizeWheel(listOf(Wedge("$500", WedgeColor.RED), Wedge("BANKRUPT", WedgeColor.BLACK)), stop = 1, turned = 7) to
+                """{"type":"prizeWheel","wedges":[{"words":"$500","color":"RED"},{"words":"BANKRUPT","color":"BLACK"}],"stop":1,"turned":7}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 

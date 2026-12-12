@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -81,6 +80,7 @@ class Room(
     private val now: () -> Instant = Instant::now,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val pace: Pace = Pace.UNHURRIED,
+    private val stock: Stock = Stock(),
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
         private val calls = AtomicInteger()
@@ -182,7 +182,7 @@ class Room(
     private fun dealt(now: Seating): Seating {
         val staying = now.withoutTheGone().withoutVotes()
         val number = now.deals + 1
-        val match = Match.start(now.game, staying.members.size, now.rules, seeds())
+        val match = stock.deal(now.game, staying.members.size, now.rules, seeds())
         val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, { pause, next -> pace.after(pause) { if (!isPutAway(number)) next() } }, onOver = { over(number, it) })
 
         return staying.copy(dealt = Dealt(number, hosted), deals = number)

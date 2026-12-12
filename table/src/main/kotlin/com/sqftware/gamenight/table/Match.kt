@@ -145,10 +145,13 @@ class Match<S> private constructor(
     fun timedFrom(seat: Seat, move: Move): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)
 
     companion object {
-        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long): Match<S> {
+        /** Deals [game], on a device that has [had] so much of it before if it is [Stocked]. */
+        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList()): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
-            return Match(game, seats(players), game.start(players, rules, seed), version = 0, hidesMoves = !rules[showMoves], previous = null, mover = null)
+            val dealt = if (game is Stocked<S>) game.start(players, rules, seed, had) else game.start(players, rules, seed)
+
+            return Match(game, seats(players), dealt, version = 0, hidesMoves = !rules[showMoves], previous = null, mover = null)
         }
     }
 }

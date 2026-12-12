@@ -22,8 +22,9 @@ class HostedTable(
     night: Night = Night(),
     look: Map<String, String> = emptyMap(),
     pace: Pace = Pace.UNHURRIED,
+    stock: Stock = Stock(),
 ) {
-    private val room = Room(game, host, rules, seeds, night, look, pace = pace)
+    private val room = Room(game, host, rules, seeds, night, look, pace = pace, stock = stock)
     private val left = Job()
     private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())

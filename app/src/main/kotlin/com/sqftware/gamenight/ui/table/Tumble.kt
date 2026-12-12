@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrizeWheel
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -28,6 +29,9 @@ private const val STEPS = 10
 /** How far a wheel turns, and how long that takes it, which is as long as it is heard. */
 private const val SPIN = 1440f
 private const val SPIN_MILLIS = 1200
+
+/** A wheel of prizes says how far it turned, and is larger. */
+private const val COAST_MILLIS = 3500
 
 /** The way of a rolled die to rest in so many [millis], of which so much is [left], from 1 to 0. */
 class Tumble(val millis: Int, turn: Float, bounce: Float = BOUNCE) {
@@ -47,13 +51,15 @@ class Tumble(val millis: Int, turn: Float, bounce: Float = BOUNCE) {
 fun rememberTumble(pile: PileView, position: Int): Tumble? {
     val flight = LocalFlight.current
     val place = PiecePlace(pile.id, position)
-    if (place !in flight.rolled || pile.pieces[position] == null) return null
+    val piece = pile.pieces[position]
+    if (place !in flight.rolled || piece == null) return null
 
-    // Kept with the roll, since a phone that is turned draws the same dice anew
-    val tumble = flight.tumbles.getOrPut(place) {
+    // Kept with the roll, since a phone that is turned draws the same dice anew, and by the piece, since a cell may once more draw what lay there before
+    val tumble = flight.tumbles.getOrPut(place to piece) {
         val millis = TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * position
 
         when {
+            piece is PrizeWheel -> Tumble(COAST_MILLIS, piece.turned * -360f / piece.wedges.size, bounce = 0f)
             pile.kind == PieceKind.SPINNER -> Tumble(SPIN_MILLIS, -SPIN, bounce = 0f)
             pile.kind == PieceKind.PIG -> Tumble(millis, 0f)
             else -> Tumble(millis, if (position % 2 == 0) TURN else -TURN)
