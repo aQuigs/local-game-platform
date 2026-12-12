@@ -1,0 +1,67 @@
+package com.sqftware.gamenight.ui.table
+
+import com.sqftware.gamenight.table.Deed
+import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.isHand
+import com.sqftware.gamenight.table.without
+
+/** What is fresh in the hand of each seat played here. On a phone that is passed around, that is all since its seat last had it. */
+class FreshHands {
+    private val hands = mutableMapOf<Seat, Fresh>()
+    private val versions = mutableMapOf<Seat, Int>()
+
+    /** What is fresh in the hand of [seat], now that it is [shown] this. Each game counts its versions anew, and none of its deal is fresh. */
+    fun see(seat: Seat, shown: Snapshot): List<Piece> {
+        val before = hands[seat]?.takeIf { versions.getValue(seat) <= shown.version } ?: Fresh()
+        versions[seat] = shown.version
+
+        return before.seeing(shown.view, seat).also { hands[seat] = it }.pieces
+    }
+
+    fun moved(seat: Seat) {
+        hands[seat]?.let { hands[seat] = it.copy(hasMoved = true) }
+    }
+}
+
+/**
+ * The [pieces] that have come to a hand since its seat's last move, where it [held] these when last shown [view], with others [away] that were
+ * laid down for now, and whether it has moved since that. The page works out the same in `fresh.js`: a change to one is a change to both.
+ */
+internal data class Fresh(val view: TableView? = null, val held: List<Piece?> = emptyList(), val away: List<Piece?> = emptyList(), val pieces: List<Piece> = emptyList(), val hasMoved: Boolean = false) {
+    fun seeing(now: TableView, seat: Seat): Fresh {
+        if (now == view) return this
+        // A try that was refused is no move
+        if (now.hidesMoves && now.copy(notice = view?.notice) == view) return copy(view = now, hasMoved = false)
+
+        val pile = now.handOf(seat)
+        val hand = pile?.pieces.orEmpty()
+        // A deed is the same one once it is mortgaged
+        val gained = hand.without(held).filterNot { it is Deed && held.any { old -> old is Deed && old.property == it.property } }
+        // What was laid down for now is taken back by itself, and never as others are drawn
+        val came = if (gained.without(away).isEmpty()) emptyList() else gained
+        val isDealt = came.size * 2 > hand.size
+
+        // It leaves gaps until then
+        val nowAway = if (pile?.gaps.isNullOrEmpty()) emptyList() else (held + away).without(hand)
+
+        return Fresh(now, hand, nowAway, if (isDealt) emptyList() else (if (hasMoved) emptyList() else pieces) + came.filterNotNull())
+    }
+}
+
+/** With those of [seat]'s hand that are [fresh] marked, but for any that lie face down here. */
+internal fun TableView.marking(fresh: List<Piece>, seat: Seat): TableView {
+    val hand = handOf(seat) ?: return this
+    val left = fresh.toMutableList()
+    val marked = hand.pieces.indices.reversed().filter { left.remove(hand.pieces[it]) }
+
+    return copy(piles = piles.map { if (it === hand) it.copy(glow = marked.associateWith { Glow.MOVED }) else it })
+}
+
+/** Dice in a hand are rolled, and never new. */
+private fun TableView.handOf(seat: Seat): PileView? = piles.firstOrNull { it.id.seat == seat && it.isHand && it.kind != PieceKind.DIE }

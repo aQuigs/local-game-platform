@@ -140,6 +140,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     var reading by rememberSaveable { mutableStateOf(false) }
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
+    val fresh = orders?.fresh ?: remember { FreshHands() }
 
     val leave = {
         when (role) {
@@ -160,11 +161,13 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         KeepScreenOn()
 
         Box(Modifier.fillMaxSize()) {
+            val near = links.first().seat
             val drawings = links.first().drawings.collectAsState(emptyMap())
+            val newlyCome = fresh.see(near, shown)
 
             GameTable(
                 TableUi(
-                    view = if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct }),
+                    view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, near),
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
                     moves = settled.mapValues { openly(it.value.moves) },
                     holdup = when {
@@ -182,6 +185,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
                     hasSpoken = move is Move.Say
+                    fresh.moved(seat)
                     // A seat's look at its own secrets is over with the move it was for
                     if (onlookers.isEmpty()) peek?.end()
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }

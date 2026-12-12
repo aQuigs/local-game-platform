@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -333,6 +334,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         else -> position < pile.pieces.lastIndex
     }
     val step = tumble?.step ?: 0
+    // On a board a ring tells what can be picked, and the pieces under that one are its own
+    val dimmed = position in pile.faded || offer != null && !playable && pile.place !is PilePlace.Cell
 
     pile.Face(
         face,
@@ -346,12 +349,11 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
-            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner)))
+            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         speaks = step == 0 && face == piece && (piece != null || playable) && !under,
-        // On a board a ring tells what can be picked, and the pieces under that one are its own
-        dimmed = position in pile.faded || offer != null && !playable && pile.place !is PilePlace.Cell,
+        dimmed,
         step,
     )
 }
@@ -359,8 +361,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
 /** These [positions] with all that goes along: in a fan, whatever lies on them. */
 internal fun PileView.carried(positions: Set<Int>): Set<Int> = if (layout == PileLayout.FAN && positions.isNotEmpty()) (positions.min()..pieces.lastIndex).toSet() else positions
 
-/** A piece that is to be looked at, where no board under it shows that. What is written on it keeps its color. */
-private fun Modifier.tinted(glow: Glow?, shape: Shape): Modifier {
+/** A piece that is to be looked at, where no board under it shows that. What is written on it keeps its color, and one that is dimmed by some [shade] is tinted under that. */
+private fun Modifier.tinted(glow: Glow?, shape: Shape, shade: Color?): Modifier {
     val tint = when (glow) {
         null -> return this
         Glow.THREATENED -> Color(0xFFFFBDB5)
@@ -369,7 +371,7 @@ private fun Modifier.tinted(glow: Glow?, shape: Shape): Modifier {
 
     return drawWithContent {
         drawContent()
-        drawOutline(shape.createOutline(size, layoutDirection, this), tint, blendMode = BlendMode.Darken)
+        drawOutline(shape.createOutline(size, layoutDirection, this), shade?.compositeOver(tint) ?: tint, blendMode = BlendMode.Darken)
     }
 }
 
