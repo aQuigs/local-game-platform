@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
+import com.sqftware.gamenight.table.nextHand
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,6 +15,9 @@ private const val STEPS = 1500
 
 /** Games where a hand can give away as many cards as it gets, and so looks as if it had no part in it. */
 private val UNTOLD = setOf("Cribbage", "Hearts", "Spoons")
+
+/** Where the same goes for a deck that is gathered and dealt again. */
+private const val DEALT_AGAIN = "Phase 10"
 
 class FacesOnTheWayTest {
     @Test
@@ -30,7 +34,9 @@ class FacesOnTheWayTest {
         val random = Random(seed)
         val matches = generateSequence(Match.start(game, players, movesShown.fitted(game.options, players), seed)) { it.next(random) }
 
-        return matches.take(STEPS).zipWithNext().firstNotNullOfOrNull { (was, match) ->
+        val steps = matches.take(STEPS).zipWithNext().filterNot { (was, _) -> game.name == DEALT_AGAIN && was.seats.any { nextHand in was.snapshot(it).moves } }
+
+        return steps.firstNotNullOfOrNull { (was, match) ->
             val table = game.table(match.state)
 
             match.seats.firstNotNullOfOrNull { seat ->

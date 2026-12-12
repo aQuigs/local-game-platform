@@ -14,8 +14,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.nextHand
-import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.ui.lobby.playerTag
 import kotlin.time.Duration.Companion.seconds
@@ -88,8 +86,7 @@ class HostedNightTest {
         var before = table()
 
         compose.playUntil(stall = STALL) {
-            // The next hand or round is anyone's to call for, and a guest has done so before a finger gets there
-            host.answer(showing())?.takeUnless { it == nextHand || it == nextRound }?.let { compose.makeByTouch(it) }
+            host.answer(showing())?.let { compose.makeByTouch(it) }
             val now = table()
 
             (now != before).also { before = now }

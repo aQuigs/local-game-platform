@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 /** What the seat in turn has to do. */
@@ -151,7 +152,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
 
     override fun choices(state: UnoState, seat: Seat): List<Choice<UnoState>> = with(state) {
         val own = when {
-            stage == Stage.OVER -> listOf(nextHand.then { dealtAgain() })
+            stage == Stage.OVER -> listOf(nextHand.together { dealtAgain() })
             seat == turn -> inTurn()
             else -> emptyList()
         }

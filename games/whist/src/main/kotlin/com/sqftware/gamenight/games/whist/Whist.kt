@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 data class WhistState(
@@ -81,7 +82,7 @@ object Whist : CardGame<WhistState> {
         state.contenders.out.flatten().map { Fact("Out", seats = setOf(it)) }
 
     override fun choices(state: WhistState, seat: Seat): List<Choice<WhistState>> = when {
-        state.tricks.over -> if (seat in state.contenders.stillIn) listOf(nextHand.then { state.dealtNext() }) else emptyList()
+        state.tricks.over -> if (seat in state.tricks.playing) listOf(nextHand.together { state.dealtNext() }) else emptyList()
         state.trump == null -> if (seat == state.tricks.leader) state.trumps() else emptyList()
         else -> state.tricks.choices(seat, CardOrder(state.trump)) { state.after(it) }
     }

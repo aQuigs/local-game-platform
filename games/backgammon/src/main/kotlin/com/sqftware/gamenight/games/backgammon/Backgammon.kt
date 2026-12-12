@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 /** What a game is waiting for. */
@@ -144,7 +145,7 @@ object Backgammon : Game<BackgammonState> {
 
     override fun choices(state: BackgammonState, seat: Seat): List<Choice<BackgammonState>> = when (val stage = state.stage) {
         is Stage.Opening -> if (seat in stage.thrown) emptyList() else listOf(Move.Roll(die(seat)).then { state.thrown(seat, stage) })
-        Stage.Over -> listOf(nextGame.then { state.setUp() })
+        Stage.Over -> listOf(nextGame.together { state.setUp() })
         Stage.Doubled -> if (seat == state.turn) emptyList() else listOf(giveUp.then { state.wonBy(state.turn) }, accept.then { state.accepted() })
         Stage.Rolling -> if (seat != state.turn) emptyList() else listOfNotNull(double.then { state.offered() }.takeIf { state.canDouble }, Move.Roll(dice).then { state.rolled() })
         is Stage.Moving -> if (seat != state.turn) emptyList() else state.moves(stage)

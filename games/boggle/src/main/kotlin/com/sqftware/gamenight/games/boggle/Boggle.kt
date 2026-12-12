@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.words.LetterGrid
 import com.sqftware.gamenight.words.WordList
 import kotlin.random.Random
@@ -95,7 +96,8 @@ object Boggle : Game<BoggleState> {
 
     override fun choices(state: BoggleState, seat: Seat): List<Choice<BoggleState>> = when {
         state.isLooking -> listOf(write.then { state.writing(seat, it.text) }) + if (seat in state.done) emptyList() else listOf(stop.then { state.stopping(seat) })
-        state.reader != null -> state.readers.drop(1).let { next -> listOf((next.firstOrNull()?.let(::goOnTo) ?: if (state.isWon) finish else nextRound).then { state.readOut(next) }) }
+        state.isLastList -> listOf((if (state.isWon) finish else nextRound).together { state.readOut(emptyList()) })
+        state.reader != null -> state.readers.drop(1).let { next -> listOf(goOnTo(next.first()).then { state.readOut(next) }) }
         seat != state.shaker -> emptyList()
         else -> listOfNotNull(
             shake.then { state.copy(shakes = state.shakes + 1, isShaken = true) },
@@ -104,7 +106,7 @@ object Boggle : Game<BoggleState> {
     }
 
     /** Whoever is done may still find another, and anyone may go on to the next list, but nobody waits for that. */
-    override fun waitingOn(state: BoggleState, able: Set<Seat>) = state.reader?.let { setOf(it) } ?: (able - state.done)
+    override fun waitingOn(state: BoggleState, able: Set<Seat>) = state.reader?.takeUnless { state.isLastList }?.let { setOf(it) } ?: (able - state.done)
 
     override fun timer(state: BoggleState) = if (state.isLooking) TIME else null
 
@@ -139,6 +141,8 @@ object Boggle : Game<BoggleState> {
     private val BoggleState.reader get() = readers.firstOrNull()
 
     private val BoggleState.isLooking get() = tray.isNotEmpty() && readers.isEmpty() && !isOver
+
+    private val BoggleState.isLastList get() = readers.size == 1
 
     private val BoggleState.isWon get() = scores.values.max() >= rules[pointsOption]
 

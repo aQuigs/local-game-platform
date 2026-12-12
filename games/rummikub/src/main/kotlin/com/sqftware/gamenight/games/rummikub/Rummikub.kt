@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import com.sqftware.gamenight.table.without
@@ -131,7 +132,7 @@ object Rummikub : Game<RummikubState> {
     override fun choices(state: RummikubState, seat: Seat): List<Choice<RummikubState>> = when {
         state.drawing.isNotEmpty() -> if (seat in state.drawing - state.drawn.keys) listOf(Move.Flip(pool, drawn(seat), "Draw a tile").then { state.drawingFor(seat) }) else emptyList()
         state.first != null -> if (state.hands.getValue(seat).isEmpty()) listOf(Move.Flip(pool, hand(seat), "Draw $DEALT tiles").then { state.dealt(seat, state.first) }) else emptyList()
-        state.turn == null -> listOf(nextHand.then { state.drawingForTurn() })
+        state.turn == null -> listOf(nextHand.together { state.drawingForTurn() })
         seat == state.turn -> state.plays(seat) + state.endings(seat)
         else -> emptyList()
     }

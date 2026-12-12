@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 data class SpadesState(
@@ -125,7 +126,7 @@ object Spades : CardGame<SpadesState> {
     }
 
     override fun choices(state: SpadesState, seat: Seat): List<Choice<SpadesState>> = when {
-        state.tricks.over -> listOf(nextHand.then { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
+        state.tricks.over -> listOf(nextHand.together { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
         state.bidder != null -> if (seat == state.bidder) state.bidding(seat) else emptyList()
         else -> state.tricks.choices(seat, order, { state.isBarred(it) }) { state.after(it) }
     }

@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 data class SpoonsState(
@@ -117,8 +118,8 @@ object Spoons : CardGame<SpoonsState> {
     }
 
     override fun choices(state: SpoonsState, seat: Seat): List<Choice<SpoonsState>> = when {
-        seat !in state.stillIn -> emptyList()
-        state.roundOver -> listOf(nextRound.then { state.withNextRoundDealt() })
+        seat !in state.stillIn && seat != state.loser -> emptyList()
+        state.roundOver -> listOf(nextRound.together { state.withNextRoundDealt() })
         seat in state.spooned -> emptyList()
         // And nothing else, so that whatever other seats do meanwhile, its grab is never stale
         state.spooned.isNotEmpty() || state.hasFourOfAKind(seat) -> listOf(grab.then(prompt = grab) { state.withSpoonGrabbedBy(seat) })

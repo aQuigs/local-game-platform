@@ -45,6 +45,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
         ::aGameWithNoChoicesNeverOffersASeatTwoMoves,
+        ::nobodyPutsAResultAwayForTheOthers,
         ::seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns,
         ::aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat,
         ::aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner,
@@ -147,6 +148,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
         if (game.hasChoices) return
 
         match.seats.forEach { assertTrue("$told, $it", match.snapshot(it).moves.size <= 1) }
+    }
+
+    fun nobodyPutsAResultAwayForTheOthers(match: Match<S>, told: String) = listOf(nextHand, nextRound).forEach { next ->
+        val seeing = match.seats.filter { next in match.snapshot(it).moves }
+
+        if (seeing.size > 1) {
+            val one = checkNotNull(match.play(seeing.first(), next, match.version))
+
+            assertTrue(told, seeing.drop(1).all { next in one.snapshot(it).moves })
+        }
     }
 
     fun seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns(match: Match<S>, told: String) {

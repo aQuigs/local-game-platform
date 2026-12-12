@@ -138,12 +138,12 @@ class SpoonsTest {
     }
 
     @Test
-    fun theSeatLeftWithoutASpoonIsOutAndAnyOtherDealsTheNextRound() {
+    fun theSeatLeftWithoutASpoonIsOutOnceTheNextRoundIsDealt() {
         val over = game(c = "7C 7D 7H 7S").grabbing(c).grabbing(b)
 
         over.assertTold("has no spoon and is out", a)
         assertEquals("0", over.spoonsLeft())
-        assertEquals(listOf(emptyList(), listOf(nextRound), listOf(nextRound)), over.offered())
+        assertEquals(List(3) { listOf(nextRound) }, over.offered())
 
         val next = over.making(b, nextRound)
 

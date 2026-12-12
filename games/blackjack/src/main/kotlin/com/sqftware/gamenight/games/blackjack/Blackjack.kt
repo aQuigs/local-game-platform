@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.together
 import kotlin.math.sign
 import kotlin.random.Random
 
@@ -223,7 +224,7 @@ object Blackjack : CardGame<BlackjackState> {
     override fun stakes(state: BlackjackState): Map<PileId, List<Int>> = state.bets.keys.associateWith { chips(if (state.won == null) state.staked(it) else state.returned(it)) }
 
     override fun choices(state: BlackjackState, seat: Seat): List<Choice<BlackjackState>> = when {
-        state.won != null -> listOf(nextHand.then { state.cleared() }).filter { state.chips.getValue(seat) > 0 }
+        state.won != null -> if (seat in state.bettors) listOf(nextHand.together { state.cleared() }) else emptyList()
         state.toInsure.isNotEmpty() -> if (seat in state.toInsure) state.answers(seat) else emptyList()
         state.toPlay.isEmpty() -> if (seat in state.toBet) state.wagers(seat) else emptyList()
         seat == state.playing.owner -> state.plays(state.playing)
