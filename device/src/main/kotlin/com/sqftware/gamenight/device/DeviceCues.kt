@@ -75,6 +75,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         Cue.PEN_USED -> listOf(R.raw.pen_1, R.raw.pen_2, R.raw.pen_3)
         Cue.TRAY_SHAKEN -> listOf(R.raw.tray_1)
         Cue.WHEEL_SPUN -> listOf(R.raw.wheel_1)
+        Cue.PROP_HIT -> listOf(R.raw.claves_1)
         Cue.TIME_UP -> listOf(R.raw.time_up_1)
         Cue.KNOCK -> listOf(R.raw.knock_1)
         Cue.BUST -> listOf(R.raw.bust_1)

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.movesShown
@@ -72,7 +73,8 @@ class HeardAlikeTest {
         val heard = moves(was, shown).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
-        val app = (heard - UNHEARD).map { it.name }.sorted().joinToString(",")
+        val hits = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.hits }
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + hits).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) } }}")
     }
 

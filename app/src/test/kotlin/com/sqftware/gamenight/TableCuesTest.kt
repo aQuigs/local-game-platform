@@ -12,6 +12,8 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.table.Checker
+import com.sqftware.gamenight.table.ChipDrop
+import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Dye
@@ -30,12 +32,14 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -345,6 +349,27 @@ class TableCuesTest {
         show(link, dice(4, 4, times = 2))
 
         assertEquals(listOf(listOf(Cue.DICE_ROLLED), emptyList()), listOf(cues.heard, cues.felt))
+    }
+
+    @Test
+    fun aPropIsHeardEachTimeThatItHitsSomethingAndNotAfterwards() = runTest {
+        fun set(prop: Prop, times: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(prop), kind = PieceKind.PROP, rolls = listOf(times)))))
+        val link = WrittenLink(set(Climb(), 0))
+        follow(link)
+
+        show(link, set(Climb(to = 3), 1))
+        assertEquals(listOf(Cue.PROP_HIT), cues.heard)
+        advanceTimeBy(Climb.STEP.milliseconds)
+        runCurrent()
+        assertEquals(2, cues.heard.size)
+        wait(5)
+        assertEquals(3, cues.heard.size)
+
+        val chip = ChipDrop(List(ChipDrop.ROWS) { it % 2 })
+        show(link, set(chip, 2))
+        assertEquals(3, cues.heard.size)
+        advanceTimeBy(chip.millis.milliseconds)
+        assertEquals(List(3 + ChipDrop.ROWS) { Cue.PROP_HIT }, cues.heard)
     }
 
     @Test

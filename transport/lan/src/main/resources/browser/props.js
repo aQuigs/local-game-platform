@@ -1,11 +1,11 @@
 // What moves on the set of a game show, as the app's PropFace and Prop have it. Lengths are in cells, of which all of a set is so many wide
 import { h } from './dom.js';
+import { HITTING, STEPPING } from './heard.js';
 
 const WIDE = 84;
 
-// How many rows of pegs a chip falls past, and how long from one to the next, in milliseconds
+// How many rows of pegs a chip falls past
 const ROWS = 13;
-const HITTING = 300;
 
 // How far down a chip is held, hits the first peg, and lies in the end, and how far it is to the next row of pegs
 const HELD = 4.5;
@@ -21,7 +21,6 @@ const PULL = ROW * 3;
 const ROLL = 20;
 
 const STEPS = 25;
-const STEPPING = 220;
 const FALLING = 1200;
 
 // How tall the climber is

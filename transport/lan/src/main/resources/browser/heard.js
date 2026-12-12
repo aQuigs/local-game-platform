@@ -20,6 +20,11 @@ const MOVED = {
 // What can be taken off a board
 const TAKEN = Object.values(MOVED).flat().filter((kind) => !RACKED.includes(kind));
 
+// How long a chip takes from one peg to the next, and from the last to the bottom, and a climber to take a step, in milliseconds
+export const HITTING = 300;
+const LANDING = 360;
+export const STEPPING = 220;
+
 const write = JSON.stringify;
 const isOnBoard = ({ place }) => place?.type === 'cell';
 
@@ -96,6 +101,14 @@ function hasMoved(of, before, now) {
 }
 
 const staked = ({ piles }) => write(piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
+
+/** When something is heard of a prop, in milliseconds from its start, as the app's `Prop.hits`. */
+export function hits({ type, path = [], from = 0, to = from }) {
+    if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
+
+    const last = (path.length - 1) * HITTING;
+    return path.length ? [...path.slice(1).map((_, peg) => (peg + 1) * HITTING), last + LANDING] : [];
+}
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */
 export function heard(was, shown) {

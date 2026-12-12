@@ -42,6 +42,10 @@ enum class Cue {
     PIGS_ROLLED,
     TRAY_SHAKEN,
     WHEEL_SPUN,
+
+    /** What moves by itself on the set of a game show has hit something, or taken a step. */
+    PROP_HIT,
+
     KNOCK,
     BUST,
     BLAST,
