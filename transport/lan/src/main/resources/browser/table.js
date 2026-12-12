@@ -517,7 +517,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
     // What is drawn whole, or a hand laid down in the middle, takes the height of another row
     const isCrowded = wholes.length || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
-    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}` },
+    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}`, 'data-match': showing.match },
         h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: act.read }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
@@ -528,7 +528,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
             h('div', { class: 'controls' },
                 seatName(near),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
-                hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && h('button', { class: 'sort', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
+                hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && h('button', { class: 'sort order', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
                 h('span', { class: 'hint', 'aria-live': 'polite' }, hint()),
                 offer.bid && bidder(),

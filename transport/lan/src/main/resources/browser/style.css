@@ -16,8 +16,8 @@
     --ivory: #e9d9b4;
     --colors: conic-gradient(var(--red) 0 60deg, var(--yellow) 0 120deg, var(--green) 0 180deg, var(--blue) 0 240deg, var(--white) 0 300deg, var(--black) 0);
 
-    /* A card in the middle of the table. Others are measured by it */
-    --base: clamp(44px, min(13vw, 10.5vh), 92px);
+    /* A card in the middle of the table. Others are measured by it, and fit.js has them all fit */
+    --base: max(34px, calc(clamp(44px, min(13vw, 10.5vh), 92px) * var(--shrunk, 1)));
     --card: var(--base);
 }
 
@@ -59,6 +59,8 @@ body {
     background: radial-gradient(ellipse at 50% 40%, #0000 65%, #0004) fixed, radial-gradient(ellipse at 50% 40%, var(--felt-highest), var(--felt) 65%) fixed;
     color: var(--cream);
     font: 16px/1.4 system-ui, sans-serif;
+    /* What flies may go past the edge */
+    overflow-x: clip;
 }
 
 h1, h2, h3, p, ol { margin: 0; padding: 0; }
@@ -166,13 +168,13 @@ a { color: var(--gold); }
 /* On a phone, what is said of the game has a line of its own */
 @media (max-width: 480px) {
     .table header { flex-wrap: wrap; gap: 2px 8px; }
-    .table header strong { flex: 1; }
+    .table header strong { flex: 1; min-width: 0; line-height: 1.1; hyphens: auto; }
     .table header span { order: 1; flex-basis: 100%; }
     .table header span:empty { display: none; }
-    .table header button { padding-inline: 10px; }
+    .table header button { padding-inline: 8px; }
 }
 
-.table.crowded { --base: clamp(40px, min(10.6vw, 7.4vh), 92px); --card: var(--base); }
+.table.crowded { --base: max(34px, calc(clamp(40px, min(10.6vw, 7.4vh), 92px) * var(--shrunk, 1))); --card: var(--base); }
 
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
 /* A fan of backs is as narrow as it has to be */
@@ -180,6 +182,8 @@ a { color: var(--gold); }
 .table { -webkit-user-select: none; user-select: none; }
 .seat, .shared, .near { display: flex; flex-direction: column; align-items: center; gap: var(--gap); min-width: 0; }
 .seat { flex: 1 1 0; }
+/* What a seat plays to a trick is as large as what any other does */
+.far .group.middle { --card: min(var(--base), calc((100vw - 40px) / var(--seats) - 12px)); }
 /* Its piles, so many cards long laid end to end, take about three lines before they shrink */
 .shared { flex: 1 0 auto; justify-content: center; --card: clamp(32px, calc(240vw / var(--length)), var(--base)); }
 .notice { min-height: 1.6rem; font-size: 1.15rem; line-height: 1.6rem; font-weight: 700; text-align: center; }
@@ -193,7 +197,8 @@ a { color: var(--gold); }
 .far .name span { overflow: hidden; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
 /* It comes and goes, as with a peek, so it moves nothing */
 [data-beside-hand=true] .far .facts { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50%; overflow: hidden; max-width: 20vw; padding: 0 .5em; border-radius: 99px; background: var(--tag, var(--felt)); white-space: nowrap; text-overflow: ellipsis; }
-.far .secret { --tag: var(--gold); color: var(--ink); font-weight: 700; }
+.far .secret { --tag: var(--gold); color: var(--gold); font-weight: 700; }
+[data-beside-hand=true] .far .secret { color: var(--ink); }
 .name.to-act span { color: var(--gold); font-weight: 700; }
 .name.to-act span::before { content: "● "; font-size: .7em; vertical-align: .15em; }
 .name.away span { opacity: .6; }
@@ -208,13 +213,35 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
 @media (max-width: 480px) {
     .controls { column-gap: 8px; }
+    /* The name has a line of its own, with what is told of its seat, so that no other wraps as that changes. Beside a board, the buttons have one */
+    .table:not(:has(.board, .keyboard, .shaker)) .controls {
+        row-gap: 2px;
+        &::before { content: ""; order: 1; flex-basis: 100%; }
+        > .name ~ * { order: 2; }
+        /* Or they would go to another line before fit.js has them shrink. Four need the room of the button that sorts a hand */
+        > .buttons { max-width: calc(100% - 8px); }
+        > .sort ~ .buttons:not(:has(> :nth-child(4))) { max-width: calc(100% - 7.6rem); }
+        &:has(.buttons > :nth-child(4)) > .order { display: none; }
+    }
     .sort { padding-inline: 8px; }
     .hint { flex: 1 1 6.5em; min-width: 0; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
     .hint:has(~ .buttons > *) { flex-basis: 0; }
     .hint ~ .buttons { flex: 0 1 auto; margin-left: auto; }
 }
-.buttons { display: flex; flex: 1 1 auto; min-height: 42px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: calc(var(--base) * 1.2); }
+/* What a seat has played lies beside what it has won where there is little height */
+@media (max-width: 480px) and (max-height: 700px) {
+    .table:has(.hand) { gap: 4px; }
+    .table:has(.hand) .near { flex-flow: row wrap; justify-content: center; }
+    .near > .hand { padding-top: 6px; }
+}
+/* As large as fit.js finds that its words may be on one line */
+.buttons { display: flex; flex: 1 1 auto; align-items: flex-end; justify-content: flex-end; gap: 6px; min-width: 0; min-height: 42px; font-size: calc(1rem * var(--words, 1)); }
+.buttons button { flex: none; padding: 8px 1em; white-space: nowrap; }
+/* More than a line has room for */
+.buttons:has(> :nth-child(5)) { flex-wrap: wrap; }
+.buttons:has(> :nth-child(5)) button { padding-block: 6px; font-size: .9em; }
+/* Never too small to read and to hit */
+.hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: max(48px, calc(var(--base) * 1.2)); }
 
 /* Piles */
 
@@ -347,9 +374,9 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .table:has(.board) :is(.far, .near) .pile:not(.deeds, .pictureCards, .phrases) .card.empty { height: var(--card); border-radius: 50%; }
 @media (max-width: 480px) {
     /* With a line to themselves whether there are any or not, for the board to stay where it is */
-    .table:has(.board, .keyboard, .shaker) .buttons { flex: 0 0 100%; flex-wrap: nowrap; min-height: 42px; }
-    .table:has(.board, .keyboard, .shaker) .buttons button { padding-inline: 12px; white-space: nowrap; }
-    .table:has(.board) .buttons:has(> :nth-child(4):last-child) button { padding-inline: 8px; font-size: .9rem; }
+    .table:has(.board, .keyboard, .shaker) .buttons { flex: 0 0 100%; flex-wrap: nowrap; }
+    .table:has(.board, .keyboard, .shaker) .buttons button { padding-inline: 12px; }
+    .table:has(.board) .buttons:has(> :nth-child(4):last-child) button { padding-inline: 8px; }
     .table:has(.board) .buttons:has(> :nth-child(9)) button { padding-inline: 8px; }
     .table:has(.board) .buttons:has(> :nth-child(11)) button { flex: 1; padding-inline: 0; }
 }
@@ -474,7 +501,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .painted .cell .slot { z-index: 1; }
 .painted .card.man { width: calc(var(--card) * var(--fill)); height: calc(var(--card) * var(--fill)); margin: 0; }
 .painted .cell.can::after { z-index: 1; border-radius: 99px; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
-.board.pits { --room: calc((100dvh - 250px) / var(--rows)); --tall: .9; --fill: .27; border-color: #cfae7c; background: url(pits.webp) 0 0 / 100% 100%; }
+.board.pits { --room: calc((100dvh - 292px) / var(--rows)); --tall: .9; --fill: .27; border-color: #cfae7c; background: url(pits.webp) 0 0 / 100% 100%; }
 .pits .cell { margin: calc(var(--card) * .054) calc(var(--card) * .104); }
 .pits .heap > b { position: absolute; z-index: 2; top: -2px; right: -2px; min-width: 1.6em; padding: 0 .4em; border-radius: 99px; background: var(--felt); font-size: .8rem; line-height: 1.6; }
 .pits .heap .slot { --half: calc(var(--card) * var(--fill) / 2); position: absolute; left: calc(50% + var(--x) * (50% - var(--half)) - var(--half)); top: calc(50% + var(--y) * (50% - var(--half)) - var(--half)); }
@@ -815,7 +842,7 @@ div.cell.fan { pointer-events: none; }
         .board.wide { --most: calc(min(66vw, 100vw - 340px) / var(--columns)); }
         /* On one line in what that leaves them on a phone */
         &:has(.wide) .buttons { flex: 0 0 100%; flex-wrap: nowrap; }
-        &:has(.wide) .buttons button { padding-inline: min(16px, 1vw); white-space: nowrap; }
+        &:has(.wide) .buttons button { padding-inline: min(16px, 1vw); }
         .shared { grid-area: 1 / 1 / 4; }
         .near { justify-content: flex-end; }
         .far .group { --card: clamp(36px, 10dvh, 76px); }
@@ -848,7 +875,7 @@ div.cell.fan { pointer-events: none; }
             /* All on one line */
             & header { column-gap: 4px; }
             & header button { padding-inline: 6px; font-size: .8rem; }
-            .buttons button { padding-inline: 8px; font-size: .9rem; }
+            .buttons button { padding-inline: 8px; }
             .far .name { flex-wrap: nowrap; }
         }
         @media (max-height: 700px) and (orientation: portrait) {
@@ -1197,8 +1224,6 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 /* Any of those can be moved, so that a ring around each would say nothing */
 .sets .racked:has(.whole:not(.untold)) .cards, .hand .racked:has(.whole:not(.untold)) { border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 2px 8px #0008; }
 @media (max-width: 480px) {
-    .controls:has(+ .hand .racked) .buttons { flex-wrap: nowrap; }
-    .controls:has(+ .hand .racked) .buttons button { padding-inline: 14px; white-space: nowrap; }
     .controls:has(+ .hand .racked) .name { flex: 0 1 auto; min-width: 0; overflow: hidden; }
     .controls:has(.buttons > :nth-child(2)):has(+ .hand .racked:not(.wooden)) :is(.sort, .hint) { display: none; }
 }
@@ -1242,8 +1267,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     }
     @media (max-width: 480px) {
         .buttons:has(> :nth-child(4)) { justify-content: flex-end; gap: 4px; }
-        .buttons:has(> :nth-child(4)) button { padding-inline: 6px; font-size: .8rem; }
-        .buttons:has(> :nth-child(5)) button { padding-inline: 4px; font-size: .7rem; }
+        .buttons:has(> :nth-child(4)) button { padding-inline: 6px; }
     }
     @media (orientation: landscape) {
         .board { --most: calc(58vw / var(--columns)); }
@@ -1460,7 +1484,7 @@ button.card.can:hover { transform: translateY(-4px); }
     .far:has(> :nth-child(6)) ~ .shared .studio { --room: calc((100dvh - 342px) / var(--rows)); }
     /* Room for two lines of each, so that the cards stay where they are */
     [data-beside-hand=true] .buttons { min-height: 74px; }
-    [data-beside-hand=true] .buttons button { padding: 6px 9px; font-size: .8rem; }
+    [data-beside-hand=true] .buttons button { padding: 6px 9px; font-size: .8em; }
     [data-beside-hand=true] .hint { font-size: .9rem; }
     [data-beside-hand=true] .notice { min-height: 2.6rem; font-size: 1.05rem; line-height: 1.3rem; }
     [data-beside-hand=true] .table .far .name { flex-flow: row; min-height: 0; }

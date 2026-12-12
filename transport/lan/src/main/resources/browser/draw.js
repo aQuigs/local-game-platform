@@ -1,5 +1,6 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
 import { h, update } from './dom.js';
+import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
 import { LOOKS, drawPiece } from './pieces.js';
@@ -16,6 +17,7 @@ export function draw(page, state, offer, { reading, chatting, medium, ...mine },
 
     flying(page, () => {
         update(page, fresh);
+        fitTable();
         laySets();
     });
 }

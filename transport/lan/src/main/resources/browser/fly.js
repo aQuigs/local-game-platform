@@ -225,7 +225,8 @@ export function flying(page, change) {
         const gained = Math.max(count - was.count, 0);
         const fresh = cards.filter(({ node }) => come.has(node));
 
-        for (const card of fresh.length || !gained ? fresh : cards.slice(-gained)) {
+        // Where every face was there before, what has come lies under them, unless the deck has two of a face
+        for (const card of fresh.length || !gained ? fresh : cards.slice(-gained).filter(({ face }) => !face || of || source?.face === face)) {
             // On a square, one that came from nowhere in place of another is that one, turned over, unless it is from a rack
             const [turned] = card.cell?.matches('.table:not(:has(.hand .racked)) .squares .cell') && !gained && !come.get(card.node) ? was.cards : [];
             if (turned) {
