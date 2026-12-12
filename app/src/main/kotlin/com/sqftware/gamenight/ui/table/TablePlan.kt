@@ -118,7 +118,7 @@ data class Spot(
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
-        held && look.rack != null -> pile.pieces.indices.toList().arranged(kept, pile.pieces)
+        held && look.rack != null -> pile.pieces.indices.toList().arranged(kept, pile.pieces, refills = look.isShuffled)
         held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow)) { pile.pieces[it] })
         else -> pile.pieces.indices.toList()
     }

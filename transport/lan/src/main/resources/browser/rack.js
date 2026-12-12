@@ -7,12 +7,15 @@ let shown = [];
 
 /**
  * Which of a hand's tiles stands in each place of its rack, as the app's `RackGround` has it: what is new comes last, and while its player is laying
- * some of it, what has left keeps its place, to be taken back. It is `sorted` only as its player chooses another order.
+ * some of it, what has left keeps its place, to be taken back. With many new at once it has been dealt, and is as it came, unless it `refills` as
+ * it is played. It is `sorted` only as its player chooses another order.
  */
-export function onRack(pieces, sorted, order, isLaying) {
+export function onRack(pieces, sorted, order, isLaying, refills) {
     const tiles = pieces.map((piece) => JSON.stringify(piece));
     const isSorting = by && by !== order;
-    if (isSorting || (tiles.length && !kept.some((tile) => tiles.includes(tile)))) kept = [];
+    const added = tiles.filter((tile) => !kept.includes(tile)).length;
+    const isDealt = !refills && added > Math.max(1, Math.floor(tiles.length / 3));
+    if (isSorting || isDealt || (added && added === tiles.length)) kept = [];
     by = order;
 
     const left = isSorting ? [...sorted] : [...pieces.keys()];

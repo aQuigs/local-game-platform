@@ -1197,8 +1197,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     &.of-12 { color: #57595b; }
 }
 .half + .half::before { content: ""; position: absolute; inset: -1px 12% auto; border-top: max(1px, calc(var(--card) * .04)) solid var(--die-spot); opacity: .6; }
-:is(.dominoes, .racked, .phrases):not(.fanned, .sets *) .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); }
-:is(.dominoes, .racked, .phrases):not(.fanned) .slot, .hand :is(.dominoes, .racked, .phrases) .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: var(--card); }
+:is(.racked, .phrases):not(.fanned, .sets *) .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+:is(.racked, .phrases):not(.fanned) .slot, .hand :is(.racked, .phrases) .cards:has(> :nth-child(7)) .slot:not(:last-child) { flex: none; width: var(--card); }
 /* Of wood */
 .card.letter-tile { position: relative; flex: none; height: var(--card); border: 0; border-radius: 6%; background: repeating-radial-gradient(circle at 30% 140%, #8a623824 0 1px, #0000 2px 14%), var(--wood, #e6d0a8); box-shadow: inset 0 0 0 1px #fff8, inset -1px -2px #9c7a4e, 0 1px 2px #0008; color: #1b1b1d; container-type: inline-size; }
 .letter-tile.wood-1 { --wood: #dfc89e; }
@@ -1211,13 +1211,12 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .card.bag, .stack .deep .card.bag { flex: none; height: calc(var(--card) * 1.1); border: 0; background: none; box-shadow: none; }
 .bags .card.empty { height: calc(var(--card) * 1.1); visibility: hidden; }
 .card.bag svg { width: 100%; height: 100%; }
-.hand:has(.dominoes) { --card: min(calc(var(--base) * .9), 50px); }
-.far :is(.dominoes, .racked), .group > :is(.dominoes, .racked).stack { --card: calc(var(--base) * .5); }
-.hand :is(.dominoes, .racked, .phrases) .cards:has(> :nth-child(7)) { row-gap: var(--gap); padding-right: 0; }
-.hand .dominoes:has(.cards > :nth-child(8)) { --card: min(calc(var(--base) * .9), 50px, calc((100vw - 32px) / 8 - var(--gap))); }
+.far .racked, .group > .racked.stack { --card: calc(var(--base) * .5); }
+.hand :is(.racked, .phrases) .cards:has(> :nth-child(7)) { row-gap: var(--gap); padding-right: 0; }
 /* Ivory plastic, with a number in its upper half and a hollow in the lower */
 .racked { --high: 1.36; --tiers: 2; --back: #13275d; --shelf: #1d3c8f; --lip: #3f62bd; }
-.racked.wooden { --high: 1; --tiers: 1; --back: #5e3a1a; --shelf: #8f5a2b; --lip: #b98450; }
+.racked:is(.wooden, .dominoes) { --high: 1; --tiers: 1; --back: #5e3a1a; --shelf: #8f5a2b; --lip: #b98450; }
+.racked.dominoes { --high: 2; }
 .racked.triominoes { --high: .866; --back: #30261d; --shelf: #4a3a2c; --lip: #75685c; }
 .card.tile, .racked .card.empty { height: calc(var(--card) * var(--high)); border-radius: calc(var(--card) * .1); }
 .card.tile { flex: none; border: 0; background: linear-gradient(#fbf6e6, #efe6cc); box-shadow: inset 0 calc(var(--card) * -.06) #c9bc98, inset 0 0 0 max(1px, calc(var(--card) * .02)) #c9bc98, 0 2px 3px #0007; color: #1d1d1f; font: 900 calc(var(--card) * .66)/1 "Arial Rounded MT Bold", ui-sans-serif, system-ui, sans-serif; }
@@ -1260,6 +1259,12 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     .table .hand:has(.racked .slot) { --across: 13; }
 }
 .table .hand:has(.wooden .slot) { --across: 7.2; }
+/* All that are dealt in a single row if they fit, and where many lanes take the room */
+.hand:has(.dominoes) { --across: 8.2; }
+.table:has(.lane:nth-child(6)) .hand:has(.dominoes), .hand:has(.dominoes .slot:nth-child(21)) { --across: 10; }
+@media (min-width: 640px) {
+    .table:has(.hand) .hand:has(.dominoes .slot) { --across: 15; --card: min(45px, calc((100vw - 48px) / var(--across) - 1px)); }
+}
 .hand .racked { --row: calc(var(--card) * var(--high) + var(--gap)); width: min(100%, 720px); max-width: none; padding: 8px 8px 0; border-radius: 8px; background: repeating-linear-gradient(#0000 0 calc(var(--row) - var(--gap)), var(--lip) 0 calc(var(--row) - var(--gap) + 1px), var(--shelf) 0 var(--row)) 0 8px, var(--back); box-shadow: 0 4px 10px #0008; }
 .hand .racked .card.empty:not(.whole) { visibility: hidden; }
 .hand .racked .slot { min-height: calc(var(--card) * var(--high)); }

@@ -170,7 +170,7 @@ object MexicanTrain : Game<MexicanTrainState> {
         val dealt = each * everyone.size
         val hands = tiles.take(dealt).chunked(each) { hand -> hand.sortedWith(compareBy({ it.first }, { it.second })) }
 
-        return deal(engine, hands, tiles.drop(dealt), starter, rules, random.nextLong()).copy(scores = scores)
+        return deal(engine, hands, tiles.drop(dealt), starter, rules, random.nextLong()).copy(scores = scores, notice = Notice(if (round == 1) "goes first, picked at random" else "is next to go first", starter))
     }
 
     private fun MexicanTrainState.plays(seat: Seat): List<Choice<MexicanTrainState>> {

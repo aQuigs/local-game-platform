@@ -306,7 +306,7 @@ private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpri
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
 
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
-private val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()
+internal val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()
 
 /** A piece of this pile, whose cards may not be of the table's deck. */
 @Composable

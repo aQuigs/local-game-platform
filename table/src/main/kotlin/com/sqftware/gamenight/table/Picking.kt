@@ -22,6 +22,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Whether it shows what can be touched, or leaves its player to find out. */
     val showsMoves = !view.hidesMoves
 
+    private val spread = view.piles.filter { it.layout == PileLayout.SPREAD }.map { it.id }
+
     private val live = live.toSet()
     private val piles = view.piles.associate { it.id to it.pieces }
     private val cells = view.piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }
@@ -98,6 +100,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val sources: Set<PileId> = plays.map { it.from }.toSet() + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps })
 
     val picks: Boolean = sources.isNotEmpty()
+
+    /** Whether the pile touched for this [move] shows that it can be. One to draw from always does, unless a hand is played from before it draws: whether that has what fits is for its player to see. */
+    fun shows(move: Move): Boolean = showsMoves || move is Move.Flip && (move.to !in sources || move.to !in spread)
 
     /** Piles that go whole to one of several others, so that a touch on one only picks it up. */
     val lifts: Set<PileId> = taken.groupBy { it.from }.filterValues { it.size > 1 }.keys - sources

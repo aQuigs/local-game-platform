@@ -278,6 +278,18 @@ class PickingTest {
     }
 
     @Test
+    fun aTableThatHidesMovesShowsWhereToDrawOnlyIfThereIsNoHandToPlayFromInstead() {
+        val draw = Move.Flip(heap, hand)
+        fun isShown(layout: PileLayout, vararg others: Move) =
+            Offer(view().let { it.copy(piles = it.piles.map { pile -> pile.copy(layout = layout) }, hidesMoves = true) }, listOf(draw, *others)).shows(draw)
+
+        assertTrue(isShown(PileLayout.SPREAD))
+        assertFalse(isShown(PileLayout.SPREAD, play(0)))
+        assertTrue("what is turned over beside its deck", isShown(PileLayout.FAN, play(0)))
+        assertFalse(Offer(view().copy(hidesMoves = true), aboveTheSix).shows(play(1)))
+    }
+
+    @Test
     fun aLoneLiveFlipAmongHeldMovesIsNotAllASeatCanDo() {
         val turn = Move.Flip(unseen, laid)
         val offer = Offer(view(), listOf(turn, Move.Flip(heap, laid)) + aboveTheSix, live = listOf(turn))

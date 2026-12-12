@@ -85,7 +85,7 @@ class OfferedAlikeTest {
         for (seed in 1..TABLES) {
             val random = Random(seed)
             val places = List(piles.size) { if (random.nextBoolean()) PilePlace.Cell(it, 0) else PilePlace.AtSeat }
-            val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place) })
+            val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place) }, hidesMoves = random.nextBoolean())
 
             ask("Made up, seed $seed", view, List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct(), fresh = true, random)
         }
@@ -192,6 +192,7 @@ class OfferedAlikeTest {
             "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions.sorted()) },
             "ready" to ready,
             "touches" to touches,
+            "shows" to touches.mapValues { (_, move) -> shows(move) },
         )
     }
 

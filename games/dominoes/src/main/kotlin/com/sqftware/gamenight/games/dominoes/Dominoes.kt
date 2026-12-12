@@ -93,13 +93,14 @@ object Dominoes : Game<DominoesState> {
         val everyone = seats(hands.size)
         val held = everyone.associateWith { hands[it.index] }
         val opening = opening(hands)
+        val starter = everyone.firstOrNull { opening in held.getValue(it) }
 
         return DominoesState(
             held,
             boneyard,
             listOf(start, left, right).associateWith { emptyList() },
-            turn = everyone.firstOrNull { opening in held.getValue(it) },
-            notice = null,
+            turn = starter,
+            notice = starter?.let { Notice("has the highest double and starts", it) },
             scores = everyone.associate { setOf(it) to 0 },
             rules,
             seed,
