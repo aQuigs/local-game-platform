@@ -86,8 +86,10 @@ sealed interface Screen {
         var setup: Setup by mutableStateOf(setup)
         val chat = ChatState(table.chat)
 
-        /** Whether the host is picking another game, which is [next] once it is picked and has yet to be set up. */
+        /** Whether the host is picking another game. */
         var changing: Boolean by mutableStateOf(false)
+
+        /** The game picked or voted for, while the host sets it up. */
         var next: Setup? by mutableStateOf(null)
     }
 

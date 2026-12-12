@@ -201,16 +201,19 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
         }
 
+        // Before the ballot, which stays open underneath until the winner is played
+        next != null -> NextSetupScreen(next, onChange = { screen.next = it }, onPlay = { model.change(screen, next) }, onBack = { screen.next = null }, onTell)
+
         ballot != null -> HostVote(
             place,
             ballot,
             model.favorites,
+            model.medium,
+            onMedium = { model.medium = it },
             onVote = table::vote,
-            onPlay = { winner -> model.change(screen, model.next(Catalog.first { it.name == winner })) },
+            onPlay = { winner -> screen.next = model.next(Catalog.first { it.name == winner }) },
             onCancel = table::callOffVote,
         )
-
-        next != null -> NextSetupScreen(next, onChange = { screen.next = it }, onPlay = { model.change(screen, next) }, onBack = { screen.next = null }, onTell)
 
         screen.changing -> ChangeGameScreen(
             Catalog,
