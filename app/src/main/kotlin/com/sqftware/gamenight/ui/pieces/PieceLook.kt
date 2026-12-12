@@ -45,7 +45,7 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     open val rise: Float get() = 0f
 
     /** The colors that a hand of them is sorted by, if it is by those. */
-    open val colors: List<Color>? get() = null
+    open val sortedBy: List<Color>? get() = null
 
     /** The rows that has, however few it holds. */
     open val tiers: Int get() = 1

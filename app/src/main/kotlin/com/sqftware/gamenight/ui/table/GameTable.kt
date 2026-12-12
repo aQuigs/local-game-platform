@@ -183,7 +183,7 @@ fun GameTable(
                 Mark(stringResource(R.string.table_shuffle), { keep(racks[plan.near.seat].shuffled()) }) { Icon(painterResource(R.drawable.shuffle), contentDescription = null, Modifier.size(16.dp)) }
             }
             if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
-                val colors = plan.hand.look.colors ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
+                val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->
                     rack?.run { keep(pile.pieces.sortedWith(by.comparator(ui.view.acesLow))) }
