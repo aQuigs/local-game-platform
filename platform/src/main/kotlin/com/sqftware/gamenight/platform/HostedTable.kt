@@ -37,6 +37,9 @@ class HostedTable(
 
     val night: Night get() = room.night
 
+    /** As [Room.seated]. */
+    val seated: Int get() = room.seated
+
     /** What a guest whose device does not find the table can type to reach it, known once the table is open. */
     val typed: StateFlow<List<String>> get() = reachedBy
 
@@ -89,9 +92,9 @@ class HostedTable(
         left.complete()
     }
 
-    /** Deals to everyone at the table, or goes back to the lobby when the game does not take that many, or they are no longer as many as it was [to] be dealt to. */
-    fun deal(to: Int? = null) {
-        if (!room.deal(to)) gather()
+    /** Deals to everyone at the table, or goes back to the lobby when the game does not take that many. */
+    fun deal() {
+        if (!room.deal()) gather()
     }
 
     /** Puts the game away, finished or not, and goes back to the lobby. */

@@ -232,7 +232,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
 
     when {
         link != null -> {
-            val role = Role.Host(onPlayAgain = { table.deal() }, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
+            val role = Role.Host(onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
             WithSettings(model) {
                 TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders) { model.notebooks[place.match, it] }
@@ -288,7 +288,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
                 onInvite = { model.invite(screen, it) },
                 onChangeGame = { screen.changing = true },
                 onVote = takeVote,
-                onDeal = { table.deal() },
+                onDeal = table::deal,
                 onClear = table::clearBoard,
                 onClose = model::home,
             )

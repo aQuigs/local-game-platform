@@ -12,7 +12,6 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -22,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.makeByTouch
+import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
@@ -231,8 +231,7 @@ class TableScreenTest {
     fun theMenuHasAWayOutOfTheGame() {
         show(host, over = false)
 
-        compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("End game").performClick()
+        compose.openAtTable("End game")
 
         compose.onNodeWithText("End this game?").assertExists()
     }
