@@ -186,7 +186,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
         if (!pile.pieces.length && placeOf(pile) === 'middle' && !touch(clicked).length) return null;
 
-        const { pile: kind } = lookOf(pile);
+        const { pile: kind, isOne } = lookOf(pile);
         const stacked = pile.layout === 'STACK';
         const isLoose = pile.layout === 'LOOSE';
         const fanned = isFanned(pile);
@@ -206,7 +206,7 @@ export function table({ place, showing, returning, chat }, offer, { order, notes
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), style: style({ count: slots.length }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips ? drawStacks(pile.chips) : drawChips(pile.chips),

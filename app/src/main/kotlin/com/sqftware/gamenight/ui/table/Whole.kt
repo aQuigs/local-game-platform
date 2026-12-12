@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.table.Gallows
@@ -20,7 +21,7 @@ import com.sqftware.gamenight.table.PileView
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE, PieceKind.POND)
+internal val PileView.isWhole: Boolean get() = kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TRAY)
 
 /** How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another. */
 internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
@@ -33,11 +34,12 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.LETTER_DIE -> LetterTray
         PieceKind.POND -> PondBoard
         PieceKind.PAD -> pads
+        PieceKind.TRAY -> TrayBehind
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
     }
 
     private val areAbreast = piles.size > 1 && width > high * 1.4f
-    private val room = high - Gap * piles.size
+    private val room = (high - Gap * piles.size).coerceAtLeast(0.dp)
     private val heights = if (areAbreast) listOf(min(width * 0.6f * piles.first().whole.aspect, room)) else piles.map { pile -> pile.whole.run { min(width * aspect, room * share) } }
 
     /** With a gap after each. */

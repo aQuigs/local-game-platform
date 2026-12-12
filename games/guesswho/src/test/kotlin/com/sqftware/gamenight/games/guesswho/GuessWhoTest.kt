@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Person
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -24,7 +25,7 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
     private val bea = Seat(1)
 
     /** Ann's turn, with Ann as Alex and Bea as Susan. */
-    private val start = GuessWhoState(forgives = false, secrets = listOf(Person.ALEX, Person.SUSAN), turn = ann, ready = setOf(ann, bea))
+    private val start = GuessWhoState(forgives = false, secrets = listOf(Person.ALEX, Person.SUSAN), turn = ann, falls = Person.entries.indices.toList(), ready = setOf(ann, bea))
 
     private fun GuessWhoState.after(move: Move, seat: Seat = turn) = GuessWho.play(this, seat, move)
 
@@ -34,7 +35,7 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
 
     private fun GuessWhoState.moves(seat: Seat) = GuessWho.legalMoves(this, seat)
 
-    private fun GuessWhoState.shows(seat: Seat) = GuessWho.view(this, seat).piles.associate { it.id to it.pieces.single() as Portrait? }
+    private fun GuessWhoState.shows(seat: Seat) = GuessWho.view(this, seat).piles.filter { it.kind == PieceKind.PORTRAIT }.associate { it.id to it.pieces.single() as Portrait? }
 
     @Test
     fun seatsAreNeverTheSamePerson() {
@@ -75,6 +76,25 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
         assertTrue(flipped.shows(bea).values.filterNotNull().all { it.isUp })
         assertEquals(start, flipped.flipping(people))
     }
+
+    private fun GuessWhoState.fallen(seat: Seat) = GuessWho.view(this, seat).piles.single { it.kind == PieceKind.TRAY }.pieces.withIndex().filterNot { (_, piece) -> (piece as Portrait).isUp }.map { it.index }
+
+    @Test
+    fun aSeatSeesHowManyTheOtherHasFlippedDownAndNotWho() {
+        val dealt = GuessWho.start(2, Rules.DEFAULT, seed = 1).copy(turn = ann, ready = setOf(ann, bea))
+        val people = listOf(Person.BILL, Person.TOM)
+        val others = listOf(Person.ALEX, Person.SUSAN)
+
+        assertEquals(emptyList<Int>(), dealt.fallen(bea))
+        assertEquals(2, dealt.flipping(people).fallen(bea).size)
+        assertEquals(dealt.flipping(people).fallen(bea), dealt.flipping(others).fallen(bea))
+        assertEquals(dealt.flipping(people.take(1)).fallen(bea), dealt.flipping(people).flipping(people.take(1)).fallen(bea))
+        assertEquals(emptyList<Int>(), dealt.flipping(people).fallen(ann))
+        assertTrue(GuessWho.view(dealt, bea).piles.single { it.kind == PieceKind.TRAY }.pieces.all { (it as Portrait).person == null })
+    }
+
+    @Test
+    fun whichSeemToFallIsRandom() = assertNotEquals(GuessWho.start(2, Rules.DEFAULT, seed = 1).falls, GuessWho.start(2, Rules.DEFAULT, seed = 2).falls)
 
     @Test
     fun onlyTheSeatWhoseTurnItIsCanMoveUntilItEndsIt() {

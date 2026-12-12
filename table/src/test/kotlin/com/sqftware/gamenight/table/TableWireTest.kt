@@ -282,6 +282,7 @@ class TableWireTest {
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
+        assertEquals("""{"type":"portrait","person":null,"frame":"RED"}""", written(Portrait(person = null, Frame.RED)))
     }
 
     @Test

@@ -42,7 +42,7 @@ fun TableView.keptFrom(theirs: Map<Seat, TableView>): TableView = copy(
     piles = piles.map { pile ->
         val own = theirs[pile.id.seat] ?: return@map pile
 
-        pile.copy(pieces = pile.pieces.mapIndexed { position, card -> card.takeIf { own[PiecePlace(pile.id, position)] != null } })
+        pile.copy(pieces = pile.pieces.mapIndexed { position, card -> card?.seenAlsoAs(own[PiecePlace(pile.id, position)]) })
     },
 )
 

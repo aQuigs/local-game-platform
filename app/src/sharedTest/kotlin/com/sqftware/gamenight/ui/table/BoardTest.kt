@@ -20,6 +20,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -74,6 +75,7 @@ import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Frame as Stand
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
@@ -144,6 +146,31 @@ class BoardTest {
 
             assertEquals("row $row", onCell(0, row).getUnclippedBoundsInRoot().top.value, inIt.top.value, 1f)
         }
+    }
+
+    @Test
+    fun aTrayAcrossTheTableIsSeenOverTheBoardOnASmallPhone() {
+        val mine = List(25) { PileView(cell(it % 5, it / 5), "", PileLayout.STACK, listOf(Portrait(Person.ALEX, Stand.RED)), PilePlace.Cell(it % 5, it / 5, Shade.RED_TRAY), kind = PieceKind.PORTRAIT) }
+        val seats = seats(2).map { SeatUi(it, "Player ${it.index}", toAct = it.index == 0, here = it.index == 0) }
+        val card = PileView(PileId("card", Seat(1)), "", PileLayout.STACK, listOf(null), kind = PieceKind.PORTRAIT)
+        val theirs = PileView(PileId("tray", Seat(1)), "9 flipped down", PileLayout.ROW, List(24) { Portrait(person = null, Stand.BLUE, isUp = it > 8) }, kind = PieceKind.TRAY)
+
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
+                GameTable(TableUi(TableView(mine + card + theirs, Notice("Ask"), seats.map { Fact("Faces up", "15", setOf(it.seat)) }), seats, emptyMap()), onMove = { _, _ -> }, Modifier.padding(8.dp))
+            }
+        }
+
+        val tray = compose.onNodeWithContentDescription("9 flipped down").getUnclippedBoundsInRoot()
+        val corner = onCell(0, 0).getUnclippedBoundsInRoot()
+
+        assertTrue("$tray is too low to make out", tray.bottom - tray.top >= 48.dp)
+        assertTrue("$tray is over $corner", tray.bottom <= corner.top)
+        assertTrue("$corner is too narrow to touch", corner.right - corner.left >= 44.dp)
+
+        // As in a split screen, which has no height for it
+        phone = DpSize(400.dp, 250.dp)
+        onCell(0, 0).assertExists()
     }
 
     private fun onCell(column: Int, row: Int) = compose.onNodeWithTag(pileTag(cell(column, row)))
