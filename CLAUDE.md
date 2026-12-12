@@ -45,6 +45,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - War is played until one player has every card. Its rules: how many cards a war lays face down, whether everyone fights in it (off), and jokers that beat aces (off).
 - Naming: Shithead in the app, "Palace" in the store listing, where Play allows no profanity. Censored mode shows Poophead, and Liar for BS, so a screen passes all of a game's words through `Wording`.
 - A game's words are plain English in its module. Translating them would mean sending keys.
+- A game show is played by the rules of its US version, with the app as its host, so that nobody sits out. What it asks or shows comes with the app, written for it, since the shows' own is theirs.
 - Not yet: bots, and games not played with pieces in piles, such as party games.
 
 ## Don't

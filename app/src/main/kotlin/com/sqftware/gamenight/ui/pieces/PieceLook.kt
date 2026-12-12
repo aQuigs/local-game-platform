@@ -111,6 +111,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.BAG -> BagLook
     PieceKind.CAR -> CarLook
     PieceKind.SPINNER -> SpinnerLook
+    PieceKind.PANEL -> ShowLook
 }
 
 private val PosterLook = PhraseLook(aspect = 1.15f)
@@ -192,9 +193,10 @@ private object BagLook : PieceLook(R.string.words, aspect = 1.1f, corner = 0.2f,
 
 private val PegLook = NoLook(R.string.board)
 private val WordsLook = NoLook(R.string.words)
+private val ShowLook = NoLook(R.string.shows, R.plurals.panels_described)
 
-/** Of a pile that is drawn whole. */
-private class NoLook(called: Int) : PieceLook(called, aspect = 1f, corner = 0f, R.plurals.pieces_described) {
+/** Of a pile that is drawn whole, or takes up all of its place on a board. */
+private class NoLook(called: Int, described: Int = R.plurals.pieces_described) : PieceLook(called, aspect = 1f, corner = 0f, described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Unit
 }

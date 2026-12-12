@@ -1,0 +1,108 @@
+package com.sqftware.gamenight.games.dealornodeal
+
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
+    /** Mostly turning offers down, for some turns to come to the last two cases. */
+    override fun choose(snapshot: Snapshot, random: Random) = DealOrNoDeal.noDeal.takeIf { it in snapshot.moves && random.nextInt(8) > 0 } ?: super.choose(snapshot, random)
+
+    private val ann = Seat(0)
+    private val bob = Seat(1)
+
+    /** Ann is on stage, and case 1 has a penny, case 2 a dollar, and so on up to the million in case 26. */
+    private fun start(rules: Rules = Rules.DEFAULT) = DealOrNoDeal.start(2, rules, seed = 1).copy(turn = ann, cases = DealOrNoDeal.sums)
+
+    private fun DealState.played(move: Move, seat: Seat = turn) = DealOrNoDeal.play(this, seat, move)
+
+    /** With every offer turned down on the way to opening these. */
+    private fun DealState.opening(numbers: Iterable<Int>) = numbers.fold(this) { state, number -> state.ready().played(DealOrNoDeal.open(number)) }
+
+    private fun DealState.ready(): DealState = when (phase) {
+        Phase.CALLING -> checkNotNull(DealOrNoDeal.onward(this)).ready()
+        Phase.OFFERED -> played(DealOrNoDeal.noDeal).ready()
+        else -> this
+    }
+
+    private fun DealState.panel(id: String) = DealOrNoDeal.view(this, bob).piles.single { it.id.name == id }
+
+    @Test
+    fun theBankerCallsAfterAsManyCasesAsOnTheShow() {
+        val states = (2..25).runningFold(start().played(DealOrNoDeal.pick(1))) { state, number -> state.opening(listOf(number)) }
+
+        assertEquals(listOf(6, 11, 15, 18, 20, 21, 22, 23, 24), states.filter { it.phase == Phase.CALLING }.map { it.opened.size })
+    }
+
+    @Test
+    fun aSumThatIsFoundGoesDarkWhileItsCaseStandsOpen() {
+        val opened = start().played(DealOrNoDeal.pick(1)).opening(listOf(26))
+
+        assertEquals(setOf(0), opened.panel("sum25").faded)
+        assertEquals(emptySet<Int>(), opened.panel("sum0").faded)
+        assertEquals(listOf(Panel(PanelMake.OPEN_CASE, "$1,000,000")), opened.panel("case26").pieces)
+        assertTrue(opened.opening(listOf(2)).let { DealOrNoDeal.view(it, bob).piles }.none { it.id == DealOrNoDeal.case(26) })
+    }
+
+    @Test
+    fun whoeverDealsWinsTheOfferAndTheirCaseIsOpened() {
+        val offered = checkNotNull(DealOrNoDeal.onward(start().played(DealOrNoDeal.pick(1)).opening(2..7)))
+        assertEquals(listOf<Move>(DealOrNoDeal.deal, DealOrNoDeal.noDeal), DealOrNoDeal.legalMoves(offered, ann))
+
+        val sold = offered.played(DealOrNoDeal.deal)
+        assertEquals(listOf(offered.offers.single(), null), sold.won)
+        assertEquals(listOf(Panel(PanelMake.OPEN_CASE, "$.01")), sold.panel("podium").pieces)
+        assertEquals(listOf<Move>(DealOrNoDeal.comeOn), DealOrNoDeal.legalMoves(sold, bob))
+    }
+
+    @Test
+    fun offersGrowFromAFractionOfWhatACaseHoldsToNearlyAllOfIt() {
+        val calling = (2..25).runningFold(start().played(DealOrNoDeal.pick(26))) { state, number -> state.opening(listOf(number - 1)) }.filter { it.phase == Phase.CALLING }
+        val shares = calling.map { state -> checkNotNull(DealOrNoDeal.onward(state)).offers.last().toDouble() / (state.closed + 26).map { state.sum(it).toLong() }.average() }
+
+        assertTrue("$shares", shares.first() in 0.05..0.2 && shares.last() in 0.85..1.05)
+    }
+
+    @Test
+    fun theLastTwoCasesCanBeTraded() {
+        val last = start().played(DealOrNoDeal.pick(1)).opening(2..25).ready()
+        assertEquals(listOf(DealOrNoDeal.keep(last), DealOrNoDeal.trade(last)), DealOrNoDeal.legalMoves(last, ann))
+        assertEquals(listOf(Panel(PanelMake.CASE, "26")), last.panel("case26").pieces)
+
+        assertEquals(1, last.played(DealOrNoDeal.keep(last)).won.first())
+        assertEquals(100_000_000, last.played(DealOrNoDeal.trade(last)).won.first())
+    }
+
+    @Test
+    fun aFriendWhoIsTheBankerMakesTheOffers() {
+        val calling = start(Rules.DEFAULT.with(DealOrNoDeal.bankerOption, true)).played(DealOrNoDeal.pick(1)).opening(2..7)
+        assertNull(DealOrNoDeal.onward(calling))
+
+        val offers = DealOrNoDeal.legalMoves(calling, bob)
+        assertEquals(3, offers.size)
+
+        val offered = calling.played(offers.first(), bob)
+        assertEquals(Phase.OFFERED, offered.phase)
+        assertEquals(offers.first(), Move.Say(offered.offers.single().money))
+    }
+
+    @Test
+    fun theMostMoneyWinsOnceEveryoneHasHadATurn() {
+        val over = start().copy(turn = bob, won = listOf(500, 700), phase = Phase.OPENED, own = 1)
+        assertNull(DealOrNoDeal.outcome(over))
+
+        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), DealOrNoDeal.outcome(checkNotNull(DealOrNoDeal.onward(over))))
+    }
+}

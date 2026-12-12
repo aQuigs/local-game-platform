@@ -80,6 +80,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A numbered wheel that is part of its board. */
     SPINNER(isRolled = true),
+
+    /** Part of the set of a game show. */
+    PANEL(isHinged = true),
 }
 
 @Serializable

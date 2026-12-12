@@ -5,7 +5,7 @@ const RACKED = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'TRIOMINO'];
 
 // What is heard as a piece of each kind comes to another pile, but for cards, which the page has no sound for, and dice, which roll.js has
 const MOVED = {
-    TILE_MOVED: ['DOMINO', ...RACKED],
+    TILE_MOVED: ['DOMINO', 'PANEL', ...RACKED],
     CHECKER_MOVED: ['CHECKER', 'MARK', 'CHESSMAN', 'BLOCK', 'TOKEN', 'PEG', 'SOLDIER', 'CAR'],
     FLAP_MOVED: ['FLAP', 'PORTRAIT', 'TRAY'],
     BAG_USED: ['BAG'],

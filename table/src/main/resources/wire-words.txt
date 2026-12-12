@@ -149,3 +149,8 @@
 59 TableView signs:String=
 59 write signs:String=
 60 TableView hidesMoves:Boolean=
+61 PanelMake CASE OPEN_CASE PLAIN SUM
+61 PieceKind PANEL
+61 PrintedBoard STUDIO
+61 panel lead:String= make:PanelMake words:String=
+61 type panel

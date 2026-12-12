@@ -305,6 +305,8 @@ class TableWireTest {
             PrintedCard(Print.CAR_INSURANCE) to """{"type":"print","print":"CAR_INSURANCE"}""",
             Car(Dye.RED, listOf(Rider.PINK, Rider.BLUE), heading = 90) to """{"type":"car","color":"RED","riders":["PINK","BLUE"],"heading":90}""",
             Spinner(7) to """{"type":"spinner","number":7}""",
+            Panel(PanelMake.CASE, "7") to """{"type":"panel","make":"CASE","words":"7"}""",
+            Panel(PanelMake.SUM, "400", lead = "$") to """{"type":"panel","make":"SUM","words":"400","lead":"$"}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",
         )
 

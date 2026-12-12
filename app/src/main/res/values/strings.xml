@@ -11,6 +11,7 @@
     <string name="dice">Dice</string>
     <string name="tiles">Tiles</string>
     <string name="words">Words</string>
+    <string name="shows">Shows</string>
     <string name="key_space">Space</string>
     <string name="key_bat">Batman symbol</string>
     <string name="key_back">Delete</string>
@@ -266,6 +267,9 @@
     <plurals name="pieces_described">
         <item quantity="one">%1$s, %2$d piece</item>
         <item quantity="other">%1$s, %2$d pieces</item>
+    </plurals>
+    <plurals name="panels_described">
+        <item quantity="other">%1$s</item>
     </plurals>
     <plurals name="coins_described">
         <item quantity="one">%1$s, %2$d coin</item>

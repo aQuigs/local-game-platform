@@ -23,6 +23,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -36,6 +37,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -80,14 +82,24 @@ fun <T> MediumTabs(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (tabs.size > 1) {
-            PrimaryScrollableTabRow(tabs.indexOf(open), containerColor = Color.Transparent, edgePadding = 0.dp, minTabWidth = 0.dp) {
+            val selected = tabs.indexOf(open)
+
+            PrimaryScrollableTabRow(
+                selected,
+                containerColor = Color.Transparent,
+                edgePadding = 0.dp,
+                minTabWidth = 0.dp,
+                indicator = { TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(selected), width = Dp.Unspecified) },
+            ) {
                 for (tab in tabs) {
                     Tab(
                         tab == open,
                         onClick = { onMedium(tab) },
-                        text = { Text(stringResource(tab.look.called), style = MaterialTheme.typography.titleMedium, softWrap = false) },
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    ) {
+                        // Closer than tabs are by themselves, for all of them to fit across a phone
+                        Text(stringResource(tab.look.called), Modifier.padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium, softWrap = false)
+                    }
                 }
             }
         }
