@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.lobby.playerTag
@@ -31,6 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -323,9 +326,9 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     /** Bea loses a seat mid-game as [lost] has it and gets it back as [found] has it, to see what Ann did meanwhile and play on. */
-    private fun getsItsSeatBack(patience: Duration = 30.seconds, lost: () -> Unit, found: () -> Unit) {
+    private fun getsItsSeatBack(bea: GameNightModel = phone("Bea"), lost: () -> Unit, found: () -> Unit) {
         val ann = phone("Ann")
-        show(phone("Bea", patience = patience))
+        show(bea)
         ann.hostsWar()
         joinByTouch("Ann")
         awaitText("Waiting for Ann to deal")
@@ -358,7 +361,7 @@ class NearbyPlayTest : PhonesNearby() {
     @Test
     fun aGuestWhoGaveUpReconnectingGetsItsSeatBackByRejoining() = getsItsSeatBack(
         // Too little to ask even once for a seat that is lost
-        patience = 1.seconds,
+        phone("Bea", patience = 1.seconds),
         lost = {
             goOutOfRange()
             awaitText("Lost the connection to Ann's table.")
@@ -382,6 +385,23 @@ class NearbyPlayTest : PhonesNearby() {
         },
         found = { joinByTouch("Ann") },
     )
+
+    @Test
+    fun aGuestWhoseAppWasKilledMidGameGetsItsSeatBackFromHome() {
+        val seat = TestStore()
+        val killed = phone("Bea", seat = seat)
+
+        getsItsSeatBack(
+            killed,
+            lost = {
+                show(phone("Bea", seat = seat))
+                killed.viewModelScope.cancel()
+                awaitText("Rejoin Ann's table")
+                shoot("home-rejoin")
+            },
+            found = { tap("Rejoin Ann's table") },
+        )
+    }
 
     @Test
     fun aGuestGoneFromAFullTableIsOfflineToEveryoneElseUntilItIsBack() {

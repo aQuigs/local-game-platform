@@ -24,6 +24,7 @@ import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.TestUpdates
 import com.sqftware.gamenight.platform.Visit
+import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
@@ -75,6 +76,7 @@ abstract class PhonesNearby {
         patience: Duration = 30.seconds,
         neighborhood: Neighborhood = this.neighborhood,
         favorites: SavedFavorites = SavedFavorites(TestStore()),
+        seat: TestStore = TestStore(),
     ) = GameNightModel(
         neighborhood,
         internet,
@@ -85,6 +87,7 @@ abstract class PhonesNearby {
         SavedLook(TestStore()),
         SavedWording(TestStore()),
         SavedCueSettings(TestStore()),
+        Visits(seat),
         TestPresence(),
         updates,
         HandOrders(TestStore()),

@@ -146,6 +146,7 @@ class GameNightModel(
     private val looks: SavedLook,
     private val wordings: SavedWording,
     private val savedCues: SavedCueSettings,
+    private val visits: Visits,
     private val presence: Presence,
     private val updates: Updates,
     val handOrders: HandOrders,
@@ -196,6 +197,8 @@ class GameNightModel(
 
     val reachable: Flow<Boolean> = neighborhood.reachable
 
+    val rejoinable: Flow<OpenTable?> = visits.rejoinable
+
     // Once each time the app runs, until they choose one
     private var asksName = !player.isChosen
 
@@ -204,8 +207,6 @@ class GameNightModel(
 
     // The same friends play one game after another
     private var seatNames = emptyMap<Seat, String>()
-
-    private val visits = Visits()
 
     // How the last table this phone hosted left the night, which goes on at the next, whatever its game
     private var night = Night()

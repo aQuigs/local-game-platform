@@ -28,6 +28,7 @@ import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.Pinggy
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
                     SavedLook(Preferences(applicationContext, "look")),
                     SavedWording(Preferences(applicationContext, "wording")),
                     SavedCueSettings(Preferences(applicationContext, "cues")),
+                    Visits(Preferences(applicationContext, "seat")),
                     ServicePresence(applicationContext, applicationContext::tableNotice),
                     PlayUpdates(applicationContext),
                     HandOrders(Preferences(applicationContext, "hands")),

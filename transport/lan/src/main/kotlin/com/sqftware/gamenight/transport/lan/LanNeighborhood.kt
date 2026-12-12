@@ -153,7 +153,8 @@ class LanNeighborhood(
     override fun codeAt(typed: String): String? = browsers?.let { LanAddress.read(typed)?.code }
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
-        val at = LanAddress.read(table.id) ?: doors.value[table.id]?.address ?: throw IOException("No table ${table.id} has been found")
+        // A table found before the app was last closed is no longer among the doors
+        val at = LanAddress.read(table.id) ?: doors.value[table.id]?.address ?: LanAddress.read(table.at) ?: throw IOException("No table ${table.id} has been found")
 
         try {
             return visitOverSocket(at.host, at.port, connecting = { network.reaching(at.host, it) }) { line ->

@@ -4,11 +4,14 @@ import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import java.io.IOException
+import java.time.Duration
+import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -29,7 +32,9 @@ class VisitedTableTest {
     private val neighborhood = TestNeighborhood()
     private val kept = TestPresence()
     private val ann = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
-    private val visits = Visits()
+    private val store = TestStore()
+    private var now = Instant.EPOCH
+    private var visits = Visits(store) { now }
 
     private class Visiting(val table: VisitedTable, val job: Job) {
         val now get() = table.visit.value
@@ -46,7 +51,7 @@ class VisitedTableTest {
 
     private fun typed(): OpenTable = neighborhood.tableAt(ann.typed.value.single())!!
 
-    private suspend fun TestScope.visit(table: OpenTable? = null, over: Neighborhood = neighborhood): Visiting {
+    private suspend fun TestScope.visit(table: OpenTable? = null, over: Route = neighborhood): Visiting {
         val visited = visits.to(table ?: found())
         val job = backgroundScope.launch { visited.stay("Bea", 30.seconds, over, kept) }
         runCurrent()
@@ -57,6 +62,12 @@ class VisitedTableTest {
     /** Someone else at the table, so that a game goes on being dealt when Bea is not there. */
     private suspend fun TestScope.seatCy() {
         backgroundScope.visit(neighborhood, found(), "Cy").first.place()
+    }
+
+    /** Opens a table whose guests are told that it has [moved]. */
+    private fun TestScope.open(room: Room, moved: Flow<String?>) {
+        backgroundScope.launch { neighborhood.open(MutableStateFlow(Sign("Ann", Countdown.name)), { room.serve(it, moved) }) { awaitCancellation() } }
+        runCurrent()
     }
 
     private suspend fun TestScope.goOutOfRange() {
@@ -121,7 +132,103 @@ class VisitedTableTest {
     fun aGuestGetsItsSeatBackAtATableThatHasMoved() = atAnnsTable {
         val key = checkNotNull(visit().now.key)
 
-        assertEquals(key, visits.to(found().copy(at = "10.0.0.9")).key)
+        assertEquals(key, visit(found().copy(at = "10.0.0.9")).now.key)
+    }
+
+    @Test
+    fun anAppThatWasKilledMidGameGetsItsSeatBackByRejoining() = comesBack(backBy = { visits.rejoinable.first()!! }) { bea -> reopens(bea) }
+
+    @Test
+    fun aSeatIsOfferedOnlyWhileAGameMayBeHoldingIt() = atAnnsTable {
+        suspend fun offered() = visits.rejoinable.first()?.sign?.host
+
+        val bea = visit()
+        assertNull("in the lobby", offered())
+
+        ann.deal()
+        runCurrent()
+        assertEquals("Ann", offered())
+
+        bea.job.cancelAndJoin()
+        assertEquals("after leaving a game", "Ann", offered())
+
+        neighborhood.cannotReach = true
+        visit()
+        assertEquals("out of reach of the table", "Ann", offered())
+
+        now += Duration.ofHours(7)
+        assertNull("the next day", offered())
+        now = Instant.EPOCH
+
+        neighborhood.cannotReach = false
+        visit()
+        ann.gather()
+        runCurrent()
+        assertNull("back in the lobby", offered())
+    }
+
+    @Test
+    fun aSeatIsNoLongerOfferedToOneWhoDroppedAndCameBackToTheLobby() = atAnnsTable {
+        visit()
+        ann.deal()
+        runCurrent()
+
+        goOutOfRange()
+        ann.gather()
+        neighborhood.cannotReach = false
+        advanceTimeBy(5.seconds)
+
+        assertNull(visits.rejoinable.first())
+    }
+
+    /** As through a relay, which gives the table a new address each time. */
+    @Test
+    fun anyInviteThatLedToATableLeadsToWhereItHasMovedEvenAfterTheAppWasKilled() = runTest {
+        val room = Room(Countdown, host = "Ann")
+        val moved = MutableStateFlow<String?>(null)
+        var address = "first"
+        val relay = object : Route {
+            override fun tableAt(typed: String) = OpenTable(typed, sign = null, far = true, at = "Ann's secret")
+
+            override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T =
+                if (table.id == address) neighborhood.visit(found(), visit) else throw IOException("nothing is at ${table.id}")
+        }
+        open(room, moved)
+        suspend fun seatAfterVisiting(invite: OpenTable) = visit(invite, over = relay).run {
+            reopens(this)
+            now.place?.seat
+        }
+
+        val bea = visit(relay.tableAt("first"), over = relay)
+        room.deal()
+        address = "second"
+        moved.value = "second"
+        runCurrent()
+        reopens(bea)
+
+        assertEquals("by rejoining", Seat(1), seatAfterVisiting(visits.rejoinable.first()!!))
+        assertNull("by one it was never at", seatAfterVisiting(relay.tableAt("other")))
+        assertEquals("by rejoining after that", Seat(1), seatAfterVisiting(visits.rejoinable.first()!!))
+        assertEquals("by the first", Seat(1), seatAfterVisiting(relay.tableAt("first")))
+    }
+
+    @Test
+    fun aSeatIsNoLongerOfferedOnceItsTableHasClosed() = atAnnsTable {
+        val bea = visit()
+        ann.deal()
+        runCurrent()
+
+        ann.leave()
+        runCurrent()
+
+        assertEquals(Parting.ENDED, bea.now.parted)
+        assertNull(visits.rejoinable.first())
+    }
+
+    /** The app starts again with only what it has stored, which is read before the visit that was killed can tidy up. */
+    private suspend fun reopens(bea: Visiting) {
+        visits = Visits(store) { now }
+        bea.job.cancelAndJoin()
     }
 
     private suspend fun TestScope.losesTheTable() {
@@ -146,13 +253,12 @@ class VisitedTableTest {
     @Test
     fun aHostNearbyCannotSendAGuestElsewhere() = runTest {
         val room = Room(Countdown, host = "Ann")
-        backgroundScope.launch { neighborhood.open(MutableStateFlow(Sign("Ann", Countdown.name)), { room.serve(it, flowOf("10.0.0.9")) }) { awaitCancellation() } }
-        runCurrent()
+        open(room, moved = flowOf("10.0.0.9"))
 
         val bea = visit()
 
         assertNotNull(bea.now.place)
-        assertEquals(found(), bea.table.asked)
+        assertEquals(found(), bea.table.table)
     }
 
     @Test

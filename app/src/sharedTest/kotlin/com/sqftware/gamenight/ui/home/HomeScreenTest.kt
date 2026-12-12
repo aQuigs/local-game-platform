@@ -37,6 +37,7 @@ class HomeScreenTest {
     private var sounds = 0
     private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
     private var considered by mutableStateOf<OpenTable?>(null)
+    private var rejoinable by mutableStateOf<OpenTable?>(null)
     private var offersUpdate by mutableStateOf(false)
     private val accepted = mutableListOf<OpenTable>()
 
@@ -52,6 +53,7 @@ class HomeScreenTest {
             onMedium = {},
             onPick = { picked += it },
             onFavorite = { _, _ -> },
+            rejoinable = rejoinable,
             onJoin = { joins++ },
             invitedTo = { text -> anns.takeIf { it.id in text } },
             considered = considered,
@@ -77,6 +79,17 @@ class HomeScreenTest {
 
         compose.onNodeWithTag(INVITE_TAG).performTextReplacement("Come play! gamenight:ann")
         compose.onNodeWithText("Join").performClick()
+
+        assertEquals(listOf(anns), accepted)
+    }
+
+    @Test
+    fun aPlayerIsOfferedTheSeatTheyMayHaveAtATable() {
+        show()
+        compose.onNodeWithText("Rejoin", substring = true).assertDoesNotExist()
+
+        rejoinable = anns
+        compose.onNodeWithText("Rejoin Ann's table").performClick()
 
         assertEquals(listOf(anns), accepted)
     }

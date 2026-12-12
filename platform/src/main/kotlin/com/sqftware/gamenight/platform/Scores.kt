@@ -11,6 +11,9 @@ private const val MOST_STANDINGS = 20
 
 private val NIGHT_OVER = Duration.ofHours(6)
 
+/** Whether the night this was a moment of is long over by [now]. */
+internal fun Instant.isAnotherNight(now: Instant) = now > this + NIGHT_OVER
+
 /** How a player has done in the games counted: how many they [played], came first in and came last in. */
 @Serializable
 data class Tally(val played: Int = 0, val won: Int = 0, val lost: Int = 0) {
@@ -31,7 +34,7 @@ data class Standing(val player: String, val tally: Tally)
 /** A night of games so far: how everyone has done, and when the [lastGame] they are counted from ended. */
 data class Night(val standings: List<Standing> = emptyList(), val lastGame: Instant = Instant.EPOCH) {
     /** This night, or a new one once it is long over, so that nobody is shown who played at a table some other day. */
-    internal fun at(now: Instant): Night = if (now > lastGame + NIGHT_OVER) Night() else this
+    internal fun at(now: Instant): Night = if (lastGame.isAnotherNight(now)) Night() else this
 }
 
 /** These standings after another game, which ended in [outcome] for [players], who are named in seat order. The most wins come first. */

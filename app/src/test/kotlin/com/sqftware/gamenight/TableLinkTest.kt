@@ -11,6 +11,7 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.TestUpdates
+import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.thisMachine
@@ -35,6 +36,7 @@ class TableLinkTest {
         SavedLook(TestStore()),
         SavedWording(TestStore()),
         SavedCueSettings(TestStore()),
+        Visits(TestStore()),
         TestPresence(),
         TestUpdates(),
         HandOrders(TestStore()),
