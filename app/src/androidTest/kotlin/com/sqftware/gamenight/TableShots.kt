@@ -44,6 +44,7 @@ import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.reversi.Reversi
@@ -470,6 +471,18 @@ class TableShots {
         compose.shoot(name)
 
         return now
+    }
+
+    @Test
+    fun aThrownPack() {
+        fun Snapshot.lying() = view.piles.count { it.place is PilePlace.Cell && it.pieces.isNotEmpty() }
+
+        for (players in listOf(Pickup.players.first, Pickup.players.last)) {
+            Pickup.shoot(HandTable(players), "pickup-$players-held") { it.lying() == 1 }
+            Pickup.shoot(HandTable(players), "pickup-$players-thrown") { it.lying() == 52 }
+            shootTurned("pickup-$players-thrown")
+            Pickup.shoot(HandTable(players), "pickup-$players-late") { it.lying() == 20 }
+        }
     }
 
     @Test

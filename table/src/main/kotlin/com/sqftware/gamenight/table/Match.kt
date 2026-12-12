@@ -112,14 +112,14 @@ class Match<S> private constructor(
         // Alike for every seat, since a phone that several share shows what one of them sees
         val view = game.view(state, seat).copy(hidesMoves = tries.values.any { it.isNotEmpty() })
 
-        // What was tried from a hand is nobody else's business
-        return if (refusal != null && (seat == mover || !game.hasHands)) view.copy(notice = Notice(refusal)) else view
+        // What was tried from a hand is nobody else's business, nor what was while they were all busy with their own
+        return if (refusal != null && (seat == mover || !game.hasHands && game.takesTurns)) view.copy(notice = Notice(refusal)) else view
     }
 
     /**
      * The match after [seat] makes [move], or null when that is not offered or is stale. A move is stale once its seat has
-     * moved, or been offered other moves, since the snapshot numbered [seen], as when a second tap lands after the first
-     * was played. Seats acting at once do not make each other stale. A move they race to make is good for as long as what
+     * moved, unless this one [standsAlone], or been offered other moves, since the snapshot numbered [seen], as when a second tap
+     * lands after the first was played. Seats acting at once do not make each other stale. A move they race to make is good for as long as what
      * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see.
      * [took] is how long after that the move was made, where it is known. One that was only a try changes nothing but what is said.
      */
@@ -139,7 +139,10 @@ class Match<S> private constructor(
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */
     fun accepts(seat: Seat, move: Move, seen: Int): Boolean =
-        moves.getValue(seat).any { it.covers(move) } && seen in maxOf(lastMoved[seat] ?: 0, timedFrom(seat, move))..version
+        moves.getValue(seat).any { it.covers(move) } && seen in maxOf(lastMoved[seat]?.takeUnless { standsAlone(seat, move) } ?: 0, timedFrom(seat, move))..version
+
+    /** As [Game.movesStandAlone]. */
+    fun standsAlone(seat: Seat, move: Move): Boolean = game.movesStandAlone && prompts.getValue(seat)[move] != null
 
     /** As [Snapshot.timedFrom]. */
     fun timedFrom(seat: Seat, move: Move): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)

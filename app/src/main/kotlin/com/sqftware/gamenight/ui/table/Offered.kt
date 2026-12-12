@@ -6,13 +6,14 @@ import com.sqftware.gamenight.table.Move
  * The moves of a seat's latest [offer], each by the offer it is new in. The one the seat has just [made] is new when it is
  * offered again, since a second tap must not make it twice. The rest of what was offered before stays as it was, so that a
  * slap is not held back by its own player's flip, but for words: the buttons beside one that has gone may now be where it
- * was, with a tap meant for it on its way. A [quick] one, which seats race to make, is held back only from a tap
- * already on its way, and not for as long as anyone takes to see it.
+ * was, with a tap meant for it on its way. So may a piece that lay under another, once seats come to race for it. A [quick]
+ * one, which seats race to make, is held back only from a tap already on its way, and not for as long as anyone takes to see it.
  */
 data class Offered(
     val offer: Int = NONE,
     private val newIn: Map<Move, Int> = emptyMap(),
     private val quick: Set<Move> = emptySet(),
+    private val raced: Set<Move> = emptySet(),
     private val made: Move? = null,
 ) {
     val moves: List<Move> get() = newIn.keys.toList()
@@ -25,9 +26,10 @@ data class Offered(
         val areMoved = newIn.keys.any { it is Move.Say && it !in moves }
         // As a play's own button goes, too, but for a race
         fun Move.isHeld() = made != null && covers(made) || this is Move.Say && (areMoved || made is Move.Play && this in newIn && this !in raced)
-        val quick = raced.filterTo(mutableSetOf()) { !it.isHeld() && (it !in newIn || it in quick) }
+        fun Move.isNew() = this !in newIn || this !is Move.Say && this in raced && this !in this@Offered.raced
+        val quick = raced.filterTo(mutableSetOf()) { !it.isHeld() && (it.isNew() || it in quick) }
 
-        return Offered(next, moves.associateWith { move -> newIn[move].takeUnless { move.isHeld() } ?: next }, quick)
+        return Offered(next, moves.associateWith { move -> newIn[move].takeUnless { move.isHeld() || move.isNew() } ?: next }, quick, raced)
     }
 
     /** The moves that can be touched, once the offers up to [seen] have been on screen a moment, and those up to [glimpsed] long enough for a quick one. */

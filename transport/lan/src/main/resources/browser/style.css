@@ -1152,6 +1152,12 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     }
 }
 .cell.across .card { rotate: 90deg; }
+/* Thrown down, each over those before it, and touched only where it lies. Not all of a cell is turned, or so would be the way that cards fly to it */
+.board.strewn { --room: calc((100dvh - 354px) / var(--rows)); }
+.strewn .cell { z-index: 0; pointer-events: none; }
+.strewn .cell.can::after { z-index: 1; }
+.strewn .card, .strewn .cell.can::after { rotate: var(--turn); }
+.strewn button.cell .card { pointer-events: auto; }
 .laid .stack .mahjong.back:is(.slot + .slot *) { translate: 0 -14%; }
 /* Ivory plastic too, with three sides and a brass pin */
 .card.triomino, .pile .cards .card.triomino { flex: none; height: calc(var(--card) * .866); border: 0; border-radius: 0; background: none; box-shadow: none; }

@@ -39,7 +39,7 @@ inline fun <reified M : Move, S> M.then(prompt: Any? = null, crossinline effect:
 
 /**
  * A [move] that a seat may try, whether or not the rules allow it: where they don't, nothing comes of it but a [refusal] of what it made.
- * In a game without hands everyone reads that, so it is worded for anyone.
+ * In a game of turns without hands everyone reads that, so it is worded for anyone.
  */
 class Try(val move: Move, val refusal: (made: Move) -> String = { CANNOT_GO })
 
@@ -75,6 +75,12 @@ interface Game<S> {
 
     /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
     val hasChoices: Boolean get() = true
+
+    /**
+     * Whether what a move with a [Choice.prompt] does is the same whatever its seat has done since it saw it, as to take one card of
+     * many that lie about. Then a seat may make several without waiting to see what came of the first.
+     */
+    val movesStandAlone: Boolean get() = false
 
     /** For someone who has never played, a short paragraph at a time. Every house rule shows in it. */
     fun howToPlay(rules: Rules): List<String>

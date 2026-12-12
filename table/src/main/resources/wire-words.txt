@@ -161,3 +161,4 @@
 62 prizeWheel stop:Int= turned:Int= wedges:list<Wedge>
 62 type Wedge prizeWheel
 62 write letters:Boolean=
+63 cell turn:Int=

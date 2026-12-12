@@ -230,12 +230,18 @@ function changed() {
         // The buttons beside a word that has gone may now be where it was, with a click meant for it on its way
         const areMoved = [...before.keys()].some((move) => JSON.parse(move).type === 'say' && !written.includes(move));
 
-        live = new Map(moves.map((move, index) => {
-            const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(written[index]) && promptedSince[index] == null)));
+        const raced = new Set(written.filter((_, index) => promptedSince[index] != null));
+        // A piece that lay under another may now be where that was, with a click meant for that on its way
+        const isUncovered = (move, text) => move.type !== 'say' && raced.has(text) && !offered.raced?.has(text);
 
-            return [written[index], held ? now + settle : (before.get(written[index]) ?? now + (promptedSince[index] == null ? settle : GLIMPSE))];
+        live = new Map(moves.map((move, index) => {
+            const text = written[index];
+            const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(text) && !raced.has(text))));
+            const since = isUncovered(move, text) ? undefined : before.get(text);
+
+            return [text, held ? now + settle : (since ?? now + (raced.has(text) ? GLIMPSE : settle))];
         }));
-        offered = { match, offeredSince };
+        offered = { match, offeredSince, raced };
         made = null;
         putDown();
     }

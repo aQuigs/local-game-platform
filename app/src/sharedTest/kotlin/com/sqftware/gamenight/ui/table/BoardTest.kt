@@ -729,6 +729,25 @@ class BoardTest {
     }
 
     @Test
+    fun whatWasThrownDownIsTouchedWhereItLiesAndWhatLandedLastIsOnTop() {
+        fun thrown(name: String, column: Int, row: Int, turn: Int) = PileView(PileId(name), "", PileLayout.STACK, listOf(null), PilePlace.Cell(column, row, Shade.BARE, columns = 10, rows = 10, turn = turn))
+        val mine = PileView(PileId("mine", Seat(0)), "Mine", PileLayout.STACK, emptyList())
+        val (under, over) = listOf(thrown("under", 10, 10, turn = 0), thrown("over", 10, 5, turn = 90))
+        val (takesUnder, takesOver) = listOf(under, over).map { Move.Take(it.id, mine.id) }
+        compose.show { GameTable(TableUi(TableView(listOf(under, over, thrown("apart", 30, 20, turn = 45), mine)), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to listOf(takesUnder, takesOver))), onMove = { _, made -> played += made }) }
+
+        val lies = compose.onNodeWithTag(pileTag(under.id)).bounds()
+        fun touch(column: Float, row: Float) = compose.onRoot().performTouchInput { click(lies.topLeft + Offset(lies.width * (column - 10) / 10, lies.height * (row - 10) / 10)) }
+
+        touch(column = 15f, row = 12f)
+        // Out of the cell that it would lie in if it were not turned
+        touch(column = 21f, row = 10f)
+        // And in that, but beside it
+        touch(column = 15f, row = 14.5f)
+        assertEquals(listOf(takesOver, takesOver, takesUnder), played)
+    }
+
+    @Test
     fun theBoardFitsTheScreenHoweverItIsHeldAndManyPiecesFitTheirCell() {
         show()
 
