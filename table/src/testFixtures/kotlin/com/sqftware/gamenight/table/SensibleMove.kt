@@ -14,7 +14,7 @@ fun <S> Match<S>.next(random: Random): Match<S>? =
  * may, sooner one that breaks up no set, and otherwise any at all. A game of shedding cards may never end if every move is
  * left to chance, nor if the lowest rank is played every time, and one of collecting them goes on and on if sets are broken up.
  * Of numbers to bid, it says a low one: bids left to chance come to more than there is to take. Of dice or tricks it bids few too, or
- * says something else, as to call the last bid, and mostly passes if it can. Before any of that, it mostly lays what it can, as many cards at once as it
+ * says something else, as to call the last bid, but never bids nil, which it would not keep, and mostly passes if it can. Before any of that, it mostly lays what it can, as many cards at once as it
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
@@ -29,7 +29,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
 
     val (counted, others) = moves.partition { it is Move.Say && it.bid != null }
     if (counted.isNotEmpty()) {
-        return Move.Say("Pass").takeIf { it in others && random.nextInt(4) > 0 } ?: (counted.take(3) + others).random(random)
+        return Move.Say("Pass").takeIf { it in others && random.nextInt(4) > 0 } ?: (counted.take(3) + others - Move.Say("Bid nil")).random(random)
     }
 
     val roll = moves.firstNotNullOfOrNull { it as? Move.Roll }

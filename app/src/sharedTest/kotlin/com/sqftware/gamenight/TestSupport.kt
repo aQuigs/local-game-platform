@@ -279,7 +279,7 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         is Move.Say -> {
             // A bid is chosen first: by what it is of, which starts a turn at the fewest that can be bid of it, and then by more
             move.bid?.let { bid ->
-                onNodeWithTag(bidTag(bid)).performClick()
+                if (shows(hasTestTag(bidTag(bid)))) onNodeWithTag(bidTag(bid)).performClick()
                 while (!shows(button)) onNodeWithContentDescription("More").assertIsEnabled().performClick()
             }
             move.word.singleOrNull()?.let { onNodeWithTag(keyTag(it)).performClick() } ?: onNode(button).performClick()

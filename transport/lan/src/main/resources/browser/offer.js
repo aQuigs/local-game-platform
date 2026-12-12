@@ -5,6 +5,8 @@ export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:$
 /** Whether the table shows what a pile is called. */
 export const isNamed = ({ layout, label, place }) => ['STACK', 'HEAP', 'LOOSE'].includes(layout) && label !== '' && place?.type !== 'cell';
 
+export const isHand = ({ layout, id }) => layout === 'SPREAD' && id.seat !== undefined;
+
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
 const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);
 const isPickOf = (swap, { from, positions }) => positions.length === 1 && isEnd(swap, from, positions[0]);
@@ -176,7 +178,7 @@ export class Offer {
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)));
-        const isForegone = first.from.seat === undefined && plays.length > 1 && plays.length === moves.length && plays.every(({ most }) => !most);
+        const isForegone = !view.piles.some((pile) => isHand(pile) && keyOf(pile.id) === keyOf(first.from)) && plays.length > 1 && plays.length === moves.length && plays.every(({ most }) => !most);
 
         return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;
     }

@@ -29,7 +29,7 @@ class SpadesContractTest : CardGameContract<SpadesState>(Spades) {
 
     /** Bids left to chance come to twice the tricks there are, so that both sides would lose points forever. */
     override fun choose(snapshot: Snapshot, random: Random): Move {
-        val modest = snapshot.moves.filter { it == Move.Say("2") || it == Move.Say("3") }
+        val modest = snapshot.moves.filter { it == Spades.bidding(2) || it == Spades.bidding(3) }
 
         return (if (modest.isEmpty() || random.nextInt(50) == 0) snapshot.moves else modest).random(random)
     }
@@ -47,7 +47,7 @@ class SpadesTest {
     private fun dealt(hands: List<String> = twoTricks, rules: Rules = Rules.DEFAULT) =
         hands.map(::cards).let { Spades.deal(it, standardDeck() - it.flatten().toSet(), rules) }
 
-    private fun SpadesState.bidding(vararg words: String) = words.foldIndexed(this) { index, state, word -> Spades.making(state, Seat(index), Move.Say(word)) }
+    private fun SpadesState.bidding(vararg words: String) = words.foldIndexed(this) { index, state, word -> Spades.making(state, Seat(index), Spades.bidding(word.toIntOrNull() ?: 0)) }
 
     private fun SpadesState.playing(text: String) = Spades.playing(this, text)
 
@@ -64,7 +64,7 @@ class SpadesTest {
         val start = Spades.start(players = 4, Rules.DEFAULT, seed = 1)
 
         assertEquals(List(4) { 13 }, seats(4).map { start.tricks.table[Tricks.hand(it)].size })
-        assertEquals(listOf("Nil") + (1..13).map { "$it" }, Spades.sayable(start, b))
+        assertEquals(listOf("Bid nil") + (1..13).map { "Bid $it" }, Spades.sayable(start, b))
         assertEquals(Notice("How many tricks will you take?"), Spades.notice(start, b))
         assertEquals(listOf(emptyList<Move>(), emptyList()), listOf(a, c).map { Spades.legalMoves(start, it) })
         assertNull(Spades.notice(start, a))
@@ -187,8 +187,8 @@ class SpadesTest {
     fun aTableWithoutNilBidsAtLeastOne() {
         val start = Spades.start(players = 4, Rules.DEFAULT.with(Spades.nilOption, false), seed = 1)
 
-        assertEquals((1..13).map { "$it" }, Spades.sayable(start, b))
-        assertEquals(1, Spades.making(start, b, Move.Say("1")).bids[b])
+        assertEquals((1..13).map { "Bid $it" }, Spades.sayable(start, b))
+        assertEquals(1, Spades.making(start, b, Spades.bidding(1)).bids[b])
     }
 
     @Test

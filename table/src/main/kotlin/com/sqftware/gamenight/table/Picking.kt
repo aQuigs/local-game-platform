@@ -5,6 +5,8 @@ import kotlin.math.abs
 /** A piece by where it lies. */
 data class PiecePlace(val pile: PileId, val position: Int)
 
+val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != null
+
 /** Whether a table shows what it is called. */
 val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayout.HEAP, PileLayout.LOOSE) && label.isNotEmpty() && place !is PilePlace.Cell
 
@@ -108,10 +110,10 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Whether there are piles to move that only a touch moves. */
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
-    /** The pieces that every play is of are in hand already, on a board or where they are no seat's and all there is to do is to say where they go. */
+    /** The pieces that every play is of are picked already, on a board or where they lie in no hand and all there is to do is to say where they go. */
     private val inHand: Pick? = plays.map { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }.distinct().singleOrNull()?.takeIf { pick ->
         val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells }
-        val isForegone = pick.from.seat == null && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null } && isLive(pick)
+        val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null }
 
         isOnBoard || isForegone
     }

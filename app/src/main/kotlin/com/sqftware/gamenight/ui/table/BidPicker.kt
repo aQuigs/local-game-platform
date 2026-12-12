@@ -52,7 +52,7 @@ fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
     fun onPick(bid: Bid) = onChoose(offer.bids.getValue(bid))
 
     val picked = offer.bid ?: return
-    val faces = offer.bidKinds
+    val faces = offer.bidKinds.takeIf { it.size > 1 }.orEmpty()
     val beside = (width - Touchable * 2 - CountWidth - Gap) / faces.size
     // Faces too narrow to touch beside the count are as wide as a row of their own allows, and so wrap into one under it
     val across = if (beside < NarrowestFace) width / faces.size else beside
