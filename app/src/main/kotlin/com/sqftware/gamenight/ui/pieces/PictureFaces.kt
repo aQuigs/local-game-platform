@@ -23,7 +23,8 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
 
-private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 15)
+/** The first has what games share, and any other is one game's own, so that its look is easy to replace: its pictures are numbered from the next thousand up. */
+private val tokens = listOf(PictureSheet(R.drawable.tokens, columns = 6, rows = 15), PictureSheet(R.drawable.chutespawns, columns = 4))
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 4)
 private val back = PictureSheet(R.drawable.picturecardback)
 private val mansion = PictureSheet(R.drawable.mansion)
@@ -36,6 +37,7 @@ private val disc = PictureSheet(R.drawable.disc)
 private val bedroom = PictureSheet(R.drawable.bedroom)
 private val perfection = PictureSheet(R.drawable.perfection)
 private val slides = PictureSheet(R.drawable.slides)
+private val chutes = PictureSheet(R.drawable.chutes)
 
 private val pouch = PictureSheet(R.drawable.pouch)
 
@@ -49,8 +51,9 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val token = piece as? Token ?: return
         val said = token.name.shown().takeIf { speaks }
+        val sheet = tokens.getOrNull(token.picture / 1000) ?: return
 
-        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.rotate(token.turn.toFloat()).pictured(tokens, token.picture))
+        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.rotate(token.turn.toFloat()).pictured(sheet, token.picture % 1000))
     }
 }
 
@@ -98,5 +101,6 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.BEDROOM -> pictured(bedroom)
     PrintedBoard.PERFECTION -> pictured(perfection)
     PrintedBoard.SLIDES -> pictured(slides)
+    PrintedBoard.CHUTES -> pictured(chutes)
     PrintedBoard.STUDIO -> studio()
 }

@@ -188,7 +188,7 @@ const spokenPrint = (card) => PRINTS[deckOfPrint(card)]?.[card.print];
 function printed(deck, print) {
     const all = [...Object.keys(PRINTS[deck]), undefined];
 
-    return h('i', { class: 'picture', style: `background: url(${deck.toLowerCase()}.webp) ${pictureAt(all.indexOf(print), all.length, 1)} / ${all.length * 100}% 100%` });
+    return h('i', { class: 'picture', style: sheetAt(deck.toLowerCase(), all.indexOf(print), all.length) });
 }
 
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
@@ -354,6 +354,9 @@ const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTE
 /** Where a picture is among so many `across` and `down`. */
 export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
 
+/** Shows one of the pictures of a `sheet`, which has so many `across` and `down`. */
+const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet}.webp) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;
+
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
 
@@ -435,11 +438,15 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+// The sheets of pictures, each with how many are across and down, in the order that the app's PictureFaces has them
+const TOKENS = [['tokens', 6, 15], ['chutespawns', 4, 1]];
+
 function drawToken(pile, position, looks = '') {
     const { picture, held = picture, turn = 0 } = pile.pieces[position];
     const shown = looks.includes('picked') ? held : picture;
+    const [sheet, across, down] = TOKENS[Math.floor(shown / 1000)];
 
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(shown, 6, 15)}; rotate: ${turn}deg` }));
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${sheetAt(sheet, shown % 1000, across, down)}; rotate: ${turn}deg` }));
 }
 
 // In the order of their columns in cars.webp, with the heads of pegs after them
@@ -480,7 +487,7 @@ function drawBadge(pile, position, looks = '', onclick = undefined) {
     const letters = [...(word ?? '').toUpperCase()].reduce((sum, letter) => sum + ({ M: 1.3, W: 1.3, I: .5 }[letter] ?? 1), 0);
 
     return h(onclick ? 'button' : 'div', { class: `card badge ${agent ?? ''} ${looks}`, onclick, 'aria-label': LOOKS.BADGE.spoken(pile.pieces[position]), ...followed(pile, word ?? name) },
-        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: `background: url(agents.webp) ${pictureAt(picture, 7, 1)} / 700% 100%` }),
+        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: sheetAt('agents', picture, 7) }),
     );
 }
 

@@ -48,6 +48,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::nobodyPutsAResultAwayForTheOthers,
         ::seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns,
         ::aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat,
+        ::noTwoPilesAreInTheSamePlaceOnABoard,
         ::aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner,
         ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
@@ -174,6 +175,13 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         val reached = match.seats.flatMap { seat -> match.snapshot(seat).moves.filterIsInstance<Move.Take>().map { it.from }.distinct() }
         assertEquals(told, reached.distinct(), reached)
+    }
+
+    /** The app draws only one of them. */
+    fun noTwoPilesAreInTheSamePlaceOnABoard(match: Match<S>, told: String) {
+        val places = match.snapshot(match.seats.first()).view.piles.map { it.place }.filterIsInstance<PilePlace.Cell>()
+
+        assertEquals(told, places.distinct(), places)
     }
 
     /** A table screen draws such a pile with the one it lies on, so over any other, as a hand that its own player sees, it would not be drawn at all. */

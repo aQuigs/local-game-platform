@@ -230,3 +230,5 @@
 83 ResultLine label:String measure:Measure= numbers:list<Int?>
 83 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
 83 type Chart Count Course ResultLine Results
+85 PrintedBoard CHUTES
+85 token.picture 1000 1001 1002 1003

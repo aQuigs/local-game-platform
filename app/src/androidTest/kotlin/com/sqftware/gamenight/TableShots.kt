@@ -35,6 +35,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
+import com.sqftware.gamenight.games.chutesandladders.ChutesAndLadders
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
@@ -495,6 +496,23 @@ class TableShots {
 
         show(table, listOf(WrittenLink(me, CatchPhrase.view(buzzed, me), CatchPhrase.legalMoves(buzzed, me))), host, game = CatchPhrase)
         compose.shoot("catchphrase-steal")
+    }
+
+    @Test
+    fun aRaceOfChutesAndLadders() {
+        for (table in (2..4).map(::HandTable)) {
+            val name = "chutes-${table.players.size}"
+            val climbing = ChutesAndLadders.playedAt(table).first { "climbs" in it.view.notice?.text.orEmpty() }
+
+            ChutesAndLadders.shoot(table, "$name-together") { now -> now.view.piles.groupBy { it.label }.any { (label, pawns) -> label.startsWith("square") && pawns.size == minOf(table.players.size, 3) } }
+            show(table, listOf(WrittenLink(table.me, climbing.view, climbing.moves, climbing.toAct)), host, game = ChutesAndLadders)
+            compose.shoot("$name-climb")
+            shootTurned("$name-climb")
+        }
+
+        window = DpSize(360.dp, 640.dp)
+        ChutesAndLadders.shoot(HandTable(4), "chutes-4-small") { "slides" in it.view.notice?.text.orEmpty() }
+        window = null
     }
 
     @Test
