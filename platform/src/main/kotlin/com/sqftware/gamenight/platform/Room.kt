@@ -113,8 +113,11 @@ class Room(
         fun hangUp() = serving.launch { connection.close() }
     }
 
-    /** The host has no [key], and no [line]. [votes] are the names of the games it would like next. */
-    private data class Member(val name: String, val key: String?, val line: Line?, val votes: Set<String> = emptySet()) {
+    /**
+     * The host has no [key], and no [line]. [votes] are the names of the games it would like next. The [pass] is for the host to give a
+     * guest who comes back without the key, as in another browser.
+     */
+    private data class Member(val name: String, val key: String?, val line: Line?, val votes: Set<String> = emptySet(), val pass: String = UUID.randomUUID().toString()) {
         val here get() = key == null || line != null
     }
 
@@ -148,7 +151,12 @@ class Room(
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
 
-        fun seatKeptFor(key: String?) = if (key == null) -1 else members.indexOfFirst { it.key == key }
+        /** A pass is good only during a game: between games, the device whose seat it took would come back as someone else. */
+        fun seatKeptFor(join: FromGuest.Join): Int {
+            val own = members.indexOfFirst { it.key != null && it.key == join.key }
+
+            return if (own >= 0 || dealt == null) own else members.indexOfFirst { it.key != null && it.pass == join.pass }
+        }
 
         fun with(seat: Int, change: Member.() -> Member) = copy(members = members.toMutableList().also { it[seat] = it[seat].change() })
 
@@ -173,6 +181,9 @@ class Room(
     val place: Flow<Place> = seating.map { now ->
         Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, now.look, now.ballot)
     }.distinctUntilChanged()
+
+    /** Each guest's name, and what opens their seat on any device while a game is on. */
+    val passes: List<Pair<String, String>> get() = seating.value.members.filter { it.key != null }.map { it.name to it.pass }
 
     /** How many a game would be dealt to now. */
     val seated: Int get() = seating.value.withoutTheGone().members.size
@@ -285,7 +296,7 @@ class Room(
         val refusal = refusal(join, before)
 
         if (refusal == null) {
-            before.members.getOrNull(before.seatKeptFor(join.key))?.line?.hangUp()
+            before.members.getOrNull(before.seatKeptFor(join))?.line?.hangUp()
         }
 
         return refusal
@@ -294,23 +305,24 @@ class Room(
     private fun refusal(join: FromGuest.Join, now: Seating): Parting? = when {
         join.protocol != PROTOCOL || join.wire < now.game.wire -> Parting.OTHER_VERSION
         !now.open -> Parting.ENDED
-        now.seatKeptFor(join.key) >= 0 -> null
+        now.seatKeptFor(join) >= 0 -> null
         now.dealt != null -> Parting.UNDER_WAY
         now.members.size >= now.game.players.last -> Parting.FULL
         else -> null
     }
 
     private fun joined(join: FromGuest.Join, line: Line, now: Seating): Seating {
-        val kept = now.seatKeptFor(join.key)
+        // Made apart from the shuffles, so that the key a guest is given tells it nothing about the cards
+        val fresh = UUID.randomUUID().toString()
+        val kept = now.seatKeptFor(join)
         if (kept >= 0) {
-            return now.with(kept) { copy(line = line) }
+            // With one key between them, two devices would take the seat from each other for good
+            return now.with(kept) { copy(key = if (key == join.key) key else fresh, line = line) }
         }
 
         val name = join.name.shown().toldFrom(now.names)
-        // Made apart from the shuffles, so that the key a guest is given tells it nothing about the cards
-        val key = UUID.randomUUID().toString()
 
-        return now.copy(members = now.members + Member(name, key, line))
+        return now.copy(members = now.members + Member(name, fresh, line))
     }
 
     /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */

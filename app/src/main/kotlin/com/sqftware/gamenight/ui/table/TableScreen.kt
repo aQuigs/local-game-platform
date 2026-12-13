@@ -68,8 +68,8 @@ sealed interface Role {
 
     class OnePhone(val onPlayAgain: () -> Unit, override val onLeave: () -> Unit) : Role
 
-    /** [onLobby] puts the game away and keeps the table, as does [onVote], for a vote on the next; leaving closes it for everyone. */
-    class Host(val onPlayAgain: () -> Unit, val onLobby: () -> Unit, val onVote: () -> Unit, override val onLeave: () -> Unit) : Role
+    /** [onLobby] puts the game away and keeps the table, as does [onVote], for a vote on the next; leaving closes it for everyone. [onInvite] shows how those who dropped out come back. */
+    class Host(val onInvite: () -> Unit, val onPlayAgain: () -> Unit, val onLobby: () -> Unit, val onVote: () -> Unit, override val onLeave: () -> Unit) : Role
 
     /** While [returning], it has no line to its [host]. */
     class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
@@ -206,7 +206,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
                 },
                 Modifier.insideRail(),
-                menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }) + LocalSettings.current +
+                menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
                     MenuItem(if (role is Role.Host) R.string.table_end else R.string.leave, leave),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val INVITE = "invite:"
+private const val PASS = "&seat="
 
 /** An internet with no network under it, as [TestNeighborhood] is a neighborhood. */
 class TestInternet : Internet {
@@ -12,13 +13,15 @@ class TestInternet : Internet {
     @Volatile
     var shut: Invitation? = null
 
-    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (invite: String) -> Unit, whileOpen: suspend (invite: String) -> T): T {
+    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (invite: String) -> T): T {
         shut?.takeIf { address == null }?.let { throw NoWayInException(it) }
 
         return tables.open(MutableStateFlow(sign), serve) { typed -> whileOpen(INVITE + typed.value.single()) }
     }
 
-    override fun tableAt(typed: String): OpenTable? = if (INVITE in typed) tables.tableAt(typed.substringAfter(INVITE))?.copy(far = true) else null
+    override fun tableAt(typed: String): OpenTable? = if (INVITE in typed) tables.tableAt(typed.substringAfter(INVITE).substringBefore(PASS))?.copy(far = true, pass = typed.substringAfter(PASS, "").ifEmpty { null }) else null
+
+    override fun inviteBack(invite: String, player: String, pass: String): String = invite + PASS + pass
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T = tables.visit(table, visit)
 }

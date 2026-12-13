@@ -346,6 +346,44 @@ class RoomTest {
     }
 
     @Test
+    fun aGuestComesBackOnAnotherDeviceByThePassTheHostGivesIt() = runTest {
+        val bea = seated("Bea")
+        val key = bea.guest.visit.value.key
+        val (name, pass) = room.passes.single()
+        room.deal()
+        bea.link()
+
+        val back = backgroundScope.join(room, "Bea", pass = pass)
+
+        assertEquals("Bea", name)
+        assertEquals(Seat(1), back.link().seat)
+        assertEquals("the device it was at", Parting.UNDER_WAY, join("Bea", key).parted())
+        assertEquals("as often as it is used", Seat(1), backgroundScope.join(room, "Bea", pass = pass).link().seat)
+    }
+
+    /** As one who taps their own link on the device they played on, which keeps what it knows of the game by its key. */
+    @Test
+    fun aGuestWhoHasItsKeyKeepsItWhateverPassItBrings() = runTest {
+        val bea = seated("Bea")
+        val key = bea.guest.visit.value.key
+        room.deal()
+
+        val back = backgroundScope.join(room, "Bea", key, pass = room.passes.single().second)
+
+        back.link()
+        assertEquals(key, back.guest.visit.value.key)
+    }
+
+    @Test
+    fun aPassTakesNobodysSeatBetweenGames() = runTest {
+        seated("Bea")
+
+        backgroundScope.join(room, "Bea", pass = room.passes.single().second)
+
+        assertEquals(listOf("Ann", "Bea", "Bea 2"), room.place.first { it.players.size == 3 }.players)
+    }
+
+    @Test
     fun aGuestWhoseLineDropsMidGameIsAwayToEveryoneElseUntilItComesBack() = runTest {
         val bea = seated("Bea")
         val cy = seated("Cy")

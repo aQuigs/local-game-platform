@@ -193,6 +193,22 @@ def shithead(browser):
         join(again, host.invite, "Bea")
         expect(bea.get_by_text("You are at this table in another window.")).to_be_visible()
 
+        # A browser that knows nothing of the seat gets it by the player's own link, and takes it from the last
+        own = next(line for line in host.stdout if line.startswith("Bea's own link: ")).split()[-1]
+        refused, elsewhere = window(browser), window(browser, PHONE)
+        join(refused, host.invite, "Bea")
+        expect(refused.get_by_text("ask the host for your own link")).to_be_visible()
+        refused.goto(own)
+        expect(refused.locator(".hand .card")).to_have_count(held)
+        expect(again.get_by_text("You are at this table in another window.")).to_be_visible()
+        elsewhere.goto(own)
+        expect(elsewhere.get_by_label("What should friends call you?")).to_have_value("Bea")
+        shot(elsewhere, "own-link")
+        elsewhere.get_by_role("button", name="Join the table").click()
+        expect(elsewhere.locator(".hand .card")).to_have_count(held)
+        elsewhere.reload()
+        expect(elsewhere.locator(".hand .card")).to_have_count(held)
+
 
 def chat(bea, cy):
     """They talk while a game is on, and what one is typing is left alone by what the other says."""

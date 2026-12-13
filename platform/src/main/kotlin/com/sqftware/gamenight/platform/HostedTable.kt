@@ -4,10 +4,13 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import java.io.IOException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -29,6 +32,7 @@ class HostedTable(
     private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())
     private val inviting = MutableStateFlow<Invitation?>(null)
+    private var lastInviting: Job? = null
 
     /** Where the host's own player stands. */
     val place: Flow<Place> get() = room.place
@@ -36,6 +40,9 @@ class HostedTable(
     val chat: Chat get() = room.chat
 
     val night: Night get() = room.night
+
+    /** As [Room.passes]. */
+    val passes: List<Pair<String, String>> get() = room.passes
 
     /** As [Room.seated]. */
     val seated: Int get() = room.seated
@@ -66,18 +73,22 @@ class HostedTable(
     /** Lets in friends who are not nearby, until the host [leave]s. [address] is as [Internet.open] takes it. */
     suspend fun invite(internet: Internet, address: PublicAddress? = null) = coroutineScope {
         inviting.value = Invitation.Opening
+        // One that has lost its way in goes on trying, at the port this one needs
+        lastInviting?.cancelAndJoin()
 
         val letting = launch {
-            val moved = MutableStateFlow<String?>(null)
+            val invites = inviting.map { (it as? Invitation.Open)?.code }
 
             try {
-                internet.open(sign.value, address, { room.serve(it, moved) }, onMoved = { moved.value = it }) { first ->
-                    moved.collect { inviting.value = Invitation.Open(it ?: first) }
+                internet.open(sign.value, address, { room.serve(it, invites) }, onMoved = { inviting.value = it }) { first ->
+                    inviting.value = Invitation.Open(first)
+                    awaitCancellation()
                 }
             } catch (shut: IOException) {
-                inviting.value = (shut as? NoWayInException)?.why ?: Invitation.Failed
+                inviting.value = shut.invitation
             }
         }
+        lastInviting = letting
         // A host can leave while the router is still being asked
         val leaving = launch {
             left.join()

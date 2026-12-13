@@ -13,7 +13,7 @@ class VisitedTable internal constructor(asked: OpenTable, private val held: Stri
     @Volatile
     private var asked = asked
 
-    private val guest = Guest()
+    private val guest = Guest(pass = asked.pass)
 
     val visit: StateFlow<Visit> get() = guest.visit
 

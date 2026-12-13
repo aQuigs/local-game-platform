@@ -179,7 +179,7 @@ class TableShots {
         assertSame("the screen is not rebuilt", upright, compose.activity)
     }
 
-    private val host = Role.Host(onPlayAgain = {}, onLobby = {}, onVote = {}, onLeave = {})
+    private val host = Role.Host(onInvite = {}, onPlayAgain = {}, onLobby = {}, onVote = {}, onLeave = {})
 
     private fun pick(pile: PileId, vararg positions: Int) = positions.forEach { compose.touchPiece(pile, it) }
 
