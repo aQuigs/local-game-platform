@@ -512,6 +512,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M22 31C22 29.1 23.8 27.6 26 27.6C28.2 27.6 30 29.1 30 31C30 32.9 28.2 34.4 26 34.4C23.8 34.4 22 32.9 22 31Z"/>
     </symbol>
 
+    <symbol id="Perfection" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e2323a" stroke="#1e1b16" d="M12 24L52 24Q57 24 58 29L62 54Q62 60 56 60L8 60Q2 60 2 54L6 29Q7 24 12 24Z"/>
+        <path fill="#1f63bd" stroke="#1e1b16" stroke-width="1.6" d="M13 30L51 30L55 53L9 53Z"/>
+        <path fill="none" stroke="#123f80" stroke-width="1.4" d="M11.2 41L52.8 41M25.5 30L24 53M38.500 30L40 53"/>
+        <path fill="#0f2f5f" stroke="none" d="M15.500 38L19 33L22.500 38ZM28.500 33L35.500 33L36 38L28 38ZM42 35.500C42 34 43.500 33 45.500 33C47.500 33 49 34 49 35.500C49 37 47.500 38 45.500 38C43.500 38 42 37 42 35.500Z"/>
+        <path fill="#ffd92e" stroke="#1e1b16" d="M14 4L17.200 10.200L24 11L19 15.800L20.500 22.500L14.300 19.200L8.200 22.500L9.500 15.800L4.500 11L11.200 10.200Z"/>
+        <path fill="#ffd92e" stroke="#1e1b16" d="M33 8L40 12L40 20L33 24L26 20L26 12Z"/>
+        <path fill="#ffd92e" stroke="#1e1b16" d="M45 5L59 9L49 20Z"/>
+        <path fill="#ffd92e" stroke="#1e1b16" d="M26 43L38 43L36.500 51L27.500 51Z"/>
+        <path fill="#e0ac12" stroke="#1e1b16" stroke-width="1.4" d="M31 46L31 40Q32 38.500 33 40L33 46ZM32 16L32 10Q33 8.500 34 10L34 16Z"/>
+    </symbol>
+
     <symbol id="Phase" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#1d4fa5" stroke="#1e1b16" d="M5.2 12L27.3 5.6Q30.6 4.7 31.6 8L41.2 41.7Q42.2 45.1 38.8 46L16.7 52.4Q13.4 53.3 12.4 50L2.8 16.3Q1.8 12.9 5.2 12Z"/>
         <path fill="none" stroke="#c0362c" stroke-width="2.2" d="M11.7 36.6L24.5 30.4"/>

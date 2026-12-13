@@ -22,7 +22,7 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
 
-private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 6)
+private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 11)
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 4)
 private val back = PictureSheet(R.drawable.picturecardback)
 private val mansion = PictureSheet(R.drawable.mansion)
@@ -33,6 +33,7 @@ private val cardmat = PictureSheet(R.drawable.cardmat)
 private val horseshoe = PictureSheet(R.drawable.horseshoe)
 private val disc = PictureSheet(R.drawable.disc)
 private val bedroom = PictureSheet(R.drawable.bedroom)
+private val perfection = PictureSheet(R.drawable.perfection)
 
 private val Paper = Color(0xFFFAF9F5)
 
@@ -86,5 +87,6 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.HORSESHOE -> pictured(horseshoe)
     PrintedBoard.DISC -> pictured(disc)
     PrintedBoard.BEDROOM -> pictured(bedroom)
+    PrintedBoard.PERFECTION -> pictured(perfection)
     PrintedBoard.STUDIO -> studio()
 }

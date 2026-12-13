@@ -180,6 +180,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** A path around the [Sleeper]'s bed, from others to a refrigerator, with bare table under it that has the card of a spinner on it, for its [Arrow]. */
     BEDROOM(120, 127, isFramed = false, abreast = 7),
 
+    /** The case of a timed puzzle, with a tray of five by five holes in it and a [PanelMake.DIAL] over that, and bare table around it for what goes in the holes. */
+    PERFECTION(92, 112, isFramed = false, abreast = 7),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 }

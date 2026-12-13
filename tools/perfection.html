@@ -1,0 +1,390 @@
+<!doctype html>
+<!--
+Models the toy of Perfection in plastic, after photos of it: the case with its tray and label, the dial of its timer, and the 25 shapes.
+Serve this folder with the game's logo beside it as logo.png (commons.wikimedia.org/wiki/File:Perfection_game_logo.png, public domain), then
+open this with #perfection, #dial or #shapes and save the canvas, whose background is clear, for app/src/main/res/drawable-nodpi. The
+shapes go into tokens.webp, after those of other games. All is measured in the cells of `PrintedBoard.PERFECTION`.
+-->
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=block" rel="stylesheet">
+<style>body { margin: 0; background: #2b6b4a; } canvas { display: block; }</style>
+<canvas></canvas>
+<script type="module">
+const polar = (radius, degrees, [x, y] = [50, 50]) => [x + radius * Math.cos(degrees * Math.PI / 180), y + radius * Math.sin(degrees * Math.PI / 180)];
+const around = (count, turn, ...radii) => Array.from({ length: count * radii.length }, (_, at) => polar(radii[at % radii.length], turn + at * 360 / count / radii.length));
+const arc = (middle, radius, from, to) => Array.from({ length: 41 }, (_, at) => polar(radius, from + (to - from) * at / 40, middle));
+
+const WAVE = [...arc([40.57, 59.43], 26.67, 315, 135), ...arc([59.43, 40.57], 26.67, 135, -45)];
+const PLUS = [[-34, -16], [-16, -16], [-16, -34], [16, -34], [16, -16], [34, -16], [34, 16], [16, 16], [16, 34], [-16, 34], [-16, 16], [-34, 16]].map(([x, y]) => [50 + (x - y) * Math.SQRT1_2, 50 + (x + y) * Math.SQRT1_2]);
+
+// Along the rows of the tray, in hundredths of a square: an outline to fill, or the ends of lines from the middle, and how much is added around either
+const SHAPES = [
+    { points: arc([62, 62], 40, 135, 315) },
+    { points: around(4, 0, 40) },
+    { points: WAVE },
+    { points: around(6, 0, 40) },
+    { arms: around(5, 0, 35), by: 3.5 },
+    { points: around(5, 0, 35, 13.6) },
+    { arms: [[32.3, 32.3], [67.7, 67.7]], by: 15 },
+    { points: [[28, 28], [88, 28], [28, 88]] },
+    { arms: around(3, 60, 30), by: 3.5 },
+    { points: [[13, 28], [87, 28], [87, 72], [13, 72]], by: 3 },
+    { points: [[20, 10], [80, 30], [80, 90], [20, 70]] },
+    { points: [...arc([36, 64], 40, 225, 405), ...arc([36, 64], 15, 405, 225)] },
+    { arms: [[50, 50]], by: 30 },
+    { points: PLUS, by: 2.5 },
+    { points: WAVE.map(([x, y]) => [x, 100 - y]) },
+    { points: [[12.5, 12.5], ...arc([12.5, 12.5], 75, 0, 90)] },
+    { points: [[20, 25], [80, 25], [75, 75], [25, 75]] },
+    { points: around(6, 0, 31, 18) },
+    { points: [[18.2, 18.2], [70, 30], [81.8, 81.8], [30, 70]] },
+    { points: around(8, 22.5, 36) },
+    { points: [[70, 30], [64.1, 64.1], [20.5, 79.5], [35.9, 35.9]] },
+    { points: around(5, 0, 38) },
+    { arms: [[39.4, 60.6], [60.6, 39.4]], by: 20 },
+    { arms: [[32.5, 19.7], [67.5, 80.3], [67.5, 19.7], [32.5, 80.3]], by: 3.5 },
+    { points: [[11.4, 39.65], [78.3, 21.7], [60.3, 88.6]] },
+];
+
+/** How far it is from a point to the edge of a shape, less than nothing inside. */
+function distance({ points, arms, by = 0 }, x, y) {
+    const toLine = ([ax, ay], [bx, by]) => {
+        const [dx, dy] = [bx - ax, by - ay];
+        const along = Math.min(Math.max(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0), 1);
+
+        return Math.hypot(x - ax - dx * along, y - ay - dy * along);
+    };
+    if (arms) return Math.min(...arms.map((end) => toLine([50, 50], end))) - by;
+
+    const sides = points.map((point, at) => [point, points[(at + 1) % points.length]]);
+    const crossed = sides.filter(([[ax, ay], [bx, by]]) => ay > y !== by > y && x < ax + (y - ay) / (by - ay) * (bx - ax)).length;
+
+    return Math.min(...sides.map((side) => toLine(...side))) * (crossed % 2 ? -1 : 1) - by;
+}
+
+// Each square of this holds the distances to one shape
+const FINE = 100;
+const distances = new Float32Array(FINE * FINE * 25).map((_, at) => {
+    const [column, row] = [at % (FINE * 5), Math.floor(at / (FINE * 5))];
+
+    return distance(SHAPES[Math.floor(row / FINE) * 5 + Math.floor(column / FINE)], (column % FINE + .5) * 100 / FINE, (row % FINE + .5) * 100 / FINE);
+});
+
+/** What is printed on paper so many cells large. */
+function printed(wide, high, draw) {
+    const DETAIL = 48;
+    const paper = new OffscreenCanvas(wide * DETAIL, high * DETAIL);
+    const pen = paper.getContext('2d');
+    pen.scale(DETAIL, DETAIL);
+    draw(pen);
+
+    return paper;
+}
+
+const YELLOW = '#ffd51f';
+const logo = new Image();
+logo.src = 'logo.png';
+await Promise.all([logo.decode(), document.fonts.load('10px "Lilita One"')]);
+
+const label = printed(60, 14.5, (pen) => {
+    const sky = pen.createLinearGradient(0, 0, 0, 14.5);
+    sky.addColorStop(0, '#062a78');
+    sky.addColorStop(1, '#0a86cf');
+    pen.fillStyle = YELLOW;
+    pen.fillRect(0, 0, 60, 14.5);
+    pen.fillStyle = sky;
+    pen.fillRect(.45, .45, 59.1, 13.6);
+
+    pen.drawImage(logo, 20.5, 1, 38, 38 * 118 / 504);
+
+    // Points at the number on the dial
+    pen.fillStyle = YELLOW;
+    pen.beginPath();
+    pen.moveTo(16.2, 7.25);
+    pen.lineTo(19.2, 5.4);
+    pen.lineTo(19.2, 9.1);
+    pen.fill();
+
+    pen.font = '2.1px "Lilita One"';
+    pen.textAlign = 'center';
+    pen.fillText('STOP', 24.8, 13.1);
+    pen.fillText('START', 43.8, 13.1);
+});
+
+/** The seconds run clockwise from the right, where the label points at them. */
+const numbers = printed(14, 14, (pen) => {
+    pen.translate(7, 7);
+    pen.fillStyle = YELLOW;
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.font = '2.45px "Lilita One"';
+    for (let second = 0; second <= 60; second++) {
+        const past = second % 10;
+
+        pen.save();
+        pen.rotate(second * 4.5 * Math.PI / 180);
+        pen.translate(5.6, 0);
+        if (past === 0) {
+            pen.rotate(Math.PI / 2);
+            pen.fillText(second, 0, 0);
+        } else if (past > 2 && past < 8) {
+            pen.beginPath();
+            pen.arc(0, 0, past === 5 ? .3 : .14, 0, 7);
+            pen.fill();
+        }
+        pen.restore();
+    }
+});
+
+const SHADER = `#version 300 es
+precision highp float;
+uniform sampler2D shapes, label, numbers;
+uniform vec2 corner;
+uniform float scale, high;
+uniform int scene, shape;
+out vec4 color;
+
+const float SQUARE = 12.;
+// How far up the picture a thing appears for its height, where the face of the tray is seen as from straight above
+const float LEAN = .48;
+const vec3 SUN = normalize(vec3(-.45, -.55, 1.));
+const vec2 TRAY = vec2(16., 21.);
+const vec2 DIAL_AT = vec2(24.5, 10.75);
+const float CASE = 1., BLUE = 2., YELLOW = 3., PAPER = 4., DIAL = 5.;
+
+float outline(int at, vec2 p) {
+    vec2 q = clamp(p / SQUARE + .5, .006, .994);
+
+    return texture(shapes, (q + vec2(at % 5, at / 5)) / 5.).r * SQUARE / 100. + length(max(abs(p) - SQUARE * .494, 0.));
+}
+
+float box(vec2 p, vec2 sides, float round_) {
+    vec2 q = abs(p) - sides + round_;
+
+    return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - round_;
+}
+
+/** What has that outline from one height to another, with its edges rounded. */
+float slab(float across, float z, float low, float top, float round_) {
+    vec2 q = vec2(across, abs(z - (low + top) / 2.) - (top - low) / 2.) + round_;
+
+    return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - round_;
+}
+
+float blend(float a, float b, float round_) {
+    float h = max(round_ - abs(a - b), 0.) / round_;
+
+    return min(a, b) - h * h * round_ / 4.;
+}
+
+vec2 least(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
+
+float piece(int at, vec3 p) {
+    float flange = slab(outline(at, p.xy) - .56, p.z, 0., .55, .2);
+    float up = clamp((p.z - .4) / 4.2, 0., 1.);
+    float peg = (length(vec3(p.xy, p.z - clamp(p.z, .4, 4.5))) - mix(.98, .68, up)) * .95;
+
+    return blend(flange, peg, .5);
+}
+
+vec2 toy(vec3 p) {
+    vec2 down = p.xy - vec2(46., 51.2);
+    vec2 up = p.xy - vec2(46., 10.75);
+    float bowl = length(p.xy - DIAL_AT);
+
+    float body = slab(box(p.xy - vec2(46., 43.4), vec2(34.5, 42.1), 5.), p.z, -4., 2.2, .9);
+    body = max(body, -slab(box(down, vec2(32., 32.2), 2.2), p.z, 1.6, 9., .2));
+    body = max(body, -slab(box(down, vec2(30.9, 31.1), 1.4), p.z, -3.9, 9., .1));
+    body = max(body, -slab(box(up, vec2(30.3, 7.55), 1.), p.z, 1.7, 9., .2));
+    body = max(body, -slab(bowl - 7.35, p.z, .4, 9., .1));
+    vec2 slot = p.xy - vec2(50.2, 15.9);
+    body = max(body, -slab(box(slot, vec2(5.4, 1.7), .3), p.z, .2, 9., .1));
+
+    float sheet = max(slab(box(up, vec2(30., 7.25), .8), p.z, 1.5, 1.78, .02), 7.5 - bowl);
+    sheet = max(sheet, -box(slot, vec2(5.4, 1.7), .3));
+
+    // Pressed down at its left, where it says stop
+    float rocker = max(slab(box(slot, vec2(5., 1.35), .3), p.z, -1., 4., .2), p.z - 2. - slot.x * .3);
+
+    vec2 q = p.xy - TRAY;
+    vec2 square = clamp(floor(q / SQUARE), 0., 4.);
+    vec2 at = q - (square + .5) * SQUARE;
+    float face = box(q - 30., vec2(30.), .4);
+    float tray = slab(face, p.z, -4., 0., .12);
+    float ridge = min(abs(abs(at.x) - SQUARE / 2.), abs(abs(at.y) - SQUARE / 2.));
+    tray = blend(tray, max(slab(ridge - .2, p.z, -1., .24, .12), face), .15);
+    tray = max(tray, -slab(outline(int(square.y) * 5 + int(square.x), at) - .2, p.z, -2.6, 3., .1));
+
+    return least(least(vec2(body, CASE), vec2(sheet, PAPER)), vec2(min(tray, rocker * .9), BLUE));
+}
+
+vec2 dial(vec3 p) {
+    float far = length(p.xy);
+    float disc = max(slab(far - 7., p.z, -.8, .5, .3), -slab(far - 4.3, p.z, -.2, 3., .3));
+    float grip = max(slab(box(p.xy, vec2(4.6, .85), .5), p.z, -.5, 1.5, .35), far - 4.25);
+
+    return vec2(min(disc, grip), DIAL);
+}
+
+vec2 world(vec3 p) { return scene == 0 ? toy(p) : scene == 1 ? dial(p) : vec2(piece(shape, p), YELLOW); }
+
+float table() { return scene == 0 ? -4. : -.45; }
+
+vec3 facing(vec3 p) {
+    vec2 e = vec2(.012, 0.);
+
+    return normalize(vec3(world(p + e.xyy).x - world(p - e.xyy).x, world(p + e.yxy).x - world(p - e.yxy).x, world(p + e.yyx).x - world(p - e.yyx).x));
+}
+
+/** How much of the sun gets there. */
+float lit(vec3 p, float soft) {
+    float light = 1.;
+    for (float t = .05; t < 16.;) {
+        float d = world(p + SUN * t).x;
+
+        light = min(light, .5 + .5 * d / (soft * t));
+        if (light < 0.) break;
+        t += clamp(d * .7, .03, .6);
+    }
+
+    return smoothstep(0., 1., light);
+}
+
+/** How much of the sky is seen from there. */
+float open(vec3 p, vec3 n) {
+    float shut = 0.;
+    for (int i = 1; i <= 5; i++) {
+        float h = .32 * float(i);
+
+        shut += (h - world(p + n * h).x) / pow(1.7, float(i));
+    }
+
+    return clamp(1. - .75 * shut, 0., 1.);
+}
+
+/** A room with a window over the table, as it shows in plastic. */
+vec3 room(vec3 d) {
+    float window = smoothstep(.75, .95, dot(d, normalize(vec3(-.75, -.35, .6))));
+
+    return mix(vec3(.28, .29, .31), vec3(.75, .78, .82), smoothstep(-.1, 1., d.z)) + window * 1.5;
+}
+
+vec4 seen(vec2 at) {
+    const float TOP = 9.;
+    vec3 toward = normalize(vec3(0., -LEAN, -1.));
+    vec3 p = vec3(at.x, at.y + LEAN * TOP, TOP);
+    float made = 0.;
+    for (int i = 0; i < 260 && p.z > table(); i++) {
+        vec2 near = world(p);
+        if (near.x < .002) { made = near.y; break; }
+
+        p += toward * near.x * .75;
+    }
+    if (made == 0.) {
+        p -= toward * (p.z - table()) / toward.z;
+        float shade = (1. - lit(p + vec3(0., 0., .02), .22)) * .42 + (1. - open(p, vec3(0., 0., 1.))) * .3;
+
+        return vec4(0., 0., 0., scene == 1 ? 0. : clamp(shade, 0., .7));
+    }
+
+    vec3 n = facing(p);
+    vec3 base = made == CASE ? vec3(.88, .012, .022) : made == YELLOW ? vec3(1., .69, .006) : vec3(.002, .115, .52);
+    if (made == PAPER) base = pow(texture(label, (p.xy - vec2(16., 3.5)) / vec2(60., 14.5)).rgb, vec3(2.2));
+    if (made == DIAL && p.z > .3 && length(p.xy) > 4.4) {
+        vec4 ink = texture(numbers, p.xy / 14. + .5);
+
+        base = mix(base, vec3(1., .72, .02), ink.a);
+    }
+    // It is dark under the tray
+    if (made == BLUE && p.z < -.4 && p.y > TRAY.y) base *= .35;
+
+    float light = lit(p + n * .02, .14) * max(dot(n, SUN), 0.);
+    float air = open(p, n);
+    vec3 mirror = reflect(toward, n);
+    float edge = .02 + .96 * pow(1. - max(dot(n, -toward), 0.), 5.);
+    float gloss = made == PAPER ? .25 : 1.;
+    vec3 sum = base * (light * .8 + air * mix(.22, .36, n.z * .5 + .5));
+    // Some light comes through the thinner plastic
+    if (made == YELLOW) sum += base * vec3(.16, .12, .05);
+    sum += (room(mirror) * edge * air + pow(max(dot(mirror, SUN), 0.), 60.) * light * .35) * gloss;
+
+    return vec4(pow(sum / (1. + sum * .12), vec3(1. / 2.2)), 1.);
+}
+
+void main() {
+    vec4 sum = vec4(0.);
+    for (int i = 0; i < 16; i++) {
+        vec2 spot = vec2(i % 4, i / 4) / 4. - .375;
+        vec4 one = seen(corner + (vec2(gl_FragCoord.x, high - gl_FragCoord.y) + spot) / scale);
+
+        sum += vec4(one.rgb * one.a, one.a);
+    }
+    color = sum / 16.;
+}`;
+
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+gl.getExtension('OES_texture_float_linear');
+const program = gl.createProgram();
+for (const [kind, text] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }'], [gl.FRAGMENT_SHADER, SHADER]]) {
+    const part = gl.createShader(kind);
+    gl.shaderSource(part, text);
+    gl.compileShader(part);
+    if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(part));
+    gl.attachShader(program, part);
+}
+gl.linkProgram(program);
+gl.useProgram(program);
+const told = (name) => gl.getUniformLocation(program, name);
+
+[
+    ['shapes', () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, FINE * 5, FINE * 5, 0, gl.RED, gl.FLOAT, distances)],
+    ['label', () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, label)],
+    ['numbers', () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, numbers)],
+].forEach(([name, fill], unit) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    fill();
+    for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.LINEAR);
+    for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(told(name), unit);
+});
+
+/** Draws a scene from its corner, at so many pixels to a cell, into a part of the canvas, a little at a time for the graphics card to bear it. */
+function render(scene, shape, corner, scale, [left, top, wide, high]) {
+    const TILE = 80;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform1i(told('scene'), scene);
+    gl.uniform1i(told('shape'), shape);
+    gl.uniform1f(told('scale'), scale);
+    gl.uniform1f(told('high'), canvas.height);
+    gl.uniform2f(told('corner'), corner[0] - left / scale, corner[1] - top / scale);
+    for (let y = top; y < top + high; y += TILE) {
+        for (let x = left; x < left + wide; x += TILE) {
+            gl.scissor(x, canvas.height - y - TILE, Math.min(TILE, left + wide - x), TILE);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.finish();
+        }
+    }
+}
+
+const size = (width, height) => Object.assign(canvas, { width, height });
+({
+    perfection() {
+        size(92 * 16, 112 * 16);
+        render(0, 0, [0, 0], 16, [0, 0, canvas.width, canvas.height]);
+    },
+    dial() {
+        size(360, 360);
+        render(1, 0, [-7, -7], 360 / 14, [0, 0, 360, 360]);
+    },
+    shapes() {
+        // As much of its square as a piece is shown at, `IN_ROW` in Board.kt
+        const side = 12 * .94;
+        size(960, 800);
+        SHAPES.forEach((_, at) => render(2, at, [-side / 2, -side / 2], 160 / side, [at % 6 * 160, Math.floor(at / 6) * 160, 160, 160]));
+    },
+})[location.hash.slice(1) || 'perfection']();
+document.title = 'done';
+</script>

@@ -46,6 +46,7 @@ import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
+import com.sqftware.gamenight.games.perfection.Perfection
 import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
@@ -95,6 +96,7 @@ import com.sqftware.gamenight.table.Sleeper
 import com.sqftware.gamenight.table.Sleeper.Rest
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
@@ -119,6 +121,9 @@ import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import org.junit.Assert.assertSame
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -505,6 +510,30 @@ class TableShots {
         }.first { press in it.snapshot(Seat(2)).moves }
         show(four, four.seats.map { seat -> onePhone.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) } }, host, game = DontWakeDaddy)
         compose.shoot("daddy-4-one-phone")
+    }
+
+    @Test
+    fun aRaceOfPerfection() {
+        fun shoot(players: Int, name: String, fitted: Int, left: Duration? = null) {
+            val table = HandTable(players)
+            val now = Perfection.playedAt(table).first { now -> now.view.facts.any { table.me in it.seats && it.value == "$fitted" } }
+            val link = WrittenLink(table.me, now.view.copy(hidesMoves = true), now.moves, now.toAct)
+
+            link.snapshots.value = link.snapshots.value.copy(timer = left?.let { Timer(60.seconds, TimeSource.Monotonic.markNow() + it) })
+            show(table, listOf(link), host, game = Perfection)
+            compose.shoot("perfection-$name")
+        }
+
+        shoot(players = 2, "racing", fitted = 9, left = 35.seconds)
+        pick(PileId("s4"), 0)
+        compose.shoot("perfection-picked")
+        shoot(players = 6, "6", fitted = 9, left = 35.seconds)
+        shootTurned("perfection-6")
+        Perfection.shootWon("perfection")
+
+        window = DpSize(360.dp, 640.dp)
+        shoot(players = 6, "6-small-ready", fitted = 0)
+        window = null
     }
 
     @Test

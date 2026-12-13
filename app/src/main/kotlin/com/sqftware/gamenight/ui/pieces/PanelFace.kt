@@ -130,6 +130,7 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.PAGE -> Page
     PanelMake.WINDOW -> DiscWindow
     PanelMake.TIMER -> TickingTimer
+    PanelMake.DIAL -> Dial
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -203,7 +204,7 @@ private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBou
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
     is PrizeWheel -> if (piece.isOnEdge) WheelOnEdge(piece, left, modifier) else PrizeWheelFace(piece, left, modifier)
     is Prop -> PropFace(piece, left, modifier)
-    else -> AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
+    else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier) else AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
         if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
     }
 }
