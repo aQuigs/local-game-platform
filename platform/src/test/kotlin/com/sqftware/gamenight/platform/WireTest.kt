@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
@@ -70,6 +71,9 @@ class WireTest {
         assertEquals(seated, readFromHost(seated.written()))
         assertEquals("""{"type":"vote","game":"Golf","isFor":true}""", FromGuest.Vote("Golf", isFor = true).written())
     }
+
+    @Test
+    fun everyCategoryOfGamesIsToldByItsMedium() = assertEquals(GameCategory.entries, GameCategory.entries.map { Candidate("War", medium = it.medium).category })
 
     @Test
     fun theChatCrossesLikeThis() {

@@ -6,10 +6,10 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -60,7 +60,7 @@ object Solitaire : Game<SolitaireState> {
     override val wire = 64
     override val players = 1..6
     override val options = listOf(drawOption, showMoves)
-    override val medium = PieceKind.CARD
+    override val category = GameCategory.CARDS
     override val hasHands = true
     override val takesTurns = false
 

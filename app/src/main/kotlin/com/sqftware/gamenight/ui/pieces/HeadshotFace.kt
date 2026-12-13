@@ -40,7 +40,7 @@ internal const val SPACE_ASPECT = 1 + BAND
 private val Print = Color(0xFF45444A)
 private val Title = TextStyle(Ink, fontWeight = FontWeight.Medium, fontFamily = Lettering)
 
-internal object HeadshotLook : PieceLook(R.string.board, aspect = 1.4f, corner = 0.05f, R.plurals.pieces_described) {
+internal object HeadshotLook : PieceLook(aspect = 1.4f, corner = 0.05f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_face
 

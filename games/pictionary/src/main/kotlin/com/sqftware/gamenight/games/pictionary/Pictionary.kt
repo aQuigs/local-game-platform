@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceColor
@@ -80,7 +81,7 @@ object Pictionary : Game<PictionaryState> {
     override val name = "Pictionary"
     override val players = 4..8
     override val options = listOf(squaresOption)
-    override val medium = PieceKind.PAPER
+    override val category = GameCategory.SOCIAL
     override val hasHands = true
 
     /** In an All Play, two draw at once. */

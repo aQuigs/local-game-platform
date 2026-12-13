@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catchphrase
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
@@ -84,7 +85,7 @@ object CatchPhrase : Game<CatchPhraseState> {
     override val name = "Catch Phrase"
     override val players = 4..16
     override val options = listOf(skips)
-    override val medium = PieceKind.PAPER
+    override val category = GameCategory.SOCIAL
     override val hasHands = true
     // Whoever holds the phone has the disc, and its window is blank until they press for a word
     override val isPeeked = false

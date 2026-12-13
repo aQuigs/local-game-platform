@@ -57,7 +57,7 @@ private fun triangle(isUp: Boolean) = GenericShape { size, _ ->
 private val Up = triangle(isUp = true)
 private val Down = triangle(isUp = false)
 
-internal object TriominoLook : PieceLook(R.string.tiles, aspect = sqrt(3f) / 2, corner = 0.06f, R.plurals.tiles_described) {
+internal object TriominoLook : PieceLook(aspect = sqrt(3f) / 2, corner = 0.06f, R.plurals.tiles_described) {
     override val isAllFace get() = true
     override val rack get() = Color(0xFF4A3A2C)
     override val inRack get() = 60.dp

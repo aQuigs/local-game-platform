@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.scrabble
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.LetterTile
 import com.sqftware.gamenight.table.Move
@@ -88,7 +89,7 @@ object Scrabble : Game<ScrabbleState> {
     override val wire = 45
     override val players = 2..4
     override val options = listOf(wrongOption)
-    override val medium = PieceKind.PAPER
+    override val category = GameCategory.WORDS
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf(

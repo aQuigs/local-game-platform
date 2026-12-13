@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -80,7 +81,7 @@ object Codenames : Game<CodenamesState> {
     // The first to show what is typed over a board
     override val wire = 62
     override val players = 4..10
-    override val medium = PieceKind.CARD
+    override val category = GameCategory.SOCIAL
     override val hasHands = true
     override val takesTurns = false
     override val options = emptyList<RuleOption<*>>()

@@ -2,8 +2,8 @@ package com.sqftware.gamenight.games.risk
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -26,7 +26,7 @@ object Risk : Game<RiskState> {
     override val wire = 50
     override val players = 2..6
     override val options = listOf(thirty, rising, anywhere, defense, claim)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf(

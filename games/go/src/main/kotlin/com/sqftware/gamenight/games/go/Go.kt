@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -88,7 +89,7 @@ object Go : Game<GoState> {
     override val name = "Go"
     override val players = 2..2
     override val options = listOf(sizeOption)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = false
 
     internal val pass = Move.Say("Pass")

@@ -32,7 +32,7 @@ private const val LID = 1.56f
 private const val MARK = 0.4f
 
 /** Pieces each called a [noun], from this [row] of their pictures. */
-internal class OrbLook(private val row: Int, private val noun: String, override val isMarker: Boolean = false) : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+internal class OrbLook(private val row: Int, private val noun: String, override val isMarker: Boolean = false) : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 

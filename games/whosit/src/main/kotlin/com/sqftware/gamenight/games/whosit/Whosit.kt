@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.whosit
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -87,7 +88,7 @@ object Whosit : Game<WhositState> {
     override val name = "Whosit?"
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.SOCIAL
     override val hasHands = true
 
     internal val yes = Move.Say("Yes")

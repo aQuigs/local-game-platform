@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.hippos
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -55,7 +56,7 @@ object Hippos : Game<HipposState> {
     override val wire = 51
     override val players = 2..4
     override val options = listOf(golden)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = false
     override val takesTurns = false
     override val hasChoices = false

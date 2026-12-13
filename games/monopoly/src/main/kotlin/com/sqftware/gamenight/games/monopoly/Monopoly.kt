@@ -2,8 +2,8 @@ package com.sqftware.gamenight.games.monopoly
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -23,7 +23,7 @@ object Monopoly : Game<MonopolyState> {
     override val wire = 58
     override val players = 2..8
     override val options = listOf(auctions, parkingPot, shortGame)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = false
     override val isPassedAround = true
 

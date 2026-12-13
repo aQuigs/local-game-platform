@@ -28,7 +28,7 @@ private const val UNPRINTED = 0.5f
 /** As [Card.spoken][spoken]. */
 fun LetterTile?.spoken(): String = if (this == null) "Hidden tile" else if (letter == null) "Blank tile" else "$letter for $points"
 
-internal object LetterTileLook : PieceLook(R.string.words, aspect = 1f, corner = 0.06f, R.plurals.tiles_described) {
+internal object LetterTileLook : PieceLook(aspect = 1f, corner = 0.06f, R.plurals.tiles_described) {
     override val isAllFace get() = true
     override val isShuffled get() = true
     override val rack get() = Color(0xFF8F5A2B)

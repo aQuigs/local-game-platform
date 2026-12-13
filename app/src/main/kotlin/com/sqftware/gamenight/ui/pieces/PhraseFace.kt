@@ -56,7 +56,7 @@ private val PosterInk = Color(0xFF1F35C4)
 /** Narrow for how fat it is. */
 private val Poster = TextStyle(fontWeight = FontWeight.Black, fontFamily = Lettering, lineHeight = 1.em, letterSpacing = 0.03.em, lineBreak = LineBreak.Heading, textGeometricTransform = TextGeometricTransform(scaleX = 0.74f))
 
-internal class PhraseLook(aspect: Float) : PieceLook(R.string.cards, aspect, corner = 0.04f, R.plurals.pile_described) {
+internal class PhraseLook(aspect: Float) : PieceLook(aspect, corner = 0.04f, R.plurals.pile_described) {
     override val isAllFace get() = true
     override val inRack get() = 64.dp
     override val pick get() = R.string.table_pick_card

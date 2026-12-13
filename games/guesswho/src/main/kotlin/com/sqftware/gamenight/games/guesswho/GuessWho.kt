@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Frame
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -63,7 +64,7 @@ object GuessWho : Game<GuessWhoState> {
     override val wire = 57
     override val players = 2..2
     override val options = listOf(forgivesOption)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = true
 
     internal val guess = Move.Say("Guess")

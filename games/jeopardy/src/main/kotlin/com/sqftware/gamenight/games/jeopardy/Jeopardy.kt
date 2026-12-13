@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.games.jeopardy
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -113,7 +113,7 @@ object Jeopardy : Stocked<JeopardyState> {
     override val name = "Jeopardy!"
     override val players = 2..6
     override val options = listOf(roundsOption)
-    override val medium = PieceKind.PANEL
+    override val category = GameCategory.SHOWS
     override val wire = 65
     override val hasHands = false
     override val takesTurns = false

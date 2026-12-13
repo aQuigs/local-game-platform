@@ -22,7 +22,7 @@ private val sheet = PictureSheet(R.drawable.soldiers, columns = BACK + 1, rows =
 /** As [Card.spoken][spoken]. */
 fun Soldier.spoken(): String = listOf(color.title, role?.word?.lowercase() ?: "piece", role?.mark.orEmpty()).joinToString(" ").trim()
 
-internal object SoldierLook : PieceLook(R.string.board, aspect = 1f, corner = 0.16f, R.plurals.pieces_described) {
+internal object SoldierLook : PieceLook(aspect = 1f, corner = 0.16f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.yahtzee
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -72,7 +73,7 @@ object Yahtzee : Game<YahtzeeState> {
     override val name = "Yahtzee"
     override val players = 1..6
     override val options = listOf(extrasOption)
-    override val medium = PieceKind.DIE
+    override val category = GameCategory.DICE
     override val hasHands = false
 
     // The sheet is read and written on the right way up, by whoever's turn it is

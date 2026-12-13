@@ -149,7 +149,7 @@ class Room(
 
         /** Only games that those at the table could be dealt, or a vote could turn one of them away. */
         val ballot get() = voting?.filter { game -> members.size in game.players && members.all { it.line?.canShow(game) != false } }?.map { candidate ->
-            Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.medium)
+            Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.category.medium)
         }
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }

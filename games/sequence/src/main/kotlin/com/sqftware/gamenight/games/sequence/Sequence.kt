@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -90,7 +91,7 @@ object Sequence : Game<SequenceState> {
     override val name = "Sequence"
     override val players = 2..12
     override val options = listOf(threeSides)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = true
     // The first with chips on a printed board of cards
     override val wire = 74

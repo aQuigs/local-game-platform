@@ -2,11 +2,11 @@ package com.sqftware.gamenight.games.goldenballs
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -100,7 +100,7 @@ object GoldenBalls : Game<GoldenState> {
     override val name = "Golden Balls"
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
-    override val medium = PieceKind.PANEL
+    override val category = GameCategory.SHOWS
     override val wire = 68
     override val hasHands = true
     override val takesTurns = false

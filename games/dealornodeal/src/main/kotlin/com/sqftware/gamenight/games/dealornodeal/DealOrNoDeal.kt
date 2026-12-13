@@ -3,10 +3,10 @@ package com.sqftware.gamenight.games.dealornodeal
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -110,7 +110,7 @@ object DealOrNoDeal : Game<DealState> {
     override val name = "Deal or No Deal"
     override val players = 1..6
     override val options = listOf(bankerOption)
-    override val medium = PieceKind.PANEL
+    override val category = GameCategory.SHOWS
     override val wire = 62
     override val hasHands = false
     override val isPassedAround = true

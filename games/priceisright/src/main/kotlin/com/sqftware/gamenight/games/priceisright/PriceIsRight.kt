@@ -3,10 +3,10 @@ package com.sqftware.gamenight.games.priceisright
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -45,7 +45,7 @@ object PriceIsRight : Stocked<PriceState> {
     override val name = "The Price Is Right"
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
-    override val medium = PieceKind.PANEL
+    override val category = GameCategory.SHOWS
     override val wire = 69
     override val hasHands = false
     override val isPassedAround = true

@@ -33,7 +33,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NameDialog
@@ -50,7 +50,7 @@ const val INVITE_TAG = "invite"
 private const val MANY = 6
 
 /**
- * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [medium] at
+ * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [category] at
  * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and a game of
  * their own may be [unfinished].
  */
@@ -58,13 +58,13 @@ private const val MANY = 6
 fun HomeScreen(
     games: List<Game<*>>,
     favorites: Set<String>,
-    medium: PieceKind,
+    category: GameCategory,
     playing: Int?,
     player: PlayerName,
     asksName: Boolean,
     offersUpdate: Boolean,
     onRename: (String) -> Unit,
-    onMedium: (PieceKind) -> Unit,
+    onCategory: (GameCategory) -> Unit,
     onPlaying: (Int?) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
@@ -133,7 +133,7 @@ fun HomeScreen(
             }
         }
 
-        GameList(games.filter { playing == null || playing in it.players }, favorites, medium, onMedium, onPick, onFavorite)
+        GameList(games.filter { playing == null || playing in it.players }, favorites, category, onCategory, onPick, onFavorite)
     }
 
     if (renaming) {
