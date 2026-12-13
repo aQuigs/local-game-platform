@@ -63,7 +63,6 @@ import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ColorCard
-import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
@@ -71,6 +70,7 @@ import com.sqftware.gamenight.table.SideScore
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.pieces
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
@@ -129,15 +129,19 @@ fun GameTable(
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
 ) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
-    val plan = TablePlan(ui.view, ui.seats, order, racks)
-    val touches = rememberTouches(ui, onMove)
     val drawn = LocalFlight.current.drawn
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played)
+    val touches = rememberTouches(ui) { seat, move ->
+        // Not what is picked once the move is answered, which may be the next already
+        drawn.played = move.pieces
+        onMove(seat, move)
+    }
     val rack = plan.hand?.takeIf { it.look.rack != null }
     val closeup = remember { Closeup() }
 
-    fun keep(hand: List<Piece?>) = racks.set(plan.near.seat, hand)
+    fun arrange(positions: List<Int>) = rack?.run { racks[plan.near.seat] = positions.map { RackPlace(pile.pieces[it], it) } } ?: Unit
 
-    SideEffect { if (rack == null) racks.clear() else rack.run { keep(racks[plan.near.seat].keeping(shown.map(pile.pieces::get), isLaying = pile.gaps.isNotEmpty())) } }
+    SideEffect { if (rack == null) racks.clear() else racks[plan.near.seat] = rack.onRack }
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, mark: @Composable () -> Unit = {}) =
@@ -189,13 +193,13 @@ fun GameTable(
         Controls(plan.near, isBesideBoard = isBesideBoard) {
             onNotebook?.let { NotebookMark(it) }
             if (rack?.look?.isShuffled == true) {
-                Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { keep(racks[plan.near.seat].shuffled()) })
+                Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { racks[plan.near.seat] = racks[plan.near.seat].shuffled() })
             }
             if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->
-                    rack?.run { keep(pile.pieces.sortedWith(by.comparator(ui.view.acesLow))) }
+                    rack?.run { arrange(pile.pieces.indices.sortedWith(compareBy(by.comparator(ui.view.acesLow)) { pile.pieces[it] })) }
                     onOrder(by)
                 }
             }
@@ -224,7 +228,7 @@ fun GameTable(
 
     val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
     val goals = ui.view.piles.filter { (touches.piles[it.id] as? Touch.Whole)?.takesPick == true }
-    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, (plan.sets + plan.board?.cells?.values.orEmpty() + goals).distinct(), next, touches.piles, drawn, ::keep), touches.piles) } ?: Modifier
+    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, (plan.sets + plan.board?.cells?.values.orEmpty() + goals).distinct(), next, touches.piles, drawn, ::arrange), touches.piles) } ?: Modifier
 
     BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)

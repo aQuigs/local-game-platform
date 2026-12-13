@@ -77,15 +77,15 @@ fun turnedOver(before: TableView, now: TableView, came: Set<PiecePlace> = travel
 /**
  * Where each card that has come to another pile lay before, by where it lies now. One seen both times is known by its
  * face. Of the rest there is only how many each pile has lost, from where there is now a gap or else off its top, and
- * gained onto it. Of several alike, those [dropped] have left.
+ * gained onto it. Of several alike, those [played] have left.
  */
-fun travels(before: TableView, now: TableView, dropped: (PiecePlace) -> Boolean = { false }): Map<PiecePlace, PiecePlace> {
+fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySet()): Map<PiecePlace, PiecePlace> {
     // In each pile, where there is a gap now comes last, so that cards which may have stayed are found elsewhere first
     val lay = before.travelPiles.flatMap { pile ->
         val gaps = now.piles.firstOrNull { it.id == pile.id }?.gaps.orEmpty()
         val places = pile.places
 
-        pile.pieces.indices.sortedBy { places[it] in gaps }.map { PiecePlace(pile.id, it) }.sortedBy(dropped)
+        pile.pieces.indices.sortedBy { places[it] in gaps }.map { PiecePlace(pile.id, it) }.sortedBy { it in played }
     }
     val were = before.seen(lay)
     val are = now.seen(now.places())

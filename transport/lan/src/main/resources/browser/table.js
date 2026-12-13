@@ -3,7 +3,7 @@ import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
 import { h, overAll } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
-import { bidOn, isHand, isNamed, keyOf } from './offer.js';
+import { bidOn, isHand, isNamed, keyOf, pieceAt } from './offer.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
@@ -130,7 +130,7 @@ const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
-export function table({ place, showing, returning, chat }, offer, { order, isAside, notes, reading, told }, act) {
+export function table({ place, showing, returning, chat }, offer, { order, isAside, notes, reading, told, played: sent }, act) {
     /** What the game says, with players' names for the seats it speaks of. */
     const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
@@ -175,7 +175,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
 
-    const inHand = (pile, sorted) => (pile === hand && lookOf(pile).isRacked ? onRack(pile.pieces, sorted, order, pile.gaps?.length > 0, lookOf(pile).isShuffled) : sorted);
+    const inHand = (pile, sorted) => (pile === hand && lookOf(pile).isRacked ? onRack(pile.pieces, sorted, order, pile.gaps?.length > 0, lookOf(pile).isShuffled, (position) => sent.includes(pieceAt(pile.id, position))) : sorted);
 
     // The next is another
     if (!hand) onRack([], [], order);

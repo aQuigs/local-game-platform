@@ -543,4 +543,9 @@ export const LOOKS = {
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];
 
-export const drawPiece = (pile, position, looks = '', ...how) => lookOf(pile).draw(pile, position, pile.faded?.includes(position) ? `${looks} dim` : looks, ...how);
+export function drawPiece(pile, position, looks = '', ...how) {
+    const piece = lookOf(pile).draw(pile, position, pile.faded?.includes(position) ? `${looks} dim` : looks, ...how);
+    piece.dataset.position = position;
+
+    return piece;
+}

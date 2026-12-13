@@ -2,6 +2,15 @@
 
 export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
 
+/** One piece of a pile, by its position there. */
+export const pieceAt = (id, position) => `${keyOf(id)}@${position}`;
+
+/** The pieces a move names, where they lie before it is made, as the app's `Move.pieces` has it. */
+export const piecesOf = ({ type, from, positions, position, with: beside, other }) => ({
+    play: () => positions.map((each) => pieceAt(from, each)),
+    swap: () => [pieceAt(from, position), pieceAt(beside, other)],
+}[type]?.() ?? []);
+
 /** Whether the table shows what a pile is called. */
 export const isNamed = ({ layout, label, place }) => ['STACK', 'HEAP', 'LOOSE'].includes(layout) && label !== '' && place?.type !== 'cell';
 

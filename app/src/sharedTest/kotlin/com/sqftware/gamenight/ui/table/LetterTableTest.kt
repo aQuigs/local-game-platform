@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +14,7 @@ import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.LetterTile
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -38,13 +42,21 @@ class LetterTableTest {
 
     private fun square(column: Int, row: Int) = PileId("square${column}x$row")
 
-    private fun show(vararg moves: Move) {
+    private var view by mutableStateOf(view("ABCDEF"))
+
+    /** With these [letters] on the rack and others [on] the board, beside the one that is always there. */
+    private fun view(letters: String, on: Map<PileId, Char> = emptyMap()): TableView {
         val squares = List(15 * 15) { at ->
             val (column, row) = at % 15 to at / 15
+            val tile = if (square(column, row) == laid) LetterTile('Q', 10) else on[square(column, row)]?.let { LetterTile(it, 1) }
 
-            PileView(square(column, row), "", PileLayout.STACK, if (square(column, row) == laid) listOf(LetterTile('Q', 10)) else emptyList(), PilePlace.Cell(column, row, Shade.LETTERS), kind = PieceKind.LETTER_TILE)
+            PileView(square(column, row), "", PileLayout.STACK, listOfNotNull(tile), PilePlace.Cell(column, row, Shade.LETTERS), kind = PieceKind.LETTER_TILE)
         }
-        val view = TableView(squares + PileView(rack, "Rack", PileLayout.SPREAD, "ABCDEF".map { LetterTile(it, 1) }, kind = PieceKind.LETTER_TILE, gaps = setOf(6)))
+
+        return TableView(squares + PileView(rack, "Rack", PileLayout.SPREAD, letters.map { LetterTile(it, 1) }, kind = PieceKind.LETTER_TILE, gaps = setOf(6)))
+    }
+
+    private fun show(vararg moves: Move) {
         val seats = listOf(SeatUi(ann, "Ann", toAct = moves.isNotEmpty(), here = true), SeatUi(Seat(1), "Bea", toAct = moves.isEmpty(), here = false))
 
         compose.show { GameTable(TableUi(view, seats, mapOf(ann to moves.toList())), onMove = { _, move -> played += move }) }
@@ -77,6 +89,42 @@ class LetterTableTest {
 
         compose.drag(onTile(laid, 0).center, onTile(rack, 3).center)
         assertEquals(listOf(moved.last()), played)
+    }
+
+    @Test
+    fun ofTwoTilesAlikeTheOnePlayedIsSeenToGoAndToComeBack() {
+        val to = square(4, 8)
+        fun x(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
+        fun places() = view.piles.last().pieces.indices.sortedBy { onTile(rack, it).left }
+
+        /** Where the tile that is on its way to [place] sets off from, and then lands. */
+        fun flight(place: PiecePlace, now: TableView): Pair<Float, Float> {
+            compose.mainClock.autoAdvance = false
+            compose.runOnUiThread { view = now }
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeByFrame()
+            val from = x(flightTag(place))
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+
+            return from to x(pieceTag(place.pile, place.position))
+        }
+
+        view = view("AOBO")
+        show(Move.Play(rack, (0..3).toList(), to, most = 1))
+        val place = x(pieceTag(rack, 1))
+
+        compose.onNodeWithTag(pieceTag(rack, 1)).performClick()
+        compose.onNodeWithTag(pileTag(to)).performClick()
+        assertEquals(listOf(Move.Play(rack, listOf(1), to, most = 1)), played)
+        // The next is picked before that is answered
+        compose.onNodeWithTag(pieceTag(rack, 3)).performClick()
+
+        assertEquals(place, flight(PiecePlace(to, 0), view("ABO", on = mapOf(to to 'O'))).first, 2f)
+        assertEquals(listOf(0, 1, 2), places())
+
+        assertEquals(place, flight(PiecePlace(rack, 3), view("ABOO")).second, 2f)
+        assertEquals(listOf(0, 3, 1, 2), places())
     }
 
     @Test

@@ -110,6 +110,9 @@ class Drawn(var view: TableView? = null) {
     /** Where the table's own corner is on screen. */
     var corner: Offset by mutableStateOf(Offset.Zero)
 
+    /** What the last move was made with, until it is seen. */
+    var played: Set<PiecePlace> = emptySet()
+
     /** The pieces that are dragged about all of it. */
     val drag = Drag()
 
@@ -196,7 +199,10 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
     }
 
     SideEffect {
-        if (drawn.view?.unmarked?.piles != view.unmarked.piles && drawn.drag.isDropped) drawn.drag.putBack()
+        if (drawn.view?.unmarked?.piles != view.unmarked.piles) {
+            drawn.played = emptySet()
+            if (drawn.drag.isDropped) drawn.drag.putBack()
+        }
         drawn.view = view
     }
     LaunchedEffect(flight) {
@@ -214,7 +220,7 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
 }
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
-    val travels = travels(before, now) { drawn.drag.isDropped && drawn.drag.holds(it) }
+    val travels = travels(before, now, drawn.played)
     val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
     val (taken, others) = (travels - dropped).entries.partition { (to, from) -> isTaken(before, from, now, to) }

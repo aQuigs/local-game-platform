@@ -6,7 +6,7 @@ import { FRESH, marking, seeing } from './fresh.js';
 import { heard } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
-import { Offer, covers, keyOf } from './offer.js';
+import { Offer, covers, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
@@ -79,6 +79,8 @@ let peeking = false;
 let medium = 'CARD';
 let offered = {};
 let made = null;
+// The pieces that was made with, until it is seen: not what is picked by then, which may be the next already
+let played = [];
 // From when each move offered can be clicked, by how it is written
 let live = new Map();
 // What the host showed last
@@ -114,6 +116,7 @@ const act = {
         if (!(live.get(JSON.stringify(from)) <= performance.now())) return;
 
         made = move;
+        played = piecesOf(move);
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (['roll', 'write'].includes(move.type)) chosen = null;
@@ -289,6 +292,7 @@ function changed() {
         if (JSON.stringify(fresh.pieces) !== were) fade();
     }
     show();
+    if (!made) played = [];
     roll(document.getElementById('page'), dice);
 }
 
@@ -383,7 +387,7 @@ function show() {
     // Fetched before the first card of a deck is in play
     for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks, told }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks, told, played }, act);
     dispatchEvent(new Event('drawn'));
 }
 

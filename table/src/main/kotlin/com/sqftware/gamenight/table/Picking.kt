@@ -245,4 +245,11 @@ private operator fun Move.Swap.contains(pick: Pick) = ends.containsAll(pick.plac
 
 private val Move.Swap.ends get() = setOf(PiecePlace(from, position), PiecePlace(with, other))
 
+/** The pieces it names, where they lie before it is made. The page's `piecesOf` has it the same. */
+val Move.pieces: Set<PiecePlace> get() = when (this) {
+    is Move.Play -> positions.mapTo(mutableSetOf()) { PiecePlace(from, it) }
+    is Move.Swap -> ends
+    else -> emptySet()
+}
+
 private val Pick.places get() = positions.mapTo(mutableSetOf()) { PiecePlace(from, it) }
