@@ -148,7 +148,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
 
     override fun view(state: ChutesAndLaddersState, seat: Seat) = TableView(
         state.seats.map { PAWNS.pile(it, state.place(it), label = if (state.squares[it.index] == 0) "beside square 1" else "square ${state.squares[it.index]}") } +
-            PileView(spinner, "Spinner", PileLayout.STACK, listOf(Arrow(state.degrees, "${state.number}")), bare(90, 129, 25, 25), kind = PieceKind.SPINNER, rolls = listOf(state.spins)),
+            PileView(spinner, "Spinner", PileLayout.STACK, listOf(Arrow(state.degrees, "${state.number}")), bare(92, 166, 23, 23), kind = PieceKind.SPINNER, rolls = listOf(state.spins)),
         state.said,
         PAWNS.facts(state.seats),
         holdsTaps = false,
@@ -160,7 +160,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
 
         return when {
             seat == turn && ridden > 0 -> ride.between[ridden - 1].place(seat)
-            square == 0 -> PAWNS.place(seat, across = 12.0 + seat.index * 16, down = 143.0)
+            square == 0 -> PAWNS.place(seat, across = 12.0 + seat.index * 16, down = 185.0)
             else -> middle(square).place(seat)
         }
     }

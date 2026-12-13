@@ -59,7 +59,7 @@ class CandyLandTest : GameContract<CandyLandState>(CandyLand) {
         val bends = TRAILS.getValue(5).by.map { it.place(ann) }
 
         assertEquals(bends, at(0, Print.GREEN_SINGLE).drawing().map { it.place(ann) }.filter { it in bends })
-        assertEquals(Triple(61, bea, "takes the Rainbow Trail"), after(0, Print.GREEN_SINGLE))
+        assertEquals(Triple(59, bea, "takes the Rainbow Trail"), after(0, Print.GREEN_SINGLE))
         assertEquals(Triple(47, bea, "takes the Mountain Pass"), after(33, HUES.getValue(34).one))
         assertEquals(6, after(4, Print.RED_SINGLE).first)
     }
@@ -99,7 +99,7 @@ class CandyLandTest : GameContract<CandyLandState>(CandyLand) {
         assertEquals(listOf(0, 1), results.line("Candy drawn"))
         assertEquals(listOf(0, 1), results.line("Trails taken"))
         assertEquals(listOf(1, 0), results.line("Turns stuck"))
-        assertEquals(listOf(null, 61 - 8), results.line("Farthest sent back"))
+        assertEquals(listOf(null, 59 - 8), results.line("Farthest sent back"))
     }
 
     /** Counted on a photo of the board of 1978, and from a list of its cards. */

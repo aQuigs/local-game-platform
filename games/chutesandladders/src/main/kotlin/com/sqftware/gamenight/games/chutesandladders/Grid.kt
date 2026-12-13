@@ -13,15 +13,18 @@ internal const val GOAL = 100
 /** How many squares there are to a row. */
 private const val ACROSS = 10
 
-/** How many of the board's cells a square takes up each way. */
-private const val SQUARE = 11
+/** Where the squares begin on the board and how large each is, in its cells, measured on the picture of it. */
+private const val LEFT = 6.2
+private const val BOTTOM = 154.4
+private const val WIDTH = 10.8
+private const val HEIGHT = 14.74
 
 /** A little larger than a square. */
 internal val PAWNS = Pawns(PrintedBoard.CHUTES, TokenSheet.CHUTESPAWNS, size = 16, spots = listOf(-3 to 1, 3 to 0, -1 to -3, 0 to 2))
 
 /** A point on the board, in squares from its lower left corner. */
 internal data class Point(val x: Double, val y: Double) {
-    fun place(seat: Seat) = PAWNS.place(seat, across = 5 + SQUARE * x, down = 114 - SQUARE * y + 4)
+    fun place(seat: Seat) = PAWNS.place(seat, across = LEFT + WIDTH * x, down = BOTTOM - HEIGHT * y + 4)
 }
 
 /** The middle of a [square]. The rows run to the right and to the left by turns, from the bottom up. */
@@ -42,28 +45,28 @@ private fun ladder(from: Int, to: Int, did: String): Pair<Int, Ride> {
     return from to Ride(to, "$did and climbs to $to", (1 until steps).map { Point(foot.x + (top.x - foot.x) * it / steps, foot.y + (top.y - foot.y) * it / steps) })
 }
 
-/** The bends are those that `tools/chutes.html` draws it by. */
+/** The bends are traced from the picture of the board. */
 private fun chute(from: Int, to: Int, did: String, vararg bends: Pair<Double, Double>) = from to Ride(to, "$did and slides down to $to", bends.map { (x, y) -> Point(x, y) })
 
 /** By the square that each starts from, as on the board of 2013. */
 internal val RIDES: Map<Int, Ride> = mapOf(
-    ladder(1, 38, "plants a seed"),
-    ladder(4, 14, "reads a book"),
-    ladder(9, 31, "sweeps the yard"),
-    ladder(21, 42, "eats an apple"),
-    ladder(28, 84, "practices soccer"),
-    ladder(36, 44, "brings a present"),
-    ladder(51, 67, "paints a picture"),
-    ladder(71, 91, "does the homework"),
-    ladder(80, 100, "waters the plants"),
-    chute(16, 6, "sneaks a cookie", 4.6 to 0.95, 5.05 to 0.75),
-    chute(48, 26, "leaves the umbrella out", 7.65 to 3.6, 7.0 to 2.85),
-    chute(49, 11, "plays in the cold", 8.1 to 3.4, 8.75 to 2.5),
-    chute(56, 53, "has ice cream for breakfast", 5.2 to 4.95, 6.2 to 5.1),
-    chute(62, 19, "spills the paint", 2.6 to 5.5, 2.5 to 4.4, 1.65 to 3.6, 2.1 to 2.7, 1.9 to 2.1),
-    chute(64, 60, "skates without a helmet", 2.6 to 6.1, 1.6 to 5.6),
-    chute(87, 24, "empties the cookie jar", 6.6 to 7.5, 5.3 to 6.7, 4.1 to 5.9, 4.9 to 4.6, 5.35 to 3.6, 4.6 to 2.95),
-    chute(93, 73, "eats the whole cake", 7.1 to 8.8, 7.85 to 8.3),
-    chute(95, 75, "plays ball in the house", 5.15 to 8.8, 5.6 to 8.3),
-    chute(98, 78, "shows off on a skateboard", 2.95 to 8.95, 2.2 to 8.5),
+    ladder(1, 38, "plants flowers"),
+    ladder(4, 14, "bakes a cake"),
+    ladder(9, 31, "mows the lawn"),
+    ladder(21, 42, "looks after a hurt puppy"),
+    ladder(28, 84, "rescues a cat"),
+    ladder(36, 44, "eats a healthy lunch"),
+    ladder(51, 67, "sweeps the floor"),
+    ladder(71, 91, "takes out the trash"),
+    ladder(80, 100, "enters the pet show"),
+    chute(16, 6, "reads comics in class", 4.6 to 1.1, 5.05 to 0.8),
+    chute(48, 26, "skates on thin ice", 7.05 to 3.9, 6.75 to 3.2),
+    chute(49, 11, "eats too many cookies", 8.15 to 3.8, 8.4 to 3.1, 9.05 to 2.5),
+    chute(56, 53, "splashes in the puddles", 5.6 to 5.7, 6.3 to 5.25),
+    chute(62, 19, "carries too many dishes", 2.8 to 6.2, 3.2 to 5.4, 2.65 to 4.7, 1.75 to 3.9, 1.95 to 3.25, 2.95 to 2.5, 2.6 to 1.7),
+    chute(64, 60, "rides a bike with no hands", 2.7 to 6.4, 2.0 to 5.75, 1.1 to 5.4),
+    chute(87, 24, "takes from the cookie jar", 6.7 to 7.7, 6.0 to 7.1, 4.5 to 6.6, 3.9 to 5.7, 4.5 to 4.85, 5.6 to 4.0, 5.6 to 3.1, 4.5 to 2.45),
+    chute(93, 73, "draws on the wall", 8.1 to 9.4, 7.75 to 8.6, 8.3 to 7.85),
+    chute(95, 75, "breaks a window", 5.35 to 8.8, 4.95 to 8.1),
+    chute(98, 78, "pulls the cat's tail", 1.85 to 9.1, 2.4 to 8.35, 2.05 to 7.7),
 )
