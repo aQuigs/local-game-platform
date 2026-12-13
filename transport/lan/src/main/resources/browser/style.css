@@ -965,8 +965,8 @@ div.cell.fan { pointer-events: none; }
 }
 
 /* As large as the height left to it allows, which is all that nothing else needs */
-.table:has(.cardmat, .horseshoe, .perfection, .board.disc, .bedroom) .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
-.table:has(.cardmat, .horseshoe, .perfection, .board.disc, .bedroom) {
+.table:has(.cardmat, .horseshoe, .perfection, .slides, .board.disc, .bedroom) .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
+.table:has(.cardmat, .horseshoe, .perfection, .slides, .board.disc, .bedroom) {
     .controls { flex-wrap: nowrap; }
     .buttons { flex: none; }
 }
@@ -979,7 +979,7 @@ div.cell.fan { pointer-events: none; }
     @media (max-height: 700px) { --rest: 358px; gap: 4px; }
     @media (orientation: landscape) { --rest: 74px; .far .group { --card: clamp(40px, 6vw, 84px); } }
 }
-.table:has(.cardmat, .horseshoe, .perfection, .board.disc) {
+.table:has(.cardmat, .horseshoe, .perfection, .slides, .board.disc) {
     --rest: 352px;
 
     /* Up to eleven, in rows of six */
@@ -1001,6 +1001,7 @@ div.cell.fan { pointer-events: none; }
         --rest: 281px;
         &:has(.far > :nth-child(7)) { --rest: 306px; }
         &:has(.far > :nth-child(13)) { --rest: 318px; }
+        &:has(.slides) { --rest: 232px; }
     }
     @media (orientation: landscape) {
         &.table.table { --rest: 58px; }
@@ -1390,11 +1391,12 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 }
 .cell.across .card { rotate: 90deg; }
 /* Thrown down, each over those before it, and touched only where it lies. Not all of a cell is turned, or so would be the way that cards fly to it */
-.board.strewn { --room: calc((100dvh - 354px) / var(--rows)); }
-.strewn .cell { z-index: 0; pointer-events: none; }
-.strewn .cell.can::after { z-index: 1; }
-.strewn .card, .strewn .cell.can::after { rotate: var(--turn); }
-.strewn button.cell .card { pointer-events: auto; }
+.board:has(.strewn) { --room: calc((100dvh - 354px) / var(--rows)); }
+/* Over what is not turned */
+.cell.strewn { z-index: 1; pointer-events: none; }
+.strewn.can::after { z-index: 1; }
+.strewn .card, .strewn.can::after { rotate: var(--turn); }
+button.strewn .card { pointer-events: auto; }
 .laid .stack .mahjong.back:is(.slot + .slot *) { translate: 0 -14%; }
 /* Ivory plastic too, with three sides and a brass pin */
 .card.triomino, .pile .cards .card.triomino { flex: none; height: calc(var(--card) * .866); border: 0; border-radius: 0; background: none; box-shadow: none; }

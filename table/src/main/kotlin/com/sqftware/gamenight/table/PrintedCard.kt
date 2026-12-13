@@ -111,6 +111,18 @@ enum class Print(val deck: Deck, word: String? = null) {
     CAKE(Deck.NOISE, "Dropped cake"),
     RADIO(Deck.NOISE, "Loud radio"),
     POTS(Deck.NOISE, "Pots and pans"),
+
+    PACE_1(Deck.PACE, "1"),
+    PACE_2(Deck.PACE, "2"),
+    PACE_3(Deck.PACE, "3"),
+    PACE_4(Deck.PACE, "4"),
+    PACE_5(Deck.PACE, "5"),
+    PACE_7(Deck.PACE, "7"),
+    PACE_8(Deck.PACE, "8"),
+    PACE_10(Deck.PACE, "10"),
+    PACE_11(Deck.PACE, "11"),
+    PACE_12(Deck.PACE, "12"),
+    PACE_SORRY(Deck.PACE, "Sorry!"),
     ;
 
     /** As a player says it. */

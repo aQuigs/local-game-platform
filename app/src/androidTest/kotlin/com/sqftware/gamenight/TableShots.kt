@@ -61,6 +61,7 @@ import com.sqftware.gamenight.games.solitaire.Hand
 import com.sqftware.gamenight.games.solitaire.Layout
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.solitaire.SolitaireState
+import com.sqftware.gamenight.games.sorry.Sorry
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -511,6 +512,30 @@ class TableShots {
         }.first { press in it.snapshot(Seat(2)).moves }
         show(four, four.seats.map { seat -> onePhone.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) } }, host, game = DontWakeDaddy)
         compose.shoot("daddy-4-one-phone")
+    }
+
+    @Test
+    fun aTurnOfSorry() {
+        fun Snapshot.drew(card: String) = view.notice?.text == "draws $card"
+        fun Snapshot.pawns() = moves.filterIsInstance<Move.Play>().distinctBy { it.from }
+
+        for (table in (2..4).map(::HandTable)) {
+            val name = "sorry-${table.players.size}"
+            val split = Sorry.shoot(table, "$name-split") { it.drew("a 7") && it.pawns().size > 1 }
+
+            pick(split.pawns().first().from, 0)
+            compose.shoot("$name-split-picked")
+            shootTurned("$name-split")
+        }
+
+        window = DpSize(360.dp, 640.dp)
+        val sorry = Sorry.shoot(HandTable(4), "sorry-4-small") { now -> now.drew("a Sorry! card") && now.moves.size > 2 }
+        pick(sorry.pawns().single().from, 0)
+        compose.shoot("sorry-4-small-picked")
+        Sorry.shoot(HandTable(3), "sorry-3-small-pass") { Move.Say("Pass") in it.moves }
+        window = null
+
+        Sorry.shootWon("sorry")
     }
 
     @Test
