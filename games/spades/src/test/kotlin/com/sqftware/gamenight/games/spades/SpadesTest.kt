@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.spades
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.collecting
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
 import com.sqftware.gamenight.cards.sayable
@@ -91,6 +92,8 @@ class SpadesTest {
 
         val onlySpades = dealt("AS KS", "2C", "3C", "4C")
         assertEquals(cards("AS KS").toSet(), Spades.playable(onlySpades, a))
+
+        assertEquals(listOf("You can't lead a spade yet", "", ""), listOf(unbroken to a, broken to c, onlySpades to a).map { (state, seat) -> Spades.view(Spades.collecting(state), seat).ask })
     }
 
     @Test

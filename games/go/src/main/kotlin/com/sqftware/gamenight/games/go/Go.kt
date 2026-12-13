@@ -61,6 +61,8 @@ data class GoState(
 ) {
     val board: SquareBoard get() = boards.getValue(size)
 
+    val stamp: Long by lazy { stones.stamp }
+
     /** Whose each crossing is, of those that are anyone's, once the [dead] are off. */
     val land: Stones by lazy {
         val alive = stones - dead.orEmpty()
@@ -144,6 +146,7 @@ object Go : Game<GoState> {
         dead != null -> "Mark stones, then agree"
         captured.isNotEmpty() -> "Take off what you captured"
         aimed != null -> "Tap there again to place it"
+        last?.beside.orEmpty().any { beside -> caught(beside).let { it.isNotEmpty() && repeats(beside, it) } } -> "You can't retake that stone yet"
         else -> "Place a stone where lines cross"
     }
 
@@ -165,15 +168,17 @@ object Go : Game<GoState> {
     private fun GoState.word(seat: Seat) = if (seat == black) "Black" else "White"
 
     /** Where the seat whose turn it is may place a stone. */
-    private val GoState.open: List<Square> get() {
-        val stamp = stones.stamp
+    private val GoState.open: List<Square> get() = board.squares.filter { it !in stones }.filter { square ->
+        val caught = caught(square)
 
-        return board.squares.filter { it !in stones }.filter { square ->
-            val caught = caught(square)
-            val change = mapOf(square to turn) + caught.flatten().associateWith { turn.other }
+        (caught.isNotEmpty() || canBreathe(square)) && !repeats(square, caught)
+    }
 
-            (caught.isNotEmpty() || canBreathe(square)) && stamp xor change.stamp !in past
-        }
+    /** Whether a stone at [square], with those it has [caught] taken off, would put the board back as it once was. */
+    private fun GoState.repeats(square: Square, caught: Set<Set<Square>>): Boolean {
+        val change = mapOf(square to turn) + caught.flatten().associateWith { turn.other }
+
+        return stamp xor change.stamp in past
     }
 
     /** The groups that a stone at [square] captures. */
