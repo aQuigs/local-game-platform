@@ -72,7 +72,7 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#2b2a2c" stroke="#1e1b16" d="M3 32C3 16.5 15.5 4 31 4C46.5 4 59 16.5 59 32C59 47.5 46.5 60 31 60C15.5 60 3 47.5 3 32Z"/>
         <path fill="#12a58f" stroke="#1e1b16" d="M47 11L53 11Q62 21 62 32Q62 43 53 53L47 53Z"/>
         <path fill="#4a50c4" stroke="#1e1b16" d="M5.5 32C5.5 19.6 16.7 9.5 30.5 9.5C44.3 9.5 55.5 19.6 55.5 32C55.5 44.4 44.3 54.5 30.5 54.5C16.7 54.5 5.5 44.4 5.5 32Z"/>
-        <path fill="#fff" stroke="#1e1b16" d="M13 23L47 23L47 33L13 33Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M13 23L47 23L47 33L13 33Z"/>
         <path fill="none" stroke="#1e1b16" d="M18 28L27 28M32 28L42 28"/>
         <path fill="none" stroke="#2e3390" stroke-width="3" d="M15 45Q20 38 25 41Q29 45 24 51"/>
     </symbol>
@@ -180,7 +180,7 @@ The app reads this file itself, so it holds only symbols made of paths that each
 
     <symbol id="DontWakeDaddy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#c5222b" stroke="#1e1b16" d="M4 58L4 22Q4 18 8 18Q12 18 12 22L12 26Q32 10 52 26L52 22Q52 18 56 18Q60 18 60 22L60 58Z"/>
-        <path fill="#fff" stroke="#1e1b16" d="M14 40Q12 31 20 31L44 31Q52 31 50 40Q50 46 44 46L20 46Q14 46 14 40Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M14 40Q12 31 20 31L44 31Q52 31 50 40Q50 46 44 46L20 46Q14 46 14 40Z"/>
         <path fill="#f3b98d" stroke="#1e1b16" d="M22 36C22 29 26 25 32 25C38 25 42 29 42 36C42 43 38 48 32 48C26 48 22 43 22 36Z"/>
         <path fill="#f4dc3c" stroke="#1e1b16" d="M20 31Q20 14 33 9Q44 5 50 14Q41 15 43 31Q32 26 20 31Z"/>
         <path fill="none" stroke="#1e1b16" d="M26 37Q28 39 30 37M34 37Q36 39 38 37M30 43Q32 41 34 43"/>
