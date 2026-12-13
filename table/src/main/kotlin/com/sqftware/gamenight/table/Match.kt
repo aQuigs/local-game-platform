@@ -133,7 +133,8 @@ class Match<S> private constructor(
         // What was tried from a hand is nobody else's business, nor what was while they were all busy with their own
         val why = refusals[seat] ?: if (!game.hasHands && game.takesTurns) refusals.entries.firstOrNull()?.let { (other, why) -> "${other.named}: $why" } else null
 
-        return if (why != null) view.copy(notice = Notice(why)) else view
+        // The end of the game has the last word
+        return if (why != null && outcome == null) view.copy(notice = Notice(why)) else view
     }
 
     /**

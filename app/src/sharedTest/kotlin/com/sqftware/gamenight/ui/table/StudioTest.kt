@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.WedgeColor
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.ui.pieces.sizeOf
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import org.junit.Assert.assertEquals
@@ -89,6 +90,35 @@ class StudioTest {
         val box = compose.onNodeWithTag(pileTag(light)).fetchSemanticsNode().boundsInRoot
         val isLit = listOf(0.15f, 0.35f, 0.65f, 0.85f).map { compose.pixels()[(box.left + box.width * it).toInt(), box.center.y.toInt()].luminance() > 0.5f }
         assertEquals(listOf(false, true, true, false), isLit)
+    }
+
+    @Test
+    fun aDialStartsFromZeroWithItsTimer() {
+        val id = PileId("dial")
+        var words by mutableStateOf("0")
+        var timer by mutableStateOf<Timer?>(null)
+
+        compose.show {
+            val dial = Panel(PanelMake.DIAL, words).at(bare(0, 0, 40, 40), id, "Timer")
+
+            GameTable(TableUi(TableView(listOf(dial), board = PrintedBoard.PERFECTION), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), emptyMap(), timer = timer), onMove = { _, _ -> })
+        }
+
+        fun looks(): List<Color> {
+            compose.waitForIdle()
+            val box = compose.onNodeWithTag(pileTag(id)).fetchSemanticsNode().boundsInRoot
+            val pixels = compose.pixels()
+
+            return (1..19).flatMap { x -> (1..19).map { y -> pixels[(box.left + box.width * x / 20).toInt(), (box.top + box.height * y / 20).toInt()] } }
+        }
+
+        val atZero = looks()
+        words = "60"
+        assertNotEquals(atZero, looks())
+
+        // So long that it does not turn while this looks
+        timer = Timer(1.days, TimeSource.Monotonic.markNow() + 1.days)
+        assertEquals(atZero, looks())
     }
 
     @Test

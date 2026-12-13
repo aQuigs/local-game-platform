@@ -60,10 +60,14 @@ const MAKES = {
     PAGE: { across: .86, high: .9 },
     WINDOW: { across: .94, high: 1 },
     TIMER: { across: 1, high: 1 },
+    DIAL: { across: 1, high: 1 },
 };
 
 /** Those that show how much of the table's time is left. */
-export const TIMED = ['CLOCK', 'LIGHT'];
+export const TIMED = ['CLOCK', 'LIGHT', 'DIAL'];
+
+// How many there are on a dial, which stands at as many as its words say while no timer runs
+const DIAL_SECONDS = 60;
 
 const LEAD = .3;
 const LINE = 1.1;
@@ -115,7 +119,8 @@ export function drawPanel(pile, position, looks = '') {
     const share = !lead ? 0 : words ? LEAD : 1;
     // Panels of a kind lie side by side, where one line must not dwarf another panel's two
     const whole = where && Math.min(sizeOf(words, wide, tall, lead), where === 'beside' ? tall / 2 : tall);
-    const clock = TIMED.includes(make) ? timed(timer) : { style: '' };
+    const stopped = make === 'DIAL' && !timer && { style: `--left: ${1 - words / DIAL_SECONDS}` };
+    const clock = stopped || (TIMED.includes(make) ? timed(timer) : { style: '' });
     const print = (text, part) => text && h('span', { style: `font-size: calc(var(--space) * ${whole || sizeOf(text, wide, tall * part)})` }, text);
 
     return h('div', { class: `card filling panel ${make} ${where} ${timer ? 'timed' : ''} ${looks}`, 'data-panel': keyOf(pile.id), 'data-says': [make, lead, words].join(' '), ...clock, style: `--across: ${across}; --high: ${high}; --above: ${above}; --space-high: ${pile.place.rows}; ${clock.style}` },

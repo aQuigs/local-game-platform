@@ -128,6 +128,9 @@ enum class PanelMake {
 
     /** A button as large as a hand, which lights up each time that the table's timer ticks. */
     TIMER,
+
+    /** Of a timer that is wound up by hand: it turns as the table's runs, for a minute, and otherwise stands at as many seconds as its words say. */
+    DIAL,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

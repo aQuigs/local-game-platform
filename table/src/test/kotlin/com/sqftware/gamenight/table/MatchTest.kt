@@ -67,6 +67,19 @@ class MatchTest {
     }
 
     @Test
+    fun theEndOfAGameIsToldEvenToASeatWhoseLastTryWasRefused() {
+        val atOnce = object : Game<Countdown.State> by Scramble {
+            override fun tries(state: Countdown.State, seat: Seat) = listOf(1, 2, 3).map { Try(taking(it)) { "That's too many" } }
+        }
+        var match = Match.start(atOnce, players = 2, Rules.DEFAULT, seed = 0).afterPlaying(seat = 1, take = 3)
+        assertEquals("That's too many", match.snapshot(Seat(1)).view.notice?.text)
+
+        while (match.outcome == null) match = match.afterPlaying(seat = 0, take = 1)
+
+        assertEquals(atOnce.view(match.state, Seat(1)).notice, match.snapshot(Seat(1)).view.notice)
+    }
+
+    @Test
     fun aTryThatIsNotLegalChangesNothingAndItsSeatAloneIsToldWhy() {
         val start = Match.start(Guessing(hasHands = true), players = 2, Rules.DEFAULT, seed = 0)
         val tried = start.afterPlaying(seat = 0, take = 3)
