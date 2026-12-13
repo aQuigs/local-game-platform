@@ -121,8 +121,15 @@ val Screen.games: Flow<List<SeatLink>> get() = when (this) {
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }
 
-/** Only the phone that hosts a table plays music, or ticks with its timer, or several would at once. The sound screen does too, to let its switch be heard. */
-val Screen.hasMusic: Boolean get() = this is Screen.Playing || this is Screen.Hosting || this == Screen.Sound
+/** Every phone at a table plays music, if its player wants it. The sound screen does too, to let its switch be heard. */
+val Screen.hasMusic: Flow<Boolean> get() = when (this) {
+    is Screen.Playing, is Screen.Hosting, Screen.Sound -> flowOf(true)
+    is Screen.Visiting -> visited.visit.map { it.place != null && it.parted == null }
+    Screen.Home, is Screen.Stats, Screen.Look, is Screen.Setup, is Screen.Finding -> flowOf(false)
+}
+
+/** Only the phone that hosts a table ticks with its timer, or several would at once. */
+val Screen.hasTicks: Boolean get() = this is Screen.Playing || this is Screen.Hosting
 
 // One who has lost the line to a table may be following a new link to it
 private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.run { parted == null && !returning })
