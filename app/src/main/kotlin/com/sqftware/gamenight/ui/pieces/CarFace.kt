@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Arrow
 import com.sqftware.gamenight.table.Car
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Piece
@@ -27,6 +29,7 @@ private val holes = listOf(0.51f, 0.667f, 0.813f).flatMap { down -> listOf(0.408
 private const val HEAD = 0.17f
 
 private val wheel = PictureSheet(R.drawable.wheel)
+private val arrow = PictureSheet(R.drawable.arrow)
 
 /** Which of its numbers is at the top of the picture, how far apart they are, and where the arm is that they stop at, in degrees clockwise from the top. */
 private const val TOP = 6
@@ -69,14 +72,12 @@ internal object SpinnerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.
 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
-        val number = (piece as? Spinner)?.number ?: return
+        val (said, turn, picture) = when (piece) {
+            is Spinner -> Triple("${piece.number}", ARM - (piece.number - TOP) * APART, wheel)
+            is Arrow -> Triple(piece.on.shown(), piece.degrees.toFloat(), arrow)
+            else -> return
+        }
 
-        Box(
-            modifier
-                .size(width)
-                .clearAndSetSemantics { if (speaks) contentDescription = "Spinner at $number" }
-                .rotate(ARM - (number - TOP) * APART)
-                .pictured(wheel),
-        )
+        Box(modifier.size(width).clearAndSetSemantics { if (speaks) contentDescription = "Spinner at $said" }.rotate(turn).pictured(picture))
     }
 }

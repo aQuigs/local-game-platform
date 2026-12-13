@@ -674,6 +674,7 @@ div.cell.fan { pointer-events: none; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
 .printed .cell.won::before { box-shadow: 0 0 0 3px var(--gold), 0 0 3px 4px #000a; }
 .cell.can:has(.spinner, .TIMER)::after { border-radius: 50%; }
+.cell.can:has(.sleeper)::after { content: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
@@ -793,6 +794,16 @@ div.cell.fan { pointer-events: none; }
 .prop.climb { background-image: url(cliff.webp); }
 .prop i { position: absolute; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; background: url(plinkochip.webp) 0 0 / 100% 100%; }
 .prop.climb i { width: 9.52%; aspect-ratio: 2 / 3; background-image: url(climber.webp); }
+.card.prop.sleeper { overflow: visible; }
+.cell.can .sleeper { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
+.cell:has(> .slot > .sleeper.AWAKE) { z-index: 2; pointer-events: none; }
+/* As the app's SleeperFace has them */
+.prop.sleeper i { aspect-ratio: auto; translate: none; transform-origin: bottom; background-image: url(sleeper.webp); }
+.prop.sleeper .bed { inset: 0; width: 100%; height: 100%; }
+.prop.sleeper .button { inset: 30.7% auto auto 1.27%; width: 6.18%; height: 9.67%; background-image: url(sleeperbutton.webp); }
+.prop.sleeper .up { inset: -33.2% auto auto -13.9%; width: 128.7%; height: 134.9%; background-image: url(sleeperup.webp); opacity: 0; }
+.prop.AWAKE :is(.bed, .button) { opacity: 0; }
+.prop.AWAKE .up { opacity: 1; }
 .card.wheel-on-edge { --radius: calc(var(--space) * var(--rows) * .49); overflow: hidden; background: #17151c; }
 .drum { position: absolute; inset: 0 13%; transform-style: preserve-3d; }
 .drum b { --tall: calc(var(--radius) * 2 * sin(var(--half))); position: absolute; top: calc(50% - var(--tall) / 2); left: 0; right: 0; display: grid; place-items: center; height: var(--tall); border-block: calc(var(--tall) * .035) solid #d5d8dd; backface-visibility: hidden; transform: rotateX(var(--at)) translateZ(calc(var(--radius) * cos(var(--half)))); background: #0c0a0e; color: #fff; font: 900 calc(min(var(--tall) * .85, var(--space) * 12))/1 Jost, sans-serif; -webkit-text-stroke: calc(var(--tall) * .13) #d9b04c; paint-order: stroke; }
@@ -840,6 +851,7 @@ div.cell.fan { pointer-events: none; }
 .token i { background-image: url(tokens.webp); background-size: 600% 600%; }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
 .spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
+.arrow i { background-image: url(arrow.webp); }
 .card.pictureCard, .pictureCards .card.empty { height: calc(var(--card) * 1.5); border-radius: calc(var(--card) * .06); }
 .card.pictureCard { background: #faf9f5; font: 700 calc(var(--card) * .16)/1 Jost, sans-serif; overflow: hidden; }
 .pictureCard b { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: calc(var(--card) * .44); font-size: calc(var(--card) * var(--size)); line-height: 1.1; text-align: center; white-space: pre; }
@@ -950,12 +962,23 @@ div.cell.fan { pointer-events: none; }
 }
 
 /* As large as the height left to it allows, which is all that nothing else needs */
+.table:has(.cardmat, .horseshoe, .board.disc, .bedroom) .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
+.table:has(.cardmat, .horseshoe, .board.disc, .bedroom) {
+    .controls { flex-wrap: nowrap; }
+    .buttons { flex: none; }
+}
+.table:has(.bedroom) {
+    --rest: 410px;
+
+    .far .group { --card: clamp(40px, 14vw, 72px); }
+    /* Two lines of it, for the board to stay where it is */
+    .notice { min-height: 3.2rem; }
+    @media (max-height: 700px) { --rest: 358px; gap: 4px; }
+    @media (orientation: landscape) { --rest: 74px; .far .group { --card: clamp(40px, 6vw, 84px); } }
+}
 .table:has(.cardmat, .horseshoe, .board.disc) {
     --rest: 352px;
 
-    .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
-    .controls { flex-wrap: nowrap; }
-    .buttons { flex: none; }
     /* Up to eleven, in rows of six */
     .far { flex-wrap: wrap; gap: 2px 8px; }
     .far > .seat { flex: 0 1 calc(100% / 6 - 8px); }

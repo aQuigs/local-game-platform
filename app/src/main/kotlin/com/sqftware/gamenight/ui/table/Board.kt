@@ -84,6 +84,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.ui.pieces.FillingFace
@@ -303,7 +304,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it has all the height there is. */
     private fun PileView.isFannedToEnd(cell: PilePlace.Cell) = layout == PileLayout.FAN && cell.row + cell.rows == rows
 
-    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are only moved about a board two cells or a twelfth of a printed one, with so much of it left [above] them. */
+    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are only moved about a board two cells or what a printed one has for them, with so much of it left [above] them. */
     private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
         val room = box.height * (1 - above)
         val aspect = pile.kind.look.aspect
@@ -313,7 +314,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val count = (pile.pieces.size + pile.gaps.size).takeIf { pile.layout == PileLayout.SPREAD && it > 0 } ?: 1
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else size.width * (print?.columns ?: 24) / 12)
+        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
@@ -467,7 +468,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
                         if (pile.layout == PileLayout.ROW) {
                             BoardRow(pile, owner, touches[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
                         } else if (pile.kind.look.isFilling) {
-                            FilledCell(pile, owner, touches[pile.id], timer, at(spread.all))
+                            FilledCell(pile, owner, touches[pile.id], timer, at(spread.all).zIndex(if ((pile.pieces.singleOrNull() as? Prop)?.isOut == true) 1f else 0f))
                         } else {
                             // Once seen, it stays so while something else is on its way
                             val why = glow(cell, pile, since = remember(pile.glow[0]) { flight })

@@ -45,6 +45,9 @@ enum class Deck(
 
     /** Not cards but slips of paper, wider than they are tall: policies, and on the back the word LIFE. */
     PAPER(isAllFace = true),
+
+    /** What makes a noise in the night. These are wider than they are tall too. */
+    NOISE(isAllFace = true),
 }
 
 enum class CardColor {

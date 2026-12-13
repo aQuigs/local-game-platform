@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalResources
@@ -19,6 +20,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Sleeper
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -85,25 +87,33 @@ private fun Climb.pose(millis: Float): Pose {
 private fun Prop.spoken() = when (this) {
     is ChipDrop -> if (path.isEmpty()) "no chip" else "chip in slot ${path.last() / 2 + 1}"
     is Climb -> if (to > Climb.STEPS) "over the edge" else "at step $to"
+    is Sleeper -> if (isOut) "awake" else "asleep"
 }
 
 /** A [prop] with so much of the time [left], from 1 to 0, that what moves in it takes. */
 @Composable
 internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
-    val (set, mover) = when (prop) {
-        is ChipDrop -> Pegs to PlinkoChip
-        is Climb -> Cliff to Climber
+    val said = modifier.clearAndSetSemantics { contentDescription = prop.spoken() }
+    val millis = { prop.millis * (1 - left()) }
+
+    when (prop) {
+        is ChipDrop -> SetFace(Pegs, PlinkoChip, ChipSize, said) { if (prop.path.isEmpty()) null else prop.pose(millis() / ChipDrop.HIT) }
+        is Climb -> SetFace(Cliff, Climber, ClimberSize, said) { prop.pose(millis()) }
+        is Sleeper -> SleeperFace(prop, left, said)
     }
+}
+
+/** What a ring goes around, or with none all of it. */
+internal val Prop.outline: Shape? get() = if (this is Sleeper) BedOutline else null
+
+/** With what moves before it, of this [size], wherever it has come to. */
+@Composable
+private fun SetFace(set: PictureSheet, mover: PictureSheet, size: Size, modifier: Modifier, pose: () -> Pose?) {
     val (ground, picture) = listOf(set, mover).map { it.read(LocalResources.current) }
 
-    Canvas(modifier.clipToBounds().clearAndSetSemantics { contentDescription = prop.spoken() }) {
-        val millis = prop.millis * (1 - left())
-
+    Canvas(modifier.clipToBounds()) {
         with(set) { draw(ground, 0) }
-        when (prop) {
-            is ChipDrop -> if (prop.path.isNotEmpty()) draw(picture, ChipSize, prop.pose(millis / ChipDrop.HIT))
-            is Climb -> draw(picture, ClimberSize, prop.pose(millis))
-        }
+        pose()?.let { draw(picture, size, it) }
     }
 }
 

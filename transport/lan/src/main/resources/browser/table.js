@@ -293,7 +293,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
-            const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, (print?.columns ?? 24) / 12)) : [];
+            const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, print ? print.columns / print.abreast : 2)) : [];
             const isAcross = look.isThick && pile.layout === 'STACK' && across > upright;
             const preview = isWhole && pile.turned?.[offer.pick?.positions[0]];
             const isUpright = shade === 'HOLES';

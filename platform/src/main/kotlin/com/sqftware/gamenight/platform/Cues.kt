@@ -56,6 +56,8 @@ enum class Cue {
     DAWN,
     TIME_UP,
     BUZZER,
+    CLICK,
+    TWANG,
 
     TICK,
 

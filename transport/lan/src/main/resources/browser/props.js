@@ -26,6 +26,14 @@ const FALLING = 1200;
 // How tall the climber is
 const TALL = 12;
 
+// Where things are for the bed as he sleeps in it is in style.css. How much lower he starts than he sits, how much of the button goes down, and how far the bed shakes with it
+const CROUCH = .4;
+const DIP = .55;
+const SHAKE = .7;
+
+// How long he takes to lie back down, to stir and to spring up, in milliseconds
+const RESTS = { ASLEEP: 300, STIRRED: 260, AWAKE: 900 };
+
 // How often each way is measured, in milliseconds. In between, the browser has it go straight
 const FRAME = 30;
 
@@ -66,22 +74,47 @@ const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
 
 const posed = ([x, y, turn], high) => ({ left: `${x / WIDE * 100}%`, top: `${y / high * 100}%`, rotate: `${turn}deg` });
 
-export const spokenProp = ({ type, path, from = 0, to = from }) => (type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+export const spokenProp = ({ type, path, rest, from = 0, to = from }) => (type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
 
 /** With what moves in it where that comes to rest. */
 export function drawProp(pile, position, looks, die) {
     const prop = pile.pieces[position];
+    const set = (inside) => h('div', { class: `card filling prop ${prop.type} ${prop.rest ?? ''} ${looks}`, role: 'img', 'data-die': die, 'data-prop': JSON.stringify(prop) }, inside);
+    if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
+
     const { millis, high, at } = wayOf(prop);
     const isEmpty = prop.type === 'chipDrop' && !millis;
 
-    return h('div', { class: `card filling prop ${prop.type} ${looks}`, role: 'img', 'data-die': die, 'data-prop': JSON.stringify(prop) },
-        !isEmpty && h('i', { style: Object.entries(posed(at(millis), high)).map((each) => each.join(': ')).join('; ') }));
+    return set(!isEmpty && h('i', { style: Object.entries(posed(at(millis), high)).map((each) => each.join(': ')).join('; ') }));
+}
+
+/** Has an element `go` some way in so many `millis`, as it looks after each. */
+function go(element, millis, look) {
+    const frames = Math.ceil(millis / FRAME);
+
+    element?.animate(Array.from({ length: frames + 1 }, (_, frame) => look(frame / frames * millis)), { duration: millis });
 }
 
 /** Has what moves in the `drawn` prop go its way to there. */
 export function act(drawn) {
-    const { millis, high, at } = wayOf(JSON.parse(drawn.dataset.prop));
-    const frames = Math.ceil(millis / FRAME);
+    const prop = JSON.parse(drawn.dataset.prop);
+    if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
 
-    drawn.firstChild?.animate(Array.from({ length: frames + 1 }, (_, frame) => posed(at(frame / frames * millis), high)), { duration: millis });
+    const { millis, high, at } = wayOf(prop);
+    go(drawn.firstChild, millis, (time) => posed(at(time), high));
+}
+
+/** As the app's SleeperFace. */
+function sleep(rest, [bed, button, up]) {
+    const millis = RESTS[rest];
+    const look = (element, at) => go(element, millis, (time) => at(time / millis));
+
+    if (rest === 'AWAKE') return look(up, (done) => ({ scale: `1 ${1 - CROUCH * Math.exp(-4 * done) * Math.cos(10 * done)}` }));
+    if (rest === 'ASLEEP') {
+        look(up, (done) => ({ opacity: 1, scale: `1 ${1 - CROUCH * done ** 2}` }));
+        return [bed, button].forEach((part) => look(part, () => ({ opacity: 0 })));
+    }
+
+    look(bed.parentElement, (done) => ({ rotate: `${SHAKE * Math.sin(2 * Math.PI * done)}deg` }));
+    look(button, (done) => ({ scale: `1 ${1 - DIP * Math.sin(Math.PI * done)}` }));
 }

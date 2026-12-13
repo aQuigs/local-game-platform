@@ -67,12 +67,14 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.Lettering
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.pieces.outline
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How far a picked card stands out of its pile. */
@@ -298,7 +300,11 @@ private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 internal val PileView.cut: Shape? get() = kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
 
 /** What a ring goes around. */
-private val PileView.outline: Shape? get() = (pieces.singleOrNull() as? Panel)?.make?.look?.outline ?: cut
+private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNull()) {
+    is Panel -> piece.make.look.outline
+    is Prop -> piece.outline
+    else -> null
+} ?: cut
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }

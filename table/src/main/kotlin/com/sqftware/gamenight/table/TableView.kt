@@ -158,8 +158,11 @@ enum class Shade {
     TRIANGLE_DOWN,
 }
 
-/** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. Where that has bare table in it too, it is not [isFramed]. */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true) {
+/**
+ * A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. Where that has bare table in it too,
+ * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast].
+ */
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -173,6 +176,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A round player for a wheel of words, with a [PanelMake.WINDOW] in it and a button at its side. */
     DISC(120, 124, isFramed = false),
+
+    /** A path around the [Sleeper]'s bed, from others to a refrigerator, with bare table under it that has the card of a spinner on it, for its [Arrow]. */
+    BEDROOM(120, 127, isFramed = false, abreast = 7),
 
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
@@ -255,6 +261,12 @@ enum class Sound {
     /** Of time running out. */
     TIME_UP,
     BUZZER,
+
+    /** Of a button pressed. */
+    CLICK,
+
+    /** Of a spring let go. */
+    TWANG,
 
     NIGHTFALL,
     DAWN,

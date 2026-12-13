@@ -32,6 +32,7 @@ import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
+import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
@@ -90,6 +91,8 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sleeper
+import com.sqftware.gamenight.table.Sleeper.Rest
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.legalMoves
@@ -471,6 +474,37 @@ class TableShots {
 
         show(table, listOf(WrittenLink(me, CatchPhrase.view(buzzed, me), CatchPhrase.legalMoves(buzzed, me))), host, game = CatchPhrase)
         compose.shoot("catchphrase-steal")
+    }
+
+    @Test
+    fun aTurnOfDontWakeDaddy() {
+        fun Snapshot.rest() = view.piles.firstNotNullOf { it.pieces.singleOrNull() as? Sleeper }.rest
+
+        for (table in (2..4).map(::HandTable)) {
+            val name = "daddy-${table.players.size}"
+            val awake = DontWakeDaddy.playedAt(table).first { it.rest() == Rest.AWAKE }
+
+            DontWakeDaddy.shoot(table, "$name-spin") { (it.moves.single() as Move.Say).word == "Spin" && it.view.notice != null }
+            DontWakeDaddy.shoot(table, "$name-press") { it.rest() == Rest.STIRRED && (it.moves.single() as Move.Say).word == "Press" }
+            show(table, listOf(WrittenLink(table.me, awake.view, awake.moves, awake.toAct)), host, game = DontWakeDaddy)
+            compose.shoot("$name-awake")
+            shootTurned("$name-awake")
+        }
+
+        // With eight cards and with nine, as once a player has woken him, where there is the least room
+        window = DpSize(360.dp, 640.dp)
+        for (cards in 8..9) {
+            DontWakeDaddy.shoot(HandTable(2), "daddy-2-small-$cards") { now -> now.view.piles.single { it.id == PileId("faceUp", Seat(0)) }.pieces.size == cards }
+        }
+        window = null
+
+        val four = HandTable(4)
+        val press = Move.Say("Press", at = listOf(PileId("bed")))
+        val onePhone = generateSequence(Match.start(DontWakeDaddy, 4, Rules.DEFAULT, seed = 1)) { match ->
+            match.onward ?: match.able.single().let { match.play(it, match.snapshot(it).moves.single(), match.version) }
+        }.first { press in it.snapshot(Seat(2)).moves }
+        show(four, four.seats.map { seat -> onePhone.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) } }, host, game = DontWakeDaddy)
+        compose.shoot("daddy-4-one-phone")
     }
 
     @Test
