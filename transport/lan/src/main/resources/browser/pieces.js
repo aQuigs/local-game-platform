@@ -435,7 +435,12 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 11)}` }));
+function drawToken(pile, position, looks = '') {
+    const { picture, held = picture, turn = 0 } = pile.pieces[position];
+    const shown = looks.includes('picked') ? held : picture;
+
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(shown, 6, 15)}; rotate: ${turn}deg` }));
+}
 
 // In the order of their columns in cars.webp, with the heads of pegs after them
 const CARS = ['RED', 'BLUE', 'WHITE', 'GREEN', 'YELLOW', 'ORANGE', 'PINK_PEG', 'BLUE_PEG'];

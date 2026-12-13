@@ -41,6 +41,9 @@ enum class Shape(internal val word: String) {
 
     internal val token = Token(PICTURE + ordinal, word)
 
+    /** Tipped over, and turned so many degrees. */
+    internal fun thrown(turn: Int) = Token(token.picture + entries.size, word, turn, held = token.picture)
+
     internal val hole = bare(16 + ordinal % ACROSS * CELLS, 21 + ordinal / ACROSS * CELLS, CELLS, CELLS)
 }
 

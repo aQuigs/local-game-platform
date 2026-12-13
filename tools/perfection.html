@@ -81,6 +81,11 @@ function printed(wide, high, draw) {
     return paper;
 }
 
+// How far up the picture a thing appears for its height, where the face of the tray is seen as from straight above
+const LEAN = .48;
+// How far over a thrown shape leans: much more, and a circle would pass for an oval
+const LEANS = 40 * Math.PI / 180;
+
 const YELLOW = '#ffd51f';
 const logo = new Image();
 logo.src = 'logo.png';
@@ -142,11 +147,13 @@ uniform sampler2D shapes, label, numbers;
 uniform vec2 corner;
 uniform float scale, high;
 uniform int scene, shape;
+// How a piece is turned in space, and where its middle then is
+uniform mat3 pose;
+uniform vec3 rest;
 out vec4 color;
 
 const float SQUARE = 12.;
-// How far up the picture a thing appears for its height, where the face of the tray is seen as from straight above
-const float LEAN = .48;
+const float LEAN = ${LEAN};
 const vec3 SUN = normalize(vec3(-.45, -.55, 1.));
 const vec2 TRAY = vec2(16., 21.);
 const vec2 DIAL_AT = vec2(24.5, 10.75);
@@ -226,7 +233,7 @@ vec2 dial(vec3 p) {
     return vec2(min(disc, grip), DIAL);
 }
 
-vec2 world(vec3 p) { return scene == 0 ? toy(p) : scene == 1 ? dial(p) : vec2(piece(shape, p), YELLOW); }
+vec2 world(vec3 p) { return scene == 0 ? toy(p) : scene == 1 ? dial(p) : vec2(piece(shape, (p - rest) * pose), YELLOW); }
 
 float table() { return scene == 0 ? -4. : -.45; }
 
@@ -283,6 +290,8 @@ vec4 seen(vec2 at) {
     if (made == 0.) {
         p -= toward * (p.z - table()) / toward.z;
         float shade = (1. - lit(p + vec3(0., 0., .02), .22)) * .42 + (1. - open(p, vec3(0., 0., 1.))) * .3;
+        // Gone by the edge of its square, which would cut it off
+        if (scene == 2) shade *= 1. - smoothstep(3.6, 5.5, length(at));
 
         return vec4(0., 0., 0., scene == 1 ? 0. : clamp(shade, 0., .7));
     }
@@ -369,6 +378,28 @@ function render(scene, shape, corner, scale, [left, top, wide, high]) {
     }
 }
 
+const FLAT = { pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], rest: [0, 0, 0] };
+
+/** How a shape lies that was thrown down: leaning over an edge, whichever way leaves all of it within so many cells. */
+function thrown({ points, arms, by = 0 }, first, side) {
+    const around = Array.from({ length: 16 }, (_, at) => at * Math.PI / 8);
+    const rim = (points ?? arms).flatMap(([x, y]) => around.map((angle) => [(x - 50 + by * Math.cos(angle)) * .12 + .56 * Math.cos(angle), (y - 50 + by * Math.sin(angle)) * .12 + .56 * Math.sin(angle), 0]));
+    const peg = around.map((angle) => [.68 * Math.cos(angle), .68 * Math.sin(angle), 5]);
+
+    function leaning(way) {
+        const [c, s, up, over] = [Math.cos(way), Math.sin(way), Math.cos(LEANS), Math.sin(LEANS)];
+        const pose = [c * c + s * s * up, c * s * (1 - up), s * over, c * s * (1 - up), s * s + c * c * up, -c * over, -s * over, c * over, up];
+        const ends = [...rim, ...peg].map((end) => [0, 3, 6].map((row) => end.reduce((sum, far, at) => sum + far * pose[row + at], 0)));
+        const high = -.4 - Math.min(...ends.map(([, , z]) => z));
+        const seen = ends.map(([x, y, z]) => [x, y - LEAN * (z + high)]);
+        const [across, down] = [0, 1].map((axis) => seen.map((end) => end[axis])).map((all) => [Math.min(...all), Math.max(...all)]);
+
+        return { pose, rest: [-(across[0] + across[1]) / 2, -(down[0] + down[1]) / 2, high], wide: Math.max(across[1] - across[0], down[1] - down[0]) };
+    }
+
+    return Array.from({ length: 24 }, (_, at) => leaning(first + at * Math.PI / 12)).find(({ wide }) => wide < side);
+}
+
 const size = (width, height) => Object.assign(canvas, { width, height });
 ({
     perfection() {
@@ -382,8 +413,13 @@ const size = (width, height) => Object.assign(canvas, { width, height });
     shapes() {
         // As much of its square as a piece is shown at, `IN_ROW` in Board.kt
         const side = 12 * .94;
-        size(960, 800);
-        SHAPES.forEach((_, at) => render(2, at, [-side / 2, -side / 2], 160 / side, [at % 6 * 160, Math.floor(at / 6) * 160, 160, 160]));
+        size(960, 1440);
+        // In their holes, and then thrown down, each another way
+        [...SHAPES.map(() => FLAT), ...SHAPES.map((shape, at) => thrown(shape, at * 2.4, side))].forEach(({ pose, rest }, at) => {
+            gl.uniformMatrix3fv(told('pose'), true, pose);
+            gl.uniform3fv(told('rest'), rest);
+            render(2, at % SHAPES.length, [-side / 2, -side / 2], 160 / side, [at % 6 * 160, Math.floor(at / 6) * 160, 160, 160]);
+        });
     },
 })[location.hash.slice(1) || 'perfection']();
 document.title = 'done';
