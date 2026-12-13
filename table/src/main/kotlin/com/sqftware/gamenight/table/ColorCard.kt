@@ -48,6 +48,9 @@ enum class Deck(
 
     /** What makes a noise in the night. These are wider than they are tall too. */
     NOISE(isAllFace = true),
+
+    /** How far a pawn goes. */
+    PACE(isAllFace = true),
 }
 
 enum class CardColor {

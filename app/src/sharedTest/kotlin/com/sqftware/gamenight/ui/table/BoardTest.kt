@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -65,6 +66,7 @@ import com.sqftware.gamenight.games.risk.RiskCard
 import com.sqftware.gamenight.games.risk.RiskState
 import com.sqftware.gamenight.games.risk.Route
 import com.sqftware.gamenight.games.risk.Territory
+import com.sqftware.gamenight.games.sorry.Sorry
 import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
@@ -99,6 +101,8 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.touchPiece
+import com.sqftware.gamenight.touchPile
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.LocalChat
 import kotlin.math.abs
@@ -736,7 +740,12 @@ class BoardTest {
         val hole = PileView(cell(6, 6), "", PileLayout.STACK, emptyList(), PilePlace.Cell(6, 6, Shade.BARE, columns = 4, rows = 4), kind = PieceKind.TOKEN)
         val spot = hole.copy(id = cell(0, 0), place = PilePlace.Cell(0, 0, Shade.BARE, columns = 4, rows = 4))
         var token by mutableStateOf(Token(41, "Star"))
-        compose.show { GameTable(TableUi(TableView(listOf(spot.copy(pieces = listOf(token)), hole), board = PrintedBoard.MANSION), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to listOf(Move.Play(spot.id, listOf(0), hole.id)))), onMove = { _, _ -> }) }
+        // A ripple keeps to the real clock, so how far along it is differs each time
+        compose.show {
+            CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                GameTable(TableUi(TableView(listOf(spot.copy(pieces = listOf(token)), hole), board = PrintedBoard.MANSION), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to listOf(Move.Play(spot.id, listOf(0), hole.id)))), onMove = { _, _ -> })
+            }
+        }
 
         fun pickedLooks(lying: Token): List<Color> {
             token = lying
@@ -753,6 +762,19 @@ class BoardTest {
         assertEquals(flat, pickedLooks(Token(66, "Star", turn = 40, held = 41)))
         assertNotEquals(flat, pickedLooks(Token(66, "Star", turn = 40)))
         assertNotEquals(flat, pickedLooks(Token(66, "Star", held = 41)))
+    }
+
+    @Test
+    fun aPawnIsPickedAmongOthersAndGoesToANarrowEmptySpaceOnASmallPhone() {
+        val match = generateSequence(Match.start(Sorry, 4, Rules.DEFAULT, seed = 1)) { it.onward ?: it.play(it.toAct.single(), it.snapshot(it.toAct.single()).moves.first(), it.version) }
+            .first { it.onward == null && it.snapshot(it.toAct.single()).moves.first() is Move.Play }
+        val start = match.snapshot(match.toAct.single()).moves.single() as Move.Play
+        phone = DpSize(360.dp, 640.dp)
+        showMatch({ match })
+
+        compose.touchPiece(start.from, 2)
+        compose.touchPile(start.to)
+        assertEquals(listOf<Move>(start.copy(positions = listOf(2))), played)
     }
 
     @Test

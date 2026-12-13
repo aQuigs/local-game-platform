@@ -218,11 +218,15 @@
 81 PiecePlace pile:PileId position:Int
 81 arrange pieces:list<PiecePlace> to:list<PileId>
 81 type PiecePlace arrange
-82 Chart courses:list<Course> label:String measure:Measure= rounds:Int
-82 Count count:Int many:String one:String
-82 Course points:list<Int> side:list<Seat>
-82 FromHost.showing results:Results?=
-82 Measure COUNT DOLLARS MILLIS SECONDS
-82 ResultLine label:String measure:Measure= numbers:list<Int?>
-82 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
-82 type Chart Count Course ResultLine Results
+82 Deck PACE
+82 Print PACE_1 PACE_10 PACE_11 PACE_12 PACE_2 PACE_3 PACE_4 PACE_5 PACE_7 PACE_8 PACE_SORRY
+82 PrintedBoard SLIDES
+82 token.picture 86 87 88 89
+83 Chart courses:list<Course> label:String measure:Measure= rounds:Int
+83 Count count:Int many:String one:String
+83 Course points:list<Int> side:list<Seat>
+83 FromHost.showing results:Results?=
+83 Measure COUNT DOLLARS MILLIS SECONDS
+83 ResultLine label:String measure:Measure= numbers:list<Int?>
+83 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
+83 type Chart Count Course ResultLine Results
