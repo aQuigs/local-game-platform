@@ -45,6 +45,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -282,6 +283,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         }
 
         is Move.Point -> onNodeWithTag(seatTag(move.seat)).performClick()
+
+        // From where a ball is at the start of a turn
+        is Move.Flick -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
+            val from = Offset(centerX, height * 0.85f)
+
+            swipe(from, from + Offset(move.aside.toFloat(), -move.ahead.toFloat()) * (width / 10_000f), durationMillis = 100)
+        }
 
         is Move.Say -> {
             // A bid is chosen first: by what it is of, which starts a turn at the fewest that can be bid of it, and then by more

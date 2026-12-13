@@ -1,14 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -98,16 +94,10 @@ internal val TubeBoard = Whole(Picture.height / Picture.width) { pile, ui, touch
     Standing(pile, ui.newest, ui.seats.firstOrNull { it.here }?.seat, touches.piles[pile.id] as? Touch.Pieces, modifier)
 }
 
-/** To the right of the middle of the tube, away from whoever looks at it, and up. */
-internal data class Aloft(val x: Float, val y: Float, val z: Float) {
-    /** Counterclockwise as seen from above. */
-    fun turned(angle: Float) = (cos(angle) to sin(angle)).let { (cos, sin) -> Aloft(x * cos - y * sin, x * sin + y * cos, z) }
+/** Where it is seen, down from where the holes start. */
+internal val Aloft.seen get() = Offset(x, -z * Cos - y * Sin)
 
-    /** Where it is seen, down from where the holes start. */
-    val seen get() = Offset(x, -z * Cos - y * Sin)
-
-    val nearness get() = z * Sin - y * Cos
-}
+private val Aloft.nearness get() = z * Sin - y * Cos
 
 private fun between(from: Aloft, to: Aloft, by: Float) = Aloft(lerp(from.x, to.x, by), lerp(from.y, to.y, by), lerp(from.z, to.z, by))
 
@@ -153,7 +143,10 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
     val facing = (front * PI / 2).toFloat()
     var turned by remember { mutableFloatStateOf(TURNED) }
     val parts by remember(sticks, facing) { derivedStateOf { sticks.flatMapIndexed { place, stick -> stick.parts(place, facing + turned) }.sortedBy { it.middle.nearness } } }
-    val marbles = gliding(tube.marbles.map { (x, y, z) -> Aloft(x / 100f, y / 100f, z / 100f) })
+    val marbles = gliding(tube.marbles.map { (x, y, z) -> Aloft(x / 100f, y / 100f, z / 100f) }) { from, to, by ->
+        // One that goes back up is there at once
+        from.zip(to) { was, now -> if (now.z > was.z + 10) now else between(was, now, by) }
+    }
 
     val onTap by rememberUpdatedState { at: Offset, reach: Float ->
         val (far, nearest) = parts.filter { it.isOutside }.map { it.apart(at) to it.place }.minByOrNull { it.first } ?: return@rememberUpdatedState
@@ -186,24 +179,6 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
                 }
             },
     )
-}
-
-/** Where [marbles] are on their way there, from wherever they were. One that goes back up is there at once. */
-@Composable
-private fun gliding(marbles: List<Aloft>): () -> List<Aloft> {
-    val way = remember { Animatable(1f) }
-    val trip = remember { arrayOf(marbles, marbles) }
-
-    fun now() = trip[0].zip(trip[1]) { from, to -> if (to.z > from.z + 10) to else between(from, to, way.value) }
-
-    LaunchedEffect(marbles) {
-        trip[0] = now()
-        trip[1] = marbles
-        way.snapTo(0f)
-        way.animateTo(1f, tween(GLIDE_MILLIS, easing = LinearEasing))
-    }
-
-    return ::now
 }
 
 private class Drawing(private val scope: DrawScope, private val pictures: Map<PictureSheet, ImageBitmap>) {

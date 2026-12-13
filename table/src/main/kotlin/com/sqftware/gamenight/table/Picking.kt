@@ -41,6 +41,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val rolls = mutableListOf<Move.Roll>()
     private val scored = mutableListOf<Move.Score>()
     private val writes = mutableListOf<Move.Write>()
+    private val flicks = mutableListOf<Move.Flick>()
 
     /** The seats that can be pointed at. */
     val points = mutableMapOf<Seat, Move.Point>()
@@ -60,6 +61,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Score -> scored += move
                 is Move.Point -> points[move.seat] = move
                 is Move.Write -> writes += move
+                is Move.Flick -> flicks += move
             }
         }
     }
@@ -77,6 +79,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val typed: Move.Write? = (chosen as? Move.Write)?.takeIf { it.copy(text = write?.text.orEmpty()) == write } ?: write
 
     val written: Move.Write? = typed?.run { copy(text = text.trimEnd()) }?.takeIf { write?.covers(it) == true }
+
+    val flick: Move.Flick? = flicks.firstOrNull()
 
     /** What is said to make each bid, in the order the game gives them. They are chosen from, and only the one chosen has a button. */
     val bids: Map<Bid, Move.Say> = said.mapNotNull { say -> say.bid?.let { it to say } }.toMap()

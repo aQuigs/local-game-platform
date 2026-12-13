@@ -1759,3 +1759,4 @@ button.card.can:hover { transform: translateY(-4px); }
 .pond :is(.marble, .head) { transition: transform 66ms linear; }
 .shared:has(.tube) small { min-height: 1.2em; }
 .tube canvas { display: block; width: min(100cqw, (100cqh - 3.4rem) * .62); margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.desk-board canvas { display: block; width: min(100cqw, (100cqh - 2.4rem) / 1.18); margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }

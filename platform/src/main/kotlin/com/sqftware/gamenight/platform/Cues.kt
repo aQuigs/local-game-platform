@@ -61,6 +61,9 @@ enum class Cue {
     PULL,
     DROP,
     POUR,
+    FLICK,
+    SLIDE,
+    LAND,
 
     TICK,
 

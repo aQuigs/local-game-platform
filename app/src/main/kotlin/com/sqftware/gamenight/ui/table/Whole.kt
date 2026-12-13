@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -20,20 +25,48 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Snapshot
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
-internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE
+internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
 
 /** This pile as the [newest] snapshot has it. */
 internal fun PileView.latest(newest: State<Snapshot?>?): PileView = newest?.value?.view?.piles?.firstOrNull { it.id == id } ?: this
+
+/** To the right, away from whoever looks, and up, from wherever a board is measured. */
+internal data class Aloft(val x: Float, val y: Float, val z: Float) {
+    /** Counterclockwise as seen from above. */
+    fun turned(angle: Float) = (cos(angle) to sin(angle)).let { (cos, sin) -> Aloft(x * cos - y * sin, x * sin + y * cos, z) }
+
+    operator fun minus(other: Aloft) = Aloft(x - other.x, y - other.y, z - other.z)
+}
+
+/** What is on its way [to] where it is now from wherever it was, as [between] has it. */
+@Composable
+internal fun <T> gliding(to: T, between: (from: T, to: T, by: Float) -> T): () -> T {
+    val way = remember { Animatable(1f) }
+    val trip = remember { mutableListOf(to, to) }
+
+    fun now() = between(trip[0], trip[1], way.value)
+
+    LaunchedEffect(to) {
+        trip[0] = now()
+        trip[1] = to
+        way.snapTo(0f)
+        way.animateTo(1f, tween(GLIDE_MILLIS, easing = LinearEasing))
+    }
+
+    return ::now
+}
 
 /** How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another. */
 internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
@@ -46,6 +79,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.LETTER_DIE -> LetterTray
         PieceKind.POND -> PondBoard
         PieceKind.TUBE -> TubeBoard
+        PieceKind.DESK -> DeskBoard
         PieceKind.PAD -> pads
         PieceKind.TRAY -> TrayBehind
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet

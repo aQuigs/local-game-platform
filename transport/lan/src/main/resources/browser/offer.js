@@ -25,12 +25,17 @@ const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.e
 /** What a bid is on, in words that sort from low to high. */
 export const bidOn = ({ face, suit }) => `${face ?? suit ?? 'no trump'}`;
 
+// As in Move.Flick
+const SLOWEST = 120;
+export const FASTEST = 20000;
+
 const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
+const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
 
 /** Whether a key is one for a letter, or for one of the signs that there are. */
@@ -80,6 +85,7 @@ export class Offer {
         this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
         this.says = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
         [this.write] = kind('write');
+        [this.flick] = kind('flick');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };

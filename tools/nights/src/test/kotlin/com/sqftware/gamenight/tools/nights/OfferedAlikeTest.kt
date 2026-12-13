@@ -97,7 +97,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(8)) {
+        return when (nextInt(9)) {
             0 -> Move.Flip(from, to)
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
@@ -105,6 +105,7 @@ class OfferedAlikeTest {
             4 -> Move.Point(Seat(0))
             5 -> Move.Swap(from, some, listOf(from, to).random(this), other)
             6 -> Move.Write("Lock in", 1, 2, signs = "A7", letters = false, at = listOf(from, to))
+            7 -> Move.Flick(from)
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() })
         }
     }
@@ -173,6 +174,7 @@ class OfferedAlikeTest {
             "write" to write,
             "typed" to typed,
             "written" to written,
+            "flick" to flick,
             "pressed" to pressed,
             "bid" to bids[bid],
             "nearest" to bid?.let { (count) -> bidKinds.flatMap { kind -> (-1..1).map { bids[nearest(count + it, kind)] } } },

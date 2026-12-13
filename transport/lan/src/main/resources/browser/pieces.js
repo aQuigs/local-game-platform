@@ -544,6 +544,7 @@ export const LOOKS = {
     PEG: { called: 'Board', pile: '' },
     POND: { called: 'Board', pile: '' },
     TUBE: { called: 'Board', pile: '' },
+    DESK: { called: 'Board', pile: '' },
     PAPER: { called: 'Words', pile: '' },
     PAD: { called: 'Words', pile: '' },
     LETTER_DIE: { called: 'Words', pile: '' },

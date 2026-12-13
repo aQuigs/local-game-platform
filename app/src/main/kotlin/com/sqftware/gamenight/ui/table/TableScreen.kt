@@ -47,13 +47,11 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
@@ -306,9 +304,9 @@ private object AlikeButForMarbles : SnapshotMutationPolicy<Snapshot?> {
     override fun equivalent(a: Snapshot?, b: Snapshot?) = a != null && b != null && a.still() == b.still()
 
     // A move answers the older version as well, since what it is offered is the same
-    private fun Snapshot.still() = if (view.piles.none { it.kind.isLive }) this else copy(version = 0, view = view.copy(piles = view.piles.map { it.copy(pieces = it.pieces.map(::still)) }))
+    private fun Snapshot.still() = if (view.piles.none { it.kind.isLive }) this else copy(version = 0, view = view.copy(piles = view.piles.map { if (it.kind.isLive) it.still() else it }))
 
-    private fun still(piece: Piece?) = if (piece is Pond || piece is Tube) null else if (piece is Stick) piece.copy(out = 0) else piece
+    private fun PileView.still() = copy(pieces = pieces.map { (it as? Stick)?.copy(out = 0) })
 }
 
 /** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */

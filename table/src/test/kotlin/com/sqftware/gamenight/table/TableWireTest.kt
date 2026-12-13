@@ -31,6 +31,8 @@ class TableWireTest {
             Move.Say("Red", color = CardColor.RED) to """{"type":"say","word":"Red","color":"RED"}""",
             Move.Roll(PileId("dice")) to """{"type":"roll","pile":{"name":"dice"}}""",
             Move.Roll(PileId("dice"), listOf(0, 3)) to """{"type":"roll","pile":{"name":"dice"},"kept":[0,3]}""",
+            Move.Flick(PileId("desk")) to """{"type":"flick","pile":{"name":"desk"}}""",
+            Move.Flick(PileId("desk"), aside = -40, ahead = 1900) to """{"type":"flick","pile":{"name":"desk"},"aside":-40,"ahead":1900}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
@@ -293,6 +295,12 @@ class TableWireTest {
     }
 
     @Test
+    fun aDeskIsWrittenLikeThis() {
+        assertEquals("""{"type":"desk","near":1,"ball":{"x":-30,"y":700,"z":32,"turned":45}}""", written(Desk(Seat(1), Desk.Football(-30, 700, 32, turned = 45))))
+        assertEquals("""{"type":"desk","near":0,"ball":{"x":0,"y":4000,"z":385,"tipped":57,"rolled":-9},"isGoal":true}""", written(Desk(Seat(0), Desk.Football(0, 4000, 385, tipped = 57, rolled = -9), isGoal = true)))
+    }
+
+    @Test
     fun aPortraitIsWrittenLikeThis() {
         val pile = PileView(PileId("ANNE", Seat(0)), "Anne", PileLayout.STACK, listOf(Portrait(Person.ANNE), Portrait(Person.TOM, Frame.BLUE, isUp = false)), PilePlace.Cell(3, 0, Shade.RED_TRAY), kind = PieceKind.PORTRAIT)
         val written = """{"id":{"name":"ANNE","seat":0},"label":"Anne","layout":"STACK","pieces":[{"type":"portrait","person":"ANNE"},{"type":"portrait","person":"TOM","frame":"BLUE","isUp":false}],""" +
@@ -367,7 +375,7 @@ class TableWireTest {
 
     @Test
     fun whatIsHeardWithANoticeIsWrittenLikeThis() {
-        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "BUZZER", "CLICK", "TWANG", "PULL", "DROP", "POUR", "NIGHTFALL", "DAWN"), ::Pair)) {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "BUZZER", "CLICK", "TWANG", "PULL", "DROP", "POUR", "FLICK", "SLIDE", "LAND", "NIGHTFALL", "DAWN"), ::Pair)) {
             val notice = Notice("knocks", Seat(1), sound)
 
             assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))
@@ -436,6 +444,13 @@ class TableWireTest {
         val offered = Move.Roll(PileId("dice"), listOf(0, 1, 2))
 
         assertEquals(listOf(true, true, false), listOf(listOf(), listOf(0, 2), listOf(0, 3)).map { offered.covers(Move.Roll(PileId("dice"), it)) })
+    }
+
+    @Test
+    fun aFlickIsOfAnyFingerThatGoesAwayFromItsPlayer() {
+        val offered = Move.Flick(PileId("desk"))
+
+        assertEquals(listOf(true, false, false, false), listOf(-3000 to 500, 3000 to 50, 0 to -2000, 0 to 20_001).map { (aside, ahead) -> offered.covers(Move.Flick(PileId("desk"), aside, ahead)) })
     }
 
     @Test
