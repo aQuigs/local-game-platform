@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.scrabble
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.LetterTile
@@ -46,6 +47,10 @@ data class ScrabbleState(
     val isSkipping: Boolean = false,
     /** Those it has put in the bag, and is yet to draw as many others for. */
     val exchanged: List<LetterTile> = emptyList(),
+    /** Who is yet to accept or challenge what is laid, once it is played. */
+    val judges: Set<Seat> = emptySet(),
+    /** Who is to miss their next turn, once for each that they owe. */
+    val missing: List<Seat> = emptyList(),
     /** What was laid in the turn before. */
     val last: Set<Square> = emptySet(),
     /** How many turns in a row have scored nothing. */
@@ -72,12 +77,17 @@ object Scrabble : Game<ScrabbleState> {
     internal val TILES = mapOf(1 to "A9 E12 I9 O8 U4 L4 N6 R6 S4 T6", 2 to "D4 G3", 3 to "B2 C2 M2 P2", 4 to "F2 H2 V2 W2 Y2", 5 to "K1", 8 to "J1 X1", 10 to "Q1 Z1")
         .flatMap { (points, letters) -> letters.split(' ').flatMap { each -> List(each.drop(1).toInt()) { LetterTile(each.first(), points) } } } + List(2) { LetterTile.BLANK }
 
-    val strictOption = RuleOption.Switch("scrabble.strict", "A word that isn't one loses the turn", default = false)
+    internal const val CHANGED = 0
+    internal const val LOST = 1
+    internal const val CHALLENGED = 2
+
+    val wrongOption =
+        RuleOption.Pick("scrabble.wrong", "A word that isn't one", choices = listOf(CHANGED, LOST, CHALLENGED), default = CHANGED, words = mapOf(CHANGED to "Try again", LOST to "Lose turn", CHALLENGED to "Challenge"))
 
     override val name = "Scrabble"
     override val wire = 45
     override val players = 2..4
-    override val options = listOf(strictOption)
+    override val options = listOf(wrongOption)
     override val medium = PieceKind.PAPER
     override val hasHands = true
 
@@ -86,7 +96,11 @@ object Scrabble : Game<ScrabbleState> {
         "Drag tiles from your rack onto the board, all in one line, across or down. The first word goes over the star. After that, yours must join what's there, and every row of letters you make or add to must be a word.",
         "Each word you make or add to scores the points on its tiles. A colored square under a tile you just laid counts its letter (DL and TL) or the whole word (DW and TW) two or three times. Laying all seven tiles scores 50 more. You then draw back up to seven.",
         "A blank tile can be any letter, and scores nothing.",
-        "If you play something that isn't a word, you ${if (rules[strictOption]) "take your tiles back and lose your turn" else "can change it"}.",
+        when (rules[wrongOption]) {
+            LOST -> "If you play something that isn't a word, you take your tiles back and lose your turn."
+            CHALLENGED -> "You can bluff! What you play counts once everyone else accepts it, word or not. But if someone challenges it and any word you made isn't one, you take your tiles back and lose your turn. If they all are, the challenger misses their next turn."
+            else -> "If you play something that isn't a word, you can change it."
+        },
         "Instead of playing you can pass, or exchange any of your tiles while there are at least seven in the bag.",
         "The game ends when the bag is empty and someone has played their last tile, or when nobody has scored for two rounds, or three with two players. Everyone loses the points of the tiles they have left, and whoever has none left gets them all. If that ties, whoever was ahead before it wins.",
     )
@@ -96,6 +110,8 @@ object Scrabble : Game<ScrabbleState> {
     val pass = Move.Say("Pass")
     val cancel = Move.Say("Cancel")
     val takeBack = Move.Say("Take back")
+    val challenge = Move.Say("Challenge")
+    val accept = Move.Say("Accept")
 
     fun rack(seat: Seat) = PileId("hand", seat)
 
@@ -111,7 +127,8 @@ object Scrabble : Game<ScrabbleState> {
     }
 
     override fun choices(state: ScrabbleState, seat: Seat): List<Choice<ScrabbleState>> = when {
-        seat != state.turn -> emptyList()
+        seat in state.judges -> state.judging(seat)
+        seat != state.turn || state.judges.isNotEmpty() -> emptyList()
         state.isSkipping -> listOfNotNull(
             if (state.canExchange) Move.Play(rack(seat), state.rack.indices.toList(), bag, most = RACK, word = "Exchange").then { state.exchanging(it.positions) } else null,
             pass.then { state.passing(Notice("passes", seat)) },
@@ -137,7 +154,7 @@ object Scrabble : Game<ScrabbleState> {
         return TableView(
             squares + racks + PileView(bag, "Bag", PileLayout.STACK, (state.bag + state.exchanged).map { null }, kind = PieceKind.BAG),
             outcome(state)?.lastWord() ?: state.said,
-            state.scores.facts("Points"),
+            state.scores.facts("Points") + state.missing.distinct().map { Fact("Skipped", seats = setOf(it)) },
             ask = state.ask,
             hasKeyboard = state.unnamed != null && seat == state.turn,
         )
@@ -160,6 +177,7 @@ object Scrabble : Game<ScrabbleState> {
 
     private val ScrabbleState.ask get() = when {
         unnamed != null -> "Name the blank"
+        judges.isNotEmpty() -> "All real words?"
         isSkipping -> if (canExchange) "Pick tiles to exchange" else "Pass your turn?"
         laid.isEmpty() || words() != null -> "Make a word"
         hasGap -> "Leave no gaps"
@@ -223,16 +241,51 @@ object Scrabble : Game<ScrabbleState> {
     }
 
     private fun ScrabbleState.playing(words: List<List<Square>>): ScrabbleState {
-        val wrong = words.map { spelled(it) }.filter { it !in WordList }
-        if (wrong.isNotEmpty()) {
-            val tried = Notice("tries ${wrong.joinToString(" and ")}, which ${if (wrong.size == 1) "isn't a word" else "aren't words"}", turn)
+        val wrong = wrong(words)
+        val tried = Notice("tries ${verdict(wrong)}", turn)
 
-            return if (rules[strictOption]) back(laid.keys).passing(tried) else copy(said = tried)
+        return when {
+            rules[wrongOption] == CHALLENGED -> copy(judges = racks.keys - turn, said = told(words))
+            wrong.isEmpty() -> copy(said = told(words)).played(words)
+            rules[wrongOption] == LOST -> back(laid.keys).passing(tried)
+            else -> copy(said = tried)
         }
+    }
 
+    private fun ScrabbleState.judging(seat: Seat): List<Choice<ScrabbleState>> {
+        val words = checkNotNull(words())
+
+        return listOf(
+            // Without a prompt, since a race would cover the board on a phone that everyone shares, and being first is worth nothing
+            challenge.then { challenged(words, seat) },
+            accept.then { if (judges.size == 1) played(words) else copy(judges = judges - seat) },
+        )
+    }
+
+    private fun ScrabbleState.challenged(words: List<List<Square>>, by: Seat): ScrabbleState {
+        val wrong = wrong(words)
+
+        return if (wrong.isEmpty()) {
+            copy(missing = missing + by, said = Notice("challenges ${verdict(words, not = "")}, and misses a turn", by)).played(words)
+        } else {
+            back(laid.keys).passing(Notice("challenges ${verdict(wrong)}", by))
+        }
+    }
+
+    private fun ScrabbleState.wrong(words: List<List<Square>>) = words.filter { spelled(it) !in WordList }
+
+    private fun ScrabbleState.verdict(words: List<List<Square>>, not: String = "n't") =
+        "${words.joinToString(" and ") { spelled(it) }}, which ${if (words.size == 1) "is$not a word" else "are$not words"}"
+
+    private fun ScrabbleState.told(words: List<List<Square>>): Notice {
+        val played = "plays ${spelled(words.maxWith(compareBy({ word -> word.count(laid::containsKey) }, { it.size })))} for ${points(words)}"
+
+        return if (laid.size == RACK) Notice("$played, with all seven tiles!", turn, Sound.CHEER) else Notice(played, turn)
+    }
+
+    private fun ScrabbleState.played(words: List<List<Square>>): ScrabbleState {
         val points = points(words)
         val drawn = RACK - rack.size
-        val played = "plays ${spelled(words.maxWith(compareBy({ word -> word.count(laid::containsKey) }, { it.size })))} for $points"
 
         return copy(
             scores = scores.adding { if (turn in it) points else 0 },
@@ -242,7 +295,6 @@ object Scrabble : Game<ScrabbleState> {
             laid = emptyMap(),
             last = laid.keys,
             scoreless = 0,
-            said = if (laid.size == RACK) Notice("$played, with all seven tiles!", turn, Sound.CHEER) else Notice(played, turn),
         ).nextTurn()
     }
 
@@ -263,9 +315,10 @@ object Scrabble : Game<ScrabbleState> {
     private fun ScrabbleState.passing(said: Notice) = copy(isSkipping = false, scoreless = scoreless + 1, said = said).nextTurn()
 
     private fun ScrabbleState.nextTurn(): ScrabbleState {
-        val isLast = rack.isEmpty() || scoreless == maxOf(6, racks.size * 2)
+        val isLast = out != null || scoreless == maxOf(6, racks.size * 2)
+        val next = racks.keys.inTurnAfter(turn).first()
 
-        return copy(turn = racks.keys.inTurnAfter(turn).first(), end = if (isLast) End.PLAYED else null)
+        return if (next in missing) copy(turn = next, missing = missing - next).nextTurn() else copy(turn = next, judges = emptySet(), end = if (isLast) End.PLAYED else null)
     }
 
     /** Whoever has no tiles left, if anyone. */
