@@ -55,7 +55,11 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         pool.play(sounds.getValue(cue).random(), volume, volume, 1, 0, 1f)
     }
 
-    override fun vibrate(cue: Cue) {
+    override fun vibrate(cue: Cue, evenInSight: Boolean) {
+        if (isInSight && !evenInSight) {
+            return
+        }
+
         // Never as a touch, which a player may have turned off. Only a notification is felt out of sight, and not on a silenced phone
         val usage = if (isInSight) VibrationAttributes.USAGE_MEDIA else VibrationAttributes.USAGE_NOTIFICATION
 

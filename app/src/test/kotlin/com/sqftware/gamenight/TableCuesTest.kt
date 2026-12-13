@@ -436,6 +436,20 @@ class TableCuesTest {
     }
 
     @Test
+    fun withTheGameInSightOnlyAReminderIsFelt() = runTest {
+        settings = CueSettings(reminder = 20.seconds)
+        val link = WrittenLink()
+        follow(link)
+
+        show(link, shown("7H", mine = true))
+        assertEquals("as the turn comes", emptyList<Cue>(), cues.feltInSight)
+        wait(20)
+        show(link, shown("7H 8H", over = true))
+
+        assertEquals(listOf(Cue.YOUR_TURN), cues.feltInSight)
+    }
+
+    @Test
     fun withVibrationOffNothingIsFelt() = runTest {
         settings = CueSettings(vibration = false)
         playAGame()
