@@ -201,6 +201,8 @@
     <string name="next_wait">Wait for more players</string>
     <string name="vote">Vote on next game</string>
     <string name="vote_text">Check every game you\'d play.</string>
+    <string name="vote_tab">Voted</string>
+    <string name="vote_none">No votes yet.</string>
     <string name="vote_count">%1$d of %2$d have voted</string>
     <string name="vote_waiting">Waiting for %1$s to end the vote</string>
     <string name="vote_cancel">Cancel vote</string>

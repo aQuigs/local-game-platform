@@ -157,6 +157,17 @@ class NextGameNearbyTest : PhonesNearby() {
         tap("Golf")
         awaitText("1 of 2 have voted")
 
+        tap("Dice")
+        tap("Voted")
+        compose.onNodeWithText("Golf").assertIsOff()
+        compose.onNodeWithText("Hearts").assertDoesNotExist()
+        shoot("guest-vote-voted")
+        tap("Golf")
+        awaitText("2 of 2 have voted")
+        tap("Golf")
+        ann.does { hosted.vote("Golf", isFor = false) }
+        awaitText("No votes yet.")
+
         ann.does { change(screen as Screen.Hosting, next(War)) }
         awaitText("Waiting for Ann to deal")
     }

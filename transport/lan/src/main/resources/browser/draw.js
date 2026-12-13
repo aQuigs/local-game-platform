@@ -11,6 +11,9 @@ import { table } from './table.js';
 // The longest name a table shows
 const LONGEST_NAME = 24;
 
+// The tab of a vote that has every game voted for, whatever it is played with
+const VOTED = 'VOTED';
+
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
     const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state.place), act.read));
@@ -63,19 +66,20 @@ function lobby({ place, returning, chat }, act) {
     );
 }
 
-/** A vote on the next game, with a tab for each medium there are games of: `medium` is open, if there are any of it. */
+/** A vote on the next game, with a tab for what has votes and one for each medium there are games of: `medium` is open, if there are any of it. */
 function vote({ place, returning, chat }, medium, act) {
     const { ballot, players, seat } = place;
     const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
-    const gamesOf = (kind) => ballot.filter(({ medium = 'CARD' }) => medium === kind);
-    const tabs = Object.keys(LOOKS).filter((kind) => gamesOf(kind).length > 0);
-    const open = tabs.includes(medium) ? medium : tabs[0];
+    const gamesOf = (kind) => ballot.filter(({ medium = 'CARD', votes = [] }) => (kind === VOTED ? votes.length > 0 : medium === kind));
+    const media = Object.keys(LOOKS).filter((kind) => gamesOf(kind).length > 0);
+    const open = [VOTED, ...media].includes(medium) ? medium : media[0];
 
     return h('section', { class: 'sheet' },
         h('h1', {}, 'Vote on next game'),
         h('p', { class: 'status' }, "Check every game you'd play."),
-        tabs.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, tabs.map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list(kind) }, LOOKS[kind].called))),
-        h('div', { class: 'ballot' }, gamesOf(open).map(({ game, votes = [] }) => {
+        media.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...media].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list(kind) }, LOOKS[kind]?.called ?? 'Voted'))),
+        open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),
+        h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, gamesOf(open).map(({ game, votes = [] }) => {
             const isFor = votes.includes(seat);
 
             return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
