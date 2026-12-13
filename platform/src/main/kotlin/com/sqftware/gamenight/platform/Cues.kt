@@ -4,7 +4,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private const val SOUND = "sound"
+private const val SOUND_VOLUME = "soundVolume"
 private const val MUSIC = "music"
+private const val MUSIC_VOLUME = "musicVolume"
 private const val TURN_SOUND = "turnSound"
 private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
@@ -63,7 +65,8 @@ enum class Cue {
 
 /** Lets this device's player hear a cue, or feel it. */
 interface Cues {
-    fun sound(cue: Cue)
+    /** At [volume], of which 1 is as loud as the device is set to. */
+    fun sound(cue: Cue, volume: Float)
 
     fun vibrate(cue: Cue)
 
@@ -81,11 +84,16 @@ data class CueSettings(
     val vibration: Boolean = true,
     val reminder: Duration? = null,
     val music: Boolean = true,
+    val soundVolume: Float = 1f,
+    val musicVolume: Float = 0.5f,
 ) {
     fun isHeard(cue: Cue): Boolean = sound && (turnSound || cue != Cue.YOUR_TURN)
 
     companion object {
         val reminders: List<Duration?> = listOf(null, 20.seconds, 45.seconds)
+
+        /** None is silent, which is for the switches. */
+        val volumes = 0.1f..1f
     }
 }
 
@@ -99,6 +107,8 @@ class SavedCueSettings(private val store: KeyValueStore) {
             reminder = store[REMINDER]?.toIntOrNull()?.seconds.takeIf { it in CueSettings.reminders },
             // A player who wanted quiet before there was music still does
             music = (store[MUSIC] ?: store[SOUND])?.toBooleanStrictOrNull() ?: true,
+            soundVolume = volume(SOUND_VOLUME) ?: CueSettings().soundVolume,
+            musicVolume = volume(MUSIC_VOLUME) ?: CueSettings().musicVolume,
         )
         set(chosen) {
             store[SOUND] = chosen.sound.toString()
@@ -106,5 +116,9 @@ class SavedCueSettings(private val store: KeyValueStore) {
             store[VIBRATION] = chosen.vibration.toString()
             store[MUSIC] = chosen.music.toString()
             store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString()
+            store[SOUND_VOLUME] = chosen.soundVolume.toString()
+            store[MUSIC_VOLUME] = chosen.musicVolume.toString()
         }
+
+    private fun volume(key: String) = store[key]?.toFloatOrNull()?.takeIf { it in CueSettings.volumes }
 }

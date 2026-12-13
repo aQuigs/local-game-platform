@@ -6,11 +6,13 @@ import kotlinx.coroutines.awaitCancellation
 class TestCues : Cues {
     val heard = mutableListOf<Cue>()
     val felt = mutableListOf<Cue>()
+    val volumes = mutableListOf<Float>()
     var isStandingBy = false
         private set
 
-    override fun sound(cue: Cue) {
+    override fun sound(cue: Cue, volume: Float) {
         heard += cue
+        volumes += volume
     }
 
     override fun vibrate(cue: Cue) {
