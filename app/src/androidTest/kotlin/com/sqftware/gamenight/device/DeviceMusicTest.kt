@@ -12,6 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -37,7 +38,7 @@ class DeviceMusicTest {
 
     /** Runs [test] with the music of [device] playing until it is done. */
     private fun during(device: DeviceMusic, test: suspend () -> Unit) = runBlocking {
-        val playing = launch(Dispatchers.Default) { device.play() }
+        val playing = launch(Dispatchers.Default) { device.play(flowOf(0.5f)) }
 
         try {
             awaitHeard(true)

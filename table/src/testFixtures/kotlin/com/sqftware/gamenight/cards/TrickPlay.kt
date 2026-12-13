@@ -15,7 +15,7 @@ fun <S> CardGame<S>.playing(state: S, text: String): S = cards(text).fold(state)
 }
 
 /** [state] once its winner has collected the trick on the table, if it has one. */
-private fun <S> CardGame<S>.collecting(state: S): S {
+fun <S> CardGame<S>.collecting(state: S): S {
     val winner = table(state).ids.mapNotNull { it.seat }.firstOrNull { seat -> legalMoves(state, seat).any { it.collects } }
 
     return if (winner == null) state else making(state, winner, legalMoves(state, winner).single { it.collects })

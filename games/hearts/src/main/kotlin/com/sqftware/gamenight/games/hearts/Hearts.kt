@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
@@ -108,6 +109,8 @@ object Hearts : CardGame<HeartsState> {
     }
 
     override fun facts(state: HeartsState, seat: Seat) = state.scores.facts() + state.tricks.playing.map { Fact("This hand", "${state.points(it)}", setOf(it)) }
+
+    override fun view(state: HeartsState, seat: Seat): TableView = super.view(state, seat).copy(ask = state.ask(seat))
 
     override fun choices(state: HeartsState, seat: Seat): List<Choice<HeartsState>> = when {
         state.tricks.over -> listOf(nextHand.together { state.dealtAgain() })
@@ -201,6 +204,14 @@ object Hearts : CardGame<HeartsState> {
         tricks.led != null -> tricks.firstTrick && points(card) > 0
         tricks.firstTrick -> card.suit != Suit.CLUBS || card.rank != lowestClub(seat)
         else -> card.suit == Suit.HEARTS && !tricks.isBroken { it.suit == Suit.HEARTS || rules[queenBreaks] && it == queenOfSpades }
+    }
+
+    /** Why some of what [seat] holds cannot be played, where that is not for having to follow suit. */
+    private fun HeartsState.ask(seat: Seat) = when {
+        passing || !tricks.holdsBack(seat, order) { isBarred(seat, it) } -> ""
+        tricks.led != null -> "No points on the first trick"
+        tricks.firstTrick -> "Lead your lowest club"
+        else -> "You can't lead a heart yet"
     }
 
     private fun HeartsState.after(tricks: Tricks): HeartsState {

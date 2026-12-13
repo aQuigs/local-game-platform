@@ -373,6 +373,14 @@ class TableCuesTest {
     }
 
     @Test
+    fun everyCueIsHeardAtTheChosenVolume() = runTest {
+        settings = CueSettings(soundVolume = 0.3f)
+        playAGame()
+
+        assertEquals(List(5) { 0.3f }, cues.volumes)
+    }
+
+    @Test
     fun withSoundOffNothingIsHeard() = runTest {
         settings = CueSettings(sound = false)
         playAGame()

@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
@@ -134,6 +135,8 @@ object Spades : CardGame<SpadesState> {
         }
     }
 
+    override fun view(state: SpadesState, seat: Seat): TableView = super.view(state, seat).copy(ask = state.ask(seat))
+
     override fun choices(state: SpadesState, seat: Seat): List<Choice<SpadesState>> = when {
         state.tricks.over -> listOf(nextHand.together { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
         state.bidder != null -> if (seat == state.bidder) state.bidding(seat) else emptyList()
@@ -156,6 +159,8 @@ object Spades : CardGame<SpadesState> {
     private fun isSpade(card: Card) = order.suit(card) == Suit.SPADES
 
     private fun SpadesState.isBarred(card: Card) = rules[breakFirst] && tricks.led == null && isSpade(card) && !tricks.isBroken(::isSpade)
+
+    private fun SpadesState.ask(seat: Seat) = if (bidder == null && tricks.holdsBack(seat, order) { isBarred(it) }) "You can't lead a spade yet" else ""
 
     private fun SpadesState.dealtBy(dealer: Seat): SpadesState {
         val random = Random(seed)

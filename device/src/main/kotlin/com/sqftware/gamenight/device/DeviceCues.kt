@@ -26,13 +26,13 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
 
     private val sounds = Cue.entries.associateWith { cue -> recordings(cue).map { pool.load(window.context, it, 1) } }
 
-    override fun sound(cue: Cue) {
+    override fun sound(cue: Cue, volume: Float) {
         // Out of sight, the app speaks up only for what its player may want to come back to
         if (cue.isSoundOfPlay && window.windowVisibility != View.VISIBLE) {
             return
         }
 
-        pool.play(sounds.getValue(cue).random(), 1f, 1f, 1, 0, 1f)
+        pool.play(sounds.getValue(cue).random(), volume, volume, 1, 0, 1f)
     }
 
     override fun vibrate(cue: Cue) {

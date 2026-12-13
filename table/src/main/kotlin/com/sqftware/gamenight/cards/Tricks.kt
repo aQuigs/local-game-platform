@@ -59,10 +59,22 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
         }
 
         val held = table[held(seat)]
-        val following = led?.let { led -> held.indices.filter { order.suit(held[it]) == order.suit(led) } }.orEmpty()
-        val allowed = following.ifEmpty { held.indices.toList() }
+        val following = following(seat, order)
 
-        return allowed.filterNot { barred(held[it]) }.ifEmpty { allowed }.map { Move.Play(held(seat), listOf(it), played(seat)).then { play -> after(played(play, order)) } }
+        return following.filterNot { barred(held[it]) }.ifEmpty { following }.map { Move.Play(held(seat), listOf(it), played(seat)).then { play -> after(played(play, order)) } }
+    }
+
+    /** Whether [seat] is to play, and holds a card that it could but for its being [barred]. */
+    fun holdsBack(seat: Seat, order: CardOrder, barred: (Card) -> Boolean): Boolean =
+        seat == turn && winner == null && following(seat, order).map { barred(table[held(seat)][it]) }.distinct().size > 1
+
+    /** The positions of the cards [seat] holds of the suit led, or of all of them where it has none or leads. */
+    private fun following(seat: Seat, order: CardOrder): List<Int> {
+        val led = led
+        val held = table[held(seat)]
+        val all = held.indices.toList()
+
+        return if (led == null) all else all.filter { order.suit(held[it]) == order.suit(led) }.ifEmpty { all }
     }
 
     fun played(move: Move.Play, order: CardOrder): Tricks {
