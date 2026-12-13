@@ -58,6 +58,7 @@ import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.scrabble.Scrabble
+import com.sqftware.gamenight.games.sequence.Sequence
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.skipbo.SkipBo
@@ -141,6 +142,7 @@ val Catalog: List<Game<*>> = listOf(
     Rummikub,
     Rummy,
     Scrabble,
+    Sequence,
     Shithead,
     ShutTheBox,
     SkipBo,

@@ -472,7 +472,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .squares .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33), var(--mark); opacity: 1; animation: plain .2s; }
 @keyframes plain { from, to { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; } }
 .squares .cell.can::after { z-index: 1; border-radius: 50%; inset: 8%; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
-.cell.won .card { animation: hop .45s calc(.35s + var(--column) * 60ms) 2; }
+.cell.won .card { animation: hop .45s calc(.35s + var(--column) / var(--wide) * 60ms) 2; }
 @keyframes hop { 50% { translate: 0 -30%; } }
 @media (prefers-reduced-motion: reduce) { .cell.won .card, .holes .slot.won::after { animation: none; } }
 .was { position: absolute; inset: 0; z-index: 1; }
@@ -670,13 +670,19 @@ div.cell.fan { pointer-events: none; }
 .cell.bare::before { content: none; }
 .cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015); }
 /* Around a piece that covers what is printed */
-.printed .cell:is(.moved, .threatened)::before { content: ""; border-radius: 50%; background: #e6b95ccc; box-shadow: 0 0 0 1.5px #fff, 0 0 3px 3px #000a; }
+.printed .cell:is(.moved, .threatened, .won)::before { content: ""; border-radius: 50%; background: #e6b95ccc; box-shadow: 0 0 0 1.5px #fff, 0 0 3px 3px #000a; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
+.printed .cell.won::before { box-shadow: 0 0 0 3px var(--gold), 0 0 3px 4px #000a; }
 .cell.can:has(.spinner)::after { border-radius: 50%; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
+
+/* Around the chip and not all of its card, whose corners say what it is */
+.cardmat .cell::before { aspect-ratio: 1; height: auto; margin-block: auto; }
+/* On the lines between cards, and under the chips, to hide nothing of those beside it */
+.cardmat .cell.can::after { z-index: 0; inset: -1.5px; border-radius: 0; background: #ffc40052; }
 
 /* The set of a game show, as the app's PanelFace has it, and what else takes up all of its cell */
 .board.printed.studio { background: radial-gradient(farthest-side at 50% 20%, #2b3f86, #111a40 50%, #05070f); }
@@ -935,6 +941,29 @@ div.cell.fan { pointer-events: none; }
             }
         }
     }
+}
+
+/* As large as the height left to it allows, which is all that nothing else needs */
+.table:has(.cardmat) {
+    --rest: 352px;
+
+    .board.board.cardmat { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
+    .controls { flex-wrap: nowrap; }
+    .buttons { flex: none; }
+    /* Up to eleven, in rows of six */
+    .far { flex-wrap: wrap; gap: 2px 8px; }
+    .far > .seat { flex: 0 1 calc(100% / 6 - 8px); }
+    .far > .seat > .name.name { height: auto; min-height: 0; }
+    /* Which its color says */
+    .partner:not(.away) small:not(.facts) { display: none; }
+    .far .group { display: none; }
+    &:has(.far > :nth-child(7)) { --rest: 370px; }
+
+    @media (max-height: 700px) {
+        --rest: 281px;
+        &:has(.far > :nth-child(7)) { --rest: 306px; }
+    }
+    @media (orientation: landscape) { &.table.table { --rest: 58px; } }
 }
 
 /* What is drawn from is beside what was last said, to leave the board the height */
@@ -1427,9 +1456,10 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 
 /* Seen from above, with room in its picture for a shadow */
 .card.orb { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
-.card.orb::before { content: ""; position: absolute; inset: -15%; background: url(orbs.webp) calc(var(--dye) * 100% / 7) 0 / 800% 300%; }
-.card.orb.PIN::before { background-position-y: 50%; }
-.card.orb.STONE::before { background-position-y: 100%; }
+.card.orb::before { content: ""; position: absolute; inset: -15%; background: url(orbs.webp) calc(var(--dye) * 100% / 7) 0 / 800% 400%; }
+.card.orb.PIN::before { background-position-y: calc(100% / 3); }
+.card.orb.STONE::before { background-position-y: calc(200% / 3); }
+.card.orb.CHIP::before { background-position-y: 100%; }
 .card.orb.mark { scale: .4; }
 .painted .card.orb.lid { width: calc(var(--card) + 1px); height: calc(var(--card) * .7); border-radius: 0; background: linear-gradient(#d09a80 2%, #a5654a 8%, #8f5138 88%, #4e241a); }
 .card.orb.lid::before { content: none; }

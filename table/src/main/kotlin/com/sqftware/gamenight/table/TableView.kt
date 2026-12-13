@@ -165,6 +165,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int) {
     WORLD(60, 34),
     ROAD(120, 100),
 
+    /** Ten by ten playing cards, with bare table beside them for a deck and its discards. */
+    CARDMAT(119, 152),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 }

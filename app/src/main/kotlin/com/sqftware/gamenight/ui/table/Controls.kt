@@ -107,14 +107,14 @@ private fun Modifier.tagged(color: Color) = drawBehind {
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
 
-/** A seat played elsewhere, by name, kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. It is touched to point at it, if it can be. */
+/** A seat played elsewhere, by name, kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. Where it is [crowded], its tag alone says that it is a partner. It is touched to point at it, if it can be. */
 @Composable
-fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
+fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolean, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
     val away = stringResource(R.string.table_away)
     val partner = stringResource(R.string.table_partner)
 
     fun isPartner(of: SeatUi) = of.seat in ui.view.partners
-    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) }) + ui.view.factsOf(of.seat)
+    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) && !crowded }) + ui.view.factsOf(of.seat)
 
     Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, isPartner(seat)) }

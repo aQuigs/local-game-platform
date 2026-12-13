@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -172,6 +174,9 @@ private const val BACK_SHOWS = 0.18f
 /** How much of a square a piece leaves to what is printed there. */
 private const val PRINT = 0.42f
 
+/** The circle that fits in the middle of a cell, however long that is. */
+private val Around = GenericShape { size, _ -> addOval(Rect(size.center, size.minDimension / 2)) }
+
 /** How long the pieces that won hop for, how often and how high, for their height, and how much later each column of them starts. */
 private const val HOP_MILLIS = 900
 private const val HOPS = 2
@@ -225,6 +230,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     val isLaid = printed == null && cells.keys.all { it.shade == Shade.BARE && it.dye == null }
 
     val ground = when {
+        // A mat has no frame, and bare table beside it
+        printed == PrintedBoard.CARDMAT -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed) }
         printed != null -> Ground(Ridge, aspect = 1f) { Modifier.pictured(printed) }
         slant != null -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
         isLaid -> Ground(Color.Transparent, frame = 0.dp)
@@ -398,7 +405,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
             val drag = remember(board.cells) { Drag() }
             val flight = LocalFlight.current
 
-            fun glow(cell: PilePlace.Cell, pile: PileView) = pile.glow[0].takeUnless { cell.isUpright || cell.isTriangle || it != Glow.MOVED && !flight.isSeen }
+            fun glow(cell: PilePlace.Cell, pile: PileView, since: Flight = flight) = pile.glow[0].takeUnless { cell.isUpright || cell.isTriangle || it != Glow.MOVED && !since.isSeen && !flight.isSeen }
             fun at(box: DpRect) = Modifier.absoluteOffset(box.left, box.top).size(box.size)
 
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
@@ -463,7 +470,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
                         } else if (pile.kind.look.isFilling) {
                             FilledCell(pile, owner, touches[pile.id], timer, at(spread.all))
                         } else {
-                            val why = glow(cell, pile)
+                            // Once seen, it stays so while something else is on its way
+                            val why = glow(cell, pile, since = remember(pile.glow[0]) { flight })
                             val isRinged = why != null && board.ground.hides && pile.pieces.isNotEmpty()
                             val height = if (drag.pile == pile.id) 2f else if (isRinged || board.ground.hides && touches[pile.id] is Touch.Whole) 1f else 0f
                             val color = when (why) {
@@ -474,10 +482,12 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
                             }
                             val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier
 
-                            // Around a piece that covers what is printed
-                            val disc = if (board.printed != null && why != null) Modifier.glowing(why, CircleShape, moved = 0.8f).border(Ring, Color.White, CircleShape) else Modifier
+                            // Around a piece that covers what is printed, or along several
+                            val round = if (pile.layout == PileLayout.STACK) Around else CircleShape
+                            val rim = if (why == Glow.WON) Modifier.border(Ring * 1.5f, color, round) else Modifier.border(Ring, Color.White, round)
+                            val disc = if (board.printed != null && why != null) Modifier.glowing(why, round, moved = 0.8f).then(rim) else Modifier
 
-                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why, cell.column).then(ring).then(disc))
+                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why, cell.column / cell.columns).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }

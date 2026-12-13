@@ -179,3 +179,5 @@
 71 type spoon
 72 FromGuest.join pass:String?=
 73 Deck NUMERAL
+74 PieceKind CHIP
+74 PrintedBoard CARDMAT

@@ -46,9 +46,6 @@ object FourInARow : Game<FourInARowState> {
     private const val ROWS = 6
     private const val LINE = 4
 
-    /** Each way a line may go, of the two that each goes. */
-    private val ways = listOf(1 to 0, 0 to 1, 1 to 1, 1 to -1)
-
     override val name = "Four in a Row"
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
@@ -106,7 +103,7 @@ object FourInARow : Game<FourInARowState> {
     private fun FourInARowState.dropped(column: Int): FourInARowState {
         val place = Square(column, columns[column].size)
         val after = copy(columns = columns.mapIndexed { index, discs -> if (index == column) discs + turn else discs }, turn = turn.other, last = place, said = null)
-        val lines = ways.map { (across, up) -> place.along(across, up) { after[it] == after[place] } }.filter { it.size >= LINE }
+        val lines = place.lines { after[it] == after[place] }.filter { it.size >= LINE }
 
         return when {
             lines.isNotEmpty() -> after.copy(line = lines.flatten().toSet(), winners = setOf(turn), said = Notice("wins with ${if (lines.maxOf { it.size } == LINE) "four" else "more than four"} in a row", turn))
