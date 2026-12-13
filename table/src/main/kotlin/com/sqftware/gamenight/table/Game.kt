@@ -39,6 +39,9 @@ class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: A
 
 inline fun <reified M : Move, S> M.then(prompt: Any? = null, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt) { effect(it as M) }
 
+/** As [then], whichever of its plays it is made as. */
+fun <S> Move.Arrange.thenPlayed(effect: (made: Move.Play) -> S): Choice<S> = Choice(this, prompt = null) { effect(it as Move.Play) }
+
 /** As [then], for what puts away a result that everyone is to have seen first. */
 fun <S> Move.Say.together(effect: () -> S): Choice<S> = Choice(this, prompt = null, together = true) { effect() }
 

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -87,7 +88,9 @@ class OfferedAlikeTest {
             val places = List(piles.size) { if (random.nextBoolean()) PilePlace.Cell(it, 0) else PilePlace.AtSeat }
             val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place) }, hidesMoves = random.nextBoolean())
 
-            ask("Made up, seed $seed", view, List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct(), fresh = true, random)
+            val moves = List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct()
+            // No game offers the same play twice
+            ask("Made up, seed $seed", view, if (moves.any { it is Move.Arrange }) moves.filterNot { it is Move.Play } else moves, fresh = true, random)
         }
 
         assertAlike()
@@ -97,7 +100,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(9)) {
+        return when (nextInt(10)) {
             0 -> Move.Flip(from, to)
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
@@ -106,6 +109,7 @@ class OfferedAlikeTest {
             5 -> Move.Swap(from, some, listOf(from, to).random(this), other)
             6 -> Move.Write("Lock in", 1, 2, signs = "A7", letters = false, at = listOf(from, to))
             7 -> Move.Flick(from)
+            8 -> Move.Arrange(listOf(some, other).sorted().map { PiecePlace(from, it) } + PiecePlace(to, some), piles)
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() })
         }
     }

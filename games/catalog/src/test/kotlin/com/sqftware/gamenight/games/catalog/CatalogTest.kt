@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.games.backgammon.Backgammon
+import com.sqftware.gamenight.games.bananagrams.Bananagrams
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.bridge.Bridge
@@ -132,7 +133,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Bs, Boggle, Codenames, Coup, RatScrew, Fs, FamilyFeud, GoldenBalls, Hippos, Jeopardy, Mahjong, Perfection, Pictionary, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, Bananagrams, Boggle, Codenames, Coup, RatScrew, Fs, FamilyFeud, GoldenBalls, Hippos, Jeopardy, Mahjong, Perfection, Pictionary, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test

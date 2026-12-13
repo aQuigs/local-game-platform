@@ -214,3 +214,7 @@
 80 desk ball:Football isGoal:Boolean= near:Seat
 80 flick ahead:Int= aside:Int= pile:PileId
 80 type Football desk flick
+81 PieceKind IVORY_TILE POUCH
+81 PiecePlace pile:PileId position:Int
+81 arrange pieces:list<PiecePlace> to:list<PileId>
+81 type PiecePlace arrange

@@ -26,11 +26,14 @@ import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.letterTiles
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.views
 import com.sqftware.gamenight.words.WordList
+import com.sqftware.gamenight.words.lines
+import com.sqftware.gamenight.words.spelled
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -76,7 +79,7 @@ object Scrabble : Game<ScrabbleState> {
 
     /** How many there are of each, by what it is worth. */
     internal val TILES = mapOf(1 to "A9 E12 I9 O8 U4 L4 N6 R6 S4 T6", 2 to "D4 G3", 3 to "B2 C2 M2 P2", 4 to "F2 H2 V2 W2 Y2", 5 to "K1", 8 to "J1 X1", 10 to "Q1 Z1")
-        .flatMap { (points, letters) -> letters.split(' ').flatMap { each -> List(each.drop(1).toInt()) { LetterTile(each.first(), points) } } } + List(2) { LetterTile.BLANK }
+        .flatMap { (points, letters) -> letterTiles(letters, points) } + List(2) { LetterTile.BLANK }
 
     internal const val CHANGED = 0
     internal const val LOST = 1
@@ -219,7 +222,7 @@ object Scrabble : Game<ScrabbleState> {
         copy(laid = laid - squares, racks = racks + (turn to rack + squares.map { laid.getValue(it) }.map { if (it.points == 0) LetterTile.BLANK else it }))
 
     /** The lines of tiles that those laid are in, across and down. */
-    private val ScrabbleState.lines get() = listOf(1 to 0, 0 to -1).map { (x, y) -> laid.keys.map { square -> square.along(x, y) { tile(it) != null } }.distinct() }
+    private val ScrabbleState.lines get() = (board + laid).lines(laid.keys)
 
     private val ScrabbleState.hasGap get() = lines.all { it.size > 1 }
 
@@ -231,7 +234,7 @@ object Scrabble : Game<ScrabbleState> {
         return words.takeIf { it.isNotEmpty() && isJoined && !hasGap }
     }
 
-    private fun ScrabbleState.spelled(word: List<Square>) = word.joinToString("") { "${tile(it)?.letter}" }
+    private fun ScrabbleState.spelled(word: List<Square>) = (board + laid).spelled(word)
 
     private fun ScrabbleState.points(words: List<List<Square>>) = words.sumOf { worth(it) } + if (laid.size == RACK) ALL_LAID else 0
 
