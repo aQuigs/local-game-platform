@@ -55,7 +55,7 @@ class TableScreenTest {
     private val done = mutableListOf<String>()
 
     private val onePhone = Role.OnePhone(onPlayAgain = { done += "again" }, onLeave = { done += "leave" })
-    private val host = Role.Host(onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
+    private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
     private val guest = Role.Guest("Ann", onLeave = { done += "leave" })
 
     private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann)))) {

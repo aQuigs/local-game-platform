@@ -40,7 +40,7 @@ class PartedScreenTest {
 
         val said = listOf(
             (anns to Parting.FULL) to listOf("Ann's table is full."),
-            (anns to Parting.UNDER_WAY) to listOf("A game is under way at Ann's table.", "You can join once Ann is back in the lobby."),
+            (anns to Parting.UNDER_WAY) to listOf("A game is under way at Ann's table.", "You can join once Ann is back in the lobby. If you were in this game, try again in a few seconds with the name you had at the table."),
             (anns to Parting.OTHER_VERSION) to listOf("This phone and Ann's have different versions of Game Night.", "Update Game Night on both phones."),
             (anns to Parting.ENDED) to listOf("Ann closed the table."),
             (anns to Parting.UNREACHABLE) to listOf("Could not reach Ann's table."),
@@ -49,7 +49,7 @@ class PartedScreenTest {
             // A name starts a sentence as its player wrote it
             (OpenTable("a", Sign("ann", "War")) to Parting.ENDED) to listOf("ann closed the table."),
             (typed to Parting.FULL) to listOf("The table at 10.0.2.2 is full."),
-            (typed to Parting.UNDER_WAY) to listOf("A game is under way at the table at 10.0.2.2.", "You can join once the host is back in the lobby."),
+            (typed to Parting.UNDER_WAY) to listOf("A game is under way at the table at 10.0.2.2.", "You can join once the host is back in the lobby. If you were in this game, try again in a few seconds with the name you had at the table."),
             (typed to Parting.OTHER_VERSION) to listOf("This phone and the host's have different versions of Game Night."),
             (typed to Parting.ENDED) to listOf("The host closed the table."),
             (typed to Parting.UNREACHABLE) to listOf("Could not reach the table at 10.0.2.2.", "Check that this phone is on the same Wi-Fi as the host's, or on its hotspot."),

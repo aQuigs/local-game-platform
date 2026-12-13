@@ -5,6 +5,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.home.INVITE_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -94,6 +95,31 @@ class InvitedPlayTest : PhonesNearby() {
         tap("Join")
 
         awaitText("Waiting for Ann to deal")
+    }
+
+    @Test
+    fun aGuestWhoLeavesTheWifiMidGameComesBackByAnInviteFromTheTable() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        ann.hostsWar()
+        bea.joins()
+        ann.deals()
+        show(ann)
+
+        awaitDescribed("Menu")
+        compose.openAtTable("Invite players back")
+        tap("Invite friends elsewhere")
+        awaitText("Share invite")
+        shoot("invite-back")
+        val invite = ann.inviteShown()
+        goOutOfRange()
+        await("Bea to lose the line") { bea.visit().returning }
+
+        show(bea)
+        bea.does { follow(invite) }
+        tap("Join")
+
+        await("Bea's seat") { bea.link()?.seat == Seat(1) }
     }
 
     @Test

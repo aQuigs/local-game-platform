@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.transport.internet
 
+import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.OldInviteException
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Parting
@@ -20,7 +21,10 @@ import io.ktor.server.routing.get
 import java.net.URI
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -88,6 +92,48 @@ class DirectInternetTest {
     @Test
     fun anInviteToATableOpenedByHandLeadsToTheAddressItsOwnerGave() = runBlocking {
         internet.open(sign, PublicAddress.read("203.0.113.7"), room::serve) { invite -> assertEquals(Door("203.0.113.7", port), Invite.read(invite)!!.door) }
+    }
+
+    @Test
+    fun aGuestComesBackByTheInviteOfAHostWhoChangedNetworks() = runBlocking(Dispatchers.Default) {
+        val networks = MutableStateFlow("home")
+        val invites = Channel<Invitation>(Channel.UNLIMITED)
+        val moving = DirectInternet(router, port, networks)
+
+        withTimeout(60_000) {
+            moving.open(sign, address = null, room::serve, onMoved = invites::trySend) { first ->
+                val (bea, visiting) = visit(moving, moving.tableAt(first)!!, "Bea")
+                bea.place()
+                room.deal()
+                visiting.cancelAndJoin()
+                room.place.first { it.away.isNotEmpty() }
+
+                networks.value = "away"
+                assertEquals(Invitation.Opening, invites.receive())
+                val (back) = visit(moving, moving.tableAt((invites.receive() as Invitation.Open).code)!!, "Bea")
+
+                assertEquals(listOf("Ann", "Bea"), back.place().players)
+            }
+            coroutineContext.cancelChildren()
+        }
+    }
+
+    @Test
+    fun anAddressGivenByHandIsForTheNetworkItWasGivenOn() = runBlocking(Dispatchers.Default) {
+        val networks = MutableStateFlow("home")
+        val invites = Channel<Invitation>(Channel.UNLIMITED)
+
+        suspend fun address() = Invite.read((invites.receive() as Invitation.Open).code)!!.door.host
+
+        DirectInternet(router, port, networks).open(sign, PublicAddress.read("203.0.113.7"), room::serve, onMoved = invites::trySend) {
+            networks.value = "away"
+            assertEquals(Invitation.Opening, invites.receive())
+            assertEquals("127.0.0.1", address())
+
+            networks.value = "home"
+            assertEquals(Invitation.Opening, invites.receive())
+            assertEquals("203.0.113.7", address())
+        }
     }
 
     @Test

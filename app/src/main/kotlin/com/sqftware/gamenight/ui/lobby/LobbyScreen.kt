@@ -51,7 +51,9 @@ import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
@@ -63,19 +65,23 @@ fun playerTag(seat: Seat) = "player:${seat.index}"
 const val PUBLIC_ADDRESS_TAG = "public address"
 
 /**
- * [typed] is what a friend whose phone does not find the table can type to reach it, and [pages] what one without the app
+ * How friends get to a host's table. [typed] is what one whose phone does not find it can type to reach it, and [pages] what one without the app
  * opens, the best first. [code] is the address a phone's camera is shown. [invitation] is how far the host has got with inviting friends who are not nearby.
  */
+class WaysIn(
+    val reachable: Boolean,
+    val typed: List<String>,
+    val pages: List<String>,
+    val code: String?,
+    val invitation: Invitation?,
+    val onInvite: (PublicAddress?) -> Unit,
+)
+
 @Composable
 fun HostLobby(
     place: Place,
     takes: IntRange,
-    reachable: Boolean,
-    typed: List<String>,
-    pages: List<String>,
-    code: String?,
-    invitation: Invitation?,
-    onInvite: (PublicAddress?) -> Unit,
+    ways: WaysIn,
     onChangeGame: () -> Unit,
     onVote: () -> Unit,
     onDeal: () -> Unit,
@@ -116,19 +122,7 @@ fun HostLobby(
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 
         // A table with no seat left stops inviting
-        if (!full) {
-            if (reachable) {
-                Caption(stringResource(R.string.lobby_how_to_join))
-
-                Addresses(stringResource(R.string.lobby_typed), typed)
-                Addresses(stringResource(R.string.lobby_pages), pages)
-                code?.let { JoiningCode(it) }
-            } else {
-                Caption(stringResource(R.string.lobby_no_wifi), error = true)
-            }
-
-            FriendsElsewhere(invitation, onInvite)
-        }
+        if (!full) Joining(ways)
     }
 
     if (closing) {
@@ -141,6 +135,31 @@ fun HostLobby(
             onLeave = onClose,
         )
     }
+}
+
+/** Over a game under way, for its players to come back to it, as when a phone has changed networks. */
+@Composable
+fun InviteBack(ways: WaysIn, onClose: () -> Unit) = OverAll(onClose) { close ->
+    Page(footer = { close() }) {
+        PageTitle(stringResource(R.string.invite_back))
+        Text(stringResource(R.string.invite_back_text), style = MaterialTheme.typography.bodyLarge)
+        Joining(ways)
+    }
+}
+
+@Composable
+private fun Joining(ways: WaysIn) {
+    if (ways.reachable) {
+        Caption(stringResource(R.string.lobby_how_to_join))
+
+        Addresses(stringResource(R.string.lobby_typed), ways.typed)
+        Addresses(stringResource(R.string.lobby_pages), ways.pages)
+        ways.code?.let { JoiningCode(it) }
+    } else {
+        Caption(stringResource(R.string.lobby_no_wifi), error = true)
+    }
+
+    FriendsElsewhere(ways.invitation, ways.onInvite)
 }
 
 /** The [addresses] to do with as [words] say, each touched to copy it. */

@@ -41,6 +41,9 @@ sealed interface Invitation {
 /** Friends who are not nearby cannot be let in. */
 class NoWayInException(val why: Invitation) : IOException("$why")
 
+/** What a host is told where this keeps friends out. */
+val IOException.invitation: Invitation get() = (this as? NoWayInException)?.why ?: Invitation.Failed
+
 /** Where an invite leads there is now another table, which it lets nobody in at. */
 class OldInviteException : IOException("The table is not the one invited to")
 
@@ -50,6 +53,7 @@ interface Internet : Route {
      * Opens a table for as long as [whileOpen] runs, handing [serve] a line to each device that comes with the invite
      * [whileOpen] is given. The router is asked to let them in, or failing that a relay, unless its owner has seen to that and says its [address].
      * The table may move: [onMoved] is given the invite that is good from then on, and those who came by the last have a while to follow.
+     * It is also told while there is none, as when this device has just changed networks, which is then put right as soon as it can be.
      */
-    suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (invite: String) -> Unit = {}, whileOpen: suspend (invite: String) -> T): T
+    suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit = {}, whileOpen: suspend (invite: String) -> T): T
 }

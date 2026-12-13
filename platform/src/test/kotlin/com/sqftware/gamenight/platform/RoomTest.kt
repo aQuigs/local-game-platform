@@ -337,12 +337,28 @@ class RoomTest {
         ann.take(2, seen = 0)
 
         assertEquals(Parting.UNDER_WAY, join("Stranger").parted())
-        assertEquals(Parting.UNDER_WAY, join("Bea", key = "a guess").parted())
 
         val back = join("Bea again", key)
 
         assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link(), "$key 1"), back.place())
         assertEquals(listOf(1, 2), back.link().showing(8).takes)
+    }
+
+    /** As one who comes back by a link in a browser, which kept the key for the last address alone. */
+    @Test
+    fun aGuestWithoutItsKeyComesBackByNameOnceItIsAway() = runTest {
+        val bea = seated("Bea")
+        val key = bea.guest.visit.value.key
+        room.deal()
+        bea.link()
+        assertEquals("while Bea is there", Parting.UNDER_WAY, join("Bea").parted())
+
+        bea.guestEnd.close()
+        bea.parted()
+        val back = join(" bea", key = "to another table")
+
+        assertEquals(Seat(1), back.link().seat)
+        assertEquals("the device it was at", Parting.UNDER_WAY, join("Bea", key).parted())
     }
 
     @Test

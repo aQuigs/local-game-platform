@@ -121,7 +121,7 @@ function parted({ place, parted: why }, act) {
     const network = invite ? 'Check that you are online. If the table has closed, ask for a new invite.' : "Check that this computer is still on the same Wi-Fi as the host's phone, or on its hotspot.";
     const [said, advice, again] = {
         FULL: ['The table is full.', '', 'Try again'],
-        UNDER_WAY: ['A game is under way.', 'You can join once the host is back in the lobby.', 'Try again'],
+        UNDER_WAY: ['A game is under way.', 'You can join once the host is back in the lobby. If you were in this game, try again in a few seconds with the name you had at the table.', 'Try again'],
         OTHER_VERSION: ["The host's phone has another version of Game Night.", 'Load this page again to get it.', 'Load again'],
         ENDED: [`${host} closed the table.`, '', 'Try again'],
         LOST: ['Lost the connection to the table.', network, 'Rejoin'],

@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.transport.internet
 
+import com.sqftware.gamenight.platform.Invitation
+import com.sqftware.gamenight.platform.invitation
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.minutes
@@ -9,12 +11,19 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 // How long before a door shuts the next is opened: time for a relay that is down to come back, and for guests to follow
 private val AHEAD = 10.minutes
 private val TRY_EVERY = 30.seconds
+
+// Soon at first where there is no door at all, as a network just joined may not be ready
+private val REOPEN_AFTER = 5.seconds
+private val REOPEN_EVERY = 1.minutes
 
 /** What stands between this device and the internet. */
 interface Router {
@@ -30,16 +39,15 @@ class OpenedByHand(private val address: String) : Router {
     override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T = whileOpen(Door(address, port))
 }
 
-/** As [Router.opening], however long a door lasts: another is opened before it shuts, which [onMoved] is told of. Fails once none is open. */
-internal suspend fun <T> Router.keepingOpen(port: Int, onMoved: (Door) -> Unit, whileOpen: suspend (Door) -> T): T = coroutineScope {
-    val first = CompletableDeferred<Door>()
+/** Keeps a door open, however long each lasts: another is opened before it shuts. [onOpen] is told of each. Fails once none is open. */
+internal suspend fun Router.keepOpen(port: Int, onOpen: (Door) -> Unit): Unit = coroutineScope {
     val doors = AtomicInteger()
 
     fun openDoor(): Job = launch {
         try {
             opening(port) { door ->
                 doors.incrementAndGet()
-                if (!first.complete(door)) onMoved(door)
+                onOpen(door)
 
                 try {
                     delay(door.lasts - AHEAD)
@@ -60,5 +68,37 @@ internal suspend fun <T> Router.keepingOpen(port: Int, onMoved: (Door) -> Unit, 
     }
 
     openDoor()
+}
+
+/**
+ * As [Router.opening], through the latest of these: each is the way in from a network this device has joined, where the doors of the last
+ * lead nowhere. [onMoved] is told of every door after the first. Fails only if the first lets nobody in: after that another is tried for
+ * until one is open, and meanwhile [onShut] is told why none is.
+ */
+internal suspend fun <T> Flow<Router>.keepingOpen(port: Int, onMoved: (Door) -> Unit, onShut: (Invitation) -> Unit, whileOpen: suspend (Door) -> T): T = coroutineScope {
+    val first = CompletableDeferred<Door>()
+
+    launch {
+        // Told at once, as closing the last door can take a while
+        onEach { if (first.isCompleted) onShut(Invitation.Opening) }.collectLatest { router ->
+            var pause = REOPEN_AFTER
+
+            while (true) {
+                try {
+                    router.keepOpen(port) { door ->
+                        pause = REOPEN_AFTER
+                        if (!first.complete(door)) onMoved(door)
+                    }
+                } catch (shut: IOException) {
+                    if (!first.isCompleted) throw shut
+                    onShut(shut.invitation)
+                }
+
+                delay(pause)
+                pause = minOf(pause * 2, REOPEN_EVERY)
+            }
+        }
+    }
+
     whileOpen(first.await()).also { coroutineContext.cancelChildren() }
 }

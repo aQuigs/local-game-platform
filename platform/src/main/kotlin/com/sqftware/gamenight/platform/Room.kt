@@ -148,7 +148,12 @@ class Room(
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
 
-        fun seatKeptFor(key: String?) = if (key == null) -1 else members.indexOfFirst { it.key == key }
+        /** The seat of the guest who has its key, or who goes by the name of one who is away: a player who comes back by a link in a browser, or on another device, has no key. */
+        fun seatKeptFor(join: FromGuest.Join): Int {
+            val own = members.indexOfFirst { it.key != null && it.key == join.key }
+
+            return if (own >= 0) own else members.indexOfFirst { !it.here && it.name.equals(join.name.shown(), ignoreCase = true) }
+        }
 
         fun with(seat: Int, change: Member.() -> Member) = copy(members = members.toMutableList().also { it[seat] = it[seat].change() })
 
@@ -285,7 +290,7 @@ class Room(
         val refusal = refusal(join, before)
 
         if (refusal == null) {
-            before.members.getOrNull(before.seatKeptFor(join.key))?.line?.hangUp()
+            before.members.getOrNull(before.seatKeptFor(join))?.line?.hangUp()
         }
 
         return refusal
@@ -294,23 +299,24 @@ class Room(
     private fun refusal(join: FromGuest.Join, now: Seating): Parting? = when {
         join.protocol != PROTOCOL || join.wire < now.game.wire -> Parting.OTHER_VERSION
         !now.open -> Parting.ENDED
-        now.seatKeptFor(join.key) >= 0 -> null
+        now.seatKeptFor(join) >= 0 -> null
         now.dealt != null -> Parting.UNDER_WAY
         now.members.size >= now.game.players.last -> Parting.FULL
         else -> null
     }
 
     private fun joined(join: FromGuest.Join, line: Line, now: Seating): Seating {
-        val kept = now.seatKeptFor(join.key)
+        // Made apart from the shuffles, so that the key a guest is given tells it nothing about the cards
+        val fresh = UUID.randomUUID().toString()
+        val kept = now.seatKeptFor(join)
         if (kept >= 0) {
-            return now.with(kept) { copy(line = line) }
+            // With one key between them, two devices would take the seat from each other for good
+            return now.with(kept) { copy(key = if (key == join.key) key else fresh, line = line) }
         }
 
         val name = join.name.shown().toldFrom(now.names)
-        // Made apart from the shuffles, so that the key a guest is given tells it nothing about the cards
-        val key = UUID.randomUUID().toString()
 
-        return now.copy(members = now.members + Member(name, key, line))
+        return now.copy(members = now.members + Member(name, fresh, line))
     }
 
     /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */

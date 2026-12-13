@@ -118,14 +118,6 @@ class UpnpRouter(private val mirror: Mirror, private val search: InetSocketAddre
     }
 }
 
-/** This device's own address on the way to [host]. Nothing is sent. */
-private suspend fun addressTowards(host: String): String = withContext(Dispatchers.IO) {
-    DatagramSocket().use {
-        it.connect(InetSocketAddress(host, 1900))
-        it.localAddress.hostAddress.orEmpty()
-    }
-}
-
 private suspend fun HttpClient.connections(locations: Set<String>): List<RouterConnection> = locations.flatMap { location ->
     val description = text { get(location) }.orEmpty()
 

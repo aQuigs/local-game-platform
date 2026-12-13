@@ -100,9 +100,35 @@ class HostedTableTest {
     }
 
     @Test
+    fun aHostWhoChangesNetworksIsShownNoInviteUntilThereIsANewOne() = runTest {
+        var moves: (Invitation) -> Unit = {}
+        val moving = object : Internet by TestInternet() {
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (String) -> T): T {
+                moves = onMoved
+                return whileOpen("home")
+            }
+        }
+        open()
+        backgroundScope.launch { table.invite(moving) }
+        runCurrent()
+        assertEquals(Invitation.Open("home"), table.invitation.value)
+
+        moves(Invitation.Opening)
+        assertEquals(Invitation.Opening, table.invitation.value)
+
+        moves(Invitation.Open("elsewhere"))
+        assertEquals(Invitation.Open("elsewhere"), table.invitation.value)
+
+        moves(Invitation.Failed)
+        backgroundScope.launch { table.invite(moving) }
+        runCurrent()
+        assertEquals("by trying again", Invitation.Open("home"), table.invitation.value)
+    }
+
+    @Test
     fun aHostWhoLeavesWhileTheRouterIsBeingAskedAsksItNoMore() = runTest {
         val asking = object : Internet by TestInternet() {
-            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (String) -> Unit, whileOpen: suspend (String) -> T): T = awaitCancellation()
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (String) -> T): T = awaitCancellation()
         }
         open()
         val inviting = backgroundScope.launch { table.invite(asking) }

@@ -120,7 +120,8 @@ val Screen.games: Flow<List<SeatLink>> get() = when (this) {
 /** Only the phone that hosts a table plays music, or several would at once. The sound screen does too, to let its switch be heard. */
 val Screen.hasMusic: Boolean get() = this is Screen.Playing || this is Screen.Hosting || this == Screen.Sound
 
-private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.parted == null)
+// One who has lost the line to a table may be following a new link to it
+private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.run { parted == null && !returning })
 
 /** What a player sets out to do from home. */
 sealed interface Errand {

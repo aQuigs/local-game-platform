@@ -136,6 +136,43 @@ class VisitedTableTest {
     }
 
     @Test
+    fun aGuestWhoLeavesTheWifiComesBackByAnInviteAndThenNearbyAgain() = atAnnsTable {
+        val internet = TestInternet()
+        val bea = visit()
+        seatCy()
+        ann.deal()
+        runCurrent()
+        val key = checkNotNull(bea.now.key)
+        backgroundScope.launch { ann.invite(internet) }
+        runCurrent()
+        val invite = (ann.invitation.value as Invitation.Open).code
+
+        losesTheTable()
+        val far = visit(internet.tableAt(invite)!!, over = internet)
+        assertEquals(key, far.now.key)
+
+        far.job.cancelAndJoin()
+        val near = visit()
+        assertEquals(key, near.now.key)
+        assertEquals(found(), near.table.table)
+    }
+
+    @Test
+    fun aSeatIsStillOfferedAfterAnInviteToATableItsHostHasClosed() = atAnnsTable {
+        visit()
+        ann.deal()
+        runCurrent()
+        losesTheTable()
+        val closed = object : Route by TestInternet() {
+            override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T = throw OldInviteException()
+        }
+
+        assertEquals(Parting.OLD_INVITE, visit(OpenTable("old", Sign("Ann", "Countdown"), far = true, at = "old"), over = closed).now.parted)
+
+        assertEquals("Ann", visits.rejoinable.first()?.sign?.host)
+    }
+
+    @Test
     fun anAppThatWasKilledMidGameGetsItsSeatBackByRejoining() = comesBack(backBy = { visits.rejoinable.first()!! }) { bea -> reopens(bea) }
 
     @Test
