@@ -543,6 +543,7 @@ export const LOOKS = {
     // Drawn by its board
     PEG: { called: 'Board', pile: '' },
     POND: { called: 'Board', pile: '' },
+    TUBE: { called: 'Board', pile: '' },
     PAPER: { called: 'Words', pile: '' },
     PAD: { called: 'Words', pile: '' },
     LETTER_DIE: { called: 'Words', pile: '' },

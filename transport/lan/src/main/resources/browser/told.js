@@ -5,5 +5,5 @@ export function hearing(told, before, { notice, hidesMoves }) {
     const [said, was, latest] = [notice, before, told[0]].map((each) => JSON.stringify(each));
     const isBack = was && said === latest;
 
-    return !notice || said === was || isBack || (hidesMoves && notice.seat === undefined) ? told : [notice, ...told].slice(0, MOST);
+    return !notice || said === was || isBack || (hidesMoves && notice.seat === undefined) ? told : [notice, ...told.slice(told[0]?.isPassing ? 1 : 0)].slice(0, MOST);
 }

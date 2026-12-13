@@ -337,6 +337,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M24 53Q32 57 40 51"/>
     </symbol>
 
+    <symbol id="KerPlunk" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#7fb4dc" stroke="#1e1b16" d="M5 53C5 48 17 45 32 45C47 45 59 48 59 53C59 58.5 47 62 32 62C17 62 5 58.5 5 53Z"/>
+        <path fill="#f6d55a" stroke="#1e1b16" d="M19 8C19 4.5 45 4.5 45 8L46 52C46 56.5 18 56.5 18 52Z"/>
+        <path fill="#3f9b45" stroke="#1e1b16" stroke-width="1.4" d="M21.6 24C21.6 21.6 23.6 19.6 26 19.6C28.4 19.6 30.4 21.6 30.4 24C30.4 26.4 28.4 28.4 26 28.4C23.6 28.4 21.6 26.4 21.6 24Z"/>
+        <path fill="#2f5fd0" stroke="#1e1b16" stroke-width="1.4" d="M32.6 25C32.6 22.6 34.6 20.6 37 20.6C39.4 20.6 41.4 22.6 41.4 25C41.4 27.4 39.4 29.4 37 29.4C34.6 29.4 32.6 27.4 32.6 25Z"/>
+        <path fill="#e8502a" stroke="#1e1b16" stroke-width="1.4" d="M26.6 17C26.6 14.6 28.6 12.6 31 12.6C33.4 12.6 35.4 14.6 35.4 17C35.4 19.4 33.4 21.4 31 21.4C28.6 21.4 26.6 19.4 26.6 17Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M4 27L60 39M5 41L59 28M14 46L52 24"/>
+        <path fill="none" stroke="#e8262b" stroke-width="2.6" d="M4 27L60 39M14 46L52 24"/>
+        <path fill="none" stroke="#f7d017" stroke-width="2.6" d="M5 41L59 28"/>
+        <path fill="#f4efdc" stroke="#1e1b16" d="M17 27.5C22 31 42 31 47 27.5L47 31C42 34.5 22 34.5 17 31Z"/>
+    </symbol>
+
     <symbol id="KingsintheCorner" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#e6b95c" stroke="#1e1b16" d="M10 46L6 20L20 31L32 10L44 31L58 20L54 46Z"/>
         <path fill="#e6b95c" stroke="#1e1b16" d="M11 45L53 45Q55 45 55 47L55 53Q55 55 53 55L11 55Q9 55 9 53L9 47Q9 45 11 45Z"/>
