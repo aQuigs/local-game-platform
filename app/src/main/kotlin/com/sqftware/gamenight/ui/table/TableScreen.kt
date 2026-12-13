@@ -47,10 +47,13 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
@@ -114,7 +117,7 @@ fun TableScreen(
 @Composable
 private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, pencil: ((Seat) -> Pencil)?) {
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
-    val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForPonds) { now.value } }.value }
+    val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForMarbles) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
     val settled = snapshots.mapValues { (_, snapshot) -> settled(snapshot.takeUnless { returning }) }
@@ -298,12 +301,14 @@ internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     }
 }
 
-/** Alike but for what lies in a pond, which is drawn by itself from the newest snapshot, since it changes many times a second. */
-private object AlikeButForPonds : SnapshotMutationPolicy<Snapshot?> {
-    override fun equivalent(a: Snapshot?, b: Snapshot?) = a != null && b != null && a.withoutPonds() == b.withoutPonds()
+/** Alike but for what moves in a pile that is live, which is drawn by itself from the newest snapshot, many times a second. */
+private object AlikeButForMarbles : SnapshotMutationPolicy<Snapshot?> {
+    override fun equivalent(a: Snapshot?, b: Snapshot?) = a != null && b != null && a.still() == b.still()
 
     // A move answers the older version as well, since what it is offered is the same
-    private fun Snapshot.withoutPonds() = if (view.piles.none { it.kind == PieceKind.POND }) this else copy(version = 0, view = view.copy(piles = view.piles.map { if (it.kind == PieceKind.POND) it.copy(pieces = emptyList()) else it }))
+    private fun Snapshot.still() = if (view.piles.none { it.kind.isLive }) this else copy(version = 0, view = view.copy(piles = view.piles.map { it.copy(pieces = it.pieces.map(::still)) }))
+
+    private fun still(piece: Piece?) = if (piece is Pond || piece is Tube) null else if (piece is Stick) piece.copy(out = 0) else piece
 }
 
 /** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */

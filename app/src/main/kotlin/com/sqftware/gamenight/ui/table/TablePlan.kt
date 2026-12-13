@@ -317,7 +317,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val board: Board? = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().ifEmpty { null }?.let { Board(it, view.board) }
 
     /** Whether on a phone on its side it has one that is given all the height, with the seats beside it. */
-    val isBoardBeside: Boolean = board != null || wholes.any { it.kind == PieceKind.POND }
+    val isBoardBeside: Boolean = board != null || wholes.any { it.kind.isLive }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
     private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
 

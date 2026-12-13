@@ -6,10 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -35,6 +37,10 @@ internal class PictureSheet(@param:DrawableRes private val id: Int, private val 
         drawImage(sheet, IntOffset(column * picture.width, row * picture.height), picture, at.round(), whole.roundToIntSize(), filterQuality = FilterQuality.Medium)
     }
 }
+
+/** Draws one picture of [sheet], read as [image], into a part of this alone. */
+internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0) =
+    inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row) } }
 
 /** Shows one picture of [sheet], counted along its rows. */
 @Composable

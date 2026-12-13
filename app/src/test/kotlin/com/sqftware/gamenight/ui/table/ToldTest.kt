@@ -60,6 +60,13 @@ class ToldTest {
     )
 
     @Test
+    fun aCountOnItsWayUpIsKeptOnlyAsItEnds() {
+        fun counted(text: String, isPassing: Boolean) = shown(null).copy(notice = Notice(text, ann, isPassing = isPassing))
+
+        assertTold(listOf("drops 2 marbles", "goes first"), listOf(counted("goes first", false), counted("drops a marble", true), counted("drops 2 marbles", true), counted("drops 2 marbles", false)))
+    }
+
+    @Test
     fun theOldestIsLetGoOfOnceThereIsMuch() = assertTold((39 downTo 10).map { "draws card $it" }, List(40) { shown("draws card $it", ann) })
 
     @Test

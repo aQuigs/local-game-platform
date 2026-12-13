@@ -1,0 +1,137 @@
+package com.sqftware.gamenight.games.kerplunk
+
+import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stick
+import com.sqftware.gamenight.table.Stick.Hole
+import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.settled
+import kotlin.math.hypot
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
+    private val ann = Seat(0)
+    private val bob = Seat(1)
+
+    // Each takes a thousand steps of falling marbles or more
+    override val seeds = 1L..2L
+
+    /** Side by side from front to back, with less than a marble between them. */
+    private val rails = listOf(-1, 1).map { Stick(Hole(30 + it, 2), Hole(10 - it, 2), Dye.RED) }
+    private val across = Stick(Hole(5, 0), Hole(15, 0), Dye.YELLOW)
+
+    /** Ann's turn, with marbles at rest [at] these places. */
+    private fun tube(sticks: List<Stick>, vararg at: Point, players: Int = 2) =
+        KerPlunk.start(players, Rules.DEFAULT, seed = 1).copy(turn = ann, sticks = sticks, marbles = at.map(::Marble), isFilling = false, isMoving = false)
+
+    private fun KerPlunkState.pulled(seat: Seat, stick: Int) = KerPlunk.making(this, seat, KerPlunk.pull(stick))
+
+    private val over = Point(0.0, 0.0, 3.8)
+
+    @Test
+    fun aMarbleRestsOnTwoSticksUntilOneOfThemIsPulled() {
+        val resting = tube(rails + across, over)
+
+        val spare = resting.pulled(ann, 2)
+        assertEquals(listOf(0, 0), listOf(ann, bob).map(spare::score))
+        assertEquals("drops none" to ann, spare.said?.run { text to seat })
+        assertEquals(bob, spare.turn)
+        assertEquals(rails, spare.sticks)
+
+        val dropped = spare.pulled(bob, 0)
+        assertEquals(listOf(0, 1), listOf(ann, bob).map(dropped::score))
+        assertEquals("drops a marble" to bob, dropped.said?.run { text to seat })
+    }
+
+    @Test
+    fun aMarbleLetGoFallsToTheTrayOfWhoeverPulled() {
+        val heights = generateSequence(KerPlunk.play(tube(rails, over), ann, KerPlunk.pull(0))) { KerPlunk.onward(it) }.map { it.marbles.single().at.z }.toList()
+
+        assertTrue("$heights", heights.zipWithNext().all { (before, after) -> after <= before + 0.05 })
+        assertEquals(Tube.FLOOR, heights.last(), 0.0)
+    }
+
+    @Test
+    fun fiveInOneTurnAreAKerPlunk() {
+        val many = tube(rails, *Array(5) { Point(0.0, it * 2.0 - 4, 3.8) }).pulled(ann, 1)
+
+        assertEquals("KerPlunk! {0} drops 5 marbles", many.said?.text)
+        assertEquals(5, many.marbles.map { it.at }.distinct().size)
+    }
+
+    @Test
+    fun theFewestWinOnceAllHaveFallen() {
+        fun ended(trays: List<Seat?>) = KerPlunk.outcome(tube(rails).copy(marbles = trays.map { Marble(over, tray = it) }))
+
+        assertEquals(null, ended(listOf(ann, bob, null)))
+        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), ended(listOf(ann, bob, ann)))
+        assertEquals(Outcome(listOf(setOf(ann, bob))), ended(listOf(ann, bob)))
+    }
+
+    @Test
+    fun twoPlayersHaveTraysAcrossFromEachOther() {
+        fun sides(players: Int) = (KerPlunk.view(tube(rails, over, players = players), ann).piles.first().pieces.first() as Tube).sides
+
+        assertEquals(listOf(ann, null, bob, null), sides(players = 2))
+        assertEquals(listOf(0, 1, 2).map(::Seat) + null, sides(players = 3))
+        // The first is nearest, and the next is clockwise from there, to the left
+        assertTrue(spot(side = 0, index = 0).y < 0 && spot(side = 1, index = 0).x < 0)
+    }
+
+    @Test
+    fun everyTrayHasRoomForAllTheMarbles() {
+        val lying = (0..3).flatMap { side -> List(MARBLES) { spot(side, it) } }
+
+        for ((index, one) in lying.withIndex()) for (other in lying.take(index)) assertTrue("$one, $other", (one - other).length > 1.9)
+    }
+
+    @Test
+    fun theSticksOfAWebAtMostBrush() = repeat(50) { seed ->
+        val sticks = web(Random(seed))
+
+        assertEquals(STICKS, sticks.size)
+        assertEquals(2 * STICKS, sticks.flatMap { listOf(it.from, it.to) }.distinct().size)
+        for ((index, one) in sticks.withIndex()) for (other in sticks.take(index)) assertTrue(one.rod.apartFrom(other.rod) > 1.3 * Stick.THICK)
+    }
+
+    @Test
+    fun everyMarbleIsPouredInBeforeTheFirstTurnAndNoneIsLostAfter() = everyMatch { match, told ->
+        val state = match.state
+        val loose = state.marbles.filter { it.isLoose }
+
+        assertEquals(told, MARBLES, state.marbles.size)
+        assertTrue(told, loose.all { hypot(it.at.x, it.at.y) < Stick.RADIUS })
+        if (match.able.isNotEmpty()) {
+            assertTrue("$told: $loose", loose.all { it.at.z > 0 })
+            assertEquals("$told: none falls unless a stick is pulled", state.marbles, state.marbles.fallen(state.sticks))
+        }
+        if (state.isFilling) assertEquals(told, emptySet<Seat>(), match.able)
+    }
+
+    @Test
+    fun theMarblesAreSoonPouredIn() {
+        val ticks = (1L..40L).map { seed -> generateSequence(KerPlunk.start(2, Rules.DEFAULT, seed)) { KerPlunk.onward(it) }.count() }
+
+        // Of 66 milliseconds each
+        assertTrue("$ticks", ticks.max() < 100)
+    }
+
+    @Test
+    fun aPourThatDoesNotEndStartsOverWithOtherSticks() {
+        val long = KerPlunk.start(2, Rules.DEFAULT, seed = 1).let { start -> checkNotNull(KerPlunk.onward(start)).copy(ticks = PATIENCE) }
+        val again = checkNotNull(KerPlunk.onward(long))
+
+        assertNotEquals(long.sticks, again.sticks)
+        assertTrue(again.marbles.none { it.isLoose })
+        assertEquals(emptyList<Marble>(), KerPlunk.settled(again).marbles.filterNot { it.isLoose })
+    }
+}

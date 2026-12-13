@@ -287,6 +287,12 @@ class TableWireTest {
     )
 
     @Test
+    fun aTubeAndItsSticksAreWrittenLikeThis() {
+        assertEquals("""{"type":"tube","marbles":[{"x":-12,"y":300,"z":-1080}],"sides":[0,null,1,null],"dye":"BLUE"}""", written(Tube(listOf(Tube.Ball(-12, 300, -1080)), listOf(Seat(0), null, Seat(1), null), Dye.BLUE)))
+        assertEquals("""{"type":"stick","from":{"column":3,"row":0},"to":{"column":22,"row":4},"dye":"RED","out":200}""", written(Stick(Stick.Hole(3, 0), Stick.Hole(22, 4), Dye.RED, out = 200)))
+    }
+
+    @Test
     fun aPortraitIsWrittenLikeThis() {
         val pile = PileView(PileId("ANNE", Seat(0)), "Anne", PileLayout.STACK, listOf(Portrait(Person.ANNE), Portrait(Person.TOM, Frame.BLUE, isUp = false)), PilePlace.Cell(3, 0, Shade.RED_TRAY), kind = PieceKind.PORTRAIT)
         val written = """{"id":{"name":"ANNE","seat":0},"label":"Anne","layout":"STACK","pieces":[{"type":"portrait","person":"ANNE"},{"type":"portrait","person":"TOM","frame":"BLUE","isUp":false}],""" +
@@ -361,13 +367,17 @@ class TableWireTest {
 
     @Test
     fun whatIsHeardWithANoticeIsWrittenLikeThis() {
-        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "BUZZER", "CLICK", "TWANG", "NIGHTFALL", "DAWN"), ::Pair)) {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "BUZZER", "CLICK", "TWANG", "PULL", "DROP", "POUR", "NIGHTFALL", "DAWN"), ::Pair)) {
             val notice = Notice("knocks", Seat(1), sound)
 
             assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))
             assertEquals(notice, Json.decodeFromString(Notice.serializer(), """{"text":"knocks","seat":1,"sound":"$written"}"""))
         }
     }
+
+    @Test
+    fun aNoticeThatIsPassingIsWrittenLikeThis() =
+        assertEquals("""{"text":"drops a marble","seat":1,"isPassing":true}""", Json.encodeToString(Notice.serializer(), Notice("drops a marble", Seat(1), isPassing = true)))
 
     /** A screen draws the face that is bid on, so one it could not draw must not reach it. */
     @Test

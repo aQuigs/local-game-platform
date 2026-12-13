@@ -19,9 +19,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -42,10 +39,8 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.ui.pieces.OrbSheet
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
+import com.sqftware.gamenight.ui.pieces.put
 import kotlinx.coroutines.delay
-
-/** How long everything takes to get to where it is now, which is as long as until it is somewhere else. */
-private const val GLIDE_MILLIS = 66
 
 /** The longest a head is out before its host has said so. */
 private const val AHEAD_MILLIS = 250L
@@ -66,7 +61,7 @@ internal val PondBoard = Whole(aspect = 1f) { pile, ui, touches, modifier ->
 /** A pond as [seat] sits at it, as the [newest] snapshot has it, all of which is touched to chomp, as the finger comes down. */
 @Composable
 private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touch: Touch.Whole?, modifier: Modifier) {
-    val pile = newest?.value?.view?.piles?.firstOrNull { it.id == table.id } ?: table
+    val pile = table.latest(newest)
     val pond = pile.pieces.firstOrNull() as? Pond ?: return
     val side = maxOf(pond.heads.indexOfFirst { it.seat == seat }, 0)
     val own = pond.heads.getOrNull(side)
@@ -120,6 +115,3 @@ private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touc
             },
     )
 }
-
-private fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int, row: Int) =
-    inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row) } }

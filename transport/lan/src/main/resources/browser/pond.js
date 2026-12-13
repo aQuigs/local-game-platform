@@ -38,7 +38,7 @@ export function pond({ label, pieces: [{ marbles, heads }] }, seat, onchomp) {
         h('g', { class: `head ${at === side ? 'own' : ''}`, style: lies(at === side && performance.now() < aheadUntil ? { reach: 50, isUp: true } : head) }, part(at, 0, -10)),
         part(at, 1, 283));
 
-    return h('svg', { class: 'pond', style: `rotate: ${-90 * side}deg`, viewBox: '-500 -500 1000 1000', role: 'img', 'aria-label': label },
+    return h('svg', { class: 'pond live', style: `rotate: ${-90 * side}deg`, viewBox: '-500 -500 1000 1000', role: 'img', 'aria-label': label },
         marbles.map(({ x, y, isGold }) => h('g', { class: 'marble', style: `transform: translate(${x}px, ${y}px)` }, picture('orbs', DYES.indexOf(isGold ? 'YELLOW' : 'WHITE'), 1, [-23.4, -23.4, 46.8, 46.8]))),
         heads.map(hippo),
     );

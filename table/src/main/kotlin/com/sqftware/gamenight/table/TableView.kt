@@ -243,9 +243,9 @@ fun List<PileView>.laid(across: Int, top: Int = 0) = mapIndexed { index, pile ->
 
 internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pieces + gaps.size) - gaps
 
-/** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. [sound] is heard with it. */
+/** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. [sound] is heard with it. One that [isPassing], as a count still on its way up, is not kept once more is said. */
 @Serializable
-data class Notice(val text: String, val seat: Seat? = null, val sound: Sound? = null)
+data class Notice(val text: String, val seat: Seat? = null, val sound: Sound? = null, val isPassing: Boolean = false)
 
 /** What is heard at a table besides its pieces. */
 enum class Sound {
@@ -270,6 +270,11 @@ enum class Sound {
 
     /** Of a spring let go. */
     TWANG,
+
+    /** Of a thin stick drawn from where it was stuck, of a marble that drops, and of a handful poured out. */
+    PULL,
+    DROP,
+    POUR,
 
     NIGHTFALL,
     DAWN,

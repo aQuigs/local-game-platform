@@ -58,6 +58,9 @@ enum class Cue {
     BUZZER,
     CLICK,
     TWANG,
+    PULL,
+    DROP,
+    POUR,
 
     TICK,
 

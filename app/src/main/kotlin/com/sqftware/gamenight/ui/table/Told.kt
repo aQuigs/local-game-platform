@@ -59,7 +59,7 @@ internal fun List<Notice>.hearing(before: Notice?, now: TableView): List<Notice>
     val said = now.notice
     val isBack = before != null && said == firstOrNull()
 
-    return if (said == null || said == before || isBack || now.hidesMoves && said.seat == null) this else (listOf(said) + this).take(MOST_TOLD)
+    return if (said == null || said == before || isBack || now.hidesMoves && said.seat == null) this else (listOf(said) + dropWhile { it.isPassing }).take(MOST_TOLD)
 }
 
 /** All that was [told], over the whole screen. */
