@@ -43,7 +43,7 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
         val climbed = at(3, 0).spins(6)
 
         assertEquals(listOf(31, 0), climbed.squares)
-        assertEquals("sweeps the yard and climbs to 31", climbed.said.text)
+        assertEquals("mows the lawn and climbs to 31", climbed.said.text)
         assertEquals(bea, climbed.turn)
     }
 
@@ -53,7 +53,7 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
         val slid = states.last()
         val bends = RIDES.getValue(87).between.map { it.place(ann) }
 
-        assertEquals(listOf(24, 0) to "empties the cookie jar and slides down to 24", slid.squares to slid.said.text)
+        assertEquals(listOf(24, 0) to "takes from the cookie jar and slides down to 24", slid.squares to slid.said.text)
         assertEquals(bends, states.map { it.place(ann) }.filter { it in bends })
     }
 
@@ -96,7 +96,7 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
         for (square in 1..GOAL) {
             for (seat in List(4, ::Seat)) {
                 val place = middle(square).place(seat)
-                val (across, up) = (place.column + place.columns / 2 - 5) / 11 to (114 - place.row - place.rows + 1) / 11
+                val (across, up) = ((place.column + place.columns / 2 - 6.2) / 10.8).toInt() to ((154.4 - place.row - place.rows) / 14.74).toInt()
 
                 assertEquals("$square for $seat", middle(square).run { x.toInt() to y.toInt() }, across to up)
             }

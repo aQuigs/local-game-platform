@@ -19,7 +19,7 @@ internal enum class Hue(val one: Print, val two: Print) {
     val word get() = name.lowercase()
 }
 
-/** A point of the board, in 1060ths of its width from its upper left corner, as `tools/candyland.html` draws it. */
+/** A point of the board, in 1060ths of its width from its upper left corner. */
 internal data class Point(val x: Int, val y: Int) {
     /** With its foot a little below the point, for the pawn to stand there. */
     fun place(seat: Seat) = PAWNS.place(seat, across = x * CELL, down = y * CELL + 2)
@@ -32,23 +32,23 @@ internal val PAWNS = Pawns(PrintedBoard.CANDYLAND, TokenSheet.CANDYPAWNS, size =
 
 private fun points(text: String) = text.trim().split(Regex("\\s+")).map { point -> point.split(",").map(String::toInt).let { (x, y) -> Point(x, y) } }
 
-/** The middle of each space from the first, traced from a photo of the board of 1978. */
+/** The middle of each space from the first, traced from the picture of the board. */
 internal val SPACES = points(
     """
-    276,964 316,964 356,961 397,952 439,938 482,923 528,913 575,915 619,927 660,945 701,962 742,972 783,971 821,957 847,929 856,892 845,858
-    815,833 775,821 733,820 691,824 651,828 613,830 580,825 559,809 558,787 576,767 610,756 650,754 692,757 732,763 773,769 813,774 854,777 894,775 932,766
-    962,751 983,729 994,701 994,669 984,638 962,611 928,594 890,587 851,589 815,599 780,610 746,615 712,611 679,598 647,583 613,570 576,563 538,565 502,575
-    468,591 437,610 405,630 371,649 334,663 294,672 251,675 208,673 167,666 133,650 109,626 102,600 115,576 145,562 184,560 224,567 264,576 304,580 339,572
-    361,550 357,519 330,487 295,459 268,428 261,397 275,371 305,357 342,358 378,372 413,394 446,419 479,444 513,466 548,481 584,492 623,501 663,507 703,511
-    742,513 783,513 824,511 864,505 901,492 930,468 947,437 949,405 937,376 912,354 883,335 856,312 834,284 816,250 796,220 769,202 737,203 707,221 681,251
-    658,284 635,314 608,336 576,350 540,357 501,356 461,348 420,336 378,320 333,307 287,298 238,292 189,282 145,262 115,229 104,188 114,149 142,117 183,101
-    228,103 270,122 307,153 340,188 373,222
+    264,970 307,975 349,974 391,963 433,943 477,923 525,909 574,914 619,932 660,955 701,974 742,985 784,987 824,977 860,949 879,903 864,857 827,831
+    782,821 737,820 694,825 653,834 613,841 572,840 542,820 541,786 568,762 608,753 652,753 695,759 736,765 776,772 817,778 858,782 898,783 935,776
+    968,760 996,737 1013,704 1014,666 1003,635 979,608 945,585 906,576 864,579 824,593 790,612 754,624 719,620 685,603 655,580 620,561 579,556
+    537,559 500,572 467,593 437,617 407,639 374,658 335,672 291,679 245,682 202,680 159,674 122,659 92,635 82,600 102,570 139,553 181,556 219,571
+    260,584 304,590 348,582 380,556 375,505 326,481 284,462 252,433 240,394 263,360 302,345 345,348 384,366 416,392 447,421 479,445 513,465 550,480
+    588,491 628,499 667,505 708,508 749,510 791,511 831,510 872,506 914,497 951,470 975,438 977,395 961,364 928,345 894,331 862,311 839,281 826,241
+    812,201 782,175 745,179 714,206 691,241 672,278 648,309 618,335 584,351 547,358 507,357 466,348 425,333 385,312 340,294 291,285 242,290 189,294
+    137,275 102,234 92,182 101,134 137,95 185,80 236,85 281,108 316,143 344,182 376,216
     """,
 )
 
 /** Home Sweet Home, which is past the last of the [SPACES]. */
 internal val HOME = SPACES.size + 1
-internal val DOOR = Point(520, 262)
+internal val DOOR = Point(463, 246)
 
 /** A picture's space, and what that place is called. */
 internal class Sight(val space: Int, val place: String)
@@ -73,6 +73,6 @@ internal val STICKY = mapOf(48 to "Taffy Pull", 89 to "Cherry Pitfall", 124 to "
 internal class Trail(val to: Int, val name: String, val by: List<Point>)
 
 internal val TRAILS = mapOf(
-    5 to Trail(61, "Rainbow Trail", listOf(Point(449, 828), Point(409, 723))),
-    34 to Trail(47, "Mountain Pass", listOf(Point(864, 717), Point(840, 680))),
+    5 to Trail(59, "Rainbow Trail", listOf(Point(425, 872), Point(403, 796), Point(359, 735))),
+    34 to Trail(47, "Mountain Pass", listOf(Point(883, 743), Point(922, 700), Point(867, 676), Point(804, 653))),
 )
