@@ -11,14 +11,18 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -79,7 +83,7 @@ object Pickup : CardGame<PickupState> {
     override fun view(state: PickupState, seat: Seat): TableView = super.view(state, seat).copy(ask = if (state.isThrown) "Grab a card with nothing on it" else "Throw the cards")
 
     override fun choices(state: PickupState, seat: Seat): List<Choice<PickupState>> = when {
-        state.isThrown -> state.heap.clear(state.lying).map { at ->
+        state.isThrown -> state.clear.map { at ->
             Move.Take(card(at), grabbed(seat)).then(prompt = card(at)) { state.copy(table = state.table.moveAll(card(at), grabbed(seat))) }
         }
         seat == state.thrower -> listOf(toss.then { state.copy(table = state.table.dealt(pack, state.heap.spots.indices.map(::card), each = 1)) })
@@ -90,4 +94,12 @@ object Pickup : CardGame<PickupState> {
 
     override fun outcome(state: PickupState): Outcome? =
         if (!state.isThrown || state.lying.isNotEmpty()) null else placedByHighest(state.players) { state.table[grabbed(it)].size }
+
+    override val stats: Stats<PickupState> = Stats(
+        // For the others as much as for whoever took what lay on them
+        sum("Cards uncovered") { seat -> if (this.seat == seat && before.isThrown) (after.clear - before.clear).size else 0 },
+        atTheEnd("Aces picked up") { seat -> table[grabbed(seat)].count { it.rank == Rank.ACE } },
+    )
+
+    private val PickupState.clear get() = heap.clear(lying).toSet()
 }

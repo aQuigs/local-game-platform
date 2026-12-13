@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.resistance
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
@@ -14,11 +15,15 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -155,6 +160,19 @@ object Resistance : Game<ResistanceState> {
     override fun pause(state: ResistanceState) = if (state.isWhoSeen) 4.seconds else 1.5.seconds
 
     override fun outcome(state: ResistanceState) = with(state) { if (stage == Stage.Ending.OVER) wonBy(everyone.filter { isSpy(it) == spiesWon }.toSet(), roles.size) else null }
+
+    override val stats: Stats<ResistanceState> = Stats(
+        count("Went on missions") { seat -> finished?.team.orEmpty().contains(seat) },
+        count("Missions failed") { seat -> finished?.takeIf { !it.isSuccess }?.team.orEmpty().contains(seat) },
+        count("Fails played") { seat -> this.seat == seat && before.isPlaying(seat) && before.hand(seat)[(move as Move.Play).positions.single()] == Print.FAIL },
+        count("Teams rejected") { seat -> moveOf(seat) == reject },
+        count("Spies approved") { seat -> moveOf(seat) == approve && (before.team - seat).any { before.isSpy(it) } },
+        rounds = Rounds("mission", label = "Missions won", points = { state -> state.everyone.groupBy { state.isSpy(it) }.entries.associate { (areSpies, side) -> side.toSet() to state.results.count { it.isSuccess != areSpies } } }) { finished != null },
+        totals = listOf(Total("team turned down", "teams turned down") { if (after.rejections > before.rejections) 1 else 0 }),
+    )
+
+    /** The mission that is over with this, if one is. */
+    private val Change<ResistanceState>.finished get() = after.results.lastOrNull()?.takeIf { after.results.size > before.results.size }
 
     override fun view(state: ResistanceState, seat: Seat): TableView = with(state) {
         val held = held(seat)

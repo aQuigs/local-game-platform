@@ -4,17 +4,23 @@ import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
@@ -207,6 +213,18 @@ object DealOrNoDeal : Game<DealState> {
     }
 
     override fun outcome(state: DealState) = ending(state).takeIf { state.phase == Phase.DONE }
+
+    override val stats: Stats<DealState> = Stats(
+        most("Best offer", Measure.DOLLARS) { seat -> after.stages[seat.index].offers.maxOrNull()?.inDollars },
+        count("Offers refused") { seat -> moveOf(seat) == noDeal },
+        count("Big cases opened") { seat -> after.stages[seat.index].run { opened != before.stages[seat.index].opened && sum(opened.last()) >= BIG } },
+        atTheEnd("In their case", Measure.DOLLARS) { seat -> stages[seat.index].run { own?.let(::sum) ?: 0 }.inDollars },
+        rounds = Rounds("offer", label = "The banker's last offer", measure = Measure.DOLLARS, points = { state -> seats(state.stages.size).associate { setOf(it) to (state.stages[it.index].offers.lastOrNull() ?: 0).inDollars } }) {
+            after.turn == before.turn && after.stage.offers != before.stage.offers
+        },
+    )
+
+    private val Int.inDollars get() = this / 100
 
     private fun ending(state: DealState): Outcome = placedByHighest(state.stages.size) { state.stages[it.index].won ?: 0 }
 

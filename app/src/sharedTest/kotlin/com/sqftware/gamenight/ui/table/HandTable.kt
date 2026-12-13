@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
@@ -111,8 +112,9 @@ class WrittenLink(
     moves: List<Move> = emptyList(),
     toAct: Set<Seat> = if (moves.isEmpty()) emptySet() else setOf(seat),
     outcome: Outcome? = null,
+    results: Results? = null,
 ) : SeatLink {
-    override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves, offeredSince = 0, toAct, outcome))
+    override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves, offeredSince = 0, toAct, outcome, results = results))
     val played = mutableListOf<Move>()
 
     override fun play(move: Move, seen: Int) {

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.mexicantrain
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Fact
@@ -11,19 +12,24 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.table.dots
+import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.goingOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -139,6 +145,21 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     override fun outcome(state: MexicanTrainState): Outcome? =
         if (state.turn == null && state.round >= state.rules[roundsOption]) state.scores.outcome(lowestWins = true) else null
+
+    override val stats: Stats<MexicanTrainState> = Stats(
+        count("Went out") { seat -> isRoundOver && after.hands.getValue(seat).isEmpty() },
+        mostScored("Worst round", MexicanTrainState::scores),
+        drawsFrom(boneyard, "Tiles drawn"),
+        count("Trains opened") { seat -> moveOf(seat) == opening(seat) },
+        count("On others' trains") { seat -> playedOn(seat)?.seat.let { it != null && it != seat } },
+        count("Doubles played") { seat -> playedOn(seat)?.let { after.trains.getValue(it).last().isDouble } },
+        rounds = Rounds("round", points = MexicanTrainState::scores) { isRoundOver },
+    )
+
+    private val Change<MexicanTrainState>.isRoundOver get() = starts { it.turn == null }
+
+    /** The train that [seat] has just played on, if it has. */
+    private fun Change<MexicanTrainState>.playedOn(seat: Seat): PileId? = (moveOf(seat) as? Move.Play)?.to
 
     override fun view(state: MexicanTrainState, seat: Seat): TableView {
         val isOver = state.turn == null

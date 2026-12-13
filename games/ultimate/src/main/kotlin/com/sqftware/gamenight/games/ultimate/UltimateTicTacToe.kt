@@ -21,7 +21,10 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sign
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -93,6 +96,13 @@ object UltimateTicTacToe : Game<UltimateState> {
     override fun onward(state: UltimateState): UltimateState? = state.claim?.let { state.copy(won = state.won + (it.first().board to state.turn.other)).judged() }
 
     override fun outcome(state: UltimateState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<UltimateState> = Stats(
+        atTheEnd("Boards won") { seat -> won.values.count { it == seat } },
+        // By sending the other to one that a single mark wins
+        count("Boards given away") { seat -> this.seat == seat.other && after.claim != null && before.sentTo != null },
+        count("Free choices") { seat -> this.seat == seat && before.last != null && before.sentTo == null },
+    )
 
     override fun view(state: UltimateState, seat: Seat): TableView {
         val claim = state.claim.orEmpty()

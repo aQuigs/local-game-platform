@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Move
@@ -15,10 +16,16 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -147,6 +154,23 @@ object War : CardGame<WarState> {
     }
 
     override fun outcome(state: WarState): Outcome? = state.contenders.outcome
+
+    override val stats: Stats<WarState> = Stats(
+        count("Battles won") { seat -> isDecided && after.winner == seat },
+        count("Wars won") { seat -> isDecided && after.winner == seat && after.isWar },
+        most("Most won at once") { seat -> if (isDecided && after.winner == seat) after.inBattle.sumOf { after.table[it].size } else null },
+        fewest("Fewest cards held") { seat -> if (isDecided) after.held(seat) else null },
+        rounds = Rounds("battle", label = "Cards held", points = { state -> state.contenders.seats.associate { setOf(it) to state.held(it) } }) { isDecided },
+        totals = listOf(Total("war") { if (isDecided && after.isWar) 1 else 0 }),
+    )
+
+    private val Change<WarState>.isDecided get() = starts { it.ended != null }
+
+    /** Whether any seat in the battle on the table has turned a second card. */
+    private val WarState.isWar get() = contenders.seats.any { table[faceUp(it)].size > 1 }
+
+    /** The cards that are [seat]'s as a battle is decided, all of which are its winner's. */
+    private fun WarState.held(seat: Seat): Int = cardsLeft(seat) + if (seat == winner) inBattle.sumOf { table[it].size } else 0
 
     private val WarState.stillIn: Set<Seat> get() = contenders.stillIn
 

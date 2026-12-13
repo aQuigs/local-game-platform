@@ -55,10 +55,19 @@ abstract class GameContract<S>(private val game: Game<S>) {
     )
 
     @Test
-    fun everyMatchHoldsToTheContract() = playthroughs().forEach { playthrough ->
-        val checks = checks(playthrough)
+    fun everyMatchHoldsToTheContract() {
+        val results = playthroughs().mapNotNull { playthrough ->
+            val checks = checks(playthrough)
+            var last: Match<S>? = null
 
-        playthrough.everyMatch { match, told -> checks.forEach { it(match, told) } }
+            playthrough.everyMatch { match, told ->
+                checks.forEach { it(match, told) }
+                last = match
+            }
+            last?.results()
+        }
+
+        everyNumberTheGameTellsComesToSomethingInSomeGame(results)
     }
 
     private fun theSameSeedAndMovesGiveTheSameGame(playthrough: Playthrough<S>): MatchCheck<S> {
@@ -253,6 +262,22 @@ abstract class GameContract<S>(private val game: Game<S>) {
             assertTrue("$told: says nothing of showMoves", showMoves in game.options)
             assertEquals("$told, $seat", emptyList<Move>(), offered.moves.drop(tries.size).filter { it !is Move.Say && it !is Move.Point })
         }
+    }
+
+    /** The numbers of [Game.stats] that no game played at random comes to. The game's own tests show that they are right. */
+    protected open val statsBeyondRandomPlay: Set<String> = emptySet()
+
+    /** So that a game never lists a number that nobody will see. */
+    private fun everyNumberTheGameTellsComesToSomethingInSomeGame(results: List<Results>) {
+        val stats = game.stats
+        val labels = stats.own.map { it.label } + stats.totals.map { it.many } + listOfNotNull(stats.rounds?.many)
+        val told = results.flatMap { result -> result.lines.map { it.label } + result.totals.map { it.many } }.toSet()
+
+        assertEquals("${game.name}: two alike", labels.distinct(), labels)
+        assertEquals("${game.name}: never comes to anything", emptySet<String>(), labels.toSet() - told - statsBeyondRandomPlay)
+        assertTrue("${game.name}: a number without a name", labels.none { it.isBlank() })
+        assertEquals("${game.name}: too long to show", emptyList<String>(), (labels + listOfNotNull(stats.rounds?.label)).filter { it.length > Results.LONGEST_LABEL })
+        assertTrue("${game.name}: no chart of its points", stats.rounds?.points == null || results.any { it.chart != null })
     }
 
     /** Runs [check] on every match of every playthrough. */

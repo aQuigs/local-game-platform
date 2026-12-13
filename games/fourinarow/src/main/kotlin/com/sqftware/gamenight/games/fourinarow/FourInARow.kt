@@ -20,7 +20,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -72,6 +74,20 @@ object FourInARow : Game<FourInARowState> {
     }
 
     override fun outcome(state: FourInARowState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<FourInARowState> = Stats(
+        count("Threes made") { seat -> this.seat == seat && after.lines(seat, checkNotNull(after.last)).any { it.size == LINE - 1 } },
+        count("Wins blocked") { seat -> this.seat == seat && before.wins(seat.other, checkNotNull(after.last)) },
+        count("Wins missed") { seat -> this.seat == seat && after.line.isEmpty() && before.open.any { before.wins(seat, it) } },
+    )
+
+    /** Where a disc could come to lie. */
+    private val FourInARowState.open: List<Square> get() = columns.indices.map { Square(it, columns[it].size) }.filter { it.row < ROWS }
+
+    /** The lines of [seat]'s discs through one of them at [place]. */
+    private fun FourInARowState.lines(seat: Seat, place: Square): List<List<Square>> = place.lines { it == place || this[it] == seat }
+
+    private fun FourInARowState.wins(seat: Seat, place: Square): Boolean = lines(seat, place).any { it.size >= LINE }
 
     override fun view(state: FourInARowState, seat: Seat): TableView {
         val left = seats(2).map { PileView(discs(it), "", PileLayout.STACK, List(state.left(it)) { _ -> state.disc(it) }, kind = PieceKind.CHECKER) }

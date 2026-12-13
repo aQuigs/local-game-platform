@@ -14,14 +14,18 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.at
+import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
@@ -114,6 +118,12 @@ object Perfection : Game<PerfectionState> {
     override fun timeUp(state: PerfectionState) = state.copy(phase = Phase.POPPED)
 
     override fun outcome(state: PerfectionState) = if (state.winner == null && state.phase != Phase.POPPED) null else placedByHighest(state.fitted.size) { state.fitted[it.index].size }
+
+    override val stats: Stats<PerfectionState> = Stats(
+        atTheEnd("Shapes fitted") { seat -> fitted[seat.index].size },
+        count("Fitted first") { seat -> (after.fitted[seat.index] - before.fitted.flatten().toSet()).isNotEmpty() },
+        rounds = Rounds("shape", label = "Shapes fitted", points = { state -> seats(state.fitted.size).associate { setOf(it) to state.fitted[it.index].size } }) { after.fitted != before.fitted },
+    )
 
     override fun view(state: PerfectionState, seat: Seat): TableView {
         val left = state.left(seat)

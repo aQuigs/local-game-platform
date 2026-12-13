@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.whosit
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -14,13 +15,17 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -160,6 +165,18 @@ object Whosit : Game<WhositState> {
     }
 
     override fun outcome(state: WhositState): Outcome? = wonBy(setOfNotNull(state.winner), state.seats.size)
+
+    override val stats: Stats<WhositState> = Stats(
+        count("Questions asked") { seat -> before.phase is Phase.Answering && before.turn == seat },
+        count("Told yes") { seat -> before.phase is Phase.Answering && before.turn == seat && move == yes },
+        count("Lies told") { seat -> this.seat == seat && (before.phase as? Phase.Answering)?.run { asked.question.isTrueOf(before.characterOf(whom)) != (move == yes) } == true },
+        count("Wrong guesses") { seat -> guessed(seat)?.let { it < after.others.size } },
+        most("Most right at once") { seat -> guessed(seat) },
+        rounds = Rounds("turn") { after.turn != before.turn || outcome(after) != null },
+    )
+
+    /** How many of the others [seat] guesses right with this, if it does. */
+    private fun Change<WhositState>.guessed(seat: Seat): Int? = if (after.turn == seat && starts { it.phase is Phase.Guessed }) after.right else null
 
     override fun view(state: WhositState, seat: Seat): TableView = with(state) {
         val isChoosing = phase is Phase.Choosing && seat == turn

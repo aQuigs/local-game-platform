@@ -130,6 +130,11 @@ def war(browser):
         bea.wait_for_timeout(1_500)
         shot(bea, "war-over")
 
+        bea.get_by_role("button", name="Stats").click()
+        expect(bea.get_by_text("Battles won")).to_be_visible()
+        shot(bea, "war-stats")
+        bea.get_by_role("button", name="Close").click()
+
         late = window(browser)
         join(late, address, "Dee")
         expect(late.get_by_text("A game is under way.")).to_be_visible()

@@ -13,9 +13,12 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -114,6 +117,14 @@ object Speed : CardGame<SpeedState> {
     override fun notice(state: SpeedState, seat: Seat) = outcome(state)?.lastWord() ?: if (state.isStuck) Notice("Nobody can play") else null
 
     override fun outcome(state: SpeedState): Outcome? = wonBy(setOfNotNull(state.winner))
+
+    override val stats: Stats<SpeedState> = Stats(
+        count("Cards played") { seat -> moveOf(seat) is Move.Play && after.table != before.table },
+        count("Wrong plays") { seat -> moveOf(seat) is Move.Play && after.table == before.table },
+        rounds = Rounds("flip", label = "Cards left after each flip", points = { state -> everyone.associate { setOf(it) to state.table[hand(it)].size + state.table[stock(it)].size } }) {
+            before.asked.isNotEmpty() && after.asked.isEmpty()
+        },
+    )
 
     override fun choices(state: SpeedState, seat: Seat): List<Choice<SpeedState>> = when {
         state.isStuck -> listOf(ask.then { state.asking(seat) }).filter { seat !in state.asked }

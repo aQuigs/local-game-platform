@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -14,12 +15,18 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawsFrom
+import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -139,6 +146,17 @@ object Golf : CardGame<GolfState> {
 
     override fun outcome(state: GolfState): Outcome? =
         if (state.isHoleOver && state.hole == state.rules[holesOption]) placedByLowest(state.players, score = state.scores::getValue) else null
+
+    override val stats: Stats<GolfState> = Stats(
+        count("Holes won") { seat -> isHoleDone && after.holeWinner == seat },
+        count("First out") { seat -> isHoleDone && after.out == seat },
+        fewest("Best hole") { seat -> if (isHoleDone) after.holeScore(seat) else null },
+        most("Worst hole") { seat -> if (isHoleDone) after.holeScore(seat) else null },
+        drawsFrom(discard, "Discards taken"),
+        rounds = Rounds("hole", points = { state -> state.scores.mapKeys { setOf(it.key) } }) { isHoleDone },
+    )
+
+    private val Change<GolfState>.isHoleDone get() = starts { it.isHoleOver }
 
     private val GolfState.everySpot get() = scores.keys.flatMap { spots(it, rules) }
 

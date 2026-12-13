@@ -1,15 +1,21 @@
 package com.sqftware.gamenight.games.risk
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import kotlin.math.max
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
@@ -72,4 +78,32 @@ object Risk : Game<RiskState> {
     override fun view(state: RiskState, seat: Seat): TableView = state.seenBy(seat)
 
     override fun outcome(state: RiskState): Outcome? = state.outcome
+
+    override val stats: Stats<RiskState> = Stats(
+        count("Territories taken") { seat -> before.turn == seat && before.battle?.let { after.owner(it.route.to) == seat } == true },
+        most("Most territories") { seat -> after.ownedBy(seat).size },
+        sum("Armies killed") { seat -> killed(seat) },
+        sum("Armies lost") { seat -> lost(seat) },
+        count("Sets traded") { seat -> this.seat == seat && after.sets > before.sets },
+        rounds = Rounds("turn", label = "Territories after each turn", points = { state -> state.contenders.seats.associate { setOf(it) to state.ownedBy(it).size } }) {
+            before.phase !is Phase.Setup && after.turn != before.turn || starts { it.outcome != null }
+        },
+    )
+
+    /** The armies that [owner], or nobody, has just lost in battle. */
+    private fun Change<RiskState>.lost(owner: Seat?): Int {
+        fun RiskState.armiesOf(owner: Seat?) = armies.values.sumOf { if (it.owner == owner) it.count else 0 }
+
+        return if (before.battle == null) 0 else before.armiesOf(owner) - after.armiesOf(owner)
+    }
+
+    private fun Change<RiskState>.killed(seat: Seat): Int {
+        val defender = before.battle?.let { before.owner(it.route.to) }
+
+        return when (seat) {
+            before.turn -> lost(defender)
+            defender -> lost(before.turn)
+            else -> 0
+        }
+    }
 }

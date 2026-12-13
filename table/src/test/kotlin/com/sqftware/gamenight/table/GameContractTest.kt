@@ -51,6 +51,15 @@ class GameContractTest {
     }
 
     @Test
+    fun aGameThatTellsANumberThatNeverComesToAnythingFails() {
+        val boastful = object : Broken() {
+            override val stats: Stats<Countdown.State> = Stats(count("Aces") { false })
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(boastful).everyMatchHoldsToTheContract() }
+    }
+
+    @Test
     fun aGameThatLeavesASeatUnplacedFails() {
         val forgetful = object : Broken() {
             override fun outcome(state: Countdown.State) = state.winner?.let { Outcome(listOf(setOf(it))) }

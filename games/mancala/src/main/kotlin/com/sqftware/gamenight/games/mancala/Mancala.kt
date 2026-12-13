@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.mancala
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Game
@@ -18,9 +19,13 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.table.wonByCount
@@ -118,6 +123,21 @@ object Mancala : Game<MancalaState> {
     override fun pause(state: MancalaState): Duration = 350.milliseconds
 
     override fun outcome(state: MancalaState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<MancalaState> = Stats(
+        count("Extra turns") { seat -> sows(seat) && after.hand.isEmpty() && after.last == store(seat) && after.turn == seat && after.won.isEmpty() && after.winners.isEmpty() },
+        sum("Stones captured") { seat -> captured(seat) },
+        most("Biggest capture") { seat -> captured(seat) },
+        most("Biggest scoop") { seat -> after.hand.size.takeIf { before.turn == seat && it > before.hand.size } },
+        count("Stones given away") { seat -> sows(seat) && after.last in pits(seat.other) },
+    )
+
+    /** Whether [seat] has just dropped a stone. */
+    private fun Change<MancalaState>.sows(seat: Seat) = before.turn == seat && after.hand.size < before.hand.size
+
+    /** The stones that [seat] has just put in its store, unless they were left in its own pits at the end. */
+    private fun Change<MancalaState>.captured(seat: Seat): Int? =
+        if (this.seat == seat && before.won.any { ownerOf(it) != seat }) before.won.sumOf { before.holes[it].size } else null
 
     override fun view(state: MancalaState, seat: Seat): TableView = TableView(
         List(HOLES) { state.seen(it, seat) } + seats(2).map { PileView(hand(it), "", PileLayout.ROW, if (it == state.turn) state.hand else emptyList(), kind = PieceKind.GEM) },

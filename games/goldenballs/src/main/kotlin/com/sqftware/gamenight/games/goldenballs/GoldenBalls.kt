@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.games.goldenballs
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -12,10 +14,16 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -198,6 +206,25 @@ object GoldenBalls : Game<GoldenState> {
             splitting.isEmpty() -> Outcome(listOf(seats(players).toSet()))
             else -> Outcome((listOf(stealing, splitting) + out.reversed().map(::listOf)).filter { it.isNotEmpty() }.map { it.toSet() })
         }
+    }
+
+    override val stats: Stats<GoldenState> = Stats(
+        sum("Votes against") { seat -> if (starts { it.phase == Phase.READING }) after.votes.values.count { it == seat } else 0 },
+        sum("Killers held") { seat -> if (before.phase == Phase.OPENING && after.phase == Phase.VOTING) after.hands[seat].orEmpty().count { it == KILLER } else 0 },
+        most("Best balls", Measure.DOLLARS) { seat -> after.hands[seat]?.sum() },
+        count("Killers picked") { seat -> !before.isBinning && took(seat) == KILLER },
+        sum("Money binned", Measure.DOLLARS) { seat -> if (before.isBinning) took(seat) ?: 0 else 0 },
+        atTheEnd("Took home", Measure.DOLLARS) { seat -> takenHome(seat) },
+        totals = listOf(Total("tied vote") { if (starts { it.tied.isNotEmpty() } || starts { it.phase == Phase.DRAWING }) 1 else 0 }),
+    )
+
+    /** The ball that [seat] takes from the table with this, if it does. */
+    private fun Change<GoldenState>.took(seat: Seat): Int? = if (this.seat == seat && before.phase == Phase.TABLE) after.table[after.taken.last()] else null
+
+    private fun GoldenState.takenHome(seat: Seat): Int {
+        val stealing = steals.filterValues { it }.keys
+
+        return if (stealing.isEmpty() && seat in left) total / 2 else if (stealing == setOf(seat)) total else 0
     }
 
     override fun view(state: GoldenState, seat: Seat): TableView = state.view(seat)

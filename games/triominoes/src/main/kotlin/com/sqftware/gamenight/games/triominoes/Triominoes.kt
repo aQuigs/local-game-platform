@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.triominoes
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -12,22 +13,26 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Triomino
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
@@ -122,6 +127,21 @@ object Triominoes : Game<TriominoesState> {
     }
 
     override fun outcome(state: TriominoesState): Outcome? = if (state.isOver && state.scores.values.any { it >= state.rules[targetOption] || state.rules[targetOption] == ONE_ROUND }) state.scores.outcome() else null
+
+    override val stats: Stats<TriominoesState> = Stats(
+        count("Bridges") { seat -> bonus(seat)?.points == BRIDGE },
+        count("Hexagons") { seat -> (bonus(seat)?.points ?: 0) >= HEXAGON },
+        count("Tiles drawn") { seat -> this.seat == seat && before.turn == seat && move is Move.Flip },
+        count("Went out") { seat -> isRoundOver && after.hands.getValue(seat).isEmpty() },
+        sum("Points left over") { seat -> if (isRoundOver) after.hands.getValue(seat).points else 0 },
+        rounds = Rounds("round", points = TriominoesState::scores) { isRoundOver },
+    )
+
+    private val Change<TriominoesState>.isRoundOver get() = starts { it.isOver }
+
+    /** What [seat] has earned by where it has just laid a tile, if it has. */
+    private fun Change<TriominoesState>.bonus(seat: Seat): Bonus? =
+        if (moveOf(seat) is Move.Play) before.laid.bonus(after.laid.keys.last(), extending = before.rules[extendOption]) else null
 
     override fun view(state: TriominoesState, seat: Seat): TableView {
         // All that could be next, for the table to lie still from turn to turn

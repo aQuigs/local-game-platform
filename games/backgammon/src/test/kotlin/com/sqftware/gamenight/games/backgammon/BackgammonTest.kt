@@ -13,8 +13,10 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -262,5 +264,18 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
         val after = short.copy(stage = Stage.Over, scores = mapOf(setOf(ann) to 2, setOf(bob) to 1)).make(ann, Backgammon.nextGame)
         assertEquals(Cube(), after.cube)
         assertNull(Backgammon.start(2, Rules.DEFAULT.with(Backgammon.cubeOption, true), seed = 1).cube)
+    }
+
+    @Test
+    fun aHitThatIsTakenBackDoesNotCountAndAGammonDoes() {
+        fun moving(from: Int, to: Int) = ann to Move.Play(Backgammon.pile(ann, from), listOf(0), Backgammon.pile(ann, to))
+
+        val last = turn(1, 2, anns = mapOf(3 to 1), bobs = mapOf(23 to 1, 1 to 14))
+        val results = Backgammon.results(last, players = 2, ann to Backgammon.done, moving(3, 2), ann to Backgammon.takeBack, moving(3, 2), moving(2, OFF))
+
+        assertEquals(listOf(1, 0), results.line("Checkers hit"))
+        assertEquals(listOf(1, 0), results.line("Gammons won"))
+        // A wrong try is no turn without a move
+        assertNull(results.line("Stuck turns"))
     }
 }

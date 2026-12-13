@@ -16,10 +16,14 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
@@ -103,6 +107,14 @@ object GuessWho : Game<GuessWhoState> {
     }
 
     override fun outcome(state: GuessWhoState): Outcome? = wonBy(setOfNotNull(state.winner))
+
+    override val stats: Stats<GuessWhoState> = Stats(
+        atTheEnd("Faces left") { seat -> upFor(seat).size },
+        count("Stood back up") { seat -> after.upFor(seat).size > before.upFor(seat).size },
+        count("Flipped the answer") { seat -> before.secretOf(seat.other) in before.upFor(seat) - after.upFor(seat) },
+        count("Wrong guesses") { seat -> moveOf(seat) is Move.Play && after.winner != seat },
+        rounds = Rounds("turn") { after.turn != before.turn || outcome(after) != null },
+    )
 
     override fun view(state: GuessWhoState, seat: Seat): TableView {
         val sought = state.secretOf(seat.other).takeIf { state.winner != null }

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.nocca
 
 import com.sqftware.gamenight.table.Block
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -20,11 +21,16 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
+import kotlin.math.abs
 import kotlin.random.Random
 
 data class NoccaState(
@@ -75,6 +81,14 @@ object NoccaNocca : Game<NoccaState> {
     }
 
     override fun outcome(state: NoccaState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<NoccaState> = Stats(
+        count("Climbs onto theirs") { seat -> moved(seat)?.let { before.position.towers[it.to]?.last() } == seat.other },
+        most("Most held down") { seat -> after.position.towers.values.filter { it.last() == seat }.sumOf { tower -> tower.count { it == seat.other } } },
+        count("Steps back") { seat -> moved(seat)?.let { abs(goal(seat).row - it.to.row) > abs(goal(seat).row - it.from.row) } },
+    )
+
+    private fun Change<NoccaState>.moved(seat: Seat): Step? = if (moveOf(seat) is Move.Play) after.path.let { (from, to) -> Step(from, to) } else null
 
     override fun view(state: NoccaState, seat: Seat): TableView {
         val isTurned = seat.index == 1

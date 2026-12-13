@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
@@ -13,12 +14,16 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -160,6 +165,17 @@ object IndianPoker : CardGame<IndianPokerState> {
 
         return if (over) Outcome(richest + state.contenders.out.reversed()) else null
     }
+
+    override val stats: Stats<IndianPokerState> = Stats(
+        count("Pots won") { seat -> isSettled && seat in after.won },
+        most("Biggest pot won") { seat -> if (isSettled) after.won[seat] else null },
+        count("Times folded") { seat -> moveOf(seat) == fold },
+        count("Folded the best") { seat -> isSettled && seat in after.folded && seat in after.best(after.bets.keys) },
+        count("Times all in") { seat -> this.seat == seat && starts { it.chips.getValue(seat) == 0 } },
+        rounds = Rounds("hand", label = "Chips after each hand", points = { state -> state.chips.mapKeys { setOf(it.key) } }) { after.hand > before.hand },
+    )
+
+    private val Change<IndianPokerState>.isSettled get() = starts { it.won.isNotEmpty() }
 
     private val IndianPokerState.ante get() = ANTE + if (rules[handsOption] == ENDLESS) (hand - 1) / ANTE_RISES else 0
 

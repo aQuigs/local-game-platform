@@ -8,7 +8,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.takes
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -47,6 +50,26 @@ class SavedGameTest {
 
         links[0].take(2, seen = 2)
         assertEquals(5, saved().unfinished()?.hosted()?.left())
+    }
+
+    @Test
+    fun theTimeAGameWasCutShortForIsNoPartOfIt() = runBlocking {
+        val clock = TestTimeSource()
+        val (first) = saved().keep(Deal(Countdown, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0), names).hosted(clock = clock)
+        clock += 10.seconds
+        first.take(2, seen = 0)
+        clock += 8.hours
+
+        val (again, second) = checkNotNull(saved().unfinished()).hosted(clock = clock)
+        clock += 20.seconds
+        second.take(2, seen = 1)
+        clock += 30.seconds
+        again.take(1, seen = 2)
+
+        val results = checkNotNull(again.snapshots.first().results)
+        assertEquals(60, results.seconds)
+        assertEquals(listOf(40, 20), results.lines.last().numbers)
+        assertEquals("alike for every seat", results, second.snapshots.first().results)
     }
 
     @Test

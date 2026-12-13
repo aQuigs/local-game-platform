@@ -21,12 +21,14 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TileColor
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
-import kotlin.random.Random
 import com.sqftware.gamenight.table.without
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -273,5 +275,16 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
         val emptied = later.lay("r4", set(1)).move("r3", set(2), set(1)).move("r2", set(2), set(1))
         assertEquals(listOf(set(2), set(1)), emptied.sets())
         assertTrue(set(2) in emptied.targets("k1"))
+    }
+
+    @Test
+    fun whatIsLaidCountsOnceTheTurnIsOverAndWhatIsLeftAtTheEnd() {
+        fun laying(position: Int, to: Int) = ann to Move.Play(hand(ann), listOf(position), set(to))
+
+        val results = Rummikub.results(turn("r7 r8 j", others = "k5 j"), players = 2, laying(0, 1), ann to startOver, ann to Move.Play(hand(ann), listOf(0, 1, 2), set(1)), ann to goOut)
+
+        assertEquals(listOf(3, 0), results.line("Tiles played"))
+        assertEquals(listOf(1, 0), results.line("Jokers played"))
+        assertEquals(listOf(0, 35), results.line("Points left over"))
     }
 }

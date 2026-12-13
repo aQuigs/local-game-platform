@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
@@ -28,11 +29,14 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -206,6 +210,13 @@ object Sequence : Game<SequenceState> {
     override fun outcome(state: SequenceState): Outcome? = with(state) {
         if (Side.entries.any { fivesOf(it).size >= needed } || chips.size == spaces.size) placedByHighest(players) { fivesOf(sideOf(it)).size } else null
     }
+
+    override val stats: Stats<SequenceState> = Stats(
+        sum("Sequences made") { seat -> if (this.seat == seat) after.fives.size - before.fives.size else 0 },
+        count("Chips taken off") { seat -> this.seat == seat && after.chips.size < before.chips.size },
+        count("Wild jacks played") { seat -> playedBy(seat, SequenceState::table).any { it.isJack && !it.isOneEyed } },
+        count("Dead cards") { seat -> (moveOf(seat) as? Move.Play)?.to == discards },
+    )
 
     override fun view(state: SequenceState, seat: Seat): TableView = with(state) {
         // Short, for as many as twelve names to fit, and all that there is to tell of who is with whom

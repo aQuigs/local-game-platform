@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.scrabble
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
@@ -21,13 +23,17 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.views
 import com.sqftware.gamenight.words.WordList
@@ -173,6 +179,25 @@ object Scrabble : Game<ScrabbleState> {
     /** Of those who tie, whoever had more before the tiles left over were counted is ahead. */
     override fun outcome(state: ScrabbleState): Outcome? =
         if (state.end == End.OVER) placedByHighest(state.racks.size, tied = { -state.leftOver.getValue(it) }) { state.scores.getValue(setOf(it)) } else null
+
+    override val stats: Stats<ScrabbleState> = Stats(
+        most("Best turn") { seat -> played(seat)?.let { before.points(it) } },
+        most("Longest word") { seat -> played(seat)?.maxOf { it.size } },
+        sum("Words made") { seat -> played(seat)?.size },
+        count("All seven laid") { seat -> played(seat) != null && before.laid.size == RACK },
+        count("Not a word") { seat -> before.turn == seat && isTurnedDown },
+        // The last turn is followed by what the tiles left over come to
+        rounds = Rounds("turn", points = ScrabbleState::scores) { after.end == null && isTurnOver || starts { it.end == End.COUNTED } },
+    )
+
+    private val Change<ScrabbleState>.isTurnOver get() = after.board.size > before.board.size || after.scoreless > before.scoreless
+
+    /** The words that [seat] has just scored, if it has. */
+    private fun Change<ScrabbleState>.played(seat: Seat): List<List<Square>>? = if (before.turn == seat && after.board.size > before.board.size) before.words() else null
+
+    /** Whether what was to be played has just been found to be no word. */
+    private val Change<ScrabbleState>.isTurnedDown: Boolean
+        get() = after.board == before.board && after.judges.isEmpty() && (move == challenge || move is Move.Say && before.words()?.let { move == playFor(before.points(it)) } == true)
 
     private val ScrabbleState.canExchange get() = bag.size >= RACK
 

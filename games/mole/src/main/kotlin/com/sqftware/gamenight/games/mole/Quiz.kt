@@ -39,14 +39,16 @@ data class Quiz(val questions: List<Question>, val given: Map<Seat, List<Int>>, 
     fun guessed(random: Random): Quiz = copy(given = given.mapValues { (_, answers) -> answers + questions.drop(answers.size).map { random.nextInt(it.answers.size) } })
 
     /** [seats], from whoever knows the least about the [mole]. Of those who know as much, whoever was slower comes first. */
-    fun fromTheLowest(seats: List<Seat>, mole: Seat): List<Seat> {
-        fun score(seat: Seat) = given.getValue(seat).zip(questions).count { (answer, question) -> answer == question.of[mole] }
+    fun fromTheLowest(seats: List<Seat>, mole: Seat): List<Seat> = seats.sortedWith(compareBy({ rights(it, mole) }, { finished.asReversed().indexOf(it) }))
 
-        return seats.sortedWith(compareBy(::score, { finished.asReversed().indexOf(it) }))
-    }
+    /** How many answers of [seat] are right about the [mole]. */
+    fun rights(seat: Seat, mole: Seat): Int = given[seat].orEmpty().zip(questions).count { (answer, question) -> answer == question.of[mole] }
 
-    /** Whether more than half of the others named the [mole], which is the last thing that they answer. */
-    fun isFound(mole: Seat): Boolean = (finished - mole).count { given.getValue(it).last() == questions.last().of[mole] } * 2 > given.size - 1
+    /** Whether [seat] says that the Mole is [suspect], which is the last thing that they answer. */
+    fun names(seat: Seat, suspect: Seat): Boolean = seat in finished && given.getValue(seat).last() == questions.last().of[suspect]
+
+    /** Whether more than half of the others named the [mole]. */
+    fun isFound(mole: Seat): Boolean = (finished - mole).count { names(it, mole) } * 2 > given.size - 1
 }
 
 /** What everyone is asked about themselves, and how the quiz asks it of the Mole: a line of `profile.txt`. */

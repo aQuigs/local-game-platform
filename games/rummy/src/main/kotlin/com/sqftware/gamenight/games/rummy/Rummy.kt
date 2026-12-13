@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -14,16 +15,23 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.handsWon
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -185,6 +193,18 @@ object Rummy : CardGame<RummyState> {
     }
 
     override fun outcome(state: RummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
+
+    override val stats: Stats<RummyState> = Stats(
+        handsWon(RummyState::scores),
+        count("Melds laid") { seat -> (moveOf(seat) as? Move.Play)?.word == LAY },
+        count("Cards added on") { seat -> (moveOf(seat) as? Move.Play)?.run { to in melds && word != LAY } },
+        drawsFrom(discard, "Discards taken"),
+        mostScored("Best hand", scores = RummyState::scores),
+        most("Most left holding") { seat -> if (isHandOver) after.table[hand(seat)].sumOf { after.points(it) } else null },
+        rounds = Rounds("hand", points = RummyState::scores) { isHandOver },
+    )
+
+    private val Change<RummyState>.isHandOver get() = starts { it.turn == null }
 
     private val RummyState.everyone get() = seats(scores.size)
 

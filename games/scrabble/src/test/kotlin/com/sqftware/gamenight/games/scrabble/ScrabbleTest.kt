@@ -10,7 +10,9 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -25,6 +27,8 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
     private val challenged = Rules.DEFAULT.with(Scrabble.wrongOption, Scrabble.CHALLENGED)
 
     override val seeds = 1L..2L
+
+    override val statsBeyondRandomPlay = setOf("All seven laid")
 
     /** Puts tiles next to each other, so that they happen to be words, as most would not be anywhere on the board. */
     override fun choose(snapshot: Snapshot, random: Random): Move {
@@ -238,5 +242,31 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
 
         assertEquals(listOf(6), passed.indices.filter { passed[it].end != null })
         assertEquals(mapOf(ann to -5, bea to -18), passed.last().ended().points)
+    }
+
+    /** Ann lays the tiles of her rack in this order, in a row over the star. */
+    private fun laying(vararg positions: Int, from: String) =
+        positions.mapIndexed { at, position -> ann to Move.Play(Scrabble.rack(ann), listOf(position), square(from).toward(1, 0, by = at).pile) }.toTypedArray()
+
+    @Test
+    fun onlyWhatScoresCountsAsAWord() {
+        val results = Scrabble.results(
+            dealt("CAT", bag = ""), players = 2,
+            *laying(2, 1, 0, from = "g8"), ann to Scrabble.playFor(10), ann to Scrabble.takeBack,
+            *laying(2, 1, 0, from = "g8"), ann to Scrabble.playFor(10),
+        )
+
+        assertEquals(listOf(1, 0), results.line("Not a word"))
+        assertEquals(listOf(1, 0), results.line("Words made"))
+        assertEquals(listOf(3, null), results.line("Longest word"))
+        // Without what the other's tiles come to
+        assertEquals(listOf(10, null), results.line("Best turn"))
+    }
+
+    @Test
+    fun allSevenTilesAtOnceAreCounted() {
+        val results = Scrabble.results(dealt("RETAINS", bag = ""), players = 2, *laying(0, 0, 0, 0, 0, 0, 0, from = "e8"), ann to Scrabble.playFor(64))
+
+        assertEquals(listOf(1, 0), results.line("All seven laid"))
     }
 }

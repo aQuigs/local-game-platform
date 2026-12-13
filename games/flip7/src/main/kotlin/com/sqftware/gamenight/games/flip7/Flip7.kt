@@ -4,7 +4,9 @@ import com.sqftware.gamenight.cards.DeckGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
+import com.sqftware.gamenight.cards.cardsDrawn
 import com.sqftware.gamenight.table.CardSign
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
@@ -15,15 +17,19 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -203,6 +209,18 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     /** A tie for the most plays on. */
     override fun outcome(state: Flip7State): Outcome? =
         state.scores.outcome().takeIf { state.won != null && state.scores.values.max() >= state.rules[targetOption] && it.places.first().size == 1 }
+
+    override val stats: Stats<Flip7State> = Stats(
+        cardsDrawn(deck, "Cards flipped", Flip7State::table),
+        count("Busts") { seat -> starts { seat in it.bust } },
+        count("Second chances") { seat -> before.clashing == seat && seat !in after.bust },
+        count("Times frozen") { seat -> starts { it.standings[seat] == Standing.FROZEN } },
+        count("Sevens flipped") { seat -> isRoundOver && after.seven == seat },
+        mostScored("Best round", Flip7State::scores),
+        rounds = Rounds("round", points = Flip7State::scores) { isRoundOver },
+    )
+
+    private val Change<Flip7State>.isRoundOver get() = starts { it.won != null }
 
     private val Flip7State.everyone get() = standings.keys
 

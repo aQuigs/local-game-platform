@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.chips
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -15,14 +16,20 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.math.sign
@@ -242,6 +249,22 @@ object Blackjack : CardGame<BlackjackState> {
 
         return if (over) placedByHighest(state.chips.size, score = state.chips::getValue) else null
     }
+
+    override val stats: Stats<BlackjackState> = Stats(
+        count("Hands won") { seat -> won(seat)?.let { it > 0 } },
+        count("Blackjacks") { seat -> won(seat) != null && after.isBlackjack(hand(seat)) },
+        sum("Busts") { seat -> if (isSettled) after.handsOf(seat).count { after.table[it].total > BEST } else 0 },
+        count("Times doubled") { seat -> moveOf(seat) == double },
+        most("Biggest win") { seat -> won(seat)?.takeIf { it > 0 } },
+        most("Biggest loss") { seat -> won(seat)?.let { -it }?.takeIf { it > 0 } },
+        rounds = Rounds("hand", label = "Chips after each hand", points = { state -> state.chips.mapKeys { setOf(it.key) } }) { isSettled },
+        totals = listOf(Total("dealer bust") { if (isSettled && after.table.dealer.total > BEST) 1 else 0 }),
+    )
+
+    private val Change<BlackjackState>.isSettled get() = starts { it.won != null }
+
+    /** What [seat] won, or lost, in the hand that this settles, if it bet on one. */
+    private fun Change<BlackjackState>.won(seat: Seat): Int? = if (isSettled) after.won?.get(seat) else null
 
     private val PileId.owner get() = checkNotNull(seat)
 

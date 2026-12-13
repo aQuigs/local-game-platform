@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.shutthebox
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
@@ -14,17 +15,21 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
@@ -149,6 +154,15 @@ object ShutTheBox : Game<ShutTheBoxState> {
         state.turns == state.rounds * state.players -> state.scores.outcome(lowestWins = true)
         else -> null
     }
+
+    override val stats: Stats<ShutTheBoxState> = Stats(
+        count("Rolls") { seat -> this.seat == seat && starts { it.stage == Stage.THROWN } },
+        sum("Tiles shut") { seat -> if (isTurnOver && before.turn == seat) after.tiles - after.up.size else 0 },
+        count("Boxes shut") { seat -> isTurnOver && before.turn == seat && after.isShut },
+        rounds = Rounds("round", points = ShutTheBoxState::scores) { isTurnOver && (after.turns % after.players == 0 || ending(after) != null) },
+    )
+
+    private val Change<ShutTheBoxState>.isTurnOver get() = after.turns > before.turns
 
     private fun ShutTheBoxState.lastWord(ending: Outcome): Notice {
         val total = scores.values.first()

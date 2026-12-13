@@ -12,9 +12,12 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -152,5 +155,18 @@ class MastermindTest : GameContract<MastermindState>(Mastermind) {
     @Test
     fun thereAreAsManyRoundsAsTheTableWants() {
         assertEquals(6, Mastermind.start(2, Rules.DEFAULT.with(Mastermind.codesOption, 3), seed = 1).rounds)
+    }
+
+    @Test
+    fun aGuessIsImpossibleOnceAnEarlierScoreRulesItOut() {
+        fun placing(letters: String, row: Int) = pegs(letters).mapIndexed { hole, color -> (if (row == 0) ann else bob) to placing(color, row, hole) }
+
+        val hiding = placing("RGBY", row = 0) + (ann to Mastermind.hide)
+        val guessing = listOf("RBWW", "WWWW", "RGBY").flatMapIndexed { index, letters -> placing(letters, index + 1) + (bob to Mastermind.guess) }
+        val results = Mastermind.results(start.copy(rounds = 1), players = 2, *(hiding + guessing).toTypedArray())
+
+        assertEquals(listOf(0, 1), results.line("Impossible guesses"))
+        assertEquals(listOf(null, 2), results.line("Best first guess"))
+        assertNull(results.line("Changes of mind"))
     }
 }

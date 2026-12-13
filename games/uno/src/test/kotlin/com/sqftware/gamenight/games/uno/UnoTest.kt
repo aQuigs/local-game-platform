@@ -19,9 +19,11 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.prompt
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -430,5 +432,17 @@ class UnoTest {
         val taken = game("W4 B1 B2", "R2 R3", "R6 R7", deck = "G1").playing("W4").saying("Blue").drawing(4, b, cards = 2)
         assertEquals("the red 5 was all there was to shuffle", cards("R2 R3 G1 R5"), taken.held(b))
         assertEquals(c, taken.turn)
+    }
+
+    @Test
+    fun whoeverIsCaughtIsToldToHaveForgottenAndToHaveDrawnEachCard() {
+        val start = game("R1 B2", "R2")
+        fun draw(owed: Int) = a to Move.Say("Draw ($owed to go)", at = listOf(Uno.deck))
+
+        val told = Uno.results(start, players = 2, a to start.play("R1"), b to Move.Say("Didn't say Uno!", at = listOf(hand(a))), draw(2), draw(1), b to Move.Play(hand(b), listOf(0), Uno.discard, word = "Play"))
+
+        assertEquals(listOf(1, 0), told.line("Forgot Uno"))
+        assertEquals(listOf(2, 0), told.line("Cards drawn"))
+        assertEquals(listOf(3, 1), told.line("Most cards held"))
     }
 }

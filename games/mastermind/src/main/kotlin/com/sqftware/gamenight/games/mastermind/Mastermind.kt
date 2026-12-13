@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.mastermind
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
@@ -14,12 +15,16 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
@@ -131,6 +136,17 @@ object Mastermind : Game<MastermindState> {
     override fun onward(state: MastermindState): MastermindState? = if (state.stage == Stage.SCORING) state.scored() else null
 
     override fun outcome(state: MastermindState): Outcome? = if (state.isOver) placedByLowest(players.last) { state.needed[it.index] } else null
+
+    override val stats: Stats<MastermindState> = Stats(
+        most("Best first guess") { seat -> guessed(seat)?.takeIf { before.guesses.size == 1 }?.let { before.code.key(it) }?.run { right + misplaced } },
+        // Those that the score of an earlier one had ruled out
+        count("Impossible guesses") { seat -> guessed(seat)?.let { guess -> before.guesses.dropLast(1).any { guess.key(it) != before.code.key(it) } } },
+        count("Changes of mind") { seat -> this.seat == seat && before.placer == seat && before.stage == after.stage && before.row.zip(after.row).any { (was, now) -> was != null && was != now } },
+        rounds = Rounds("code", label = "Guesses after each code", points = { state -> seats(2).associate { setOf(it) to state.needed[it.index] } }) { starts { it.stage == Stage.SHOWN } },
+    )
+
+    /** The guess of [seat]'s that has just been scored, if one has. */
+    private fun Change<MastermindState>.guessed(seat: Seat): Pegs? = before.guesses.lastOrNull().takeIf { before.stage == Stage.SCORING && before.breaker == seat }
 
     override fun view(state: MastermindState, seat: Seat): TableView = state.run {
         val isSeen = stage == Stage.SHOWN || seat == maker

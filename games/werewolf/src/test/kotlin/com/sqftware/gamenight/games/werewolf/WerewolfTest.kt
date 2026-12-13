@@ -13,7 +13,9 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -261,5 +263,24 @@ class WerewolfTest {
 
         assertNull(Werewolf.outcome(before))
         assertEquals(Outcome(listOf(dead(wolf, mate), seats(8).drop(2).toSet())), Werewolf.outcome(before.slept(wolf to villager, mate to villager)))
+    }
+
+    @Test
+    fun theEndTellsWhoSavedWhomAndHowEachVoted() {
+        fun night(living: List<Int>, vararg points: Pair<Int, Int>) = (living.associateWith { it } + points).map { (seat, at) -> seat to Move.Point(Seat(at)) }
+        fun hour(living: List<Int>, isHealed: Boolean = false) = living.map { it to if (it == witch && isHealed) heal else noHeal } + night(living)
+        fun vote(living: List<Int>, at: Int, ayes: Int) = (living - at).take(2).map { it to Move.Point(Seat(at)) } + living.mapIndexed { index, seat -> seat to if (index < ayes) yes else no }
+
+        val all = (0..7).toList()
+        val rest = all - wolf
+        val moves = night(all, wolf to villager, mate to villager, doctor to villager) + hour(all) + vote(all, villager, ayes = 3) + vote(all, wolf, ayes = 5) +
+            night(rest, mate to villager) + hour(rest, isHealed = true) + vote(rest, mate, ayes = 7)
+        val results = Werewolf.results(start, players = 8, *moves.map { (seat, move) -> Seat(seat) to move }.toTypedArray(), rules = everyone)
+
+        assertEquals(listOf(0, 0, 0, 1, 0, 1, 0, 0), results.line("Lives saved"))
+        assertEquals(listOf(1, 2, 2, 2, 2, 1, 1, 1), results.line("Wolves voted on"))
+        assertEquals(listOf(1, 1, 1, 0, 0, 0, 0, 0), results.line("Innocents voted on"))
+        assertEquals(listOf(1, 1, 0, 0, 0, 0, 1, 0), results.line("Times accused"))
+        assertEquals(listOf(1, 2, 2, 2, 2, 2, 2, 2), results.line("Nights survived"))
     }
 }

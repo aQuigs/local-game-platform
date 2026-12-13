@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.dicejiujitsu
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -13,11 +14,16 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
@@ -147,6 +153,18 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     }
 
     override fun outcome(state: DiceJiuJitsuState): Outcome? = wonBy(both.filter { state.side(it.other).size == 0 }.toSet())
+
+    override val stats: Stats<DiceJiuJitsuState> = Stats(
+        count("Bouts won") { seat -> collects(seat) },
+        count("Wars won") { seat -> collects(seat) && before.sides.values.all { it.thrown.size > 1 } },
+        count("Won with a card") { seat -> collects(seat) && before.isOrdinary && before.side(seat).thrown.last().isCard },
+        most("Biggest haul") { seat -> if (collects(seat)) before.sides.values.sumOf { it.thrown.size } else null },
+        // Dice on the table have yet to be won
+        fewest("Fewest dice held") { seat -> if (after.sides.values.all { it.thrown.isEmpty() }) after.side(seat).size else null },
+        rounds = Rounds("bout", label = "Dice after each bout", points = { state -> state.sides.entries.associate { (seat, side) -> setOf(seat) to side.size } }) { move == collect || outcome(after) != null },
+    )
+
+    private fun Change<DiceJiuJitsuState>.collects(seat: Seat) = moveOf(seat) == collect
 
     override fun view(state: DiceJiuJitsuState, seat: Seat): TableView {
         val piles = both.flatMap { owner ->

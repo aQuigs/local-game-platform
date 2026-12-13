@@ -13,6 +13,7 @@ import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
 import { pads } from './sketch.js';
 import { slanted } from './slant.js';
+import { stats } from './stats.js';
 import { letterTray } from './tray.js';
 import { tubeBoard } from './tube.js';
 import { deskBoard } from './desk.js';
@@ -521,6 +522,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             (showing.places.length > 1 || !said && place.players.length > 1) && h('ol', { class: 'places' }, showing.places.map((tied, index) =>
                 h('li', { class: tied.includes(near.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])), scoreOf(tied))))),
             h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.players[0]} to deal`),
+            showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
             h('button', { onclick: () => act.setAside(true) }, 'See the table'),
             chatButton(chat, act),
             h('button', { onclick: act.leave }, 'Leave'),
@@ -566,6 +568,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         ),
         showing.places && !isAside && result(),
         reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
+        reading === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),
         notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),
     );
 }

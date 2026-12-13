@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.choose
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Coin
 import com.sqftware.gamenight.table.Contenders
@@ -23,11 +24,15 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -203,6 +208,30 @@ object Coup : DeckGame<CoupState, Piece> {
 
     /** Once everyone has seen the last card lost. */
     override fun outcome(state: CoupState): Outcome? = state.contenders.outcome.takeUnless { state.stage is Stage.Lost }
+
+    override val stats: Stats<CoupState> = Stats(
+        count("Bluffs") { seat -> claimed(seat) != null && after.isBluff },
+        count("Caught bluffing") { seat -> isUnproven && before.isBluff && before.claim?.seat == seat },
+        count("Challenges won") { seat -> isUnproven && before.challenger == seat },
+        count("Challenges lost") { seat -> after.stage is Stage.Proven && before.challenger == seat },
+        count("Blocks") { seat -> claimed(seat) != null && after.isBlocked },
+        sum("Coins stolen") { seat -> if (before.action == Action.STEAL && before.turn == seat) added { it.coins(seat) }.coerceAtLeast(0) else 0 },
+        count("Cards knocked out") { seat -> before.turn == seat && before.isHit && after.stage is Stage.Lost },
+        totals = listOf(Total("turn") { if (after.turn != before.turn || outcome(after) != null) 1 else 0 }),
+    )
+
+    /** The card that [seat] says it has with this, if it does. */
+    private fun Change<CoupState>.claimed(seat: Seat): Print? = after.claim?.takeIf { before.claim == null && it.seat == seat }?.card
+
+    /** As it is for a bluff, and for whoever would sooner lose another card than show the one they claimed. */
+    private val Change<CoupState>.isUnproven get() = before.stage is Stage.Proving && after.stage is Stage.Lost
+
+    private val CoupState.isBluff get() = claim != null && PrintedCard(claim.card) !in table[hand(claim.seat)]
+
+    private val CoupState.challenger get() = (stage as? Stage.Proving)?.challenger
+
+    /** Whether a coup or an assassination is to cost its target a card, and not a wrong challenge of theirs, after which they may still block. */
+    private val CoupState.isHit get() = stage is Stage.Losing && stage.seat == target && stage.upshot == Upshot.OVER
 
     override fun choices(state: CoupState, seat: Seat): List<Choice<CoupState>> = with(state) {
         when (stage) {

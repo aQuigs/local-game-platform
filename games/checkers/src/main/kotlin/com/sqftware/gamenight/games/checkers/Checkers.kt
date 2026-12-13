@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.checkers
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
@@ -19,9 +20,13 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -130,6 +135,15 @@ object Checkers : Game<CheckersState> {
     }
 
     override fun outcome(state: CheckersState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<CheckersState> = Stats(
+        count("Checkers taken") { seat -> jumps(seat) },
+        most("Most in one turn") { seat -> if (jumps(seat)) after.path.size - 1 else null },
+        count("Kings made") { seat -> this.seat == seat && before.stage is Stage.Crowning },
+        atTheEnd("Kings taken") { seat -> taken[seat.index].count { it.crowned } },
+    )
+
+    private fun Change<CheckersState>.jumps(seat: Seat): Boolean = after.taken[seat.index].size > before.taken[seat.index].size
 
     override fun view(state: CheckersState, seat: Seat): TableView {
         val taken = seats(2).map { PileView(PileId("taken", it), "", PileLayout.ROW, state.taken[it.index], kind = PieceKind.CHECKER) }

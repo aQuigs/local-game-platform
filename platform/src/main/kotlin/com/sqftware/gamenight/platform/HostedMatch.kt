@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Timer
@@ -58,10 +59,14 @@ internal class HostedMatch(
     private val shown = clock.markNow().let { now -> MutableList(match.version + 1) { now } }
     private val held = mutableListOf<Held>()
 
+    // Set before the match it is of is shown
+    @Volatile
+    private var results: Results? = null
+
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink {
             override val seat = seat
-            override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }) }.distinctUntilChanged(::isNoNews)
+            override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }.distinctUntilChanged(::isNoNews)
 
             override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }
 
@@ -130,8 +135,11 @@ internal class HostedMatch(
     private fun take(step: Step) {
         val next = step.from(current.value) ?: return
 
-        changes.add(step, next)
-        shown += clock.markNow()
+        val now = clock.markNow()
+        changes.add(step, next, after = now - shown.last())
+        shown += now
+        // Whatever is wrong with the numbers of a game, it can end without them
+        if (next.outcome != null) results = runCatching { next.results(changes.lasted) }.getOrNull()
         current.value = next
         // What has gone stale is not to keep its seat from moving
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }

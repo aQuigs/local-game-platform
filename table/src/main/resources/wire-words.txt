@@ -214,3 +214,11 @@
 80 desk ball:Football isGoal:Boolean= near:Seat
 80 flick ahead:Int= aside:Int= pile:PileId
 80 type Football desk flick
+81 Chart courses:list<Course> label:String measure:Measure= rounds:Int
+81 Count count:Int many:String one:String
+81 Course points:list<Int> side:list<Seat>
+81 FromHost.showing results:Results?=
+81 Measure COUNT DOLLARS MILLIS SECONDS
+81 ResultLine label:String measure:Measure= numbers:list<Int?>
+81 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
+81 type Chart Count Course ResultLine Results

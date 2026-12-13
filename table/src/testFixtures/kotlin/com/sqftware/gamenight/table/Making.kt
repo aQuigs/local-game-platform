@@ -23,3 +23,21 @@ fun <S> Game<S>.prompt(state: S, seat: Seat, move: Move): Any? = offered(state, 
 fun <S> Game<S>.making(state: S, seat: Seat, move: Move): S = settled(play(state, seat, move))
 
 tailrec fun <S> Game<S>.settled(state: S): S = settled(onward(state) ?: return state)
+
+/** How a game went that goes on from [state] with these [moves], to its end. */
+fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>, rules: Rules = Rules.DEFAULT): Results {
+    val game = object : Game<S> by this {
+        override fun start(players: Int, rules: Rules, seed: Long) = state
+    }
+
+    fun Match<S>.settled(): Match<S> = generateSequence(this) { it.onward }.last()
+
+    val over = moves.fold(Match.start(game, players, rules, seed = 0).settled()) { match, (seat, move) ->
+        checkNotNull(match.play(seat, move, match.version)) { "$seat cannot make $move" }.settled()
+    }
+
+    return checkNotNull(over.results()) { "It is not over" }
+}
+
+/** Null where it came to nothing for anyone, which is not told. */
+fun Results.line(label: String): List<Int?>? = lines.singleOrNull { it.label == label }?.numbers

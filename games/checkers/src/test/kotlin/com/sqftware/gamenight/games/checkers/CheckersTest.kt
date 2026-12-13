@@ -14,10 +14,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.playingOn
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.square
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -219,5 +221,16 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
         val resigned = asked.make(EarlyEnd.RESIGNING.yes)
         assertEquals(wonBy(bob), Checkers.outcome(resigned))
         assertEquals(List(2) { Notice("resigns", ann) }, listOf(ann, bob).map { Checkers.view(resigned, it).notice })
+    }
+
+    @Test
+    fun everyJumpOfATurnCounts() {
+        fun going(from: String, to: String) = ann to Move.Play(square(from).pile, listOf(0), square(to).pile)
+
+        val results = Checkers.results(turn("c3", "d4 F6"), players = 2, going("c3", "e5"), going("e5", "g7"))
+
+        assertEquals(listOf(2, 0), results.line("Checkers taken"))
+        assertEquals(listOf(2, null), results.line("Most in one turn"))
+        assertEquals(listOf(1, 0), results.line("Kings taken"))
     }
 }

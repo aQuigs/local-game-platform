@@ -1,15 +1,21 @@
 package com.sqftware.gamenight.games.monopoly
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
@@ -64,4 +70,26 @@ object Monopoly : Game<MonopolyState> {
     override fun view(state: MonopolyState, seat: Seat): TableView = state.seenBy(seat)
 
     override fun outcome(state: MonopolyState): Outcome? = state.outcome
+
+    override val stats: Stats<MonopolyState> = Stats(
+        sum("Rent collected") { seat -> rent?.takeIf { it.to == seat }?.amount },
+        most("Highest rent") { seat -> rent?.takeIf { it.to == seat }?.amount },
+        sum("Rent paid") { seat -> rent?.takeIf { it.from == seat }?.amount },
+        count("Times in jail") { seat -> starts { it.player(seat).jailed != null } },
+        count("Buildings put up") { seat -> this.seat == seat && Property.entries.sumOf { after.builds(it) - before.builds(it) } > 0 },
+        count("Trades made") { seat -> move == Say.accept && (this.seat == seat || before.mover == seat) },
+        rounds = Rounds("turn", label = "Worth after each turn", points = { state -> state.contenders.seats.associate { setOf(it) to state.worth(it) } }) {
+            after.turn != before.turn || starts { it.outcome != null }
+        },
+    )
+
+    /** What has just been paid of a rent: all of it, as its property is landed on or once the money has been raised, or nothing. */
+    private val Change<MonopolyState>.rent: Debt?
+        get() {
+            val owed = before.debts.firstOrNull()?.takeIf { it.on != null && it !in after.debts && move != Say.bankrupt }
+            val landedOn = (Board.spaces[before.player(before.turn).spot] as? Space.Lot)?.property?.takeIf { before.phase is Phase.Moved }
+            val owner = owed?.to ?: before.holdings[landedOn]?.owner?.takeIf { it != before.turn } ?: return null
+
+            return Debt(before.turn, owner, after.cash(owner) - before.cash(owner)).takeIf { it.amount > 0 }
+        }
 }

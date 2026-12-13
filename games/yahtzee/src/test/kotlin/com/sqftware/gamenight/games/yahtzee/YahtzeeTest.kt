@@ -9,7 +9,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -22,6 +24,8 @@ class YahtzeeTest : GameContract<YahtzeeState>(Yahtzee) {
 
     /** One that chose at random would keep every die each time it rolled again. */
     override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
+
+    override val statsBeyondRandomPlay = setOf("Yahtzees")
 
     private fun dice(faces: String) = faces.map { Die(it.digitToInt()) }
 
@@ -180,5 +184,14 @@ class YahtzeeTest : GameContract<YahtzeeState>(Yahtzee) {
         val last = turn("13466").copy(scored = mapOf(ann to allBut(Box.CHANCE)))
 
         assertEquals(Notice("You end with 20 points"), Yahtzee.view(last.make(ann, Move.Score(Box.CHANCE.label, 20)), ann).notice)
+    }
+
+    @Test
+    fun anotherYahtzeeCountsWhereverItGoes() {
+        val last = turn("55555", anns = allBut(Box.FIVES).adding(Box.YAHTZEE_POINTS, Box.YAHTZEE), bobs = allBut())
+        val results = Yahtzee.results(last, players = 2, ann to Move.Score(Box.FIVES.label, 25))
+
+        assertEquals(listOf(1, 0), results.line("Yahtzees"))
+        assertEquals(listOf(125, null), results.line("Best turn"))
     }
 }

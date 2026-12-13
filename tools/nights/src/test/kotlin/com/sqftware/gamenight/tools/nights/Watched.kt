@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.legalMoves
@@ -114,4 +115,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     }
 
     override fun outcome(state: Step<S>) = game.outcome(state.state)
+
+    // The contract plays every game for those
+    override val stats = Stats.none<Step<S>>()
 }

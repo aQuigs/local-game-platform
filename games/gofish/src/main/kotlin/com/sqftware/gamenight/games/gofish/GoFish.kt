@@ -8,6 +8,7 @@ import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -19,12 +20,16 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -128,6 +133,16 @@ object GoFish : CardGame<GoFishState> {
 
         return placedByHighest(state.players) { state.bookCount(it) }
     }
+
+    override val stats: Stats<GoFishState> = Stats(
+        sum("Cards taken") { seat -> if (this.seat == seat) given else 0 },
+        sum("Cards given up") { seat -> if ((move as? Move.Play)?.to == hand(seat)) given else 0 },
+        drawsFrom(deck, "Cards fished"),
+        count("Lucky catches") { seat -> moveOf(seat) is Move.Flip && before.table[deck].last().rank == before.fishingFor },
+    )
+
+    /** How many cards an ask got. */
+    private val Change<GoFishState>.given: Int get() = (move as? Move.Play)?.let { before.table[it.to].size - after.table[it.to].size }?.coerceAtLeast(0) ?: 0
 
     private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / rules[bookOption]
 

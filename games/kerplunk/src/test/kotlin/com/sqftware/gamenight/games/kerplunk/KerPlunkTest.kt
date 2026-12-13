@@ -8,8 +8,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Stick.Hole
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -133,5 +135,13 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
         assertNotEquals(long.sticks, again.sticks)
         assertTrue(again.marbles.none { it.isLoose })
         assertEquals(emptyList<Marble>(), KerPlunk.settled(again).marbles.filterNot { it.isLoose })
+    }
+
+    @Test
+    fun whatFallsCountsForWhoeverPulled() {
+        val results = KerPlunk.results(tube(rails + across, over), players = 2, ann to KerPlunk.pull(2), bob to KerPlunk.pull(0))
+
+        assertEquals(listOf(1, 0), results.line("Safe pulls"))
+        assertEquals(listOf(0, 1), results.line("Most in one pull"))
     }
 }

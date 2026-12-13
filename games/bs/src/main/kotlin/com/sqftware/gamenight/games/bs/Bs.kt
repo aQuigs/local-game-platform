@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
@@ -14,16 +15,20 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -124,6 +129,22 @@ object Bs : CardGame<BsState> {
         return if (state.reveal == null && 0 in held) placedByLowest(state.players) { held[it.index] } else null
     }
 
+    override val stats: Stats<BsState> = Stats(
+        count("Lies told") { seat -> playedBy(seat, BsState::table).any { !it.isReal(before.rank) } },
+        count("Times caught") { seat -> before.isLieShown && before.claim?.seat == seat },
+        count("BS called right") { seat -> before.reveal?.caller == seat && before.isLieShown },
+        count("BS called wrong") { seat -> before.reveal?.caller == seat && !before.isLieShown },
+        sum("Cards picked up") { seat -> if (before.reveal == null) 0 else after.table[hand(seat)].size - before.table[hand(seat)].size },
+        rounds = Rounds("pile taken", "piles taken", label = "Cards held", points = { state -> seats(state.players).associate { setOf(it) to state.table[hand(it)].size } }) {
+            before.reveal != null && after.claim == null
+        },
+    )
+
+    private fun Card.isReal(rank: Rank) = this.rank == rank || isJoker
+
+    /** Whether the last play was a lie, once it lies turned over. */
+    private val BsState.isLieShown get() = reveal != null && table[shown].any { !it.isReal(checkNotNull(claim).rank) }
+
     private fun BsState.playing(seat: Seat) = Move.Play(hand(seat), table[hand(seat)].indices.toList(), pile, most, "Play as ${rank.plural}").then { played(seat, it) }
 
     /** To be made before anyone else does, and before the next play. It names the rank, so that one which comes after that is stale and not a call on it. */
@@ -149,10 +170,8 @@ object Bs : CardGame<BsState> {
 
     /** Whoever was wrong about the last play takes the pile: nobody, where it was real and had no [caller]. */
     private fun BsState.settled(caller: Seat?): BsState {
-        val (seat, rank) = checkNotNull(claim)
-
         return when {
-            table[shown].any { it.rank != rank && !it.isJoker } -> takenBy(seat, "is caught and takes the pile")
+            isLieShown -> takenBy(checkNotNull(claim).seat, "is caught and takes the pile")
             caller != null -> takenBy(caller, "is wrong and takes the pile")
             else -> copy(reveal = null)
         }

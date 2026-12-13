@@ -367,6 +367,11 @@
     <string name="over_done">Done</string>
     <string name="over_lobby">Back to the lobby</string>
     <string name="over_again">Play again</string>
+    <string name="over_stats">Stats</string>
+    <string name="stats_deal">Deal</string>
+    <string name="stats_seconds">%1$d s</string>
+    <string name="stats_minutes">%1$d min</string>
+    <string name="stats_hours">%1$d h %2$d min</string>
     <string name="over_aside">See the table</string>
     <string name="over_result">Show the result</string>
     <string-array name="places">

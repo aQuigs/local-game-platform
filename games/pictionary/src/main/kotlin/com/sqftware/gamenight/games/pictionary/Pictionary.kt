@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.pictionary
 
 import com.sqftware.gamenight.table.Block
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Direction
@@ -16,15 +17,18 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.WordLine
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -161,6 +165,18 @@ object Pictionary : Game<PictionaryState> {
     )
 
     override fun outcome(state: PictionaryState) = wonBy(if (state.stage == Stage.OVER) state.members(state.turn).toSet() else emptySet(), state.players)
+
+    override val stats: Stats<PictionaryState> = Stats(
+        count("Drawings guessed") { seat -> isDrawn && seat in before.artists && after.got == seat.team },
+        count("Drawings missed") { seat -> isDrawn && seat in before.artists && after.got != seat.team },
+        count("All Plays won") { seat -> isDrawn && before.isAllPlay && after.got == seat.team },
+        rounds = Rounds("word", label = "Squares along", points = { state -> state.squares.withIndex().associate { (team, square) -> state.members(team).toSet() to square } }) {
+            // Once the team that got it has moved
+            starts { it.stage == Stage.CARD || it.stage == Stage.OVER }
+        },
+    )
+
+    private val Change<PictionaryState>.isDrawn get() = starts { it.stage == Stage.READ }
 
     private val Seat.team get() = index % TEAMS.size
 

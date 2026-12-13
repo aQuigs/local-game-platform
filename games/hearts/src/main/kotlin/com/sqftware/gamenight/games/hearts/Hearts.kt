@@ -6,7 +6,9 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -16,18 +18,24 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
@@ -120,6 +128,18 @@ object Hearts : CardGame<HeartsState> {
 
     override fun outcome(state: HeartsState): Outcome? =
         if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome(lowestWins = true) else null
+
+    override val stats: Stats<HeartsState> = Stats(
+        count("Hands won") { seat -> isHandOver && after.scored(seat) == after.tricks.playing.minOf { after.scored(it) } },
+        tricksTaken { it.tricks },
+        sum("Hearts taken") { seat -> if (isHandOver) after.tricks.captured(seat).count { it.suit == Suit.HEARTS } else 0 },
+        count("Queen of spades") { seat -> isHandOver && queenOfSpades in after.tricks.captured(seat) },
+        count("Shot the moon") { seat -> isHandOver && after.shooter == seat },
+        mostScored("Worst hand", HeartsState::scores),
+        rounds = Rounds("hand", points = HeartsState::scores) { isHandOver },
+    )
+
+    private val Change<HeartsState>.isHandOver get() = starts { it.tricks.over }
 
     private fun points(card: Card) = when {
         card.suit == Suit.HEARTS -> 1

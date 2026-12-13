@@ -20,8 +20,10 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.partners
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -164,5 +166,26 @@ class CribbageTest {
         val four = dealt("2C 3C 4C 5C", "6D 7D 8D 9D", "2H 3H 4H 5H", "6S 7S 8S 9S", top = "JD").turningUp().pegging()
 
         assertEquals(partners.zip(listOf(2, 0)).toMap(), four.scores)
+    }
+
+    @Test
+    fun theHandsAndTheCribAreToldApartOnceTheyAreCounted() {
+        // a, who deals, reaches the end with the crib
+        val start = dealt("2C 3C 9H KD", "4D 4S 10D JH", laid = "5D 5H 6C 7S", top = "QS", scores = listOf(108, 0))
+        var state = start
+        val moves = buildList {
+            while (Cribbage.outcome(state) == null) {
+                val (seat, move) = seats(2).firstNotNullOf { seat -> state.offered(seat).firstOrNull()?.let { seat to it } }
+
+                add(seat to move)
+                state = state.making(seat, move)
+            }
+        }
+        val told = Cribbage.results(start, players = 2, *moves.toTypedArray())
+
+        assertEquals(listOf(4, 5), told.line("Points in hands"))
+        assertEquals(listOf(12, 0), told.line("Points in cribs"))
+        assertEquals(listOf(4, 5), told.line("Best hand"))
+        assertEquals(state.scores.getValue(setOf(b)) - 5, told.line("Pegged in play")?.get(1))
     }
 }

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -14,16 +15,23 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.gained
+import com.sqftware.gamenight.table.handsWon
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -228,6 +236,18 @@ object GinRummy : CardGame<GinRummyState> {
     }
 
     override fun outcome(state: GinRummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
+
+    override val stats: Stats<GinRummyState> = Stats(
+        handsWon(GinRummyState::scores),
+        count("Times knocked") { seat -> isKnock && after.turn == seat },
+        count("Gins") { seat -> isKnock && after.turn == seat && after.unmatched(seat) == 0 },
+        count("Undercuts") { seat -> before.stage == Stage.Answering && before.turn == seat && gained(seat, GinRummyState::scores) > 0 },
+        drawsFrom(discard, "Discards taken"),
+        mostScored("Best hand", scores = GinRummyState::scores),
+        rounds = Rounds("hand", points = GinRummyState::scores) { starts { it.stage == Stage.Over } },
+    )
+
+    private val Change<GinRummyState>.isKnock get() = starts { it.stage == Stage.Knocked }
 
     private val Seat.other get() = Seat(1 - index)
 

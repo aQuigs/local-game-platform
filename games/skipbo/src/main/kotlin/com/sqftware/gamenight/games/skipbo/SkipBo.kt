@@ -4,6 +4,8 @@ import com.sqftware.gamenight.cards.DeckGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
+import com.sqftware.gamenight.cards.cardsPlayed
+import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
@@ -16,6 +18,8 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isWild
 import com.sqftware.gamenight.table.lastWord
@@ -137,6 +141,13 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     override fun outcome(state: SkipBoState): Outcome? = with(state) {
         if (everyone.all { table[stock(it)].isNotEmpty() }) null else placedByLowest(players) { table[stock(it)].size }
     }
+
+    override val stats: Stats<SkipBoState> = Stats(
+        cardsPlayed(),
+        count("Stock cards played") { seat -> (moveOf(seat) as? Move.Play)?.from == stock(seat) },
+        count("Skip-Bos played") { seat -> playedBy(seat, SkipBoState::table).any { it.isWild } && (move as Move.Play).to in builds },
+        count("Piles finished") { seat -> this.seat == seat && starts { state -> builds.any { state.table[it].size == TOP } } },
+    )
 
     private val SkipBoState.everyone get() = seats(players)
 

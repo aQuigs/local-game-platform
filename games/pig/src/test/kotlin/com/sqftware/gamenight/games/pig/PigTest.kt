@@ -9,8 +9,10 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -108,4 +110,16 @@ class PigTest : GameContract<LuckState>(Pig) {
 
     @Test
     fun aLowerTargetWinsSooner() = assertNotNull(Pig.outcome(turn(anns = 50, rules = Rules.DEFAULT.with(Pig.targetOption, 50))))
+
+    @Test
+    fun aTurnThatIsLostCostsWhatWasRolledAndWithTwoOnesTheScoreToo() {
+        val last = turn(points = 10, anns = 30, bobs = 95, rules = twoDice).copy(dice = listOf(Die(1), Die(1)), isRolling = true)
+        // For Bob to win at once
+        val seed = (1L..100).first { seed -> Pig.making(last.copy(turn = bob, points = 0, isRolling = false, seed = seed), bob, roll).points >= 5 }
+        val results = Pig.results(last.copy(seed = seed), players = 2, bob to roll, bob to Pig.hold)
+
+        assertEquals(listOf(40, 0), results.line("Points lost"))
+        assertEquals(listOf(1, 0), results.line("Turns lost"))
+        assertEquals(null, results.line("Best turn")?.first())
+    }
 }

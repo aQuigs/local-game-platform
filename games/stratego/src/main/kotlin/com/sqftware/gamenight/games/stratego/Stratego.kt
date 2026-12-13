@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.stratego
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
@@ -22,8 +23,11 @@ import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -122,6 +126,17 @@ object Stratego : Game<StrategoState> {
     override fun pause(state: StrategoState): Duration = if (state.last?.to in state.men) 2.5.seconds else 0.5.seconds
 
     override fun outcome(state: StrategoState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<StrategoState> = Stats(
+        count("Attacks") { seat -> before.turn == seat && fight != null },
+        count("Attacks won") { seat -> before.turn == seat && fight?.let { it.from in after.men && it.to !in after.men } == true },
+        count("Walked into bombs") { seat -> before.turn == seat && fight?.let { before.men.getValue(it.to).role == SoldierRole.BOMB && it.from !in after.men } == true },
+        atTheEnd("Bombs defused") { seat -> lost[seat.other.index].count { it == SoldierRole.BOMB } },
+        atTheEnd("Pieces lost") { seat -> lost[seat.index].size },
+    )
+
+    /** The attack that has just been settled, if one has. */
+    private val Change<StrategoState>.fight: Step? get() = before.fight?.takeIf { it.to in before.men }
 
     override fun view(state: StrategoState, seat: Seat): TableView {
         val squares = board.squares.filterNot { it in lakes }.map { state.seen(it, seat) }
