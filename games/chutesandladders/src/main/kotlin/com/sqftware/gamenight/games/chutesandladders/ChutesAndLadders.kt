@@ -58,7 +58,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     val exact = RuleOption.Switch("chutes.exact", "Land on 100 exactly", default = true)
 
     /** What the arrow stops on, in degrees clockwise from straight up. It never stops on a line. */
-    internal val SPINS = (1..6).flatMap { number -> (-26..26).map { (number * 60 - 60 + it).mod(360) to number } }.toMap()
+    internal val SPINS = listOf(2, 5, 4, 6, 1, 3).flatMapIndexed { part, number -> (-26..26).map { (part * 60 + it).mod(360) to number } }.toMap()
 
     override val name = "Chutes and Ladders"
     override val players = 2..4
@@ -148,7 +148,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
 
     override fun view(state: ChutesAndLaddersState, seat: Seat) = TableView(
         state.seats.map { PAWNS.pile(it, state.place(it), label = if (state.squares[it.index] == 0) "beside square 1" else "square ${state.squares[it.index]}") } +
-            PileView(spinner, "Spinner", PileLayout.STACK, listOf(Arrow(state.degrees, "${state.number}")), bare(92, 166, 23, 23), kind = PieceKind.SPINNER, rolls = listOf(state.spins)),
+            PileView(spinner, "Spinner", PileLayout.STACK, listOf(Arrow(state.degrees, "${state.number}")), bare(93, 128, 23, 23), kind = PieceKind.SPINNER, rolls = listOf(state.spins)),
         state.said,
         PAWNS.facts(state.seats),
         holdsTaps = false,
@@ -160,7 +160,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
 
         return when {
             seat == turn && ridden > 0 -> ride.between[ridden - 1].place(seat)
-            square == 0 -> PAWNS.place(seat, across = 12.0 + seat.index * 16, down = 185.0)
+            square == 0 -> PAWNS.place(seat, across = 12.0 + seat.index * 16, down = 147.0)
             else -> middle(square).place(seat)
         }
     }

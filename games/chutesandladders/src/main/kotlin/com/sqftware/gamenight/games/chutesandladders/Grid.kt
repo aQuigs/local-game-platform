@@ -14,17 +14,17 @@ internal const val GOAL = 100
 private const val ACROSS = 10
 
 /** Where the squares begin on the board and how large each is, in its cells, measured on the picture of it. */
-private const val LEFT = 6.2
-private const val BOTTOM = 154.4
-private const val WIDTH = 10.8
-private const val HEIGHT = 14.74
+private const val LEFT = 1.8
+private const val BOTTOM = 121.2
+private const val WIDTH = 11.67
+private const val HEIGHT = 11.68
 
 /** A little larger than a square. */
 internal val PAWNS = Pawns(PrintedBoard.CHUTES, TokenSheet.CHUTESPAWNS, size = 16, spots = listOf(-3 to 1, 3 to 0, -1 to -3, 0 to 2))
 
 /** A point on the board, in squares from its lower left corner. */
 internal data class Point(val x: Double, val y: Double) {
-    fun place(seat: Seat) = PAWNS.place(seat, across = LEFT + WIDTH * x, down = BOTTOM - HEIGHT * y + 4)
+    fun place(seat: Seat) = PAWNS.place(seat, across = LEFT + WIDTH * x, down = BOTTOM - HEIGHT * y + 3)
 }
 
 /** The middle of a [square]. The rows run to the right and to the left by turns, from the bottom up. */
@@ -48,7 +48,7 @@ private fun ladder(from: Int, to: Int, did: String): Pair<Int, Ride> {
 /** The bends are traced from the picture of the board. */
 private fun chute(from: Int, to: Int, did: String, vararg bends: Pair<Double, Double>) = from to Ride(to, "$did and slides down to $to", bends.map { (x, y) -> Point(x, y) })
 
-/** By the square that each starts from, as on the board of 2013. */
+/** By the square that each starts from, as on the board of 1979. */
 internal val RIDES: Map<Int, Ride> = mapOf(
     ladder(1, 38, "plants flowers"),
     ladder(4, 14, "bakes a cake"),
@@ -57,16 +57,16 @@ internal val RIDES: Map<Int, Ride> = mapOf(
     ladder(28, 84, "rescues a cat"),
     ladder(36, 44, "eats a healthy lunch"),
     ladder(51, 67, "sweeps the floor"),
-    ladder(71, 91, "takes out the trash"),
+    ladder(71, 91, "returns a lost purse"),
     ladder(80, 100, "enters the pet show"),
-    chute(16, 6, "reads comics in class", 4.6 to 1.1, 5.05 to 0.8),
-    chute(48, 26, "skates on thin ice", 7.05 to 3.9, 6.75 to 3.2),
-    chute(49, 11, "eats too many cookies", 8.15 to 3.8, 8.4 to 3.1, 9.05 to 2.5),
-    chute(56, 53, "splashes in the puddles", 5.6 to 5.7, 6.3 to 5.25),
-    chute(62, 19, "carries too many dishes", 2.8 to 6.2, 3.2 to 5.4, 2.65 to 4.7, 1.75 to 3.9, 1.95 to 3.25, 2.95 to 2.5, 2.6 to 1.7),
-    chute(64, 60, "rides a bike with no hands", 2.7 to 6.4, 2.0 to 5.75, 1.1 to 5.4),
-    chute(87, 24, "takes from the cookie jar", 6.7 to 7.7, 6.0 to 7.1, 4.5 to 6.6, 3.9 to 5.7, 4.5 to 4.85, 5.6 to 4.0, 5.6 to 3.1, 4.5 to 2.45),
-    chute(93, 73, "draws on the wall", 8.1 to 9.4, 7.75 to 8.6, 8.3 to 7.85),
-    chute(95, 75, "breaks a window", 5.35 to 8.8, 4.95 to 8.1),
-    chute(98, 78, "pulls the cat's tail", 1.85 to 9.1, 2.4 to 8.35, 2.05 to 7.7),
+    chute(16, 6, "reads comics in class", 3.63 to 1.31, 3.99 to 0.84, 4.70 to 0.42),
+    chute(47, 26, "skates on thin ice", 7.20 to 4.23, 6.34 to 3.77, 7.20 to 3.20, 6.70 to 2.56),
+    chute(49, 11, "eats too many chocolates", 7.70 to 4.06, 7.70 to 3.70, 8.49 to 3.34, 8.27 to 2.41, 9.06 to 1.52),
+    chute(56, 53, "splashes in the puddles", 5.27 to 5.77, 5.99 to 5.55, 6.63 to 5.30),
+    chute(62, 19, "carries too many dishes", 1.99 to 6.05, 2.49 to 5.41, 2.35 to 4.70, 1.77 to 3.91, 1.77 to 3.34, 2.49 to 2.63, 2.63 to 2.06, 1.99 to 1.42),
+    chute(64, 60, "rides a bike with no hands", 2.84 to 6.41, 2.06 to 5.91, 1.20 to 5.27),
+    chute(87, 24, "takes from the cookie jar", 6.74 to 7.91, 6.49 to 7.27, 5.20 to 6.70, 3.84 to 6.05, 3.63 to 5.34, 4.70 to 4.63, 5.49 to 3.77, 4.99 to 2.91, 4.13 to 2.41),
+    chute(93, 73, "draws on the wall", 8.06 to 9.34, 8.56 to 8.91, 8.06 to 8.26),
+    chute(95, 75, "breaks a window", 4.77 to 9.55, 4.42 to 9.19, 4.77 to 8.69, 5.56 to 8.34),
+    chute(98, 78, "pulls the cat's tail", 1.70 to 9.51, 1.35 to 9.12, 1.77 to 8.66, 2.63 to 8.19),
 )
