@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -22,7 +23,7 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
 
-private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 11)
+private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 15)
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 4)
 private val back = PictureSheet(R.drawable.picturecardback)
 private val mansion = PictureSheet(R.drawable.mansion)
@@ -46,7 +47,7 @@ internal object TokenLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f
         val token = piece as? Token ?: return
         val said = token.name.shown().takeIf { speaks }
 
-        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(tokens, token.picture))
+        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.rotate(token.turn.toFloat()).pictured(tokens, token.picture))
     }
 }
 

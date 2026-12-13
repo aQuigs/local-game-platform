@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
@@ -68,6 +69,7 @@ import com.sqftware.gamenight.games.whosit.Question
 import com.sqftware.gamenight.games.whosit.Role
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.layout
+import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Block
@@ -102,6 +104,7 @@ import com.sqftware.gamenight.ui.chat.LocalChat
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -726,6 +729,30 @@ class BoardTest {
 
         drag(0 to 0, 6 to 6)
         assertEquals(listOf(move), played)
+    }
+
+    @Test
+    fun aPieceThatWasThrownDownLiesFlatWhileItIsPickedAndIsStillTurned() {
+        val hole = PileView(cell(6, 6), "", PileLayout.STACK, emptyList(), PilePlace.Cell(6, 6, Shade.BARE, columns = 4, rows = 4), kind = PieceKind.TOKEN)
+        val spot = hole.copy(id = cell(0, 0), place = PilePlace.Cell(0, 0, Shade.BARE, columns = 4, rows = 4))
+        var token by mutableStateOf(Token(41, "Star"))
+        compose.show { GameTable(TableUi(TableView(listOf(spot.copy(pieces = listOf(token)), hole), board = PrintedBoard.MANSION), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to listOf(Move.Play(spot.id, listOf(0), hole.id)))), onMove = { _, _ -> }) }
+
+        fun pickedLooks(lying: Token): List<Color> {
+            token = lying
+            val piece = compose.onNodeWithTag(pieceTag(spot.id, 0), useUnmergedTree = true)
+            piece.performClick()
+            piece.assertIsOn()
+            val box = piece.bounds()
+            val pixels = compose.pixels()
+
+            return (4..16).flatMap { x -> (4..16).map { y -> pixels[(box.left + box.width * x / 20).toInt(), (box.top + box.height * y / 20).toInt()] } }
+        }
+
+        val flat = pickedLooks(Token(41, "Star", turn = 40))
+        assertEquals(flat, pickedLooks(Token(66, "Star", turn = 40, held = 41)))
+        assertNotEquals(flat, pickedLooks(Token(66, "Star", turn = 40)))
+        assertNotEquals(flat, pickedLooks(Token(66, "Star", held = 41)))
     }
 
     @Test

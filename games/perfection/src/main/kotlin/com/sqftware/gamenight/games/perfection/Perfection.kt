@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
@@ -38,12 +39,12 @@ enum class Phase {
     POPPED,
 }
 
-/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
-data class PerfectionState(val lying: List<Shape>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
+/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
+data class PerfectionState(val lying: Map<Shape, Int>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
     val winner get() = seats(fitted.size).firstOrNull { fitted[it.index].size == lying.size }
 
     /** Those that [seat] has still to fit. */
-    fun left(seat: Seat) = lying - fitted[seat.index]
+    fun left(seat: Seat) = lying.keys - fitted[seat.index]
 
     internal fun readied(seat: Seat) = copy(ready = ready + seat).run { if (ready.size == fitted.size) copy(phase = Phase.RACING) else this }
 }
@@ -60,7 +61,7 @@ object Perfection : Game<PerfectionState> {
     override val hasHands = true
     override val takesTurns = false
     override val movesStandAlone = true
-    override val wire = 77
+    override val wire = 78
 
     internal val go = Move.Say("Start")
 
@@ -74,11 +75,16 @@ object Perfection : Game<PerfectionState> {
         "Fit all ${Shape.entries.size} shapes into their holes before time runs out... or POP! goes Perfection.",
         "Everyone has the same tray and races at once. When you're all ready, the timer starts.",
         "Tap a shape and then its hole, or drag it there. Each shape fits only one hole.",
+        "The shapes are thrown down any way around, and tipped over. One that you pick lies flat, and it turns to fit its hole by itself.",
         "The first to fit them all wins. You can also play alone, against the timer.",
         "You have ${time.inWholeSeconds} seconds. If nobody makes it, the trays pop up and throw out every shape, and whoever had fitted the most wins.",
     )
 
-    override fun start(players: Int, rules: Rules, seed: Long) = PerfectionState(Shape.entries.shuffled(Random(seed)), List(players) { emptySet() })
+    override fun start(players: Int, rules: Rules, seed: Long): PerfectionState {
+        val random = Random(seed)
+
+        return PerfectionState(Shape.entries.shuffled(random).associateWith { random.nextInt(360) }, List(players) { emptySet() })
+    }
 
     override fun choices(state: PerfectionState, seat: Seat): List<Choice<PerfectionState>> = when (state.phase) {
         // For as long as it takes them all, since a race that starts without someone costs them its time
@@ -109,12 +115,12 @@ object Perfection : Game<PerfectionState> {
     override fun outcome(state: PerfectionState) = if (state.winner == null && state.phase != Phase.POPPED) null else placedByHighest(state.fitted.size) { state.fitted[it.index].size }
 
     override fun view(state: PerfectionState, seat: Seat): TableView {
-        val left = if (state.phase == Phase.POPPED) state.lying else state.left(seat)
+        val left = if (state.phase == Phase.POPPED) state.lying.keys else state.left(seat)
 
         return TableView(
             listOf(Panel(PanelMake.DIAL, "${state.read}").at(DIAL, PileId("dial"), "Timer")) +
-                Shape.entries.map { pile(hole(it), "${it.word} hole", it.takeIf { it !in left }, it.hole) } +
-                state.lying.zip(SPOTS) { shape, place -> pile(spot(shape), "", shape.takeIf { it in left }, place) },
+                Shape.entries.map { pile(hole(it), "${it.word} hole", if (it in left) null else it.token, it.hole) } +
+                state.lying.toList().zip(SPOTS) { (shape, turn), place -> pile(spot(shape), "", shape.thrown(turn).takeIf { shape in left }, place) },
             state.said(),
             seats(state.fitted.size).map { Fact("Fitted", "${state.fitted[it.index].size}", setOf(it)) },
             holdsTaps = false,
@@ -126,7 +132,7 @@ object Perfection : Game<PerfectionState> {
     /** How many seconds the dial stands at while it doesn't turn. */
     private val PerfectionState.read get() = if (phase == Phase.POPPED) time.inWholeSeconds else took?.inWholeSeconds ?: 0
 
-    private fun pile(id: PileId, label: String, shape: Shape?, place: PilePlace) = PileView(id, label, PileLayout.STACK, listOfNotNull(shape?.token), place, kind = PieceKind.TOKEN)
+    private fun pile(id: PileId, label: String, token: Token?, place: PilePlace) = PileView(id, label, PileLayout.STACK, listOfNotNull(token), place, kind = PieceKind.TOKEN)
 
     private fun PerfectionState.said(): Notice? {
         val isAlone = fitted.size == 1

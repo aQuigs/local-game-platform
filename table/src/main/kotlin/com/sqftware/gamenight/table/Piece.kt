@@ -394,10 +394,16 @@ enum class Paper { POSTER, ORANGE, YELLOW, GREEN, BLUE, RED, WHITE }
 @SerialName("headshot")
 data class Headshot(val picture: Int, val name: String, val aside: String = "", val traits: String? = null) : Piece
 
-/** A small thing that stands on a board, as its [picture] by its place among those there are. */
+/**
+ * A small thing that stands on a board, as its [picture] by its place among those there are, turned so many degrees clockwise. One that
+ * was thrown down there has another picture for while it is [held].
+ */
 @Serializable
 @SerialName("token")
-data class Token(val picture: Int, val name: String) : Piece
+data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null) : Piece
+
+/** As it is seen while its player has picked it. */
+val Piece.inHand: Piece get() = if (this is Token && held != null) copy(picture = held, held = null) else this
 
 /** A car with its [riders], the driver first, which heads so many degrees clockwise from straight up. */
 @Serializable

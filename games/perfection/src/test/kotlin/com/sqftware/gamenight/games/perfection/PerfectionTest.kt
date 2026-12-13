@@ -9,12 +9,15 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.named
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,9 +52,21 @@ class PerfectionTest {
     fun everyoneHasTheSameTray() = assertEquals(racing().seen(ann), racing().seen(bea))
 
     @Test
+    fun theShapesLieTippedOverAndTurnedUntilTheyArePicked() {
+        val start = racing()
+        val lying = start.lying.map { (shape, turn) -> shape to start.seen(ann)[spot(shape)] as Token }
+
+        assertTrue(lying.map { (_, token) -> token.turn }.distinct().size > Shape.entries.size / 2)
+        for ((shape, token) in lying) {
+            assertNotEquals(shape.token.picture, token.picture)
+            assertEquals(shape.token.copy(turn = token.turn), token.inHand)
+        }
+    }
+
+    @Test
     fun aShapeGoesFromWhereItLiesToItsHoleOnTheTrayOfItsPlayerAlone() {
         val before = racing()
-        val shape = before.lying.first()
+        val shape = before.left(ann).first()
         val fitted = before.fitting(ann)
 
         assertEquals(before.seen(ann) + mapOf(spot(shape) to null, hole(shape) to shape.token), fitted.seen(ann))

@@ -67,6 +67,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
@@ -347,7 +348,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val dimmed = position in pile.faded || offer != null && !playable && pile.place !is PilePlace.Cell
 
     pile.Face(
-        face,
+        if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
