@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.chutesandladders
 
-import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Pawns
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.TokenSheet
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -13,21 +13,15 @@ internal const val GOAL = 100
 /** How many squares there are to a row. */
 private const val ACROSS = 10
 
-/** How many of the board's cells a square and a pawn take up each way. */
+/** How many of the board's cells a square takes up each way. */
 private const val SQUARE = 11
-internal const val PAWN = 16
 
-/** How far each seat's pawn is from the middle of where it stands, in cells to the right and down. */
-private val SPOTS = listOf(-3 to 1, 3 to 0, -1 to -3, 0 to 2)
+/** A little larger than a square. */
+internal val PAWNS = Pawns(PrintedBoard.CHUTES, TokenSheet.CHUTESPAWNS, size = 16, spots = listOf(-3 to 1, 3 to 0, -1 to -3, 0 to 2))
 
 /** A point on the board, in squares from its lower left corner. */
 internal data class Point(val x: Double, val y: Double) {
-    /** Where the pawn of [seat] stands there: each seat's in a spot of its own, so that no two that are together hide each other, nor are ever in the same place, where only one would be drawn. */
-    fun place(seat: Seat): PilePlace.Cell {
-        val (aside, down) = SPOTS[seat.index]
-
-        return bare((5 + SQUARE * x + aside - PAWN / 2).roundToInt().coerceIn(0, PrintedBoard.CHUTES.columns - PAWN), (114 - SQUARE * y + down - 12).roundToInt().coerceAtLeast(0), PAWN, PAWN)
-    }
+    fun place(seat: Seat) = PAWNS.place(seat, across = 5 + SQUARE * x, down = 114 - SQUARE * y + 4)
 }
 
 /** The middle of a [square]. The rows run to the right and to the left by turns, from the bottom up. */

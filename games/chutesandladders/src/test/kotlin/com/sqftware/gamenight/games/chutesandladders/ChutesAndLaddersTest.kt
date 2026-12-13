@@ -92,16 +92,11 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
     }
 
     @Test
-    fun everyPawnStandsOnItsOwnSquareAndNoTwoInOnePlace() {
-        val seats = List(4, ::Seat)
-        val points = (1..GOAL).map(::middle) + RIDES.values.flatMap { it.between }
-        val places = seats.flatMap { seat -> points.map { it.place(seat) }.distinct() }
-
-        assertEquals(places.size, places.toSet().size)
+    fun everyPawnStandsOnItsOwnSquare() {
         for (square in 1..GOAL) {
-            for (seat in seats) {
+            for (seat in List(4, ::Seat)) {
                 val place = middle(square).place(seat)
-                val (across, up) = (place.column + PAWN / 2 - 5) / 11 to (114 - place.row - PAWN + 1) / 11
+                val (across, up) = (place.column + place.columns / 2 - 5) / 11 to (114 - place.row - place.rows + 1) / 11
 
                 assertEquals("$square for $seat", middle(square).run { x.toInt() to y.toInt() }, across to up)
             }

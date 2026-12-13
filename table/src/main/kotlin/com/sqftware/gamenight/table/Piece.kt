@@ -405,6 +405,25 @@ enum class Paper { POSTER, ORANGE, YELLOW, GREEN, BLUE, RED, WHITE }
 data class Headshot(val picture: Int, val name: String, val aside: String = "", val traits: String? = null) : Piece
 
 /**
+ * The files of the pictures of [Token]s, each called as its sheet is, with so many pictures across and down. The first has what games
+ * share, and any other is one game's own, so that its look is easy to replace.
+ */
+enum class TokenSheet(val columns: Int, val rows: Int = 1) {
+    TOKENS(6, 15),
+    CHUTESPAWNS(4),
+    CANDYPAWNS(4),
+    ;
+
+    /** The [Token.picture] at [index] of this sheet. */
+    fun picture(index: Int) = ordinal * ROOM + index
+
+    companion object {
+        /** How many numbers each sheet has for its pictures. */
+        const val ROOM = 1000
+    }
+}
+
+/**
  * A small thing that stands on a board, as its [picture] by its place among those there are, turned so many degrees clockwise. One that
  * was thrown down there has another picture for while it is [held].
  */

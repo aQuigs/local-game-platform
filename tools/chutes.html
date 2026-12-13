@@ -13,11 +13,11 @@ To give the game another look, replace those two files, which the app and the pa
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@800&display=block">
 <style>body { margin: 0; background: #1f6b46; } canvas { display: block; }</style>
+<body>
 <script src="clay.js"></script>
+<script src="board.js"></script>
 <script type="module">
-const CELL = 12;
 const SQUARE = 11;
-const FONT = 'Grandstander';
 
 // Who is on each square, and then their hair, mood and pose and what they hold, as KID counts them
 const CHILDREN = {
@@ -62,9 +62,6 @@ const CHUTES = [
     ['#2f9fe6', [7.5, 9.3], [7.1, 8.8], [7.85, 8.3], [7.5, 7.75]],
 ];
 
-const canvas = document.body.appendChild(document.createElement('canvas'));
-const g = canvas.getContext('2d');
-
 const at = (x, y) => [5 + SQUARE * x, 114 - SQUARE * y];
 
 /** The middle of the square `n`. */
@@ -78,16 +75,6 @@ function middle(n) {
 /** `hex` so much lighter or darker. */
 const toned = (hex, by) => `rgb(${rgb(hex).map((part) => part * 255 * by).join()})`;
 
-function shaded(draw) {
-    g.save();
-    g.shadowColor = '#173a0899';
-    g.shadowBlur = .7 * CELL;
-    g.shadowOffsetX = .35 * CELL;
-    g.shadowOffsetY = .7 * CELL;
-    draw();
-    g.restore();
-}
-
 /** Drawn apart first, for its parts to cast one shadow. */
 function together(draw) {
     const apart = document.createElement('canvas');
@@ -99,21 +86,6 @@ function together(draw) {
     draw(on);
     shaded(() => g.drawImage(apart, 0, 0, canvas.width / CELL, canvas.height / CELL));
 }
-
-function stroke(on, points, color, width) {
-    on.beginPath();
-    points.forEach(([x, y]) => on.lineTo(x, y));
-    Object.assign(on, { strokeStyle: color, lineWidth: width, lineCap: 'round', lineJoin: 'round' });
-    on.stroke();
-}
-
-/** A smooth line through `points`. */
-const curve = (points) => points.slice(0, -1).flatMap((from, index) => {
-    const [before, to, after] = [points[index - 1] ?? from, points[index + 1], points[index + 2] ?? points[index + 1]];
-
-    return Array.from({ length: 17 }, (_, step) => step / 16).map((t) => [0, 1].map((k) =>
-        .5 * (2 * from[k] + (to[k] - before[k]) * t + (2 * before[k] - 5 * from[k] + 4 * to[k] - after[k]) * t * t + (3 * from[k] - before[k] - 3 * to[k] + after[k]) * t ** 3)));
-});
 
 function ladder([from, to]) {
     const [foot, top] = [middle(from), middle(to)];
@@ -154,26 +126,6 @@ function chute([color, ...points]) {
     });
 }
 
-function written(text, x, y, size, edge, width, align = 'left') {
-    Object.assign(g, { font: `800 ${size}px ${FONT}`, textAlign: align, fillStyle: '#fff', strokeStyle: edge, lineWidth: width, lineJoin: 'round' });
-    g.strokeText(text, x, y);
-    g.fillText(text, x, y);
-}
-
-/** From the one color to the other, along a gradient. */
-function filled(gradient, ...colors) {
-    colors.forEach((color, index) => gradient.addColorStop(index / (colors.length - 1), color));
-
-    return gradient;
-}
-
-function box(x, y, width, height, round, color) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.roundRect(x, y, width, height, round);
-    g.fill();
-}
-
 function grid() {
     box(0, 0, 120, 124, 1.8, '#12181c');
     box(.8, .8, 118.4, 122.4, 1.2, filled(g.createLinearGradient(0, 0, 0, 124), '#1b6fc4', '#35a7ea', '#155fae'));
@@ -210,7 +162,7 @@ function spinner() {
         g.moveTo(0, 0);
         g.arc(0, 0, 76, from, from + Math.PI / 3);
         g.fill();
-        written(`${number}`, 60 * Math.cos(from + Math.PI / 6), 60 * Math.sin(from + Math.PI / 6) + 2, 27, '#0d3c7c', 3, 'center');
+        written(`${number}`, 60 * Math.cos(from + Math.PI / 6), 60 * Math.sin(from + Math.PI / 6) + 2, { size: 27, edge: '#0d3c7c', width: 3, align: 'center' });
     }
     g.restore();
 }
@@ -229,9 +181,7 @@ function standing(square) {
 
 const PICTURES = {
     chutes() {
-        canvas.width = 120 * CELL;
-        canvas.height = 158 * CELL;
-        g.scale(CELL, CELL);
+        sized(120, 158);
         grid();
 
         const squares = Object.keys(CHILDREN).map(Number);
@@ -250,11 +200,11 @@ const PICTURES = {
         for (let square = 1; square < 100; square++) {
             const [x, y] = middle(square);
 
-            written(`${square}`, x - 5, y - 2.6, 3, '#3c7414', .7);
+            written(`${square}`, x - 5, y - 2.6, { size: 3, edge: '#3c7414', width: .7 });
         }
         box(5.2, 2.2, 10.6, 3.2, 0, '#d8322c');
-        written('100 WINS', 10.5, 4.7, 2.3, '#a51e1a', .4, 'center');
-        written('Chutes and Ladders', 60, 121.3, 6.6, '#0f4b8f', 1.4, 'center');
+        written('100 WINS', 10.5, 4.7, { size: 2.3, edge: '#a51e1a', width: .4, align: 'center' });
+        written('Chutes and Ladders', 60, 121.3, { size: 6.6, edge: '#0f4b8f', width: 1.4, align: 'center' });
         spinner();
     },
 

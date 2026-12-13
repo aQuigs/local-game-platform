@@ -48,7 +48,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 85
+const val TABLE_WIRE = 86
 
 @Serializable
 internal sealed interface FromGuest {

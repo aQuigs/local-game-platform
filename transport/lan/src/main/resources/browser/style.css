@@ -1003,7 +1003,7 @@ div.cell.fan { pointer-events: none; }
     .far .group { display: none; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
-    &:has(.chutes) { --rest: 282px; }
+    &:has(.chutes, .candyland) { --rest: 282px; }
     /* Two lines of it, for the board to stay where it is */
     &:not(:has(.hand)) .notice { min-height: 3.2rem; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }

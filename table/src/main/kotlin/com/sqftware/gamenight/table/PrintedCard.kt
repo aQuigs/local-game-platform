@@ -123,6 +123,26 @@ enum class Print(val deck: Deck, word: String? = null) {
     PACE_11(Deck.PACE, "11"),
     PACE_12(Deck.PACE, "12"),
     PACE_SORRY(Deck.PACE, "Sorry!"),
+
+    RED_SINGLE(Deck.CANDY, "Red"),
+    PURPLE_SINGLE(Deck.CANDY, "Purple"),
+    YELLOW_SINGLE(Deck.CANDY, "Yellow"),
+    BLUE_SINGLE(Deck.CANDY, "Blue"),
+    ORANGE_SINGLE(Deck.CANDY, "Orange"),
+    GREEN_SINGLE(Deck.CANDY, "Green"),
+    RED_DOUBLE(Deck.CANDY, "Double red"),
+    PURPLE_DOUBLE(Deck.CANDY, "Double purple"),
+    YELLOW_DOUBLE(Deck.CANDY, "Double yellow"),
+    BLUE_DOUBLE(Deck.CANDY, "Double blue"),
+    ORANGE_DOUBLE(Deck.CANDY, "Double orange"),
+    GREEN_DOUBLE(Deck.CANDY, "Double green"),
+    CANDY_HEART(Deck.CANDY, "Candy heart"),
+    PEPPERMINT_STICK(Deck.CANDY, "Peppermint stick"),
+    GINGERBREAD(Deck.CANDY),
+    GUMDROP(Deck.CANDY),
+    PEANUT_BRITTLE(Deck.CANDY, "Peanut brittle"),
+    LOLLIPOP(Deck.CANDY),
+    ICE_CREAM_FLOAT(Deck.CANDY, "Ice cream float"),
     ;
 
     /** As a player says it. */
