@@ -69,7 +69,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
     // Afresh as the reminder changes too, which may be during a turn
     LaunchedEffect(model.screen, model.cues.reminder) {
-        model.tableCues.follow(model.screen.games, cues, ticks = model.screen.hasMusic)
+        model.tableCues.follow(model.screen.games, cues, ticks = model.screen.hasTicks)
     }
 
     LaunchedEffect(model.screen) { model.told.follow(model.screen.games) }
@@ -79,7 +79,9 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.tableCues.standBy(model.screen.games, cues) }
     }
 
-    if (model.cues.music && model.screen.hasMusic) {
+    val hasMusic by remember(model.screen) { model.screen.hasMusic }.collectAsState(initial = false)
+
+    if (model.cues.music && hasMusic) {
         LaunchedEffect(lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play(snapshotFlow { model.cues.musicVolume }) }
         }
