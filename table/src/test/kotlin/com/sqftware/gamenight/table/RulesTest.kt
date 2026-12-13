@@ -41,6 +41,8 @@ class RulesTest {
     @Test
     fun rulesAreEqualWhenTheyChoseTheSame() {
         assertEquals(Rules.DEFAULT.with(stake, 1), Rules.DEFAULT.with(stake, 1))
+        assertEquals(Rules.DEFAULT, Rules.DEFAULT.with(stake, 1).with(stake, 3))
+        assertEquals("${Rules.DEFAULT.with(stake, 1).with(jokers, true)}", "${Rules.DEFAULT.with(jokers, true).with(stake, 1)}")
     }
 
     @Test

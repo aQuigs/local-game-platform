@@ -16,17 +16,20 @@ import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
+import com.sqftware.gamenight.device.FileJournal
 import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.device.PlayUpdates
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.device.ServicePresence
 import com.sqftware.gamenight.device.localNetworkAccess
 import com.sqftware.gamenight.device.noticeAccess
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
+import com.sqftware.gamenight.platform.SavedGame
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Visits
@@ -67,6 +70,7 @@ class MainActivity : ComponentActivity() {
                     PlayUpdates(applicationContext),
                     HandOrders(Preferences(applicationContext, "hands")),
                     stock = Stock(Preferences(applicationContext, "stock")),
+                    saved = SavedGame(FileJournal(applicationContext.filesDir.resolve("game")), Catalog),
                 )
             }
         }

@@ -114,6 +114,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
             // Collected anew each time the app is opened, since no seat is held for days
             val rejoinable by model.rejoinable.collectAsStateWithLifecycle(initialValue = null)
 
+            LaunchedEffect(model) { model.lookForUnfinished() }
+
             LaunchedEffect(model.linked) { model.beginLinked()?.let(go) }
 
             HomeScreen(
@@ -130,6 +132,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onFavorite = model::favorite,
                 rejoinable = rejoinable,
+                unfinished = model.unfinished?.game,
+                onResume = { model.unfinished?.let { kept -> if (kept.host == null) model.resume(kept) else nearby { noticed { model.resume(kept) } } } },
                 onJoin = { model.begin(Errand.Join())?.let(go) },
                 invitedTo = model::tableAt,
                 considered = model.considered,

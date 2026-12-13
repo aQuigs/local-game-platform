@@ -10,6 +10,7 @@ import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Invitation
+import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
@@ -21,6 +22,7 @@ import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
+import com.sqftware.gamenight.platform.SavedGame
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Stock
@@ -28,7 +30,6 @@ import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.Updates
 import com.sqftware.gamenight.platform.VisitedTable
 import com.sqftware.gamenight.platform.Visits
-import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.platform.search
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -46,11 +47,13 @@ import java.io.IOException
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface Screen {
     data object Home : Screen
@@ -157,6 +160,7 @@ class GameNightModel(
     private val patience: Duration = 30.seconds,
     private val pace: Pace = Pace.UNHURRIED,
     private val stock: Stock = Stock(),
+    private val saved: SavedGame = SavedGame(),
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set
@@ -187,6 +191,10 @@ class GameNightModel(
         private set
 
     val tableCues = TableCues { cues }
+
+    /** The last game dealt on this phone, if it was left or cut short, while home offers it. */
+    var unfinished: KeptGame? by mutableStateOf(null)
+        private set
 
     /** What the player was about to do when they were asked for a name, until they answer. */
     var interrupted: Errand? by mutableStateOf(null)
@@ -233,6 +241,11 @@ class GameNightModel(
         interrupted = errand.takeIf { asksName }
 
         return errand.takeUnless { asksName }
+    }
+
+    /** A long one takes a moment to read, so it is read once and stays until a game is played. */
+    suspend fun lookForUnfinished() {
+        if (unfinished == null) unfinished = withContext(Dispatchers.Default) { saved.unfinished() }
     }
 
     suspend fun lookForUpdate() {
@@ -313,17 +326,31 @@ class GameNightModel(
         check(setup.game.takesTurns || setup.players == 1) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
+        play(setup, saved.keep(stock.deal(setup.game, setup.players, setup.rules, seeds()), setup.names))
+    }
+
+    private fun play(setup: Screen.Setup, kept: KeptGame) {
         var isLeft = false
-        show(Screen.Playing(setup, stock.deal(setup.game, setup.players, setup.rules, seeds()).hosted(pace, isPutAway = { isLeft })))
+        unfinished = null
+        show(Screen.Playing(setup, kept.hosted(pace, isPutAway = { isLeft })))
         leaveTable = { isLeft = true }
     }
 
-    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
-    fun host(setup: Screen.Setup) {
-        val table = HostedTable(setup.game, player.name, setup.rules, seeds, night, look.written, pace, stock)
+    /** Goes on with [kept] where it was cut short, at a table again if it was at one. */
+    fun resume(kept: KeptGame) {
+        val setup = Screen.Setup(kept.game, kept.players, kept.rules, kept.names, sharing = kept.host == null)
+
+        if (kept.host == null) play(setup, kept) else host(setup, kept)
+    }
+
+    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it, or opens it again for a game [cutShort] there. */
+    fun host(setup: Screen.Setup, cutShort: KeptGame? = null) {
+        // Whoever was at the table knows its host by the name they had
+        val table = HostedTable(setup.game, cutShort?.host ?: player.name, setup.rules, seeds, night, look.written, pace, stock, saved, cutShort)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules
+        unfinished = null
         show(hosting)
         leaveTable = {
             night = table.night
@@ -388,4 +415,7 @@ class GameNightModel(
         Parting.FULL, Parting.UNDER_WAY, Parting.OTHER_VERSION, Parting.UNREACHABLE, Parting.OLD_INVITE -> show(visiting.from)
         Parting.ENDED, Parting.LOST, null -> home()
     }
+
+    /** The process may go on without this, and with it whatever still runs here. */
+    override fun onCleared() = leaveTable()
 }

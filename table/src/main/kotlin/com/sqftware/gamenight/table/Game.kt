@@ -96,8 +96,8 @@ interface Game<S> {
     fun worths(rules: Rules): List<Worth> = emptyList()
 
     /**
-     * Deals a new game. Everything random in it comes from [seed], but a newer Kotlin may shuffle differently: keep a game
-     * by keeping its state, never its seed and moves.
+     * Deals a new game. Everything random in it comes from [seed], so the same moves lead to the same state, and a game that was cut short
+     * is played again to go on with it. A newer Kotlin may shuffle differently, so whoever does that checks where it led.
      */
     fun start(players: Int, rules: Rules, seed: Long): S
 

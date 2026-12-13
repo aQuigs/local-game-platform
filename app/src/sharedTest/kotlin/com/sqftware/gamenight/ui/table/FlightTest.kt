@@ -18,13 +18,17 @@ import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.bare
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -112,6 +116,27 @@ class FlightTest {
 
         assertTrue("the hand went from $before to $hand", hand < before)
         assertEquals(hand, width(flightTag(drawn)), hand / 20)
+    }
+
+    @Test
+    fun whatIsThrownOutOverABoardFliesUpLargeAndLandsTurned() {
+        fun token(id: String, piece: Token?, column: Int, turn: Int = 0) = PileView(PileId(id), "", PileLayout.STACK, listOfNotNull(piece), bare(column, 40, 12, 12).copy(turn = turn), kind = PieceKind.TOKEN)
+        fun board(vararg piles: PileView) = TableView(piles.toList(), board = PrintedBoard.PERFECTION)
+        fun width(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().size.width
+        val star = Token(41, "Star")
+        val thrown = PiecePlace(PileId("landed"), 0)
+        view = board(token("hole", star, column = 40))
+        show()
+        val lying = width(pieceTag(PileId("hole"), 0))
+
+        compose.runOnUiThread { view = board(token("hole", null, column = 40), token("landed", star, column = 70, turn = 90)) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(550)
+        val high = compose.onNodeWithTag(flightTag(thrown), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+
+        assertTrue("$lying grew to $high", high > lying * 2)
+        compose.mainClock.advanceTimeBy(700)
+        assertFalse(compose.shows(hasTestTag(flightTag(thrown))))
     }
 
     @Test

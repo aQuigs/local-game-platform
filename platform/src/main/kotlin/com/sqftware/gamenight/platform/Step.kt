@@ -1,0 +1,40 @@
+package com.sqftware.gamenight.platform
+
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Seat
+import kotlin.time.Duration
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** What takes a match from one state to the next, which from the same state is always the same one. */
+@Serializable
+internal sealed interface Step {
+    /** Null where [match] does not come to this. */
+    fun from(match: Match<*>): Match<*>?
+
+    /** As [Match.play]. */
+    @Serializable
+    @SerialName("made")
+    data class Made(val seat: Seat, val move: Move, val seen: Int, val took: Duration? = null) : Step {
+        override fun from(match: Match<*>) = match.play(seat, move, seen, took)
+
+        override fun toString() = "$seat $move"
+    }
+
+    @Serializable
+    @SerialName("onward")
+    data object Onward : Step {
+        override fun from(match: Match<*>) = match.onward
+
+        override fun toString() = "By itself"
+    }
+
+    @Serializable
+    @SerialName("timeUp")
+    data object TimeUp : Step {
+        override fun from(match: Match<*>) = match.timeUp()
+
+        override fun toString() = "Time up"
+    }
+}
