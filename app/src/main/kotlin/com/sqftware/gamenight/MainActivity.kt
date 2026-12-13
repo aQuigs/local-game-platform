@@ -10,10 +10,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.device.DeviceCues
+import com.sqftware.gamenight.device.DeviceHandling
 import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.NsdDirectory
@@ -41,6 +43,7 @@ import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.transport.lan.page
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
+import com.sqftware.gamenight.ui.table.LocalHandling
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.SavedLook
 
@@ -85,9 +88,12 @@ class MainActivity : ComponentActivity() {
         cues = DeviceCues(window.decorView)
 
         val music = DeviceMusic(applicationContext)
+        val handling = DeviceHandling(applicationContext)
 
         setContent {
-            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues, music) }
+            CompositionLocalProvider(LocalHandling provides handling) {
+                GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues, music) }
+            }
         }
 
         // A link already followed is still the activity's when it is rebuilt, or opened again from the recent apps

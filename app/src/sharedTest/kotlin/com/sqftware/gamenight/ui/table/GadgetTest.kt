@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.platform.Handled
+import com.sqftware.gamenight.platform.Handling
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Control
 import com.sqftware.gamenight.table.Gadget
@@ -18,6 +21,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,10 +45,14 @@ class GadgetTest {
     )
     private val played = mutableListOf<Move>()
 
+    private val handled = MutableSharedFlow<Handled>(extraBufferCapacity = 2)
+
     private fun show() = compose.show {
         val view = TableView(listOf(PileView(id, "Gadget", PileLayout.STACK, listOf(gadget), kind = PieceKind.GADGET)), holdsTaps = false)
 
-        GameTable(TableUi(view, listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to gadget.parts.map { Move.Say(it.word) })), onMove = { _, move -> played += move })
+        CompositionLocalProvider(LocalHandling provides Handling { handled }) {
+            GameTable(TableUi(view, listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to gadget.parts.map { Move.Say(it.word) })), onMove = { _, move -> played += move })
+        }
     }
 
     /** From one place to another, in thousandths of the gadget's height. */
@@ -66,8 +74,8 @@ class GadgetTest {
 
         drag(350 to 550)
         drag(550 to 120, 680 to 250)
-        drag(350 to 850, 350 to 900)
-        drag(150 to 120, 150 to 220)
+        drag(350 to 850, 350 to 940)
+        drag(150 to 120, 220 to 120)
         assertUsed("Press", "Twist", "Pull", "Flick")
     }
 
@@ -76,7 +84,7 @@ class GadgetTest {
         show()
 
         drag(550 to 120, 600 to 125)
-        drag(350 to 850, 350 to 865)
+        drag(350 to 850, 350 to 900)
         drag(150 to 120, 150 to 150)
         assertUsed()
     }
@@ -85,8 +93,20 @@ class GadgetTest {
     fun oneTouchUsesAPartOnce() {
         show()
 
-        drag(350 to 850, 350 to 900, 350 to 850, 350 to 900)
+        drag(350 to 850, 350 to 940, 350 to 850, 350 to 940)
         assertUsed("Pull")
+    }
+
+    @Test
+    fun theWholeDeviceIsTwistedAndShaken() {
+        show()
+        compose.waitUntil { handled.subscriptionCount.value > 0 }
+
+        handled.tryEmit(Handled.TWISTED)
+        compose.waitUntil { played.size == 1 }
+        handled.tryEmit(Handled.SHAKEN)
+        compose.waitUntil { played.size == 2 }
+        assertUsed("Twist", "Shake")
     }
 
     @Test

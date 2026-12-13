@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
-Draws the gadget: a workshop box with a button, a crank, a rope to pull and a lever. Each part is a picture of its own, which
-`#body`, `#press`, `#twist`, `#pull` or `#flick` after the address shows alone, on nothing. Without one they are shown together.
+Draws the gadget: a round toy robot with a nose to smack, a dial on its belly, a ring on its tail and an antenna. Each part is a
+picture of its own, which `#body`, `#press`, `#twist`, `#pull` or `#flick` after the address shows alone, on nothing. Without one
+they are shown together.
 -->
 <style>
     body { margin: 0; background: transparent; }
@@ -9,58 +10,52 @@ Draws the gadget: a workshop box with a button, a crank, a rope to pull and a le
 </style>
 <svg viewBox="0 0 800 1000" xmlns="http://www.w3.org/2000/svg">
     <defs>
-        <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a6fa5"/><stop offset=".55" stop-color="#2f4f7f"/><stop offset="1" stop-color="#1c3357"/></linearGradient>
-        <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf3dd"/><stop offset="1" stop-color="#e2d3ac"/></linearGradient>
-        <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d979c"/><stop offset=".35" stop-color="#f3f6f7"/><stop offset=".7" stop-color="#aab3b7"/><stop offset="1" stop-color="#69737a"/></linearGradient>
-        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d39a5c"/><stop offset=".5" stop-color="#b87a3d"/><stop offset="1" stop-color="#855224"/></linearGradient>
-        <radialGradient id="orange" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ffb070"/><stop offset=".4" stop-color="#f0742a"/><stop offset="1" stop-color="#b8440f"/></radialGradient>
-        <radialGradient id="mustard" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#e2ac2c"/><stop offset="1" stop-color="#a87410"/></radialGradient>
-        <radialGradient id="well" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#14233b"/><stop offset="1" stop-color="#223a5e"/></radialGradient>
-        <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#000" flood-opacity=".45"/></filter>
-        <pattern id="twine" width="22" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="22" height="18" fill="#d9bd8a"/><rect width="22" height="6" fill="#a98450"/></pattern>
+        <radialGradient id="teal" cx=".36" cy=".24" r=".9"><stop offset="0" stop-color="#7fe3d6"/><stop offset=".45" stop-color="#2bb3a6"/><stop offset="1" stop-color="#0e6a68"/></radialGradient>
+        <radialGradient id="coral" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#ffb3a3"/><stop offset=".4" stop-color="#ff6b57"/><stop offset="1" stop-color="#c22f2a"/></radialGradient>
+        <radialGradient id="sun" cx=".38" cy=".28" r=".9"><stop offset="0" stop-color="#fff0a6"/><stop offset=".5" stop-color="#ffc93c"/><stop offset="1" stop-color="#c98a0a"/></radialGradient>
+        <radialGradient id="plum" cx=".36" cy=".28" r=".9"><stop offset="0" stop-color="#d9b3ff"/><stop offset=".5" stop-color="#9457e0"/><stop offset="1" stop-color="#57289c"/></radialGradient>
+        <linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b7f7b"/><stop offset="1" stop-color="#0a4a4a"/></linearGradient>
+        <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000" flood-opacity=".4"/></filter>
     </defs>
 
     <g id="body">
-        <path filter="url(#drop)" fill="url(#blue)" d="M150 60H560L730 230V800Q730 860 670 860H130Q70 860 70 800V140Q70 60 150 60Z"/>
-        <path fill="none" stroke="#9dbbe4" stroke-opacity=".6" stroke-width="6" d="M84 800V142Q84 74 150 74H554L716 236"/>
-        <path fill="url(#cream)" d="M160 110H540L680 250V760Q680 810 630 810H170Q120 810 120 760V150Q120 110 160 110Z"/>
-        <path fill="none" stroke="#b9a678" stroke-width="4" d="M160 110H540L680 250V760Q680 810 630 810H170Q120 810 120 760V150Q120 110 160 110Z"/>
-        <g fill="url(#steel)" stroke="#5c666c" stroke-width="2"><circle cx="158" cy="150" r="13"/><circle cx="158" cy="772" r="13"/><circle cx="642" cy="772" r="13"/><circle cx="530" cy="148" r="13"/></g>
-        <g stroke="#4c555a" stroke-width="4"><path d="M149 145l18 10M150 779l16-14M633 769l18 6M524 140l12 16"/></g>
-        <circle cx="385" cy="540" r="178" fill="url(#well)"/>
-        <circle cx="385" cy="540" r="178" fill="none" stroke="#b9a678" stroke-width="8"/>
-        <circle cx="530" cy="290" r="62" fill="url(#well)"/>
-        <rect x="172" y="200" width="64" height="220" rx="32" fill="url(#well)" stroke="#b9a678" stroke-width="6"/>
-        <rect x="340" y="826" width="120" height="44" rx="20" fill="#14233b"/>
+        <g fill="url(#foot)"><ellipse cx="225" cy="852" rx="92" ry="46"/><ellipse cx="575" cy="852" rx="92" ry="46"/></g>
+        <path filter="url(#drop)" fill="url(#teal)" d="M400 215C590 215 720 350 720 545C720 750 590 880 400 880C210 880 80 750 80 545C80 350 210 215 400 215Z"/>
+        <path fill="none" stroke="#c9fff6" stroke-opacity=".55" stroke-width="12" stroke-linecap="round" d="M140 440C170 340 240 275 330 252"/>
+        <ellipse cx="400" cy="226" rx="66" ry="24" fill="#0a4a4a"/>
+        <g><ellipse cx="236" cy="372" rx="56" ry="62" fill="#fffdf5"/><ellipse cx="564" cy="372" rx="56" ry="62" fill="#fffdf5"/></g>
+        <g fill="#173038"><circle cx="250" cy="384" r="28"/><circle cx="550" cy="384" r="28"/></g>
+        <g fill="#fff"><circle cx="260" cy="373" r="10"/><circle cx="560" cy="373" r="10"/></g>
+        <circle cx="400" cy="515" r="168" fill="#0c5553"/>
+        <circle cx="400" cy="780" r="90" fill="#0c5553"/>
+        <g stroke="#c9fff6" stroke-width="8" stroke-linecap="round"><path d="M292 728l-16-10M508 728l16-10M286 800l-18 4M514 800l18 4"/></g>
+        <rect x="362" y="862" width="76" height="26" rx="13" fill="#0a4a4a"/>
     </g>
 
     <g id="press">
-        <ellipse cx="385" cy="562" rx="146" ry="140" fill="#7d2c08"/>
-        <circle cx="385" cy="536" r="146" fill="url(#orange)"/>
-        <ellipse cx="338" cy="462" rx="64" ry="32" fill="#fff" opacity=".4" transform="rotate(-28 338 462)"/>
+        <ellipse cx="400" cy="534" rx="148" ry="142" fill="#8f1f1d"/>
+        <circle cx="400" cy="508" r="148" fill="url(#coral)"/>
+        <ellipse cx="350" cy="432" rx="62" ry="30" fill="#fff" opacity=".45" transform="rotate(-28 350 432)"/>
     </g>
 
-    <g id="twist" filter="url(#drop)">
-        <path d="M530 290L640 206" stroke="#69737a" stroke-width="42" stroke-linecap="round"/>
-        <path d="M530 286L640 202" stroke="url(#steel)" stroke-width="30" stroke-linecap="round"/>
-        <circle cx="530" cy="290" r="46" fill="url(#steel)" stroke="#5c666c" stroke-width="3"/>
-        <path d="M513 290h34M530 273v34" stroke="#5c666c" stroke-width="7" stroke-linecap="round"/>
-        <circle cx="640" cy="204" r="52" fill="url(#mustard)" stroke="#8d6210" stroke-width="3"/>
-        <ellipse cx="622" cy="184" rx="20" ry="11" fill="#fff" opacity=".5" transform="rotate(-30 622 184)"/>
+    <g id="twist">
+        <circle cx="400" cy="780" r="74" fill="url(#sun)" stroke="#a86f05" stroke-width="10" stroke-dasharray="17 12"/>
+        <circle cx="400" cy="780" r="70" fill="url(#sun)"/>
+        <rect x="386" y="712" width="28" height="136" rx="14" fill="#7a4d00"/>
+        <circle cx="400" cy="734" r="9" fill="#fff0a6"/>
     </g>
 
     <g id="pull">
-        <rect x="386" y="700" width="28" height="206" fill="url(#twine)" stroke="#7d5f35" stroke-width="2" clip-path="inset(148px 0 0 0)"/>
-        <g filter="url(#drop)">
-            <rect x="262" y="896" width="276" height="64" rx="32" fill="url(#wood)" stroke="#6a3f19" stroke-width="3"/>
-            <path d="M290 916q60-10 110 0t110 0M296 940q70 8 120-2t96 4" fill="none" stroke="#7b4a1f" stroke-opacity=".55" stroke-width="4"/>
-        </g>
+        <path d="M400 870V912" stroke="#f4f1e6" stroke-width="14" stroke-linecap="round"/>
+        <ellipse cx="400" cy="944" rx="86" ry="38" fill="none" stroke="#57289c" stroke-width="26"/>
+        <ellipse cx="400" cy="941" rx="86" ry="38" fill="none" stroke="#9457e0" stroke-width="20"/>
     </g>
 
-    <g id="flick" filter="url(#drop)">
-        <rect x="191" y="226" width="26" height="174" rx="13" fill="url(#steel)" stroke="#5c666c" stroke-width="2"/>
-        <rect x="166" y="196" width="76" height="62" rx="26" fill="#23272a"/>
-        <rect x="178" y="204" width="52" height="14" rx="7" fill="#6b7378"/>
+    <g id="flick">
+        <path d="M400 226V110" stroke="#57289c" stroke-width="30" stroke-linecap="round"/>
+        <path d="M396 226V110" stroke="#b98af0" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="400" cy="84" r="62" fill="url(#plum)"/>
+        <ellipse cx="378" cy="58" rx="22" ry="13" fill="#fff" opacity=".5" transform="rotate(-28 378 58)"/>
     </g>
 </svg>
 <script>

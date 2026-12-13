@@ -8,8 +8,8 @@ const WIDE = 800;
 const MOTIONS = {
     PRESS: { far: 0, most: 22 },
     TWIST: { far: 45 },
-    PULL: { far: 30, most: 38 },
-    FLICK: { far: 60, most: 140 },
+    PULL: { far: 80, most: 160 },
+    FLICK: { far: 60, most: 70 },
 };
 
 let parts = [];
@@ -26,7 +26,7 @@ function moved({ part, from }, at) {
     if (part.control === 'PRESS') return most;
     if (part.control === 'TWIST') return (degrees(middle(part), at) - degrees(middle(part), from) + 540) % 360 - 180;
 
-    return Math.min(Math.max(at[1] - from[1], 0), most);
+    return Math.min(part.control === 'FLICK' ? distance(from, at) : Math.max(at[1] - from[1], 0), most);
 }
 
 function lies(part) {
