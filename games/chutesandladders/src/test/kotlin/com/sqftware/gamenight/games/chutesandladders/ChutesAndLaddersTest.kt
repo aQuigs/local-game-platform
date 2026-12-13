@@ -26,7 +26,7 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
 
     /** Every state from where the arrow stops on [number] to where the next player is to spin. */
     private fun ChutesAndLaddersState.spinning(number: Int) =
-        generateSequence(ChutesAndLadders.play(this, turn, spin).copy(degrees = (number - 1) * 60)) { ChutesAndLadders.onward(it) }.toList()
+        generateSequence(ChutesAndLadders.play(this, turn, spin).copy(degrees = ChutesAndLadders.SPINS.entries.first { it.value == number }.key)) { ChutesAndLadders.onward(it) }.toList()
 
     private fun ChutesAndLaddersState.spins(number: Int) = spinning(number).last()
 
@@ -96,7 +96,7 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
         for (square in 1..GOAL) {
             for (seat in List(4, ::Seat)) {
                 val place = middle(square).place(seat)
-                val (across, up) = ((place.column + place.columns / 2 - 6.2) / 10.8).toInt() to ((154.4 - place.row - place.rows) / 14.74).toInt()
+                val (across, up) = ((place.column + place.columns / 2 - 1.8) / 11.67).toInt() to ((121.2 - place.row - place.rows) / 11.68).toInt()
 
                 assertEquals("$square for $seat", middle(square).run { x.toInt() to y.toInt() }, across to up)
             }
@@ -111,12 +111,12 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
         assertTrue(ChutesAndLadders.SPINS.keys.none { (it + 30) % 60 in listOf(0, 1, 2, 3, 57, 58, 59) })
     }
 
-    /** Read off a photo of the board of 2013. */
+    /** Read off a photo of the board of 1979. */
     @Test
     fun theLaddersAndChutesAreThoseOfTheRealBoard() {
         val (ladders, chutes) = RIDES.mapValues { it.value.to }.toList().partition { (from, to) -> to > from }
 
         assertEquals(listOf(1 to 38, 4 to 14, 9 to 31, 21 to 42, 28 to 84, 36 to 44, 51 to 67, 71 to 91, 80 to 100), ladders)
-        assertEquals(listOf(16 to 6, 48 to 26, 49 to 11, 56 to 53, 62 to 19, 64 to 60, 87 to 24, 93 to 73, 95 to 75, 98 to 78), chutes)
+        assertEquals(listOf(16 to 6, 47 to 26, 49 to 11, 56 to 53, 62 to 19, 64 to 60, 87 to 24, 93 to 73, 95 to 75, 98 to 78), chutes)
     }
 }
