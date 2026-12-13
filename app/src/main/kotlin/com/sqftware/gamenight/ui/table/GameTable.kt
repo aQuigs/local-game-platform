@@ -191,7 +191,7 @@ fun GameTable(
             if (rack?.look?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { keep(racks[plan.near.seat].shuffled()) })
             }
-            if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
+            if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && plan.hand.pile.pieces.haveOrders && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->

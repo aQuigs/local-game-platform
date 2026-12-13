@@ -60,6 +60,7 @@ import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.scrabble.Scrabble
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.slapjack.Slapjack
 import com.sqftware.gamenight.games.snap.Snap
 import com.sqftware.gamenight.games.solitaire.Solitaire
@@ -142,6 +143,7 @@ val Catalog: List<Game<*>> = listOf(
     Scrabble,
     Shithead,
     ShutTheBox,
+    SkipBo,
     Slapjack,
     Snap,
     Solitaire,

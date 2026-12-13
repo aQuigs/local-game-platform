@@ -115,9 +115,16 @@ function openPanels(before, page) {
     }
 }
 
-/** Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was dragged did not. */
+/**
+ * Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was dragged did not.
+ * One on a pile that has grown and does not show every card has not left it, but is covered.
+ */
 function moved(before, now) {
     const seen = (piles) => [...piles].flatMap(([key, { cards }]) => cards.filter(({ face }) => face).map((card) => ({ ...card, key })));
+    const isCovered = ({ key }) => {
+        const { count, cards } = now.get(key) ?? { count: 0, cards: [] };
+        return count > Math.max(before.get(key).count, cards.length);
+    };
     const were = seen(before).sort((a, b) => a.isDragged - b.isDragged);
     const take = (isIt) => {
         const at = were.findIndex(isIt);
@@ -126,7 +133,7 @@ function moved(before, now) {
 
     const come = seen(now).filter(({ key, face }) => !take((card) => card.key === key && card.face === face));
 
-    return new Map(come.map(({ node, face }) => [node, take((card) => card.face === face)]));
+    return new Map(come.map(({ node, face }) => [node, take((card) => card.face === face && !isCovered(card))]));
 }
 
 /** What lies in each place for chips, by its key. */

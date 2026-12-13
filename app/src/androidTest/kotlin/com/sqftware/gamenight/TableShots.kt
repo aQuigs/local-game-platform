@@ -51,6 +51,7 @@ import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.solitaire.Column
 import com.sqftware.gamenight.games.solitaire.Hand
 import com.sqftware.gamenight.games.solitaire.Layout
@@ -426,6 +427,17 @@ class TableShots {
             show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = game)
             compose.shoot("game-${game.name.lowercase().replace(' ', '-')}")
         }
+    }
+
+    @Test
+    fun aTurnOfSkipBo() {
+        val two = HandTable(2)
+        SkipBo.shoot(two, "skip-bo") { now ->
+            now.view.piles.count { it.id.name.startsWith("discard") && it.pieces.isNotEmpty() } > 5 && now.moves.count { it is Move.Play && it.to in SkipBo.builds } > 1
+        }
+
+        pick(SkipBo.hand(two.me), 0)
+        compose.shoot("skip-bo-pick")
     }
 
     @Test

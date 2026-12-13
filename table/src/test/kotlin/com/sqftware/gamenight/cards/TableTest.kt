@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.dealtOut
+import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -125,6 +126,15 @@ class TableTest {
         assertEquals(Faces.UP, turned.faces(deck))
         assertEquals(table[deck], turned.viewFor(Seat(1)).first { it.id == deck }.pieces)
         assertEquals(listOf(null, null, null, null), table.viewFor(Seat(1)).first { it.id == deck }.pieces)
+    }
+
+    @Test
+    fun everySeatSeesTheTopCardOfAPileThatShowsItAndNoOther() {
+        val topped = table.turned(hand, Faces.TOP)
+
+        for (seat in seats(2)) {
+            assertEquals(listOf(null) + cards("QS"), topped.viewFor(seat).first { it.id == hand }.pieces)
+        }
     }
 
     @Test

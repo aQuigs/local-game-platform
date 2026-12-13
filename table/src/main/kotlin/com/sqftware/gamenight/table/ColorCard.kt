@@ -16,6 +16,9 @@ enum class Deck(
     /** White, with a band of color across the top and the foot. */
     BANDED,
 
+    /** White, with a large number across the middle, in one color for each four of them. */
+    NUMERAL,
+
     /** In a frame, as posters were in the 1920s. */
     DECO(isAllFace = true),
 
@@ -92,3 +95,5 @@ data class ColorCard(val sign: CardSign, val number: Int = 0, val color: CardCol
         val numbers = 0..20
     }
 }
+
+val ColorCard.isWild: Boolean get() = sign == CardSign.WILD
