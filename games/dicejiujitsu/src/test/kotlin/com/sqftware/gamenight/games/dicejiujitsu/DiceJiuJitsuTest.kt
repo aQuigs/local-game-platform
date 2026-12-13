@@ -202,6 +202,7 @@ class DiceJiuJitsuTest {
         fun DiceJiuJitsuState.taking() = step as Step.Taking
 
         val numbers = withLuck(jack(FOUR, TWENTY)) { it.taking().dice.first().number < it.taking().dice.last().number }
+        assertEquals("takes one of the lowest from ${b.named}'s graveyard", numbers.said?.text)
         val lowest = numbers.taking().dice.first().sort
         assertEquals(listOf(Move.Play(raised, listOf(0), graveyard(a), word = "Take")), numbers.moves(a))
         val took = numbers.plays(a, numbers.moves(a).single())

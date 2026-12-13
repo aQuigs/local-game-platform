@@ -327,7 +327,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
             return copy(said = Notice("has an empty graveyard", by.other)).next()
         }
 
-        return next.copy(step = Step.Taking(thrown.sortedBy { it.number }), said = Notice("takes one of the lowest", by))
+        return next.copy(step = Step.Taking(thrown.sortedBy { it.number }), said = Notice("takes one of the lowest from ${by.other.named}'s graveyard", by))
     }
 
     private fun DiceJiuJitsuState.squareOffFrom(owner: Seat) =
