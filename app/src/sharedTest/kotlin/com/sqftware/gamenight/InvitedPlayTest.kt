@@ -1,11 +1,14 @@
 package com.sqftware.gamenight
 
+import android.content.Context
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.copiedText
 import com.sqftware.gamenight.ui.home.INVITE_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -103,6 +106,7 @@ class InvitedPlayTest : PhonesNearby() {
         val bea = phone("Bea")
         ann.hostsWar()
         bea.joins()
+        phone("Cy").joins()
         ann.deals()
         show(ann)
 
@@ -111,6 +115,9 @@ class InvitedPlayTest : PhonesNearby() {
         tap("Invite friends elsewhere")
         awaitText("Share invite")
         shoot("invite-back")
+        tap("Copy everyone's links")
+        val message = ApplicationProvider.getApplicationContext<Context>().copiedText()
+        assertEquals(listOf("Tap your own link to get back to the game:", "Bea: ", "Cy: "), message.lines().map { it.substringBefore("invite:") })
         val invite = ann.inviteShown()
         goOutOfRange()
         await("Bea to lose the line") { bea.visit().returning }
@@ -120,6 +127,10 @@ class InvitedPlayTest : PhonesNearby() {
         tap("Join")
 
         await("Bea's seat") { bea.link()?.seat == Seat(1) }
+
+        val tablet = phone("Cy's tablet")
+        tablet.does { visit(checkNotNull(tableAt(message.lines().last()))) }
+        await("Cy's seat") { tablet.link()?.seat == Seat(2) }
     }
 
     @Test

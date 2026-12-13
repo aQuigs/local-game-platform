@@ -337,6 +337,7 @@ class RoomTest {
         ann.take(2, seen = 0)
 
         assertEquals(Parting.UNDER_WAY, join("Stranger").parted())
+        assertEquals(Parting.UNDER_WAY, join("Bea", key = "a guess").parted())
 
         val back = join("Bea again", key)
 
@@ -344,21 +345,42 @@ class RoomTest {
         assertEquals(listOf(1, 2), back.link().showing(8).takes)
     }
 
-    /** As one who comes back by a link in a browser, which kept the key for the last address alone. */
     @Test
-    fun aGuestWithoutItsKeyComesBackByNameOnceItIsAway() = runTest {
+    fun aGuestComesBackOnAnotherDeviceByThePassTheHostGivesIt() = runTest {
+        val bea = seated("Bea")
+        val key = bea.guest.visit.value.key
+        val (name, pass) = room.passes.single()
+        room.deal()
+        bea.link()
+
+        val back = backgroundScope.join(room, "Bea", pass = pass)
+
+        assertEquals("Bea", name)
+        assertEquals(Seat(1), back.link().seat)
+        assertEquals("the device it was at", Parting.UNDER_WAY, join("Bea", key).parted())
+        assertEquals("as often as it is used", Seat(1), backgroundScope.join(room, "Bea", pass = pass).link().seat)
+    }
+
+    /** As one who taps their own link on the device they played on, which keeps what it knows of the game by its key. */
+    @Test
+    fun aGuestWhoHasItsKeyKeepsItWhateverPassItBrings() = runTest {
         val bea = seated("Bea")
         val key = bea.guest.visit.value.key
         room.deal()
-        bea.link()
-        assertEquals("while Bea is there", Parting.UNDER_WAY, join("Bea").parted())
 
-        bea.guestEnd.close()
-        bea.parted()
-        val back = join(" bea", key = "to another table")
+        val back = backgroundScope.join(room, "Bea", key, pass = room.passes.single().second)
 
-        assertEquals(Seat(1), back.link().seat)
-        assertEquals("the device it was at", Parting.UNDER_WAY, join("Bea", key).parted())
+        back.link()
+        assertEquals(key, back.guest.visit.value.key)
+    }
+
+    @Test
+    fun aPassTakesNobodysSeatBetweenGames() = runTest {
+        seated("Bea")
+
+        backgroundScope.join(room, "Bea", pass = room.passes.single().second)
+
+        assertEquals(listOf("Ann", "Bea", "Bea 2"), room.place.first { it.players.size == 3 }.players)
     }
 
     @Test

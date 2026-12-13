@@ -52,9 +52,9 @@ data class Visit(
 
 /**
  * A player on a device that is not the host's. It trusts the host with the game, not with its own screen: what it reads
- * out is cut to fit, and a table that names a seat nobody has is one it cannot read.
+ * out is cut to fit, and a table that names a seat nobody has is one it cannot read. The host may have given it a [pass] to a seat.
  */
-class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
+class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pass: String? = null) {
     private inner class Link(val match: Int, override val seat: Seat, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
         private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
@@ -231,7 +231,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic) {
         // Moves meant for a line that went down are sent ahead of asking for a seat, and so come to nothing: the table may
         // have moved on since
         launch { for (message in outbox) line.send(message) }
-        outbox.trySend(FromGuest.Join(PROTOCOL, TABLE_WIRE, name, key).written())
+        // No pass once it has a key, or two devices with one pass would take the seat from each other for good
+        outbox.trySend(FromGuest.Join(PROTOCOL, TABLE_WIRE, name, key, pass.takeIf { standing.value.key == null }).written())
 
         line.incoming.takeWhile { text -> readFromHost(text)?.let { heard(it) } ?: passedOver(text) }.collect()
         coroutineContext.cancelChildren()

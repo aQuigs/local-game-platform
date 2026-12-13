@@ -157,6 +157,18 @@ class VisitedTableTest {
         assertEquals(found(), near.table.table)
     }
 
+    /** The pass that led here goes stale once its guest has been seated anew, where the key does not. */
+    @Test
+    fun aGuestWhoCameByAPassComesBackByItsKey() = atAnnsTable {
+        visit(found().copy(pass = "stale"))
+        seatCy()
+        ann.deal()
+        runCurrent()
+        losesTheTable()
+
+        assertEquals(Seat(1), visit(visits.rejoinable.first()).now.place?.seat)
+    }
+
     @Test
     fun aSeatIsStillOfferedAfterAnInviteToATableItsHostHasClosed() = atAnnsTable {
         visit()

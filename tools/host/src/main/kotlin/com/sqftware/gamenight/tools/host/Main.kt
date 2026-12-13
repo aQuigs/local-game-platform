@@ -16,6 +16,8 @@ import kotlin.random.Random
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 private val PAUSE = 300.milliseconds
@@ -45,6 +47,10 @@ fun main(args: Array<String>) {
         hostOverLan(room::serve, port, browsers) { opened ->
             internet.open(Sign(args[0], game.name), address = null, room::serve) { invite ->
                 println("Hosting ${game.name} on port $opened, and by invite at $invite")
+                launch {
+                    room.place.first { it.link != null }
+                    room.passes.forEach { (name, pass) -> println("$name's own link: ${internet.inviteBack(invite, name, pass)}") }
+                }
                 playAsHost(room, players, PAUSE, REST, ::println)
             }
         }

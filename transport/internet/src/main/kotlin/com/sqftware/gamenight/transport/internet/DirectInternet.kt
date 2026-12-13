@@ -58,7 +58,9 @@ class DirectInternet(
         }
     }
 
-    override fun tableAt(typed: String): OpenTable? = Invite.read(typed)?.let { OpenTable(it.code, it.sign, far = true, at = it.secret.contentToString()) }
+    override fun tableAt(typed: String): OpenTable? = Invite.read(typed)?.let { OpenTable(it.code, it.sign, far = true, at = it.secret.contentToString(), pass = passIn(typed)) }
+
+    override fun inviteBack(invite: String, player: String, pass: String): String = invite.withPass(player, pass)
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         val invite = Invite.read(table.id) ?: throw IOException("No invite leads to ${table.id}")

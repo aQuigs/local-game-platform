@@ -13,6 +13,7 @@ import com.sqftware.gamenight.platform.parted
 import com.sqftware.gamenight.platform.place
 import com.sqftware.gamenight.platform.visit
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.transport.socket.UnreachableException
 import com.sqftware.gamenight.transport.socket.freePort
 import com.sqftware.gamenight.transport.socket.visitOverSocket
@@ -110,9 +111,10 @@ class DirectInternetTest {
 
                 networks.value = "away"
                 assertEquals(Invitation.Opening, invites.receive())
-                val (back) = visit(moving, moving.tableAt((invites.receive() as Invitation.Open).code)!!, "Bea")
+                val own = moving.inviteBack((invites.receive() as Invitation.Open).code, "Bea", room.passes.single().second)
+                val (back) = visit(moving, moving.tableAt(own)!!, "Bea")
 
-                assertEquals(listOf("Ann", "Bea"), back.place().players)
+                assertEquals(Seat(1), back.place().seat)
             }
             coroutineContext.cancelChildren()
         }

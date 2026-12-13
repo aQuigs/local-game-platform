@@ -151,7 +151,11 @@
 
     <string name="invite">Invite friends elsewhere</string>
     <string name="invite_back">Invite players back</string>
-    <string name="invite_back_text">Anyone who dropped out of this game gets their seat back, on any network. In a browser, they enter the name they had at the table.</string>
+    <string name="invite_back_text">Players who dropped out of this game get their seats back, on any network.</string>
+    <string name="invite_own">A player\'s own link opens their seat, in the app or a browser. Tap to copy:</string>
+    <string name="invite_own_how">To get a link for each player, tap “Invite friends elsewhere”.</string>
+    <string name="invite_own_all">Copy everyone\'s links</string>
+    <string name="invite_own_message">Tap your own link to get back to the game:</string>
     <string name="invite_opening">Getting an invite ready…</string>
     <string name="invite_share">Share invite</string>
     <string name="invite_router_shut">Your router did not let Game Night open a port for friends elsewhere. You can open it yourself: in your router\'s settings, forward TCP port %1$d to %2$s. Then enter your public address.</string>
@@ -226,7 +230,7 @@
     <string name="reconnecting">Reconnecting…</string>
     <string name="parted_full">%1$s is full.</string>
     <string name="parted_under_way">A game is under way at %1$s.</string>
-    <string name="parted_under_way_advice">You can join once %1$s is back in the lobby. If you were in this game, try again in a few seconds with the name you had at the table.</string>
+    <string name="parted_under_way_advice">You can join once %1$s is back in the lobby. If you were in this game, ask %1$s for your own link back to it.</string>
     <string name="parted_other_version">This phone and %1$s\'s have different versions of Game Night.</string>
     <string name="parted_other_version_advice">Update Game Night on both phones.</string>
     <string name="parted_ended">%1$s closed the table.</string>

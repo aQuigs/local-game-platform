@@ -49,6 +49,9 @@ class OldInviteException : IOException("The table is not the one invited to")
 
 /** How a table is opened to devices anywhere. */
 interface Internet : Route {
+    /** The [invite] for [player] alone, whom it brings back to the seat that [pass] opens. */
+    fun inviteBack(invite: String, player: String, pass: String): String
+
     /**
      * Opens a table for as long as [whileOpen] runs, handing [serve] a line to each device that comes with the invite
      * [whileOpen] is given. The router is asked to let them in, or failing that a relay, unless its owner has seen to that and says its [address].

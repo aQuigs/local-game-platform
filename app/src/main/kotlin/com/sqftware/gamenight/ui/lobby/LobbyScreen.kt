@@ -137,14 +137,45 @@ fun HostLobby(
     }
 }
 
-/** Over a game under way, for its players to come back to it, as when a phone has changed networks. */
+/** Over a game under way, for its players to come back to it, as when a phone has changed networks. [own] has each player's own link, by name. */
 @Composable
-fun InviteBack(ways: WaysIn, onClose: () -> Unit) = OverAll(onClose) { close ->
+fun InviteBack(ways: WaysIn, own: List<Pair<String, String>>, onClose: () -> Unit) = OverAll(onClose) { close ->
     Page(footer = { close() }) {
         PageTitle(stringResource(R.string.invite_back))
         Text(stringResource(R.string.invite_back_text), style = MaterialTheme.typography.bodyLarge)
         Joining(ways)
+
+        if (own.isNotEmpty()) {
+            OwnLinks(own)
+        } else if (ways.invitation == null) {
+            Caption(stringResource(R.string.invite_own_how))
+        }
     }
+}
+
+@Composable
+private fun OwnLinks(links: List<Pair<String, String>>) {
+    val context = LocalContext.current
+    val message = stringResource(R.string.invite_own_message)
+
+    Caption(stringResource(R.string.invite_own))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((player, link) in links) {
+            CopyChip(player, link)
+        }
+    }
+    OutlinedButton(onClick = { context.copy(links.joinToString("\n", "$message\n") { (player, link) -> "$player: $link" }) }) { Text(stringResource(R.string.invite_own_all)) }
+}
+
+@Composable
+private fun CopyChip(label: String, copied: String) {
+    val context = LocalContext.current
+
+    AssistChip(
+        onClick = { context.copy(copied) },
+        label = { Text(label) },
+        trailingIcon = { Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.copy), Modifier.size(AssistChipDefaults.IconSize)) },
+    )
 }
 
 @Composable
@@ -167,17 +198,11 @@ private fun Joining(ways: WaysIn) {
 private fun Addresses(words: String, addresses: List<String>) {
     if (addresses.isEmpty()) return
 
-    val context = LocalContext.current
-
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Caption(words)
 
         for (address in addresses) {
-            AssistChip(
-                onClick = { context.copy(address) },
-                label = { Text(address) },
-                trailingIcon = { Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.copy), Modifier.size(AssistChipDefaults.IconSize)) },
-            )
+            CopyChip(address, address)
         }
     }
 }

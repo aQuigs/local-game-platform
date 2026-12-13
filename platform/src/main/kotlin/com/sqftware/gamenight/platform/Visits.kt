@@ -36,7 +36,7 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
         // A guest who left the Wi-Fi comes back by an invite, which looks like another table
         val sameHosts = inGame.value?.takeIf { table.sign != null && it.table.sign?.host == table.sign.host }
 
-        return VisitedTable(latest, (last ?: sameHosts)?.key) { follow(it, table.id) }
+        return VisitedTable(latest.copy(pass = table.pass), (last ?: sameHosts)?.key) { follow(it, table.id) }
     }
 
     /** Remembers how [visited] stands at its table, which was asked for by [id]. */

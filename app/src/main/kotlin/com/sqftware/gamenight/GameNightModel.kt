@@ -9,6 +9,7 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
+import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
@@ -357,6 +358,10 @@ class GameNightModel(
     fun invite(hosting: Screen.Hosting, address: PublicAddress?) {
         viewModelScope.launch { hosting.table.invite(internet, address) }
     }
+
+    /** The link for each guest at [hosting]'s table that brings them back to their seat, by name, once there is an invite. */
+    fun ownInvites(hosting: Screen.Hosting, invitation: Invitation?): List<Pair<String, String>> =
+        (invitation as? Invitation.Open)?.let { open -> hosting.table.passes.map { (name, pass) -> name to internet.inviteBack(open.code, name, pass) } }.orEmpty()
 
     fun find(linked: String) = show(Screen.Finding(neighborhood.search(), linked))
 

@@ -250,7 +250,11 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             WithSettings(model) {
                 TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
             }
-            if (isInviting) InviteBack(waysIn(screen, model), onClose = { isInviting = false })
+            if (isInviting) {
+                val ways = waysIn(screen, model)
+
+                InviteBack(ways, model.ownInvites(screen, ways.invitation), onClose = { isInviting = false })
+            }
         }
 
         // Before the ballot, which stays open underneath until the winner is played

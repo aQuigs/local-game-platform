@@ -41,6 +41,9 @@ class HostedTable(
 
     val night: Night get() = room.night
 
+    /** As [Room.passes]. */
+    val passes: List<Pair<String, String>> get() = room.passes
+
     /** As [Room.seated]. */
     val seated: Int get() = room.seated
 

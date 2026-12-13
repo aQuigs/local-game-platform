@@ -113,8 +113,11 @@ class Room(
         fun hangUp() = serving.launch { connection.close() }
     }
 
-    /** The host has no [key], and no [line]. [votes] are the names of the games it would like next. */
-    private data class Member(val name: String, val key: String?, val line: Line?, val votes: Set<String> = emptySet()) {
+    /**
+     * The host has no [key], and no [line]. [votes] are the names of the games it would like next. The [pass] is for the host to give a
+     * guest who comes back without the key, as in another browser.
+     */
+    private data class Member(val name: String, val key: String?, val line: Line?, val votes: Set<String> = emptySet(), val pass: String = UUID.randomUUID().toString()) {
         val here get() = key == null || line != null
     }
 
@@ -148,11 +151,11 @@ class Room(
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
 
-        /** The seat of the guest who has its key, or who goes by the name of one who is away: a player who comes back by a link in a browser, or on another device, has no key. */
+        /** A pass is good only during a game: between games, the device whose seat it took would come back as someone else. */
         fun seatKeptFor(join: FromGuest.Join): Int {
             val own = members.indexOfFirst { it.key != null && it.key == join.key }
 
-            return if (own >= 0) own else members.indexOfFirst { !it.here && it.name.equals(join.name.shown(), ignoreCase = true) }
+            return if (own >= 0 || dealt == null) own else members.indexOfFirst { it.key != null && it.pass == join.pass }
         }
 
         fun with(seat: Int, change: Member.() -> Member) = copy(members = members.toMutableList().also { it[seat] = it[seat].change() })
@@ -178,6 +181,9 @@ class Room(
     val place: Flow<Place> = seating.map { now ->
         Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.night.standings, now.dealt?.let { matchName(id, it.number) }, now.look, now.ballot)
     }.distinctUntilChanged()
+
+    /** Each guest's name, and what opens their seat on any device while a game is on. */
+    val passes: List<Pair<String, String>> get() = seating.value.members.filter { it.key != null }.map { it.name to it.pass }
 
     /** How many a game would be dealt to now. */
     val seated: Int get() = seating.value.withoutTheGone().members.size

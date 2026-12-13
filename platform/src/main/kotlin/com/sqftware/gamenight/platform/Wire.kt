@@ -47,14 +47,14 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 71
+const val TABLE_WIRE = 72
 
 @Serializable
 internal sealed interface FromGuest {
-    /** Asks for a seat, or with its [key] for the one held before. */
+    /** Asks for a seat, or with its [key] for the one held before. The host gives a player who is without it a [pass] to that seat. */
     @Serializable
     @SerialName("join")
-    data class Join(val protocol: Int, val wire: Int, val name: String, val key: String? = null) : FromGuest
+    data class Join(val protocol: Int, val wire: Int, val name: String, val key: String? = null, val pass: String? = null) : FromGuest
 
     /** In a race, the move was made [after] so many milliseconds. */
     @Serializable
