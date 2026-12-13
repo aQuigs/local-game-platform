@@ -146,7 +146,7 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
             for (half in halves) {
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(Gap)).background(colors.cardFace)) {
                     Cells("", Modifier.weight(1f).fillMaxWidth().ruled(colors.cardInk), bold = false) { seat, across ->
-                        Words(seat.name, across.alpha(if (seat.away) PENCIL else 1f), TextAlign.Center, bold = seat.toAct)
+                        Words(seat.name, across.background(if (seat.toAct) colors.playable else Color.Transparent).alpha(if (seat.away) PENCIL else 1f), TextAlign.Center, bold = seat.toAct)
                     }
                     half.forEach { Line(it, Modifier.weight(1f).fillMaxWidth()) }
                     // As tall as the other half

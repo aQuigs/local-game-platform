@@ -35,7 +35,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
 - Everyone at a table shares one chat, which its host keeps until the table closes. What someone else says pops up at the top for a few seconds, without a sound.
 - A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. After that the home screen offers it, even if the app was killed. The host can end a game and keep the table.
-- The app stays at its table while out of sight, and says so in a notification if its player allows.
+- The app stays at its table while out of sight, and says so in a notification if its player allows. Another calls them back when it's their turn, and at each reminder.
 - Everyone at a table sees the look its host likes.
 - The host keeps the night's scoreboard from table to table, until it is cleared, the app closes or six hours pass without a game. Each phone keeps its own player's stats. Games at one phone count for nobody.
 - An update is offered at home, never at a table.

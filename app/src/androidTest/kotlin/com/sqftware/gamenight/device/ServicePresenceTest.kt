@@ -1,12 +1,11 @@
 package com.sqftware.gamenight.device
 
-import android.app.Notification
-import android.app.NotificationManager
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.allowNotifications
+import com.sqftware.gamenight.notices
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.Stay
@@ -35,8 +34,7 @@ class ServicePresenceTest {
     @Before
     fun asAPlayerWhoSaidYes() = allowNotifications()
 
-    private fun said(): List<String> = context.getSystemService(NotificationManager::class.java).activeNotifications
-        .map { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
+    private fun said() = context.notices()
 
     private fun awaitSaid(vararg lines: String) = compose.waitUntil("the device to say ${lines.toList()}, not ${said()}", 5_000) { said() == lines.toList() }
 
