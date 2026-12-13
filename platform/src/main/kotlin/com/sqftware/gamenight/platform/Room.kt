@@ -67,7 +67,8 @@ internal fun matchName(key: String, number: Int) = "$key $number"
 
 /**
  * A table of players gathered on the host's device, and the games they play, one after another. The host's own player has seat 0. A guest is
- * sent only where it stands and what its own seat may see, so nothing hidden from a player ever leaves this device.
+ * sent only where it stands and what its own seat may see, so nothing hidden from a player ever leaves this device. Each game is [saved].
+ * An [unfinished] one goes on at once, with the seat of every guest kept for them to come back to.
  */
 class Room(
     game: Game<*>,
@@ -81,6 +82,8 @@ class Room(
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val pace: Pace = Pace.UNHURRIED,
     private val stock: Stock = Stock(),
+    private val saved: SavedGame = SavedGame(),
+    unfinished: KeptGame? = null,
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
         private val calls = AtomicInteger()
@@ -166,8 +169,23 @@ class Room(
         fun withoutVotes() = copy(members = members.map { it.copy(votes = emptySet()) }, voting = null)
     }
 
-    private val id = UUID.randomUUID().toString()
-    private val seating = MutableStateFlow(Seating(listOf(Member(host.shown(), key = null, line = null)), game, rules, look, night = night.at(now())))
+    private val id = unfinished?.table?.id ?: UUID.randomUUID().toString()
+    private val seating = MutableStateFlow(
+        Seating(
+            unfinished?.table?.members?.map { Member(it.name, it.key, line = null, pass = it.pass) } ?: listOf(Member(host.shown(), key = null, line = null)),
+            game,
+            rules,
+            look,
+            night = night.at(now()),
+        ),
+    )
+
+    init {
+        unfinished?.table?.run {
+            val dealt = Dealt(number, hosted(number, unfinished))
+            seating.update { it.copy(dealt = dealt, deals = number) }
+        }
+    }
 
     private val said = MutableStateFlow(emptyList<Remark>())
 
@@ -197,11 +215,15 @@ class Room(
     private fun dealt(now: Seating): Seating {
         val staying = now.withoutTheGone().withoutVotes()
         val number = now.deals + 1
-        val match = stock.deal(now.game, staying.members.size, now.rules, seeds())
-        val hosted = HostedMatch(match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { over(number, it) })
+        val deal = stock.deal(now.game, staying.members.size, now.rules, seeds())
 
-        return staying.copy(dealt = Dealt(number, hosted), deals = number)
+        return staying.copy(dealt = Dealt(number, hosted(number, saved.keep(deal, staying.kept(number)))), deals = number)
     }
+
+    private fun hosted(number: Int, game: KeptGame) =
+        HostedMatch(game.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { over(number, it) }, game.log)
+
+    private fun Seating.kept(number: Int) = KeptTable(id, number, members.map { KeptMember(it.name, it.key, it.pass) })
 
     /** The host's own player needs no asking, with no line for a move to be on its way along. */
     private suspend fun hearOut(match: Int, rivals: Set<Seat>, upTo: Moment) =
@@ -297,6 +319,7 @@ class Room(
 
         if (refusal == null) {
             before.members.getOrNull(before.seatKeptFor(join))?.line?.hangUp()
+            seating.value.run { if (dealt != null) saved.seat(kept(dealt.number)) }
         }
 
         return refusal

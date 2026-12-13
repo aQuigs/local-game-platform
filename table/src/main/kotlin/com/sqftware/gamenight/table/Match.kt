@@ -85,7 +85,10 @@ class Match<S> private constructor(
     /** Whether seats now race to make a move, so that the order of all their moves matters. */
     val isRace: Boolean get() = isPrompted && game.isContested(state)
 
-    /** The match after what happens next by itself, if anything does. */
+    /** Whether something happens next by itself. */
+    val goesOnward: Boolean get() = next != null
+
+    /** The match after that, if so. */
     val onward: Match<S>? get() = next?.let { then(it) }
 
     /** How long everyone has to see this before that happens. */

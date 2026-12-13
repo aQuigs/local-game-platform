@@ -31,14 +31,12 @@ internal val LONGEST_WAIT = 300.milliseconds
 @Serializable
 internal data class Moment(val since: Int, val after: Long)
 
-/** Runs this match on this device alone, and answers with a link to each of its seats. [onOver] is told once how it ends. */
-fun Match<*>.hosted(pace: Pace = Pace.UNHURRIED, isPutAway: () -> Boolean = { false }, onOver: (Outcome) -> Unit = {}): List<SeatLink> =
-    HostedMatch(onOnePhone(), pace = pace, isPutAway = isPutAway, onOver = onOver).links
-
 /**
  * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get
  * here in, or whoever hosts would win: each is held until [hearOut] has heard from its rivals on anything they did up to that
  * [Moment]. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends.
+ *
+ * One that was cut short goes on from its [changes], with all of any time that was running.
  */
 internal class HostedMatch(
     match: Match<*>,
@@ -47,6 +45,7 @@ internal class HostedMatch(
     private val pace: Pace = Pace.UNHURRIED,
     private val isPutAway: () -> Boolean = { false },
     private val onOver: (Outcome) -> Unit = {},
+    private val changes: GameLog = GameLog(match),
 ) {
     private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
@@ -56,10 +55,8 @@ internal class HostedMatch(
     private val lock = Any()
 
     // Both only under the lock: when each version was first shown, and the moves of a race yet to be played
-    private val shown = mutableListOf(clock.markNow())
+    private val shown = clock.markNow().let { now -> MutableList(match.version + 1) { now } }
     private val held = mutableListOf<Held>()
-
-    private val changes = GameLog().apply { add("Dealt", match) }
 
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink {
@@ -94,7 +91,7 @@ internal class HostedMatch(
             // As a second tap before the first is played would be
             !match.accepts(seat, move, seen) || held.any { it.seat == seat && (it.move == move || !match.standsAlone(seat, move)) } -> Unit
             match.isRace -> hold(seat, move, seen, after)
-            else -> make(seat, move, seen)
+            else -> take(Step.Made(seat, move, seen))
         }
     }
 
@@ -125,38 +122,35 @@ internal class HostedMatch(
         if (heard in held) {
             held.filter { it.made <= heard.made }.sortedBy { it.made }.forEach {
                 held -= it
-                make(it.seat, it.move, it.seen, it.took)
+                take(Step.Made(it.seat, it.move, it.seen, it.took))
             }
         }
     }
 
-    private fun make(seat: Seat, move: Move, seen: Int, took: Duration? = null) {
-        current.value.play(seat, move, seen, took)?.let { reach(it, "$seat $move") }
-    }
+    private fun take(step: Step) {
+        val next = step.from(current.value) ?: return
 
-    private fun reach(next: Match<*>, cause: String) {
-        changes.add(cause, next)
+        changes.add(step, next)
         shown += clock.markNow()
         current.value = next
         // What has gone stale is not to keep its seat from moving
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
         // Only the last move of all leads to an outcome, since nothing is legal after it
         next.outcome?.let(onOver)
-        runTimer()
+        if (next.timerSince == next.version) runTimer()
         goOnward()
     }
 
-    /** The one that has just begun, if one has. */
     private fun runTimer() {
         val match = current.value
-        val lasts = match.timer.takeIf { match.timerSince == match.version } ?: return
+        val lasts = match.timer ?: return
 
         fun end(isLate: Boolean) {
             when {
-                current.value.timerSince != match.version -> Unit
+                current.value.timerSince != match.timerSince -> Unit
                 // What was made in time may be as long on its way, and then as long held
                 current.value.isRace && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
-                else -> reach(current.value.timeUp(), "Time up")
+                else -> take(Step.TimeUp)
             }
         }
 
@@ -167,7 +161,7 @@ internal class HostedMatch(
     private fun goOnward() {
         val match = current.value
 
-        match.onward?.let { next -> goOnAfter(match.pause) { if (current.value === match) reach(next, "By itself") } }
+        if (match.goesOnward) goOnAfter(match.pause) { if (current.value === match) take(Step.Onward) }
     }
 
     private fun goOnAfter(pause: Duration, next: () -> Unit) = pace.after(pause) { synchronized(lock) { if (!isPutAway()) next() } }

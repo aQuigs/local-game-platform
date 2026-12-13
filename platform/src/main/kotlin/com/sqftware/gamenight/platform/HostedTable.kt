@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 
 /**
  * A table this device hosts for those nearby, and for friends elsewhere once they are [invite]d. It is open while [stay]
- * runs, until the host [leave]s.
+ * runs, until the host [leave]s. [saved] and [unfinished] are as for a [Room].
  */
 class HostedTable(
     game: Game<*>,
@@ -26,8 +26,10 @@ class HostedTable(
     look: Map<String, String> = emptyMap(),
     pace: Pace = Pace.UNHURRIED,
     stock: Stock = Stock(),
+    saved: SavedGame = SavedGame(),
+    unfinished: KeptGame? = null,
 ) {
-    private val room = Room(game, host, rules, seeds, night, look, pace = pace, stock = stock)
+    private val room = Room(game, host, rules, seeds, night, look, pace = pace, stock = stock, saved = saved, unfinished = unfinished)
     private val left = Job()
     private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())
