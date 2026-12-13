@@ -1,5 +1,5 @@
 import { DEEDS } from './deeds.js';
-import { PRINTS } from './prints.js';
+import { PRINTS, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -438,15 +438,12 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-// The sheets of pictures, each with how many are across and down, in the order that the app's PictureFaces has them
-const TOKENS = [['tokens', 6, 15], ['chutespawns', 4, 1]];
-
 function drawToken(pile, position, looks = '') {
     const { picture, held = picture, turn = 0 } = pile.pieces[position];
     const shown = looks.includes('picked') ? held : picture;
-    const [sheet, across, down] = TOKENS[Math.floor(shown / 1000)];
+    const [sheet, across, down] = TOKENS.sheets[Math.floor(shown / TOKENS.room)];
 
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${sheetAt(sheet, shown % 1000, across, down)}; rotate: ${turn}deg` }));
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${sheetAt(sheet, shown % TOKENS.room, across, down)}; rotate: ${turn}deg` }));
 }
 
 // In the order of their columns in cars.webp, with the heads of pegs after them

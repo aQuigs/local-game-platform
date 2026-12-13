@@ -22,9 +22,17 @@ import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 
-/** The first has what games share, and any other is one game's own, so that its look is easy to replace: its pictures are numbered from the next thousand up. */
-private val tokens = listOf(PictureSheet(R.drawable.tokens, columns = 6, rows = 15), PictureSheet(R.drawable.chutespawns, columns = 4))
+private val tokens = TokenSheet.entries.map { sheet ->
+    val file = when (sheet) {
+        TokenSheet.TOKENS -> R.drawable.tokens
+        TokenSheet.CHUTESPAWNS -> R.drawable.chutespawns
+        TokenSheet.CANDYPAWNS -> R.drawable.candypawns
+    }
+
+    PictureSheet(file, sheet.columns, sheet.rows)
+}
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 4)
 private val back = PictureSheet(R.drawable.picturecardback)
 private val mansion = PictureSheet(R.drawable.mansion)
@@ -38,6 +46,7 @@ private val bedroom = PictureSheet(R.drawable.bedroom)
 private val perfection = PictureSheet(R.drawable.perfection)
 private val slides = PictureSheet(R.drawable.slides)
 private val chutes = PictureSheet(R.drawable.chutes)
+private val candyland = PictureSheet(R.drawable.candyland)
 
 private val pouch = PictureSheet(R.drawable.pouch)
 
@@ -51,9 +60,9 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val token = piece as? Token ?: return
         val said = token.name.shown().takeIf { speaks }
-        val sheet = tokens.getOrNull(token.picture / 1000) ?: return
+        val sheet = tokens.getOrNull(token.picture / TokenSheet.ROOM) ?: return
 
-        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.rotate(token.turn.toFloat()).pictured(sheet, token.picture % 1000))
+        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.rotate(token.turn.toFloat()).pictured(sheet, token.picture % TokenSheet.ROOM))
     }
 }
 
@@ -102,5 +111,6 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.PERFECTION -> pictured(perfection)
     PrintedBoard.SLIDES -> pictured(slides)
     PrintedBoard.CHUTES -> pictured(chutes)
+    PrintedBoard.CANDYLAND -> pictured(candyland)
     PrintedBoard.STUDIO -> studio()
 }

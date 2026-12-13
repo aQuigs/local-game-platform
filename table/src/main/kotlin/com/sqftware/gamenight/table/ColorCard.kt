@@ -51,6 +51,9 @@ enum class Deck(
 
     /** How far a pawn goes. */
     PACE(isAllFace = true),
+
+    /** A square of a color, or two, or a piece of candy. */
+    CANDY(isAllFace = true),
 }
 
 enum class CardColor {

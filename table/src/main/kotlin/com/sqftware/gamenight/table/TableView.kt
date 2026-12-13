@@ -189,6 +189,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** Ten by ten squares with chutes and ladders between them, and bare table under it with a spinner, for its [Arrow], and room for pawns that are yet to start. */
     CHUTES(120, 158, isFramed = false, abreast = 8),
 
+    /** A path of colors through a land of candy, and bare table under it for the cards and for pawns that are yet to start. */
+    CANDYLAND(120, 152, isFramed = false, abreast = 8),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 }

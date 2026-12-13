@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.chutesandladders
 import com.sqftware.gamenight.table.Arrow
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
@@ -19,7 +18,6 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -80,8 +78,6 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
 
     internal val spinner = PileId("spinner")
     internal val spin = Move.Say("Spin", at = listOf(spinner))
-
-    private val pawns = listOf("Red", "Blue", "Yellow", "Green").mapIndexed { index, color -> Token(1000 + index, "$color pawn") }
 
     override fun start(players: Int, rules: Rules, seed: Long): ChutesAndLaddersState {
         val random = Random(seed)
@@ -151,29 +147,20 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     private fun ChutesAndLaddersState.next(said: Notice) = copy(turn = seats.inTurnAfter(turn).first(), isSpinning = false, ridden = 0, said = said)
 
     override fun view(state: ChutesAndLaddersState, seat: Seat) = TableView(
-        state.seats.map { state.pawn(it) } +
+        state.seats.map { PAWNS.pile(it, state.place(it), label = if (state.squares[it.index] == 0) "beside square 1" else "square ${state.squares[it.index]}") } +
             PileView(spinner, "Spinner", PileLayout.STACK, listOf(Arrow(state.degrees, "${state.number}")), bare(90, 129, 25, 25), kind = PieceKind.SPINNER, rolls = listOf(state.spins)),
         state.said,
-        state.seats.map { Fact(pawns[it.index].name, seats = setOf(it)) },
+        PAWNS.facts(state.seats),
         holdsTaps = false,
         board = PrintedBoard.CHUTES,
     )
-
-    private fun ChutesAndLaddersState.pawn(seat: Seat): PileView {
-        val pawn = pawns[seat.index]
-        val place = place(seat)
-        val square = squares[seat.index]
-
-        // Another pile wherever it goes, for its way there to be seen
-        return PileView(PileId("${pawn.name} at ${place.column}, ${place.row}"), if (square == 0) "beside square 1" else "square $square", PileLayout.STACK, listOf(pawn), place, kind = PieceKind.TOKEN)
-    }
 
     internal fun ChutesAndLaddersState.place(seat: Seat): PilePlace.Cell {
         val square = squares[seat.index]
 
         return when {
             seat == turn && ridden > 0 -> ride.between[ridden - 1].place(seat)
-            square == 0 -> bare(4 + seat.index * PAWN, 127, PAWN, PAWN)
+            square == 0 -> PAWNS.place(seat, across = 12.0 + seat.index * 16, down = 143.0)
             else -> middle(square).place(seat)
         }
     }

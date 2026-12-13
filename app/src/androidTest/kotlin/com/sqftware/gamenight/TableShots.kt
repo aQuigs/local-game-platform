@@ -31,6 +31,7 @@ import com.sqftware.gamenight.games.bananagrams.BananagramsState
 import com.sqftware.gamenight.games.bananagrams.Grid
 import com.sqftware.gamenight.games.bananagrams.Hand as Tiles
 import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
@@ -496,6 +497,21 @@ class TableShots {
 
         show(table, listOf(WrittenLink(me, CatchPhrase.view(buzzed, me), CatchPhrase.legalMoves(buzzed, me))), host, game = CatchPhrase)
         compose.shoot("catchphrase-steal")
+    }
+
+    @Test
+    fun aRaceThroughCandyLand() {
+        for (table in (2..4).map(::HandTable)) {
+            val name = "candy-${table.players.size}"
+
+            CandyLand.shoot(table, "$name-drawn") { it.view.notice?.text.orEmpty().startsWith("draws double") }
+            CandyLand.shoot(table, "$name-stuck") { "is stuck" in it.view.notice?.text.orEmpty() }
+            shootTurned("$name-stuck")
+        }
+
+        window = DpSize(360.dp, 640.dp)
+        CandyLand.shoot(HandTable(4), "candy-4-small") { "goes straight" in it.view.notice?.text.orEmpty() }
+        window = null
     }
 
     @Test
