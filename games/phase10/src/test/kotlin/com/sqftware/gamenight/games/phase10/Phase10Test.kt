@@ -134,6 +134,7 @@ class Phase10Test {
         val said = "2 sets of 3, set of 3 + run of 4, set of 4 + run of 4, run of 7, run of 8, run of 9, 2 sets of 4, 7 of one color, set of 5 + set of 2, set of 5 + set of 3"
 
         assertEquals(said, Phase.all.joinToString())
+        assertEquals(said.split(", ").take(5).mapIndexed { index, phase -> "Phase ${index + 1}: $phase" }, Phase10.worths(Rules.DEFAULT.with(Phase10.phasesOption, 5)).map { "${it.name}: ${it.worth}" })
     }
 
     @Test
@@ -203,6 +204,17 @@ class Phase10Test {
         val half = game("$one R1", "B1").playing("R7 B7 G7", place(a, 0))
 
         assertEquals(listOf(half.play("R9 B9 G9", place(a, 1))), half.moves())
+    }
+
+    @Test
+    fun aPlayerIsToldWhatToLayBeforeAnythingElse() {
+        fun Phase10State.told(to: PileId) = Phase10.tries(this, turn!!).single { (it.move as Move.Play).to == to }.run { refusal(move) }
+
+        val half = game("$one R1 S", "Y7 B1").playing("R7 B7 G7", place(a, 0))
+        for (pile in listOf(discard, hand(b), place(a, 0))) assertEquals("Lay the rest of your phase first", half.told(pile))
+
+        val next = half.playing("R9 B9 G9", place(a, 1)).playing("R1").drawing()
+        assertEquals("Lay your own phase first", next.told(place(a, 0)))
     }
 
     @Test

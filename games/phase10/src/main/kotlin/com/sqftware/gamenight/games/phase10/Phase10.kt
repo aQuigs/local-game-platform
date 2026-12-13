@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -24,6 +25,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -76,7 +78,6 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to make all ${rules[phasesOption]} phases, in order. You can make one each hand. If you don't, you try for it again in the next.",
-        rules.phases.withIndex().joinToString(" ") { (index, phase) -> "Phase ${index + 1}: $phase." },
         "A set is cards of one number. A run is cards in a row, like 3, 4, 5 and 6, in any colors. A wild is any card you like, but your phase needs at least one card that isn't wild, and so does a run. At the end of a run it goes on the high end if it can.",
         "Start your turn by drawing from the deck or taking the top discard. End it by discarding a card.",
         "Once you hold your whole phase, lay it: pick the cards for each set or run, and lay them in its place. " +
@@ -85,6 +86,8 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         "The hand ends when someone has no cards left. The others get points for what they still hold, and points are bad: 5 for each card up to 9, 10 for a 10, 11 or 12, 15 for a skip and 25 for a wild.",
         "If two players make the last phase in the same hand, the one with fewer points wins. If they're tied, they play that phase again, and the first to go out wins.",
     )
+
+    override fun worths(rules: Rules) = rules.phases.mapIndexed { index, phase -> Worth("Phase ${index + 1}", "$phase", PieceKind.CARD, pieces = emptyList()) }
 
     val deck = PileId("deck")
     val discard = PileId("discard")
@@ -176,11 +179,14 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
                 if (isReady(seat)) "That won't do for your $part" else "You need your whole phase first"
             }
         }
-        val hits = if (hasLaid(seat)) everyone.flatMap { laid(it) }.map { tryAny(hand(seat), held.size, it, most = held.size, word = "Hit") { "That can't be added there" } } else emptyList()
-        val skips = discards(seat).map { it.move }.filter { (it as Move.Play).to != discard }.map { Try(it) }
-        val discards = if (hasLaid(seat) || laid(seat).isEmpty()) skips + tryAny(hand(seat), held.size, discard, word = "Discard") { "Tap the player to skip" } else emptyList()
+        val hasLaid = hasLaid(seat)
+        val rest = "Lay the rest of your phase first".takeIf { laid(seat).isNotEmpty() && !hasLaid }
+        val noHit = rest ?: if (hasLaid) "That can't be added there" else "Lay your own phase first"
+        // Several cards picked before its phase is laid can only be for that, which one place to go gives a button
+        val hits = everyone.flatMap { laid(it) }.map { tryAny(hand(seat), held.size, it, most = if (hasLaid) held.size else 1, word = "Hit") { noHit } }
+        val skips = discards(seat).map { it.move }.filter { (it as Move.Play).to != discard }.map { Try(it) { rest.orEmpty() } }
 
-        return lays + hits + discards
+        return lays + hits + skips + tryAny(hand(seat), held.size, discard, word = "Discard") { rest ?: "Tap the player to skip" }
     }
 
     override fun waitingOn(state: Phase10State, able: Set<Seat>) = state.turn?.let(::setOf) ?: able

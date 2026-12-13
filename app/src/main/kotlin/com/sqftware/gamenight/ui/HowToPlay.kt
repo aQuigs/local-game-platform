@@ -118,6 +118,8 @@ private fun Paragraphs(paragraphs: List<String>) {
 private fun WorthRow(worth: Worth) {
     val wording = LocalWording.current
 
+    if (worth.pieces.isEmpty()) return LabelRow(wording.of(worth.name), wording.of(worth.worth))
+
     Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Row(Modifier.width(PiecesWidth), Arrangement.Center) {
             for (piece in worth.pieces) {
@@ -138,9 +140,14 @@ private fun RuleRow(rule: HouseRule) {
         is HouseRule.Pick -> rule.choice
     }
 
-    // Read out as one thing, so that a choice is heard with the rule it is of
+    LabelRow(rule.label, choice)
+}
+
+@Composable
+private fun LabelRow(label: String, value: String) {
+    // Read out as one thing, so that a value is heard with what it is of
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(rule.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(choice, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
