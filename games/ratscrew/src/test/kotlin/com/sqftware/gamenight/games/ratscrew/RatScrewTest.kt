@@ -11,12 +11,17 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.results
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class RatScrewContractTest : CardGameContract<RatScrewState>(RatScrew)
+class RatScrewContractTest : CardGameContract<RatScrewState>(RatScrew) {
+    /** Nobody here is clocked. */
+    override val statsBeyondRandomPlay = setOf("Fastest slap")
+}
 
 class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
     private fun game(vararg decks: String, pile: String = "", rules: Rules = Rules.DEFAULT) =
@@ -224,5 +229,15 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
         assertEquals(Notice("slaps wrong and loses 2 cards", b), RatScrew.notice(slapped("4C 5C 6C"), a))
         assertEquals(Notice("slaps wrong and loses a card", b), RatScrew.notice(slapped("4C"), a))
         assertEquals(3, RatScrew.start(2, Rules.DEFAULT.with(RatScrew.penalty, 3), seed = 1).slaps.penalty)
+    }
+
+    @Test
+    fun aPileWonByAChallengeIsNoSlapAndOneWithNothingToSlapIsAWrongOne() {
+        val told = RatScrew.results(game("2C KC", "", "", pile = "4C"), players = 3, a to flip(a), c to slap(c), a to slap(a))
+
+        assertEquals(listOf(1, 0, 0), told.line("Challenges won"))
+        assertNull(told.line("Slaps won"))
+        assertEquals(listOf(0, 0, 1), told.line("Wrong slaps"))
+        assertEquals(listOf(2, null, null), told.line("Most won at once"))
     }
 }

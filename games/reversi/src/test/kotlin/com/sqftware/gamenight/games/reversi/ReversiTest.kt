@@ -9,7 +9,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.square
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -118,5 +120,21 @@ class ReversiTest : GameContract<ReversiState>(Reversi) {
 
         assertEquals(Notice("has 4 discs to flip", ann), corner.flip("c1").said)
         assertNull(turn("d4 e5", "d5 e4").place("d6").flip("d5").said)
+    }
+
+    @Test
+    fun aTurnIsSkippedWhereNothingCanBeCaughtAndNotByAWrongTry() {
+        fun ReversiState.trying(name: String) = ann to Reversi.tries(this, ann).map { it.move }.single { it is Move.Play && it.to.name == name }
+
+        val first = turn("a1 a8", "b1 b8")
+        val second = checkNotNull(Reversi.onward(first.place("c1").flip("b1")))
+        val results = Reversi.results(
+            first, players = 2,
+            first.trying("d5"), first.trying("c1"), ann to Reversi.flip(square("b1")),
+            second.trying("d5"), second.trying("c8"), ann to Reversi.flip(square("b8")),
+        )
+
+        assertEquals(listOf(0, 1), results.line("Turns skipped"))
+        assertEquals(listOf(2, 0), results.line("Discs flipped"))
     }
 }

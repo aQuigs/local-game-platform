@@ -17,6 +17,8 @@ data class Snapshot(
     /** The version that prompted each of [moves], which is null for one that nobody races to make. Empty when no seat has one to race for. */
     val promptedSince: List<Int?> = emptyList(),
     val timer: Timer? = null,
+    /** How it went, once it is over. */
+    val results: Results? = null,
 ) {
     val raced: Set<Move> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
 
@@ -43,7 +45,11 @@ class Match<S> private constructor(
     private val isApart: Boolean = true,
     /** The seats that have made one, while others have yet to. */
     private val ready: Set<Seat> = emptySet(),
+    private val past: Past<S>? = null,
 ) {
+    // Only what it came from and by what, since all that each match along the way offered would be a lot to keep
+    private class Past<S>(val change: Change<S>, val earlier: Past<S>?)
+
     val outcome: Outcome? = game.outcome(state)
 
     private val next: S? = if (outcome == null) game.onward(state) else null
@@ -111,8 +117,8 @@ class Match<S> private constructor(
     fun timeUp(): Match<S> =
         then(if (ready.isEmpty()) game.timeUp(state) else together.first().run { effect(move) }, isTimeUp = true, refusals = refusals)
 
-    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet()) =
-        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready)
+    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet(), by: Pair<Seat, Move>? = null) =
+        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready, Past(Change(state, next, by?.first, by?.second, toAct.singleOrNull()), past))
 
     /** As it was dealt, to seats that share one screen. */
     fun onOnePhone(): Match<S> = Match(game, seats, state, version, hidesMoves, previous = null, mover = null, isApart = false)
@@ -164,7 +170,22 @@ class Match<S> private constructor(
         val clocked = if (took == null || choice.prompt == null) played else game.clocked(played, seat, took)
 
         // What it writes is no slip of its finger, so more of it may be on its way
-        return then(clocked, mover = seat.takeUnless { move is Move.Write }, refusals = others)
+        return then(clocked, mover = seat.takeUnless { move is Move.Write }, refusals = others, by = seat to move)
+    }
+
+    /** How it went, once it is over, where each version [lasted] so long before the next. Without those nothing is timed. */
+    fun results(lasted: List<Duration> = emptyList()): Results? {
+        if (outcome == null || !game.stats.areAny) return null
+
+        val all = generateSequence(past) { it.earlier }.map { it.change }.toList().asReversed()
+        var since = Duration.ZERO
+        val changes = all.mapIndexedNotNull { version, change ->
+            since += lasted.getOrElse(version) { Duration.ZERO }
+
+            if (change.isNothing) null else change.after(since).also { since = Duration.ZERO }
+        }
+
+        return if (changes.isEmpty()) null else game.stats.of(changes, seats, hasTurns = game.takesTurns && game.hasChoices)
     }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */

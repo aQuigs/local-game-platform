@@ -4,29 +4,36 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
@@ -149,6 +156,18 @@ object Spades : CardGame<SpadesState> {
         // Sides level past the target play on
         return if (scores.any { it >= state.rules[targetOption] } && scores.distinct().size > 1) state.scores.outcome() else null
     }
+
+    override val stats: Stats<SpadesState> = Stats(
+        sum("Tricks bid") { seat -> if (isHandOver) after.bids.getValue(seat) else 0 },
+        tricksTaken { it.tricks },
+        count("Bids missed") { seat -> isHandOver && partners.any { seat in it && after.over(it) < 0 } },
+        count("Nils made") { seat -> isHandOver && after.bids[seat] == 0 && !after.brokeNil(seat) },
+        count("Nils broken") { seat -> isHandOver && after.brokeNil(seat) },
+        mostScored("Best hand", scores = SpadesState::scores),
+        rounds = Rounds("hand", points = SpadesState::scores) { isHandOver },
+    )
+
+    private val Change<SpadesState>.isHandOver get() = starts { it.tricks.over }
 
     private val SpadesState.bidder: Seat? get() = if (bids.size == everyone.size) null else (listOf(tricks.leader) + everyone.inTurnAfter(tricks.leader)).first { it !in bids }
 

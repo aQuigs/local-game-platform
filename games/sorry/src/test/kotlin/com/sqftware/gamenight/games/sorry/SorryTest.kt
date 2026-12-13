@@ -13,7 +13,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -78,6 +80,19 @@ class SorryTest : GameContract<SorryState>(Sorry) {
 
         val stuck = drawn(Print.PACE_2, listOf(HOME, HOME, HOME, HOME - 1))
         assertEquals(ann to listOf(draw), stuck.next.run { turn to moves })
+    }
+
+    @Test
+    fun theStatsTellWhoSentWhomBack() {
+        val start = Sorry.deal(listOf(Print.PACE_8, Print.PACE_5, Print.PACE_3).map(::PrintedCard), listOf(listOf(53, HOME, HOME, HOME), at(across(56))), ann)
+        fun going(from: Int, to: Int) = ann to Move.Play(start.pile(ann, from), listOf(0), start.pile(ann, to), most = 1)
+
+        val results = Sorry.results(start, players = 2, ann to draw, going(53, 56), bea to draw, ann to draw, going(56, HOME))
+
+        assertEquals(listOf(4, 0), results.line("Pawns home"))
+        assertEquals(listOf(1, 0), results.line("Sent others back"))
+        assertEquals(listOf(0, 1), results.line("Sent back to Start"))
+        assertEquals(listOf(0, 1), results.line("Nowhere to go"))
     }
 
     @Test

@@ -1,21 +1,27 @@
 package com.sqftware.gamenight.games.mole
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -191,6 +197,17 @@ object TheMole : Stocked<MoleState> {
 
         if (phase != Phase.DONE) null else Outcome((if (isWon) others + mole else listOf(mole) + others).map { setOf(it) })
     }
+
+    override val stats: Stats<MoleState> = Stats(
+        sum("Quiz answers right") { seat -> quiz?.rights(seat, after.mole) },
+        count("Named the Mole") { seat -> quiz?.names(seat, after.mole) == true },
+        sum("Suspected") { seat -> quiz?.run { (finished - seat).count { names(it, seat) } } },
+        count("Took the offer") { seat -> starts { it.challenges.lastOrNull()?.safe == seat } },
+        rounds = Rounds("challenge", label = "The pot, and what the Mole has", measure = Measure.DOLLARS, points = { state -> mapOf((seats(state.players) - state.mole).toSet() to state.pot, setOf(state.mole) to state.kept) }) { starts { it.phase == Phase.TALK } },
+    )
+
+    /** The one that is over with this, if one is. */
+    private val Change<MoleState>.quiz get() = after.quizzes.lastOrNull()?.takeIf { before.phase == Phase.QUIZ && after.phase != Phase.QUIZ }
 
     override fun view(state: MoleState, seat: Seat): TableView = state.view(seat)
 

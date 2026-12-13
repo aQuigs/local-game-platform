@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.hippos
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -15,7 +16,10 @@ import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -126,4 +130,13 @@ object Hippos : Game<HipposState> {
 
     override fun outcome(state: HipposState): Outcome? =
         if (state.roll.isNotEmpty() || state.hippos.any { it.isOut }) null else placedByHighest(state.hippos.size, score = state::score)
+
+    override val stats: Stats<HipposState> = Stats(
+        count("Chomps") { seat -> starts { it.hippos[seat.index].isOut } },
+        count("Empty chomps") { seat -> bitten(seat) == 0 },
+        most("Most in one chomp") { seat -> bitten(seat) },
+    )
+
+    /** How many marbles the hippo of [seat] has in its mouth as it slaps down, if it does. */
+    private fun Change<HipposState>.bitten(seat: Seat): Int? = if (starts { it.hippos[seat.index].slaps }) after.hippos[seat.index].mouth.size else null
 }

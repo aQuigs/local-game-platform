@@ -15,6 +15,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -48,9 +50,11 @@ import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
+import com.sqftware.gamenight.games.millionaire.Millionaire
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.perfection.Perfection
+import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
@@ -602,14 +606,39 @@ class TableShots {
     }
 
     /** A whole game, as the seat [table] is seen from finds it after each move. */
-    private fun <S> Game<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot> {
+    private fun <S> Game<S>.playedAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Snapshot> = matchesAt(table, seed, rules).map { it.snapshot(table.me) }
+
+    private fun <S> Game<S>.matchesAt(table: HandTable, seed: Long = 1, rules: Rules = Rules.DEFAULT): Sequence<Match<S>> {
         val random = Random(seed)
+
         // Moves are shown, for whoever plays at random to have some sense
-        val matches = generateSequence(Match.start(this, table.players.size, rules.with(showMoves, true), seed)) { match ->
+        return generateSequence(Match.start(this, table.players.size, rules.with(showMoves, true), seed)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { match.play(it, checkNotNull(match.snapshot(it).sensibleMove(random)), match.version) }
         }
+    }
 
-        return matches.map { it.snapshot(table.me) }
+    @Test
+    fun theNumbersOfGamesThatAreOver() {
+        fun <S> Game<S>.shootStats(players: Int) {
+            val table = HandTable(players)
+            val over = matchesAt(table).last()
+            val random = Random(1)
+            val now = over.snapshot(table.me)
+
+            show(table, listOf(WrittenLink(table.me, now.view, outcome = now.outcome, results = over.results(List(over.version) { random.nextInt(1, 20).seconds }))), host, game = this)
+            // A game may have a last thing to show before its result
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Stats").fetchSemanticsNodes().isNotEmpty() }
+            compose.shoot("stats-${name.lowercase()}-over")
+            compose.onNodeWithText("Stats").performClick()
+            compose.shoot("stats-${name.lowercase()}")
+        }
+
+        Hearts.shootStats(4)
+        Shithead.shootStats(3)
+        War.shootStats(2)
+        Clue.shootStats(5)
+        Phase10.shootStats(6)
+        Millionaire.shootStats(8)
     }
 
     /** The first time in any of many games that this seat has a move and it is as [shown]. */

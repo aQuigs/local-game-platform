@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -15,7 +16,12 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -52,6 +58,8 @@ object OpenPlay : CardGame<OpenState> {
         "Use the buttons to turn a card from the deck onto the table, deal to everyone, or gather all the cards and shuffle them. " +
             "When you're done, end the game. Nobody wins or loses: that's up to you.",
     )
+
+    private val gather = Move.Say("Gather and shuffle")
 
     val deck = PileId("deck")
 
@@ -124,11 +132,24 @@ object OpenPlay : CardGame<OpenState> {
             add(Move.Say("Turn a card").then { doing("turns ${table[deck].last()}", table.moveTop(deck, 1, middle)) })
             listOf(1, 5, 7).mapTo(this) { each -> Move.Say("Deal $each each").then { doing("deals $each each", state.dealt(by = seat, each)) } }
         }
-        add(Move.Say("Gather and shuffle").then { state.gathered().copy(notice = Notice("gathers and shuffles", seat)) })
+        add(gather.then { state.gathered().copy(notice = Notice("gathers and shuffles", seat)) })
         add(Move.Say("End game").then { state.copy(ending = state.ending + seat) })
     }
 
     override fun outcome(state: OpenState): Outcome? = if (state.ended) Outcome(listOf(seats(state.players).toSet())) else null
+
+    override val stats: Stats<OpenState> = Stats(
+        drawsFrom(deck, "Cards drawn"),
+        count("Cards played") { seat -> (moveOf(seat) as? Move.Play)?.to in listOf(middle, laid(seat)) },
+        sum("Cards picked up") { seat -> if (this.seat == seat) pickedUp(hand(seat)) else 0 },
+        totals = listOf(Total("shuffle") { if (move == gather) 1 else 0 }),
+    )
+
+    private fun Change<OpenState>.pickedUp(to: PileId) = when (val move = move) {
+        is Move.Play if move.to == to -> 1
+        is Move.Take if move.to == to -> before.table[move.from].size
+        else -> 0
+    }
 
     private fun OpenState.gathered(): OpenState {
         val random = Random(seed)

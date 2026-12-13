@@ -158,4 +158,7 @@ interface Game<S> {
 
     /** Null while the game is still being played. */
     fun outcome(state: S): Outcome?
+
+    /** What there is to know of a game of it once it is over, which every game says for itself, or that it has [Stats.none]. */
+    val stats: Stats<S>
 }

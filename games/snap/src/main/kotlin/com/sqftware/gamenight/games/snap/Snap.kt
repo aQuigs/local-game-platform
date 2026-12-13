@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Move
@@ -13,12 +14,16 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -98,6 +103,15 @@ object Snap : CardGame<SnapState> {
     override fun notice(state: SnapState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
 
     override fun outcome(state: SnapState): Outcome? = state.contenders.outcome
+
+    override val stats: Stats<SnapState> = Stats(
+        count("Snaps won") { seat -> this.seat == seat && isSnap },
+        count("Wrong snaps") { seat -> moveOf(seat) == call && !isSnap && !before.called },
+        most("Most won at once") { seat -> if (this.seat == seat && isSnap) before.matching.sumOf { before.table[it].size } else null },
+        rounds = Rounds("snap", label = "Cards held", points = { state -> state.contenders.seats.associate { setOf(it) to state.held(it).size } }) { isSnap },
+    )
+
+    private val Change<SnapState>.isSnap get() = move == call && before.matching.isNotEmpty()
 
     /** The call is always offered, so that a seat's moves stay the same, and its call good, whatever the others do. */
     override fun choices(state: SnapState, seat: Seat): List<Choice<SnapState>> {

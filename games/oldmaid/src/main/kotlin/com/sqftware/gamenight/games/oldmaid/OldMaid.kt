@@ -21,8 +21,10 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
@@ -139,6 +141,18 @@ object OldMaid : CardGame<OldMaidState> {
         return if (holding.size > 1 || state.hasPair) null else Outcome(state.out + listOf(holding))
     }
 
+    override val stats: Stats<OldMaidState> = Stats(
+        count("Pairs made") { seat -> before.turn == seat && after.table[pairs].size > before.table[pairs].size },
+        count("Old Maid taken") { seat -> after.oldMaid.let { it in after.table[hand(seat)] && it !in before.table[hand(seat)] } },
+        count("Old Maid passed on") { seat -> after.oldMaid.let { it in before.table[hand(seat)] && it !in after.table[hand(seat)] } },
+    )
+
+    /** The card that can have no partner, from when no other could be left over in its place. */
+    private val OldMaidState.oldMaid: Card? get() = seats(players).flatMap { table[hand(it)] }.groupBy { rules.pairedBy(it) }.values.singleOrNull { it.size == 1 }?.single()
+
+    /** What two cards have to share to be a pair. */
+    private fun Rules.pairedBy(card: Card) = card.rank to (this[colors] && card.suit.isRed)
+
     private fun OldMaidState.takingAny(from: PileId): OldMaidState {
         val random = Random(seed)
         val position = table[from].indices.random(random)
@@ -178,7 +192,7 @@ object OldMaid : CardGame<OldMaidState> {
     }
 
     private fun Table.withPairsLaid(seat: Seat, rules: Rules): Table {
-        val paired = this[hand(seat)].positionsInSets(2) { it.rank to (rules[colors] && it.suit.isRed) }
+        val paired = this[hand(seat)].positionsInSets(2) { rules.pairedBy(it) }
 
         return move(hand(seat), paired, pairs)
     }

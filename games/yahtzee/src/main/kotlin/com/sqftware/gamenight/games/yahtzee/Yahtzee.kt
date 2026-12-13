@@ -11,13 +11,17 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -119,6 +123,16 @@ object Yahtzee : Game<YahtzeeState> {
 
     override fun outcome(state: YahtzeeState): Outcome? =
         if (state.scored.values.any { it.open.isNotEmpty() }) null else placedByHighest(state.scored.size) { state.scored.getValue(it).total }
+
+    override val stats: Stats<YahtzeeState> = Stats(
+        count("Rolls") { seat -> moveOf(seat) is Move.Roll },
+        most("Best turn") { seat -> if (moveOf(seat) is Move.Score) added { it.scored.getValue(seat).total } else null },
+        count("Zeros taken") { seat -> (moveOf(seat) as? Move.Score)?.points == 0 },
+        count("Yahtzees") { seat -> moveOf(seat) is Move.Score && before.isYahtzee },
+        rounds = Rounds("round", points = { state -> state.scored.entries.associate { (seat, scored) -> setOf(seat) to scored.total } }) {
+            move is Move.Score && after.scored.values.distinctBy { it.open.size }.size == 1
+        },
+    )
 
     override fun view(state: YahtzeeState, seat: Seat): TableView {
         // Until a turn's first roll, the last turn's dice still lie there

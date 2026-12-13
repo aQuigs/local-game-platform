@@ -6,24 +6,30 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.then
@@ -203,6 +209,20 @@ object Bridge : CardGame<BridgeState> {
 
         return if (isOver) state.scores.outcome() else null
     }
+
+    override val stats: Stats<BridgeState> = Stats(
+        tricksTaken { it.tricks },
+        count("Contracts made") { seat -> overBid(seat)?.let { it >= 0 } },
+        count("Contracts missed") { seat -> overBid(seat)?.let { it < 0 } },
+        count("Doubles called") { seat -> moveOf(seat) == double },
+        mostScored("Best hand", scores = BridgeState::scores),
+        rounds = Rounds("hand", points = BridgeState::scores) { isPlayedOut },
+    )
+
+    private val Change<BridgeState>.isPlayedOut get() = starts { it.tricks.over }
+
+    /** How many more tricks than it bid the side of [declarer] took, if this ends a hand that it played. */
+    private fun Change<BridgeState>.overBid(declarer: Seat): Int? = if (isPlayedOut) after.contract?.takeIf { it.declarer == declarer }?.let { after.over(it) } else null
 
     /** Who bids or plays next: the declarer for the dummy, who only lays it down. */
     private val BridgeState.actor: Seat? get() = when (val contract = contract) {

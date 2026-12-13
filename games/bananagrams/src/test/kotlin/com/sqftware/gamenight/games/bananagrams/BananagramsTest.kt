@@ -15,7 +15,9 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.letterGrid
 import com.sqftware.gamenight.table.letterTilesOf
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.words.spelled
@@ -159,6 +161,20 @@ class BananagramsTest : GameContract<BananagramsState>(Bananagrams) {
 
         val resigned = dealt("CAT", "DOG").make(EarlyEnd.RESIGNING.ask).make(EarlyEnd.RESIGNING.yes)
         assertEquals(Outcome(listOf(setOf(bea), setOf(ann))), Bananagrams.outcome(resigned))
+    }
+
+    @Test
+    fun theStatsTellOfTheWordsAsTheGameEnds() {
+        fun laying(count: Int, row: Int, by: Seat = ann) = List(count) { at -> by to Move.Play(Bananagrams.hand(by), listOf(0), Bananagrams.pile(Square(2 + at, row), by), most = 1) }
+        val down = ann to Move.Play(Bananagrams.hand(ann), listOf(0), Bananagrams.pile(Square(5, -2), ann), most = 1)
+
+        val results = Bananagrams.results(dealt("CAT", "DOG", bunch = "SX"), players = 2, *laying(2, row = -2, by = bea).toTypedArray(), *laying(3, row = -2).toTypedArray(), ann to Bananagrams.peel, down, ann to Bananagrams.bananas)
+
+        assertEquals(listOf(1, 0), results.line("Peels called"))
+        assertEquals(listOf(4, 2), results.line("Tiles laid"))
+        assertEquals(listOf(1, 1), results.line("Words made"))
+        assertEquals(listOf(4, 2), results.line("Longest word"))
+        assertEquals("which nobody did", null, results.line("Tiles dumped"))
     }
 
     @Test

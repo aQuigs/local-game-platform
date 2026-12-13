@@ -23,7 +23,9 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.results
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -710,5 +712,22 @@ class MonopolyRulesTest {
         val paid = traded.after(Say.pay(100))
         assertEquals(cy, paid.actor)
         assertEquals(listOf(Say.bankrupt, Say.deeds(cy), Say.trade), paid.moves())
+    }
+
+    // Its numbers
+
+    @Test
+    fun aRentCountsOnceItIsPaid() {
+        val fined = start.rich(ann, 20).owning(ann, READING).owning(bea, BOARDWALK).withoutCy().copy(debts = listOf(Debt(ann, bea, 50, on = BOARDWALK), Debt(ann, null, 1000)))
+        val paying = listOf(deeds, Say.mortgage(READING), Say.done, Say.pay(50), Say.bankrupt).map { ann to it }
+        val paid = Monopoly.results(fined, players = 3, *paying.toTypedArray())
+
+        assertEquals(listOf(0, 50, 0), paid.line("Rent collected"))
+        assertEquals(listOf(50, 0, 0), paid.line("Rent paid"))
+        assertEquals(listOf(null, 50, null), paid.line("Highest rent"))
+
+        // What is left to whoever it was owed to is no rent
+        val ruined = Monopoly.results(fined.copy(holdings = fined.holdings - READING), players = 3, ann to Say.bankrupt)
+        assertNull(ruined.line("Rent collected"))
     }
 }

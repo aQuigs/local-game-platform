@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.reversi
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
@@ -14,22 +15,29 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.table.wonByCount
 import kotlin.random.Random
 
 private val board = SquareBoard(8)
+private val corners = listOf(0, 7).flatMap { column -> listOf(0, 7).map { Square(column, it) } }
 
 private val ways = (-1..1).flatMap { across -> (-1..1).map { across to it } } - (0 to 0)
 
@@ -88,6 +96,17 @@ object Reversi : Game<ReversiState> {
         if (state.winners.isEmpty() && state.caught.isEmpty() && state.open(state.turn).isEmpty()) state.copy(turn = state.turn.other, said = Notice("goes again", state.turn.other)) else null
 
     override fun outcome(state: ReversiState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<ReversiState> = Stats(
+        sum("Discs flipped") { seat -> caught(seat) },
+        most("Most in one turn") { seat -> caught(seat) },
+        atTheEnd("Corners held") { seat -> corners.count { discs[it] == seat } },
+        count("Turns skipped") { seat -> this.seat == null && before.turn == seat && after.turn != seat },
+        rounds = Rounds("turn", label = "Discs after each turn", points = { state -> seats(2).associate { setOf(it) to state.count(it) } }) { starts { it.caught.isEmpty() } },
+    )
+
+    /** How many discs [seat] catches with the one it has just placed, if it has. */
+    private fun Change<ReversiState>.caught(seat: Seat): Int? = if (moveOf(seat) is Move.Play) after.caught.sumOf { it.size } else null
 
     override fun view(state: ReversiState, seat: Seat): TableView {
         val left = seats(2).map { PileView(supply(it), "", PileLayout.STACK, List(state.left(it)) { _ -> state.disc(it) }, kind = PieceKind.CHECKER) }

@@ -14,8 +14,10 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -193,5 +195,14 @@ class IndianPokerTest {
         assertEquals(listOf(listOf(ante(a)), listOf(ante(b)), emptyList()), over.making(a, shuffle).run { seats(3).map { offered(it) } })
         assertNull(IndianPoker.outcome(over))
         assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), IndianPoker.outcome(over.copy(hand = 11)))
+    }
+
+    @Test
+    fun aPlayerWhoFoldsTheHighestCardIsTold() {
+        val told = IndianPoker.results(hand("KC AD 2S").copy(hand = 10), players = 3, a to say("Bet 1"), b to fold, c to say("Call 1"), a to take(5))
+
+        assertEquals(listOf(0, 1, 0), told.line("Folded the best"))
+        assertEquals(listOf(1, 0, 0), told.line("Pots won"))
+        assertEquals(listOf(5, null, null), told.line("Biggest pot won"))
     }
 }

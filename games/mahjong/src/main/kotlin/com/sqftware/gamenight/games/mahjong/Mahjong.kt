@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.mahjong
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
@@ -15,16 +16,21 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.handsWon
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -194,6 +200,18 @@ object Mahjong : Game<MahjongState> {
     override fun pause(state: MahjongState) = 2.seconds
 
     override fun outcome(state: MahjongState): Outcome? = (state.stage as? Stage.Over)?.let { if (state.passed(it).round > state.rules[roundsOption]) state.scores.outcome() else null }
+
+    override val stats: Stats<MahjongState> = Stats(
+        handsWon(MahjongState::scores),
+        count("Self-drawn wins") { seat -> before.stage is Stage.Playing && winner == seat },
+        count("Fed the winner") { seat -> winner != null && (before.stage as? Stage.Thrown)?.by == seat },
+        most("Most faan") { seat -> if (winner == seat) (after.stage as Stage.Over).faan.total else null },
+        count("Sets called") { seat -> after.laid.getValue(seat).run { size > before.laid.getValue(seat).size && !last().isHidden } },
+        rounds = Rounds("hand", points = MahjongState::scores) { starts { it.stage is Stage.Over } },
+    )
+
+    /** Who wins a hand by this. */
+    private val Change<MahjongState>.winner: Seat? get() = if (before.stage is Stage.Over) null else (after.stage as? Stage.Over)?.winner
 
     override fun view(state: MahjongState, seat: Seat): TableView = with(state) {
         val table = TableLayout(side, seat)

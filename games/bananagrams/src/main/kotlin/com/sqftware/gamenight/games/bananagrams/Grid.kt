@@ -8,8 +8,13 @@ import com.sqftware.gamenight.words.spelled
 
 /** The words that one player has made, on a table without edges. */
 data class Grid(val laid: Map<Square, LetterTile> = emptyMap(), val window: Window = Window()) {
-    /** Those that are not in the dictionary, across and then down, by the squares they lie on. */
-    val wrong: List<List<Square>> get() = laid.lines().flatten().filter { it.size > 1 && laid.spelled(it) !in WordList }
+    /** Across and then down, by the squares they lie on. */
+    private val words get() = laid.lines().flatten().filter { it.size > 1 }
+
+    /** Those that are not in the dictionary. */
+    val wrong: List<List<Square>> get() = words.filter { laid.spelled(it) !in WordList }
+
+    val right: List<List<Square>> get() = words.filter { laid.spelled(it) in WordList }
 
     /** Whether there is a way from each tile to every other. */
     val isJoined: Boolean get() = laid.isEmpty() || laid.keys.first().region(laid::containsKey).size == laid.size

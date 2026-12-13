@@ -11,6 +11,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
 2. **Real table.** List everything that people with real pieces do, see and hear in a game, from the deal to the last score: who shuffles, flips, reaches for what, takes the pile, says what. Each is something a player does in the app or watches happen. Leave one out only for a reason. Find photos of the real cards, board and pieces too, and look at them before drawing anything, mockups included.
 3. **Variants.** Choose the player counts, the rules that are fixed and the few house rules groups really differ on, each with a default. Settle too whether finding a move is part of playing well: then the game has `tries`. Post them to the owner and carry on without waiting.
 4. **Constructs.** Write the game with what exists: its state, piles, moves, steps and words. Then name anything missing, the gameplay's first and then the medium's. Most games need nothing new.
+   Choose its `stats` here as well: what friends would compare once it is over, such as hands won or the worst one, and a chart of its points where it has rounds. Few and telling, or `Stats.none()` where there is nothing to tell.
 5. **Design review,** by an agent that didn't write the design, given the notes and not your conclusions:
    - Correct: does it play as the sources say, with every item of the real table in it?
    - Simple: what could go, or be said with what exists?

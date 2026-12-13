@@ -23,7 +23,9 @@ import com.sqftware.gamenight.table.SoldierRole.SERGEANT
 import com.sqftware.gamenight.table.SoldierRole.SPY
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -233,5 +235,19 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
         assertEquals(0 to 9, cell(ann).run { column to row })
         assertEquals(9 to 0, cell(bob).run { column to row })
         assertEquals(92, Stratego.view(state, ann).piles.count { it.place is PilePlace.Cell })
+    }
+
+    @Test
+    fun anAttackCountsForWhoeverMadeIt() {
+        fun going(seat: Seat, from: String, to: String) = seat to Move.Play(at(from).pile, listOf(0), at(to).pile)
+
+        val last = turn(mapOf("a2" to MINER, "j5" to BOMB), mapOf("a3" to BOMB, "j9" to SCOUT))
+        val results = Stratego.results(last, players = 2, going(ann, "a2", "a3"), going(bob, "j9", "j5"), going(ann, "a3", "a4"))
+
+        assertEquals(listOf(1, 1), results.line("Attacks"))
+        assertEquals(listOf(1, 0), results.line("Attacks won"))
+        assertEquals(listOf(0, 1), results.line("Walked into bombs"))
+        assertEquals(listOf(1, 0), results.line("Bombs defused"))
+        assertEquals(listOf(0, 2), results.line("Pieces lost"))
     }
 }

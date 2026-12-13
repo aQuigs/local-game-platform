@@ -14,8 +14,11 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -251,5 +254,15 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
     fun aRoundStartsWithABidOnOnesOnlyFromASeatWithOneDie() {
         assertEquals(setOf(2, 3, 4, 5, 6), round("22", "3", rules = ones).bids(ann).map { it.face }.toSet())
         assertEquals(setOf(1, 2, 3, 4, 5, 6), round("2", "33", rules = ones).bids(ann).map { it.face }.toSet())
+    }
+
+    @Test
+    fun aLieIsToldByItsBidderAndCaughtByWhoeverCallsIt() {
+        val results = LiarsDice.results(round("2", "3"), players = 2, ann to bidding(Bid(1, 2)), bob to bidding(Bid(2, 4)), ann to liar)
+
+        assertEquals(listOf(0, 1), results.line("Lies told"))
+        assertEquals(listOf(0, 1), results.line("Caught lying"))
+        assertEquals(listOf(1, 0), results.line("Right calls"))
+        assertNull(results.line("Wrong calls"))
     }
 }

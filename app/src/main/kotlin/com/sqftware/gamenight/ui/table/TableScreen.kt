@@ -144,6 +144,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
     var lookingBack by rememberSaveable { mutableStateOf(false) }
+    var counting by rememberSaveable { mutableStateOf(false) }
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
     val fresh = orders?.fresh ?: remember { FreshHands() }
@@ -228,7 +229,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             BackHandler(enabled = isResultAside) { isResultAside = false }
             shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onAside = { isResultAside = true }) }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }
     }
@@ -242,6 +243,9 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
     if (reading) {
         HowToPlay(game, guide, onClose = { reading = false })
+    }
+    shown?.results?.takeIf { counting }?.let { results ->
+        GameStats(game, results, players, onClose = { counting = false })
     }
     if (lookingBack) {
         WhatHappened(told, players, onClose = { lookingBack = false })
@@ -382,7 +386,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
 }
 
 @Composable
-private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onAside: () -> Unit) {
+private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onStats: (() -> Unit)?, onAside: () -> Unit) {
     if (role is Role.Guest) {
         Text(if (role.returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
@@ -396,6 +400,7 @@ private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onAside:
             is Role.Guest -> OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
         }
 
+        onStats?.let { TextButton(it) { Text(stringResource(R.string.over_stats)) } }
         TextButton(onAside) { Text(stringResource(R.string.over_aside)) }
         ChatButton()
     }

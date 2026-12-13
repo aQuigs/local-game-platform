@@ -69,6 +69,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
@@ -153,12 +154,12 @@ private fun allow(permission: String) {
  * [seat]'s link to a table where each of [seats] has a deck and nobody is offered a move: one that is over if it is
  * given an [outcome]. For a screen that needs a table to show and nothing to happen at it.
  */
-fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: Notice? = null): SeatLink {
+fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: Notice? = null, results: Results? = null): SeatLink {
     val view = TableView(seats.map { PileView(PileId("deck", it), "Deck", PileLayout.STACK, listOf(null)) }, notice)
 
     return object : SeatLink {
         override val seat = seat
-        override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves = emptyList<Move>(), offeredSince = 0, toAct = emptySet(), outcome))
+        override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves = emptyList<Move>(), offeredSince = 0, toAct = emptySet(), outcome, results = results))
 
         override fun play(move: Move, seen: Int) = Unit
     }

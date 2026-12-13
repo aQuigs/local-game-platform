@@ -16,7 +16,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -490,5 +492,28 @@ class FsTest {
         assertEquals(listOf(0, 0), listOf(Rules.DEFAULT, withProperties).map { Fs.start(3, it, seed = 1).slippery.size })
         assertEquals(listOf(5, 28), listOf(hiding, hiding.with(Fs.properties, true)).map { Fs.start(3, it, seed = 1).slippery.size })
         assertEquals("the cards are dealt as ever", Fs.start(3, Rules.DEFAULT, seed = 1).table, Fs.start(3, hiding, seed = 1).table)
+    }
+
+    @Test
+    fun everyKindOfLieIsToldAsItsTellersAndEachCallAsItsCallers() {
+        fun say(seat: Seat, word: String) = seat to Move.Say(word)
+
+        // b is wrong to doubt the ask, and caught keeping back its 7
+        val answers = Fs.results(game("7C", "7D"), players = 2, say(a, "7s"), say(b, "FS on the ask"), say(b, "Go fish"), say(a, "FS on the answer"))
+
+        assertEquals(listOf(0, 1), answers.line("Lies told"))
+        assertEquals(listOf(0, 1), answers.line("Times caught"))
+        assertEquals(listOf(1, 0), answers.line("FS called right"))
+        assertEquals(listOf(0, 1), answers.line("FS called wrong"))
+
+        // a gets away with its ask and is caught on the draw, and b with its ask for 5s
+        val drew = say(a, "I drew ${Rank.KING.counted(1)}")
+        val give = a to Move.Play(Fs.hand(a), listOf(0), Fs.hand(b), word = "Give")
+        val start = game("7C", "7D", deck = "2C 3C 4C 5C")
+        val draws = Fs.results(start, players = 2, say(a, "kings"), say(b, "Go fish"), say(a, "Go fish"), drew, say(b, "FS on the draw"), say(b, "7s"), give, say(b, "Keep"), say(b, "5s"), give, say(b, "Keep"))
+
+        assertEquals(listOf(2, 1), draws.line("Lies told"))
+        assertEquals(listOf(1, 0), draws.line("Times caught"))
+        assertEquals(listOf(0, 1), draws.line("FS called right"))
     }
 }

@@ -6,8 +6,10 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -17,12 +19,15 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
@@ -144,6 +149,16 @@ object Euchre : CardGame<EuchreState> {
     }
 
     override fun outcome(state: EuchreState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
+
+    override val stats: Stats<EuchreState> = Stats(
+        tricksTaken { it.tricks },
+        count("Trumps named") { seat -> isHandOver && after.maker?.seat == seat },
+        count("Times euchred") { seat -> isHandOver && after.maker?.seat == seat && after.result(after.tricks.taken(after.makers)).first == after.defenders },
+        count("Played alone") { seat -> isHandOver && after.maker == Maker(seat, alone = true) },
+        rounds = Rounds("hand", points = EuchreState::scores) { isHandOver },
+    )
+
+    private val Change<EuchreState>.isHandOver get() = starts { it.handOver }
 
     /** The joker, if there is one, is the highest trump. The jack of trump is next, and then the other jack of its color, which is a trump too. */
     internal fun order(trump: Suit?): CardOrder {

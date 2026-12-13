@@ -2,7 +2,9 @@ package com.sqftware.gamenight.games.catchphrase
 
 import com.sqftware.gamenight.games.catchphrase.Team.PURPLE
 import com.sqftware.gamenight.games.catchphrase.Team.TEAL
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
@@ -12,6 +14,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -26,6 +29,9 @@ class CatchPhraseTest : GameContract<CatchPhraseState>(CatchPhrase) {
     private val bea = Seat(1)
     private val cat = Seat(2)
     private val dee = Seat(3)
+
+    /** Nobody at random waits for the timer to go off. */
+    override val statsBeyondRandomPlay = setOf("Stuck with it", "Words stolen")
 
     /** With Ann to press for a word. */
     private fun dealt(teal: Int = 0, purple: Int = 0, players: Int = 4, rules: Rules = Rules.DEFAULT) =
@@ -190,4 +196,23 @@ class CatchPhraseTest : GameContract<CatchPhraseState>(CatchPhrase) {
     }
 
     private val TableView.window get() = piles.flatMap { it.pieces }.filterIsInstance<Panel>().single { it.make == PanelMake.WINDOW }.words
+
+    @Test
+    fun whoeverHasTheDiscWhenTheTimerGoesOffIsStuckWithIt() {
+        val game = object : Game<CatchPhraseState> by CatchPhrase {
+            override fun start(players: Int, rules: Rules, seed: Long) = dealt(teal = 4)
+        }
+        fun Match<CatchPhraseState>.say(seat: Seat, move: Move) = checkNotNull(play(seat, move, version))
+
+        val passed = Match.start(game, players = 4, Rules.DEFAULT, seed = 0).say(ann, CatchPhrase.press).say(ann, CatchPhrase.gotIt).say(bea, CatchPhrase.press)
+        val buzzed = generateSequence(passed) { it.timeUp() }.first { it.timer == null }
+        val next = checkNotNull(buzzed.say(bea, CatchPhrase.guessed).onward)
+        val results = checkNotNull(next.say(dee, CatchPhrase.press).say(ann, CatchPhrase.stop).results())
+
+        assertEquals(listOf(1, 0, 0, 0), results.line("Words got across"))
+        assertEquals(listOf(0, 1, 0, 0), results.line("Stuck with it"))
+        assertEquals(listOf(1, 0, 1, 0), results.line("Words stolen"))
+        assertEquals(listOf(0, 0, 0, 1), results.line("Rules broken"))
+        assertEquals(listOf("2 rounds", "3 words"), results.totals.map { "$it" })
+    }
 }

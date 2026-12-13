@@ -30,6 +30,8 @@ object Countdown : Game<Countdown.State> {
     override fun view(state: State, seat: Seat) = TableView(emptyList(), Notice("${state.left}"))
 
     override fun outcome(state: State) = state.winner?.let { Outcome(listOf(setOf(it), (seats(state.players) - it).toSet())) }
+
+    override val stats: Stats<State> = Stats(sum("Taken") { seat -> if (this.seat == seat) before.left - after.left else 0 })
 }
 
 /** As [Countdown], except that nobody waits their turn. */

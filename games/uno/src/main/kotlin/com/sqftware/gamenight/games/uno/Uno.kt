@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.DeckGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
+import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Choice
@@ -15,15 +16,19 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.placedByLowest
@@ -188,6 +193,16 @@ object Uno : DeckGame<UnoState, ColorCard> {
         }
     }
 
+    override val stats: Stats<UnoState> = Stats(
+        count("Cards drawn") { seat -> (moveOf(seat) as? Move.Say)?.at == listOf(deck) },
+        most("Most cards held") { seat -> after.table[hand(seat)].size },
+        count("Draw cards played") { seat -> playedBy(seat, UnoState::table).any { it.sign == CardSign.PLUS || it.sign == CardSign.WILD_DRAW } },
+        count("Bluffs") { seat -> this.seat == seat && starts { it.bluff == true } },
+        count("Bluffs caught") { seat -> moveOf(seat) == challenge && before.bluff == true },
+        count("Forgot Uno") { seat -> (move as? Move.Say)?.at == listOf(hand(seat)) },
+        rounds = Rounds("hand", points = UnoState::scores) { starts { it.stage == Stage.OVER } },
+    )
+
     private val UnoState.everyone get() = seats(scores.size)
 
     private val UnoState.toAct get() = debt?.seat ?: turn
@@ -237,7 +252,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
     private fun UnoState.inTurn(): List<Choice<UnoState>> = when (stage) {
         Stage.NAME_COLOR -> CardColor.entries.map { color -> Move.Say(color.word, color = color).then { naming(color) } }
         Stage.SWAP_HANDS -> (everyone - turn).map { other -> Move.Take(hand(other), hand(turn)).then { swapping(other) } }
-        Stage.ANSWER -> plays() + listOfNotNull(bluff?.let { Move.Say("Challenge").then { challenged() } }) + drawOrPass("Draw ($penalty to go)") { taking() }
+        Stage.ANSWER -> plays() + listOfNotNull(bluff?.let { challenge.then { challenged() } }) + drawOrPass("Draw ($penalty to go)") { taking() }
         Stage.DREW -> plays() + Move.Say("Keep").then { passing("keeps it") }
         else -> plays().let { plays -> if (plays.isNotEmpty() && rules[drawUntil]) plays else plays + drawOrPass("Draw") { drawn() } }
     }
@@ -262,6 +277,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
     }
 
     private val uno = Move.Say("Uno!")
+    private val challenge = Move.Say("Challenge")
 
     /** Whether [silent] says Uno before anyone points out that it has not. */
     private fun UnoState.race(seat: Seat, silent: Seat): Choice<UnoState> =

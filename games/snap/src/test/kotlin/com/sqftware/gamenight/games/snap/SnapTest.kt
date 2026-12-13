@@ -10,8 +10,10 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.prompt
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -221,5 +223,15 @@ class SnapTest {
     @Test
     fun aSeatThatPaysThePoolItsLastCardIsOut() {
         assertEquals(setOf(b, c), pooled("| 3C", "6C | 8C", "JC | QC").snapping(a).contenders.stillIn)
+    }
+
+    @Test
+    fun aSnapBeatenToAMatchIsNotToldAsAWrongOne() {
+        val told = Snap.results(game("2C | 9C", "2D | 9D"), players = 2, a to Snap.call, b to Snap.call, a to flip(a), b to flip(b), a to Snap.call)
+
+        assertEquals(listOf(2, 0), told.line("Snaps won"))
+        assertNull(told.line("Wrong snaps"))
+        assertEquals(listOf(2, null), told.line("Most won at once"))
+        assertEquals(listOf("2 snaps"), told.totals.map { "$it" })
     }
 }

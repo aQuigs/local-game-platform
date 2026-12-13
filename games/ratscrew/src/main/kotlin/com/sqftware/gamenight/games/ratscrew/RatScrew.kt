@@ -9,7 +9,9 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.named
 import kotlin.random.Random
@@ -69,6 +71,10 @@ object RatScrew : SlapGame<RatScrewState>() {
     override fun slaps(state: RatScrewState) = state.slaps
 
     override fun withSlaps(state: RatScrewState, slaps: SlapTable) = state.copy(slaps = slaps)
+
+    override val stats: Stats<RatScrewState> = slapStats(
+        count("Challenges won") { seat -> before.challenge?.by == seat && starts { it.slaps.pile.isEmpty() } && after.slaps.times == null },
+    )
 
     override fun inTurn(state: RatScrewState) = state.slaps.turn ?: state.challenge?.by
 

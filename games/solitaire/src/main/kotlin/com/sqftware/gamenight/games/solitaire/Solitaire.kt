@@ -18,10 +18,14 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.clock
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -148,6 +152,16 @@ object Solitaire : Game<SolitaireState> {
 
         return Outcome(state.seats.groupBy { scores[it.index] }.toSortedMap(compareBy({ it[0] }, { it[1] }, { it[2] })).values.map { it.toSet() })
     }
+
+    override val stats: Stats<SolitaireState> = Stats(
+        atTheEnd("Moves") { seat -> hands[seat.index].moves },
+        count("Times through deck") { seat -> moveOf(seat) == turnBack(seat) },
+        most("Longest run moved") { seat -> (move as? Move.Play)?.takeIf { this.seat == seat }?.let { before.hands[seat.index].layout.run(seat, it).size } },
+        count("Peeks at others") { seat -> moveOf(seat) is Move.Point },
+    )
+
+    /** The cards that go along as [seat] makes [play]. */
+    private fun Layout.run(seat: Seat, play: Move.Play) = runs.entries.first { (start, _) -> start.from.of(seat) == play.from && start.position == play.positions.single() }.value
 
     override fun view(state: SolitaireState, seat: Seat): TableView {
         val hand = state.hands[seat.index]

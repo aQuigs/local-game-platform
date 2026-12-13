@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.werewolf
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
@@ -12,11 +13,14 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -156,6 +160,28 @@ object Werewolf : Game<WerewolfState> {
     override fun pause(state: WerewolfState) = if (state.isWhoSeen || state.stage is Stage.Voting) 4.seconds else 2.seconds
 
     override fun outcome(state: WerewolfState) = with(state) { if (stage == Stage.Ending.OVER) wonBy(everyone.filter { isWolf(it) != villageWon }.toSet(), roles.size) else null }
+
+    override val stats: Stats<WerewolfState> = Stats(
+        count("Wolves voted on") { seat -> votedOn(seat)?.let { before.isWolf(it) } },
+        count("Innocents voted on") { seat -> votedOn(seat)?.let { before.isWolf(it) } == false },
+        count("Times accused") { seat -> starts { (it.stage as? Stage.Voting)?.accused == seat } },
+        count("Nights survived") { seat -> isNightOver && seat !in after.dead },
+        count("Lives saved") { seat -> after.roles[seat.index] == savior },
+        rounds = Rounds("night") { isNightOver },
+    )
+
+    private val Change<WerewolfState>.isNightOver get() = before.stage is Stage.Dark && after.stage !is Stage.Dark
+
+    /** Whom [seat] votes yes on with this, if it does. */
+    private fun Change<WerewolfState>.votedOn(seat: Seat): Seat? = (before.stage as? Stage.Voting)?.accused?.takeIf { moveOf(seat) == yes }
+
+    /** Which of the doctor and the witch keeps the prey alive with this, if one does. */
+    private val Change<WerewolfState>.savior: Print?
+        get() = when {
+            before.stage == Stage.Night && after.stage != Stage.Night && before.prey != null && before.prey == before.pointOf(Print.DOCTOR) -> Print.DOCTOR
+            Potion.HEAL in before.potions - after.potions -> Print.WITCH
+            else -> null
+        }
 
     override fun view(state: WerewolfState, seat: Seat): TableView = with(state) {
         TableView(everyone.map { card(it, seenBy = seat) }, notice, if (stage is Stage.Ending) emptyList() else known(seat) + secrets(seat), deck = Deck.VILLAGE, ask = ask(seat))

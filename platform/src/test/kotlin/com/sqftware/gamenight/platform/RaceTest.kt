@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
@@ -64,6 +65,8 @@ class RaceTest {
 
         override fun outcome(state: State): Outcome? = null
 
+        override val stats = Stats.none<State>()
+
         fun showing(numbers: List<Int>) = TableView(emptyList(), facts = numbers.map { Fact("$it") })
     }
 
@@ -96,6 +99,8 @@ class RaceTest {
         override fun view(state: List<Int>, seat: Seat) = Buzz.showing(state)
 
         override fun outcome(state: List<Int>): Outcome? = null
+
+        override val stats = Stats.none<List<Int>>()
     }
 
     /** The host's end of a line that is slow both ways. */

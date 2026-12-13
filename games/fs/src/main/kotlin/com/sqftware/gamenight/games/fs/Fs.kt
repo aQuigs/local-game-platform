@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.choose
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
@@ -17,6 +18,8 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByHighest
@@ -170,6 +173,46 @@ object Fs : DeckGame<FsState, Piece> {
     override fun waitingOn(state: FsState, able: Set<Seat>) = able intersect setOf(state.toAct)
 
     override fun outcome(state: FsState): Outcome? = if (state.isOver) placedByHighest(state.players) { state.halves(it) } else null
+
+    override val stats: Stats<FsState> = Stats(
+        count("Sets laid") { seat -> (moveOf(seat) as? Move.Play)?.to == sets(seat) },
+        count("Lies told") { seat -> this.seat == seat && isLie },
+        count("Times caught") { seat -> call?.let { it.liar == seat && it.isRight } },
+        count("FS called right") { seat -> this.seat == seat && call?.isRight == true },
+        count("FS called wrong") { seat -> this.seat == seat && call?.isRight == false },
+    )
+
+    private val Change<FsState>.isLie: Boolean get() {
+        val (was, now) = before.step to after.step
+
+        return when {
+            was !is Step.Answering && now is Step.Answering -> !before.holdsAny(now.ask.group)
+            was is Step.Answering && now is Step.Weighing -> after.keptBackAny(now.ask)
+            was is Step.Telling && now !is Step.Telling -> after.claim?.isLie == true
+            else -> false
+        }
+    }
+
+    /** That [liar] lied, as whoever calls it says. */
+    private class Call(val liar: Seat, val isRight: Boolean)
+
+    private val Change<FsState>.call: Call? get() {
+        val step = before.step
+
+        return when {
+            move == callDraw -> before.claim?.let { Call(it.seat, it.isLie) }
+            move == callAsk && step is Step.Answering -> Call(before.turn, !before.holdsAny(step.ask.group))
+            move == callAnswer && step is Step.Weighing -> Call(step.ask.asked, before.keptBackAny(step.ask))
+            else -> null
+        }
+    }
+
+    private val Claim.isLie get() = caught != (card.group == group)
+
+    /** Whether the seat in turn has any of what it asks for. */
+    private fun FsState.holdsAny(group: Group) = held(turn, group) > 0
+
+    private fun FsState.keptBackAny(ask: Ask) = held(ask.asked, ask.group) > 0
 
     /** A seat that has just given its last cards may yet get them back. */
     private val FsState.isOver get() = step !is Step.Weighing && step !is Step.Closing && anyHandIsEmpty
@@ -330,7 +373,7 @@ object Fs : DeckGame<FsState, Piece> {
     private fun FsState.askCalled(step: Step.Answering): FsState {
         val (asked, group) = step.ask
 
-        return if (table[hand(turn)].any { it.group == group }) {
+        return if (holdsAny(group)) {
             drawing(turn, PRIZE).copy(step = step.copy(called = true), notice = Notice("does have ${group.plural}, ${prize()} and still asks for them", turn))
         } else {
             drawing(asked, PRIZE).copy(notice = Notice("is right to call FS on ${group.plural} and ${prize()}", asked)).turnTo(next)
@@ -352,11 +395,12 @@ object Fs : DeckGame<FsState, Piece> {
     }
 
     private fun FsState.drawCalled(caller: Seat): FsState {
-        val (seat, group, card, caught) = checkNotNull(claim)
+        val claim = checkNotNull(claim)
+        val (seat, group, card, caught) = claim
         val called = copy(claim = null)
 
         return when {
-            caught == (card.group == group) -> called.drawing(seat, PRIZE).copy(notice = Notice("told the truth and ${prize()}", seat))
+            !claim.isLie -> called.drawing(seat, PRIZE).copy(notice = Notice("told the truth and ${prize()}", seat))
             caught -> called.drawing(caller, PRIZE).copy(notice = Notice("is caught: it wasn't ${group.counted(1)}", seat)).turnTo(next)
             else -> called.copy(table = table.move(hand(seat), listOf(table[hand(seat)].indexOf(card)), hand(caller)), notice = Notice("is caught and loses $card", seat))
                 .taken(caller, group, before = held(caller, group))

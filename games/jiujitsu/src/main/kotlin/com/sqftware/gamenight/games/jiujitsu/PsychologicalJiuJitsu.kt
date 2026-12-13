@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -15,11 +16,16 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -117,6 +123,17 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
     }
 
     override fun outcome(state: JiuJitsuState): Outcome? = if (state.roundsLeft == 0) placedByHighest(state.players) { state.points(won(it)) } else null
+
+    override val stats: Stats<JiuJitsuState> = Stats(
+        count("Bids won") { seat -> isTurnedUp && after.winner == seat },
+        count("Bids tied") { seat -> isTurnedUp && after.everyone.count { after.points(bid(it)) == after.points(bid(seat)) } > 1 },
+        most("Best prize") { seat -> if (isTurnedUp && after.winner == seat) after.points(prize) else null },
+        fewest("Lowest bid to win") { seat -> if (isTurnedUp && after.winner == seat) after.points(bid(seat)) else null },
+        most("Highest bid lost") { seat -> if (isTurnedUp && after.winner != seat) after.points(bid(seat)) else null },
+        rounds = Rounds("round", points = { state -> state.everyone.associate { setOf(it) to state.points(won(it)) } }) { before.isShown && !after.isShown },
+    )
+
+    private val Change<JiuJitsuState>.isTurnedUp get() = starts { it.isShown }
 
     private val JiuJitsuState.everyone get() = seats(players)
 

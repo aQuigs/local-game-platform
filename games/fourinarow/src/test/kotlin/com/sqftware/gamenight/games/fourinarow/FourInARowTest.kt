@@ -8,8 +8,10 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -82,5 +84,17 @@ class FourInARowTest : GameContract<FourInARowState>(FourInARow) {
         val full = start.drop("121212 212121 343434 434343 565656 656565 777777")
 
         assertEquals(Outcome(listOf(setOf(ann, bob))), FourInARow.outcome(full))
+    }
+
+    @Test
+    fun winsAreMissedAndBlocked() {
+        // Each has three in a column, and passes up the fourth once
+        val columns = listOf(1, 2, 1, 2, 1, 2, 7, 1, 7, 2)
+        val moves = columns.mapIndexed { turn, column -> Seat(turn % 2).let { it to Move.Play(FourInARow.discs(it), listOf(20 - turn / 2), FourInARow.pile(column - 1)) } }
+        val results = FourInARow.results(start, players = 2, *moves.toTypedArray())
+
+        assertEquals(listOf(1, 1), results.line("Threes made"))
+        assertEquals(listOf(0, 1), results.line("Wins blocked"))
+        assertEquals(listOf(1, 1), results.line("Wins missed"))
     }
 }

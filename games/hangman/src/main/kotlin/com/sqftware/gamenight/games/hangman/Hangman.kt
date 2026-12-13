@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.hangman
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Gallows
@@ -12,17 +13,22 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Written
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.gained
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -152,6 +158,22 @@ object Hangman : Game<HangmanState> {
     override fun pause(state: HangmanState) = if (state.isLast) 1.seconds else 4.seconds
 
     override fun outcome(state: HangmanState): Outcome? = if (state.isOver) state.scores.outcome() else null
+
+    override val stats: Stats<HangmanState> = Stats(
+        count("Good guesses") { seat -> guessed(seat)?.let { after.isRight(it) } },
+        count("Misses") { seat -> guessed(seat)?.let { after.isRight(it) } == false },
+        count("Words solved") { seat -> scored(seat) && before.setter != seat },
+        count("Men hanged") { seat -> scored(seat) && before.setter == seat },
+        most("Longest word set") { seat -> if (this.seat == seat && starts { it.word.isNotEmpty() }) after.word.count { it != ' ' } else null },
+        rounds = Rounds("word", points = HangmanState::scores) { after.scores != before.scores },
+    )
+
+    /** What [seat] guesses with this, if it does. */
+    private fun Change<HangmanState>.guessed(seat: Seat): String? = after.guess?.takeIf { this.seat == seat && before.guess == null }
+
+    private fun HangmanState.isRight(guess: String) = guess == word || word.any { "$it" == guess }
+
+    private fun Change<HangmanState>.scored(seat: Seat) = gained(seat, HangmanState::scores) > 0
 
     private val HangmanState.seats get() = seats(scores.size)
 

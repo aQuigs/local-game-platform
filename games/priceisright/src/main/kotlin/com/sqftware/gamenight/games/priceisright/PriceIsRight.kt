@@ -1,24 +1,33 @@
 package com.sqftware.gamenight.games.priceisright
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
+import kotlin.math.abs
 import kotlin.random.Random
 
 /** The show so far, and all that it is yet to bring. */
@@ -127,6 +136,20 @@ object PriceIsRight : Stocked<PriceState> {
     private fun List<Seat>.startingWith(seat: Seat) = drop(seat.index) + take(seat.index)
 
     override fun outcome(state: PriceState): Outcome? = if (state.isDone) placedByHighest(state.won.size) { state.won[it.index] } else null
+
+    override val stats: Stats<PriceState> = Stats(
+        count("Bids won") { seat -> priced?.winnings?.containsKey(seat) == true },
+        count("Bids too high") { seat -> this.seat == seat && (after.act as? ContestantsRow)?.run { bids[seat]?.let { it > prize.dollars } } == true },
+        fewest("Closest bid", Measure.DOLLARS) { seat -> priced?.run { bids[seat]?.let { abs(it - prize.dollars) } } },
+        sum("Won on stage", Measure.DOLLARS) { seat -> (before.act as? PricingGame)?.takeIf { isActOver }?.winnings?.get(seat) },
+        most("Big Wheel cents") { seat -> (after.act as? BigWheel)?.results?.get(seat)?.max() },
+        rounds = Rounds("act", label = "Winnings after each act", measure = Measure.DOLLARS, points = { state -> state.players.associate { setOf(it) to state.total[it.index] } }) { isActOver && before.act !is ContestantsRow },
+    )
+
+    private val Change<PriceState>.isActOver get() = before.act::class != after.act::class || starts { it.isDone }
+
+    /** The bids, as the price of what they were for is told. */
+    private val Change<PriceState>.priced get() = (after.act as? ContestantsRow)?.takeIf { starts { (it.act as? ContestantsRow)?.stage == ContestantsRow.Stage.PRICED } }
 
     override fun view(state: PriceState, seat: Seat): TableView = with(state) {
         val part = when (act) {

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.chinesecheckers
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
@@ -18,12 +19,16 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -99,6 +104,21 @@ object ChineseCheckers : Game<ChineseCheckersState> {
 
     /** The others are placed by how far they got. */
     override fun outcome(state: ChineseCheckersState): Outcome? = state.winner?.let { winner -> placedByHighest(state.players) { if (it == winner) Int.MAX_VALUE else state.homed(it) } }
+
+    override val stats: Stats<ChineseCheckersState> = Stats(
+        sum("Hops") { seat -> hops(seat) },
+        most("Most hops at once") { seat -> hops(seat).takeIf { it > 0 } },
+        atTheEnd("Marbles home") { seat -> homed(seat) },
+    )
+
+    /** How often the marble that [seat] has just moved hops, on all of its way. */
+    private fun Change<ChineseCheckersState>.hops(seat: Seat): Int {
+        if (this.seat != seat) return 0
+
+        val way = after.way + after.ahead
+
+        return if (way[1] in way[0].beside) 0 else way.size - 1
+    }
 
     override fun view(state: ChineseCheckersState, seat: Seat): TableView =
         TableView(star.map { state.seen(it, seat) }, state.said, seats(state.players).map { Fact(colors[it.index].title, seats = setOf(it)) }, ask = if (state.ahead.isEmpty()) "Choose a marble, then a hole for it" else "")

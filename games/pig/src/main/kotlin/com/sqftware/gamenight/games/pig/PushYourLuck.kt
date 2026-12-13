@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.pig
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -12,17 +13,23 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.gained
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -98,6 +105,17 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
     override fun waitingOn(state: LuckState, able: Set<Seat>) = if (state.isRolling) setOf(state.turn) else able
 
     override fun outcome(state: LuckState): Outcome? = if (state.scores.values.any { it >= state.target }) state.scores.outcome() else null
+
+    final override val stats: Stats<LuckState> = Stats(
+        count("Rolls") { seat -> moveOf(seat) is Move.Roll },
+        mostScored("Best turn", LuckState::scores),
+        count("Turns lost") { seat -> loses(seat) },
+        sum("Points lost") { seat -> if (loses(seat)) before.points - gained(seat, LuckState::scores) else 0 },
+        rounds = Rounds("turn", points = LuckState::scores) { after.turn != before.turn },
+    )
+
+    /** Whether a bad roll has just ended the turn of [seat]. */
+    private fun Change<LuckState>.loses(seat: Seat) = before.turn == seat && before.isRolling && after.turn != seat
 
     override fun view(state: LuckState, seat: Seat): TableView {
         val pile = PileView(dice, "", PileLayout.ROW, state.dice, kind = kind, rolls = state.dice.map { state.rolls }, tally = if (state.points > 0) "+${state.points}" else "")

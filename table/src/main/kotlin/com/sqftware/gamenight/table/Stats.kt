@@ -1,0 +1,151 @@
+package com.sqftware.gamenight.table
+
+import kotlin.time.Duration
+import kotlinx.serialization.Serializable
+
+/**
+ * One step of a game, from the state [before] to the one [after]: [seat] made [move], or neither where it happened by itself. It came
+ * after so [long], for which play stopped without [awaited], if it did without just one seat. A move that came to nothing, as a wrong try, is no part of it.
+ */
+class Change<S>(val before: S, val after: S, val seat: Seat?, val move: Move?, internal val awaited: Seat?, internal val long: Duration = Duration.ZERO) {
+    /** Whether [what] holds from here on, and did not before. */
+    fun starts(what: (S) -> Boolean): Boolean = what(after) && !what(before)
+
+    /** What [seat] did by this, if it did anything. */
+    fun moveOf(seat: Seat): Move? = move.takeIf { this.seat == seat }
+
+    /** How much this added to [what]. */
+    fun added(what: (S) -> Int): Int = what(after) - what(before)
+
+    internal val isNothing: Boolean get() = move == null && before === after
+
+    internal fun after(long: Duration) = Change(before, after, seat, move, awaited, long)
+}
+
+/** What a number is of, which is how a screen writes it. */
+enum class Measure { COUNT, SECONDS, MILLIS, DOLLARS }
+
+/** A number for each seat under a [label], worked out [of] all the changes of a game, or null where there is none for it. */
+class Stat<S> internal constructor(val label: String, internal val measure: Measure, internal val of: (changes: List<Change<S>>, seat: Seat) -> Int?)
+
+/** How many changes [are] one for a seat, which null is not. */
+fun <S> count(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = sum(label) { if (are(it) == true) 1 else 0 }
+
+fun <S> sum(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.sumOf { it.of(seat) ?: 0 } }
+
+/** The most that any change comes to. A seat for which it is always null has none. */
+fun <S> most(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.mapNotNull { it.of(seat) }.maxOrNull() }
+
+fun <S> fewest(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.mapNotNull { it.of(seat) }.minOrNull() }
+
+/** What a seat has of it as the game ends. */
+fun <S> atTheEnd(label: String, measure: Measure = Measure.COUNT, of: S.(Seat) -> Int): Stat<S> = Stat(label, measure) { changes, seat -> changes.last().after.of(seat) }
+
+/** How often a seat chose the top card of [pile], in a game where that is a move of its own. A new deal takes cards from there too, which nobody drew. */
+fun <S> drawsFrom(pile: PileId, label: String): Stat<S> = count(label) { seat -> (moveOf(seat) as? Move.Flip)?.from == pile }
+
+/** The hands that a seat scored for, in a game where only whoever wins one does. */
+fun <S> handsWon(scores: (S) -> Scores): Stat<S> = count("Hands won") { seat -> gained(seat, scores) > 0 }
+
+/** The most that a seat, or its side, scored at once, which is its worst where a low score wins. */
+fun <S> mostScored(label: String, scores: (S) -> Scores): Stat<S> = most(label) { seat -> gained(seat, scores).takeIf { it > 0 } }
+
+/** What this added to the score of [seat], or of its side. */
+fun <S> Change<S>.gained(seat: Seat, scores: (S) -> Scores): Int {
+    val side = scores(after).keys.first { seat in it }
+
+    return added { scores(it).getValue(side) }
+}
+
+/** How many there were of something in the whole game, [one] or [many] as they are called. */
+class Total<S>(val one: String, val many: String = "${one}s", internal val of: Change<S>.() -> Int)
+
+/** What a game is played in, such as hands, each of which ends with a change that [ends] it. Where [points] are kept, a chart shows them as each ended, under [label]. Where others answer within a turn, only a game can tell when that ends, so it is a round of its own. */
+class Rounds<S>(val one: String, val many: String = "${one}s", val label: String = "Score after each $one", internal val measure: Measure = Measure.COUNT, internal val points: ((S) -> Scores)? = null, internal val ends: Change<S>.() -> Boolean)
+
+/**
+ * What players may like to know of a game once it is over, worked out from all that changed in it. Any of it may tell of what was hidden until then.
+ * Every game has some of its own, or says that it has [none], so that no new one is without any unnoticed. The turns and the time that each seat took come with them.
+ */
+class Stats<S>(vararg val own: Stat<S>, val rounds: Rounds<S>? = null, val totals: List<Total<S>> = emptyList()) {
+
+    internal val areAny: Boolean get() = own.isNotEmpty() || rounds != null || totals.isNotEmpty()
+
+    internal fun of(changes: List<Change<S>>, seats: List<Seat>, hasTurns: Boolean): Results {
+        // A game of one round is played in turns, and there is only the score to chart, which the result says
+        val ended = rounds?.let { rounds -> changes.filter(rounds.ends) }?.takeIf { it.size > 1 }
+        val isInTurns = hasTurns && seats.size > 1
+        val turns = if (isInTurns && ended == null) turns(changes, seats) else null
+        val took = if (isInTurns) ResultLine("Time taken", seats.map { seat -> changes.filter { it.awaited == seat }.long.toInt() }, Measure.SECONDS) else null
+
+        val played = if (ended != null) Count(ended.size, rounds.one, rounds.many) else turns?.let { Count(it.sum(), "turn", "turns") }
+        val counted = listOfNotNull(played) + totals.map { total -> Count(changes.sumOf(total.of), total.one, total.many) }
+        val lines = listOfNotNull(turns?.let { ResultLine("Turns", it) }) + own.map { stat -> ResultLine(stat.label, seats.map { stat.of(changes, it) }, stat.measure) } + listOfNotNull(took)
+
+        return Results(
+            counted.filter { it.count > 0 },
+            changes.long,
+            lines.filter { line -> line.numbers.any { it != null && it != 0 } },
+            ended?.let { ends -> rounds.points?.let { chart(rounds, listOf(changes.first().before) + ends.map { it.after }, it) } },
+        )
+    }
+
+    /** In seconds. */
+    private val List<Change<S>>.long: Long get() = fold(Duration.ZERO) { all, change -> all + change.long }.inWholeSeconds
+
+    /** How many each seat had, as runs of its moves that nobody else was waited on for. */
+    private fun turns(changes: List<Change<S>>, seats: List<Seat>): List<Int> {
+        val moved = changes.filter { it.seat != null && it.seat == it.awaited }.map { it.seat }
+
+        return seats.map { seat -> moved.indices.count { moved[it] == seat && (it == 0 || moved[it - 1] != seat) } }
+    }
+
+    private fun chart(rounds: Rounds<S>, states: List<S>, points: (S) -> Scores): Chart? {
+        val last = states.lastIndex
+        val steps = minOf(last, Chart.MOST)
+        val scores = (0..steps).map { points(states[it * last / steps]) }
+
+        return Chart(rounds.label, last, scores.last().keys.map { side -> Course(side, scores.map { it[side] ?: 0 }) }, rounds.measure).takeIf { it.courses.isNotEmpty() }
+    }
+
+    companion object {
+        /** For a game of which there is nothing to tell. */
+        fun <S> none(): Stats<S> = Stats()
+    }
+}
+
+/** A finished game in numbers, alike for every seat. It went on for so many [seconds]. */
+@Serializable
+data class Results(val totals: List<Count>, val seconds: Long, val lines: List<ResultLine>, val chart: Chart? = null) {
+    companion object {
+        /** In letters, past which what a label says is not shown. */
+        const val LONGEST_LABEL = 40
+    }
+}
+
+@Serializable
+data class Count(val count: Int, val one: String, val many: String) {
+    override fun toString() = "$count ${if (count == 1) one else many}"
+}
+
+/** One of the [numbers] for each seat in turn, or null for one that has none. */
+@Serializable
+data class ResultLine(val label: String, val numbers: List<Int?>, val measure: Measure = Measure.COUNT)
+
+/** How each side's points went over so many [rounds], from the deal on. */
+@Serializable
+data class Chart(val label: String, val rounds: Int, val courses: List<Course>, val measure: Measure = Measure.COUNT) {
+    /** Whether it can be drawn, which what another device sent may not be. */
+    val isWhole: Boolean get() = courses.map { it.points.size }.distinct().singleOrNull() in 2..MOST + 1 && courses.none { it.side.isEmpty() }
+
+    /** How many rounds had been played at [step] of the points of a course. */
+    fun roundAt(step: Int): Int = step * rounds / courses.first().points.lastIndex
+
+    companion object {
+        /** As many steps as a phone is wide enough to show. */
+        const val MOST = 60
+    }
+}
+
+@Serializable
+data class Course(val side: Set<Seat>, val points: List<Int>)

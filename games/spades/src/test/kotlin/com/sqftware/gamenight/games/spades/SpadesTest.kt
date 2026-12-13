@@ -16,9 +16,11 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.partners
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -26,6 +28,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SpadesContractTest : CardGameContract<SpadesState>(Spades) {
+    /** Nobody who bids nil plays to keep it. */
+    override val statsBeyondRandomPlay = setOf("Nils made")
+
     override fun pack(players: Int, rules: Rules) = Spades.packFor(rules)
 
     /** Bids left to chance come to twice the tricks there are, so that both sides would lose points forever. */
@@ -219,5 +224,17 @@ class SpadesTest {
         assertEquals("and is no heart", cards("5H").toSet(), Spades.playable(dealt("2H", "*H 5H", "3H", "4H").playing("2H"), b))
         assertEquals("nor leads before a spade is played", cards("5H").toSet(), Spades.playable(dealt("*H 5H", "2C", "3C", "4C"), a))
         assertEquals("but breaks them", cards("3S 5H").toSet(), Spades.playable(dealt("*H 3S 5H", "2C", "3C", "4C KC").let { Spades.playing(it.copy(tricks = it.tricks.copy(leader = d)), "4C *H 2C 3C") }, a))
+    }
+
+    @Test
+    fun eachNilIsToldAsItsBiddersAlone() {
+        val start = dealt(listOf("AC", "2C", "3C", "4C")).scoring(0, 450).bidding("Nil", "1", "1", "Nil")
+        val plays = seats(4).map { it to Move.Play(Tricks.hand(it), listOf(0), Tricks.played(it)) }
+        val told = Spades.results(start, players = 4, *plays.toTypedArray())
+
+        assertEquals(listOf(1, 0, 0, 0), told.line("Nils broken"))
+        assertEquals(listOf(0, 0, 0, 1), told.line("Nils made"))
+        assertEquals(listOf(0, 1, 1, 0), told.line("Tricks bid"))
+        assertEquals(listOf(null, 90, null, 90), told.line("Best hand"))
     }
 }

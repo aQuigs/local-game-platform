@@ -4,8 +4,10 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.cardsPlayed
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
@@ -17,11 +19,14 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Spoon
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextRound
@@ -154,6 +159,15 @@ object Spoons : CardGame<SpoonsState> {
     }
 
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome
+
+    override val stats: Stats<SpoonsState> = Stats(
+        count("First to a spoon") { seat -> starts { it.spooned.firstOrNull() == seat } },
+        count("Got the last spoon") { seat -> this.seat == seat && isRoundOver },
+        cardsPlayed("Cards passed"),
+        rounds = Rounds("round") { isRoundOver },
+    )
+
+    private val Change<SpoonsState>.isRoundOver get() = starts { it.roundOver }
 
     private fun SpoonsState.canGrab(seat: Seat) = !roundOver && seat in stillIn && seat !in spooned && (spooned.isNotEmpty() || hasFourOfAKind(seat))
 

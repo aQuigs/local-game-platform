@@ -29,8 +29,10 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -549,5 +551,20 @@ class RiskRulesTest {
             assertTrue(Say.done in moving.moves())
             assertEquals(attacking, moving.after(touching(VENEZUELA), Say.back))
         }
+    }
+
+    // Its numbers
+
+    @Test
+    fun theArmiesThatOneSideLosesTheOtherKills() {
+        val last = start.with(*Territory.entries.map { it to 1 }.toTypedArray()).with(ALASKA to 30).with(ALBERTA to 8, owner = bea)
+            .copy(phase = Phase.Attacking(Route(ALASKA, ALBERTA)), contenders = Contenders(3).without(setOf(cy)))
+        val lost = 30 - last.after(Say.blitz).counts(ALASKA, ALBERTA).sum()
+        val results = Risk.results(last, players = 3, ann to Say.blitz)
+
+        assertTrue(lost > 0)
+        assertEquals(listOf(8, lost, 0), results.line("Armies killed"))
+        assertEquals(listOf(lost, 8, 0), results.line("Armies lost"))
+        assertEquals(listOf(1, 0, 0), results.line("Territories taken"))
     }
 }

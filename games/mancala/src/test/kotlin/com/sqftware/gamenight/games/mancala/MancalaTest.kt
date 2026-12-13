@@ -11,8 +11,10 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -160,5 +162,16 @@ class MancalaTest : GameContract<MancalaState>(Mancala) {
 
         assertEquals(told, 1, stones.values.distinct().size)
         assertEquals(told, stones.values.sum(), match.snapshot(ann).view.piles.sumOf { it.pieces.size })
+    }
+
+    @Test
+    fun whatIsLeftAtTheEndIsNotCaptured() {
+        fun storing(seat: Seat, pit: Int) = seat to Move.Take(pile(pit), pile(store(seat)))
+
+        val last = turn("1 0 0 0 0 0 2", "0 0 0 0 5 1 0")
+        val results = Mancala.results(last, players = 2, ann to Move.Take(pile(0), hand(ann)), storing(ann, 1), storing(bob, 12))
+
+        assertEquals(listOf(6, 0), results.line("Stones captured"))
+        assertEquals(listOf(6, null), results.line("Biggest capture"))
     }
 }

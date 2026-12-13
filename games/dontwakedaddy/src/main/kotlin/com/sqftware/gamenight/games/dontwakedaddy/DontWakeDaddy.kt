@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.dontwakedaddy
 
 import com.sqftware.gamenight.table.Arrow
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
@@ -22,9 +23,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sleeper
 import com.sqftware.gamenight.table.Sleeper.Rest
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
@@ -118,6 +122,16 @@ object DontWakeDaddy : Game<DontWakeDaddyState> {
     override fun pause(state: DontWakeDaddyState) = if (state.rest == Rest.AWAKE) 2600.milliseconds else 1600.milliseconds
 
     override fun outcome(state: DontWakeDaddyState) = if (state.hasWinner) placedByHighest(state.spots.size) { state.spots[it.index] } else null
+
+    override val stats: Stats<DontWakeDaddyState> = Stats(
+        count("Presses") { seat -> moveOf(seat) == press },
+        count("Woke Daddy") { seat -> starts { it.rest == Rest.AWAKE } && before.turn == seat },
+        most("Farthest run back") { seat -> if (before.rest == Rest.AWAKE && before.turn == seat) before.spots[seat.index] else null },
+        count("Saved by a card") { seat -> hasLanded(seat) && PATH.getOrNull(after.spots[seat.index] - 1)?.noise?.let(after.owners::get) == seat },
+        count("Stars spun") { seat -> before.isSpinning && before.turn == seat && SPINS.getValue(before.arrow) == null },
+    )
+
+    private fun Change<DontWakeDaddyState>.hasLanded(seat: Seat) = before.isSpinning && before.spots[seat.index] != after.spots[seat.index]
 
     private fun DontWakeDaddyState.spun() = Random(seed).let { copy(seed = it.nextLong(), arrow = SPINS.keys.random(it), spins = spins + 1, isSpinning = true, said = Notice("spins", turn)) }
 

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.backgammon
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
@@ -16,20 +17,24 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
@@ -190,6 +195,17 @@ object Backgammon : Game<BackgammonState> {
     }
 
     override fun outcome(state: BackgammonState): Outcome? = if (state.scores.values.any { it >= state.target }) state.scores.outcome() else null
+
+    override val stats: Stats<BackgammonState> = Stats(
+        // Less those it takes back
+        sum("Checkers hit") { seat -> if (this.seat == seat && before.stage is Stage.Moving) after.position[seat.other, BAR] - before.position[seat.other, BAR] else 0 },
+        count("Doubles rolled") { seat -> moveOf(seat) == Move.Roll(dice) && after.isDouble },
+        count("Stuck turns") { seat -> this.seat == null && before.turn == seat && after.turn != seat && before.stage is Stage.Moving },
+        count("Gammons won") { seat -> isGameOver && after.position.farthest(seat) == OFF && after.position[seat.other, OFF] == 0 },
+        rounds = Rounds("game", points = BackgammonState::scores) { isGameOver },
+    )
+
+    private val Change<BackgammonState>.isGameOver get() = starts { it.stage == Stage.Over }
 
     override fun view(state: BackgammonState, seat: Seat): TableView {
         val colors = seats(2).map { Fact(it.color.word, seats = setOf(it)) }

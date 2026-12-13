@@ -4,6 +4,9 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -34,8 +37,8 @@ class KeptGame internal constructor(
     val host: String? get() = table?.members?.first()?.name
 
     /** Runs it on this device alone, and answers with a link to each of its seats. Nothing happens by itself once it [isPutAway]. */
-    fun hosted(pace: Pace = Pace.UNHURRIED, isPutAway: () -> Boolean = { false }): List<SeatLink> =
-        HostedMatch(match, pace = pace, isPutAway = isPutAway, changes = log).links
+    fun hosted(pace: Pace = Pace.UNHURRIED, clock: TimeSource.WithComparableMarks = TimeSource.Monotonic, isPutAway: () -> Boolean = { false }): List<SeatLink> =
+        HostedMatch(match, clock, pace = pace, isPutAway = isPutAway, changes = log).links
 }
 
 /**
@@ -57,10 +60,10 @@ class SavedGame(private val journal: Journal? = null, private val games: List<Ga
     @SerialName("seated")
     private data class Seated(val names: Map<Seat, String>, val table: KeptTable?) : Line
 
-    /** [state] tells the state this led to from any other. */
+    /** [state] tells the state this led to from any other. It came so many milliseconds [after] the one before. */
     @Serializable
     @SerialName("came")
-    private data class Came(val step: Step, val state: Int) : Line
+    private data class Came(val step: Step, val state: Int, val after: Long = 0) : Line
 
     // Whose steps are kept, since a game may run on for a moment after another was dealt, or after it was read
     private var latest: Any? = null
@@ -89,32 +92,32 @@ class SavedGame(private val journal: Journal? = null, private val games: List<Ga
         return runCatching { playAgain(Json.decodeFromString(lines.first()), lines.drop(1).map { Json.decodeFromString(it) }, keep) }.getOrNull()
     }
 
-    private fun playAgain(dealt: Dealt, lines: List<Line>, keep: (Step, Match<*>) -> Unit): KeptGame {
+    private fun playAgain(dealt: Dealt, lines: List<Line>, keep: (Step, Match<*>, Duration) -> Unit): KeptGame {
         val game = games.first { it.name == dealt.game }
         val start = Deal(game, dealt.players, game.rules(dealt.rules::get), dealt.seed, dealt.had).kept(lines.filterIsInstance<Seated>().last(), keep)
         val steps = lines.filterIsInstance<Came>()
-        val match = steps.fold(start.match) { match, (step) -> checkNotNull(step.from(match)).also { start.log.note(step, it) } }
+        val match = steps.fold(start.match) { match, (step, _, after) -> checkNotNull(step.from(match)).also { start.log.note(step, it, after.milliseconds) } }
 
         check(steps.isEmpty() || steps.last().state == match.fingerprint)
 
         return start.run { KeptGame(this.game, rules, names, table, match, log) }
     }
 
-    private fun Deal<*>.kept(seated: Seated, keep: (Step, Match<*>) -> Unit): KeptGame {
+    private fun Deal<*>.kept(seated: Seated, keep: (Step, Match<*>, Duration) -> Unit): KeptGame {
         val start = if (seated.table == null) match.onOnePhone() else match
 
         return KeptGame(game, rules, seated.names, seated.table, start, GameLog(start, keep))
     }
 
-    private fun keeping(): (Step, Match<*>) -> Unit {
+    private fun keeping(): (Step, Match<*>, Duration) -> Unit {
         val mine = Any().also { latest = it }
 
-        return { step, match ->
+        return { step, match, after ->
             synchronized(this) {
                 when {
                     latest !== mine -> Unit
                     match.outcome != null -> journal?.clear()
-                    else -> add(Came(step, match.fingerprint))
+                    else -> add(Came(step, match.fingerprint, after.inWholeMilliseconds))
                 }
             }
         }

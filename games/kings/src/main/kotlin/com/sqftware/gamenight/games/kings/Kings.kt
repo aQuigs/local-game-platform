@@ -4,6 +4,8 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.cardsPlayed
+import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.cards.runsDownTo
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
@@ -19,7 +21,9 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByLowest
@@ -123,6 +127,13 @@ object Kings : CardGame<KingsState> {
 
         return if (0 in left.values || state.idle == state.players) placedByLowest(state.players, score = left::getValue) else null
     }
+
+    override val stats: Stats<KingsState> = Stats(
+        cardsPlayed(),
+        count("Kings played") { seat -> playedBy(seat, KingsState::table).any { it.rank == Rank.KING } },
+        count("Piles moved") { seat -> moveOf(seat) is Move.Take },
+        count("Idle turns") { seat -> moveOf(seat) == done && !before.moved },
+    )
 
     private fun KingsState.plays(seat: Seat): List<Choice<KingsState>> = table[hand(seat)].flatMapIndexed { position, card ->
         piles.filter { accepts(it, card) || (it in sides && table[it].isEmpty()) }

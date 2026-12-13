@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.sorry
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
@@ -22,13 +23,17 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
@@ -136,6 +141,18 @@ object Sorry : Game<SorryState> {
 
     /** By how many are home, then by how far the others have come. */
     override fun outcome(state: SorryState) = if (state.hasWinner) placedByHighest(state.spots.size, { seat -> state.spots[seat.index].sum() }) { state.home(it) } else null
+
+    override val stats: Stats<SorryState> = Stats(
+        atTheEnd("Pawns home") { seat -> home(seat) },
+        sum("Sent others back") { seat -> if (before.turn == seat) before.seats.filter { it != seat }.sumOf { sentBack(it) } else null },
+        sum("Sent back to Start") { seat -> sentBack(seat) },
+        count("Slides") { seat -> before.turn == seat && before.isSliding },
+        count("Sorry! cards") { seat -> moveOf(seat) == draw && after.drawn == Print.PACE_SORRY },
+        count("Nowhere to go") { seat -> moveOf(seat) == draw && after.steps().isEmpty() },
+    )
+
+    /** How many pawns of [seat] this sent back to Start. */
+    private fun Change<SorryState>.sentBack(seat: Seat) = before.spots[seat.index].zip(after.spots[seat.index]).count { (from, to) -> from != START && to == START }
 
     private fun SorryState.home(seat: Seat) = spots[seat.index].count { it == HOME }
 

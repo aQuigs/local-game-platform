@@ -22,10 +22,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -290,5 +292,17 @@ class GinRummyTest {
 
         assertEquals(Outcome(listOf(setOf(b), setOf(a))), GinRummy.outcome(over))
         assertNull(GinRummy.outcome(over.copy(scores = mapOf(setOf(a) to 99, setOf(b) to 99))))
+    }
+
+    @Test
+    fun aHandThatIsUndercutIsToldAsTheOthers() {
+        val start = game("7H 7S 7D 3C 4C 5C 8D", b = "2S", deck = "2C 3S 4D 6S QH").copy(scores = mapOf(setOf(a) to 60, setOf(b) to 80))
+        val told = GinRummy.results(start, players = 2, a to Move.Flip(deck, hand(a)), a to Move.Play(hand(a), listOf(7), knock, word = "Knock"), rules = movesShown)
+
+        assertEquals(listOf(0, 1), told.line("Hands won"))
+        assertEquals(listOf(1, 0), told.line("Times knocked"))
+        assertNull(told.line("Gins"))
+        assertEquals(listOf(0, 1), told.line("Undercuts"))
+        assertEquals(listOf(null, 31), told.line("Best hand"))
     }
 }

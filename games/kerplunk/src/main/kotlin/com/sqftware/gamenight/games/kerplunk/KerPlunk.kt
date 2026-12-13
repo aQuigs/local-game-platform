@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.kerplunk
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
@@ -15,10 +16,13 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
@@ -163,6 +167,18 @@ object KerPlunk : Game<KerPlunkState> {
     )
 
     override fun outcome(state: KerPlunkState) = if (state.marbles.any { it.tray == null }) null else placedByLowest(state.players, score = state::score)
+
+    override val stats: Stats<KerPlunkState> = Stats(
+        count("Safe pulls") { seat -> isPullOver && dropped(seat) == 0 },
+        most("Most in one pull") { seat -> dropped(seat) },
+        count("KerPlunks") { seat -> isPullOver && (dropped(seat) ?: 0) >= PLUNK },
+    )
+
+    /** The game ends as the last marble falls, before all is still. */
+    private val Change<KerPlunkState>.isPullOver get() = !before.isFilling && starts { !it.isMoving || outcome(it) != null }
+
+    /** How many marbles have fallen so far in this turn of [seat]'s, if it is. */
+    private fun Change<KerPlunkState>.dropped(seat: Seat): Int? = if (!before.isFilling && before.turn == seat) after.score(seat) - after.had else null
 
     override fun view(state: KerPlunkState, seat: Seat): TableView {
         val marbles = state.marbles.map { (at) -> Tube.Ball(hundredths(at.x), hundredths(at.y), hundredths(at.z)) }

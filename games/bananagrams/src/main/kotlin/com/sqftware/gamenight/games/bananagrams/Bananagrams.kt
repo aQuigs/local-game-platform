@@ -20,9 +20,12 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.clock
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.letterTiles
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
@@ -160,6 +163,14 @@ object Bananagrams : Game<BananagramsState> {
 
         return Outcome(listOf(listOf(winner), playing, out).filter { it.isNotEmpty() }.map { it.toSet() })
     }
+
+    override val stats: Stats<BananagramsState> = Stats(
+        count("Peels called") { seat -> moveOf(seat) == peel && after.bunch.size < before.bunch.size },
+        count("Tiles dumped") { seat -> (moveOf(seat) as? Move.Play)?.to == bunch },
+        atTheEnd("Tiles laid") { seat -> hands[seat.index].grid.laid.size },
+        atTheEnd("Words made") { seat -> hands[seat.index].grid.right.size },
+        atTheEnd("Longest word") { seat -> hands[seat.index].grid.right.maxOfOrNull { it.size } ?: 0 },
+    )
 
     override fun view(state: BananagramsState, seat: Seat): TableView {
         val hand = state.hands[seat.index]

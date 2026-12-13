@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.dealtOut
 import kotlin.random.Random
 
@@ -39,6 +40,8 @@ object Slapjack : SlapGame<SlapTable>() {
     override fun slaps(state: SlapTable) = state
 
     override fun withSlaps(state: SlapTable, slaps: SlapTable) = slaps
+
+    override val stats: Stats<SlapTable> = slapStats()
 
     override fun flipped(state: SlapTable, seat: Seat) = state.flipped(seat).wonIfSpent(seat)
 

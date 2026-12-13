@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.catchphrase
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -13,14 +14,18 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -163,6 +168,17 @@ object CatchPhrase : Game<CatchPhraseState> {
 
     override fun outcome(state: CatchPhraseState) =
         wonBy(seats(state.players).filterTo(mutableSetOf()) { state.spaces[state.teamOf(it)] == FINISH }, state.players)
+
+    override val stats: Stats<CatchPhraseState> = Stats(
+        count("Words got across") { seat -> moveOf(seat) == gotIt },
+        count("Stuck with it") { seat -> isBuzzed && before.holder == seat },
+        count("Rules broken") { seat -> (move == ownUp || move == stop) && before.holder == seat },
+        count("Words stolen") { seat -> move == guessed && before.teamOf(seat) == before.turn.other },
+        rounds = Rounds("round", label = "Spaces along", points = { state -> Team.entries.associate { state.membersOf(it).toSet() to state.spaces.getValue(it) } }) { after.round > before.round },
+        totals = listOf(Total("word") { after.words - before.words }),
+    )
+
+    private val Change<CatchPhraseState>.isBuzzed get() = move == null && before.pace != null && after.pace == null
 
     /** With the next of the team's players to have the disc, for when the team has it again. */
     private fun CatchPhraseState.handedOn() = copy(held = held + (turn to held.getValue(turn) + 1))

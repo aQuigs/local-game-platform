@@ -1,23 +1,29 @@
 package com.sqftware.gamenight.games.wheeloffortune
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
@@ -185,6 +191,24 @@ object WheelOfFortune : Stocked<WheelState> {
     override fun timeUp(state: WheelState) = state.over("The prize was ${state.prize.dollars}.", Sound.TIME_UP)
 
     override fun outcome(state: WheelState) = ending(state).takeIf { state.phase == Phase.DONE }
+
+    override val stats: Stats<WheelState> = Stats(
+        count("Puzzles solved") { seat -> hasSolved && before.turn == seat },
+        sum("Letters found") { seat -> found(seat) },
+        count("Letters missed") { seat -> found(seat) == 0 },
+        count("Wrong solutions") { seat -> moveOf(seat) is Move.Write && !hasSolved },
+        count("Bankrupts") { seat -> isBankrupt && before.turn == seat },
+        sum("Bankrupt loss", Measure.DOLLARS) { seat -> if (isBankrupt) before.earned[seat.index] - after.earned[seat.index] else 0 },
+        rounds = Rounds("puzzle", label = "Money after each puzzle", measure = Measure.DOLLARS, points = { state -> state.kept.withIndex().associate { (seat, sum) -> setOf(Seat(seat)) to sum } }) { starts { it.phase == Phase.OVER } },
+    )
+
+    private val Change<WheelState>.hasSolved get() = after.solvers.size > before.solvers.size
+
+    private val Change<WheelState>.isBankrupt get() = before.phase == Phase.SPINNING && before.wedges[before.stop].words == BANKRUPT
+
+    /** How often the letter that [seat] calls with this is in the puzzle, if it does. In the bonus round most are given. */
+    private fun Change<WheelState>.found(seat: Seat): Int? =
+        (after.called - before.called).singleOrNull()?.takeIf { this.seat == seat && !before.isBonus }?.let { letter -> before.puzzle.board.count { it == letter } }
 
     override fun view(state: WheelState, seat: Seat): TableView = state.view(seat)
 

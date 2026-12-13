@@ -1,18 +1,23 @@
 package com.sqftware.gamenight.games.familyfeud
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -269,6 +274,19 @@ object FamilyFeud : Stocked<FeudState> {
     override fun outcome(state: FeudState): Outcome? = with(state) {
         if (phase != Phase.DONE) null else Outcome(ahead?.let { listOf(it, it.other).map { family -> lines.getValue(family).toSet() } } ?: listOf(lines.values.flatten().toSet()))
     }
+
+    override val stats: Stats<FeudState> = Stats(
+        count("Good answers") { seat -> said(seat)?.at != null },
+        count("Top answers") { seat -> said(seat)?.at == 0 },
+        count("Strikes") { seat -> after.round.strikes > before.round.strikes && before.round.turn == seat },
+        count("Podiums won") { seat -> starts { it.phase == Phase.CHOOSING } && after.round.turn == seat },
+        count("Steals") { seat -> before.phase == Phase.STEALING && said(seat)?.at != null },
+        most("Fast Money") { seat -> after.fast.players.indexOf(seat).takeIf { it >= 0 }?.let { player -> after.finals.indices.sumOf { after.pointsOf(player * after.finals.size + it) } } },
+        rounds = Rounds("round", points = { state -> state.lines.entries.associate { (family, line) -> line.toSet() to state.scores.getValue(family) } }) { before.phase == Phase.SETTLED && after.phase != Phase.SETTLED },
+    )
+
+    /** What [seat] answers to the survey with this, if it does. */
+    private fun Change<FeudState>.said(seat: Seat): Said? = after.round.said.takeIf { this.seat == seat && it.size > before.round.said.size }?.last()?.second
 
     override fun view(state: FeudState, seat: Seat): TableView = state.view(seat)
 

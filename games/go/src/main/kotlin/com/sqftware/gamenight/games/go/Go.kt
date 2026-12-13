@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.go
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.EarlyEnd
@@ -21,8 +22,11 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -133,6 +137,15 @@ object Go : Game<GoState> {
     override fun waitingOn(state: GoState, able: Set<Seat>): Set<Seat> = able - state.agreed
 
     override fun outcome(state: GoState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<GoState> = Stats(
+        atTheEnd("Stones captured") { seat -> taken[seat.index] },
+        most("Biggest capture") { seat -> placed(seat)?.let { after.captured.sumOf { it.size } }?.takeIf { it > 0 } },
+        most("Biggest group") { seat -> placed(seat)?.let { after.stones.group(it).size } },
+    )
+
+    /** Where [seat] has just placed a stone, if it has. */
+    private fun Change<GoState>.placed(seat: Seat): Square? = after.last.takeIf { this.seat == seat && after.stones.size > before.stones.size }
 
     override fun view(state: GoState, seat: Seat): TableView {
         val land = if (state.dead == null) emptyMap() else state.land

@@ -11,8 +11,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -278,5 +280,21 @@ class ClueTest : GameContract<ClueState>(Clue) {
 
         assertTrue(moving.moves().filterIsInstance<Move.Play>().all { move -> Clue.view(moving, ann).piles.any { it.id == move.to } })
         assertEquals(Suspect.entries.count { moving.where[it] in Mansion.squares }, Clue.view(moving, bea).piles.count { it.id in Mansion.squares })
+    }
+
+    @Test
+    fun aSuggestionThatNobodyCanAnswerCountsOnceEvenIfItsPlayerThenThinksTwice() {
+        fun pick(vararg cards: ClueCard) = cards.map { ann to Move.Take(Clue.choice(it), Clue.picked) }.toTypedArray()
+
+        val results = Clue.results(
+            start,
+            players = 3,
+            ann to Clue.passage, *pick(Suspect.WHITE, Weapon.ROPE), ann to Clue.suggest,
+            ann to Clue.accuse, ann to Clue.back, ann to Clue.accuse, *pick(Suspect.PLUM, Weapon.ROPE, Room.HALL), ann to Clue.accuse,
+        )
+
+        assertEquals(listOf(1, 0, 0), results.line("Suggestions"))
+        assertEquals(listOf(1, 0, 0), results.line("Nobody had any"))
+        assertEquals(listOf(0, 0, 1), results.line("Dragged to a room"))
     }
 }

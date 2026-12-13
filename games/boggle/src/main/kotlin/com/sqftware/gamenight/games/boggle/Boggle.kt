@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.boggle
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -12,21 +13,26 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Written
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.words.LetterGrid
@@ -150,6 +156,18 @@ object Boggle : Game<BoggleState> {
 
     override fun outcome(state: BoggleState): Outcome? = if (state.isOver) state.scores.outcome() else null
 
+    override val stats: Stats<BoggleState> = Stats(
+        sum("Words found") { seat -> timeUp?.found?.get(seat)?.size },
+        sum("Words that count") { seat -> timeUp?.counting(seat)?.size },
+        sum("Not words") { seat -> timeUp?.run { found[seat].orEmpty().count { it in wrong } } },
+        most("Longest word") { seat -> timeUp?.counting(seat)?.maxOfOrNull { it.length } },
+        mostScored("Best round", BoggleState::scores),
+        rounds = Rounds("round", points = BoggleState::scores) { starts { it.readers.isEmpty() } },
+    )
+
+    /** As the time runs out, if it does. */
+    private val Change<BoggleState>.timeUp get() = after.takeIf { starts { it.readers.isNotEmpty() } }
+
     private val BoggleState.seats get() = seats(scores.size)
 
     private val BoggleState.isAlone get() = scores.size == 1
@@ -185,7 +203,9 @@ object Boggle : Game<BoggleState> {
 
     private fun BoggleState.counts(word: String) = word !in wrong && found.values.count { word in it } == 1
 
-    private fun BoggleState.points(seat: Seat) = found[seat].orEmpty().filter { counts(it) }.sumOf { worth(it) }
+    private fun BoggleState.counting(seat: Seat) = found[seat].orEmpty().filter { counts(it) }
+
+    private fun BoggleState.points(seat: Seat) = counting(seat).sumOf { worth(it) }
 
     private fun BoggleState.scored(seat: Seat): String {
         val (not, shared) = found.getValue(seat).filterNot { counts(it) }.partition { it in wrong }

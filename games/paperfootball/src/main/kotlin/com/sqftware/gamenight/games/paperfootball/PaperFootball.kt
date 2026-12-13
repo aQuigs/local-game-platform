@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.paperfootball
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Fact
@@ -11,13 +12,17 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -141,6 +146,17 @@ object PaperFootball : Game<PaperFootballState> {
     }
 
     override fun outcome(state: PaperFootballState) = if (state.taken < 2 * state.turns) null else placedByHighest(players = 2) { state.points[it.index] }
+
+    override val stats: Stats<PaperFootballState> = Stats(
+        count("Touchdowns") { seat -> scored(seat) == TOUCHDOWN },
+        count("Extra points") { seat -> scored(seat) == Shot.EXTRA.worth },
+        count("Field goals") { seat -> scored(seat) == Shot.FIELD_GOAL.worth },
+        count("Kicks missed") { seat -> before.turn == seat && starts { it.isDone && it.shot != Shot.SLIDE } && scored(seat) == 0 },
+        count("Off the desk") { seat -> before.turn == seat && starts { it.speed == null && it.shot == Shot.SLIDE && it.at.isOnFloor } },
+        rounds = Rounds("round", points = { state -> seats(2).associate { setOf(it) to state.points[it.index] } }) { after.taken > before.taken && after.taken % 2 == 0 },
+    )
+
+    private fun Change<PaperFootballState>.scored(seat: Seat): Int = after.points[seat.index] - before.points[seat.index]
 
     override fun view(state: PaperFootballState, seat: Seat) = TableView(
         listOf(PileView(desk, "Desk", PileLayout.STACK, listOf(Desk(state.turn, state.at.shown(), isGoal = state.shot != Shot.SLIDE)), kind = PieceKind.DESK)),

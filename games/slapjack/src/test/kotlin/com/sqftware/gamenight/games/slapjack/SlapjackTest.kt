@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.seats
 import kotlin.time.Duration.Companion.milliseconds
@@ -27,6 +28,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SlapjackContractTest : CardGameContract<SlapTable>(Slapjack) {
+    /** Nobody here is clocked. */
+    override val statsBeyondRandomPlay = setOf("Fastest slap")
+
     override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Slapjack.jokers])
 }
 
@@ -211,5 +215,27 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
 
         slapped.assertPile("")
         assertEquals(Notice("slaps the joker", b), Slapjack.notice(slapped, a))
+    }
+
+    @Test
+    fun theFastestSlapOfEachSeatIsToldEvenOfOneThatIsAlwaysBeatenToIt() {
+        fun Match<SlapTable>.slapping(seat: Seat, seen: Int, took: Int) = checkNotNull(play(seat, slap(seat), seen, took.milliseconds))
+
+        var match = Match.start(Slapjack, players = 2, Rules.DEFAULT, seed = 1)
+        var slaps = 0
+        while (match.outcome == null) {
+            val seen = match.version
+            val turn = match.state.turn
+
+            match = when {
+                match.state.pile.lastOrNull()?.rank == Rank.JACK -> match.slapping(a, seen, took = 500 - ++slaps).run { if (outcome == null) slapping(b, seen, took = 600) else this }
+                else -> checkNotNull(match.play(checkNotNull(turn), flip(turn), seen))
+            }
+        }
+        val told = checkNotNull(match.results())
+
+        assertEquals(listOf(slaps, 0), told.line("Slaps won"))
+        assertNull(told.line("Wrong slaps"))
+        assertEquals(listOf(500 - slaps, 600), told.line("Fastest slap"))
     }
 }

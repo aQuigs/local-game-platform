@@ -22,7 +22,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -306,5 +308,24 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
         }
 
         assertEquals(130, Survey.all.distinctBy { it.ask }.size)
+    }
+
+    @Test
+    fun anAnswerIsCreditedToWhoeverGaveItAndNotToTheirFamily() {
+        fun says(text: String) = answer.copy(text = text)
+        fun rush(seat: Seat, text: String) = Array(5) { seat to answer(it).copy(text = text) }
+
+        val results = FamilyFeud.results(
+            buzzing.copy(number = 3),
+            players = 4,
+            cat to buzz, cat to says("DOG"), cat to play, ann to says("COW"), cat to says("BIRD"), ann to says("PIG"), dan to says("CAT"), dan to keep,
+            bob to goes[0], *rush(bob, "DOG"), dan to goes[1], *rush(dan, "CAT"),
+        )
+
+        assertEquals(listOf(0, 0, 1, 1), results.line("Good answers"))
+        assertEquals(listOf(0, 0, 1, 0), results.line("Podiums won"))
+        assertEquals(listOf(2, 0, 1, 0), results.line("Strikes"))
+        assertEquals(listOf(0, 0, 0, 1), results.line("Steals"))
+        assertEquals(listOf(null, 250, null, 150), results.line("Fast Money"))
     }
 }

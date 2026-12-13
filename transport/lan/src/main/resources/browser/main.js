@@ -279,7 +279,7 @@ function changed() {
     const before = last?.match === showing?.match ? last : null;
     if (!before) {
         told = [];
-        if (reading === 'told') reading = null;
+        if (reading !== 'guide') reading = null;
     }
     if (showing) told = hearing(told, before?.view.notice, showing.view);
     // Nobody has asked to see what is dealt next, or what another pile hides

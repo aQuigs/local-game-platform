@@ -1,18 +1,26 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -104,6 +112,23 @@ abstract class SlapGame<S> : CardGame<S> {
     override fun notice(state: S, seat: Seat): Notice? = outcome(state)?.lastWord() ?: slaps(state).notice
 
     override fun outcome(state: S): Outcome? = slaps(state).contenders.outcome
+
+    /** What every game of slaps has to tell, with what is each game's [own]. */
+    protected fun slapStats(vararg own: Stat<S>): Stats<S> = Stats(
+        count("Slaps won") { seat -> this.seat == seat && isPileTaken && slaps(after).times != null },
+        count("Wrong slaps") { seat -> moveOf(seat) is Move.Take && before.isWrongToSlap(seat) },
+        most("Most won at once") { seat -> if (isPileTaken) slaps(before).pile.size.takeIf { after.held(seat) > before.held(seat) } else null },
+        fewest("Fastest slap", Measure.MILLIS) { seat -> slaps(after).times?.get(seat)?.inWholeMilliseconds?.toInt() },
+        *own,
+        rounds = Rounds("pile", label = "Cards held", points = { state -> slaps(state).contenders.seats.associate { setOf(it) to state.held(it) } }) { isPileTaken },
+    )
+
+    private val Change<S>.isPileTaken get() = starts { slaps(it).pile.isEmpty() }
+
+    private fun S.held(seat: Seat) = slaps(this).table[deck(seat)].size
+
+    /** A pile that waits for [seat] alone is theirs to take without a slap. */
+    private fun S.isWrongToSlap(seat: Seat) = slaps(this).run { pile.isNotEmpty() && (turn != null || inTurn(this@isWrongToSlap) != seat) } && !isSlappable(this)
 
     override fun choices(state: S, seat: Seat): List<Choice<S>> {
         val slaps = slaps(state)

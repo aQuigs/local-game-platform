@@ -19,9 +19,12 @@ import com.sqftware.gamenight.table.Repeats
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -96,6 +99,12 @@ object Chess : Game<ChessState> {
     }
 
     override fun outcome(state: ChessState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<ChessState> = Stats(
+        atTheEnd("Pieces taken") { seat -> taken[seat.index].size },
+        count("Checks") { seat -> this.seat == seat && after.position != before.position && after.promoting == null && after.position.isCheck },
+        count("Pawns promoted") { seat -> this.seat == seat && before.promoting != null },
+    )
 
     override fun view(state: ChessState, seat: Seat): TableView {
         val taken = seats(2).map { PileView(PileId("taken", it), "", PileLayout.ROW, state.taken[it.index].sortedBy { man -> man.role }, kind = PieceKind.CHESSMAN) }

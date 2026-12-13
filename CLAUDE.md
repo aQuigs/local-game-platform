@@ -39,6 +39,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - The app stays at its table while out of sight, and says so in a notification if its player allows. Another calls them back when it's their turn, and at each reminder.
 - Everyone at a table sees the look its host likes.
 - The host keeps the night's scoreboard from table to table, until it is cleared, the app closes or six hours pass without a game. Each phone keeps its own player's stats. Games at one phone count for nobody.
+- Every game says what there is to know of it once it is over (`Game.stats`), or that there is nothing, or it does not compile. It is worked out from its moves at the end, never kept in its state.
 - An update is offered at home, never at a table.
 - Cards won in a round or a trick lie on the table until their winner takes them.
 - A setup starts from the house rules last played with on that phone.

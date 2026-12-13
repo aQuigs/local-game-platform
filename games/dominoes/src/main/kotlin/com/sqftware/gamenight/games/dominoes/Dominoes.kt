@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.dominoes
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Domino
@@ -12,23 +13,30 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.table.dots
+import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.goingOut
+import com.sqftware.gamenight.table.handsWon
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
@@ -127,6 +135,17 @@ object Dominoes : Game<DominoesState> {
     }
 
     override fun outcome(state: DominoesState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
+
+    override val stats: Stats<DominoesState> = Stats(
+        handsWon(DominoesState::scores),
+        mostScored("Best hand", scores = DominoesState::scores),
+        drawsFrom(boneyard, "Tiles drawn"),
+        count("Passes") { seat -> moveOf(seat) == pass },
+        sum("Dots left over") { seat -> if (isHandOver) after.hands.getValue(seat).dots else 0 },
+        rounds = Rounds("hand", points = DominoesState::scores) { isHandOver },
+    )
+
+    private val Change<DominoesState>.isHandOver get() = starts { it.turn == null }
 
     override fun view(state: DominoesState, seat: Seat): TableView {
         val isOver = state.turn == null

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.rummikub
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -12,21 +13,26 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TileColor
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
@@ -157,6 +163,20 @@ object Rummikub : Game<RummikubState> {
 
     override fun outcome(state: RummikubState): Outcome? =
         if (state.handsPlayed < state.rules[handsOption]) null else placedByHighest(state.scores.size) { seat -> state.won.getValue(setOf(seat)) * HAND_WON + state.scores.getValue(setOf(seat)) }
+
+    override val stats: Stats<RummikubState> = Stats(
+        count("Tiles drawn") { seat -> this.seat == seat && before.turn == seat && move is Move.Flip },
+        sum("Tiles played") { seat -> played(seat)?.size },
+        most("Most at once") { seat -> played(seat)?.size },
+        sum("Jokers played") { seat -> played(seat)?.count { it.isJoker } },
+        sum("Points left over") { seat -> if (isHandOver) after.hands.getValue(seat).points else 0 },
+        rounds = Rounds("hand", points = RummikubState::scores) { isHandOver },
+    )
+
+    private val Change<RummikubState>.isHandOver get() = after.handsPlayed > before.handsPlayed
+
+    /** The tiles of its own that [seat] has just left on the table for good, if it has. */
+    private fun Change<RummikubState>.played(seat: Seat): List<NumberTile>? = if (this.seat == seat && (move == done || move == goOut)) before.laid else null
 
     override fun view(state: RummikubState, seat: Seat): TableView {
         fun pile(id: PileId, label: String, layout: PileLayout, tiles: List<NumberTile?>, glow: Map<Int, Glow> = emptyMap()) = PileView(id, label, layout, tiles, kind = PieceKind.NUMBER_TILE, glow = glow)

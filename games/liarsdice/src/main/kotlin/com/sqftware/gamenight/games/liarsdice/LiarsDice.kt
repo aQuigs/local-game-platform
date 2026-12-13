@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.liarsdice
 
 import com.sqftware.gamenight.table.Bid
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Die
@@ -14,11 +15,15 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -109,6 +114,25 @@ object LiarsDice : Game<LiarsDiceState> {
 
     override fun outcome(state: LiarsDiceState): Outcome? = state.contenders.outcome
 
+    override val stats: Stats<LiarsDiceState> = Stats(
+        count("Lies told") { seat -> bids(seat)?.let { after.there < it.count } },
+        count("Caught lying") { seat -> isCalled && move == liar && before.bids.last().first == seat && after.isLosing(seat) },
+        count("Right calls") { seat -> isCalled && this.seat == seat && !after.isLosing(seat) },
+        count("Wrong calls") { seat -> isCalled && this.seat == seat && after.isLosing(seat) },
+        most("Highest bid") { seat -> bids(seat)?.count },
+        rounds = Rounds("round", label = "Dice after each round", points = { state -> state.dice.entries.associate { (seat, dice) -> setOf(seat) to dice.size - if (state.isLosing(seat)) 1 else 0 } }) { isCalled },
+    )
+
+    private val Change<LiarsDiceState>.isCalled get() = starts { it.reveal != null }
+
+    private fun Change<LiarsDiceState>.bids(seat: Seat): Bid? = after.lastBid.takeIf { this.seat == seat && after.bids.size > before.bids.size }
+
+    /** Whether [seat] is about to lose a die, as the next are rolled. */
+    private fun LiarsDiceState.isLosing(seat: Seat) = seat in reveal?.losers.orEmpty()
+
+    /** How many dice there are of those bid on. */
+    private val LiarsDiceState.there: Int get() = dice.values.flatten().count { counts(it) }
+
     override fun view(state: LiarsDiceState, seat: Seat): TableView {
         val shown = state.reveal != null
         val held = state.dice.filterValues { it.isNotEmpty() }.map { (owner, dice) ->
@@ -160,7 +184,6 @@ object LiarsDice : Game<LiarsDiceState> {
 
     private fun LiarsDiceState.called(caller: Seat, asSpotOn: Boolean): LiarsDiceState {
         val (bidder, bid) = bids.last()
-        val there = dice.values.flatten().count { counts(it) }
         val right = if (asSpotOn) there == bid.count else there < bid.count
 
         val losers = when {

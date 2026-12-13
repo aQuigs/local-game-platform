@@ -4,8 +4,12 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.cardsDrawn
+import com.sqftware.gamenight.cards.cardsPlayed
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -19,9 +23,12 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -167,6 +174,22 @@ object Shithead : CardGame<ShitheadState> {
 
         return if (holding.size > 1) null else Outcome((state.out + holding).map { setOf(it) })
     }
+
+    override val stats: Stats<ShitheadState> = Stats(
+        cardsPlayed(),
+        cardsDrawn(deck, table = ShitheadState::table),
+        count("Piles picked up") { seat -> pickedUp(seat) > 0 },
+        sum("Cards picked up") { seat -> pickedUp(seat) },
+        count("Piles burned") { seat -> starts { it.due == Due.BURN } && mover == seat },
+        sum("2s played") { seat -> playedBy(seat, ShitheadState::table).count { it.rank == Rank.TWO } },
+        sum("10s played") { seat -> playedBy(seat, ShitheadState::table).count { it.rank == Rank.TEN } },
+    )
+
+    /** Who a change is the doing of, as a blind card's is that comes to something by itself. */
+    private val Change<ShitheadState>.mover get() = seat ?: before.turn
+
+    private fun Change<ShitheadState>.pickedUp(seat: Seat): Int =
+        if (mover == seat && after.table[pile].isEmpty() && after.table[burned] == before.table[burned]) before.table[pile].size else 0
 
     /** The rank that the next play must not beat, if any. */
     private val Rules.under: Rank? get() = when (this[playUnder]) {

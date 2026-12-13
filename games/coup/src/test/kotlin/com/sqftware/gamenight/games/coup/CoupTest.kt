@@ -15,11 +15,14 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -248,5 +251,43 @@ class CoupTest {
     fun theLastWithACardWinsAndShowsIt() = game(b = "CO", c = "", coins = listOf(7, 2)).saying(a, "Coup").run {
         assertEquals(Faces.UP, table.faces(hand(a)))
         assertEquals(Outcome(listOf(setOf(a), setOf(b))), Coup.outcome(this))
+    }
+
+    private fun turningUp(seat: Seat, position: Int) = seat to Move.Play(hand(seat), listOf(position), lost(seat), word = "Turn up")
+
+    @Test
+    fun whatWhoeverIsOutGivesUpWasNotStolenAndEveryIncomeIsATurn() {
+        val income = Move.Say(Action.INCOME.button)
+        val results = Coup.results(
+            game(a = "AM", b = "CO", c = "DU", coins = listOf(2, 7, 0)),
+            players = 3,
+            a to income, b to income, c to income,
+            a to Move.Say(Action.STEAL.button), a to Move.Point(b), c to Move.Say("Challenge"), turningUp(a, 0),
+            b to Move.Say(Action.COUP.button),
+        )
+
+        assertNull(results.line("Coins stolen"))
+        assertEquals(listOf("5 turns"), results.totals.map { "$it" })
+    }
+
+    @Test
+    fun aBluffCountsCaughtOrNotAndWhatAWrongChallengeCostsIsNotKnockedOut() {
+        val (challenge, believe, allow) = listOf("Challenge", "Believe", "Allow").map { Move.Say(it) }
+
+        val results = Coup.results(
+            game(b = "CO CO AM", c = "", coins = listOf(3, 3)),
+            players = 2,
+            a to Move.Say(Action.STEAL.button), b to challenge, turningUp(a, 1), b to Move.Play(hand(b), listOf(0), lost(b), word = "Lose this card"), b to allow,
+            b to Move.Say(Action.TAX.button), a to challenge, turningUp(b, 0),
+            a to Move.Say(Action.ASSASSINATE.button), b to believe, b to allow,
+        )
+
+        assertEquals(listOf(1, 1), results.line("Bluffs"))
+        assertEquals(listOf(0, 1), results.line("Caught bluffing"))
+        assertEquals(listOf(1, 0), results.line("Challenges won"))
+        assertEquals(listOf(0, 1), results.line("Challenges lost"))
+        assertEquals(listOf(2, 0), results.line("Coins stolen"))
+        assertEquals(listOf(1, 0), results.line("Cards knocked out"))
+        assertEquals(listOf("3 turns"), results.totals.map { "$it" })
     }
 }

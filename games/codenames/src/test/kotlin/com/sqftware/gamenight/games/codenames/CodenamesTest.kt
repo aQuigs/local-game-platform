@@ -17,7 +17,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -180,5 +182,24 @@ class CodenamesTest {
             assertEquals("seat $seat", if (seat % 2 == 0) start.key else emptyList<Agent>(), known)
         }
         assertEquals("a spymaster guesses nothing", emptyList<Move>(), clued.moves(0))
+    }
+
+    @Test
+    fun aWordIsCreditedToWhoeverGuessedItAndAClueToItsSpymaster() {
+        val (redSpy, redGuesser, blueSpy, blueGuesser) = seats(4)
+        fun guess(at: Int, by: Agent) = Move.Play(Codenames.word(at), listOf(0), Codenames.stack(by), word = "Guess Word$at")
+
+        val results = Codenames.results(
+            start.copy(covered = (red + 3 until red + 9).toList()),
+            players = 4,
+            redSpy to Codenames.clue(2), redSpy to aloud, redGuesser to guess(red, Agent.RED), redGuesser to guess(red + 1, Agent.RED), redGuesser to guess(bystander, Agent.RED),
+            blueSpy to Codenames.clue(1), blueSpy to aloud, blueGuesser to guess(red + 2, Agent.BLUE),
+        )
+
+        assertEquals(listOf(0, 2, 0, 0), results.line("Words found"))
+        assertEquals(listOf(0, 1, 0, 0), results.line("Bystanders"))
+        assertEquals(listOf(0, 0, 0, 1), results.line("Other team's words"))
+        assertEquals(listOf(2, null, 0, null), results.line("Best clue"))
+        assertEquals(listOf(listOf(6, 8, 9), listOf(0, 0, 0)), results.chart?.courses?.map { it.points })
     }
 }

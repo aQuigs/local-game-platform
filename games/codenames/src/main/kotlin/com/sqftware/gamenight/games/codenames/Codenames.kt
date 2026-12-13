@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.codenames
 import com.sqftware.gamenight.table.Agent
 import com.sqftware.gamenight.table.Badge
 import com.sqftware.gamenight.table.Bid
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -17,12 +18,16 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -175,6 +180,21 @@ object Codenames : Game<CodenamesState> {
     override fun pause(state: CodenamesState) = 2.seconds
 
     override fun outcome(state: CodenamesState) = with(state) { (stage as? Stage.Won)?.takeIf { it.isKeyShown }?.run { Outcome(listOf(by, by.other).map { teams.getValue(it).toSet() }) } }
+
+    override val stats: Stats<CodenamesState> = Stats(
+        count("Words found") { seat -> touched(seat) == before.turn.agent },
+        count("Other team's words") { seat -> touched(seat) == before.turn.other.agent },
+        count("Bystanders") { seat -> touched(seat) == Agent.BYSTANDER },
+        count("Assassin") { seat -> touched(seat) == Agent.ASSASSIN },
+        most("Best clue") { seat -> (before.stage as? Stage.Touched)?.takeIf { before.givesClue(seat) }?.run { during.guessed + if (before.key[at] == before.turn.agent) 1 else 0 } },
+        // As many as are found, not left, since who is on a team may change before the first
+        rounds = Rounds("clue", label = "Words found after each clue", points = { state -> state.teams.entries.associate { (team, members) -> members.toSet() to state.covered.count { state.key[it] == team.agent } } }) {
+            after.turn != before.turn || starts { it.stage is Stage.Won }
+        },
+    )
+
+    /** Whose the word is that [seat] guesses with this, if it does. */
+    private fun Change<CodenamesState>.touched(seat: Seat): Agent? = (after.stage as? Stage.Touched)?.takeIf { this.seat == seat }?.let { after.key[it.at] }
 
     override fun view(state: CodenamesState, seat: Seat): TableView = with(state) {
         val isOver = stage is Stage.Won && stage.isKeyShown

@@ -15,13 +15,17 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
@@ -191,6 +195,16 @@ object Clue : Game<ClueState> {
     override fun waitingOn(state: ClueState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
     override fun outcome(state: ClueState): Outcome? = wonBy(state.winners, state.hands.size)
+
+    override val stats: Stats<ClueState> = Stats(
+        count("Suggestions") { seat -> starts { it.phase == Phase.Suggested } && before.turn == seat },
+        count("Nobody had any") { seat -> before.phase is Phase.Passed && after.phase == Phase.Answered && before.turn == seat },
+        atTheEnd("Cards seen") { seat -> shown.count { it.to == seat } },
+        count("Cards shown") { seat -> this.seat == seat && before.phase is Phase.Showing },
+        count("Secret passages") { seat -> moveOf(seat) == passage },
+        count("Dragged to a room") { seat -> before.suspectOf(seat).let { before.turn != seat && before.where[it] != after.where[it] } },
+        rounds = Rounds("turn") { starts { it.phase == Phase.Starting } || outcome(after) != null },
+    )
 
     override fun view(state: ClueState, seat: Seat): TableView = with(state) {
         val naming = (phase as? Phase.Naming)?.takeIf { seat == turn }

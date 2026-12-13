@@ -14,8 +14,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
@@ -191,5 +193,21 @@ class BsTest {
     @Test
     fun twoDecksLetASeatPlayEight() {
         assertEquals(listOf(4, 8), listOf(1, 2).map { Bs.start(3, Rules.DEFAULT.with(Bs.decks, it), seed = 1).most })
+    }
+
+    @Test
+    fun eachCallIsToldAsItsCallersAndEachLieAsItsPlayers() {
+        fun play(seat: Seat, at: Int, ranks: String) = seat to Move.Play(Bs.hand(seat), listOf(at), Bs.pile, word = "Play as $ranks")
+        fun call(seat: Seat, ranks: String) = seat to Move.Say("BS on $ranks")
+
+        // a lies and is caught by c, and then is wrong to call b's 2
+        val told = Bs.results(game("AS 5C", "2C 8C", "3C"), players = 3, play(a, 1, "aces"), call(c, "aces"), play(b, 0, "2s"), call(a, "2s"), play(c, 0, "3s"))
+
+        assertEquals(listOf(1, 0, 0), told.line("Lies told"))
+        assertEquals(listOf(1, 0, 0), told.line("Times caught"))
+        assertEquals(listOf(0, 0, 1), told.line("BS called right"))
+        assertEquals(listOf(1, 0, 0), told.line("BS called wrong"))
+        assertEquals(listOf(2, 0, 0), told.line("Cards picked up"))
+        assertEquals(listOf("2 piles taken"), told.totals.map { "$it" })
     }
 }

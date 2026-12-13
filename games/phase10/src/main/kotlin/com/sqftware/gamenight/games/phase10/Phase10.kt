@@ -4,8 +4,10 @@ import com.sqftware.gamenight.cards.DeckGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
+import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Contenders
@@ -18,22 +20,29 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isWild
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
@@ -73,6 +82,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     override val playedWith = Deck.BANDED
 
     private const val DEALT = 10
+    private const val HIT = "Hit"
 
     internal val cards: List<ColorCard> = List(2) { CardColor.entries.flatMap { color -> (1..HIGHEST).map { ColorCard(CardSign.NUMBER, it, color) } } }.flatten() +
         List(8) { ColorCard(CardSign.WILD) } + List(4) { ColorCard(CardSign.SKIP) }
@@ -184,7 +194,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         val rest = "Lay the rest of your phase first".takeIf { laid(seat).isNotEmpty() && !hasLaid }
         val noHit = rest ?: if (hasLaid) "That can't be added there" else "Lay your own phase first"
         // Several cards picked before its phase is laid can only be for that, which one place to go gives a button
-        val hits = everyone.flatMap { laid(it) }.map { tryAny(hand(seat), held.size, it, most = if (hasLaid) held.size else 1, word = "Hit") { noHit } }
+        val hits = everyone.flatMap { laid(it) }.map { tryAny(hand(seat), held.size, it, most = if (hasLaid) held.size else 1, word = HIT) { noHit } }
         val skips = discards(seat).map { it.move }.filter { (it as Move.Play).to != discard }.map { Try(it) { rest.orEmpty() } }
 
         return lays + hits + skips + tryAny(hand(seat), held.size, discard, word = "Discard") { rest ?: "Tap the player to skip" }
@@ -203,6 +213,18 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     /** The more phases a seat has made, the better, and then the fewer points. */
     override fun outcome(state: Phase10State): Outcome? = state.ranked?.outcome
+
+    override val stats: Stats<Phase10State> = Stats(
+        count("Times went out") { seat -> isHandOver && seat in after.playing && after.table[hand(seat)].isEmpty() },
+        count("Phases missed") { seat -> isHandOver && seat in after.playing && !after.hasLaid(seat) },
+        sum("Cards hit") { seat -> if ((move as? Move.Play)?.word == HIT) playedBy(seat, Phase10State::table).size else 0 },
+        count("Turns missed") { seat -> starts { seat in it.missed } },
+        drawsFrom(discard, "Discards taken"),
+        mostScored("Worst hand", Phase10State::scores),
+        rounds = Rounds("hand", points = Phase10State::scores) { isHandOver },
+    )
+
+    private val Change<Phase10State>.isHandOver get() = starts { it.turn == null }
 
     /** Who is left in it once the last phase is made: several, if they tie for first. */
     private val Phase10State.ranked: Contenders? get() {
@@ -322,7 +344,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
         return everyone.flatMap { other -> phase(other).parts.zip(laid(other)) }.flatMap { (part, place) ->
             held.choices().filter { part.kind.fit(table[place], held, it) != null }
-                .map { cards -> Move.Play(hand(seat), cards, place, word = "Hit").then { hitting(seat, part, cards, place) } }
+                .map { cards -> Move.Play(hand(seat), cards, place, word = HIT).then { hitting(seat, part, cards, place) } }
         }
     }
 

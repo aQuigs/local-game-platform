@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -19,17 +20,23 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -182,6 +189,19 @@ object Cribbage : CardGame<CribbageState> {
     override fun onward(state: CribbageState): CribbageState? = if (state.step == Step.CUT && state.haveAllCut) state.shuffled().copy(said = null) else null
 
     override fun outcome(state: CribbageState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
+
+    override val stats: Stats<CribbageState> = Stats(
+        sum("Pegged in play") { seat -> scored(seat) { it.step == Step.PLAY } },
+        sum("Points in hands") { seat -> scored(seat) { it.toCount.firstOrNull() == hand(seat) } },
+        sum("Points in cribs") { seat -> scored(seat) { it.toCount.firstOrNull() == crib } },
+        most("Best hand") { seat -> scored(seat) { it.toCount.firstOrNull() == hand(seat) } },
+        fewest("Worst hand") { seat -> scored(seat) { it.toCount.firstOrNull() == hand(seat) } },
+        count("Times said go") { seat -> moveOf(seat) == go },
+        rounds = Rounds("hand", points = CribbageState::scores) { before.step != Step.CUT && starts { it.step == Step.DEAL || outcome(it) != null } },
+    )
+
+    /** The points that [seat] pegs by this, if they are for what [isFor] says. */
+    private fun Change<CribbageState>.scored(seat: Seat, isFor: (CribbageState) -> Boolean): Int? = before.due?.points?.takeIf { this.seat == seat && isFor(before) }
 
     private fun CribbageState.lastWord(outcome: Outcome): Notice {
         val word = outcome.lastWord(pegs.keys.first().size)
