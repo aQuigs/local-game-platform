@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.hearts
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.collecting
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
 import com.sqftware.gamenight.cards.standardDeck
@@ -141,6 +142,20 @@ class HeartsTest {
 
         val onlyHearts = dealt("2C 3D", "AC 5H", "3C 6H").playing("2C AC 3C")
         assertEquals(cards("5H").toSet(), Hearts.playable(onlyHearts, b))
+    }
+
+    @Test
+    fun aPlayerIsToldWhyTheyHoldACardBack() {
+        fun HeartsState.ask(seat: Seat) = Hearts.view(Hearts.collecting(this), seat).ask
+
+        val dealt = dealt("2C 3D 9H", "AC 5H KD", "QS 6H 7D")
+        assertEquals("Lead your lowest club", dealt.ask(a))
+        assertEquals("", dealt.playing("2C").ask(b))
+        assertEquals("No points on the first trick", dealt.playing("2C AC").ask(c))
+        assertEquals("You can't lead a heart yet", dealt.playing("2C AC 7D").ask(b))
+
+        val onlyHearts = dealt("2C 3D", "AC 5H", "3C 6H").playing("2C AC 3C")
+        assertEquals("", onlyHearts.ask(b))
     }
 
     @Test
