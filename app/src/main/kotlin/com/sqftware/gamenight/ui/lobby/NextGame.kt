@@ -13,6 +13,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +32,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
+import com.sqftware.gamenight.ui.FrontTab
 import com.sqftware.gamenight.ui.GameFace
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.KeepScreenOn
@@ -103,6 +108,12 @@ internal fun Vote(
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     val voted = ballot.flatMap { it.votes }.distinct().size
+    var showsVoted by rememberSaveable { mutableStateOf(false) }
+    val votedTab = FrontTab(stringResource(R.string.vote_tab), ballot.filter { it.votes.isNotEmpty() }, showsVoted) { showsVoted = true }
+    val openMedium = { kind: PieceKind ->
+        showsVoted = false
+        onMedium(kind)
+    }
 
     BackHandler(onBack = onBack)
     KeepScreenOn()
@@ -116,17 +127,20 @@ internal fun Vote(
         PageTitle(stringResource(R.string.vote)) { ChatButton() }
         Caption(stringResource(R.string.vote_text))
 
-        MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, onMedium) { candidate, modifier ->
-            CandidateTile(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }, modifier) { onVote(candidate.game, it) }
+        MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, openMedium, votedTab) { candidate, modifier ->
+            CandidateTile(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }, namesAll = showsVoted, modifier) { onVote(candidate.game, it) }
+        }
+        if (showsVoted && voted == 0) {
+            Caption(stringResource(R.string.vote_none))
         }
     }
 }
 
-/** As tall however many vote for it, so that nothing moves under a finger as votes come in. */
+/** As tall however many vote for it, so that nothing moves under a finger as votes come in, unless it [namesAll] of them. */
 @Composable
-private fun CandidateTile(candidate: Candidate, isFor: Boolean, voters: List<String>, modifier: Modifier, onVote: (Boolean) -> Unit) {
+private fun CandidateTile(candidate: Candidate, isFor: Boolean, voters: List<String>, namesAll: Boolean, modifier: Modifier, onVote: (Boolean) -> Unit) {
     Card(modifier.clip(MaterialTheme.shapes.medium).toggleable(isFor, role = Role.Checkbox, onValueChange = onVote)) {
-        GameFace(candidate.game, detail = voters.joinToString()) {
+        GameFace(candidate.game, detail = voters.joinToString(), detailLines = if (namesAll) Int.MAX_VALUE else 1) {
             if (voters.isNotEmpty()) {
                 Text("${voters.size}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
             }

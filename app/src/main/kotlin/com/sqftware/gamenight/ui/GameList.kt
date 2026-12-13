@@ -66,7 +66,13 @@ fun GameList(
     }
 }
 
-/** A tab for each medium there are [games] of, and a grid with a [tile] for each game of the one that is open: [medium], if there are any. Those named in [favorites] come first, over a line. */
+/** A tab before those of the media, with [games] of any medium. */
+class FrontTab<T>(val called: String, val games: List<T>, val isOpen: Boolean, val onOpen: () -> Unit)
+
+/**
+ * A tab for each medium there are [games] of, after the [front] one if any, and a grid with a [tile] for each game of the one that is open: [medium], if there are any.
+ * Those named in [favorites] come first in a medium, over a line.
+ */
 @Composable
 fun <T> MediumTabs(
     games: List<T>,
@@ -75,14 +81,15 @@ fun <T> MediumTabs(
     mediumOf: (T) -> PieceKind,
     medium: PieceKind,
     onMedium: (PieceKind) -> Unit,
+    front: FrontTab<T>? = null,
     tile: @Composable (T, Modifier) -> Unit,
 ) {
     val tabs = games.map(mediumOf).distinct().sorted()
-    val open = medium.takeIf { it in tabs } ?: tabs.firstOrNull()
+    val open = if (front?.isOpen == true) null else medium.takeIf { it in tabs } ?: tabs.firstOrNull()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (tabs.size > 1) {
-            val selected = tabs.indexOf(open)
+            val selected = tabs.indexOf(open) + if (front == null) 0 else 1
 
             PrimaryScrollableTabRow(
                 selected,
@@ -91,22 +98,24 @@ fun <T> MediumTabs(
                 minTabWidth = 0.dp,
                 indicator = { TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(selected), width = Dp.Unspecified) },
             ) {
+                front?.let { CloseTab(it.called, it.isOpen, it.onOpen) }
                 for (tab in tabs) {
-                    Tab(
-                        tab == open,
-                        onClick = { onMedium(tab) },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ) {
-                        // Closer than tabs are by themselves, for all of them to fit across a phone
-                        Text(stringResource(tab.look.called), Modifier.padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium, softWrap = false)
-                    }
+                    CloseTab(stringResource(tab.look.called), tab == open) { onMedium(tab) }
                 }
             }
         }
 
-        val (first, others) = games.filter { mediumOf(it) == open }.partition { nameOf(it) in favorites }
+        val (first, others) = if (front?.isOpen == true) Pair(emptyList(), front.games) else games.filter { mediumOf(it) == open }.partition { nameOf(it) in favorites }
 
         Grid(first, others, nameOf, tile)
+    }
+}
+
+/** Closer to the next than tabs are by themselves, for those of all media to fit across a phone. */
+@Composable
+private fun CloseTab(called: String, isOpen: Boolean, onOpen: () -> Unit) {
+    Tab(isOpen, onOpen, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+        Text(called, Modifier.padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium, softWrap = false)
     }
 }
 
@@ -137,9 +146,9 @@ private fun <T> Grid(first: List<T>, others: List<T>, nameOf: (T) -> String, til
 
 private val pictures by lazy { picturesIn(GamePictures.svg) }
 
-/** What shows on the tile of the game called [game]: its picture, and under that its name and one line of [detail]. What else is on it lies [over] them. */
+/** What shows on the tile of the game called [game]: its picture, and under that its name and no more than [detailLines] of [detail]. What else is on it lies [over] them. */
 @Composable
-fun GameFace(game: String, detail: String, over: @Composable BoxScope.() -> Unit) {
+fun GameFace(game: String, detail: String, detailLines: Int = 1, over: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 20.dp, end = 2.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // Another version of the app may have games that this one has no picture of
@@ -148,7 +157,7 @@ fun GameFace(game: String, detail: String, over: @Composable BoxScope.() -> Unit
             }
             Spacer(Modifier.height(6.dp))
             Text(LocalWording.current.of(game), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = detailLines, overflow = TextOverflow.Ellipsis)
         }
         over()
     }
