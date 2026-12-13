@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
 import android.icu.text.ListFormatter
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +13,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Button
@@ -35,7 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -77,36 +77,39 @@ import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-/** A seat's name, in so many [lines], marked while the table waits on it, by its color alone where it is [crowded]. A [partner]'s stands out from the others'. */
+/** A seat's name, in so many [lines], on a tag while the table waits on it. A [partner]'s is always on one. */
 @Composable
-fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, crowded: Boolean = false) {
+fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1) {
     val waiting = if (seat.toAct) waitingWords(listOf(seat)) else null
+    val tag = if (seat.toAct) LocalTableColors.current.playable else if (partner) MaterialTheme.colorScheme.secondary else null
+    val shown = if (seat.away) 0.7f else 1f
 
-    Row(Modifier.alpha(if (seat.away) 0.7f else 1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
-        if (waiting != null && !crowded) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(LocalTableColors.current.playable).semantics { contentDescription = waiting })
-        }
+    Text(
+        seat.name,
+        // The tag fades by its color, since what is drawn within alpha() is cut off at the name's edges
+        (if (tag == null) Modifier else Modifier.tagged(tag.copy(alpha = shown))).alpha(shown).semantics { if (waiting != null) contentDescription = waiting },
+        color = if (tag == null) Color.Unspecified else LocalTableColors.current.cardInk,
+        style = MaterialTheme.typography.seatName,
+        fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
+        maxLines = lines,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = MaterialTheme.typography.seatName.let { if (lines > 1) WholeWords(it, rememberTextMeasurer()) else TextAutoSize.StepBased(SmallestName, it.fontSize, 0.5.sp) },
+    )
+}
 
-        Text(
-            seat.name,
-            Modifier.semantics { if (waiting != null && crowded) contentDescription = waiting }
-                .then(if (partner) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondary).padding(horizontal = 10.dp) else Modifier),
-            color = if (partner) MaterialTheme.colorScheme.onSecondary else if (crowded && seat.toAct) LocalTableColors.current.playable else Color.Unspecified,
-            style = MaterialTheme.typography.seatName,
-            fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
-            maxLines = lines,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = MaterialTheme.typography.seatName.let { if (lines > 1) WholeWords(it, rememberTextMeasurer()) else TextAutoSize.StepBased(SmallestName, it.fontSize, 0.5.sp) },
-        )
-    }
+/** On a tag that reaches past it on both sides, rather than take room from a name at a crowded table or move those beside it. */
+private fun Modifier.tagged(color: Color) = drawBehind {
+    val past = Gap.toPx()
+
+    drawRoundRect(color, Offset(-past, 0f), Size(size.width + 2 * past, size.height), CornerRadius(past))
 }
 
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
 
-/** A seat played elsewhere, by name, which may be [crowded] and is kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. It is touched to point at it, if it can be. */
+/** A seat played elsewhere, by name, kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. It is touched to point at it, if it can be. */
 @Composable
-fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolean, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
+fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
     val away = stringResource(R.string.table_away)
     val partner = stringResource(R.string.table_partner)
 
@@ -114,7 +117,7 @@ fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolea
     fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) }) + ui.view.factsOf(of.seat)
 
     Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, isPartner(seat), crowded = crowded) }
+        Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, isPartner(seat)) }
         val isSecret = ui.view.facts.any { it.isSecret && seat.seat in it.seats }
         SmallPrint(facts(seat), Modifier.fillMaxWidth(share).drawnAs(purse(seat.seat)), lines = lines, isSecret = isSecret, beside = ui.seats.filterNot { it.here }.map(::facts))
     }

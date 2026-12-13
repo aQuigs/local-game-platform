@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
         // Between sounds too, when some phones' volume keys would set the ringer
         volumeControlStream = AudioManager.STREAM_MUSIC
 
-        cues = DeviceCues(window.decorView)
+        cues = DeviceCues(window.decorView, applicationContext::turnNotice)
 
         val music = DeviceMusic(applicationContext)
 
@@ -99,6 +99,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         follow(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        cues.callOff()
     }
 
     override fun onDestroy() {

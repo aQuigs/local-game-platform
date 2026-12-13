@@ -6,7 +6,13 @@ import kotlinx.coroutines.awaitCancellation
 class TestCues : Cues {
     val heard = mutableListOf<Cue>()
     val felt = mutableListOf<Cue>()
+    var calls = 0
+        private set
+    var isCalling = false
+        private set
     var isStandingBy = false
+        private set
+    var isAwake = false
         private set
 
     override fun sound(cue: Cue) {
@@ -17,12 +23,30 @@ class TestCues : Cues {
         felt += cue
     }
 
+    override fun call() {
+        calls++
+        isCalling = true
+    }
+
+    override fun callOff() {
+        isCalling = false
+    }
+
     override suspend fun standBy(): Nothing {
         isStandingBy = true
         try {
             awaitCancellation()
         } finally {
             isStandingBy = false
+        }
+    }
+
+    override suspend fun stayAwake(wait: suspend () -> Unit) {
+        isAwake = true
+        try {
+            wait()
+        } finally {
+            isAwake = false
         }
     }
 }

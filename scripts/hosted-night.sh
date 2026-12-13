@@ -401,11 +401,13 @@ silent() {
 }
 
 # A host who leaves the app mid-game, as to answer a text and look something up, keeps its table: its guests are still
-# there when it comes back, the game goes on, and nothing is left running once the table is closed
+# there when it comes back, the game goes on, and nothing is left running once the table is closed. Meanwhile a reminder
+# calls it back to its turn
 away() {
   local action
 
   host_by_touch && tap_below Deal && turn_cards 3 || return
+  tap Menu && tap Sound && tap '20 sec' && tap Back || return
 
   # Two other apps, since Android spares the app before the one on screen for its first minute
   adb shell input keyevent KEYCODE_HOME
@@ -415,11 +417,18 @@ away() {
 
   within $AWAY eval 'exited $GUESTS[Bea] || exited $GUESTS[Cy]'
   (( $? == 1 )) || fail "a guest lost the table, or the emulator went, while the host was out of the app: $(tail -n 1 $LOGS/away-{Bea,Cy}.log)" || return
+  called || fail "nothing called the host back to its turn" || return
 
   # As its player comes back to it: the app as it was left
   adb shell am start -W -n $APP/.MainActivity > /dev/null
+  within $SCREEN_WAIT eval '! called' || fail "the host was still called once it was back" || return
   turn_cards 3 && close_table && left Bea ENDED && left Cy ENDED || return
   within $LEAVE_WAIT unkept || fail "the app was still kept running $LEAVE_WAIT s after its table closed"
+}
+
+# Whether Android shows the app's notice that it is its player's turn
+called() {
+  adb shell dumpsys notification 2>/dev/null | grep -q "NotificationRecord.* pkg=$APP .* id=2 "
 }
 
 # Whether Android runs no service of the app: one left behind would say the app is at a table it has closed

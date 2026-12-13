@@ -2,6 +2,9 @@ package com.sqftware.gamenight
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
 import android.view.accessibility.AccessibilityWindowInfo
@@ -132,6 +135,10 @@ fun allowTheLocalNetwork() {
 }
 
 fun allowNotifications() = allow(Manifest.permission.POST_NOTIFICATIONS)
+
+/** What each notice the device shows of the app says, which only a player who allowed notifications is shown. */
+fun Context.notices(): List<String> = getSystemService(NotificationManager::class.java).activeNotifications
+    .map { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
 
 private fun allow(permission: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()

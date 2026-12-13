@@ -1,23 +1,43 @@
 package com.sqftware.gamenight.device
 
+import android.app.Notification
+import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.PowerManager
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.util.Log
-import android.view.HapticFeedbackConstants
 import android.view.View
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 
 private const val TAG = "DeviceCues"
 
+private val ONCE = VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE)
+private val TWICE = VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1)
+
+// For a player who has left their phone for good: after this, reminders come only when something else wakes it
+private val AWAKE = 10.minutes
+
 /**
- * Recorded sounds, at the volume of music and games, which the volume keys set and a phone on vibrate still plays, and the
- * haptic feedback of the app's [window], which unlike the vibrator takes no permission.
+ * Recorded sounds, at the volume of music and games, which the volume keys set and a phone on vibrate still plays, the
+ * vibration of a notification, and [turnNotice] while the app's [window] is out of sight.
  */
-class DeviceCues(private val window: View) : Cues, AutoCloseable {
+class DeviceCues(private val window: View, private val turnNotice: () -> Notification) : Cues, AutoCloseable {
+    private val vibrator = window.context.getSystemService(Vibrator::class.java)
+    private val notices = window.context.getSystemService(NotificationManager::class.java)
+    private val awake = window.context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gamenight:reminder")
+        // Or letting go of it after its time is up would be an error
+        .apply { setReferenceCounted(false) }
+    private val isInSight get() = window.windowVisibility == View.VISIBLE
+
     private val pool = SoundPool.Builder()
         .setMaxStreams(5)
         .setAudioAttributes(gameAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION))
@@ -28,7 +48,7 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
 
     override fun sound(cue: Cue) {
         // Out of sight, the app speaks up only for what its player may want to come back to
-        if (cue.isSoundOfPlay && window.windowVisibility != View.VISIBLE) {
+        if (cue.isSoundOfPlay && !isInSight) {
             return
         }
 
@@ -36,8 +56,19 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
     }
 
     override fun vibrate(cue: Cue) {
-        window.performHapticFeedback(if (cue == Cue.YOUR_TURN) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONFIRM)
+        // Never as a touch, which a player may have turned off. Only a notification is felt out of sight, and not on a silenced phone
+        val usage = if (isInSight) VibrationAttributes.USAGE_MEDIA else VibrationAttributes.USAGE_NOTIFICATION
+
+        vibrator.vibrate(if (cue == Cue.YOUR_TURN) TWICE else ONCE, VibrationAttributes.createForUsage(usage))
     }
+
+    override fun call() {
+        if (!isInSight) {
+            notices.notify(TURN_NOTICE_ID, turnNotice())
+        }
+    }
+
+    override fun callOff() = notices.cancel(TURN_NOTICE_ID)
 
     /** A phone's speaker sleeps after a few seconds with nothing to play, so this plays it a sound at no volume, over and over. */
     override suspend fun standBy(): Nothing {
@@ -56,7 +87,19 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         }
     }
 
-    override fun close() = pool.release()
+    override suspend fun stayAwake(wait: suspend () -> Unit) {
+        awake.acquire(AWAKE.inWholeMilliseconds)
+        try {
+            wait()
+        } finally {
+            awake.release()
+        }
+    }
+
+    override fun close() {
+        callOff()
+        pool.release()
+    }
 
     private fun recordings(cue: Cue) = when (cue) {
         // Several, since no two cards sound quite alike

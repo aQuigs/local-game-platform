@@ -138,7 +138,7 @@ class TableCues(private val settings: () -> CueSettings) {
     /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues]. */
     suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues) = games.distinctUntilChanged().collectLatest { links ->
         // Any of several seats will do: what the others do shows in its view too
-        links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1) }
+        links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1) } ?: cues.callOff()
     }
 
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
@@ -149,11 +149,19 @@ class TableCues(private val settings: () -> CueSettings) {
     }
 
     private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean) = coroutineScope {
+        // The call was taken down with the line, and a turn already told of is not told again
+        if (!shared && lastShown(link)?.isTurnOf(link.seat) == true) {
+            cues.call()
+        }
+
         launch {
             link.snapshots.collect { now ->
-                val before = last?.takeIf { it.first === link }?.second
+                val before = lastShown(link)
                 last = link to now
 
+                if (link.seat !in now.toAct) {
+                    cues.callOff()
+                }
                 cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
                 before?.let { hits(it.view, now.view) }.orEmpty().forEach { hit ->
                     launch {
@@ -174,6 +182,8 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
+    private fun lastShown(link: SeatLink): Snapshot? = last?.takeIf { it.first === link }?.second
+
     private suspend fun remind(link: SeatLink, cues: Cues) {
         // The wait starts again when the seat is offered moves afresh, and not whenever another seat moves
         val waitedOnSince = link.snapshots.map { now -> now.offeredSince.takeIf { now.isTurnOf(link.seat) } }.distinctUntilChanged()
@@ -181,9 +191,13 @@ class TableCues(private val settings: () -> CueSettings) {
         waitedOnSince.collectLatest { since ->
             val interval = settings().reminder
 
-            while (since != null && interval != null) {
-                delay(interval)
-                cues.give(Cue.YOUR_TURN)
+            if (since != null && interval != null) {
+                cues.stayAwake {
+                    while (true) {
+                        delay(interval)
+                        cues.give(Cue.YOUR_TURN)
+                    }
+                }
             }
         }
     }
@@ -195,6 +209,9 @@ class TableCues(private val settings: () -> CueSettings) {
         // Play makes a sound too often to be felt each time
         if (settings().vibration && !cue.isSoundOfPlay) {
             vibrate(cue)
+        }
+        if (cue == Cue.YOUR_TURN) {
+            call()
         }
     }
 }

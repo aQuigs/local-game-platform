@@ -521,6 +521,52 @@ class TableCuesTest {
     }
 
     @Test
+    fun aPlayerIsCalledForTheirTurnAndAtEachReminderUntilTheyMoveWhateverIsHeardOrFelt() = runTest {
+        settings = CueSettings(sound = false, vibration = false, reminder = 20.seconds)
+        val link = WrittenLink()
+        follow(link)
+        assertEquals(0, cues.calls)
+
+        show(link, shown("7H", mine = true))
+        assertEquals(1 to true, cues.calls to cues.isCalling)
+        wait(20)
+        assertEquals(2 to true, cues.calls to cues.isCalling)
+
+        show(link, shown("7H 8H"))
+        wait(60)
+        assertEquals(2 to false, cues.calls to cues.isCalling)
+    }
+
+    @Test
+    fun aCallIsTakenDownWithTheLineAndMadeAgainOnceItIsBackInTheSameTurn() = runTest {
+        val link = WrittenLink(shown(mine = true))
+        follow(link)
+
+        val called = listOf(emptyList(), listOf(link), emptyList()).map {
+            games.value = it
+            runCurrent()
+            cues.isCalling
+        }
+
+        assertEquals(listOf(false, true, false), called)
+        assertEquals("told of once", listOf(Cue.YOUR_TURN), cues.felt)
+    }
+
+    @Test
+    fun theDeviceStaysAwakeOnlyWhileAReminderIsToCome() = runTest {
+        val link = WrittenLink(shown(mine = true))
+        follow(link)
+        assertEquals("with no reminder asked for", false, cues.isAwake)
+
+        settings = CueSettings(reminder = 20.seconds)
+        show(link, shown(mine = true, offeredSince = 5))
+        assertEquals("on its turn", true, cues.isAwake)
+
+        show(link, shown("7H"))
+        assertEquals("after its turn", false, cues.isAwake)
+    }
+
+    @Test
     fun soundsStandByThroughEachGame() = runTest {
         backgroundScope.launch { tableCues.standBy(games, cues) }
 

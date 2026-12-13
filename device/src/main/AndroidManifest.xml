@@ -14,9 +14,12 @@
          this kind run for an app that holds the multicast permission above. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <!-- For the service's notice, which a player is asked about on the way to a table. The service runs without it, and
-         Android then only lists it among the apps that are active. -->
+    <!-- For the service's notice and the one of a player's turn, which a player is asked about on the way to a table. The
+         service runs without it, and Android then only lists it among the apps that are active. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- To be felt with the app out of sight, and for a reminder to come on time while the phone is locked -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application>
         <service

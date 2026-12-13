@@ -215,12 +215,12 @@ a { color: var(--gold); }
 [data-beside-hand=true] .far .facts { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50%; overflow: hidden; max-width: 20vw; padding: 0 .5em; border-radius: 99px; background: var(--tag, var(--felt)); white-space: nowrap; text-overflow: ellipsis; }
 .far .secret { --tag: var(--gold); color: var(--gold); font-weight: 700; }
 [data-beside-hand=true] .far .secret { color: var(--ink); }
-.name.to-act span { color: var(--gold); font-weight: 700; }
-.name.to-act span::before { content: "● "; font-size: .7em; vertical-align: .15em; }
 .name.away span { opacity: .6; }
 button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; color: inherit; box-shadow: 0 0 0 2px var(--gold); }
 .near button.name { margin: 0 -2px; padding: 0 2px; border-radius: 6px; }
 .name.partner span { padding: 0 .6em; border-radius: 99px; background: var(--cream); color: var(--ink); }
+/* The tag reaches past the name, rather than take room from it or move those beside it */
+.name.to-act span { border-radius: 2px; box-shadow: 4px 0 var(--gold), -4px 0 var(--gold); background: var(--gold); color: var(--ink); font-weight: 700; }
 
 .near { padding-bottom: 14px; }
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
@@ -1243,7 +1243,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 /* Any of those can be moved, so that a ring around each would say nothing */
 .sets .racked:has(.whole:not(.untold)) .cards, .hand .racked:has(.whole:not(.untold)) { border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 2px 8px #0008; }
 @media (max-width: 480px) {
-    .controls:has(+ .hand .racked) .name { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+    .controls:has(+ .hand .racked) .name { flex: 0 1 auto; min-width: 0; margin: 0 -4px; padding: 0 4px; overflow: hidden; }
     .controls:has(.buttons > :nth-child(2)):has(+ .hand .racked:not(.wooden)) :is(.sort, .hint) { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -1458,6 +1458,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .scores :is(th, td) { padding: 0 4px; overflow: hidden; line-height: 1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .scores th { width: 122px; padding-left: 8px; font-weight: 400; text-align: left; }
 .scores tr:not(:first-child) td, .scores .to-act, .scores :is(.sum, .chosen) th { font-weight: 700; }
+.scores td.to-act { background: var(--gold); }
 .scores button { padding: 0; border: 0; background: none; line-height: inherit; }
 .scores .can { background: #e6b95c38; cursor: pointer; }
 .scores .can:hover { background: #e6b95c70; }
@@ -1493,7 +1494,6 @@ button.card.can:hover { transform: translateY(-4px); }
     .far:has(.name small) .name { min-height: 2.7rem; justify-content: flex-start; }
     .far:has(> :nth-child(5)) .name { font-size: .8rem; }
     .far:has(> :nth-child(5)) .name small { font-size: .65rem; }
-    .far:has(> :nth-child(5)) .name span::before { content: none; }
     /* Dice are read across the table once a bid is called, so those of many seats take two rows, as in the app */
     .far:has(> :nth-child(4)):has(.dice) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 9 - 5px)); }
     .far:has(> :nth-child(4)):has(.dice) .seat { flex-basis: 30%; }
@@ -1503,8 +1503,6 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)):has(.stacks > *) .far:has(> :nth-child(5)) { --card: min(9vh, calc((100vw - 40px) / 7.2)); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 22%; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
-    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span { font-weight: inherit; }
-    .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name.to-act span::before { content: none; }
     /* Beside the set of a show, five of them to a row and no higher than their words, for all of it and the buttons to be seen on the smallest phone */
     .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { row-gap: 2px; }
     .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
