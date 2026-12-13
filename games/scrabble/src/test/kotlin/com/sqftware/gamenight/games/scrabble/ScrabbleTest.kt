@@ -21,6 +21,8 @@ import org.junit.Test
 class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
     private val ann = Seat(0)
     private val bea = Seat(1)
+    private val cal = Seat(2)
+    private val challenged = Rules.DEFAULT.with(Scrabble.wrongOption, Scrabble.CHALLENGED)
 
     override val seeds = 1L..2L
 
@@ -49,7 +51,7 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
     private fun dealt(anns: String, beas: String = "DOGDOGS", bag: String = "EEEEEEEEEE", rules: Rules = Rules.DEFAULT) =
         Scrabble.start(2, rules, seed = 0).copy(turn = ann, racks = mapOf(ann to tiles(anns), bea to tiles(beas)), bag = tiles(bag))
 
-    private fun ScrabbleState.say(move: Move) = Scrabble.play(this, turn, move)
+    private fun ScrabbleState.say(move: Move, by: Seat = turn) = Scrabble.play(this, by, move)
 
     /** Letter by letter from one square on, past those that are there already. */
     private fun ScrabbleState.lay(letters: String, from: String, isDown: Boolean = false): ScrabbleState {
@@ -127,9 +129,66 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
         assertEquals("tries TAC, which isn't a word", tried.said?.text)
         assertEquals(listOf(Scrabble.playFor(10)), tried.plays)
 
-        val strict = dealt("CATSEEE", rules = Rules.DEFAULT.with(Scrabble.strictOption, true)).lay("TAC", "g8").say(Scrabble.playFor(10))
+        val strict = dealt("CATSEEE", rules = Rules.DEFAULT.with(Scrabble.wrongOption, Scrabble.LOST)).lay("TAC", "g8").say(Scrabble.playFor(10))
         assertEquals(bea to 7, strict.turn to strict.racks.getValue(ann).size)
         assertEquals(0, strict.points[ann])
+    }
+
+    private val three = Scrabble.start(3, challenged, seed = 0).run { copy(turn = ann, racks = racks + (ann to tiles("CATSEEE"))) }
+
+    @Test
+    fun whatIsPlayedCountsOnceEveryoneElseAcceptsItWordOrNot() {
+        val played = three.lay("TAC", "g8").say(Scrabble.playFor(10))
+        val answers = listOf(Scrabble.challenge, Scrabble.accept)
+
+        assertEquals("plays TAC for 10", played.said?.text)
+        assertEquals(listOf(emptyList(), answers, answers), listOf(ann, bea, cal).map { Scrabble.legalMoves(played, it) })
+
+        val one = played.say(Scrabble.accept, by = bea)
+        assertEquals(listOf(emptyList(), emptyList(), answers), listOf(ann, bea, cal).map { Scrabble.legalMoves(one, it) })
+        assertEquals(0, one.points[ann])
+
+        val all = one.say(Scrabble.accept, by = cal)
+        assertEquals(10 to bea, all.points[ann] to all.turn)
+    }
+
+    private fun challenging(word: String) = dealt("CATSEEE", rules = challenged).lay(word, "g8").say(Scrabble.playFor(10)).say(Scrabble.challenge, by = bea)
+
+    @Test
+    fun aWordThatIsNotOneComesBackAndLosesTheTurnOnceChallenged() {
+        val caught = challenging("TAC")
+
+        assertEquals("challenges TAC, which isn't a word", caught.said?.text)
+        assertEquals(emptyMap<Square, LetterTile>(), caught.board + caught.laid)
+        assertEquals(0 to 7, caught.points[ann] to caught.racks.getValue(ann).size)
+        assertEquals(bea, caught.turn)
+        assertTrue(Scrabble.exchange in caught.moves)
+    }
+
+    @Test
+    fun whoeverIsWrongToChallengeMissesTheirNextTurnAndNoMore() {
+        val wrong = challenging("CAT")
+
+        assertEquals("challenges CAT, which is a word, and misses a turn", wrong.said?.text)
+        assertEquals(10 to ann, wrong.points[ann] to wrong.turn)
+        assertEquals(bea, wrong.say(Scrabble.exchange).say(Scrabble.pass).turn)
+    }
+
+    @Test
+    fun whoeverIsToMissATurnIsMarkedUntilItHasPassed() {
+        val wrong = three.lay("CAT", "g8").say(Scrabble.playFor(10)).say(Scrabble.challenge, by = cal)
+        val passed = wrong.say(Scrabble.exchange).say(Scrabble.pass)
+
+        assertEquals(listOf(bea, ann), listOf(wrong, passed).map { it.turn })
+        assertEquals(listOf(setOf(cal), emptySet()), listOf(wrong, passed).map { state -> Scrabble.view(state, ann).facts.filter { it.label == "Skipped" }.flatMapTo(mutableSetOf()) { it.seats } })
+    }
+
+    @Test
+    fun theLastTilesCanBeChallengedBeforeTheyEndTheGame() {
+        val last = dealt("TAC", beas = "QX", bag = "", rules = challenged).lay("TAC", "g8").say(Scrabble.playFor(10))
+
+        val ends = listOf(last, last.say(Scrabble.challenge, by = bea), last.say(Scrabble.accept, by = bea)).map { it.end }
+        assertEquals(listOf(null, null, End.PLAYED), ends)
     }
 
     @Test
