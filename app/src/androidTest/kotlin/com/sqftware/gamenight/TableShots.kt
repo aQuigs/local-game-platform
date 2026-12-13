@@ -278,15 +278,18 @@ class TableShots {
 
     @Test
     fun battlesAndWars() {
-        fun staked(state: WarState) = state.contenders.seats.maxOf { state.table[War.faceDown(it)].size }
+        fun laid(state: WarState) = state.contenders.seats.maxOf { state.table[War.played(it)].size }
+        val oneWar = 1 + War.stakeOption.default + 1
+        val twoWars = oneWar * 2 - 1
 
         val seen = mapOf<String, (WarState) -> Boolean>(
             "battle" to { state -> state.toFlip.size == 1 && state.fighting.size == state.contenders.players },
             "won" to { state -> state.winner != null },
-            "stake" to { state -> state.winner == null && state.table[War.faceDown(Seat(0))].size == 2 },
-            "war" to { state -> staked(state) > 0 && state.winner == null && state.toFlip.size == 1 },
-            "war-over" to { state -> staked(state) > 0 && state.ended != null },
-            "two-wars-over" to { state -> staked(state) > War.stakeOption.default && state.ended != null },
+            "stake" to { state -> state.winner == null && state.table.covered(War.played(Seat(0))).size == 2 },
+            "war" to { state -> laid(state) == oneWar && state.toFlip.size == 1 },
+            "war-over" to { state -> laid(state) == oneWar && state.ended != null },
+            "two-wars" to { state -> laid(state) == twoWars && state.toFlip.size == 1 },
+            "two-wars-over" to { state -> laid(state) == twoWars && state.ended != null },
         )
 
         for (players in listOf(2, 4)) {

@@ -138,6 +138,18 @@ class TableTest {
     }
 
     @Test
+    fun aCoveredCardIsHiddenWhereverItEndsUpInItsPileUntilThatIsTurned() {
+        val covered = table.coverTop(deck, discard).moveTop(deck, 1, discard)
+        fun Table.seen() = viewFor(Seat(0)).single { it.id == discard }.pieces
+
+        assertEquals(cards("9H") + null + cards("4C"), covered.seen())
+        assertEquals(listOf(null) + cards("4C"), covered.move(discard, listOf(0), deck).seen())
+        assertEquals(cards("QS KS 9H") + null + cards("4C"), covered.moveAllUnder(hand, discard).seen())
+        assertEquals(cards("9H 5C 4C"), covered.turned(discard, Faces.UP).seen())
+        assertEquals(emptySet<Int>(), covered.moveAll(discard, deck).covered(discard))
+    }
+
+    @Test
     fun aMoveThatNamesAMissingPileOrCardOrTheSameCardTwiceIsRefused() {
         assertThrows(IllegalArgumentException::class.java) { table.move(PileId("nowhere"), listOf(0), deck) }
         assertThrows(IndexOutOfBoundsException::class.java) { table.move(deck, listOf(4), discard) }
