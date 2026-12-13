@@ -274,11 +274,13 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     private fun DiceJiuJitsuState.judged(): DiceJiuJitsuState {
         val dice = both.map { side(it).thrown.last() }
         fun seatOf(die: Thrown) = Seat(dice.indexOf(die))
+        // Or a war there looks like any other, thrown from a hat each
+        val still = squareOff?.let { " Still from ${it.named}'s hat" }.orEmpty()
 
         return when (val verdict = verdict(dice[0], dice[1], squareOff != null)) {
             is Verdict.Won -> copy(step = Step.Won(seatOf(verdict.die)), said = Notice(verdict.why, seatOf(verdict.die)))
-            is Verdict.Again -> copy(said = Notice(verdict.why, seatOf(verdict.die))).picking(setOf(seatOf(verdict.die)))
-            is Verdict.War -> if (isOrdinary && dice.all { it.isAce }) calling(both.associateWith { side(it).hat }, Notice("Two aces")) else copy(said = Notice(verdict.why)).picking(both)
+            is Verdict.Again -> copy(said = Notice(verdict.why + still, seatOf(verdict.die))).picking(setOf(seatOf(verdict.die)))
+            is Verdict.War -> if (isOrdinary && dice.all { it.isAce }) calling(both.associateWith { side(it).hat }, Notice("Two aces")) else copy(said = Notice(verdict.why + still)).picking(both)
         }
     }
 

@@ -279,6 +279,16 @@ class DiceJiuJitsuTest {
     }
 
     @Test
+    fun aSquareOffThatGoesOnSaysWhoseHatItIsStillFrom() {
+        fun said(one: Thrown, two: Thrown, squareOff: Seat? = b) = bout(side(one), side(two)).copy(squareOff = squareOff).onward().said?.text
+
+        assertEquals("A tie: war! Still from ${b.named}'s hat", said(FOUR at 3, LARGE_RED at 3))
+        assertEquals("A vowel: both throw again. Still from ${b.named}'s hat", said(LETTERS at "A", FOUR at 3))
+        assertEquals("has a consonant and throws another die. Still from ${b.named}'s hat", said(LETTERS at "T", FOUR at 3))
+        assertEquals("A tie: war!", said(FOUR at 4, LARGE_RED at 4, squareOff = null))
+    }
+
+    @Test
     fun aHatThatRunsShortInASquareOffLosesIt() {
         val queen = won("Q", theirs = side(hat = listOf(FOUR, EIGHT, TWELVE))).picks(a, FOUR).picks(b, EIGHT)
         val war = queen.copy(sides = mapOf(a to queen.side(a).copy(thrown = listOf(FOUR at 3)), b to queen.side(b).copy(thrown = listOf(EIGHT at 3)))).onward()
