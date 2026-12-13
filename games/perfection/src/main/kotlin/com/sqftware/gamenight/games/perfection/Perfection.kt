@@ -39,8 +39,8 @@ enum class Phase {
     POPPED,
 }
 
-/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
-data class PerfectionState(val lying: Map<Shape, Int>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
+/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees, and [landing] wherever they do if the tray throws them out. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
+data class PerfectionState(val lying: Map<Shape, Int>, val landing: Map<Shape, PilePlace.Cell>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
     val winner get() = seats(fitted.size).firstOrNull { fitted[it.index].size == lying.size }
 
     /** Those that [seat] has still to fit. */
@@ -68,6 +68,7 @@ object Perfection : Game<PerfectionState> {
     // Short, as every shape may be tried in every hole
     internal fun spot(shape: Shape) = PileId("s${shape.ordinal}")
     internal fun hole(shape: Shape) = PileId("h${shape.ordinal}")
+    internal fun landed(shape: Shape) = PileId("p${shape.ordinal}")
 
     internal fun fit(shape: Shape, into: Shape = shape) = Move.Play(spot(shape), listOf(0), hole(into))
 
@@ -83,7 +84,7 @@ object Perfection : Game<PerfectionState> {
     override fun start(players: Int, rules: Rules, seed: Long): PerfectionState {
         val random = Random(seed)
 
-        return PerfectionState(Shape.entries.shuffled(random).associateWith { random.nextInt(360) }, List(players) { emptySet() })
+        return PerfectionState(Shape.entries.shuffled(random).associateWith { random.nextInt(360) }, Shape.entries.associateWith { anywhere(random) }, List(players) { emptySet() })
     }
 
     override fun choices(state: PerfectionState, seat: Seat): List<Choice<PerfectionState>> = when (state.phase) {
@@ -115,12 +116,22 @@ object Perfection : Game<PerfectionState> {
     override fun outcome(state: PerfectionState) = if (state.winner == null && state.phase != Phase.POPPED) null else placedByHighest(state.fitted.size) { state.fitted[it.index].size }
 
     override fun view(state: PerfectionState, seat: Seat): TableView {
-        val left = if (state.phase == Phase.POPPED) state.lying.keys else state.left(seat)
+        val left = state.left(seat)
+        val isPopped = state.phase == Phase.POPPED
+
+        // One that pops out looks as it did in its hole, for it to be seen flying from there
+        fun look(shape: Shape) = if (shape in left) shape.thrown(state.lying.getValue(shape)) else shape.token
+
+        val loose = if (isPopped) {
+            state.landing.map { (shape, place) -> pile(landed(shape), "", look(shape), place) }
+        } else {
+            state.lying.keys.zip(SPOTS) { shape, place -> pile(spot(shape), "", look(shape).takeIf { shape in left }, place) }
+        }
 
         return TableView(
             listOf(Panel(PanelMake.DIAL, "${state.read}").at(DIAL, PileId("dial"), "Timer")) +
-                Shape.entries.map { pile(hole(it), "${it.word} hole", if (it in left) null else it.token, it.hole) } +
-                state.lying.toList().zip(SPOTS) { (shape, turn), place -> pile(spot(shape), "", shape.thrown(turn).takeIf { shape in left }, place) },
+                Shape.entries.map { pile(hole(it), "${it.word} hole", if (isPopped || it in left) null else it.token, it.hole) } +
+                loose,
             state.said(),
             seats(state.fitted.size).map { Fact("Fitted", "${state.fitted[it.index].size}", setOf(it)) },
             holdsTaps = false,

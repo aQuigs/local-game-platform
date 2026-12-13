@@ -21,6 +21,12 @@ const OPENING = 400;
 // How long a piece takes to drop into an upright board
 const DROP = 480;
 
+// How long pieces take that are thrown up, and how they go, as in the app's Flight.kt
+const THROWN = 1100;
+const FIRST_LANDS = .6;
+const THROWN_UP = 1.8;
+const SPIN = 900;
+
 /** The cards drawn of each pile, as they lie in it, and how many it holds, by its key. */
 function look(page, played = []) {
     const piles = new Map();
@@ -69,6 +75,15 @@ function drop(node, far) {
     const at = (up, offset, easing) => ({ translate: `0 ${-far * up}px`, offset, easing });
 
     node.animate([at(1, 0, 'cubic-bezier(.33, 0, .67, .33)'), at(0, .7, 'ease-out'), at(.1, .85, 'ease-in'), at(0, 1)], DROP);
+}
+
+/** Throws a piece up from where it was, to land after so much of the time that they all take, spinning one way or the other. */
+function throwUp({ node, box }, { box: from }, lands, way) {
+    const [x, y] = [from.x + from.width / 2 - box.x - box.width / 2, from.y + from.height / 2 - box.y - box.height / 2];
+    const duration = THROWN * lands;
+
+    node.animate([{ translate: `${x}px ${y}px`, rotate: `${-SPIN * lands * way}deg` }, {}], { duration, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+    node.animate([{ scale: 1, easing: 'ease-out' }, { scale: 1 + THROWN_UP, easing: 'ease-in' }, { scale: 1 }], duration);
 }
 
 /** How many pieces of a line are turned before one, which starts from where the last move went. */
@@ -206,8 +221,9 @@ export function flying(page, change, played) {
 
     const now = look(page);
     const [left, lies] = [before, now].map((piles) => [...piles].filter(([, { cards }]) => cards[0].cell).map(([key]) => key));
-    // Nor from one board to another that takes its place, as another player's
-    if (left.length && lies.length && !lies.some((key) => left.includes(key))) return;
+    // Nor from one board to another that takes its place, as another player's. One that still has its panel is the same, even with all of its pieces thrown about
+    const isSame = lies.some((key) => left.includes(key)) || [...panels(page).keys()].some((key) => shown.has(key));
+    if (left.length && lies.length && !isSame) return;
 
     const come = moved(before, now);
     const known = new Set([...come.values()].map((from) => from?.node));
@@ -223,10 +239,12 @@ export function flying(page, change, played) {
         return { loser, source: missing ?? left.findLast(({ place }) => !stay.some((card) => card.place === place)) ?? lost?.cards.at(-1) };
     }
 
+    // Not cards, for them to be grabbed at once
+    const thrown = [...come.keys()].filter((node) => node.matches('.strewn .man'));
     const isTaking = [...come].some(([node, from]) => from && node.closest('.cell'));
     // What a move on a board has come to is not told before it has been made
     const notice = page.querySelector('.notice');
-    if (notice?.textContent !== told && [...come.keys()].some((node) => node.closest('.cell'))) notice?.animate({ opacity: [0, 0] }, page.querySelector('.holes') ? DROP : FLIGHT);
+    if (notice?.textContent !== told && [...come.keys()].some((node) => node.closest('.cell'))) notice?.animate({ opacity: [0, 0] }, thrown.length ? THROWN : page.querySelector('.holes') ? DROP : FLIGHT);
 
     for (const [key, { count, of, cards }] of now) {
         const { loser, source } = sourceOf(of);
@@ -246,7 +264,9 @@ export function flying(page, change, played) {
             // A pile may lose a card as it gains one, but where every face was seen, a new one has come from elsewhere
             const came = key !== loser && (gained || was.cards.every(({ face }) => face));
             const from = come.get(card.node) ?? (came ? source : undefined);
-            if (from) fly(card, from, isTaking);
+            const at = thrown.indexOf(card.node);
+            if (from && at >= 0) throwUp(card, from, FIRST_LANDS + (1 - FIRST_LANDS) * (at + 1) / thrown.length, at % 2 ? -1 : 1);
+            else if (from) fly(card, from, isTaking);
         }
     }
 }

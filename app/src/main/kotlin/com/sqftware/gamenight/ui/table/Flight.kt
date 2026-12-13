@@ -77,6 +77,12 @@ private const val DROP_MILLIS = 480
 const val LANDED = 0.7f
 private const val BOUNCE = 0.1f
 
+/** How long pieces take that are thrown up, how far into that the first of them lands, how much larger they look at their highest, and how many degrees the last one spins. */
+private const val THROWN_MILLIS = 1100
+private const val FIRST_LANDS = 0.6f
+private const val THROWN_UP = 1.8f
+private const val SPIN = 900f
+
 /** How much larger a piece looks in the hand that moves it over a board. */
 private const val RAISED = 0.3f
 
@@ -135,8 +141,8 @@ class Drawn(var view: TableView? = null) {
 /** How much of this span of a flight is behind it at so much [progress] of the whole. */
 private fun ClosedFloatingPointRange<Float>.part(progress: Float): Float = ((progress - start) / (endInclusive - start)).coerceIn(0f, 1f)
 
-/** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. It is so only in the [span] of the flight, and looks [raised] by so much on the way. */
-class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val span: ClosedFloatingPointRange<Float> = 0f..1f, private val raised: Float = 0f) {
+/** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. It is so only in the [span] of the flight, and looks [raised] by so much on the way, which it [spin]s so many degrees on. */
+class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val span: ClosedFloatingPointRange<Float> = 0f..1f, private val raised: Float = 0f, val spin: Float = 0f) {
     /** How much of its way is behind it at so much [progress] of the flight. */
     fun part(progress: Float): Float = span.part(progress)
 
@@ -223,7 +229,8 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val travels = travels(before, now, drawn.played)
     val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
-    val (taken, others) = (travels - dropped).entries.partition { (to, from) -> isTaken(before, from, now, to) }
+    val (thrownUp, moved) = (travels - dropped).entries.partition { (to, _) -> now.isThrownTo(to.pile) }
+    val (taken, others) = moved.partition { (to, from) -> isTaken(before, from, now, to) }
     val onBoard = travels.keys.any { now.isOnBoard(it.pile) }
     // Where nothing took them, as when all are put away, they need not wait
     val isTaking = taken.isNotEmpty() && onBoard
@@ -232,12 +239,20 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
         Leg(faces[to], drawn[from], to, span, raised = if (now.isOnBoard(to.pile)) RAISED else 0f)
     }
 
+    // Each lands a little after the one before, spinning the other way
+    val flung = thrownUp.mapIndexed { at, (to, from) ->
+        val lands = lerp(FIRST_LANDS, 1f, (at + 1f) / thrownUp.size)
+
+        Leg(faces[to], drawn[from], to, 0f..lands, raised = THROWN_UP, spin = SPIN * lands * if (at % 2 == 0) 1 else -1)
+    }
+
     // Those taken first, to be drawn under what takes them
-    val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f)
+    val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f) + flung
 
     val turnings = turnedOver(before, now).mapValues { (place, was) -> Turning(was, ahead = (now.cellsFromMove(place.pile) - 1).coerceAtLeast(0)) }
     val thrown = payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } }
     val millis = when {
+        thrownUp.isNotEmpty() -> THROWN_MILLIS
         dropped.isNotEmpty() -> DROP_MILLIS
         isTaking -> TAKING_MILLIS
         else -> FLIGHT_MILLIS
@@ -278,7 +293,7 @@ fun Flying(flight: Flight, view: TableView) {
                             val isPutDown = to != null && (to.middle - start.middle).getDistance() < from.high
                             scaleX = at.high / from.high * if (isPutDown) 1f else leg.size(flight.progress.value)
                             scaleY = scaleX
-                            rotationZ = at.turn
+                            rotationZ = at.turn + leg.spin * (part - 1)
                             // One that leaves the screen fades out
                             alpha = if (to == null) 1 - part else 1f
                         }
