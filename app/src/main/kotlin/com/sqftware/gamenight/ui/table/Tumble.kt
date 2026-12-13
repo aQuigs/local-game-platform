@@ -23,6 +23,9 @@ import kotlin.math.cos
 /** How long the first die of a roll takes to come to rest. */
 private const val TUMBLE_MILLIS = 500
 
+/** So many dice land one after another, and any more along with the last of them, or dozens would keep their player waiting. */
+private const val MOST_IN_TURN = 8
+
 /** How far it turns, in degrees, how high it bounces, for its height, how often, and in how many steps. */
 private const val TURN = 540f
 private const val BOUNCE = 0.6f
@@ -59,7 +62,7 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
 
     // Kept with the roll, since a phone that is turned draws the same dice anew, and by the piece, since a cell may once more draw what lay there before
     val tumble = flight.tumbles.getOrPut(place to piece) {
-        val millis = TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * position
+        val millis = TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * minOf(position, MOST_IN_TURN - 1)
 
         when {
             piece is PrizeWheel -> Tumble(COAST_MILLIS)

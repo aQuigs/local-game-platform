@@ -1243,6 +1243,9 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .pig.touching.turned i { translate: -26%; }
 /* One that lay on another would hide its face */
 .dice .slot { flex: none; }
+/* Dozens can be thrown to choose from, in rows as long as the app's */
+.shared .dice.spread .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); max-width: min(100%, calc((var(--card) + var(--gap)) * 8)); }
+.shared .dice.spread .slot { width: var(--card); }
 /* With nothing else on the table, a die or two can be as large as they are dramatic */
 .shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(37vw, 22dvh, 160px)); }
 /* Under what bounces */

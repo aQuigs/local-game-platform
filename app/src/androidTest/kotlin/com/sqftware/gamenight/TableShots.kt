@@ -878,7 +878,8 @@ class TableShots {
         DiceJiuJitsu.shoot(table, "jiujitsu-won") { it.moves.singleOrNull() is Move.Say }
         shootTurned("jiujitsu-won")
         DiceJiuJitsu.shoot(table, "jiujitsu-war") { it.dice("dice").size > 4 }
-        DiceJiuJitsu.shoot(table, "jiujitsu-jack") { it.dice("drawn").size > 5 }
+        DiceJiuJitsu.shoot(table, "jiujitsu-jack") { now -> now.dice("drawn").isNotEmpty() && now.view.piles.any { it.id == DiceJiuJitsu.graveyard(Seat(1)) && it.pieces.size > 14 } }
+        shootTurned("jiujitsu-jack")
         DiceJiuJitsu.shoot(table, "jiujitsu-queen") { it.dice("dice").any { die -> die is OddDie && die.face == "Q" } }
     }
 
