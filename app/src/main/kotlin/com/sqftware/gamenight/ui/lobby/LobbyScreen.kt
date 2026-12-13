@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.ui.lobby
 
-import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +57,7 @@ import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.qr.QrCode
+import com.sqftware.gamenight.ui.share
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
 
@@ -274,8 +273,6 @@ private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?)
         )
     }
 }
-
-private fun Context.share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
 /** While [returning], the guest has no line to its host. In a vote on the next game, it is shown those in [favorites] first. */
 @Composable

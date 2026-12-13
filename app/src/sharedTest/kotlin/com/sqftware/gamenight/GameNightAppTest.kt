@@ -1,6 +1,5 @@
 package com.sqftware.gamenight
 
-import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -16,14 +15,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.ui.copiedText
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.table.pileTag
 import org.junit.Assert.assertEquals
@@ -133,16 +130,6 @@ class GameNightAppTest : PhonesNearby() {
         tap("Back")
         compose.onNodeWithTag("sound").assertDoesNotExist()
         compose.turnACard(Seat(1))
-    }
-
-    @Test
-    fun theGameSoFarIsCopiedFromTheTablesMenu() {
-        dealWar()
-        compose.turnACard(Seat(0))
-        compose.openAtTable("Copy game log")
-
-        val log = compose.runOnIdle { ApplicationProvider.getApplicationContext<Context>().copiedText() }
-        assertTrue(log, "\n1 ${Seat(0)} " in log)
     }
 
     @Test

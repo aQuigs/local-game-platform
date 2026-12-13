@@ -59,7 +59,7 @@ internal class HostedMatch(
     private val shown = mutableListOf(clock.markNow())
     private val held = mutableListOf<Held>()
 
-    private val changes = GameLog(match)
+    private val changes = GameLog().apply { add("Dealt", match) }
 
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink {
@@ -68,7 +68,7 @@ internal class HostedMatch(
 
             override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }
 
-            override val log = changes::written
+            override val log = changes.lines
 
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
 

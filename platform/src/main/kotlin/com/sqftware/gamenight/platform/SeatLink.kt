@@ -20,8 +20,8 @@ interface SeatLink {
     /** What is drawn on each sketch that this seat sees, by its number, as it is drawn. */
     val drawings: Flow<Map<Int, Drawing>> get() = flowOf(emptyMap())
 
-    /** Writes out how the game has gone, with what every seat has hidden. Null but on the device that runs it. */
-    val log: (() -> String)? get() = null
+    /** Every state of the game so far, with what each seat has hidden. Null but on the device that runs it. */
+    val log: Sequence<String>? get() = null
 
     /** Does [more] of the drawing on [sketch], which is refused unless it is this seat's to draw on. */
     fun draw(sketch: Int, more: List<Int>) = Unit
