@@ -7,6 +7,8 @@ import { sound } from './sound.js';
 // How long the first die of a roll takes to come to rest, how much longer each one after it, and how often it shows another face
 const TUMBLE = 500;
 const LATER = 100;
+// Any more than this land along with the last of them, or dozens would keep their player waiting
+const IN_TURN = 8;
 const FACE = 70;
 
 // How far a wheel turns, and how long that takes it, which is as long as it is heard. One of prizes says how far, and is larger
@@ -62,7 +64,7 @@ function tumble(die, position) {
         return;
     }
 
-    const duration = TUMBLE + LATER * position;
+    const duration = TUMBLE + LATER * Math.min(position, IN_TURN - 1);
     const isPig = die.matches('.pig');
     // A pig turns in its pictures, and two do not tumble alike
     const way = isPig ? 0 : position % 2 ? -1 : 1;

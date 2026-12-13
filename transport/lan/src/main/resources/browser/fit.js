@@ -16,7 +16,7 @@ function across(row) {
 /**
  * Shrinks the buttons until they are on one line, and the cards until the table is no taller than its window. The cards
  * do not grow again in the same game, so that they stay where they are as what is around them comes and goes, but for
- * what takes lines of its own, as a bid does: its hand is not played with cards as small as that took.
+ * what takes lines of its own, as a bid or dozens of dice to choose from do: the rest is not played with cards as small as that took.
  */
 export function fitTable() {
     const table = document.querySelector('.table');
@@ -24,7 +24,7 @@ export function fitTable() {
 
     const { style, clientWidth, clientHeight } = document.documentElement;
     const buttons = table.querySelector('.buttons');
-    const of = [table.dataset.match, clientWidth, clientHeight, buttons.children.length > 4, Boolean(table.querySelector('.bidder'))].join();
+    const of = [table.dataset.match, clientWidth, clientHeight, buttons.children.length > 4, Boolean(table.querySelector('.bidder')), Boolean(table.querySelector('.shared .dice.spread'))].join();
     if (last.of !== of) last = { of, size: 1 };
 
     style.setProperty('--words', 1);

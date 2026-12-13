@@ -72,6 +72,9 @@ internal val HeapSize = Size(1.9f, 2f)
 private const val MOST_IN_ROW = 3
 internal const val ROWS_APART = 0.12f
 
+/** More than this that are to choose from in the middle lie in rows of at most so many. */
+private const val MOST_TO_CHOOSE = 8
+
 /** Cards can lie in more: on the foot of those in the row above, of which so much shows, in widths of one. */
 private const val HEAD = 0.95f
 
@@ -165,7 +168,12 @@ data class Spot(
     val rowStep: Float get() = if (isAllFaceCards) HEAD else look.aspect + ROWS_APART
 
     /** As it lies at one of several seats across the table. */
-    fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards) (shown.size + MOST_IN_ROW - 1) / MOST_IN_ROW else 2)
+    fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards) rowsOf(MOST_IN_ROW) else 2)
+
+    /** As it lies in the middle of the table, in as many rows as leave each piece to choose from large enough to tell from the rest. */
+    fun laidOut() = if (isAllFace && pile.layout == PileLayout.SPREAD) copy(rows = rowsOf(MOST_TO_CHOOSE)) else this
+
+    private fun rowsOf(most: Int) = maxOf((shown.size + most - 1) / most, 1)
 
     /** Where the piece at [index] of those shown lies in several rows: so many steps across and rows down. A last row that is short lies in the middle. */
     fun inRows(index: Int): Offset {
@@ -338,7 +346,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val farRows: List<Strip> = rows.map { atSeats(it) }
     val farTable = farRows.first()
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
-    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned })))
+    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned }.map { it.laidOut() })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = atSeats(listOf(near), isLarge = hand?.isSpent != false)
 

@@ -296,6 +296,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun dozensOfDiceToChooseFromInTheMiddleLieInRowsOfEight() {
+        fun thrown(count: Int) = plan(PileView(PileId("drawn"), "", PileLayout.SPREAD, List(count) { null }, kind = PieceKind.DIE)).shared.groups.single().spots.single()
+
+        assertEquals(listOf(8 to 1, 5 to 2, 8 to 5), listOf(8, 9, 38).map(::thrown).map { it.places to it.rows })
+        assertEquals("every one is drawn", 38, thrown(38).shown.size)
+    }
+
+    @Test
     fun cardsThatAreAllFaceLieClearOfEachOtherInAsManyRowsAsTheyTakeAndEachPileOnALineOfItsOwn() {
         fun seats(deck: Deck) = plan(*seats(3).flatMap { listOf(down(it, 1), down(it, 7).copy(id = PileId("numbers", it))) }.toTypedArray(), players = 3, deck = deck).run { nearTable.groups + farTable.groups }
 

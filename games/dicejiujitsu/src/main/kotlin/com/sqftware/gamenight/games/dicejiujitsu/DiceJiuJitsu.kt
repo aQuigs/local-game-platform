@@ -121,9 +121,6 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     private val both = seats(2).toSet()
 
-    // What lies before its player of a graveyard that may hold dozens
-    private const val SHOWN = 8
-
     override fun start(players: Int, rules: Rules, seed: Long): DiceJiuJitsuState {
         val hat = Sort.entries.flatMap { sort -> List(if (rules[diceOption] == 10) sort.ten else sort.twenty) { sort } }
 
@@ -332,7 +329,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
             return copy(said = Notice("has an empty graveyard", by.other)).next()
         }
 
-        return next.copy(step = Step.Taking(thrown.sortedBy { it.number }.take(SHOWN)), said = Notice("takes one of these", by))
+        return next.copy(step = Step.Taking(thrown.sortedBy { it.number }), said = Notice("takes one of the lowest from ${by.other.named}'s graveyard", by))
     }
 
     private fun DiceJiuJitsuState.squareOffFrom(owner: Seat) =
