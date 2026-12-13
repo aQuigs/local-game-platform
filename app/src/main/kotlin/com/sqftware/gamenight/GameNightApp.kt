@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -19,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.Place
@@ -50,6 +52,7 @@ import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
 import com.sqftware.gamenight.ui.visit.PartedScreen
+import kotlinx.coroutines.flow.drop
 
 /**
  * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
@@ -62,22 +65,27 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    // Afresh as the settings change too, which may be during a turn
-    LaunchedEffect(model.screen, model.cues) {
+    // Afresh as the reminder changes too, which may be during a turn
+    LaunchedEffect(model.screen, model.cues.reminder) {
         model.tableCues.follow(model.screen.games, cues)
     }
 
     LaunchedEffect(model.screen) { model.told.follow(model.screen.games) }
 
     // Standing by takes power, so it stops while the app is out of sight
-    LaunchedEffect(model.screen, model.cues, lifecycle) {
+    LaunchedEffect(model.screen, model.cues.sound, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.tableCues.standBy(model.screen.games, cues) }
     }
 
     if (model.cues.music && model.screen.hasMusic) {
         LaunchedEffect(lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play() }
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play(snapshotFlow { model.cues.musicVolume }) }
         }
+    }
+
+    // A new volume is heard as it is chosen, as the music's is
+    LaunchedEffect(model, cues) {
+        snapshotFlow { model.cues.soundVolume }.drop(1).collect { cues.sound(Cue.CARD_MOVED, it) }
     }
 
     // Each time the app is opened, since it may stay running in the background for days

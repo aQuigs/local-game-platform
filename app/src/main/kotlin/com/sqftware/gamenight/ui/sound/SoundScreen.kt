@@ -14,6 +14,7 @@ import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
+import com.sqftware.gamenight.ui.VolumeRow
 
 /** What this phone's player wants to hear and feel of a game. */
 @Composable
@@ -24,8 +25,10 @@ fun SoundScreen(settings: CueSettings, onChange: (CueSettings) -> Unit, onBack: 
         PageTitle(stringResource(R.string.sound_title))
 
         SwitchRow(stringResource(R.string.sound_sounds), settings.sound, tag = "sound") { onChange(settings.copy(sound = it)) }
+        VolumeRow(stringResource(R.string.sound_sounds_volume), settings.soundVolume, tag = "soundVolume", enabled = settings.sound) { onChange(settings.copy(soundVolume = it)) }
         SwitchRow(stringResource(R.string.sound_turn), settings.turnSound, tag = "turnSound", enabled = settings.sound) { onChange(settings.copy(turnSound = it)) }
         SwitchRow(stringResource(R.string.sound_music), settings.music, tag = "music") { onChange(settings.copy(music = it)) }
+        VolumeRow(stringResource(R.string.sound_music_volume), settings.musicVolume, tag = "musicVolume", enabled = settings.music) { onChange(settings.copy(musicVolume = it)) }
         SwitchRow(stringResource(R.string.sound_vibration), settings.vibration, tag = "vibration") { onChange(settings.copy(vibration = it)) }
 
         Text(stringResource(R.string.sound_reminder), style = MaterialTheme.typography.titleMedium)

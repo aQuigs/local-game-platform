@@ -11,13 +11,15 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private const val VOLUME = 0.5f
 
 // The app's own sounds, and those that are over in a moment
 private val passing = setOf(
@@ -60,20 +62,20 @@ class DeviceMusic(
     }.distinctUntilChanged()
 
     // Opening a recording takes too long for the main thread
-    override suspend fun play() = withContext(Dispatchers.IO) {
+    override suspend fun play(volume: Flow<Float>) = withContext(Dispatchers.IO) {
         givesWay.collectLatest { givesWay ->
             // It may be no more than the gap between two songs
             delay(1.seconds)
 
             while (!givesWay) {
-                playToTheEnd(pieces[piece])
+                playToTheEnd(pieces[piece], volume)
                 piece = (piece + 1) % pieces.size
                 position = 0
             }
         }
     }
 
-    private suspend fun playToTheEnd(recording: Int) {
+    private suspend fun playToTheEnd(recording: Int, volume: Flow<Float>) {
         val audio = gameAudio(AudioAttributes.CONTENT_TYPE_MUSIC)
         val player = MediaPlayer.create(context, recording, audio, AudioManager.AUDIO_SESSION_ID_GENERATE) ?: awaitCancellation()
         val ended = CompletableDeferred<Unit>()
@@ -82,10 +84,15 @@ class DeviceMusic(
             player.setOnCompletionListener { ended.complete(Unit) }
             // One that cannot be played is not taken to have ended, or the next would fail at once too, and so on
             player.setOnErrorListener { _, _, _ -> true }
-            player.setVolume(VOLUME, VOLUME)
             player.seekTo(position)
+            volume.first().let { player.setVolume(it, it) }
             player.start()
-            ended.await()
+
+            coroutineScope {
+                val following = launch { volume.collect { player.setVolume(it, it) } }
+                ended.await()
+                following.cancel()
+            }
         } finally {
             position = player.currentPosition
             player.release()

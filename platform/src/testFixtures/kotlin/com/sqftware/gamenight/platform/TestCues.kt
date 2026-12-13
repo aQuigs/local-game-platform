@@ -10,13 +10,15 @@ class TestCues : Cues {
         private set
     var isCalling = false
         private set
+    val volumes = mutableListOf<Float>()
     var isStandingBy = false
         private set
     var isAwake = false
         private set
 
-    override fun sound(cue: Cue) {
+    override fun sound(cue: Cue, volume: Float) {
         heard += cue
+        volumes += volume
     }
 
     override fun vibrate(cue: Cue) {

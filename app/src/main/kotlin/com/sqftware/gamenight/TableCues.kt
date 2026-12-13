@@ -204,7 +204,7 @@ class TableCues(private val settings: () -> CueSettings) {
 
     private fun Cues.give(cue: Cue) {
         if (settings().isHeard(cue)) {
-            sound(cue)
+            sound(cue, settings().soundVolume)
         }
         // Play makes a sound too often to be felt each time
         if (settings().vibration && !cue.isSoundOfPlay) {

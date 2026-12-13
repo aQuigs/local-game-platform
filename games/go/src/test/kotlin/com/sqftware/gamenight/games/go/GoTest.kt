@@ -129,6 +129,7 @@ class GoTest : GameContract<GoState>(Go) {
         val ko = turn(".XO.", "XO.O", ".XO.").place("c8").take("b8")
 
         assertFalse("retaken at once", ko.mayPlace("b8"))
+        assertEquals("You can't retake that stone yet", Go.view(ko, ko.turn).ask)
         assertTrue("retaken later", ko.place("i1").place("i2").mayPlace("b8"))
     }
 
