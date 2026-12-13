@@ -1,5 +1,6 @@
 package com.sqftware.gamenight
 
+import androidx.lifecycle.ViewModelStore
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.platform.Pace
 import org.junit.Assert.assertEquals
@@ -12,13 +13,24 @@ class LeftGameTest {
     private fun tick() = ticks.removeFirst()()
 
     @Test
-    fun theClockOfAGameOnThisPhoneStopsOnceItIsLeft() {
+    fun theClockOfAGameOnThisPhoneStopsOnceItIsLeft() = stopsOnce { model.home() }
+
+    /** Its process may go on, and open another screen that resumes the same game. */
+    @Test
+    fun theClockStopsOnceTheAppIsSwipedAway() = stopsOnce {
+        ViewModelStore().run {
+            put("model", model)
+            clear()
+        }
+    }
+
+    private fun stopsOnce(isGone: () -> Unit) {
         model.setUp(Solitaire, players = 1)
         model.deal(model.screen as Screen.Setup)
         tick()
         assertEquals("it goes on", 1, ticks.size)
 
-        model.home()
+        isGone()
         tick()
         assertEquals(0, ticks.size)
     }

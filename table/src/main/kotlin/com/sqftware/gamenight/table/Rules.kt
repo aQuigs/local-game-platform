@@ -43,7 +43,8 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
     fun <T : Any> with(option: RuleOption<T>, choice: T): Rules {
         require(choice in option.choices) { "${option.key} cannot be $choice, only one of ${option.choices}" }
 
-        return Rules(chosen + (option.key to choice))
+        // However they were chosen, the same rules are equal, and read the same
+        return Rules((if (choice == option.default) chosen - option.key else chosen + (option.key to choice)).toSortedMap())
     }
 
     /** What [players] play by: of [options], a choice that is not enough for them gives way to the first that is. */

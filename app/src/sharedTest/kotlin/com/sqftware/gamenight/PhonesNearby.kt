@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.HouseRules
@@ -14,10 +15,12 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
+import com.sqftware.gamenight.platform.SavedGame
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.TestInternet
+import com.sqftware.gamenight.platform.TestJournal
 import com.sqftware.gamenight.platform.TestMusic
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
@@ -77,6 +80,7 @@ abstract class PhonesNearby {
         neighborhood: Neighborhood = this.neighborhood,
         favorites: SavedFavorites = SavedFavorites(TestStore()),
         seat: TestStore = TestStore(),
+        journal: TestJournal = TestJournal(),
     ) = GameNightModel(
         neighborhood,
         internet,
@@ -95,6 +99,7 @@ abstract class PhonesNearby {
         patience,
         // At once, since a step made from another thread may reach the screen after a test has seen it
         pace = { _, next -> next() },
+        saved = SavedGame(journal, Catalog),
     ).also { phones += it }
 
     protected val GameNightModel.name get() = player.name

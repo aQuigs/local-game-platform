@@ -1,0 +1,59 @@
+package com.sqftware.gamenight.tools.nights
+
+import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.SavedGame
+import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Stock
+import com.sqftware.gamenight.platform.TestJournal
+import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.sensibleMove
+import kotlin.random.Random
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+private const val STEPS = 150
+
+/** Every game goes on as it was after the app was killed at any moment of it. */
+class CutShortTest {
+    private val journal = TestJournal()
+    private val stock = Stock(TestStore())
+
+    @Test
+    fun everyGameGoesOnAsItWas() = Catalog.forEach { game ->
+        for (players in setOf(game.players.first, game.players.last)) {
+            (1L..3L).forEach { seed -> goesOn(game, players, Random(seed)) }
+        }
+    }
+
+    private fun goesOn(game: Game<*>, players: Int, random: Random) {
+        val due = mutableListOf<() -> Unit>()
+        val deal = stock.deal(game, players, Rules.DEFAULT.fitted(game.options, players), random.nextLong())
+        val links = SavedGame(journal, Catalog).keep(deal, emptyMap()).hosted({ _, next -> due += next })
+
+        repeat(random.nextInt(STEPS)) {
+            val able = links.filter { it.now().moves.isNotEmpty() }
+
+            if (able.isEmpty() || due.isNotEmpty() && random.nextInt(8) == 0) {
+                due.removeFirstOrNull()?.invoke()
+            } else {
+                val link = able.random(random)
+                link.now().let { now -> now.sensibleMove(random)?.let { link.play(it, now.version) } }
+            }
+        }
+
+        val told = "${game.name}, $players players, after ${links.first().now().version} steps"
+        val again = SavedGame(journal, Catalog).unfinished()?.hosted({ _, _ -> })
+        val isOver = links.first().now().outcome != null
+
+        assertEquals(told, if (isOver) null else links.map { it.now() }, again?.map { it.now() })
+        if (again != null) assertEquals(told, links.first().log?.last(), again.first().log?.last())
+    }
+
+    // A timer starts over
+    private fun SeatLink.now(): Snapshot = runBlocking { snapshots.first() }.copy(timer = null)
+}

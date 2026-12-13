@@ -9,9 +9,12 @@ import kotlinx.serialization.json.Json
 
 private const val SEAT = "seat"
 
-/** A seat this device had, when last heard of at [heardAt] in milliseconds: the [key] to it, where its [table] then was, and the [ids] that have led there. */
+/**
+ * A seat this device had, when last heard of at [heardAt] in milliseconds: the [key] to it, where its [table] then was, and the [ids]
+ * that have led there. One whose host [closed] the table in the middle of a game is good again if that game goes on.
+ */
 @Serializable
-private data class LastSeat(val ids: Set<String>, val table: OpenTable, val key: String, val heardAt: Long) {
+private data class LastSeat(val ids: Set<String>, val table: OpenTable, val key: String, val heardAt: Long, val closed: Boolean = false) {
     fun isAt(other: OpenTable) = table.at == other.at || other.id in ids
 }
 
@@ -26,7 +29,7 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
     private var seats = listOfNotNull(inGame.value)
 
     /** The table where a game may be holding a seat for this device's player, until the night is over. */
-    val rejoinable: Flow<OpenTable?> = inGame.map { seat -> seat?.takeUnless { Instant.ofEpochMilli(it.heardAt).isAnotherNight(now()) }?.table }
+    val rejoinable: Flow<OpenTable?> = inGame.map { seat -> seat?.takeUnless { it.closed || Instant.ofEpochMilli(it.heardAt).isAnotherNight(now()) }?.table }
 
     fun to(table: OpenTable): VisitedTable {
         val last = seats.find { it.isAt(table) }
@@ -47,9 +50,9 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
         val mayReturn = parted == null || parted == Parting.LOST
 
         if (place != null && key != null) {
-            val seat = LastSeat(last?.ids.orEmpty() + id + table.id, table, key, now().toEpochMilli())
+            val seat = LastSeat(last?.ids.orEmpty() + id + table.id, table, key, now().toEpochMilli(), closed = parted == Parting.ENDED)
             seats = seats.filter { it != last } + seat
-            if (mayReturn && place.match != null) return keep(seat)
+            if ((mayReturn || seat.closed) && place.match != null) return keep(seat)
         }
         // One who could not reach the table may still have the seat
         if ((place != null || !mayReturn) && last == inGame.value) keep(null)

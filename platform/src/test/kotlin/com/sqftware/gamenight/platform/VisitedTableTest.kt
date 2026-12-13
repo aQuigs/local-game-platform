@@ -41,10 +41,14 @@ class VisitedTableTest {
     }
 
     private fun atAnnsTable(test: suspend TestScope.() -> Unit) = runTest {
-        backgroundScope.launch { ann.stay(neighborhood, TestPresence()) }
-        runCurrent()
+        open(ann)
 
         test()
+    }
+
+    private fun TestScope.open(table: HostedTable) {
+        backgroundScope.launch { table.stay(neighborhood, TestPresence()) }
+        runCurrent()
     }
 
     private suspend fun found(): OpenTable = neighborhood.tables.first().single()
@@ -272,6 +276,27 @@ class VisitedTableTest {
 
         assertEquals(Parting.ENDED, bea.now.parted)
         assertNull(visits.rejoinable.first())
+    }
+
+    @Test
+    fun aSeatAtATableItsHostClosedMidGameIsStillGoodIfThatGameGoesOn() = runTest {
+        val saved = SavedGame(TestJournal(), listOf(Countdown))
+        val closed = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved)
+        open(closed)
+        val bea = visit()
+        closed.deal()
+        runCurrent()
+        closed.leave()
+        runCurrent()
+        assertEquals(Parting.ENDED, bea.now.parted)
+        reopens(bea)
+
+        val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved, unfinished = saved.unfinished())
+        open(again)
+
+        val back = visit().now.place
+        assertEquals(Seat(1), back?.seat)
+        assertNotNull(back?.link)
     }
 
     /** The app starts again with only what it has stored, which is read before the visit that was killed can tidy up. */

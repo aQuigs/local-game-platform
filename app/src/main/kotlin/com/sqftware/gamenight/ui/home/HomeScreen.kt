@@ -51,7 +51,8 @@ private const val MANY = 6
 
 /**
  * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [medium] at
- * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them.
+ * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and a game of
+ * their own may be [unfinished].
  */
 @Composable
 fun HomeScreen(
@@ -68,6 +69,8 @@ fun HomeScreen(
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
     rejoinable: OpenTable?,
+    unfinished: Game<*>?,
+    onResume: () -> Unit,
     onJoin: () -> Unit,
     invitedTo: (String) -> OpenTable?,
     considered: OpenTable?,
@@ -96,6 +99,11 @@ fun HomeScreen(
             TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.home_rename)) }
         }
 
+        if (unfinished != null) {
+            Button(onClick = onResume, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_resume, LocalWording.current.of(unfinished.name)), textAlign = TextAlign.Center)
+            }
+        }
         if (rejoinable == null) {
             Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
         } else {
