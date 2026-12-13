@@ -78,6 +78,20 @@ class GameListTest {
     }
 
     @Test
+    fun aSwipeToFewerGamesMovesNothingAboveThem() {
+        showFrom(GameCategory.CARDS)
+
+        compose.onRoot().performTouchInput { swipe(percentOffset(0.5f, 0.7f), percentOffset(0.5f, 0.6f), durationMillis = 1000) }
+        val place = tab(GameCategory.CARDS).getUnclippedBoundsInRoot().top
+        assertTrue("scrolled, with the tabs in view: $place", place in 50.dp..200.dp)
+
+        swipe(from = 0.8f, to = 0.2f)
+
+        tab(GameCategory.DICE).assertIsSelected()
+        assertEquals(place, tab(GameCategory.CARDS).getUnclippedBoundsInRoot().top)
+    }
+
+    @Test
     fun aSwipeOpensTheNextCategoryAtItsTop() {
         showFrom(GameCategory.CARDS)
 
@@ -85,6 +99,7 @@ class GameListTest {
         swipe(from = 0.8f, to = 0.2f)
 
         tab(GameCategory.DICE).assertIsDisplayed().assertIsSelected()
+        assertTrue("the tabs are first in view", tab(GameCategory.DICE).getUnclippedBoundsInRoot().top < 100.dp)
         compose.onNodeWithText("Yahtzee").assertIsDisplayed()
 
         // Under the few games there are
