@@ -28,7 +28,21 @@ const POP_UP = 4_000;
 const MARKS = ['', '✗', '✓'];
 
 // What is heard with what the game says
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
+const SAID = {
+    KNOCK: sound('knock', 1),
+    BUST: sound('bust', 1),
+    BLAST: sound('blast', 1),
+    CHEER: sound('cheer', 1),
+    TIME_UP: sound('time_up', 1),
+    NIGHTFALL: sound('nightfall', 1),
+    DAWN: sound('dawn', 1),
+    CALL_PRESS: sound('call_press'),
+    CALL_TWIST: sound('call_twist'),
+    CALL_PULL: sound('call_pull'),
+    CALL_FLICK: sound('call_flick'),
+    CALL_SHAKE: sound('call_shake'),
+    MISSED: sound('missed'),
+};
 
 // And with what becomes of the pieces
 const CUES = {

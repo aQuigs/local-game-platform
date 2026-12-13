@@ -28,9 +28,8 @@ class RecordingsTest {
     @Test
     fun aMoveIsHeardAsItIsMade() {
         val waits = WAITS.values.toMap()
-        val silences = File("../sounds/raw").listFiles { file -> !file.name.startsWith("music") }.orEmpty().associate { it.nameWithoutExtension to silence(it) }
+        val silences = listOf("../sounds/raw", "../games/quickhands/skin/sounds/raw").flatMap { folder -> File(folder).listFiles { file -> !file.name.startsWith("music") }.orEmpty().toList().also { assertTrue(folder, it.isNotEmpty()) } }.associate { it.nameWithoutExtension to silence(it) }
 
-        assertTrue(silences.isNotEmpty())
         assertEquals("starts late", emptyMap<String, Int>(), silences.filter { (name, silence) -> silence > (waits[name.replace(Regex("_\\d+$"), "")] ?: PACKET_MILLIS) })
     }
 

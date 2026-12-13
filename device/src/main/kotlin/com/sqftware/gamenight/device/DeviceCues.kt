@@ -87,6 +87,12 @@ class DeviceCues(private val window: View) : Cues, AutoCloseable {
         Cue.CHEER -> listOf(R.raw.cheer_1)
         Cue.NIGHTFALL -> listOf(R.raw.nightfall_1)
         Cue.DAWN -> listOf(R.raw.dawn_1)
+        Cue.CALL_PRESS -> listOf(R.raw.call_press)
+        Cue.CALL_TWIST -> listOf(R.raw.call_twist)
+        Cue.CALL_PULL -> listOf(R.raw.call_pull)
+        Cue.CALL_FLICK -> listOf(R.raw.call_flick)
+        Cue.CALL_SHAKE -> listOf(R.raw.call_shake)
+        Cue.MISSED -> listOf(R.raw.missed)
         // The last three are of a larger handful
         Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3, R.raw.dice_4, R.raw.dice_5, R.raw.dice_6)
         Cue.PIGS_ROLLED -> listOf(R.raw.pigs_1, R.raw.pigs_2, R.raw.pigs_3)

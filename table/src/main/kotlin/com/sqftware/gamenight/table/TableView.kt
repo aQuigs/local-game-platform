@@ -248,6 +248,16 @@ enum class Sound {
 
     NIGHTFALL,
     DAWN,
+
+    /** Of what a hand is called to do to a [Gadget], each told from the others by ear. */
+    CALL_PRESS,
+    CALL_TWIST,
+    CALL_PULL,
+    CALL_FLICK,
+    CALL_SHAKE,
+
+    /** Of a call that was not followed. */
+    MISSED,
 }
 
 /**

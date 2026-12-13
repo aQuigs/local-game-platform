@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
@@ -117,7 +118,7 @@ object QuickHands : Game<QuickHandsState> {
 
     override fun view(state: QuickHandsState, seat: Seat) = TableView(
         piles = listOf(PileView(PileId("gadget"), name, PileLayout.STACK, listOf(Skin.gadget(state.controls)), kind = PieceKind.GADGET)),
-        notice = Notice(said(state)),
+        notice = Notice(said(state), sound = heard(state)),
         facts = listOf(Fact("Cleared", "${state.cleared}")) + state.outs.map { (out, cleared) -> Fact("Out after", "$cleared", setOf(out)) },
         holdsTaps = false,
     )
@@ -127,6 +128,13 @@ object QuickHands : Game<QuickHandsState> {
         !state.isAnswered || state.wrong.isEmpty() -> Skin.call(state.call)
         state.isMissedByAll -> "Everyone missed. Go again!"
         else -> state.wrong.sortedBy { it.index }.joinToString(" and ", postfix = if (state.wrong.size == 1) " is out" else " are out") { it.named }
+    }
+
+    /** Nothing once a call is cleared, so that the same one again is heard anew. */
+    private fun heard(state: QuickHandsState) = when {
+        state.count > 0 -> null
+        !state.isAnswered -> state.call.call
+        else -> Sound.MISSED.takeIf { state.wrong.isNotEmpty() }
     }
 
     override fun outcome(state: QuickHandsState): Outcome? {

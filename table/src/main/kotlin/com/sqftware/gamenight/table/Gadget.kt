@@ -3,8 +3,14 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** What a hand does to a part of a [Gadget]. To shake is done to all of it. */
-enum class Control { PRESS, TWIST, PULL, FLICK, SHAKE }
+/** What a hand does to a part of a [Gadget], and the [call] to do it. To shake is done to all of it. */
+enum class Control(val call: Sound) {
+    PRESS(Sound.CALL_PRESS),
+    TWIST(Sound.CALL_TWIST),
+    PULL(Sound.CALL_PULL),
+    FLICK(Sound.CALL_FLICK),
+    SHAKE(Sound.CALL_SHAKE),
+}
 
 /** Something to hold, with [parts] that each answer to a hand in a way of their own. */
 @Serializable

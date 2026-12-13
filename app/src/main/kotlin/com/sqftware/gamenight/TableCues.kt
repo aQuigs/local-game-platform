@@ -103,6 +103,12 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.CHEER -> Cue.CHEER
     Sound.NIGHTFALL -> Cue.NIGHTFALL
     Sound.DAWN -> Cue.DAWN
+    Sound.CALL_PRESS -> Cue.CALL_PRESS
+    Sound.CALL_TWIST -> Cue.CALL_TWIST
+    Sound.CALL_PULL -> Cue.CALL_PULL
+    Sound.CALL_FLICK -> Cue.CALL_FLICK
+    Sound.CALL_SHAKE -> Cue.CALL_SHAKE
+    Sound.MISSED -> Cue.MISSED
     Sound.TIME_UP -> Cue.TIME_UP
 }
 

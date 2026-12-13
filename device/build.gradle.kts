@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.sqftware.gamenight.device"
 
-    sourceSets.named("main") { res.srcDir(rootDir.resolve("sounds")) }
+    sourceSets.named("main") { res.srcDirs(rootDir.resolve("sounds"), rootDir.resolve("games/quickhands/skin/sounds")) }
 }
 
 dependencies {

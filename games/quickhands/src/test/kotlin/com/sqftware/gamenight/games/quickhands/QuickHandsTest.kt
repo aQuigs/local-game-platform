@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.seats
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -87,6 +88,22 @@ class QuickHandsTest : GameContract<QuickHandsState>(QuickHands) {
     @Test
     fun aTableLeftAloneEndsInASharedWin() =
         assertEquals(Outcome(listOf(seats(2).toSet())), generateSequence(started(2)) { it.timeUp().settled() }.first { it.outcome != null }.outcome)
+
+    private val Match<QuickHandsState>.heard get() = snapshot(Seat(0)).view.notice?.sound
+
+    @Test
+    fun everyCallIsHeardOnceEvenWhereItIsTheSameAgain() {
+        val first = started(2)
+        val half = first.answer(0)
+
+        assertNull(dealt(2).heard)
+        assertEquals(first.state.call.call, first.heard)
+        assertEquals(first.heard, half.heard)
+        assertNull(half.answer(1).heard)
+    }
+
+    @Test
+    fun aMissIsHeard() = assertEquals(Sound.MISSED, started(2).answer(0).answer(1, isRight = false).heard)
 
     @Test
     fun oneAlonePlaysUntilTheFirstMiss() {
