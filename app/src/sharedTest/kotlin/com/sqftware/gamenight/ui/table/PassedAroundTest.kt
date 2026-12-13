@@ -41,5 +41,10 @@ class PassedAroundTest {
 
         compose.mainClock.advanceTimeBy(200)
         assertTrue(compose.shows("Seat 0 plays before [1]"))
+
+        // At once while a timer ticks
+        links.forEach { it.snapshots.value = it.snapshots.value.copy(version = 2, view = TableView(emptyList(), ticks = 400), toAct = setOf(bea)) }
+        compose.mainClock.advanceTimeBy(200)
+        assertTrue(compose.shows("Seat 1 plays before [0]"))
     }
 }

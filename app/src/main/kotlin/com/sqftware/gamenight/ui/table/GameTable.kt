@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +80,7 @@ import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
+import com.sqftware.gamenight.ui.pieces.LocalTicks
 import com.sqftware.gamenight.ui.pieces.SuitMark
 import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -128,7 +130,7 @@ fun GameTable(
     racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
+) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks) {
     val drawn = LocalFlight.current.drawn
     val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played)
     val touches = rememberTouches(ui) { seat, move ->
@@ -155,7 +157,7 @@ fun GameTable(
         }
 
         val groups = strip.groups
-        val lines = minOf(ui.view.linesOver(strip), most)
+        val lines = minOf(ui.view.linesOver(strip, plan), most)
         // No wider than over the longest row, so that what is said over each is as large
         val share = groups.size / plan.farRows.last().groups.size.toFloat()
 
@@ -172,7 +174,7 @@ fun GameTable(
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }
@@ -195,7 +197,7 @@ fun GameTable(
             if (rack?.look?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { racks[plan.near.seat] = racks[plan.near.seat].shuffled() })
             }
-            if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && onOrder != null) {
+            if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && plan.hand.pile.pieces.haveOrders && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->
@@ -305,9 +307,9 @@ private val Smallest = 12.dp
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
  * cards that are all picture need all of it.
  */
-private fun TableView.linesOver(strip: Strip) = when {
+private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
     facts.isEmpty() || deck in Print.sheets -> 1
-    board != null -> 2
+    board != null -> if (plan.farRows.size > 1) 1 else 2
     else -> strip.groups.size / 2 + 1
 }
 
@@ -335,7 +337,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (hasFacts) 1 else 0
-        val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.height() + print * ui.view.linesOver(strip) + Gap }
+        val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.height() + print * ui.view.linesOver(strip, plan) + Gap }
         // Rows of cards fill the table, with no slack for a second line to take
         val wordLines = if (plan.farRows.size > 2) 2 else 1
         val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
@@ -412,11 +414,13 @@ private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boo
     var end by remember { mutableStateOf(Offset.Zero) }
     val isAlone = onTouch != null && words.isEmpty()
     val told = stringResource(R.string.table_told)
+    // Unbounded, or a part of a pixel too little for a line would have it at its smallest
+    val oneLine = if (isShort) Modifier.height(style.height()).wrapContentHeight(unbounded = true) else Modifier
     val opens = if (onTouch == null) Modifier else Modifier.clickable(onClickLabel = told, onClick = onTouch).trailed(painterResource(R.drawable.ic_history), isAlone) { end }
 
     Text(
         words,
-        modifier.fillMaxWidth().then(opens).then(if (isShort) Modifier.height(style.height()) else Modifier).semantics { if (isAlone) contentDescription = told else liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
+        modifier.fillMaxWidth().then(opens).then(oneLine).semantics { if (isAlone) contentDescription = told else liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
         color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
         style = style,
         fontWeight = FontWeight.Bold,

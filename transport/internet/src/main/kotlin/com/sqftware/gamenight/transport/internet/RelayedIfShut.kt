@@ -2,6 +2,7 @@ package com.sqftware.gamenight.transport.internet
 
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.NoWayInException
+import com.sqftware.gamenight.platform.invitation
 import java.io.IOException
 
 /** A [router], or where it lets nobody in, the [relay]. */
@@ -21,7 +22,7 @@ class RelayedIfShut(private val router: Router, private val relay: Router) : Rou
             try {
                 relay.opening(port, whileEitherOpen)
             } catch (down: IOException) {
-                val why = (shut as? NoWayInException)?.why as? Invitation.RouterShut
+                val why = shut.invitation as? Invitation.RouterShut
 
                 throw if (isOpen || why == null) down else NoWayInException(why.copy(relayDown = down.message))
             }

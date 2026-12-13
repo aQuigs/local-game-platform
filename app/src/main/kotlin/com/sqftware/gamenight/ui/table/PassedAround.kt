@@ -59,7 +59,8 @@ fun PassedAround(
 
     LaunchedEffect(last, next) {
         if (next != null && next != last) {
-            if (last != null) {
+            // Nobody is to lose any of a timer that goes on
+            if (last != null && now.view.ticks == null) {
                 delay(LAST_LOOK_MILLIS)
             }
             onLook(next)

@@ -26,15 +26,15 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Where spotting a move is part of playing well, as in Kings in the Corner, chess or rummy, the table doesn't tell its players what they can do, unless its setup shows possible moves (off): a wrong try comes back, saying no more than why (`Game.tries`). Elsewhere, as in Hearts, what can't be played is dimmed.
 - A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - A game sounds as it does in person: each sound is a recording that the owner picked by ear.
-- Only the phone that hosts plays music, so that a room of phones does not play over itself, and it gives way to anything else that phone plays.
+- Only the phone that hosts plays music, or ticks with a timer, so that a room of phones does not play over itself, and its music gives way to anything else that phone plays.
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.
-- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. Where the host's router cannot let them in, they come through a public relay, Pinggy, which cannot read what the app sends.
+- Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. Where the host's router cannot let them in, they come through a public relay, Pinggy, which cannot read what the app sends. An invite is remade whenever the host's phone changes networks.
 - Every seat at one phone is offered only where seats take turns. With hands or a score sheet, the phone is passed around and shows a hand only while its player looks.
 - A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
 - Everyone at a table shares one chat, which its host keeps until the table closes. What someone else says pops up at the top for a few seconds, without a sound.
-- A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. After that the home screen offers it, even if the app was killed. The host can end a game and keep the table.
+- A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. After that the home screen offers it, even if the app was killed. The app gets it back by any way in, as after leaving the Wi-Fi. Anyone else does by a link of their own from the host, as a browser keeps the key to a seat for one address alone. The host can end a game and keep the table.
 - The app stays at its table while out of sight, and says so in a notification if its player allows. Another calls them back when it's their turn, and at each reminder.
 - Everyone at a table sees the look its host likes.
 - The host keeps the night's scoreboard from table to table, until it is cleared, the app closes or six hours pass without a game. Each phone keeps its own player's stats. Games at one phone count for nobody.
@@ -85,7 +85,7 @@ platform/            # sessions: Room (host), Guest, the messages between them, 
 transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
-device/              # the ports on Android; sounds/ holds its recordings (CC0, from Kenney's packs and Freesound; the two chimes are synthesized)
+device/              # the ports on Android; sounds/ holds its recordings (CC0 or public domain, from Kenney's packs, Freesound and Wikimedia Commons; the two chimes are synthesized)
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html, court.html, resistance.html, werewolf.html, codenames.html and mahjong.html draw its pigs, blocks, the cards of Coup, The Resistance, Werewolf and Codenames, and the tiles of Mahjong)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), and music (the scores of what the app plays)

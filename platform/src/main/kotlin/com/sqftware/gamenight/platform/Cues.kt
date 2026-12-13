@@ -55,6 +55,12 @@ enum class Cue {
     NIGHTFALL,
     DAWN,
     TIME_UP,
+    BUZZER,
+    CLICK,
+    TWANG,
+
+    TICK,
+
     YOUR_TURN,
     GAME_OVER,
     ;

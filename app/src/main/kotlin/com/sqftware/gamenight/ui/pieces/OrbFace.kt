@@ -22,7 +22,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
 
-internal val OrbSheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 3, room = 1.3f)
+internal val OrbSheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 4, room = 1.3f)
 
 /** The lid over pegs that are not seen, and how wide it is over each, for the width of that. */
 private val Lid = arrayOf(0.02f to Color(0xFFD09A80), 0.08f to Color(0xFFA5654A), 0.88f to Color(0xFF8F5138), 1f to Color(0xFF4E241A))
@@ -32,7 +32,7 @@ private const val LID = 1.56f
 private const val MARK = 0.4f
 
 /** Pieces each called a [noun], from this [row] of their pictures. */
-internal class OrbLook(private val row: Int, private val noun: String) : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+internal class OrbLook(private val row: Int, private val noun: String, override val isMarker: Boolean = false) : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 

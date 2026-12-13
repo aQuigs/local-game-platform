@@ -31,16 +31,19 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
     fun to(table: OpenTable): VisitedTable {
         val last = seats.find { it.isAt(table) }
         // An invite used before leads to wherever it has moved since. A table found again may have moved, as when its host changes networks
-        val latest = last?.table?.takeIf { it.far && table.id in last.ids } ?: table
+        val latest = last?.table?.takeIf { table.far && it.far && table.id in last.ids } ?: table
 
-        return VisitedTable(latest, last?.key) { follow(it, table.id) }
+        // A guest who left the Wi-Fi comes back by an invite, which looks like another table
+        val sameHosts = inGame.value?.takeIf { table.sign != null && it.table.sign?.host == table.sign.host }
+
+        return VisitedTable(latest.copy(pass = table.pass), (last ?: sameHosts)?.key) { follow(it, table.id) }
     }
 
     /** Remembers how [visited] stands at its table, which was asked for by [id]. */
     private fun follow(visited: VisitedTable, id: String) {
         val (place, key, parted) = visited.visit.value
         val table = visited.table
-        val last = seats.find { it.isAt(table) }
+        val last = seats.find { it.isAt(table) || it.key == key }
         val mayReturn = parted == null || parted == Parting.LOST
 
         if (place != null && key != null) {
@@ -49,7 +52,7 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
             if (mayReturn && place.match != null) return keep(seat)
         }
         // One who could not reach the table may still have the seat
-        if ((place != null || !mayReturn) && inGame.value?.isAt(table) == true) keep(null)
+        if ((place != null || !mayReturn) && last == inGame.value) keep(null)
     }
 
     private fun keep(seat: LastSeat?) {

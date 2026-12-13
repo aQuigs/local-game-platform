@@ -3,10 +3,9 @@ package com.sqftware.gamenight.games.phase10
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.isWild
 
 internal const val HIGHEST = 12
-
-internal val ColorCard.isWild get() = sign == CardSign.WILD
 
 internal val ColorCard.isSkip get() = sign == CardSign.SKIP
 

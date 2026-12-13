@@ -26,11 +26,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
+import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
@@ -49,8 +51,10 @@ import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
+import com.sqftware.gamenight.games.sequence.Sequence as SequenceGame
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.solitaire.Column
 import com.sqftware.gamenight.games.solitaire.Hand
 import com.sqftware.gamenight.games.solitaire.Layout
@@ -71,6 +75,7 @@ import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -82,9 +87,12 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sleeper
+import com.sqftware.gamenight.table.Sleeper.Rest
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.legalMoves
@@ -179,7 +187,7 @@ class TableShots {
         assertSame("the screen is not rebuilt", upright, compose.activity)
     }
 
-    private val host = Role.Host(onPlayAgain = {}, onLobby = {}, onVote = {}, onLeave = {})
+    private val host = Role.Host(onInvite = {}, onPlayAgain = {}, onLobby = {}, onVote = {}, onLeave = {})
 
     private fun pick(pile: PileId, vararg positions: Int) = positions.forEach { compose.touchPiece(pile, it) }
 
@@ -426,6 +434,77 @@ class TableShots {
             show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = game)
             compose.shoot("game-${game.name.lowercase().replace(' ', '-')}")
         }
+    }
+
+    @Test
+    fun aTurnOfSkipBo() {
+        val two = HandTable(2)
+        SkipBo.shoot(two, "skip-bo") { now ->
+            now.view.piles.count { it.id.name.startsWith("discard") && it.pieces.isNotEmpty() } > 5 && now.moves.count { it is Move.Play && it.to in SkipBo.builds } > 1
+        }
+
+        pick(SkipBo.hand(two.me), 0)
+        compose.shoot("skip-bo-pick")
+    }
+
+    @Test
+    fun aTurnOfSequence() {
+        for (players in listOf(2, 6, 12)) {
+            val table = HandTable(players)
+            val now = SequenceGame.shoot(table, "sequence-$players") { now -> now.view.piles.any { it.glow[0] == Glow.WON } && now.moves.any { it is Move.Play && it.to.name != "discard" } }
+            val move = now.moves.filterIsInstance<Move.Play>().first { it.to.name != "discard" }
+
+            pick(move.from, move.positions.single())
+            compose.shoot("sequence-$players-pick")
+        }
+    }
+
+    @Test
+    fun aTurnOfCatchPhrase() {
+        for (players in listOf(4, 9, 16)) {
+            for ((name, board, isTicking) in listOf(Triple("press", PrintedBoard.DISC, false), Triple("word", PrintedBoard.DISC, true), Triple("ticking", PrintedBoard.HORSESHOE, true))) {
+                CatchPhrase.shoot(HandTable(players), "catchphrase-$players-$name") { now -> now.view.board == board && (now.view.ticks != null) == isTicking }
+            }
+        }
+
+        // No timer runs out on those who play at random
+        val (table, me) = HandTable(4).let { it to it.me }
+        val ready = (1L..500).firstNotNullOf { seed -> CatchPhrase.onward(CatchPhrase.start(4, Rules.DEFAULT, seed))?.takeIf { it.holder == me } }
+        val buzzed = generateSequence(CatchPhrase.play(ready, me, CatchPhrase.legalMoves(ready, me).single())) { CatchPhrase.timeUp(it) }.elementAt(3)
+
+        show(table, listOf(WrittenLink(me, CatchPhrase.view(buzzed, me), CatchPhrase.legalMoves(buzzed, me))), host, game = CatchPhrase)
+        compose.shoot("catchphrase-steal")
+    }
+
+    @Test
+    fun aTurnOfDontWakeDaddy() {
+        fun Snapshot.rest() = view.piles.firstNotNullOf { it.pieces.singleOrNull() as? Sleeper }.rest
+
+        for (table in (2..4).map(::HandTable)) {
+            val name = "daddy-${table.players.size}"
+            val awake = DontWakeDaddy.playedAt(table).first { it.rest() == Rest.AWAKE }
+
+            DontWakeDaddy.shoot(table, "$name-spin") { (it.moves.single() as Move.Say).word == "Spin" && it.view.notice != null }
+            DontWakeDaddy.shoot(table, "$name-press") { it.rest() == Rest.STIRRED && (it.moves.single() as Move.Say).word == "Press" }
+            show(table, listOf(WrittenLink(table.me, awake.view, awake.moves, awake.toAct)), host, game = DontWakeDaddy)
+            compose.shoot("$name-awake")
+            shootTurned("$name-awake")
+        }
+
+        // With eight cards and with nine, as once a player has woken him, where there is the least room
+        window = DpSize(360.dp, 640.dp)
+        for (cards in 8..9) {
+            DontWakeDaddy.shoot(HandTable(2), "daddy-2-small-$cards") { now -> now.view.piles.single { it.id == PileId("faceUp", Seat(0)) }.pieces.size == cards }
+        }
+        window = null
+
+        val four = HandTable(4)
+        val press = Move.Say("Press", at = listOf(PileId("bed")))
+        val onePhone = generateSequence(Match.start(DontWakeDaddy, 4, Rules.DEFAULT, seed = 1)) { match ->
+            match.onward ?: match.able.single().let { match.play(it, match.snapshot(it).moves.single(), match.version) }
+        }.first { press in it.snapshot(Seat(2)).moves }
+        show(four, four.seats.map { seat -> onePhone.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) } }, host, game = DontWakeDaddy)
+        compose.shoot("daddy-4-one-phone")
     }
 
     @Test

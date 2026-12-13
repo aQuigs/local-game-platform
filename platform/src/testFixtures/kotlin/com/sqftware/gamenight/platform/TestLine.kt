@@ -71,9 +71,10 @@ fun CoroutineScope.join(
     key: String? = null,
     through: (Connection) -> Connection = { it },
     clock: TimeSource = TimeSource.Monotonic,
+    pass: String? = null,
 ): TestGuest {
     val (hostEnd, guestEnd) = connectedLines()
-    val guest = Guest(clock)
+    val guest = Guest(clock, pass)
 
     val serving = launch {
         try {
@@ -102,7 +103,7 @@ fun SeatLink.take(count: Int, seen: Int) = play(taking(count), seen)
 
 /** A guest asking for a seat at [table], and its visit, which runs in this scope. */
 fun CoroutineScope.visit(route: Route, table: OpenTable, name: String): Pair<Guest, Job> {
-    val guest = Guest()
+    val guest = Guest(pass = table.pass)
 
     return guest to launch { route.visit(table) { line -> guest.join(line, name) } }
 }

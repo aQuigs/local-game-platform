@@ -102,6 +102,7 @@ class PlayingCardTest {
         val decks = mapOf(
             Deck.OVAL to of(colors, CardSign.NUMBER, numbers = 0..9) + of(colors, CardSign.SKIP, CardSign.REVERSE) + of(wilds, CardSign.WILD) + of(wilds, CardSign.WILD_DRAW, numbers = 4..4) + of(colors, CardSign.PLUS, numbers = 2..2),
             Deck.BANDED to of(colors, CardSign.NUMBER, numbers = 1..12) + of(listOf(null), CardSign.SKIP, CardSign.WILD),
+            Deck.NUMERAL to of(listOf(null), CardSign.NUMBER, numbers = 1..12) + of(listOf(null), CardSign.WILD),
             Deck.DECO to of(listOf(null), CardSign.NUMBER, numbers = 0..13) + of(listOf(null), CardSign.FREEZE, CardSign.HEART, CardSign.ONE_MORE, CardSign.SWAP, CardSign.STEAL, CardSign.DISCARD),
         )
         compose.show {

@@ -1,5 +1,5 @@
 import { moveTo } from './move.js';
-import { SealedSocket, invite } from './seal.js';
+import { SealedSocket, invite, seat } from './seal.js';
 import { versions } from './versions.js';
 
 // How long the host may take to answer. Over the internet that is longer: mobile data is at times silent for seconds
@@ -93,7 +93,7 @@ export class Line {
         this.#own.sent = 0;
 
         // The key outlives this window, so that one closed by mistake does not cost its player the seat
-        socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key') });
+        socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key'), pass: this.state.place ? undefined : seat });
         socket.onmessage = ({ data }) => {
             // Throws at the greeting of a table elsewhere, if this page is there without an invite
             const message = JSON.parse(data);

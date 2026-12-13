@@ -81,6 +81,9 @@ export const ORDERS = {
     suit: (card, acesLow) => (isMahjong(card) ? mahjongRow(card) * 10 + card.number : isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
 };
 
+/** Whether the orders of a hand differ, as they do not where no card of a deck has a color. */
+export const haveOrders = (hand) => hand.pieces.some((piece) => !isColored(piece) || piece.color);
+
 /** What a hand can be sorted by, as its player would say it. */
 export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : hand.pieces.some(isMahjong) ? { rank: 'number', suit: 'suit' } : { rank: 'rank', suit: 'suit' });
 
@@ -432,7 +435,7 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     );
 }
 
-const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 5)}` }));
+const drawToken = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'token', h('i', { style: `background-position: ${pictureAt(pile.pieces[position].picture, 6, 6)}` }));
 
 // In the order of their columns in cars.webp, with the heads of pegs after them
 const CARS = ['RED', 'BLUE', 'WHITE', 'GREEN', 'YELLOW', 'ORANGE', 'PINK_PEG', 'BLUE_PEG'];
@@ -450,9 +453,9 @@ function drawCar(pile, position, looks = '') {
 
 /** As the app's SpinnerLook. */
 function drawSpinner(pile, position) {
-    const { number } = pile.pieces[position];
+    const { number, degrees = 165 - (number - 6) * 36, on = number } = pile.pieces[position];
 
-    return h('div', { class: 'card man spinner', role: 'img', 'aria-label': `spinner at ${number}`, 'data-die': dieAt(pile, position), 'data-face': number }, h('i', { style: `rotate: ${165 - (number - 6) * 36}deg` }));
+    return h('div', { class: `card man spinner ${number ? '' : 'arrow'}`, role: 'img', 'aria-label': `spinner at ${on}`, 'data-die': dieAt(pile, position), 'data-face': on }, h('i', { style: `rotate: ${degrees}deg` }));
 }
 
 /** As the app's PictureCardLook. */
@@ -516,7 +519,7 @@ export const LOOKS = {
     PHRASE: { called: 'Cards', draw: drawPhrase, pile: 'phrases', isCard: true, aspect: 1.15, pick: 'Pick a card', spoken: ({ lead = '', words }) => `${lead} ${words}`.trim() },
     SLIP: { called: 'Cards', draw: drawSlip, pile: 'slips', isCard: true, aspect: .6, pick: 'Pick a card', spoken: (card) => spokenPrint(card) ?? LOOKS.PHRASE.spoken(card) },
     CAR: { called: 'Board', draw: drawCar, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} car` },
-    SPINNER: { called: 'Board', draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number }) => `at ${number}` },
+    SPINNER: { called: 'Board', draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number, on = number }) => `at ${on}` },
     TOKEN: { called: 'Board', draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { called: 'Cards', draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { called: 'Cards', draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },
@@ -526,6 +529,7 @@ export const LOOKS = {
     MARBLE: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} marble` },
     PIN: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} peg` },
     STONE: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color, isMark }) => `${color} ${isMark ? 'mark' : 'stone'}` },
+    CHIP: { called: 'Board', draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} chip` },
     SOLDIER: { called: 'Board', draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
     PIG: { called: 'Dice', draw: drawPig, pile: 'dice' },
     PANEL: { called: 'Shows', draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.bridge.Bridge
+import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
@@ -15,6 +16,7 @@ import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
+import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.flip7.Flip7
@@ -58,8 +60,10 @@ import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.scrabble.Scrabble
+import com.sqftware.gamenight.games.sequence.Sequence
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.slapjack.Slapjack
 import com.sqftware.gamenight.games.snap.Snap
 import com.sqftware.gamenight.games.solitaire.Solitaire
@@ -88,6 +92,7 @@ val Catalog: List<Game<*>> = listOf(
     Boggle,
     Bs,
     Bridge,
+    CatchPhrase,
     Checkers,
     Chess,
     ChineseCheckers,
@@ -98,6 +103,7 @@ val Catalog: List<Game<*>> = listOf(
     DealOrNoDeal,
     DiceJiuJitsu,
     Dominoes,
+    DontWakeDaddy,
     Euchre,
     FamilyFeud,
     Flip7,
@@ -140,8 +146,10 @@ val Catalog: List<Game<*>> = listOf(
     Rummikub,
     Rummy,
     Scrabble,
+    Sequence,
     Shithead,
     ShutTheBox,
+    SkipBo,
     Slapjack,
     Snap,
     Solitaire,

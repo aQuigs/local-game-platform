@@ -36,6 +36,8 @@ import com.sqftware.gamenight.ui.lobby.ChangeGameScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.lobby.HostVote
+import com.sqftware.gamenight.ui.lobby.InviteBack
+import com.sqftware.gamenight.ui.lobby.WaysIn
 import com.sqftware.gamenight.ui.look.LookScreen
 import com.sqftware.gamenight.ui.setup.NextSetupScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
@@ -67,7 +69,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
     // Afresh as the reminder changes too, which may be during a turn
     LaunchedEffect(model.screen, model.cues.reminder) {
-        model.tableCues.follow(model.screen.games, cues)
+        model.tableCues.follow(model.screen.games, cues, ticks = model.screen.hasMusic)
     }
 
     LaunchedEffect(model.screen) { model.told.follow(model.screen.games) }
@@ -218,7 +220,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 
     WithSettings(model) {
         if (game.isPassedAround) {
-            PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.hasHands) onlookers else emptyList()) }
+            PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.isPeeked) onlookers else emptyList()) }
         } else {
             table(screen.links, emptyList())
         }
@@ -239,13 +241,19 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     val ballot = place.ballot
     val next = screen.next
     val takeVote = { table.takeVote(Catalog) }
+    var isInviting by rememberSaveable { mutableStateOf(false) }
 
     when {
         link != null -> {
-            val role = Role.Host(onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
+            val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
             WithSettings(model) {
                 TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
+            }
+            if (isInviting) {
+                val ways = waysIn(screen, model)
+
+                InviteBack(ways, model.ownInvites(screen, ways.invitation), onClose = { isInviting = false })
             }
         }
 
@@ -282,28 +290,33 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onBack = { screen.changing = false },
         )
 
-        else -> {
-            val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
-            val typed by table.typed.collectAsState()
-            val invitation by table.invitation.collectAsState()
-
-            HostLobby(
-                place,
-                takes = screen.setup.game.players,
-                reachable,
-                typed,
-                pages = typed.mapNotNull(model::pageAt),
-                code = typed.firstNotNullOfOrNull(model::codeAt),
-                invitation,
-                onInvite = { model.invite(screen, it) },
-                onChangeGame = { screen.changing = true },
-                onVote = takeVote,
-                onDeal = table::deal,
-                onClear = table::clearBoard,
-                onClose = model::home,
-            )
-        }
+        else -> HostLobby(
+            place,
+            takes = screen.setup.game.players,
+            waysIn(screen, model),
+            onChangeGame = { screen.changing = true },
+            onVote = takeVote,
+            onDeal = table::deal,
+            onClear = table::clearBoard,
+            onClose = model::home,
+        )
     }
+}
+
+@Composable
+private fun waysIn(screen: Screen.Hosting, model: GameNightModel): WaysIn {
+    val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
+    val typed by screen.table.typed.collectAsState()
+    val invitation by screen.table.invitation.collectAsState()
+
+    return WaysIn(
+        reachable,
+        typed,
+        pages = typed.mapNotNull(model::pageAt),
+        code = typed.firstNotNullOfOrNull(model::codeAt),
+        invitation,
+        onInvite = { model.invite(screen, it) },
+    )
 }
 
 @Composable

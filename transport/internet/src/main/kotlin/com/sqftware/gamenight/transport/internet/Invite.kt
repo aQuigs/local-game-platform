@@ -8,6 +8,7 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.URLEncoder
 import java.util.Base64
 import kotlin.time.Duration
 
@@ -16,6 +17,14 @@ private const val SECRET_BYTES = 16
 
 // Found anywhere in what is pasted: a friend is sent the code in a message, and is likely to copy all of it
 private val CODE = Regex("gamenight:([A-Za-z0-9_-]+)")
+
+// None where there are several, as in a message to everyone: whose it is cannot be told
+private val PASS = Regex("&seat=([A-Za-z0-9-]+)")
+
+/** This link to an invite with a [pass] to the seat of [player], which the page reads too. */
+internal fun String.withPass(player: String, pass: String) = "$this&seat=$pass&name=${URLEncoder.encode(player, Charsets.UTF_8)}"
+
+internal fun passIn(text: String): String? = PASS.findAll(text).map { it.groupValues[1] }.distinct().singleOrNull()
 
 /** Where on the internet a table is reached, for as long as that [lasts]. */
 data class Door(val host: String, val port: Int, val lasts: Duration = Duration.INFINITE)

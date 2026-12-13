@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Part of the set of a game show in which something moves by itself, once each time that its pile is rolled, and then stays where it came to.
+ * Part of a board, or of the set of a game show, in which something moves by itself, once each time that its pile is rolled, and then stays where it came to.
  * As a [Panel], it takes up all of its place. Where it goes is settled before it starts, for every screen to show the same.
  */
 sealed interface Prop : Piece {
@@ -13,6 +13,9 @@ sealed interface Prop : Piece {
 
     /** When something is heard of it, in milliseconds from its start: each time that what moves hits a peg, lands or takes a step. The page has the same in `heard.js`. */
     val hits: List<Int>
+
+    /** Whether it has come out of its place, over whatever is around that. */
+    val isOut: Boolean get() = false
 }
 
 /**
@@ -59,5 +62,26 @@ data class Climb(val from: Int = 0, val to: Int = from) : Prop {
         const val STEPS = 25
         const val STEP = 220
         const val FALL = 1_200
+    }
+}
+
+/** A man in his bed, with an alarm clock beside it whose button can be pressed. */
+@Serializable
+@SerialName("sleeper")
+data class Sleeper(val rest: Rest) : Prop {
+    override val millis get() = rest.millis
+    override val hits get() = emptyList<Int>()
+    override val isOut get() = rest == Rest.AWAKE
+
+    /** What he does for so many [millis], and is left at. */
+    enum class Rest(val millis: Int) {
+        /** Lies back down. */
+        ASLEEP(300),
+
+        /** Sleeps on, though the button is pressed. */
+        STIRRED(260),
+
+        /** Springs up, well out of his place. */
+        AWAKE(900),
     }
 }

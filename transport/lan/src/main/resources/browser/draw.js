@@ -4,7 +4,7 @@ import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
 import { LOOKS, drawPiece } from './pieces.js';
-import { invite } from './seal.js';
+import { invite, player } from './seal.js';
 import { laySets } from './sets.js';
 import { table } from './table.js';
 
@@ -43,7 +43,7 @@ function welcome(act) {
         h('h1', {}, 'Game Night'),
         toApp && h('a', { href: toApp }, 'Open in the Game Night app'),
         h('label', { for: 'name' }, 'What should friends call you?'),
-        h('input', { id: 'name', name: 'name', maxlength: LONGEST_NAME, value: localStorage.getItem('name') ?? '', required: '', autofocus: '', autocomplete: 'off' }),
+        h('input', { id: 'name', name: 'name', maxlength: LONGEST_NAME, value: player ?? localStorage.getItem('name') ?? '', required: '', autofocus: '', autocomplete: 'off' }),
         h('button', { class: 'main' }, 'Join the table'),
     );
 }
@@ -121,7 +121,7 @@ function parted({ place, parted: why }, act) {
     const network = invite ? 'Check that you are online. If the table has closed, ask for a new invite.' : "Check that this computer is still on the same Wi-Fi as the host's phone, or on its hotspot.";
     const [said, advice, again] = {
         FULL: ['The table is full.', '', 'Try again'],
-        UNDER_WAY: ['A game is under way.', 'You can join once the host is back in the lobby.', 'Try again'],
+        UNDER_WAY: ['A game is under way.', 'You can join once the host is back in the lobby. If you were in this game, ask the host for your own link back to it.', 'Try again'],
         OTHER_VERSION: ["The host's phone has another version of Game Night.", 'Load this page again to get it.', 'Load again'],
         ENDED: [`${host} closed the table.`, '', 'Try again'],
         LOST: ['Lost the connection to the table.', network, 'Rejoin'],

@@ -81,12 +81,7 @@ class LobbyScreenTest {
             HostLobby(
                 lobby(*players, guide = guide, standings = standings),
                 takes = 2..4,
-                reachable,
-                typed,
-                pages,
-                code,
-                invitation,
-                onInvite = { invited += it?.text },
+                WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
                 onChangeGame = {},
                 onVote = {},
                 onDeal = { dealt++ },

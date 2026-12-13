@@ -21,6 +21,7 @@ private val sheets = mapOf(
     Deck.HOME to R.drawable.home,
     Deck.STOCK to R.drawable.stock,
     Deck.PAPER to R.drawable.paper,
+    Deck.NOISE to R.drawable.noise,
 ).mapValues { (deck, id) -> PictureSheet(id, columns = Print.sheets.getValue(deck).size + 1, rows = 1, room = 1f) }
 
 /** The whole of a card of [deck], or with no [print] its back. */

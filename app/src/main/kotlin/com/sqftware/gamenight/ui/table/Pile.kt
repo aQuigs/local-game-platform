@@ -67,12 +67,14 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.Lettering
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.pieces.outline
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How far a picked card stands out of its pile. */
@@ -271,6 +273,9 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
 private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
     if (!whole.isRinged) return this
 
+    val gold = LocalTableColors.current.playable
+    if (pile.kind.look.isMarker) return background(gold.copy(alpha = 0.32f)).ringed(Ring * 1.5f, gold, corner = 0.dp, inset = Ring * 0.75f)
+
     val inset = when {
         (pile.place as? PilePlace.Cell)?.isTriangle == true -> Ring * 2
         pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK && !pile.isFilled -> card * (1 / IN_SQUARE - 1) / 2
@@ -279,7 +284,7 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
     // A hollow is as round as can be
     val corner = if (pile.isHollow) 3f else pile.kind.look.corner
 
-    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset, pile.outline)
+    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, gold, card * corner, inset, pile.outline)
 }
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
@@ -295,7 +300,11 @@ private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 internal val PileView.cut: Shape? get() = kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
 
 /** What a ring goes around. */
-private val PileView.outline: Shape? get() = (pieces.singleOrNull() as? Panel)?.make?.look?.outline ?: cut
+private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNull()) {
+    is Panel -> piece.make.look.outline
+    is Prop -> piece.outline
+    else -> null
+} ?: cut
 
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }

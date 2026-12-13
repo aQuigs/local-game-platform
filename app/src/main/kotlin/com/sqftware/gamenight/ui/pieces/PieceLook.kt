@@ -56,6 +56,9 @@ abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, va
     /** Whether it is part of its board, and so as large as its place there. */
     open val isBuiltIn: Boolean get() = false
 
+    /** Whether it marks what is printed under it, all of which lights up where one can go, up to the lines around that. */
+    open val isMarker: Boolean get() = false
+
     /** Whether one takes up all of its place on a board, whatever the shape of that, as [FillingFace] draws it. */
     open val isFilling: Boolean get() = false
 
@@ -110,6 +113,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE -> WordsLook
     PieceKind.STONE -> StoneLook
     PieceKind.MARBLE -> MarbleLook
+    PieceKind.CHIP -> ChipLook
     PieceKind.SOLDIER -> SoldierLook
     PieceKind.LETTER_TILE -> LetterTileLook
     PieceKind.BAG -> BagLook
@@ -125,6 +129,7 @@ private val GemLook = OrbLook(row = 0, "stone")
 private val PinLook = OrbLook(row = 1, "peg")
 private val StoneLook = OrbLook(row = 2, "stone")
 private val MarbleLook = OrbLook(row = 0, "marble")
+private val ChipLook = OrbLook(row = 3, "chip", isMarker = true)
 
 private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     override val isSorted get() = true

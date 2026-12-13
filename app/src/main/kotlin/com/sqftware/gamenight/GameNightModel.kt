@@ -9,6 +9,7 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
+import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
@@ -117,10 +118,11 @@ val Screen.games: Flow<List<SeatLink>> get() = when (this) {
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }
 
-/** Only the phone that hosts a table plays music, or several would at once. The sound screen does too, to let its switch be heard. */
+/** Only the phone that hosts a table plays music, or ticks with its timer, or several would at once. The sound screen does too, to let its switch be heard. */
 val Screen.hasMusic: Boolean get() = this is Screen.Playing || this is Screen.Hosting || this == Screen.Sound
 
-private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.parted == null)
+// One who has lost the line to a table may be following a new link to it
+private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.run { parted == null && !returning })
 
 /** What a player sets out to do from home. */
 sealed interface Errand {
@@ -356,6 +358,10 @@ class GameNightModel(
     fun invite(hosting: Screen.Hosting, address: PublicAddress?) {
         viewModelScope.launch { hosting.table.invite(internet, address) }
     }
+
+    /** The link for each guest at [hosting]'s table that brings them back to their seat, by name, once there is an invite. */
+    fun ownInvites(hosting: Screen.Hosting, invitation: Invitation?): List<Pair<String, String>> =
+        (invitation as? Invitation.Open)?.let { open -> hosting.table.passes.map { (name, pass) -> name to internet.inviteBack(open.code, name, pass) } }.orEmpty()
 
     fun find(linked: String) = show(Screen.Finding(neighborhood.search(), linked))
 

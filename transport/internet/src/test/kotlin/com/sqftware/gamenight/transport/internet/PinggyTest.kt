@@ -23,7 +23,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -154,17 +154,12 @@ class PinggyTest {
 
     @Test
     fun theHostLearnsThatItHungUp() = runBlocking(Dispatchers.Default) {
-        var isOpen = false
+        val invites = Channel<Invitation>(Channel.UNLIMITED)
 
-        val failure = runCatching {
-            open<Unit> {
-                isOpen = true
-                server.stop(true)
-                awaitCancellation()
-            }
-        }.exceptionOrNull()
-
-        assertTrue("$failure", isOpen && failure is IOException)
+        internet.open(Sign("Ann", Countdown.name), address = null, room::serve, onMoved = invites::trySend) {
+            server.stop(true)
+            assertEquals(Invitation.Failed, invites.receive())
+        }
     }
 
     @Test

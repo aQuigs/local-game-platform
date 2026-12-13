@@ -16,10 +16,10 @@ data class Sign(val host: String, val game: String)
 
 /**
  * A table open to this device: nearby, or [far] away. One whose address was typed has no [sign] until its host answers, and
- * its [id] is where it was typed to be. Found or typed, one table is [at] the same place.
+ * its [id] is where it was typed to be. Found or typed, one table is [at] the same place. A player's own invite has a [pass] to their seat.
  */
 @Serializable
-data class OpenTable(val id: String, val sign: Sign?, val far: Boolean = false, val at: String = id)
+data class OpenTable(val id: String, val sign: Sign?, val far: Boolean = false, val at: String = id, val pass: String? = null)
 
 /** A way to tables hosted on other devices. Whatever it cannot do, it fails at with an [IOException]. */
 interface Route {
