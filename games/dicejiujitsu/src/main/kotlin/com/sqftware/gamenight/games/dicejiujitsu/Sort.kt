@@ -91,9 +91,9 @@ fun verdict(one: Thrown, two: Thrown, inSquareOff: Boolean): Verdict {
 private fun letterAgainst(letter: Thrown, other: Thrown, inSquareOff: Boolean): Verdict = when {
     other.sort == Sort.LETTERS && (inSquareOff || letter.isVowel == other.isVowel) -> Verdict.War("Two letters: war!")
     other.sort == Sort.LETTERS -> Verdict.Won(if (letter.isVowel) letter else other, "wins with a vowel")
-    letter.isVowel && inSquareOff -> Verdict.War("A vowel: both throw again")
+    letter.isVowel && inSquareOff -> Verdict.War("A vowel: both throw again.")
     letter.isVowel -> Verdict.Again(letter, "has a vowel and throws another die")
-    inSquareOff -> Verdict.Again(letter, "has a consonant and throws another die")
+    inSquareOff -> Verdict.Again(letter, "has a consonant and throws another die.")
     other.sort.shape.isSpotted || other.sort == Sort.DOUBLING -> Verdict.Won(letter, "wins: a consonant beats that die")
     else -> Verdict.Won(other, "wins: that die beats a consonant")
 }

@@ -880,6 +880,7 @@ class TableShots {
         DiceJiuJitsu.shoot(table, "jiujitsu-war") { it.dice("dice").size > 4 }
         DiceJiuJitsu.shoot(table, "jiujitsu-jack") { it.dice("drawn").size > 5 }
         DiceJiuJitsu.shoot(table, "jiujitsu-queen") { it.dice("dice").any { die -> die is OddDie && die.face == "Q" } }
+        DiceJiuJitsu.shoot(table, "jiujitsu-queen-war") { "war! Still from" in it.view.notice?.text.orEmpty() }
     }
 
     @Test
