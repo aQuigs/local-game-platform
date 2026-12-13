@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -409,11 +410,13 @@ private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boo
     var end by remember { mutableStateOf(Offset.Zero) }
     val isAlone = onTouch != null && words.isEmpty()
     val told = stringResource(R.string.table_told)
+    // Unbounded, or a part of a pixel too little for a line would have it at its smallest
+    val oneLine = if (isShort) Modifier.height(style.height()).wrapContentHeight(unbounded = true) else Modifier
     val opens = if (onTouch == null) Modifier else Modifier.clickable(onClickLabel = told, onClick = onTouch).trailed(painterResource(R.drawable.ic_history), isAlone) { end }
 
     Text(
         words,
-        modifier.fillMaxWidth().then(opens).then(if (isShort) Modifier.height(style.height()) else Modifier).semantics { if (isAlone) contentDescription = told else liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
+        modifier.fillMaxWidth().then(opens).then(oneLine).semantics { if (isAlone) contentDescription = told else liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
         color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,
         style = style,
         fontWeight = FontWeight.Bold,

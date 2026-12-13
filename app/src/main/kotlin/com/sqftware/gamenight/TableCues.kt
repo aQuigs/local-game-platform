@@ -106,6 +106,8 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.DAWN -> Cue.DAWN
     Sound.TIME_UP -> Cue.TIME_UP
     Sound.BUZZER -> Cue.BUZZER
+    Sound.CLICK -> Cue.CLICK
+    Sound.TWANG -> Cue.TWANG
 }
 
 private fun isHeardOtherwise(before: TableView, now: TableView): Boolean {

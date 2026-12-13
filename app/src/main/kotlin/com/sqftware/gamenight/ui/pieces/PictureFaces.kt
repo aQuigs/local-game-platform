@@ -32,6 +32,7 @@ private val road = PictureSheet(R.drawable.road)
 private val cardmat = PictureSheet(R.drawable.cardmat)
 private val horseshoe = PictureSheet(R.drawable.horseshoe)
 private val disc = PictureSheet(R.drawable.disc)
+private val bedroom = PictureSheet(R.drawable.bedroom)
 
 private val Paper = Color(0xFFFAF9F5)
 
@@ -84,5 +85,6 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.CARDMAT -> pictured(cardmat)
     PrintedBoard.HORSESHOE -> pictured(horseshoe)
     PrintedBoard.DISC -> pictured(disc)
+    PrintedBoard.BEDROOM -> pictured(bedroom)
     PrintedBoard.STUDIO -> studio()
 }

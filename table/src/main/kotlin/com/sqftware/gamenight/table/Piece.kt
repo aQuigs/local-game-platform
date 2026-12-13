@@ -20,7 +20,7 @@ sealed interface Piece {
             is Soldier -> role != null
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
-            is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is Spoon, is Car, is Peg, is Spinner -> true
+            is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
             is Written, is Gallows, is Sketch, is Pond, is Panel, is PrizeWheel, is Prop -> true
         }
 }
@@ -98,7 +98,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** Of plastic, with holes for pegs in its roof. */
     CAR,
 
-    /** A numbered wheel that is part of its board. */
+    /** A numbered wheel, or an arrow, that is part of its board. */
     SPINNER(isRolled = true),
 
     /** Part of the set of a game show. */
@@ -419,6 +419,11 @@ data class Spinner(val number: Int) : Piece {
         val numbers = 1..10
     }
 }
+
+/** The arrow of a spinner, which has come to rest so many [degrees] clockwise from straight up, where it points at what is printed there [on] its card. */
+@Serializable
+@SerialName("arrow")
+data class Arrow(val degrees: Int, val on: String) : Piece
 
 /** A card with a [picture] on it, by its place among those there are, under its [name]. */
 @Serializable

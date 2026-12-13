@@ -62,12 +62,12 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "blocks", "cars", "cliff", "climber", "crossings9", "crossings13", "crossings19", "dimples", "field", "goldballs", "headshots", "hippos", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "soldiers", "thumbprint", "tokens", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "arrow", "blocks", "cars", "cliff", "climber", "crossings9", "crossings13", "crossings19", "dimples", "field", "goldballs", "headshots", "hippos", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "thumbprint", "tokens", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
 private val RECORDINGS = listOf("dice", "chips").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
-    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
+    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "click_1.ogg", "twang_1.ogg", "gem_1.ogg", "marble_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
 
 /**
  * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its
@@ -108,7 +108,7 @@ fun Route.page(browsers: Browsers) {
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }
-    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, rows: ${it.rows} }" } }
+    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, rows: ${it.rows} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
     serve("/app.js", ContentType.Text.JavaScript) {

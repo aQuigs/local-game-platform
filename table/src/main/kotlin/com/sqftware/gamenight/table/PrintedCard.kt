@@ -94,6 +94,23 @@ enum class Print(val deck: Deck, word: String? = null) {
 
     CAR_INSURANCE(Deck.PAPER, "Automobile insurance"),
     HOME_INSURANCE(Deck.PAPER, "Homeowner's insurance"),
+
+    SKATES(Deck.NOISE, "Roller skates"),
+    BASEBALL(Deck.NOISE),
+    BABY(Deck.NOISE, "Crying baby"),
+    TELEVISION(Deck.NOISE),
+    DOG(Deck.NOISE, "Barking dog"),
+    TRICYCLE(Deck.NOISE),
+    VASE(Deck.NOISE, "Broken vase"),
+    CUCKOO_CLOCK(Deck.NOISE, "Cuckoo clock"),
+    PARROT(Deck.NOISE, "Squawking parrot"),
+    PICTURE_FRAME(Deck.NOISE, "Falling picture"),
+    KEYBOARD(Deck.NOISE),
+    FRUIT_BOWL(Deck.NOISE, "Fruit bowl"),
+    CAT(Deck.NOISE, "Screeching cat"),
+    CAKE(Deck.NOISE, "Dropped cake"),
+    RADIO(Deck.NOISE, "Loud radio"),
+    POTS(Deck.NOISE, "Pots and pans"),
     ;
 
     /** As a player says it. */
