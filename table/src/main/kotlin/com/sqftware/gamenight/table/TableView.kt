@@ -276,6 +276,11 @@ enum class Sound {
     DROP,
     POUR,
 
+    /** Of a finger that flicks something light, of that as it slides, and of where it comes down. */
+    FLICK,
+    SLIDE,
+    LAND,
+
     NIGHTFALL,
     DAWN,
 }

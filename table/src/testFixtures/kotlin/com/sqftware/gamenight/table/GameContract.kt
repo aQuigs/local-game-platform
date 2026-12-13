@@ -229,13 +229,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
                     is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
                     is Move.Point -> move.seat in match.seats
                     is Move.Write -> move.text.isEmpty() || move.covers(move)
+                    is Move.Flick -> move.pile in shown
                 }
             }
             assertEquals(told, emptyList<Move>(), amiss)
 
             if (tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
-                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Roll || it is Move.Write }
+                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Roll || it is Move.Write || it is Move.Flick }
                 assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 || many.any { it != move && it.covers(move) } })
                 assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
             }

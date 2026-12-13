@@ -208,3 +208,9 @@
 79 stick dye:Dye from:Hole out:Int= to:Hole
 79 tube dye:Dye marbles:list<Ball> sides:list<Seat?>
 79 type Ball Hole stick tube
+80 Football rolled:Int= tipped:Int= turned:Int= x:Int y:Int z:Int=
+80 PieceKind DESK
+80 Sound FLICK LAND SLIDE
+80 desk ball:Football isGoal:Boolean= near:Seat
+80 flick ahead:Int= aside:Int= pile:PileId
+80 type Football desk flick

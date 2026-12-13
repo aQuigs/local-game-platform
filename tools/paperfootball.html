@@ -1,0 +1,162 @@
+<!doctype html>
+<!--
+Draws the desk of Paper Football, and the hands that hold the ball and make the goal as two players do. Serve this folder, open this with #desk, #deskgoal,
+#deskhands or #deskfinger and save the canvas, whose background is clear, as that webp for app/src/main/res/drawable-nodpi. The cameras, and where each
+picture is cut out, are those of DeskBoard.kt, in meters: to the right of the middle of the near edge, up and toward whoever flicks.
+
+The wood is Poly Haven's oak_veneer_01 (CC0). The hand is the generic one of WebXR Input Profiles:
+Copyright (c) 2019 Amazon, under the MIT License (github.com/immersive-web/webxr-input-profiles/blob/main/LICENSE.md).
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #1f6b46; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const WOOD = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_diff_1k.jpg';
+const HAND = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0.19/dist/profiles/generic-hand';
+
+const [WIDE, LONG] = [.5, .8];
+const OVER_DESK = { eye: [0, .86, .42], at: [0, 0, -.385], fov: 43 };
+const BEHIND_BALL = { eye: [0, .27, .30], at: [0, .07, -.62], fov: 38 };
+
+// What is cut out of a picture of 1000 by 1300: from the left, from the top, and how wide and high
+const PICTURES = {
+    desk: { camera: OVER_DESK, cut: [0, 120, 1000, 1180] },
+    deskgoal: { camera: BEHIND_BALL, cut: [0, 120, 1000, 1180] },
+    deskhands: { camera: BEHIND_BALL, cut: [283, 448, 434, 260] },
+    deskfinger: { camera: BEHIND_BALL, cut: [-540, 466, 1066, 348] },
+};
+
+const CURLED = Object.fromEntries(['middle', 'ring', 'pinky'].flatMap((finger) => [['proximal', -78], ['intermediate', -100], ['distal', -55]].map(([part, bend]) => [`${finger}-finger-phalanx-${part}`, [bend, 0, 0]])));
+const RAISED = { ...CURLED, 'index-finger-phalanx-proximal': [-2, 0, 0], 'thumb-phalanx-proximal': [0, 25, 0] };
+const POINTING = { ...CURLED, 'index-finger-phalanx-proximal': [-8, 0, 0], 'index-finger-phalanx-intermediate': [-18, 0, 0], 'index-finger-phalanx-distal': [-14, 0, 0], 'thumb-phalanx-proximal': [0, -30, 0] };
+
+const name = location.hash.slice(1) || 'desk';
+const { camera: look, cut } = PICTURES[name];
+const scene = new THREE.Scene();
+
+/** Bends a hand so many degrees at each joint, in its own axes, with those after it following. */
+function bend(hand, bends) {
+    hand.updateMatrixWorld(true);
+    const joints = {};
+    hand.traverse((joint) => { if (joint.name) joints[joint.name] = joint; });
+    const was = Object.fromEntries(Object.entries(joints).map(([joint, { matrixWorld }]) => [joint, matrixWorld.clone()]));
+
+    for (const finger of ['thumb', 'index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']) {
+        const parts = ['metacarpal', 'phalanx-proximal', ...(finger === 'thumb' ? [] : ['phalanx-intermediate']), 'phalanx-distal', 'tip'];
+        let now = was.wrist.clone();
+        let before = 'wrist';
+
+        for (const part of parts) {
+            const joint = `${finger}-${part}`;
+            const turn = new THREE.Euler(...(bends[joint] ?? [0, 0, 0]).map(THREE.MathUtils.degToRad));
+
+            now = now.clone().multiply(was[before].clone().invert().multiply(was[joint])).multiply(new THREE.Matrix4().makeRotationFromEuler(turn));
+            joints[joint].parent.matrixWorld.clone().invert().multiply(now).decompose(joints[joint].position, joints[joint].quaternion, joints[joint].scale);
+            before = joint;
+        }
+    }
+    hand.updateMatrixWorld(true);
+}
+
+/** A hand from its wrist, whose fingers point `ahead`, with its back to `back`. */
+async function handOf(side, bends, ahead, back) {
+    const { scene: hand } = await new GLTFLoader().loadAsync(`${HAND}/${side}.glb`);
+    const skin = new THREE.MeshPhysicalMaterial({ color: 0xc98d68, roughness: .55, sheen: .5, sheenColor: 0xff8a66, sheenRoughness: .6 });
+    // For the goal alone, they only cast their shadow
+    if (name === 'deskgoal') Object.assign(skin, { colorWrite: false, depthWrite: false });
+
+    bend(hand, side === 'right' ? bends : Object.fromEntries(Object.entries(bends).map(([joint, [x, y, z]]) => [joint, [x, -y, -z]])));
+    hand.traverse((part) => { if (part.isMesh) Object.assign(part, { material: skin, castShadow: true, receiveShadow: true, frustumCulled: false }); });
+
+    const to = new THREE.Vector3(...ahead).normalize();
+    const right = new THREE.Vector3().crossVectors(to, new THREE.Vector3(...back)).normalize();
+    const held = new THREE.Group();
+    held.applyMatrix4(new THREE.Matrix4().makeBasis(right, new THREE.Vector3().crossVectors(right, to), to.negate()).multiply(hand.getObjectByName('wrist').matrixWorld.clone().invert()));
+    held.add(hand);
+    held.updateMatrixWorld(true);
+
+    return held;
+}
+
+async function desk() {
+    const wood = await new THREE.TextureLoader().loadAsync(WOOD);
+    Object.assign(wood, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.SRGBColorSpace, anisotropy: 16 });
+    wood.repeat.set(1.6, 1.6);
+
+    const [x, y, round] = [WIDE / 2, LONG, .03];
+    const top = new THREE.Shape();
+    top.moveTo(-x + round, 0);
+    top.lineTo(x - round, 0);
+    top.quadraticCurveTo(x, 0, x, round);
+    top.lineTo(x, y - round);
+    top.quadraticCurveTo(x, y, x - round, y);
+    top.lineTo(-x + round, y);
+    top.quadraticCurveTo(-x, y, -x, y - round);
+    top.lineTo(-x, round);
+    top.quadraticCurveTo(-x, 0, -x + round, 0);
+
+    // Before the hands, it only hides what of them is behind it
+    const colorWrite = name !== 'deskhands';
+    const board = new THREE.Mesh(new THREE.ExtrudeGeometry(top, { depth: .022, bevelSize: .003, bevelThickness: .003, bevelOffset: -.003, curveSegments: 16 }), [
+        new THREE.MeshPhysicalMaterial({ map: wood, roughness: .42, clearcoat: .35, clearcoatRoughness: .35, colorWrite }),
+        new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: .7, colorWrite }),
+    ]);
+    board.rotation.x = -Math.PI / 2;
+    board.position.y = -.025;
+    board.receiveShadow = true;
+    scene.add(board);
+}
+
+async function goal() {
+    for (const [side, x] of [['right', -.085], ['left', .085]]) {
+        const hand = await handOf(side, RAISED, [0, 1, 0], [0, 0, -1]);
+        hand.position.add(new THREE.Vector3(x, -.03, -LONG - .02));
+        scene.add(hand);
+    }
+}
+
+/** On top of a ball that stands in the middle of the desk, with a sleeve about its wrist. */
+async function finger() {
+    const hand = await handOf('left', POINTING, [1, -.06, -.02], [0, 1, .25]);
+    const cuff = [[.84, -.196], [.9, -.2], [1, -.197], [1.02, -.18], [1, -.163], [1.1, -.155], [1.5, .2], [1.6, .8]].map(([wide, along]) => new THREE.Vector2(wide * .035, -along));
+    const sleeve = new THREE.Mesh(new THREE.LatheGeometry(cuff, 64), new THREE.MeshStandardMaterial({ color: 0x33415e, roughness: .95, side: THREE.DoubleSide }));
+    sleeve.scale.z = .85;
+    sleeve.rotation.x = -Math.PI / 2;
+    sleeve.position.z = .188;
+    hand.getObjectByName('wrist').add(sleeve);
+    hand.position.add(new THREE.Vector3(0, .0785, -LONG / 2).sub(hand.getObjectByName('index-finger-tip').getWorldPosition(new THREE.Vector3())));
+    scene.add(hand);
+}
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(cut[2], cut[3]);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .45;
+
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.4);
+sun.position.set(-.45, 1, -LONG / 2 + .3);
+sun.target.position.set(0, 0, -LONG / 2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow, { radius: 6, bias: -.0004, normalBias: .002 });
+Object.assign(sun.shadow.camera, { left: -.6, right: .6, top: .7, bottom: -.7, near: .05, far: 3 });
+scene.add(sun, sun.target);
+
+if (name === 'deskfinger') await finger();
+else await desk();
+if (['deskgoal', 'deskhands'].includes(name)) await goal();
+
+const camera = new THREE.PerspectiveCamera(look.fov, 1000 / 1300, .01, 10);
+camera.position.set(...look.eye);
+camera.lookAt(...look.at);
+camera.setViewOffset(1000, 1300, ...cut);
+renderer.render(scene, camera);
+document.body.append(renderer.domElement);
+</script>

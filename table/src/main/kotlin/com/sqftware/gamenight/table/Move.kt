@@ -68,6 +68,22 @@ sealed interface Move {
         override fun covers(move: Move): Boolean = move is Roll && pile == move.pile && kept.containsAll(move.kept)
     }
 
+    /**
+     * Flicks what lies on [pile] with a finger that goes so fast to the right and away from its player, in thousandths of how wide that is drawn for each
+     * second. It is offered without either, and made with any of a finger that goes away from its player.
+     */
+    @Serializable
+    @SerialName("flick")
+    data class Flick(val pile: PileId, val aside: Int = 0, val ahead: Int = 0) : Move {
+        override fun covers(move: Move): Boolean = move is Flick && pile == move.pile && move.aside in -FASTEST..FASTEST && move.ahead in SLOWEST..FASTEST
+
+        companion object {
+            /** Any slower is a touch, and no finger is faster. */
+            const val SLOWEST = 120
+            const val FASTEST = 20_000
+        }
+    }
+
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable
     @SerialName("score")

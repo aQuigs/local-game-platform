@@ -15,6 +15,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Play if move.most != null -> listOf(1, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { it.copy(most = null, word = null) !in moves }
         is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "${Move.Write.keys(move.signs).first(move::takes)}".repeat(it)) }
         is Move.Roll -> listOf(emptyList(), move.kept.drop(1)).map { move.copy(kept = it) }.distinct()
+        is Move.Flick -> listOf(move.copy(ahead = Move.Flick.SLOWEST), move.copy(aside = -Move.Flick.FASTEST, ahead = Move.Flick.FASTEST))
         else -> listOf(move)
     }
 
@@ -27,6 +28,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Roll -> move == picking(move.pile, move.kept)?.rolling
         is Move.Score -> move == untouched.scores[move.line]
         is Move.Point -> move == untouched.points[move.seat]
+        is Move.Flick -> untouched.flick?.covers(move) == true
         is Move.Write -> move == Offer(view, moves, chosen = move).written
     }
 

@@ -94,7 +94,7 @@ private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.WHEEL -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.PROP -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.PROP -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -111,6 +111,9 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.PULL -> Cue.PULL
     Sound.DROP -> Cue.DROP
     Sound.POUR -> Cue.POUR
+    Sound.FLICK -> Cue.FLICK
+    Sound.SLIDE -> Cue.SLIDE
+    Sound.LAND -> Cue.LAND
 }
 
 private fun isHeardOtherwise(before: TableView, now: TableView): Boolean {

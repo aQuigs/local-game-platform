@@ -510,6 +510,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M32 23.6C36.5 27.3 39.4 29.5 39.4 32.2C39.4 34.3 37.5 35.5 35.7 35.5C34.5 35.5 33.5 35 32.9 34.4L34.4 38.4L29.6 38.4L31.1 34.4C30.5 35 29.5 35.5 28.3 35.5C26.5 35.5 24.6 34.3 24.6 32.2C24.6 29.5 27.5 27.3 32 23.6Z"/>
     </symbol>
 
+    <symbol id="PaperFootball" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e9b48c" stroke="#1e1b16" d="M6 10C6 5 14 5 14 10L14 42L28 42C33 42 33 50 28 50L20 50L20 56C20 59 18 61 15 61L7 61C4 61 2 59 2 56L2 43C2 40 4 38 6 37Z"/>
+        <path fill="#e9b48c" stroke="#1e1b16" d="M58 10C58 5 50 5 50 10L50 42L36 42C31 42 31 50 36 50L44 50L44 56C44 59 46 61 49 61L57 61C60 61 62 59 62 56L62 43C62 40 60 38 58 37Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.6" d="M6 45L13 45M6 50.5L13 50.5M6 56L13 56M58 45L51 45M58 50.5L51 50.5M58 56L51 56"/>
+        <path fill="#fffef9" stroke="#1e1b16" d="M20 27L41 4L44 33Z"/>
+        <path fill="none" stroke="#86abd3" stroke-width="1.8" d="M26.5 25L40.6 28.2M30.6 20L40 22.2M35 14.8L39.4 15.8"/>
+    </symbol>
+
     <symbol id="PassthePigs" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M14 28Q4 25 7 16"/>
         <path fill="#e39a8c" stroke="#1e1b16" d="M20 40L16 57L24 57L29 42ZM40 42L44 57L52 57L49 38Z"/>

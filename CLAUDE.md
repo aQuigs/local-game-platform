@@ -86,7 +86,7 @@ transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (CC0 or public domain, from Kenney's packs, Freesound and Wikimedia Commons; the two chimes are synthesized)
-app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html, court.html, kerplunk.html, perfection.html, resistance.html, werewolf.html, codenames.html and mahjong.html draw its pigs, blocks, the cards of Coup, The Resistance, Werewolf and Codenames, the toys of KerPlunk and Perfection and the tiles of Mahjong)
+app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (tools/pigs.html, blocks.html, court.html, kerplunk.html, paperfootball.html, perfection.html, resistance.html, werewolf.html, codenames.html and mahjong.html draw its pigs, blocks, the cards of Coup, The Resistance, Werewolf and Codenames, the toys of KerPlunk and Perfection, the desk and hands of Paper Football and the tiles of Mahjong)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), and music (the scores of what the app plays)
 build-logic/         # the Gradle setup modules share

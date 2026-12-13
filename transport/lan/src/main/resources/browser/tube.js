@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { SLOP, follow } from './drag.js';
+import { live, mix } from './live.js';
 
 // All as in the app's TubeBoard.kt, which says why, in a marble's radii
 
@@ -12,7 +13,6 @@ const LOGO = [-5, -22.6, 10, 3.57];
 const BASE = [-12.3, 1.9, 24.6, 15];
 const TUBE = [-6.4, -18.9, 12.8, 32.3];
 
-const GLIDE = 66;
 const LENGTHS = 8;
 const TIP = 2;
 const REACH = 28;
@@ -31,23 +31,14 @@ const INKS = { RED: ['#8f1218', '#e8262b', '#ff8f86'], YELLOW: ['#a87c00', '#f7d
 // How many pixels to each, on a canvas that is shown smaller
 const FINE = 40;
 
-const pictures = {};
+// One that goes back up is there at once
+const { glide, picture, redraw } = live('.tube canvas', draw, (from, to, by) => to.map((at, index) => (at[2] > from[index][2] + 10 ? at : mix(from[index], at, by))));
 
-/** A picture once it has been read, when the tube is drawn again. */
-function picture(name) {
-    pictures[name] ??= Object.assign(new Image(), { src: `${name}.webp`, onload: redraw });
-
-    return pictures[name].complete && pictures[name].naturalWidth ? pictures[name] : undefined;
-}
-
-// What is shown, how far its player has turned it, the parts of its sticks as that has them, and where its marbles were and are to be
+// What is shown, how far its player has turned it, and the parts of its sticks as that has them
 let shown;
 let turn = .35;
 let parts = [];
-let trip = { from: [], to: [], since: 0 };
-let isDue = false;
 
-const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 const turned = ([x, y, z], angle) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), z];
 const seen = ([x, y, z]) => [x, -z * COS - y * SIN];
 const nearness = ([, y, z]) => z * SIN - y * COS;
@@ -79,10 +70,6 @@ function apart({ ends: [[ax, ay], [bx, by]] }, [x, y]) {
     return Math.hypot(x - ax - dx * along, y - ay - dy * along);
 }
 
-const passed = () => Math.min((performance.now() - trip.since) / GLIDE, 1);
-
-const marblesNow = () => trip.to.map((to, at) => (!trip.from[at] || to[2] > trip.from[at][2] + 10 ? to : mix(trip.from[at], to, passed())));
-
 function lay() {
     const angle = shown.front * Math.PI / 2 + turn;
 
@@ -90,14 +77,9 @@ function lay() {
     redraw();
 }
 
-function draw() {
-    isDue = false;
-    const canvas = document.querySelector('.tube canvas');
-    if (!canvas) return;
-
+function draw(pen, all) {
     const { dye, front, picked } = shown;
     const facing = front * Math.PI / 2;
-    const pen = canvas.getContext('2d');
     pen.setTransform(FINE, 0, 0, FINE, -PICTURE[0] * FINE, -PICTURE[1] * FINE);
     pen.clearRect(...PICTURE);
 
@@ -149,7 +131,7 @@ function draw() {
         }
     };
 
-    const marbles = marblesNow().map((at, index) => ({ at, index })).filter(({ at }) => at[2] < TOP);
+    const marbles = all.map((at, index) => ({ at, index })).filter(({ at }) => at[2] < TOP);
     const trays = marbles.filter(({ at }) => isOutside(at)).map(({ at, index }) => ({ at: turned(at, facing), index })).sort((a, b) => nearness(a.at) - nearness(b.at));
     // Each turns less the lower it has fallen, for it to come out at the tray
     const loose = marbles.filter(({ at }) => !isOutside(at)).map(({ at, index }) => ({ at: turned(at, facing + turn * Math.min(Math.max(1 - at[2] / FLOOR, 0), 1)), index }));
@@ -171,21 +153,13 @@ function draw() {
     holes(false);
     trays.filter(({ at }) => at[1] <= 0).forEach(ball);
     outside.filter(({ middle }) => middle[1] <= 0).forEach(rod);
-
-    if (passed() < 1) redraw();
-}
-
-function redraw() {
-    if (!isDue) requestAnimationFrame(draw);
-    isDue = true;
 }
 
 /** A tube in its base with the tray of `seat` in front. Dragged, it is turned for that player alone, and a click touches the stick nearest to it. */
 export function tubeBoard({ label, pieces: [{ marbles, sides, dye }, ...sticks] }, seat, touch) {
-    const to = marbles.map(({ x, y, z }) => [x / 100, y / 100, z / 100]);
-    if (JSON.stringify(to) !== JSON.stringify(trip.to)) trip = { from: marblesNow(), to, since: performance.now() };
     shown = { dye, sticks, front: Math.max(sides.indexOf(seat), 0), picked: sticks.findIndex((_, place) => touch(place + 1)[0] === 'picked'), touch: (place) => touch(place + 1)[1]?.() };
     lay();
+    glide(marbles.map(({ x, y, z }) => [x / 100, y / 100, z / 100]));
 
     return h('div', { class: 'tube live', role: 'img', 'aria-label': label }, h('canvas', { width: PICTURE[2] * FINE, height: PICTURE[3] * FINE }));
 }
