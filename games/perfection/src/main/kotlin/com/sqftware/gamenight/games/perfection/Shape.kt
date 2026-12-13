@@ -1,7 +1,10 @@
 package com.sqftware.gamenight.games.perfection
 
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.bare
+import kotlin.random.Random
 
 /** How many cells of the board a hole takes up, both across and down, and how many holes there are in a row. */
 private const val CELLS = 12
@@ -50,3 +53,6 @@ enum class Shape(internal val word: String) {
 /** Where the shapes lie until they are fitted: down both sides of the case, and in front of it. */
 internal val SPOTS = listOf(0, 80).flatMap { side -> List(7) { bare(side, 1 + it * CELLS, CELLS, CELLS) } } +
     List(6) { bare(it * 16, 88, CELLS, CELLS) } + List(5) { bare(8 + it * 16, 100, CELLS, CELLS) }
+
+/** Where a shape may land that the tray throws out: on anything, and never unturned, as only what was thrown down is turned. */
+internal fun anywhere(random: Random) = PrintedBoard.PERFECTION.run { bare(random.nextInt(columns - CELLS + 1), random.nextInt(rows - CELLS + 1), CELLS, CELLS) }.copy(turn = random.nextInt(1, 360))

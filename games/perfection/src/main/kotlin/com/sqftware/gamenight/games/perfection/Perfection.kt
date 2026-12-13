@@ -39,8 +39,8 @@ enum class Phase {
     POPPED,
 }
 
-/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
-data class PerfectionState(val lying: Map<Shape, Int>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
+/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees, and [landing] where it does if the tray throws it out. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
+data class PerfectionState(val lying: Map<Shape, Int>, val landing: Map<Shape, PilePlace.Cell>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
     val winner get() = seats(fitted.size).firstOrNull { fitted[it.index].size == lying.size }
 
     /** Those that [seat] has still to fit. */
@@ -77,13 +77,13 @@ object Perfection : Game<PerfectionState> {
         "Tap a shape and then its hole, or drag it there. Each shape fits only one hole.",
         "The shapes are thrown down any way around, and tipped over. One that you pick lies flat, and it turns to fit its hole by itself.",
         "The first to fit them all wins. You can also play alone, against the timer.",
-        "You have ${time.inWholeSeconds} seconds. If nobody makes it, the trays pop up and throw out every shape, and whoever had fitted the most wins.",
+        "You have ${time.inWholeSeconds} seconds. If nobody makes it, the trays pop up and throw out every shape in them, and whoever had fitted the most wins.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): PerfectionState {
         val random = Random(seed)
 
-        return PerfectionState(Shape.entries.shuffled(random).associateWith { random.nextInt(360) }, List(players) { emptySet() })
+        return PerfectionState(Shape.entries.shuffled(random).associateWith { random.nextInt(360) }, Shape.entries.associateWith { anywhere(random) }, List(players) { emptySet() })
     }
 
     override fun choices(state: PerfectionState, seat: Seat): List<Choice<PerfectionState>> = when (state.phase) {
@@ -115,12 +115,22 @@ object Perfection : Game<PerfectionState> {
     override fun outcome(state: PerfectionState) = if (state.winner == null && state.phase != Phase.POPPED) null else placedByHighest(state.fitted.size) { state.fitted[it.index].size }
 
     override fun view(state: PerfectionState, seat: Seat): TableView {
-        val left = if (state.phase == Phase.POPPED) state.lying.keys else state.left(seat)
+        val left = state.left(seat)
+        val isPopped = state.phase == Phase.POPPED
+
+        val loose = state.lying.toList().zip(SPOTS) { (shape, turn), place ->
+            when {
+                shape in left -> pile(spot(shape), "", shape.thrown(turn), place)
+                // It looks as it did in its hole, for it to be seen flying from there
+                isPopped -> pile(spot(shape), "", shape.token, state.landing.getValue(shape))
+                else -> pile(spot(shape), "", null, place)
+            }
+        }
 
         return TableView(
             listOf(Panel(PanelMake.DIAL, "${state.read}").at(DIAL, PileId("dial"), "Timer")) +
-                Shape.entries.map { pile(hole(it), "${it.word} hole", if (it in left) null else it.token, it.hole) } +
-                state.lying.toList().zip(SPOTS) { (shape, turn), place -> pile(spot(shape), "", shape.thrown(turn).takeIf { shape in left }, place) },
+                Shape.entries.map { pile(hole(it), "${it.word} hole", if (isPopped || it in left) null else it.token, it.hole) } +
+                loose,
             state.said(),
             seats(state.fitted.size).map { Fact("Fitted", "${state.fitted[it.index].size}", setOf(it)) },
             holdsTaps = false,

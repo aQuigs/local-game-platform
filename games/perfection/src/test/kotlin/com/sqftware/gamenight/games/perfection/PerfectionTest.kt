@@ -7,6 +7,8 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
@@ -105,5 +107,19 @@ class PerfectionTest {
         assertEquals("4", Perfection.view(popped, ann).facts.single { it.seats == setOf(bea) }.value)
         assertEquals("Pop! ${bea.named} wins with 4 fitted", Perfection.view(popped, ann).notice?.text)
         assertEquals("60", popped.dial)
+    }
+
+    @Test
+    fun onlyWhatWasFittedIsThrownAnywhereOnTheBoardAndTheRestStaysWhereItLay() {
+        val before = racing().fitting(ann, count = 9)
+        val after = Perfection.view(Perfection.timeUp(before), ann).piles.filter { it.pieces.singleOrNull() is Token }
+        val (landed, lying) = after.partition { (it.place as PilePlace.Cell).turn != 0 }
+        val places = landed.map { it.place as PilePlace.Cell }
+
+        assertEquals(before.fitted[ann.index].map { it.token }.toSet(), landed.map { it.pieces.single() }.toSet())
+        assertEquals(before.left(ann).map { spot(it) }.toSet(), lying.map { it.id }.toSet())
+        assertTrue(Perfection.view(before, ann).piles.containsAll(lying))
+        assertEquals(9, places.distinct().size)
+        assertTrue(places.all { it.column + it.columns <= PrintedBoard.PERFECTION.columns && it.row + it.rows <= PrintedBoard.PERFECTION.rows })
     }
 }

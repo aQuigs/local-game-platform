@@ -50,6 +50,9 @@ fun TableView.isOnBoard(pile: PileId): Boolean = piles.any { it.id == pile && it
 /** Whether what comes to [pile] is dropped into it. */
 fun TableView.isUpright(pile: PileId): Boolean = piles.any { it.id == pile && (it.place as? PilePlace.Cell)?.isUpright == true }
 
+/** Whether what comes to [pile] is thrown up, to land there. A card is not, for it to be grabbed at once. */
+fun TableView.isThrownTo(pile: PileId): Boolean = piles.any { it.id == pile && !it.kind.isCard && ((it.place as? PilePlace.Cell)?.turn ?: 0) != 0 }
+
 /** How many cells [pile] is from where the last move went. */
 fun TableView.cellsFromMove(pile: PileId): Int {
     fun cells(those: (PileView) -> Boolean) = piles.filter(those).mapNotNull { it.place as? PilePlace.Cell }
