@@ -6,6 +6,9 @@ import kotlinx.coroutines.awaitCancellation
 class TestCues : Cues {
     val heard = mutableListOf<Cue>()
     val felt = mutableListOf<Cue>()
+
+    /** Those of [felt] that are felt even with the game in sight. */
+    val feltInSight = mutableListOf<Cue>()
     var calls = 0
         private set
     var isCalling = false
@@ -21,8 +24,11 @@ class TestCues : Cues {
         volumes += volume
     }
 
-    override fun vibrate(cue: Cue) {
+    override fun vibrate(cue: Cue, evenInSight: Boolean) {
         felt += cue
+        if (evenInSight) {
+            feltInSight += cue
+        }
     }
 
     override fun call() {

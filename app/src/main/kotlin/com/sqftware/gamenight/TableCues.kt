@@ -195,20 +195,20 @@ class TableCues(private val settings: () -> CueSettings) {
                 cues.stayAwake {
                     while (true) {
                         delay(interval)
-                        cues.give(Cue.YOUR_TURN)
+                        cues.give(Cue.YOUR_TURN, isReminder = true)
                     }
                 }
             }
         }
     }
 
-    private fun Cues.give(cue: Cue) {
+    private fun Cues.give(cue: Cue, isReminder: Boolean = false) {
         if (settings().isHeard(cue)) {
             sound(cue, settings().soundVolume)
         }
         // Play makes a sound too often to be felt each time
         if (settings().vibration && !cue.isSoundOfPlay) {
-            vibrate(cue)
+            vibrate(cue, evenInSight = isReminder)
         }
         if (cue == Cue.YOUR_TURN) {
             call()

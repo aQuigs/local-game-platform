@@ -68,7 +68,8 @@ interface Cues {
     /** At [volume], of which 1 is as loud as the device is set to. */
     fun sound(cue: Cue, volume: Float)
 
-    fun vibrate(cue: Cue)
+    /** Felt with the game in sight only if [evenInSight], since its player is likely to be looking at it. */
+    fun vibrate(cue: Cue, evenInSight: Boolean)
 
     /** Calls a player who has the game out of sight just then back to it for their turn, until [callOff]. */
     fun call()
