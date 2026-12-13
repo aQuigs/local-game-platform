@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -33,6 +35,7 @@ import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
+import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
@@ -224,6 +227,38 @@ class SetupScreenTest {
 
         assertTrue(goalHeights().single() > height("snap.lives:3"))
     }
+
+    @Test
+    fun everyChoiceOfEveryGameIsReadWholeOnASmallPhone() {
+        var setup by mutableStateOf(sharing)
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(320.dp, 640.dp))) {
+                SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {})
+            }
+        }
+
+        // The chosen one has a check mark beside it, so it needs the most room
+        val broken = Catalog.flatMap { game ->
+            listOf(game.players.first.coerceAtLeast(2), game.players.last).distinct().flatMap { players ->
+                setup = Screen.Setup(game, players, Rules.DEFAULT, sharing = game.takesTurns)
+
+                compose.onAllNodes(hasAnyAncestor(isSelectable()) and hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+                    .filterNot { it.isReadWhole }
+                    .map { "${game.name} for $players: ${it.layout.layoutInput.text}" }
+            }
+        }
+
+        assertEquals(emptyList<String>(), broken)
+    }
+
+    /** Whether its words are within what is touched to choose it, and broken only between words. */
+    private val SemanticsNode.isReadWhole: Boolean
+        get() {
+            val button = checkNotNull(parent)
+            val left = positionInRoot.x - button.positionInRoot.x
+
+            return left >= 0 && left + size.width <= button.size.width && (0 until layout.lineCount - 1).all { layout.layoutInput.text[layout.getLineEnd(it) - 1].isWhitespace() }
+        }
 
     @Test
     fun aTableOfEightCanBeChosenOnTheNarrowestPhone() {
