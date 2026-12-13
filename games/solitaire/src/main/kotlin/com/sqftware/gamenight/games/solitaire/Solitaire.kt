@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
@@ -241,5 +242,3 @@ object Solitaire : Game<SolitaireState> {
         is Goal.Column -> column(seat, index)
     }
 }
-
-private fun clock(seconds: Int) = "${seconds / 60}:${"${seconds % 60}".padStart(2, '0')}"

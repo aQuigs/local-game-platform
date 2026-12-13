@@ -37,6 +37,20 @@ sealed interface Move {
             if (most == null) positions == move.positions else move.positions.size in 1..most && positions.containsAll(move.positions)
     }
 
+    /**
+     * Moves any one of the [pieces] to another of the piles [to], as tiles laid out on a table are moved about: a [Play] for each would be
+     * too many to send. It is offered, and made as one of the [plays] that it stands for. What others do may add pieces after those in a pile,
+     * but never moves them, so a play is good whatever has been done since but by its own seat, and mostly one that can be taken back.
+     */
+    @Serializable
+    @SerialName("arrange")
+    data class Arrange(val pieces: List<PiecePlace>, val to: List<PileId>) : Move {
+        val plays: List<Play> get() = pieces.flatMap { (from, position) -> (to - from).map { Play(from, listOf(position), it, most = 1) } }
+
+        override fun covers(move: Move): Boolean = move is Play && move.most == 1 && move.word == null && move.to != move.from && move.to in to &&
+            move.positions.singleOrNull()?.let { PiecePlace(move.from, it) in pieces } == true
+    }
+
     /** Puts the piece at [position] in [from] where the one at [other] in [with] lies, and that one where it lay. */
     @Serializable
     @SerialName("swap")

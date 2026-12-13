@@ -115,7 +115,9 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CHIP -> ChipLook
     PieceKind.SOLDIER -> SoldierLook
     PieceKind.LETTER_TILE -> LetterTileLook
+    PieceKind.IVORY_TILE -> IvoryTileLook
     PieceKind.BAG -> BagLook
+    PieceKind.POUCH -> PouchLook
     PieceKind.CAR -> CarLook
     PieceKind.SPINNER -> SpinnerLook
     PieceKind.PANEL, PieceKind.WHEEL -> ShowLook

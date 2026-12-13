@@ -20,6 +20,8 @@ class TableWireTest {
             Move.Play(hand, listOf(0, 2), pile) to """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,2],"to":{"name":"pile"}}""",
             Move.Play(hand, listOf(0, 1), pile, most = 1, word = "Play as 8s") to
                 """{"type":"play","from":{"name":"hand","seat":1},"positions":[0,1],"to":{"name":"pile"},"most":1,"word":"Play as 8s"}""",
+            Move.Arrange(listOf(PiecePlace(hand, 1), PiecePlace(pile, 0)), listOf(pile, hand)) to
+                """{"type":"arrange","pieces":[{"pile":{"name":"hand","seat":1},"position":1},{"pile":{"name":"pile"},"position":0}],"to":[{"name":"pile"},{"name":"hand","seat":1}]}""",
             Move.Take(pile, hand) to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1}}""",
             Move.Take(pile, hand, "Slap") to """{"type":"take","from":{"name":"pile"},"to":{"name":"hand","seat":1},"word":"Slap"}""",
             Move.Swap(hand, 2, pile, 0) to """{"type":"swap","from":{"name":"hand","seat":1},"position":2,"with":{"name":"pile"},"other":0}""",

@@ -278,6 +278,8 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             press { touchPile(move.to) }
         }
 
+        is Move.Arrange -> error("Made as one of its plays")
+
         is Move.Swap -> {
             touchPiece(move.from, move.position)
             picked()

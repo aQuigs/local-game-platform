@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.table
 
 import kotlin.math.abs
+import kotlinx.serialization.Serializable
 
 /** A piece by where it lies. */
+@Serializable
 data class PiecePlace(val pile: PileId, val position: Int)
 
 val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != null
@@ -10,7 +12,7 @@ val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != n
 /** Whether a table shows what it is called. */
 val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayout.HEAP, PileLayout.LOOSE) && label.isNotEmpty() && place !is PilePlace.Cell
 
-/** Pieces picked out of [from], for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same. */
+/** Pieces picked out of [from], for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same, or is only added to where it is [arranged][Move.Arrange]. */
 data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>, val offered: List<Move> = emptyList())
 
 /**
@@ -54,6 +56,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
             when (move) {
                 is Move.Flip -> turned[move.from] = move
                 is Move.Play -> plays += move
+                is Move.Arrange -> plays += move.plays
                 is Move.Take -> taken += move
                 is Move.Say -> said += move
                 is Move.Swap -> swaps += move
@@ -65,6 +68,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
             }
         }
     }
+
+    private val playsFrom = plays.groupBy { it.from }
 
     private val keyed = if (view.hasKeyboard) Move.Write.keys(view.signs) else emptyList()
 
@@ -101,7 +106,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val swapsAt = swaps.flatMap { swap -> swap.ends.map { it to swap } }.groupBy({ it.first }, { it.second })
 
     /** The piles whose pieces are picked. */
-    val sources: Set<PileId> = plays.map { it.from }.toSet() + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps })
+    val sources: Set<PileId> = playsFrom.keys + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps })
 
     val picks: Boolean = sources.isNotEmpty()
 
@@ -120,7 +125,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
     /** The pieces that every play is of are picked already, on a board or where they lie in no hand and all there is to do is to say where they go. */
-    private val inHand: Pick? = plays.map { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }.distinct().singleOrNull()?.takeIf { pick ->
+    private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
         val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null }
 
@@ -128,11 +133,11 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     }
 
     /** A pick is dropped with the moves it was made for, whatever it could be for now, but not while those are not yet live. */
-    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { piles[it.from] == it.among && (it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered }) } ?: inHand)?.run { copy(offered = moves.ifEmpty { offered }) }
+    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { it.isThere() && (it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered || it.offered.any { was -> was is Move.Arrange && was.covers(move) } }) } ?: inHand)?.run { copy(offered = moves.ifEmpty { offered }) }
 
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, Move> = pick?.let { whole ->
-        val played = plays.filter { it.from == whole.from }.mapNotNull { play -> play.copy(positions = whole.positions.sorted()).takeIf(play::covers) }.associateBy { it.to }
+        val played = playsFrom[whole.from].orEmpty().mapNotNull { play -> play.copy(positions = whole.positions.sorted()).takeIf(play::covers) }.associateBy { it.to }
         val laid = taken.filter { it.from == whole.from && it.from in lifts }.associateBy { it.to }
 
         played + laid
@@ -217,6 +222,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** What is picked once a pile that [lifts] has been touched: all of it, or nothing if it was picked already. */
     fun lift(pile: PileId): Pick? = piles.getValue(pile).let { Pick(pile, it.indices.toSet(), it) }.takeIf { pick?.from != pile }
 
+    private fun Pick.isThere() = piles[from].orEmpty().run { if (offered.any { it is Move.Arrange }) take(among.size) == among else this == among }
+
     private fun canKeep(pile: PileId, position: Int) = roll?.pile == pile && position in roll.kept
 
     /** Dice that were [picked] stay so from roll to roll, but for any that has been rolled after all. */
@@ -227,7 +234,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
         return Pick(picked.from, still, now).takeIf { still.isNotEmpty() }
     }
 
-    private fun playsOf(pile: PileId, position: Int) = plays.filter { it.from == pile && position in it.positions }
+    private fun playsOf(pile: PileId, position: Int) = playsFrom[pile].orEmpty().filter { position in it.positions }
 
     private fun swapsOf(pile: PileId, position: Int) = swapsAt[PiecePlace(pile, position)].orEmpty()
 
@@ -236,7 +243,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     private fun isLive(pick: Pick) = isFor(pick, ::isLive)
 
-    private fun isFor(pick: Pick, can: (Move) -> Boolean) = plays.any { pick in it && can(it) } || swaps.any { pick in it && can(it) }
+    private fun isFor(pick: Pick, can: (Move) -> Boolean) = playsFrom[pick.from].orEmpty().any { pick in it && can(it) } || swaps.any { pick in it && can(it) }
 
     companion object {
         const val BACK = '\b'
