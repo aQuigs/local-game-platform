@@ -93,7 +93,7 @@ object Whosit : Game<WhositState> {
     override val name = "Whosit?"
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
-    override val category = GameCategory.SOCIAL
+    override val category = GameCategory.BOARD
     override val hasHands = true
 
     internal val yes = Move.Say("Yes")

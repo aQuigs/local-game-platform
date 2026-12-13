@@ -40,6 +40,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#9c8b66" stroke-width="1" d="M47.8 47C47.8 45.8 48.8 44.8 50 44.8C51.2 44.8 52.2 45.8 52.2 47C52.2 48.2 51.2 49.2 50 49.2C48.8 49.2 47.8 48.2 47.8 47Z"/>
     </symbol>
 
+    <symbol id="Bananagrams" viewBox="0 0 64 64" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#ffd23f" stroke="#1e1b16" d="M50 5L56 7Q56 11 54.500 14C60 34 46 56 20 58Q10 58.500 6 53Q5 50 8 49C28 48 42 36 48.500 13Q48 9 50 5Z"/>
+        <path fill="none" stroke="#c98f12" d="M52 17C53 34 40 50 16 53.500"/>
+        <path fill="#1e1b16" stroke="#1e1b16" d="M50 5L56 7L55.500 10L49 9ZM6 53Q5 50 8 49L9.500 54Z"/>
+        <path fill="#fbf3dc" stroke="#1e1b16" d="M8 8H22Q25 8 25 11V25Q25 28 22 28H8Q5 28 5 25V11Q5 8 8 8ZM28 8H38Q41 8 41 11V25Q41 28 38 28H28Q25 28 25 25V11Q25 8 28 8ZM8 28H22Q25 28 25 31V41Q25 44 22 44H8Q5 44 5 41V31Q5 28 8 28Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="3" d="M11 13V23M11 13H15.500Q18.500 13 18.500 15.500Q18.500 18 15.500 18H11M15.500 18Q19.500 18 19.500 20.500Q19.500 23 15.500 23H11M29 23L33 13L37 23M30.500 20H35.500M11 40L15 32L19 40M12.500 37.500H17.500"/>
+    </symbol>
+
     <symbol id="Blackjack" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M9.1 9.1L33.1 4.8Q36.9 4.2 37.5 7.9L44 44.5Q44.6 48.3 40.9 48.9L16.9 53.2Q13.1 53.8 12.5 50.1L6 13.5Q5.4 9.7 9.1 9.1Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="3.2" d="M12.7 25.7L14.8 13.5L20.9 24.2M13.5 21.5L18.6 20.6"/>
@@ -730,6 +738,12 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#fbf7ec" stroke="#1e1b16" d="M17 24L47 24Q50 24 50 27L50 59Q50 62 47 62L17 62Q14 62 14 59L14 27Q14 24 17 24Z"/>
         <path fill="none" stroke="#c0362c" stroke-width="2.2" d="M19 32C19 26.6 25 26.6 25 32C25 37.2 19 37.2 19 32M22.6 33.6L25.4 36.6"/>
         <path fill="#c0362c" stroke="none" d="M32 55C26.4 50 22.6 47 22.6 43C22.6 38.4 29 37 32 41.6C35 37 41.4 38.4 41.4 43C41.4 47 37.6 50 32 55Z"/>
+    </symbol>
+
+    <symbol id="Sorry" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1d6fc4" stroke="#1e1b16" d="M41.5 10.6C45 9.4 48.8 10.9 50 14C51 16.8 49.8 19.6 47.3 21.1C48.2 29 50 33 53.5 37C57 41 60.5 42.5 61.5 46.5C62.8 52 56 57.4 48.5 58.6C40 60 31.5 57.5 31 51.5C30.6 47.4 33.8 44.6 36.5 40.5C39.4 36 41 31 41.2 22.6C38.4 22.2 36.6 20.4 36.2 17.6C35.8 14.4 38 11.8 41.5 10.6Z"/>
+        <path fill="#d8303a" stroke="#1e1b16" d="M20 4.5C24 4.5 27 7 27 10.4C27 13 25.4 15 23.2 16C23.6 26 25.4 31.5 29.5 36C33 39.8 36 42.6 36 47.5C36 54.5 29 59 20 59C11 59 4 54.5 4 47.5C4 42.6 7 39.8 10.5 36C14.6 31.5 16.4 26 16.8 16C14.6 15 13 13 13 10.4C13 7 16 4.5 20 4.5Z"/>
+        <path fill="none" stroke="#ffffff" stroke-width="2.4" d="M16.5 9.5Q17.5 7.6 19.5 7.4M9.5 46Q10.4 42.6 13 40.4"/>
     </symbol>
 
     <symbol id="Spades" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

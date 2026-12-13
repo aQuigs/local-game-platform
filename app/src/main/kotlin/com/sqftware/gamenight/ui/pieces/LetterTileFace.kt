@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,6 +49,34 @@ internal object LetterTileLook : PieceLook(aspect = 1f, corner = 0.06f, R.plural
 
             PrintedLine("$letter", width * 0.68f, style, Modifier.align(Alignment.Center).padding(bottom = width * 0.08f, end = width * 0.06f))
             if (tile.points > 0) PrintedLine("${tile.points}", width * 0.25f, style, Modifier.align(Alignment.BottomEnd).padding(end = width * 0.07f, bottom = width * 0.05f))
+        }
+    }
+}
+
+private val Ivory = Brush.linearGradient(listOf(Color(0xFFFDF0DA), Color(0xFFF7E3C5), Color(0xFFEFD5B0)))
+private val IvoryEdge = Color(0xFFC4A075)
+
+/** Of plastic, rounded at its edges. */
+internal object IvoryTileLook : PieceLook(aspect = 1f, corner = 0.08f, R.plurals.tiles_described) {
+    override val isAllFace get() = true
+    override val isShuffled get() = true
+
+    /** They lie on the table, only shaded to show where one goes back to. */
+    override val rack get() = Color.Transparent
+    override val pick get() = R.string.table_pick_tile
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val letter = (piece as? LetterTile)?.letter
+
+        CardFrame(isBack = false, width, modifier, (letter?.toString() ?: "Hidden tile").takeIf { speaks }, dimmed, aspect, corner) {
+            Canvas(Modifier.matchParentSize()) {
+                val edge = size.width * 0.06f
+
+                drawRect(IvoryEdge)
+                drawRoundRect(Ivory, size = Size(size.width - edge / 2, size.height - edge), cornerRadius = CornerRadius(size.width * corner))
+            }
+            letter?.let { PrintedLine("$it", width * 0.72f, TextStyle(Print, fontWeight = FontWeight.Medium), Modifier.align(Alignment.Center)) }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.games.backgammon.Backgammon
+import com.sqftware.gamenight.games.bananagrams.Bananagrams
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.boggle.Boggle
@@ -70,6 +71,7 @@ import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.slapjack.Slapjack
 import com.sqftware.gamenight.games.snap.Snap
 import com.sqftware.gamenight.games.solitaire.Solitaire
+import com.sqftware.gamenight.games.sorry.Sorry
 import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
@@ -91,6 +93,7 @@ import com.sqftware.gamenight.table.Game
  */
 val Catalog: List<Game<*>> = listOf(
     Backgammon,
+    Bananagrams,
     Blackjack,
     Boggle,
     Bs,
@@ -159,6 +162,7 @@ val Catalog: List<Game<*>> = listOf(
     Slapjack,
     Snap,
     Solitaire,
+    Sorry,
     Spades,
     Speed,
     Spoons,

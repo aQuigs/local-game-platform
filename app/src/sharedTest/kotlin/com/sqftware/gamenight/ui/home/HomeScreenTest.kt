@@ -141,6 +141,9 @@ class HomeScreenTest {
     fun onlyTheGamesForAsManyAsArePlayingAreShown() {
         show()
 
+        compose.onNodeWithText("1").performClick()
+        compose.onNodeWithText("War").assertDoesNotExist()
+        compose.onNodeWithText("Solitaire").assertExists()
         compose.onNodeWithText("2").performClick()
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("6+").performClick()

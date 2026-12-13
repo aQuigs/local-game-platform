@@ -214,15 +214,23 @@
 80 desk ball:Football isGoal:Boolean= near:Seat
 80 flick ahead:Int= aside:Int= pile:PileId
 80 type Football desk flick
-81 Chart courses:list<Course> label:String measure:Measure= rounds:Int
-81 Count count:Int many:String one:String
-81 Course points:list<Int> side:list<Seat>
-81 FromHost.showing results:Results?=
-81 Measure COUNT DOLLARS MILLIS SECONDS
-81 ResultLine label:String measure:Measure= numbers:list<Int?>
-81 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
-81 type Chart Count Course ResultLine Results
-82 FromHost.seated lineup:Lineup?=
-82 Lineup games:list<String> played:Int= scores:list<Points>=
-82 Points gained:Int= player:String total:Int
-82 type Lineup Points
+81 PieceKind IVORY_TILE POUCH
+81 PiecePlace pile:PileId position:Int
+81 arrange pieces:list<PiecePlace> to:list<PileId>
+81 type PiecePlace arrange
+82 Deck PACE
+82 Print PACE_1 PACE_10 PACE_11 PACE_12 PACE_2 PACE_3 PACE_4 PACE_5 PACE_7 PACE_8 PACE_SORRY
+82 PrintedBoard SLIDES
+82 token.picture 86 87 88 89
+83 Chart courses:list<Course> label:String measure:Measure= rounds:Int
+83 Count count:Int many:String one:String
+83 Course points:list<Int> side:list<Seat>
+83 FromHost.showing results:Results?=
+83 Measure COUNT DOLLARS MILLIS SECONDS
+83 ResultLine label:String measure:Measure= numbers:list<Int?>
+83 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
+83 type Chart Count Course ResultLine Results
+84 FromHost.seated lineup:Lineup?=
+84 Lineup games:list<String> played:Int= scores:list<Points>=
+84 Points gained:Int= player:String total:Int
+84 type Lineup Points

@@ -195,7 +195,7 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
-    fun onlyTheHostsPhonePlaysMusicAndOnlyInSightAndIfItsPlayerWantsIt() {
+    fun everyPhoneAtATablePlaysMusicButOnlyInSightAndIfItsPlayerWantsIt() {
         val ann = phone("Ann")
         val bea = phone("Bea")
 
@@ -219,8 +219,15 @@ class NearbyPlayTest : PhonesNearby() {
         show(bea)
         joinByTouch("Ann")
         awaitText("Waiting for Ann to deal")
-        compose.waitForIdle()
-        assertFalse("music on a guest's phone", music.isPlaying)
+        await("music on a guest's phone") { music.isPlaying }
+        bea.does { change(cues.copy(music = false)) }
+        await("the guest's music off") { !music.isPlaying }
+        bea.does { change(cues.copy(music = true)) }
+        await("the guest's music on again") { music.isPlaying }
+
+        ann.does { home() }
+        awaitText("Ann closed the table.")
+        await("no music without a table") { !music.isPlaying }
     }
 
     @Test

@@ -88,7 +88,7 @@ sealed interface PilePlace {
      * seat whose view it is. One that takes up several [columns] or [rows] of those is at the first of each, and a [PileLayout.ROW]
      * has all of its row, as dice thrown onto the board. A [PileLayout.SPREAD] has its pieces side by side in rows. A heavy line parts it from those in another [part] of the board.
      * One with a [dye] is printed in it on a black board, with its pile's label, which is all there is of a black one.
-     * A [turn] is for what was thrown down, so many degrees clockwise about its middle: where anything was, each pile lies over those before it.
+     * A [turn] is so many degrees clockwise about its middle, as of what was thrown down. Such a pile lies over all that have none, and over those like it before it.
      */
     @Serializable
     @SerialName("cell")
@@ -182,6 +182,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** The case of a timed puzzle, with a tray of five by five holes in it and a [PanelMake.DIAL] over that, and bare table around it for what goes in the holes. */
     PERFECTION(92, 112, isFramed = false, abreast = 7),
+
+    /** A track around the edge with slides on it, and bare table under it for the card that is being played. */
+    SLIDES(68, 96, isFramed = false, abreast = 11),
 
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),

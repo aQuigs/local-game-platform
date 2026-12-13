@@ -78,13 +78,15 @@ fun Rack(spot: Spot, owner: SeatUi?, touch: Touch?, width: Dp, tallest: Dp, colo
     })
 }
 
-/** A rack of this [color] behind the pieces, with a ledge under each row. */
+/** A rack of this [color] behind the pieces, with a ledge under each row, or only its shadow if that is transparent. */
 private fun Modifier.rack(color: Color, plan: RackPlan) = drawBehind {
     val row = (size.height + Gap.toPx()) / plan.rows
     val ledge = Gap.toPx()
     val corner = CornerRadius(ledge)
 
     drawRoundRect(lerp(color, Color.Black, 0.35f), Offset(0f, -ledge), Size(size.width, size.height + ledge * 2), corner)
+    if (color == Color.Transparent) return@drawBehind
+
     for (at in 1..plan.rows) {
         val top = row * at - ledge
 

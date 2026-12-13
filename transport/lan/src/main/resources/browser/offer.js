@@ -32,10 +32,12 @@ export const FASTEST = 20000;
 const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
+const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
+    && keyOf(onto) !== keyOf(from) && to.some((pile) => keyOf(pile) === keyOf(onto)) && pieces.some(({ pile, position }) => pieceAt(pile, position) === pieceAt(from, positions[0]));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
 
 /** Whether a key is one for a letter, or for one of the signs that there are. */
@@ -53,6 +55,9 @@ const coversWritten = (offered, move) => isOf(offered, move) && move.text.length
 const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
     && (!most || move.positions.every((position) => offered.positions.includes(position)));
 
+/** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
+const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
+
 /**
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
@@ -63,6 +68,7 @@ const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most 
 export class Offer {
     #cards;
     #plays;
+    #playsFrom = new Map();
     #swaps;
     #roll;
     #spread;
@@ -80,7 +86,11 @@ export class Offer {
 
         this.#spread = new Set(view.piles.filter(({ layout }) => layout === 'SPREAD').map(({ id }) => keyOf(id)));
         this.#hidesMoves = view.hidesMoves;
-        this.#plays = kind('play');
+        this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
+        for (const play of this.#plays) {
+            if (!this.#playsFrom.has(from(play))) this.#playsFrom.set(from(play), []);
+            this.#playsFrom.get(from(play)).push(play);
+        }
         this.#swaps = kind('swap');
         this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
         this.says = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
@@ -97,7 +107,7 @@ export class Offer {
         this.points = new Map(kind('point').map((point) => [point.seat, point]));
         [this.#roll] = kind('roll');
         this.keeps = this.#roll?.kept?.length > 0;
-        this.sources = new Set([...this.#plays.map(from), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...(this.keeps ? [keyOf(this.#roll.pile)] : [])]);
+        this.sources = new Set([...this.#playsFrom.keys(), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...(this.keeps ? [keyOf(this.#roll.pile)] : [])]);
         this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));
 
         const whole = takes.filter((take) => !this.lifts.has(from(take)));
@@ -106,15 +116,15 @@ export class Offer {
         this.pressed = whole.filter((take) => pressed.has(from(take)));
         this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
 
-        const isFor = (move) => !picked.offered || picked.offered.some((was) => was === move || isSame(was, move));
-        const pick = this.#kept(picked) ?? (picked && this.#cards.get(picked.from) === picked.among && (this.lifts.has(picked.from) || this.#plays.some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#inHand(view, moves));
+        const isFor = (move) => !picked.offered || picked.offered.some((was) => was === move || isSame(was, move) || (was.type === 'arrange' && covers(was, move)));
+        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#inHand(view, moves));
         this.pick = pick && { ...pick, offered: moves.length ? moves : pick.offered };
         this.rolling = this.#rolling(view);
         this.onlyTurn = flips.length === 1 && onlyTurns ? flips[0] : null;
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
-            ...this.#plays.filter((play) => holds(play, this.pick) && (play.most || play.positions.length === this.pick.positions.length))
+            ...(this.#playsFrom.get(this.pick.from) ?? []).filter((play) => holds(play, this.pick) && (play.most || play.positions.length === this.pick.positions.length))
                 .map((play) => ({ ...play, positions: [...this.pick.positions].sort((a, b) => a - b) })),
             ...takes.filter((take) => from(take) === this.pick.from && this.lifts.has(this.pick.from)),
         ] : [];
@@ -207,6 +217,13 @@ export class Offer {
         return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;
     }
 
+    /** Whether its pile is as it was, or only added to where its pieces are arranged. */
+    #isThere({ from, among, offered }) {
+        const now = this.#cards.get(from);
+
+        return now === among || Boolean(offered?.some(({ type }) => type === 'arrange') && now?.startsWith(`${among.slice(0, -1)},`));
+    }
+
     #canKeep(pile, position) {
         return this.keeps && keyOf(this.#roll.pile) === pile && this.#roll.kept.includes(position);
     }
@@ -235,6 +252,6 @@ export class Offer {
     }
 
     #playsOf(pile, position) {
-        return this.#plays.filter((play) => keyOf(play.from) === pile && play.positions.includes(position));
+        return (this.#playsFrom.get(pile) ?? []).filter((play) => play.positions.includes(position));
     }
 }

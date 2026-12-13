@@ -89,8 +89,14 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** Of wood, on a rack or a board. */
     LETTER_TILE,
 
+    /** Of ivory plastic, with a letter and no points. */
+    IVORY_TILE,
+
     /** Unseen in a cloth bag, to be drawn from it. */
     BAG,
+
+    /** Unseen in a zipped pouch that looks like a banana, to be drawn from it. */
+    POUCH,
 
     /** With all that is in it. */
     POND,
@@ -574,6 +580,9 @@ data class LetterTile(val letter: Char?, val points: Int) : Piece {
         val BLANK = LetterTile(null, points = 0)
     }
 }
+
+/** So many tiles of each letter, as in "A9 B2", worth [points]. */
+fun letterTiles(counts: String, points: Int = 0): List<LetterTile> = counts.split(' ').flatMap { each -> List(each.drop(1).toInt()) { LetterTile(each.first(), points) } }
 
 enum class PieceColor {
     WHITE,

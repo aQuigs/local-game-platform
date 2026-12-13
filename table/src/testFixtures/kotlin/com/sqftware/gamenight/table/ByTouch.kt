@@ -13,6 +13,8 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     private fun choices(move: Move): List<Move> = when (move) {
         // One card that also has a play of its own goes by that
         is Move.Play if move.most != null -> listOf(1, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { it.copy(most = null, word = null) !in moves }
+        // Every piece is as good as another, and all of them would be too many
+        is Move.Arrange -> listOf(move.pieces.first(), move.pieces.last()).distinct().flatMap { move.copy(pieces = listOf(it)).plays }
         is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "${Move.Write.keys(move.signs).first(move::takes)}".repeat(it)) }
         is Move.Roll -> listOf(emptyList(), move.kept.drop(1)).map { move.copy(kept = it) }.distinct()
         is Move.Flick -> listOf(move.copy(ahead = Move.Flick.SLOWEST), move.copy(aside = -Move.Flick.FASTEST, ahead = Move.Flick.FASTEST))
@@ -22,6 +24,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     private fun canMake(move: Move): Boolean = when (move) {
         is Move.Flip -> move == untouched.touches[move.from] || move == untouched.onlyTurn
         is Move.Play -> picking(move.from, move.positions)?.let { move == it.touches[move.to] || move == it.played } == true
+        is Move.Arrange -> false
         is Move.Take -> move == untouched.touches[move.from] || move == untouched.pressed.singleOrNull { it.from == move.from && it.word == move.word } || move == lifting(move.from)?.touches?.get(move.to)
         is Move.Swap -> move == picking(move.from, listOf(move.position))?.takeIf { move.with in it.picking }?.swap(move.with, move.other)
         is Move.Say -> if (move.bid == null) move == (untouched.says + untouched.keys.values).singleOrNull { it.word == move.word } else move == untouched.bids[move.bid] && canChoose(move.bid)

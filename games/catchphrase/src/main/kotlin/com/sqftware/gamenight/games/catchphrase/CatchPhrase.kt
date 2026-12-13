@@ -90,7 +90,7 @@ object CatchPhrase : Game<CatchPhraseState> {
     override val name = "Catch Phrase"
     override val players = 4..16
     override val options = listOf(skips)
-    override val category = GameCategory.SOCIAL
+    override val category = GameCategory.WORDS
     override val hasHands = true
     // Whoever holds the phone has the disc, and its window is blank until they press for a word
     override val isPeeked = false

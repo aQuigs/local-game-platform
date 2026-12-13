@@ -2,8 +2,11 @@ package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,7 +86,10 @@ fun VolumeRow(label: String, volume: Float, tag: String, enabled: Boolean, onCha
     }
 }
 
-/** A few short [choices] side by side, of which one is [chosen]. One that [isGray] can still be touched, to be told why. */
+/** More than this many side by side leave a phone's width too little room for each. */
+private const val MOST_IN_A_ROW = 7
+
+/** A few short [choices] side by side, in as many rows as they need, of which one is [chosen]. One that [isGray] can still be touched, to be told why. */
 @Composable
 fun <T> Choices(
     tag: String,
@@ -96,20 +102,31 @@ fun <T> Choices(
 ) {
     val plain = SegmentedButtonDefaults.colors()
     val gray = plain.copy(inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
+    val rows = choices.chunked(MOST_IN_A_ROW)
+    val isCrowded = rows.size > 1
 
-    // All are as tall as the tallest. The room Material keeps around each to touch it is kept around the row instead, or they would fill it
+    // All in a row are as tall as the tallest. The room Material keeps around each to touch it is kept around the rows instead, or they would fill it
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        SingleChoiceSegmentedButtonRow(modifier.padding(vertical = 4.dp).height(IntrinsicSize.Min)) {
-            choices.forEachIndexed { position, choice ->
-                SegmentedButton(
-                    selected = choice == chosen,
-                    onClick = { onChoose(choice) },
-                    shape = SegmentedButtonDefaults.itemShape(position, choices.size),
-                    modifier = Modifier.fillMaxHeight().testTag("$tag:$choice"),
-                    colors = if (isGray(choice)) gray else plain,
-                ) {
-                    // The row is as narrow as its words allow, so they ask for one line
-                    Text(title(choice), Modifier.width(IntrinsicSize.Max))
+        Column(modifier.then(if (isCrowded) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Min)).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in rows) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    row.forEachIndexed { position, choice ->
+                        SegmentedButton(
+                            selected = choice == chosen,
+                            onClick = { onChoose(choice) },
+                            shape = SegmentedButtonDefaults.itemShape(position, row.size),
+                            modifier = Modifier.fillMaxHeight().testTag("$tag:$choice"),
+                            colors = if (isGray(choice)) gray else plain,
+                            contentPadding = if (isCrowded) PaddingValues(8.dp) else SegmentedButtonDefaults.ContentPadding,
+                            // Two digits and a check mark are wider than one of seven on a small phone
+                            icon = { if (!isCrowded) SegmentedButtonDefaults.Icon(choice == chosen) },
+                        ) {
+                            // The row is as narrow as its words allow, so they ask for one line
+                            Text(title(choice), Modifier.width(IntrinsicSize.Max))
+                        }
+                    }
+                    // A shorter last row keeps to the columns above it
+                    repeat(rows.first().size - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

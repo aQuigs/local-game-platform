@@ -35,6 +35,9 @@ private val horseshoe = PictureSheet(R.drawable.horseshoe)
 private val disc = PictureSheet(R.drawable.disc)
 private val bedroom = PictureSheet(R.drawable.bedroom)
 private val perfection = PictureSheet(R.drawable.perfection)
+private val slides = PictureSheet(R.drawable.slides)
+
+private val pouch = PictureSheet(R.drawable.pouch)
 
 private val Paper = Color(0xFFFAF9F5)
 
@@ -49,6 +52,11 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
 
         Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.rotate(token.turn.toFloat()).pictured(tokens, token.picture))
     }
+}
+
+internal object PouchLook : PieceLook(aspect = 0.4875f, corner = 0.2f, R.plurals.tiles_described) {
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Box(modifier.size(width, width * aspect).pictured(pouch))
 }
 
 internal object PictureCardLook : PieceLook(aspect = 1.5f, corner = 0.06f, R.plurals.pile_described) {
@@ -89,5 +97,6 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.DISC -> pictured(disc)
     PrintedBoard.BEDROOM -> pictured(bedroom)
     PrintedBoard.PERFECTION -> pictured(perfection)
+    PrintedBoard.SLIDES -> pictured(slides)
     PrintedBoard.STUDIO -> studio()
 }

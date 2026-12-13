@@ -150,7 +150,7 @@ class Match<S> private constructor(
      * The match after [seat] makes [move], or null when that is not offered or is stale. A move is stale once its seat has
      * moved, unless this one [standsAlone], or been offered other moves, since the snapshot numbered [seen], as when a second tap
      * lands after the first was played. Seats acting at once do not make each other stale. A move they race to make is good for as long as what
-     * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see.
+     * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see. One of a [Move.Arrange] is good until its seat moves.
      * [took] is how long after that the move was made, where it is known. One that was only a try changes nothing but what is said.
      */
     fun play(seat: Seat, move: Move, seen: Int, took: Duration? = null): Match<S>? {
@@ -189,8 +189,12 @@ class Match<S> private constructor(
     }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */
-    fun accepts(seat: Seat, move: Move, seen: Int): Boolean =
-        moves.getValue(seat).any { it.covers(move) } && seen in maxOf(lastMoved[seat]?.takeUnless { standsAlone(seat, move) } ?: 0, timedFrom(seat, move))..version
+    fun accepts(seat: Seat, move: Move, seen: Int): Boolean {
+        val offered = moves.getValue(seat).firstOrNull { it.covers(move) } ?: return false
+        val since = if (offered is Move.Arrange) 0 else timedFrom(seat, move)
+
+        return seen in maxOf(lastMoved[seat]?.takeUnless { standsAlone(seat, move) } ?: 0, since)..version
+    }
 
     /** As [Game.movesStandAlone]. */
     fun standsAlone(seat: Seat, move: Move): Boolean = game.movesStandAlone && prompts.getValue(seat)[move] != null
