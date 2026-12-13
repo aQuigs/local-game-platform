@@ -59,12 +59,16 @@ internal class HostedMatch(
     private val shown = mutableListOf(clock.markNow())
     private val held = mutableListOf<Held>()
 
+    private val changes = GameLog().apply { add("Dealt", match) }
+
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink {
             override val seat = seat
             override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }) }.distinctUntilChanged(::isNoNews)
 
             override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }
+
+            override val log = changes.lines
 
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
 
@@ -127,10 +131,11 @@ internal class HostedMatch(
     }
 
     private fun make(seat: Seat, move: Move, seen: Int, took: Duration? = null) {
-        current.value.play(seat, move, seen, took)?.let(::reach)
+        current.value.play(seat, move, seen, took)?.let { reach(it, "$seat $move") }
     }
 
-    private fun reach(next: Match<*>) {
+    private fun reach(next: Match<*>, cause: String) {
+        changes.add(cause, next)
         shown += clock.markNow()
         current.value = next
         // What has gone stale is not to keep its seat from moving
@@ -151,7 +156,7 @@ internal class HostedMatch(
                 current.value.timerSince != match.version -> Unit
                 // What was made in time may be as long on its way, and then as long held
                 current.value.isRace && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
-                else -> reach(current.value.timeUp())
+                else -> reach(current.value.timeUp(), "Time up")
             }
         }
 
@@ -162,7 +167,7 @@ internal class HostedMatch(
     private fun goOnward() {
         val match = current.value
 
-        match.onward?.let { next -> goOnAfter(match.pause) { if (current.value === match) reach(next) } }
+        match.onward?.let { next -> goOnAfter(match.pause) { if (current.value === match) reach(next, "By itself") } }
     }
 
     private fun goOnAfter(pause: Duration, next: () -> Unit) = pace.after(pause) { synchronized(lock) { if (!isPutAway()) next() } }

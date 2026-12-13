@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +57,7 @@ import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.ChatButton
+import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -144,6 +146,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
     val fresh = orders?.fresh ?: remember { FreshHands() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val leave = {
         when (role) {
@@ -207,7 +211,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 },
                 Modifier.insideRail(),
                 menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
-                    MenuItem(if (role is Role.Host) R.string.table_end else R.string.leave, leave),
+                    listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(if (role is Role.Host) R.string.table_end else R.string.leave, leave)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->
                     {

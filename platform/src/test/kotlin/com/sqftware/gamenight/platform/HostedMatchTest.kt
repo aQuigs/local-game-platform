@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.takes
+import com.sqftware.gamenight.table.taking
 import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -77,6 +78,20 @@ class HostedMatchTest {
         first.take(2, seen = 7)
 
         assertEquals(0, first.snapshots.first().version)
+    }
+
+    @Test
+    fun theLogHasEveryStateAndWhatLedToItButNothingRefused() {
+        first.take(2, seen = 0)
+        first.take(1, seen = 1)
+        second.take(1, seen = 1)
+
+        val log = listOf(
+            "0 Dealt: ${Countdown.State(left = 10, Seat(0), players = 2)}",
+            "1 ${Seat(0)} ${taking(2)}: ${Countdown.State(left = 8, Seat(1), players = 2)}",
+            "2 ${Seat(1)} ${taking(1)}: ${Countdown.State(left = 7, Seat(0), players = 2)}",
+        )
+        links.forEach { assertEquals(log, it.log?.toList()) }
     }
 
     @Test
