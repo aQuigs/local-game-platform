@@ -315,7 +315,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             }
 
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? 'small' : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''}`;
+            const marked = `cell ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''}`;
             const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;

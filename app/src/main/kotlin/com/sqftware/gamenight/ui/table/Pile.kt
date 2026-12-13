@@ -265,7 +265,7 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
     }
 
     return offset(y = if (whole.lifted && !pile.kind.look.isFilling) -Lift else 0.dp)
-        .then(if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed) Modifier.ringed(whole, pile, card) else Modifier)
+        .then(if (pile.isLoose) Modifier.dotted() else if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
 }
@@ -297,6 +297,8 @@ private val WashEdge = Color(0xFF4A2A00)
 
 private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 
+private fun Modifier.dotted() = drawBehind { drawCircle(Color.White, size.width * 0.12f, alpha = 0.35f) }
+
 /** As its look has it, where it lies. */
 internal val PileView.cut: Shape? get() = kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
 
@@ -315,6 +317,9 @@ private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpri
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
+
+/** Whether pieces from a hand are laid in it with no board under them, where they can go nearly anywhere and only a hint of that leaves them in sight. */
+private val PileView.isLoose get() = isWashed && kind.look.rack != null
 
 /** Whether there may be pieces of other piles between its own, so that each of those is touched and read out for the whole of it. */
 internal val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place is PilePlace.Around && pieces.isNotEmpty()
@@ -359,7 +364,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
-            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
+            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         speaks = step == 0 && face == piece && (piece != null || playable) && !under,
