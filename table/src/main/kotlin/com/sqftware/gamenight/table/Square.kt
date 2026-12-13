@@ -8,7 +8,19 @@ data class Square(val column: Int, val row: Int) {
     /** On a checkered board, which has a dark one at the left of the near side. */
     val isDark: Boolean get() = (column + row) % 2 == 0
 
+    val beside: List<Square> get() = listOf(toward(1, 0), toward(-1, 0), toward(0, 1), toward(0, -1))
+
     fun toward(across: Int, up: Int, by: Int = 1) = Square(column + across * by, row + up * by)
+
+    /** This and all that can be reached from it, by way of others [beside] each other that are [inIt]. */
+    fun region(inIt: (Square) -> Boolean): Set<Square> {
+        val found = linkedSetOf(this)
+        val next = ArrayDeque(found)
+
+        while (next.isNotEmpty()) next.removeFirst().beside.filterTo(next) { inIt(it) && found.add(it) }
+
+        return found
+    }
 
     /** Every square that way from this one, on past the edge of any board. */
     fun line(across: Int, up: Int): Sequence<Square> = generateSequence(toward(across, up)) { it.toward(across, up) }

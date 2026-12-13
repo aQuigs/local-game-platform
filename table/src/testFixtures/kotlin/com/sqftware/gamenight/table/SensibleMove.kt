@@ -20,6 +20,7 @@ fun <S> Match<S>.next(random: Random): Match<S>? =
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
  * It flicks nearly straight ahead.
+ * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
@@ -42,6 +43,13 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     fun Move.chosen() = if (this is Move.Play && most != null) choosing(seen.getValue(from), random) else this
 
     val cells = view.piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { pile.id to it.row } }.toMap()
+    val arrange = moves.firstNotNullOfOrNull { it as? Move.Arrange }
+    if (arrange != null) {
+        val others = if (random.nextInt(400) == 0) moves - arrange else moves.filter { it is Move.Say && it !in endings }
+
+        return others.randomOrNull(random) ?: laying(arrange, random)
+    }
+
     val settled = moves.filterNot { it is Move.Swap || it is Move.Flip && it.from in cells }
     if (settled.isNotEmpty() && settled.size < moves.size && random.nextBoolean()) {
         return settled.random(random)
@@ -85,6 +93,16 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         is Move.Flick -> move.copy(aside = random.nextInt(-300, 300), ahead = random.nextInt(1_000, 4_000))
         else -> move?.chosen()
     }
+}
+
+/** Mostly a piece of its hand, beside one that lies on the table if any does, and now and then one to a pile off the table. */
+private fun Snapshot.laying(arrange: Move.Arrange, random: Random): Move.Play {
+    val cells = view.piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { pile.id to it } }.toMap()
+    val filled = view.piles.filter { it.pieces.isNotEmpty() }.mapNotNull { cells[it.id] }
+    val plays = arrange.plays
+    val laid = plays.filter { it.from !in cells && cells[it.to]?.let { to -> filled.any { abs(it.column - to.column) + abs(it.row - to.row) == 1 } } == true }
+
+    return (if (random.nextInt(20) == 0) plays.filter { it.to !in cells } else laid).ifEmpty { plays }.random(random)
 }
 
 private val endings = EarlyEnd.entries.flatMap { listOf(it.ask, it.yes) }

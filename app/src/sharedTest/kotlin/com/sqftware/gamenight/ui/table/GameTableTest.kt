@@ -570,11 +570,11 @@ class GameTableTest {
     @Test
     fun cardsInTheMiddleLieInFrontOfTheirSeats() {
         val four = HandTable(4)
-        val view = four.seats.fold(War.start(players = 4, Rules.DEFAULT, seed = 1)) { state, seat -> War.play(state, seat, Move.Flip(War.deck(seat), War.faceUp(seat))) }.let { War.view(it, ann) }
+        val view = four.seats.fold(War.start(players = 4, Rules.DEFAULT, seed = 1)) { state, seat -> War.play(state, seat, Move.Flip(War.deck(seat), War.played(seat))) }.let { War.view(it, ann) }
         val seats = four.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
         compose.show { GameTable(TableUi(view, seats, emptyMap()), onMove = { _, _ -> }) }
         fun place(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).fetchSemanticsNode().boundsInRoot
-        val played = four.seats.map { place(War.faceUp(it)) }
+        val played = four.seats.map { place(War.played(it)) }
         val decks = four.seats.map { place(War.deck(it)) }
 
         assertEquals("in seat order", played.drop(1), played.drop(1).sortedBy { it.left })

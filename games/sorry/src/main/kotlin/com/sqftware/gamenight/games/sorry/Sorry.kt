@@ -69,7 +69,7 @@ object Sorry : Game<SorryState> {
     override val options = listOf(pawns)
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 81
+    override val wire = 82
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to get all ${if (rules[pawns] == 4) "four" else "three"} of your pawns from Start to Home.",

@@ -126,7 +126,7 @@ fun HomeScreen(
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleSmall)
-            for (many in 2..MANY) {
+            for (many in 1..MANY) {
                 val isChosen = many == playing
 
                 FilterChip(isChosen, onClick = { onPlaying(many.takeUnless { isChosen }) }, label = { Text(if (many == MANY) stringResource(R.string.home_or_more, many) else "$many") })

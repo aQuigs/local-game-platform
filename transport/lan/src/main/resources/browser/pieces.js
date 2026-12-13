@@ -491,18 +491,21 @@ const drawAlike = (name) => (pile, position, looks = '', onclick = undefined) =>
 // As many as the app's LetterTileFace has
 const WOODS = 4;
 
-/** As the app's LetterTileFace. On a board, its cell is clicked for it. */
+/** As the app's LetterTileFace, of wood or plastic. On a board, its cell is clicked for it. */
 function drawLetterTile(pile, position, looks = '', onclick = undefined) {
     const { letter, points } = pile.pieces[position] ?? {};
-    const wood = (letter?.charCodeAt(0) ?? 0) % WOODS;
+    const made = pile.kind === 'IVORY_TILE' ? 'ivory' : `wood-${(letter?.charCodeAt(0) ?? 0) % WOODS} ${points ? '' : 'blank'}`;
 
-    return h(onclick ? 'button' : 'div', { class: `card man letter-tile wood-${wood} ${points ? '' : 'blank'} ${looks}`, onclick, 'aria-label': LOOKS.LETTER_TILE.spoken(pile.pieces[position]), ...followed(pile, letter) },
+    return h(onclick ? 'button' : 'div', { class: `card man letter-tile ${made} ${looks}`, onclick, 'aria-label': LOOKS[pile.kind].spoken(pile.pieces[position]), ...followed(pile, letter) },
         letter && h('b', {}, letter), points > 0 && h('small', {}, `${points}`),
     );
 }
 
 const drawBag = (pile, position, looks = '', onclick = undefined) =>
     h(onclick ? 'button' : 'div', { class: `card bag ${looks}`, onclick, 'aria-label': 'bag of tiles', ...followed(pile) }, carved('BAG'));
+
+const drawPouch = (pile, position, looks = '', onclick = undefined) =>
+    h(onclick ? 'button' : 'div', { class: `card pouch ${looks}`, onclick, 'aria-label': 'pouch of tiles', ...followed(pile) });
 
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
@@ -549,7 +552,9 @@ export const LOOKS = {
     PAD: { pile: '' },
     LETTER_DIE: { pile: '' },
     LETTER_TILE: { draw: drawLetterTile, pile: 'racked wooden', pick: 'Pick a tile', isRacked: true, isShuffled: true, spoken: (tile) => (!tile ? 'hidden tile' : tile.letter ? `${tile.letter} for ${tile.points}` : 'blank tile') },
+    IVORY_TILE: { draw: drawLetterTile, pile: 'racked wooden ivories', aspect: 1, pick: 'Pick a tile', isRacked: true, isShuffled: true, spoken: (tile) => tile?.letter ?? 'hidden tile' },
     BAG: { draw: drawBag, pile: 'bags' },
+    POUCH: { draw: drawPouch, pile: 'pouches' },
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];

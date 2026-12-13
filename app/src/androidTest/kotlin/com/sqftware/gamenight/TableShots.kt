@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.bananagrams.Bananagrams
+import com.sqftware.gamenight.games.bananagrams.BananagramsState
+import com.sqftware.gamenight.games.bananagrams.Grid
+import com.sqftware.gamenight.games.bananagrams.Hand as Tiles
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
@@ -97,9 +101,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sleeper
 import com.sqftware.gamenight.table.Sleeper.Rest
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.letterGrid
+import com.sqftware.gamenight.table.letterTilesOf
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
@@ -279,15 +286,18 @@ class TableShots {
 
     @Test
     fun battlesAndWars() {
-        fun staked(state: WarState) = state.contenders.seats.maxOf { state.table[War.faceDown(it)].size }
+        fun laid(state: WarState) = state.contenders.seats.maxOf { state.table[War.played(it)].size }
+        val oneWar = 1 + War.stakeOption.default + 1
+        val twoWars = oneWar * 2 - 1
 
         val seen = mapOf<String, (WarState) -> Boolean>(
             "battle" to { state -> state.toFlip.size == 1 && state.fighting.size == state.contenders.players },
             "won" to { state -> state.winner != null },
-            "stake" to { state -> state.winner == null && state.table[War.faceDown(Seat(0))].size == 2 },
-            "war" to { state -> staked(state) > 0 && state.winner == null && state.toFlip.size == 1 },
-            "war-over" to { state -> staked(state) > 0 && state.ended != null },
-            "two-wars-over" to { state -> staked(state) > War.stakeOption.default && state.ended != null },
+            "stake" to { state -> state.winner == null && state.table.covered(War.played(Seat(0))).size == 2 },
+            "war" to { state -> laid(state) == oneWar && state.toFlip.size == 1 },
+            "war-over" to { state -> laid(state) == oneWar && state.ended != null },
+            "two-wars" to { state -> laid(state) == twoWars && state.toFlip.size == 1 },
+            "two-wars-over" to { state -> laid(state) == twoWars && state.ended != null },
         )
 
         for (players in listOf(2, 4)) {
@@ -702,6 +712,33 @@ class TableShots {
 
         showSetup(Hangman, rules)
         compose.shoot("hangman-setup")
+    }
+
+    @Test
+    fun aCrosswordOfBananagrams() {
+        fun grid(vararg rows: String) = Grid().with(letterGrid(*rows, at = Square(3, -2)))
+
+        fun shoot(name: String, hands: List<Tiles>, caller: Seat? = null, picked: Int? = null) {
+            val state = BananagramsState(Rules.DEFAULT, hands, letterTilesOf("EEIOTRS"), isSplit = true, caller = caller).let { Bananagrams.onward(it) ?: it }
+            val ann = Seat(0)
+
+            show(HandTable(hands.size, ann), listOf(WrittenLink(ann, Bananagrams.view(state, ann), Bananagrams.legalMoves(state, ann), toAct = emptySet())), host, game = Bananagrams)
+            picked?.let { pick(Bananagrams.hand(ann), it) }
+            compose.shoot("bananagrams-$name")
+        }
+
+        val done = Tiles(emptyList(), grid("..PLAY", "F.E...", "A.E...", "SPLIT.", "T...H.", "...WIN", "....N.", "....K."))
+        val begun = Tiles(letterTilesOf("QUIETLYGROWNBEAD"), grid("CAT", "O..", "W.."))
+        val behind = Tiles(letterTilesOf("QUIETLYGROWNBEADSOFJAMANDHONEYTOASTS"))
+
+        shoot("begun", listOf(begun, behind), picked = 3)
+        shoot("done", listOf(done, behind))
+        shoot("rotten", listOf(begun, Tiles(emptyList(), grid("CTA", "O..", "W.."))) + List(6) { Tiles(emptyList(), out = "Rotten banana") }, caller = Seat(1))
+
+        window = DpSize(360.dp, 640.dp)
+        shoot("behind-small", listOf(behind, done))
+        shoot("wide-small", listOf(Tiles(letterTilesOf("QUIET"), grid("COUNTERCLOCKWISELY")), done), picked = 2)
+        window = null
     }
 
     @Test
