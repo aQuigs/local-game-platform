@@ -180,4 +180,16 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
 
         assertFalse(found.timeUp().accepts(bea, Boggle.write.copy(text = "TIN"), found.version))
     }
+
+    @Test
+    fun aPlayerAloneScoresEveryWordAndIsToldInHowManyRounds() {
+        val alone = shaken().copy(scores = mapOf(setOf(ann) to 48), shaker = ann)
+        val first = alone.write(ann, "TIN").timeUp()
+        assertEquals(listOf(Written("TIN"), Written("YOU MISSED ANGSTIEST")), first.paper(ann))
+        assertEquals("", Boggle.view(first, ann).ask)
+
+        val over = first.say(ann, nextRound).copy(tray = alone.tray).write(ann, "STAR").timeUp().say(ann, Boggle.finish)
+        assertEquals(Notice("You end with a score of 50 after 2 rounds"), Boggle.view(over, ann).notice)
+        assertEquals(listOf(setOf(ann)), Boggle.outcome(over)?.places)
+    }
 }

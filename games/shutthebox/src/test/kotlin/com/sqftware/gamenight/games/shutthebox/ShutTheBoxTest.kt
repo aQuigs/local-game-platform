@@ -171,4 +171,12 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
 
     @Test
     fun aMoveIsSettledByItself() = assertEquals(Stage.SHUTTING, ShutTheBox.making(turn(), ann, roll).stage)
+
+    @Test
+    fun aPlayerAloneIsToldTheirScoreOrThatTheyShutTheBox() {
+        fun ended(vararg up: Int) = checkNotNull(ShutTheBox.onward(ShutTheBox.start(1, Rules.DEFAULT, seed = 1).copy(up = up.toSet()).rolling(2, 6).run { if (stage == Stage.SHUTTING) touching(*up) else this }))
+
+        assertEquals(listOf("You end with a score of 10", "You shut the box!"), listOf(ended(1, 9), ended(3, 5)).map { ShutTheBox.view(it, ann).notice?.text })
+        assertEquals(Outcome(listOf(setOf(ann))), ShutTheBox.outcome(ended(1, 9)))
+    }
 }

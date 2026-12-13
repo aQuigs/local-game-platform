@@ -70,7 +70,7 @@ object Yahtzee : Game<YahtzeeState> {
     val extrasOption = RuleOption.Switch("yahtzee.extras", "Bonus for extra Yahtzees", default = true)
 
     override val name = "Yahtzee"
-    override val players = 2..6
+    override val players = 1..6
     override val options = listOf(extrasOption)
     override val medium = PieceKind.DIE
     override val hasHands = false
@@ -85,7 +85,7 @@ object Yahtzee : Game<YahtzeeState> {
     private val positions = List(5) { it }
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
-        "Have the most points once everyone has filled their column of the score sheet.",
+        "Have the most points once everyone has filled their column of the score sheet. You can also play alone, for the best total you can get.",
         "On your turn, roll the five dice. Tap any you want to keep, then roll the rest again, up to three rolls in all.",
         "Then choose a line of the sheet to score your dice on. You use each line once, so when nothing fits, you have to take a 0 somewhere.",
         "Ones to Sixes score the total of that number alone. Get ${Scored.ENOUGH} or more from those six lines, such as three of each, and you get a bonus of ${Scored.BONUS}.",
@@ -100,8 +100,9 @@ object Yahtzee : Game<YahtzeeState> {
         val random = Random(seed)
         val first = seats(players).random(random)
         val unrolled = positions.map { Die(Die.faces.first) }
+        val said = if (players == 1) Notice("Roll the dice") else Notice("rolls first", first)
 
-        return YahtzeeState(seats(players).associateWith { Scored() }, first, random.nextLong(), unrolled, positions.map { 0 }, rules[extrasOption], Notice("rolls first", first))
+        return YahtzeeState(seats(players).associateWith { Scored() }, first, random.nextLong(), unrolled, positions.map { 0 }, rules[extrasOption], said)
     }
 
     override fun choices(state: YahtzeeState, seat: Seat): List<Choice<YahtzeeState>> {
@@ -123,7 +124,7 @@ object Yahtzee : Game<YahtzeeState> {
         val faded = if (state.isRolled) emptySet() else positions.toSet()
         val pile = PileView(dice, "", PileLayout.ROW, state.dice, kind = PieceKind.DIE, faded = faded, rolls = state.rolls)
 
-        return TableView(listOf(pile), outcome(state)?.lastWord() ?: state.said, sheet = state.sheet())
+        return TableView(listOf(pile), outcome(state)?.lastWord(with = "${state.scored.values.first().total} points") ?: state.said, sheet = state.sheet())
     }
 
     private fun YahtzeeState.sheet(): Sheet {
