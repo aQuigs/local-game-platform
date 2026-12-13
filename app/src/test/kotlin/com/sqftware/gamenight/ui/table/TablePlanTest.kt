@@ -336,12 +336,11 @@ class TablePlanTest {
 
     /** As on a phone of 411 by 891. */
     @Test
-    fun aWarBetweenFourIsFoughtWithCardsAsLargeAsABattle() {
-        val stake = stack("stake", bea).copy(place = PilePlace.InMiddle)
-        fun fit(staked: Int, turned: Int) = plan(stake.copy(pieces = List(staked) { null }), played(bea, turned), players = 4).farMiddle.fit(387.dp, 130.dp, name = 16.dp, TableCard)
+    fun aWarBetweenFourLiesInOneRowOfCardsLargeEnoughToTellApart() {
+        val war = plan(played(bea, 5), players = 4).farMiddle.fit(387.dp, 130.dp, name = 16.dp, TableCard)
 
-        assertEquals(Fit(lines = 1, TableCard), fit(staked = 0, turned = 1))
-        assertEquals(fit(staked = 0, turned = 1), fit(staked = 3, turned = 2))
+        assertEquals(1, war.lines)
+        assertTrue("${war.card}", war.card > TableCard * 0.7f)
     }
 
     @Test

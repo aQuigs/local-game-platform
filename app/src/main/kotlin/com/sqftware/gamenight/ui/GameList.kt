@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
@@ -34,19 +32,24 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -55,8 +58,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
@@ -65,7 +68,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import kotlin.math.absoluteValue
 import kotlin.math.sign
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** The [games] to pick from, under [CategoryTabs]. One for which [canPick] is false is grayed out. */
@@ -124,30 +126,31 @@ fun <T> CategoryTabs(
     }
     val tabs = if (categories.size > 1) listOfNotNull(front) + categories else categories
     val pager = rememberPagerState(tabs.indexOfFirst { it.category == category }.takeIf { it >= 0 } ?: (tabs.size - categories.size)) { tabs.size }
-    val top = remember { BringIntoViewRequester() }
-    // Over the tabs, which would fade at the edge of the page
-    val clear = with(LocalDensity.current) { Rect(0f, -Fade.toPx(), 1f, 0f) }
     val current by rememberUpdatedState(tabs)
+    var opened by remember { mutableStateOf(tabs.getOrNull(pager.currentPage)?.called) }
+    val view = LocalPageView.current
+    var top by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pager) {
-        snapshotFlow { current.getOrNull(pager.settledPage)?.category }.drop(1).collect {
-            it?.let(onCategory)
-            // Swiped from far down another, it would open in its middle
-            top.bringIntoView(clear)
+        snapshotFlow { current.getOrNull(pager.settledPage) }.collect { tab ->
+            if (tab != null && tab.called != opened) {
+                opened = tab.called
+                view.backTo(top)
+                tab.category?.let(onCategory)
+            }
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.onGloballyPositioned { top = view.topOf(it) }, Arrangement.spacedBy(8.dp)) {
         if (tabs.size > 1) {
-            TabRow(tabs.map { it.called }, pager, Modifier.bringIntoViewRequester(top))
+            TabRow(tabs.map { it.called }, pager)
         }
 
-        val heights = remember { mutableMapOf<Int, Int>() }
+        val heights = remember { mutableStateMapOf<Int, Int>() }
 
         HorizontalPager(
             pager,
-            // For a swipe under a few games to count too
-            Modifier.fillMaxWidth().fillingPage().asTallAsOpen(pager, heights),
+            Modifier.fillMaxWidth().keepingPlace(pager, heights),
             pageSpacing = Gap,
             verticalAlignment = Alignment.Top,
             // It stays open as others come and go before it
@@ -155,7 +158,8 @@ fun <T> CategoryTabs(
         ) { page ->
             val tab = tabs[page]
 
-            Box(Modifier.onSizeChanged { heights[page] = it.height }) {
+            // Where the tabs are out of view, it comes in from the side where it will be under them once it is open
+            Box(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }) {
                 if (tab.starred.isEmpty() && tab.games.isEmpty()) Caption(tab.none) else Grid(tab.starred, tab.games, nameOf, tab.tile)
             }
         }
@@ -164,11 +168,11 @@ fun <T> CategoryTabs(
 
 /** The tabs of a [pager], each by what it is [called]. It keeps the open one in its middle, with those on either side in view. */
 @Composable
-private fun TabRow(called: List<String>, pager: PagerState, modifier: Modifier) {
+private fun TabRow(called: List<String>, pager: PagerState) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
 
-    Box(modifier) {
+    Box {
         PrimaryScrollableTabRow(
             pager.targetPage,
             Modifier.fadingEdges(scroll, Orientation.Horizontal),
@@ -195,14 +199,30 @@ private fun TabRow(called: List<String>, pager: PagerState, modifier: Modifier) 
 @Composable
 private fun MoreTabs(modifier: Modifier) = Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
 
-/** As tall as the page that is open, of these [heights], and on the way to another between the two, rather than as tall as the taller until it is there. */
-private fun Modifier.asTallAsOpen(pager: PagerState, heights: Map<Int, Int>) = layout { measurable, constraints ->
-    val pages = measurable.measure(constraints)
-    val toNext = pager.currentPageOffsetFraction
-    val open = heights[pager.currentPage] ?: 0
-    val next = heights[pager.currentPage + toNext.sign.toInt()] ?: open
+/**
+ * As tall as the page that is open, of these [heights], and on the way to another between the two. It is taller where the screen would otherwise
+ * scroll back by itself, as from many games to a few. Swipes count in all of it that is in view, under the games too.
+ */
+@Composable
+private fun Modifier.keepingPlace(pager: PagerState, heights: Map<Int, Int>): Modifier {
+    val view = LocalPageView.current
+    var top by remember { mutableIntStateOf(0) }
+    // Derived, for a scroll to lay it out again only where that changes its height
+    val height by remember(pager, view) {
+        derivedStateOf {
+            val toNext = pager.currentPageOffsetFraction
+            val open = heights[pager.currentPage] ?: 0
+            val next = heights[pager.currentPage + toNext.sign.toInt()] ?: open
 
-    layout(pages.width, constraints.constrainHeight(lerp(open, next, toNext.absoluteValue))) { pages.place(0, 0) }
+            maxOf(lerp(open, next, toNext.absoluteValue), view.heightToStay(top))
+        }
+    }
+
+    return onGloballyPositioned { top = view.topOf(it) }.layout { measurable, constraints ->
+        val pages = measurable.measure(constraints.copy(minHeight = view.height))
+
+        layout(pages.width, height) { pages.place(0, 0) }
+    }
 }
 
 private val Gap = 8.dp
