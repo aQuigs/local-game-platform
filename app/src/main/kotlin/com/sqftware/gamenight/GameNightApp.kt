@@ -69,7 +69,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
     // Afresh as the reminder changes too, which may be during a turn
     LaunchedEffect(model.screen, model.cues.reminder) {
-        model.tableCues.follow(model.screen.games, cues)
+        model.tableCues.follow(model.screen.games, cues, ticks = model.screen.hasMusic)
     }
 
     LaunchedEffect(model.screen) { model.told.follow(model.screen.games) }
@@ -220,7 +220,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 
     WithSettings(model) {
         if (game.isPassedAround) {
-            PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.hasHands) onlookers else emptyList()) }
+            PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.isPeeked) onlookers else emptyList()) }
         } else {
             table(screen.links, emptyList())
         }

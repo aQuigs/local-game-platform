@@ -79,6 +79,7 @@ import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
+import com.sqftware.gamenight.ui.pieces.LocalTicks
 import com.sqftware.gamenight.ui.pieces.SuitMark
 import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -128,7 +129,7 @@ fun GameTable(
     racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck) {
+) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks) {
     val plan = TablePlan(ui.view, ui.seats, order, racks)
     val touches = rememberTouches(ui, onMove)
     val drawn = LocalFlight.current.drawn
@@ -303,7 +304,7 @@ private val Smallest = 12.dp
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
     facts.isEmpty() || deck in Print.sheets -> 1
-    board != null -> if (plan.isTight && plan.farRows.size > 1) 1 else 2
+    board != null -> if (plan.farRows.size > 1) 1 else 2
     else -> strip.groups.size / 2 + 1
 }
 

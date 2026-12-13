@@ -230,8 +230,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     val isLaid = printed == null && cells.keys.all { it.shade == Shade.BARE && it.dye == null }
 
     val ground = when {
-        // A mat has no frame, and bare table beside it
-        printed == PrintedBoard.CARDMAT -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed) }
+        printed?.isFramed == false -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed) }
         printed != null -> Ground(Ridge, aspect = 1f) { Modifier.pictured(printed) }
         slant != null -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
         isLaid -> Ground(Color.Transparent, frame = 0.dp)

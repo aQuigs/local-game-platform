@@ -22,7 +22,7 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
 
-private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 5)
+private val tokens = PictureSheet(R.drawable.tokens, columns = 6, rows = 6)
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 4)
 private val back = PictureSheet(R.drawable.picturecardback)
 private val mansion = PictureSheet(R.drawable.mansion)
@@ -30,6 +30,8 @@ private val streets = PictureSheet(R.drawable.streets)
 private val world = PictureSheet(R.drawable.world)
 private val road = PictureSheet(R.drawable.road)
 private val cardmat = PictureSheet(R.drawable.cardmat)
+private val horseshoe = PictureSheet(R.drawable.horseshoe)
+private val disc = PictureSheet(R.drawable.disc)
 
 private val Paper = Color(0xFFFAF9F5)
 
@@ -80,5 +82,7 @@ internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.WORLD -> pictured(world)
     PrintedBoard.ROAD -> pictured(road)
     PrintedBoard.CARDMAT -> pictured(cardmat)
+    PrintedBoard.HORSESHOE -> pictured(horseshoe)
+    PrintedBoard.DISC -> pictured(disc)
     PrintedBoard.STUDIO -> studio()
 }
