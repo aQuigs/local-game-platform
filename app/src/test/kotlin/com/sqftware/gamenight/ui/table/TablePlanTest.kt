@@ -89,6 +89,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun manySeatsOverABoardAndAHandTakeTwoRowsEvenSo() {
+        fun rows(players: Int) = plan(hand(ann, seven), stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN)), players = players).farRows.map { it.groups.size }
+
+        assertEquals(listOf(7), rows(8))
+        assertEquals(listOf(5, 6), rows(12))
+    }
+
+    @Test
     fun onlyFarSeatsPlayedHereAreReadFromAcrossTheTable() {
         assertEquals(listOf(true), plan(here = setOf(0, 1)).farTable.groups.map { it.turned })
         assertEquals(listOf(false), plan(here = setOf(0)).farTable.groups.map { it.turned })

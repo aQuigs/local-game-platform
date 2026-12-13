@@ -16,6 +16,9 @@ data class Square(val column: Int, val row: Int) {
     /** This one and those in line with it, along one way and back, for as long as each [isIn]. */
     fun along(across: Int, up: Int, isIn: (Square) -> Boolean): List<Square> = line(-across, -up).takeWhile(isIn).toList().reversed() + this + line(across, up).takeWhile(isIn)
 
+    /** The lines [along] every way there is: across, up and both diagonals. */
+    fun lines(isIn: (Square) -> Boolean): List<List<Square>> = listOf(1 to 0, 0 to 1, 1 to 1, 1 to -1).map { (across, up) -> along(across, up, isIn) }
+
     /** As a pile at [place] on a board, with one [piece] on it at most. */
     fun holding(piece: Piece?, kind: PieceKind, place: PilePlace.Cell, glow: Glow? = null) = holding(listOfNotNull(piece), kind, place, glow)
 

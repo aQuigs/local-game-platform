@@ -79,6 +79,10 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     LETTER_DIE(isRolled = true),
 
     STONE,
+
+    /** To mark a space with, by its color. */
+    CHIP,
+
     SOLDIER,
     MARBLE,
 

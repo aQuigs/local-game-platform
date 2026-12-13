@@ -14,6 +14,7 @@ const MOVED = {
     PIN_MOVED: ['PIN'],
     STONE_MOVED: ['STONE'],
     MARBLE_MOVED: ['MARBLE'],
+    CHIPS_MOVED: ['CHIP'],
     PEN_USED: ['PAPER'],
 };
 

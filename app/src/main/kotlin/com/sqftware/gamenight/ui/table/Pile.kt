@@ -271,6 +271,9 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
 private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
     if (!whole.isRinged) return this
 
+    val gold = LocalTableColors.current.playable
+    if (pile.kind.look.isMarker) return background(gold.copy(alpha = 0.32f)).ringed(Ring * 1.5f, gold, corner = 0.dp, inset = Ring * 0.75f)
+
     val inset = when {
         (pile.place as? PilePlace.Cell)?.isTriangle == true -> Ring * 2
         pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK && !pile.isFilled -> card * (1 / IN_SQUARE - 1) / 2
@@ -279,7 +282,7 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
     // A hollow is as round as can be
     val corner = if (pile.isHollow) 3f else pile.kind.look.corner
 
-    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, LocalTableColors.current.playable, card * corner, inset, pile.outline)
+    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, gold, card * corner, inset, pile.outline)
 }
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */

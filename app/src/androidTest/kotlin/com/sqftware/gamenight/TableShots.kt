@@ -49,6 +49,7 @@ import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
+import com.sqftware.gamenight.games.sequence.Sequence as SequenceGame
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.skipbo.SkipBo
@@ -72,6 +73,7 @@ import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -438,6 +440,18 @@ class TableShots {
 
         pick(SkipBo.hand(two.me), 0)
         compose.shoot("skip-bo-pick")
+    }
+
+    @Test
+    fun aTurnOfSequence() {
+        for (players in listOf(2, 6, 12)) {
+            val table = HandTable(players)
+            val now = SequenceGame.shoot(table, "sequence-$players") { now -> now.view.piles.any { it.glow[0] == Glow.WON } && now.moves.any { it is Move.Play && it.to.name != "discard" } }
+            val move = now.moves.filterIsInstance<Move.Play>().first { it.to.name != "discard" }
+
+            pick(move.from, move.positions.single())
+            compose.shoot("sequence-$players-pick")
+        }
     }
 
     @Test

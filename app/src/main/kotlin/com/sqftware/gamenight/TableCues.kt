@@ -89,6 +89,7 @@ private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
     PieceKind.MARBLE -> Cue.MARBLE_MOVED
+    PieceKind.CHIP -> Cue.CHIPS_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN

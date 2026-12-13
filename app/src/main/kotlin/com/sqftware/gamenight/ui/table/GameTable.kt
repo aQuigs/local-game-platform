@@ -151,7 +151,7 @@ fun GameTable(
         }
 
         val groups = strip.groups
-        val lines = minOf(ui.view.linesOver(strip), most)
+        val lines = minOf(ui.view.linesOver(strip, plan), most)
         // No wider than over the longest row, so that what is said over each is as large
         val share = groups.size / plan.farRows.last().groups.size.toFloat()
 
@@ -168,7 +168,7 @@ fun GameTable(
 
                 val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
         }
     }
@@ -301,9 +301,9 @@ private val Smallest = 12.dp
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
  * cards that are all picture need all of it.
  */
-private fun TableView.linesOver(strip: Strip) = when {
+private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
     facts.isEmpty() || deck in Print.sheets -> 1
-    board != null -> 2
+    board != null -> if (plan.isTight && plan.farRows.size > 1) 1 else 2
     else -> strip.groups.size / 2 + 1
 }
 
@@ -331,7 +331,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
 
     BoxWithConstraints(modifier) {
         val lines = plan.aside.size + if (hasFacts) 1 else 0
-        val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.height() + print * ui.view.linesOver(strip) + Gap }
+        val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.height() + print * ui.view.linesOver(strip, plan) + Gap }
         // Rows of cards fill the table, with no slack for a second line to take
         val wordLines = if (plan.farRows.size > 2) 2 else 1
         val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
