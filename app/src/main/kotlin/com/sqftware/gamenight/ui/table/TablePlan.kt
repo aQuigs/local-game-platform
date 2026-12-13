@@ -316,10 +316,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far
 
-    /** Whether the names across the table have little room. */
-    val isCrowded: Boolean = across.size > ABREAST
+    private val isCrowded = across.size > ABREAST
 
-    /** Whether they are in one row even so, and share what the table's corners take of its width. */
+    /** Whether those across the table are in one row however many they are, and share what the table's corners take of its width. */
     val sharesCorners: Boolean = isCrowded && board?.isLaid == false
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat

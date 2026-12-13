@@ -70,8 +70,16 @@ interface Cues {
 
     fun vibrate(cue: Cue)
 
+    /** Calls a player who has the game out of sight just then back to it for their turn, until [callOff]. */
+    fun call()
+
+    fun callOff()
+
     /** Has every sound start at once, rather than after the device has woken to make it, until this is canceled. */
     suspend fun standBy(): Nothing
+
+    /** Keeps the device from sleeping through [wait], as for a reminder. */
+    suspend fun stayAwake(wait: suspend () -> Unit)
 }
 
 /**

@@ -91,7 +91,7 @@ fun Lanes(lanes: List<Lane>, view: TableView, touches: Map<PileId, Touch>, modif
 /** Whose lane it is and how that seat stands, as large as there is room for on so many [lines]. */
 @Composable
 private fun LaneName(lane: Lane, view: TableView, lines: Int, modifier: Modifier) {
-    val waits = LocalTableColors.current.playable
+    val colors = LocalTableColors.current
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     val seat = lane.seat
     val name = seat?.name ?: lane.chain.label
@@ -102,9 +102,10 @@ private fun LaneName(lane: Lane, view: TableView, lines: Int, modifier: Modifier
         Text(
             buildAnnotatedString {
                 if (seat?.toAct == true) {
-                    withStyle(SpanStyle(waits)) { append("● ") }
+                    withStyle(SpanStyle(colors.cardInk, fontWeight = FontWeight.Bold, background = colors.playable)) { append("$UNBROKEN$name$UNBROKEN") }
+                } else {
+                    append(name)
                 }
-                withStyle(SpanStyle(fontWeight = if (seat?.toAct == true) FontWeight.Bold else FontWeight.Normal)) { append(name) }
                 if (facts.isNotEmpty()) {
                     withStyle(SpanStyle(soft)) { append("${if (lines == 1) " " else "\n"}${facts.joinToString("$UNBROKEN· ")}") }
                 }

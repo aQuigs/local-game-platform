@@ -12,7 +12,10 @@ import com.sqftware.gamenight.platform.Stay
 
 private const val TAG = "TableService"
 private const val NOTICE = "notice"
-private const val NOTICE_ID = 1
+
+// Side by side, since a notice takes the place of another with its number
+private const val TABLE_NOTICE_ID = 1
+internal const val TURN_NOTICE_ID = 2
 
 /**
  * Stays at a table the way Android allows: by running [TableService] in the foreground, under the [notice] of what the app
@@ -65,7 +68,7 @@ class TableService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
             val notice = checkNotNull(intent?.getParcelableExtra(NOTICE, Notification::class.java))
-            startForeground(NOTICE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            startForeground(TABLE_NOTICE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } catch (refused: RuntimeException) {
             // Android refuses an app that went out of sight in the instant since it asked, and one that no longer
             // holds what this kind of service needs. A service that is not in the foreground keeps nothing, so it
