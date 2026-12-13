@@ -110,14 +110,16 @@ class PerfectionTest {
     }
 
     @Test
-    fun whatPopsOutLooksAsItDidAndLandsAnywhereTurnedAnyWayWithinTheBoard() {
+    fun onlyWhatWasFittedIsThrownAnywhereOnTheBoardAndTheRestStaysWhereItLay() {
         val before = racing().fitting(ann, count = 9)
-        val popped = Perfection.timeUp(before)
-        val landed = Perfection.view(popped, ann).piles.filter { (it.place as PilePlace.Cell).turn != 0 }
+        val after = Perfection.view(Perfection.timeUp(before), ann).piles.filter { it.pieces.singleOrNull() is Token }
+        val (landed, lying) = after.partition { (it.place as PilePlace.Cell).turn != 0 }
         val places = landed.map { it.place as PilePlace.Cell }
 
-        assertEquals(before.seen(ann).values.filterIsInstance<Token>().toSet(), landed.map { it.pieces.single() }.toSet())
-        assertEquals(Shape.entries.size, places.distinct().size)
+        assertEquals(before.fitted[ann.index].map { it.token }.toSet(), landed.map { it.pieces.single() }.toSet())
+        assertEquals(before.left(ann).map { spot(it) }.toSet(), lying.map { it.id }.toSet())
+        assertTrue(Perfection.view(before, ann).piles.containsAll(lying))
+        assertEquals(9, places.distinct().size)
         assertTrue(places.all { it.column + it.columns <= PrintedBoard.PERFECTION.columns && it.row + it.rows <= PrintedBoard.PERFECTION.rows })
     }
 }

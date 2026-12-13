@@ -221,9 +221,8 @@ export function flying(page, change, played) {
 
     const now = look(page);
     const [left, lies] = [before, now].map((piles) => [...piles].filter(([, { cards }]) => cards[0].cell).map(([key]) => key));
-    // Nor from one board to another that takes its place, as another player's. One that still has its panel is the same, even with all of its pieces thrown about
-    const isSame = lies.some((key) => left.includes(key)) || [...panels(page).keys()].some((key) => shown.has(key));
-    if (left.length && lies.length && !isSame) return;
+    // Nor from one board to another that takes its place, as another player's
+    if (left.length && lies.length && !lies.some((key) => left.includes(key))) return;
 
     const come = moved(before, now);
     const known = new Set([...come.values()].map((from) => from?.node));

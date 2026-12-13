@@ -39,7 +39,7 @@ enum class Phase {
     POPPED,
 }
 
-/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees, and [landing] wherever they do if the tray throws them out. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
+/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees, and [landing] where it does if the tray throws it out. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
 data class PerfectionState(val lying: Map<Shape, Int>, val landing: Map<Shape, PilePlace.Cell>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
     val winner get() = seats(fitted.size).firstOrNull { fitted[it.index].size == lying.size }
 
@@ -68,7 +68,6 @@ object Perfection : Game<PerfectionState> {
     // Short, as every shape may be tried in every hole
     internal fun spot(shape: Shape) = PileId("s${shape.ordinal}")
     internal fun hole(shape: Shape) = PileId("h${shape.ordinal}")
-    internal fun landed(shape: Shape) = PileId("p${shape.ordinal}")
 
     internal fun fit(shape: Shape, into: Shape = shape) = Move.Play(spot(shape), listOf(0), hole(into))
 
@@ -78,7 +77,7 @@ object Perfection : Game<PerfectionState> {
         "Tap a shape and then its hole, or drag it there. Each shape fits only one hole.",
         "The shapes are thrown down any way around, and tipped over. One that you pick lies flat, and it turns to fit its hole by itself.",
         "The first to fit them all wins. You can also play alone, against the timer.",
-        "You have ${time.inWholeSeconds} seconds. If nobody makes it, the trays pop up and throw out every shape, and whoever had fitted the most wins.",
+        "You have ${time.inWholeSeconds} seconds. If nobody makes it, the trays pop up and throw out every shape in them, and whoever had fitted the most wins.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): PerfectionState {
@@ -119,13 +118,13 @@ object Perfection : Game<PerfectionState> {
         val left = state.left(seat)
         val isPopped = state.phase == Phase.POPPED
 
-        // One that pops out looks as it did in its hole, for it to be seen flying from there
-        fun look(shape: Shape) = if (shape in left) shape.thrown(state.lying.getValue(shape)) else shape.token
-
-        val loose = if (isPopped) {
-            state.landing.map { (shape, place) -> pile(landed(shape), "", look(shape), place) }
-        } else {
-            state.lying.keys.zip(SPOTS) { shape, place -> pile(spot(shape), "", look(shape).takeIf { shape in left }, place) }
+        val loose = state.lying.toList().zip(SPOTS) { (shape, turn), place ->
+            when {
+                shape in left -> pile(spot(shape), "", shape.thrown(turn), place)
+                // It looks as it did in its hole, for it to be seen flying from there
+                isPopped -> pile(spot(shape), "", shape.token, state.landing.getValue(shape))
+                else -> pile(spot(shape), "", null, place)
+            }
         }
 
         return TableView(
