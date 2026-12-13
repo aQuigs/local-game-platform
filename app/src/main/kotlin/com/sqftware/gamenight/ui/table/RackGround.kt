@@ -11,19 +11,21 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.without
 
 /** How far from a pile something is still dropped on it, in heights of a piece. */
 private const val NEAR = 0.37f
 
+/** A place on a rack for a [piece], which is at that [position] of the hand unless it has been laid. */
+data class RackPlace(val piece: Piece?, val position: Int?)
+
 /** The order that each seat played here keeps its hand in on a rack. A hidden hand tells nothing of it. */
 class Racks {
-    private var kept by mutableStateOf(emptyMap<Seat, List<Piece?>>())
+    private var kept by mutableStateOf(emptyMap<Seat, List<RackPlace>>())
 
-    operator fun get(seat: Seat): List<Piece?> = kept[seat].orEmpty()
+    operator fun get(seat: Seat): List<RackPlace> = kept[seat].orEmpty()
 
-    operator fun set(seat: Seat, hand: List<Piece?>) {
-        if (hand.isEmpty() || hand.any { it != null }) kept += seat to hand
+    operator fun set(seat: Seat, places: List<RackPlace>) {
+        if (places.isEmpty() || places.any { it.piece != null }) kept += seat to places
     }
 
     fun clear() {
@@ -31,22 +33,25 @@ class Racks {
     }
 }
 
-/** This order of a hand, now that it is shown as [hand]. While its player [isLaying] some of it, what has left keeps its place, to be taken back. */
-fun List<Piece?>.keeping(hand: List<Piece?>, isLaying: Boolean): List<Piece?> = when {
-    !isLaying || hand.isNotEmpty() && none(hand::contains) -> hand
-    else -> this + hand.without(this)
-}
-
 /**
- * These positions of [hand] with those of its pieces that are [kept] in an order first, each of several alike in a place of its own. One with
- * many new at once has been dealt, and is as it came, unless it [refills] as it is played.
+ * These places, now that the hand is [hand]: what is new comes last, and while its player [isLaying] some of it, what has left keeps its place, to be taken
+ * back. Of several alike, those that were [played] have left, and those that are back come after the rest in the hand. One with many new at once has been
+ * dealt, and is as it came, unless it [refills] as it is played. The page's `rack.js` has it the same.
  */
-fun List<Int>.arranged(kept: List<Piece?>, hand: List<Piece?>, refills: Boolean = false): List<Int> {
-    if (!refills && hand.count { it !in kept } > maxOf(1, hand.size / 3)) return this
+fun List<RackPlace>.holding(hand: List<Piece?>, isLaying: Boolean = false, refills: Boolean = false, played: (position: Int) -> Boolean = { false }): List<RackPlace> {
+    val new = hand.count { piece -> none { it.piece == piece } }
+    val kept = if (new > 0 && new == hand.size || !refills && new > maxOf(1, hand.size / 3)) emptyList() else this
 
-    val left = toMutableList()
+    val positions = kept.indices.groupBy { kept[it].piece }.flatMap { (piece, places) ->
+        val alike = hand.indices.filter { hand[it] == piece }
+        val (there, away) = places.partition { kept[it].position != null }
+        val staying = there.sortedBy { played(checkNotNull(kept[it].position)) }.take(alike.size).sortedBy { kept[it].position }
 
-    return kept.mapNotNull { piece -> left.firstOrNull { hand[it] == piece }?.also { left -= it } } + left
+        (staying + away).zip(alike)
+    }.toMap()
+    val all = kept.mapIndexed { place, each -> each.copy(position = positions[place]) } + (hand.indices - positions.values.toSet()).map { RackPlace(hand[it], it) }
+
+    return if (isLaying) all else all.filter { it.position != null }
 }
 
 /** A [hand] on a rack, about which its pieces can be moved, and the [others] they go to, as they are [drawn]. What is dropped on none of those is for [elsewhere]. */
@@ -56,7 +61,7 @@ class RackGround(
     private val elsewhere: PileId?,
     private val touches: Map<PileId, Touch>,
     private val drawn: Drawn,
-    private val onArrange: (List<Piece?>) -> Unit,
+    private val onArrange: (positions: List<Int>) -> Unit,
 ) : DragGround {
     private val held = hand.shown.map { PiecePlace(hand.pile.id, it) }
 
@@ -104,6 +109,6 @@ class RackGround(
         val (nearest, lie) = others.mapNotNull { place -> drawn[place]?.let { place to it } }.minByOrNull { (_, lie) -> (lie.middle - at.inRoot).getDistance() } ?: return
         val index = others.indexOf(nearest) + if (at.inRoot.x > lie.middle.x) 1 else 0
 
-        onArrange((others.take(index) + moved + others.drop(index)).map { hand.pile.pieces[it.position] })
+        onArrange((others.take(index) + moved + others.drop(index)).map { it.position })
     }
 }

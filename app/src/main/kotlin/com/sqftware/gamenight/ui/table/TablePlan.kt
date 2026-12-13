@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
@@ -102,7 +102,8 @@ data class Spot(
     val rows: Int = 1,
     val owner: SeatUi? = null,
     val deck: Deck = Deck.PLAYING,
-    private val kept: List<Piece?> = emptyList(),
+    private val kept: List<RackPlace> = emptyList(),
+    private val played: Set<PiecePlace> = emptySet(),
 ) {
     val look: PieceLook get() = pile.kind.look
     private val isAllFaceCards get() = pile.kind == PieceKind.PICTURE_CARD || pile.kind == PieceKind.CARD && deck.isAllFace
@@ -117,13 +118,16 @@ data class Spot(
     val heaped: Boolean get() = pile.layout == PileLayout.HEAP
     val loose: Boolean get() = pile.layout == PileLayout.LOOSE
 
-    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in, but one on a rack is as its player has [kept] it. */
+    /** The places of a hand on a rack, as its player has [kept] them, now that what was [played] has left. */
+    val onRack: List<RackPlace> = if (!held || look.rack == null) emptyList() else kept.holding(pile.pieces, isLaying = pile.gaps.isNotEmpty(), refills = look.isShuffled) { PiecePlace(pile.id, it) in played }
+
+    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in, but one on a rack is as its player has it there. */
     val shown: List<Int> = when {
         loose -> pile.pieces.indices.toList().takeLast(LOOSE)
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
-        held && look.rack != null -> pile.pieces.indices.toList().arranged(kept, pile.pieces, refills = look.isShuffled)
+        held && look.rack != null -> onRack.mapNotNull { it.position }
         held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow)) { pile.pieces[it] })
         else -> pile.pieces.indices.toList()
     }
@@ -288,7 +292,7 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
 private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pile.kind.isCard } }
 
 /** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
-class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks()) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet()) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
 
@@ -312,7 +316,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat]) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played) }
 
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null

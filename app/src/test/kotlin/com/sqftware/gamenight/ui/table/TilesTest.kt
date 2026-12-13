@@ -3,7 +3,6 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.table.NumberTile
-import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -17,54 +16,58 @@ import org.junit.Test
 class TilesTest {
     private fun tiles(vararg numbers: Int) = numbers.map { NumberTile(TileColor.RED, it) }
 
-    private fun List<NumberTile>.shown(kept: List<Piece?>) = indices.toList().arranged(kept, this).map(::get)
+    /** A rack that these were dealt to. */
+    private fun rack(vararg numbers: Int) = emptyList<RackPlace>().holding(tiles(*numbers))
+
+    private val List<RackPlace>.shown get() = filter { it.position != null }.map { it.piece }
 
     @Test
     fun aNewHandIsAsItCame() {
-        assertEquals(tiles(9, 2, 5), tiles(9, 2, 5).shown(kept = emptyList()))
-        assertEquals(tiles(9, 2, 5), tiles(1, 13).keeping(tiles(9, 2, 5).shown(kept = tiles(1, 13)), isLaying = true))
+        assertEquals(tiles(9, 2, 5), rack(9, 2, 5).shown)
+        assertEquals(tiles(9, 2, 5), rack(1, 13).holding(tiles(9, 2, 5), isLaying = true).shown)
     }
 
     @Test
-    fun aTileThatIsDrawnComesLast() {
-        val drawn = tiles(2, 5, 9, 1).shown(kept = tiles(9, 2, 5))
-
-        assertEquals(tiles(9, 2, 5, 1), drawn)
-        assertEquals(drawn, tiles(9, 2, 5).keeping(drawn, isLaying = false))
-    }
+    fun aTileThatIsDrawnComesLast() = assertEquals(tiles(9, 2, 5, 1), rack(9, 2, 5).holding(tiles(2, 5, 9, 1)).shown)
 
     @Test
     fun aHandThatIsDealtAnewIsAsItCameThoughSomeOfItWasInTheLast() {
-        val (kept, dealt) = tiles(9, 2, 5) to tiles(1, 2, 3, 4, 9, 11, 13)
+        val dealt = tiles(1, 2, 3, 4, 9, 11, 13)
 
-        assertEquals(dealt, dealt.shown(kept))
-        assertEquals("but not one that is filled up", tiles(9, 2, 1, 3, 4, 11, 13), dealt.indices.toList().arranged(kept, dealt, refills = true).map(dealt::get))
+        assertEquals(dealt, rack(9, 2, 5).holding(dealt).shown)
+        assertEquals("but not one that is filled up", tiles(9, 2, 1, 3, 4, 11, 13), rack(9, 2, 5).holding(dealt, refills = true).shown)
     }
 
     @Test
     fun aTileThatIsLaidAndTakenBackHasItsPlace() {
-        fun laid(isLaying: Boolean) = tiles(9, 2, 5).keeping(tiles(9, 5), isLaying)
+        fun laid(vararg left: Int, isLaying: Boolean = true) = rack(9, 2, 5).holding(tiles(*left), isLaying)
 
-        assertEquals(tiles(9, 2, 5), tiles(9, 5, 2).shown(laid(isLaying = true)))
-        assertEquals("not once its turn is over", tiles(9, 5, 2), tiles(9, 5, 2).shown(laid(isLaying = false)))
-        assertEquals("even the last of them", tiles(9, 2, 5), tiles(9, 2, 5).keeping(emptyList(), isLaying = true))
+        assertEquals(tiles(9, 2, 5), laid(9, 5).holding(tiles(9, 5, 2)).shown)
+        assertEquals("not once its turn is over", tiles(9, 5, 2), laid(9, 5, isLaying = false).holding(tiles(9, 5, 2)).shown)
+        assertEquals("even the last of them", tiles(9, 2, 5), laid().holding(tiles(5, 2, 9)).shown)
     }
 
     @Test
-    fun eachOfTwoAlikeHasAPlace() {
-        assertEquals(listOf(1, 0, 2), listOf(0, 1, 2).arranged(kept = tiles(7, 3, 7), hand = tiles(3, 7, 7)))
+    fun ofThreeAlikeEachPlayedLeavesItsPlaceAndComesBackToIt() {
+        fun List<RackPlace>.positions() = map { it.position }
+        val rack = rack(7, 1, 7, 2, 7)
+
+        val one = rack.holding(tiles(1, 7, 2, 7), isLaying = true) { it == 0 }
+        assertEquals(listOf(null, 0, 1, 2, 3), one.positions())
+        val two = one.holding(tiles(1, 2, 7), isLaying = true) { it == 1 }
+        assertEquals(listOf(null, 0, null, 1, 2), two.positions())
+        assertEquals("the one that is back is the last in the hand", listOf(3, 0, null, 1, 2), two.holding(tiles(1, 2, 7, 7), isLaying = true).positions())
     }
 
     @Test
     fun aHandThatIsHiddenKeepsItsOrder() {
-        val hidden = List(3) { null }
-
-        assertEquals(listOf(0, 1, 2), listOf(0, 1, 2).arranged(tiles(9, 2, 5), hidden))
+        val hidden = emptyList<RackPlace>().holding(List(3) { null })
+        assertEquals(listOf(0, 1, 2), hidden.map { it.position })
 
         val racks = Racks()
-        racks[Seat(0)] = tiles(9, 2, 5)
+        racks[Seat(0)] = rack(9, 2, 5)
         racks[Seat(0)] = hidden
-        assertEquals(tiles(9, 2, 5), racks[Seat(0)])
+        assertEquals(rack(9, 2, 5), racks[Seat(0)])
     }
 
     private fun sets(count: Int, length: Int) = List(count) { PileView(PileId("set$it"), "Set", PileLayout.JOINED, List(length) { NumberTile(TileColor.RED, it + 1) }, kind = PieceKind.NUMBER_TILE) }

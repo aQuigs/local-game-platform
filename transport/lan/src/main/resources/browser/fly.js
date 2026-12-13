@@ -21,17 +21,17 @@ const OPENING = 400;
 // How long a piece takes to drop into an upright board
 const DROP = 480;
 
-/** The cards drawn of each pile, and how many it holds, by its key. */
-function look(page) {
+/** The cards drawn of each pile, as they lie in it, and how many it holds, by its key. */
+function look(page, played = []) {
     const piles = new Map();
 
     for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
-        const { pile, count, face, of } = node.dataset;
+        const { pile, count, face, of, position } = node.dataset;
         const { place } = node.parentElement.dataset;
 
         if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, cards: [] });
         const cell = node.closest('.cell');
-        piles.get(pile).cards.push({ node, place, face, isDragged: Boolean(node.style.translate), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
+        piles.get(pile).cards.push({ node, place, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
     }
 
     return piles;
@@ -116,16 +116,16 @@ function openPanels(before, page) {
 }
 
 /**
- * Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was dragged did not.
+ * Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was played did not.
  * One on a pile that has grown and does not show every card has not left it, but is covered.
  */
 function moved(before, now) {
-    const seen = (piles) => [...piles].flatMap(([key, { cards }]) => cards.filter(({ face }) => face).map((card) => ({ ...card, key })));
+    const seen = (piles) => [...piles].flatMap(([key, { cards }]) => cards.filter(({ face }) => face).sort((a, b) => a.position - b.position).map((card) => ({ ...card, key })));
     const isCovered = ({ key }) => {
         const { count, cards } = now.get(key) ?? { count: 0, cards: [] };
         return count > Math.max(before.get(key).count, cards.length);
     };
-    const were = seen(before).sort((a, b) => a.isDragged - b.isDragged);
+    const were = seen(before).sort((a, b) => a.isPlayed - b.isPlayed);
     const take = (isIt) => {
         const at = were.findIndex(isIt);
         return at < 0 ? undefined : were.splice(at, 1)[0];
@@ -187,12 +187,12 @@ function payBills(before, page) {
 }
 
 /**
- * Draws the page again by `change`, then shows each card that has come to another pile on its way there. One seen both
+ * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`. One seen both
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
-export function flying(page, change) {
+export function flying(page, change, played) {
     const shown = panels(page);
-    const [before, held, had, told] = [look(page), purses(page), cash(page), page.querySelector('.notice')?.textContent];
+    const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
     change();

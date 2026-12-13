@@ -65,6 +65,13 @@ class TravelsTest {
         assertTravels(table("row" to listOf(seven, seven, king), "pile" to listOf()), table("row" to listOf(seven, king), "pile" to listOf(seven)).withGaps(PileId("row"), 0), ("pile" at 0) to ("row" at 0))
 
     @Test
+    fun ofTwoCardsAlikeTheOnePlayedTravels() {
+        val (before, now) = table("hand" to listOf(seven, king, seven), "pile" to listOf()) to table("hand" to listOf(seven, king), "pile" to listOf(seven))
+
+        for (played in listOf("hand" at 0, "hand" at 2)) assertEquals(mapOf(("pile" at 0) to played), travels(before, now, setOf(played)))
+    }
+
+    @Test
     fun aPieceThatIsHiddenWhereItLiesHasNotBeenTurnedOver() {
         fun board(kind: PieceKind, piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = kind)))
 

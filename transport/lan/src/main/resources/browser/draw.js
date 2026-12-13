@@ -19,7 +19,7 @@ export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
         update(page, fresh);
         fitTable();
         laySets();
-    });
+    }, mine.played);
 }
 
 function screen(state, offer, mine, medium, act) {
