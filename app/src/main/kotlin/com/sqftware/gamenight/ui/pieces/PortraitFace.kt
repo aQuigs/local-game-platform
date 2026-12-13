@@ -67,7 +67,7 @@ fun Portrait?.spoken(): String = when {
     else -> "Flipped down"
 }
 
-internal object PortraitLook : PieceLook(R.string.board, aspect = 1.3f, corner = 0.06f, R.plurals.pieces_described) {
+internal object PortraitLook : PieceLook(aspect = 1.3f, corner = 0.06f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_face
 

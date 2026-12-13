@@ -25,6 +25,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -37,6 +38,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAncestors
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -178,9 +180,23 @@ private val isOpenTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, R
 /** Touches what reads [text], scrolled to first where it is on a page that scrolls. A tab already open is passed over, since a game may be named as its tab is. */
 fun ComposeTestRule.tap(text: String) = onNode(hasText(text) and !isOpenTab).run {
     if (shows(hasText(text) and hasAnyAncestor(hasScrollAction()))) {
-        performScrollTo()
+        scrollIntoView()
     }
     performClick()
+}
+
+/** Scrolls the page it is on as well as what is nearest around it, which is all that `performScrollTo` does: for a game on the list, what swipes between categories. */
+fun SemanticsNodeInteraction.scrollIntoView(): SemanticsNodeInteraction = performScrollTo().apply {
+    val pages = onAncestors().filter(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+
+    if (pages.fetchSemanticsNodes().isNotEmpty()) {
+        val view = pages[0].fetchSemanticsNode().boundsInRoot
+        val node = fetchSemanticsNode()
+        val top = node.positionInRoot.y
+        val bottom = top + node.size.height
+
+        pages[0].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, if (top < view.top) top - view.top else (bottom - view.bottom).coerceAtLeast(0f)) }
+    }
 }
 
 /** Opens the page called [title] from the menu of the table on screen. */

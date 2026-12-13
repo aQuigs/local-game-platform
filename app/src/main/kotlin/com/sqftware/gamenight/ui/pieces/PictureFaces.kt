@@ -38,7 +38,7 @@ private val perfection = PictureSheet(R.drawable.perfection)
 
 private val Paper = Color(0xFFFAF9F5)
 
-internal object TokenLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 
@@ -51,7 +51,7 @@ internal object TokenLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f
     }
 }
 
-internal object PictureCardLook : PieceLook(R.string.cards, aspect = 1.5f, corner = 0.06f, R.plurals.pile_described) {
+internal object PictureCardLook : PieceLook(aspect = 1.5f, corner = 0.06f, R.plurals.pile_described) {
     override val pick get() = R.string.table_pick_card
 
     @Composable

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import kotlinx.serialization.Serializable
@@ -7,9 +8,11 @@ import kotlinx.serialization.Serializable
 // Several times the games there are, and little enough to scroll through
 private const val MOST_CANDIDATES = 100
 
-/** A game that a table may play next, the seats whose players voted for it, and what it is played with. */
+/** A game that a table may play next, the seats whose players voted for it, and the [medium] that its [category] goes by. */
 @Serializable
-data class Candidate(val game: String, val votes: Set<Seat> = emptySet(), val medium: PieceKind = PieceKind.CARD)
+data class Candidate(val game: String, val votes: Set<Seat> = emptySet(), val medium: PieceKind = PieceKind.CARD) {
+    val category: GameCategory get() = GameCategory.entries.find { it.medium == medium } ?: GameCategory.CARDS
+}
 
 /** Those with the most votes: several where they tie, and none before the first vote. */
 val List<Candidate>.leaders: List<Candidate>

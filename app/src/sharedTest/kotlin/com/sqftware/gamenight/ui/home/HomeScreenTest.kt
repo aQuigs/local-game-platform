@@ -19,7 +19,7 @@ import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.GameCategory
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -47,13 +47,13 @@ class HomeScreenTest {
         HomeScreen(
             listOf(War, Solitaire),
             favorites = emptySet(),
-            PieceKind.CARD,
+            GameCategory.CARDS,
             playing,
             PlayerName(name, isNameChosen),
             asksName,
             offersUpdate,
             onRename = { names += it },
-            onMedium = {},
+            onCategory = {},
             onPlaying = { playing = it },
             onPick = { picked += it },
             onFavorite = { _, _ -> },

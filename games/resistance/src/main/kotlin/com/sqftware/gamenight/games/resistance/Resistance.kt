@@ -4,10 +4,10 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -72,7 +72,7 @@ object Resistance : Game<ResistanceState> {
     override val name = "The Resistance"
     override val players = 5..10
     override val options = emptyList<RuleOption<*>>()
-    override val medium = PieceKind.CARD
+    override val category = GameCategory.SOCIAL
     override val hasHands = true
     override val takesTurns = false
 

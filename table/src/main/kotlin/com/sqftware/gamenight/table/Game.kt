@@ -63,8 +63,7 @@ interface Game<S> {
     val players: IntRange
     val options: List<RuleOption<*>>
 
-    /** The kind of piece that it is listed under among the games to pick from, which for any board game is [PieceKind.CHECKER]. */
-    val medium: PieceKind
+    val category: GameCategory
 
     /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean

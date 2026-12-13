@@ -31,7 +31,7 @@ import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.platform.search
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.SavedWording
@@ -172,7 +172,7 @@ class GameNightModel(
         private set
 
     /** Which games the player last looked through, to go on from there after a look at one of them. */
-    var medium: PieceKind by mutableStateOf(PieceKind.CARD)
+    var category: GameCategory = GameCategory.CARDS
 
     /** How many are playing, to be shown only the games for so many, or null for every game. */
     var playing: Int? by mutableStateOf(null)

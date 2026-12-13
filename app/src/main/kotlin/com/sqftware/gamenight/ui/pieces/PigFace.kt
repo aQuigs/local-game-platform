@@ -25,7 +25,7 @@ private const val NEARER = 0.3f
 /** As [Card.spoken][spoken]. */
 fun Pig.spoken(): String = "Pig: ${pose.word}"
 
-internal object PigLook : PieceLook(R.string.dice, aspect = 1f, corner = 0.5f, R.plurals.pigs_described) {
+internal object PigLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pigs_described) {
     override val isAllFace get() = true
 
     @Composable

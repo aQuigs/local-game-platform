@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -68,7 +69,7 @@ object Checkers : Game<CheckersState> {
     override val wire = 60
     override val players = 2..2
     override val options = listOf(jumpOption, showMoves)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = false
 
     internal val stop = Move.Say("Stop jumping")

@@ -46,7 +46,7 @@ private val Burned = Color(0xFF4A2410)
 /** As [Card.spoken][spoken]. */
 fun Flap.spoken(): String = if (isUp) "Up" else "Shut"
 
-internal object FlapLook : PieceLook(R.string.tiles, aspect = 2.2f, corner = 0.16f, R.plurals.flaps_described) {
+internal object FlapLook : PieceLook(aspect = 2.2f, corner = 0.16f, R.plurals.flaps_described) {
     override val turn get() = R.string.table_turn_flap
 
     // Every flap is seen

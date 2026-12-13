@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.rummikub
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -75,7 +76,7 @@ object Rummikub : Game<RummikubState> {
     override val wire = 60
     override val players = 2..4
     override val options = listOf(handsOption, showMoves)
-    override val medium = PieceKind.DOMINO
+    override val category = GameCategory.TILES
     override val hasHands = true
 
     private const val DEALT = 14

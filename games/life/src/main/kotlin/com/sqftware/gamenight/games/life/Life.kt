@@ -2,8 +2,8 @@ package com.sqftware.gamenight.games.life
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -25,7 +25,7 @@ object Life : Game<LifeState> {
     override val wire = 55
     override val players = 2..6
     override val options = listOf(callingOut, takingTiles)
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = false
     override val isPassedAround = true
 

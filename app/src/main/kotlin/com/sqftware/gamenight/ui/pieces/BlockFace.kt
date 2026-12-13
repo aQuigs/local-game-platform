@@ -33,7 +33,7 @@ fun Block.spoken(): String = when (color) {
 }
 
 /** Seen from above its front, so that one on another leaves the front of that to be seen. */
-internal object BlockLook : PieceLook(R.string.board, aspect = 1.2f, corner = 0.3f, R.plurals.pieces_described) {
+internal object BlockLook : PieceLook(aspect = 1.2f, corner = 0.3f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_block
 

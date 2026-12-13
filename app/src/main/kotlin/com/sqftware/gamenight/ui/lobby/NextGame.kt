@@ -13,10 +13,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,27 +25,27 @@ import com.sqftware.gamenight.platform.Candidate
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
-import com.sqftware.gamenight.ui.FrontTab
+import com.sqftware.gamenight.ui.CategoryTabs
 import com.sqftware.gamenight.ui.GameFace
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.KeepScreenOn
+import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
-import com.sqftware.gamenight.ui.MediumTabs
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.chat.ChatButton
 
-/** The [games] a host can have its table of so many [seated] play next, those of one [medium] at a time. */
+/** The [games] a host can have its table of so many [seated] play next, those of one [category] at a time. */
 @Composable
 fun ChangeGameScreen(
     games: List<Game<*>>,
     favorites: Set<String>,
-    medium: PieceKind,
+    category: GameCategory,
     seated: Int,
-    onMedium: (PieceKind) -> Unit,
+    onCategory: (GameCategory) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
     onBack: () -> Unit,
@@ -64,18 +60,18 @@ fun ChangeGameScreen(
         if (!games.all(fits)) {
             Caption(pluralStringResource(R.plurals.change_too_many, seated, seated))
         }
-        GameList(games, favorites, medium, onMedium, onPick, onFavorite, canPick = fits)
+        GameList(games, favorites, category, onCategory, onPick, onFavorite, canPick = fits)
     }
 }
 
-/** A vote on the next game, those of one [medium] at a time. [onPlay] is told the winner's name, for the host to set up. */
+/** A vote on the next game, those of one [category] at a time. [onPlay] is told the winner's name, for the host to set up. */
 @Composable
 fun HostVote(
     place: Place,
     ballot: List<Candidate>,
     favorites: Set<String>,
-    medium: PieceKind,
-    onMedium: (PieceKind) -> Unit,
+    category: GameCategory,
+    onCategory: (GameCategory) -> Unit,
     onVote: (String, Boolean) -> Unit,
     onPlay: (String) -> Unit,
     onCancel: () -> Unit,
@@ -87,7 +83,7 @@ fun HostVote(
         else -> stringResource(R.string.vote_break_tie)
     }
 
-    Vote(place, ballot, favorites, medium, onMedium, onVote, onBack = onCancel) {
+    Vote(place, ballot, favorites, category, onCategory, onVote, onBack = onCancel) {
         Buttons(Modifier.fillMaxWidth(), Alignment.End) {
             OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.vote_cancel)) }
             Button(onClick = { onPlay(leaders.random().game) }, enabled = leaders.isNotEmpty()) { Text(play) }
@@ -101,18 +97,20 @@ internal fun Vote(
     place: Place,
     ballot: List<Candidate>,
     favorites: Set<String>,
-    medium: PieceKind,
-    onMedium: (PieceKind) -> Unit,
+    category: GameCategory,
+    onCategory: (GameCategory) -> Unit,
     onVote: (String, Boolean) -> Unit,
     onBack: () -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     val voted = ballot.flatMap { it.votes }.distinct().size
-    var showsVoted by rememberSaveable { mutableStateOf(false) }
-    val votedTab = FrontTab(stringResource(R.string.vote_tab), ballot.filter { it.votes.isNotEmpty() }, showsVoted) { showsVoted = true }
-    val openMedium = { kind: PieceKind ->
-        showsVoted = false
-        onMedium(kind)
+
+    @Composable
+    fun Tile(candidate: Candidate, namesAll: Boolean, modifier: Modifier) =
+        CandidateTile(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }, namesAll, modifier) { onVote(candidate.game, it) }
+
+    val votedTab = ListTab(stringResource(R.string.vote_tab), ballot.filter { it.votes.isNotEmpty() }, none = stringResource(R.string.vote_none)) { candidate, modifier ->
+        Tile(candidate, namesAll = true, modifier)
     }
 
     BackHandler(onBack = onBack)
@@ -127,12 +125,7 @@ internal fun Vote(
         PageTitle(stringResource(R.string.vote)) { ChatButton() }
         Caption(stringResource(R.string.vote_text))
 
-        MediumTabs(ballot, favorites, { it.game }, { it.medium }, medium, openMedium, votedTab) { candidate, modifier ->
-            CandidateTile(candidate, isFor = place.seat in candidate.votes, voters = candidate.votes.map { place.players[it.index] }, namesAll = showsVoted, modifier) { onVote(candidate.game, it) }
-        }
-        if (showsVoted && voted == 0) {
-            Caption(stringResource(R.string.vote_none))
-        }
+        CategoryTabs(ballot, favorites, { it.game }, { it.category }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
     }
 }
 

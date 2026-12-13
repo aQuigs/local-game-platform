@@ -4,10 +4,10 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
@@ -21,7 +21,7 @@ interface CardGame<S> : DeckGame<S, Card>
 
 /** A game of any kind of card [C]. */
 interface DeckGame<S, C : Piece> : Game<S> {
-    override val medium: PieceKind get() = PieceKind.CARD
+    override val category: GameCategory get() = GameCategory.CARDS
 
     val playedWith: Deck get() = Deck.PLAYING
 

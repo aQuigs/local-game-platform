@@ -3,7 +3,7 @@ import { h, overAll, update } from './dom.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
-import { LOOKS, drawPiece } from './pieces.js';
+import { drawPiece } from './pieces.js';
 import { invite, player } from './seal.js';
 import { laySets } from './sets.js';
 import { table } from './table.js';
@@ -66,18 +66,21 @@ function lobby({ place, returning, chat }, act) {
     );
 }
 
-/** A vote on the next game, with a tab for what has votes and one for each medium there are games of: `medium` is open, if there are any of it. */
+// What each category of games is called, by the medium it goes by, as the app's `GameCategory` has them
+const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows' };
+
+/** A vote on the next game, with a tab for what has votes and one for each category there are games of: that of `medium` is open, if there are any of it. */
 function vote({ place, returning, chat }, medium, act) {
     const { ballot, players, seat } = place;
     const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
     const gamesOf = (kind) => ballot.filter(({ medium = 'CARD', votes = [] }) => (kind === VOTED ? votes.length > 0 : medium === kind));
-    const media = Object.keys(LOOKS).filter((kind) => gamesOf(kind).length > 0);
-    const open = [VOTED, ...media].includes(medium) ? medium : media[0];
+    const categories = Object.keys(CATEGORIES).filter((kind) => gamesOf(kind).length > 0);
+    const open = [VOTED, ...categories].includes(medium) ? medium : categories[0];
 
     return h('section', { class: 'sheet' },
         h('h1', {}, 'Vote on next game'),
         h('p', { class: 'status' }, "Check every game you'd play."),
-        media.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...media].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list(kind) }, LOOKS[kind]?.called ?? 'Voted'))),
+        categories.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list(kind) }, CATEGORIES[kind] ?? 'Voted'))),
         open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),
         h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, gamesOf(open).map(({ game, votes = [] }) => {
             const isFor = votes.includes(seat);

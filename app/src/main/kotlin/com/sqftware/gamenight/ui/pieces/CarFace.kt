@@ -37,7 +37,7 @@ private const val APART = 36f
 private const val ARM = 165f
 
 /** Its first few riders are seen. */
-internal object CarLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+internal object CarLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 
@@ -66,7 +66,7 @@ internal object CarLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, 
     }
 }
 
-internal object SpinnerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+internal object SpinnerLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val isBuiltIn get() = true
 

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.ultimate
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.Move
@@ -65,7 +66,7 @@ object UltimateTicTacToe : Game<UltimateState> {
     override val name = "Ultimate Tic-Tac-Toe"
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = false
 
     /** As many as either seat could ever place. */

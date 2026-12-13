@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.pig
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -57,7 +58,7 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
     val targetOption = RuleOption.Pick("$key.target", "Points to win", choices = listOf(50, 100), default = 100)
 
     final override val players = 2..8
-    final override val medium = PieceKind.DIE
+    final override val category = GameCategory.DICE
     final override val hasHands = false
     final override val isPassedAround = true
 

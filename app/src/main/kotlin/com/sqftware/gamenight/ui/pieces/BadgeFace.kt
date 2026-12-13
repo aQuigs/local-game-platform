@@ -38,7 +38,7 @@ private val Agent?.mark: Pair<Color, String> get() = when (this) {
     Agent.BYSTANDER, null -> Cream to ""
 }
 
-internal object BadgeLook : PieceLook(R.string.cards, aspect = 0.64f, corner = 0.06f, R.plurals.pile_described) {
+internal object BadgeLook : PieceLook(aspect = 0.64f, corner = 0.06f, R.plurals.pile_described) {
     override val isAllFace get() = true
     override val pick get() = R.string.table_pick_card
 

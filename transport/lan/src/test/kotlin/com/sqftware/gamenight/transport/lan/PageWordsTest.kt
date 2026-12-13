@@ -3,6 +3,7 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
@@ -31,6 +32,10 @@ class PageWordsTest {
 
     @Test
     fun everyKindOfPiece() = assertNamed("pieces.js", PieceKind.entries.map { it.name }) { " $it: {" }
+
+    /** In order too, for the tabs to be as in the app. */
+    @Test
+    fun everyCategoryOfGames() = assertNamed("draw.js", listOf(GameCategory.entries.joinToString { "${it.medium}: '${it.name.lowercase().replaceFirstChar(Char::uppercase)}'" })) { "const CATEGORIES = { $it };" }
 
     /** In order too, since a hand is sorted by it. */
     @Test

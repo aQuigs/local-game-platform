@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -150,7 +149,7 @@ class GameNightAppTest : PhonesNearby() {
     fun aFavoriteGameIsListedFirstEvenTheNextTimeTheAppRunsUntilItIsNoLongerOne() {
         val games = listOf("Blackjack", "Hearts", "War")
         val favorites = SavedFavorites(TestStore())
-        fun star(game: String) = compose.onNodeWithContentDescription("Favorite $game").performScrollTo().performClick()
+        fun star(game: String) = compose.onNodeWithContentDescription("Favorite $game").scrollIntoView().performClick()
         fun place(game: String) = compose.onNodeWithText(game).getUnclippedBoundsInRoot()
         fun assertListed(vararg names: String) = assertEquals(names.toList(), games.sortedWith(compareBy({ place(it).top }, { place(it).left })))
         show(phone("Ann", favorites = favorites))

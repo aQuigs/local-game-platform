@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.games.wheeloffortune
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -98,7 +98,7 @@ object WheelOfFortune : Stocked<WheelState> {
     override val name = "Wheel of Fortune"
     override val players = 2..6
     override val options = listOf(puzzlesOption)
-    override val medium = PieceKind.PANEL
+    override val category = GameCategory.SHOWS
     override val wire = 62
     override val hasHands = false
     override val isPassedAround = true

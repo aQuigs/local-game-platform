@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -79,7 +80,7 @@ object Stratego : Game<StrategoState> {
     override val name = "Stratego"
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
-    override val medium = PieceKind.CHECKER
+    override val category = GameCategory.BOARD
     override val hasHands = true
 
     internal val shuffle = Move.Say("Shuffle")

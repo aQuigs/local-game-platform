@@ -43,7 +43,7 @@ internal val TileColor.ink get() = when (this) {
 /** As [Card.spoken][spoken]. */
 fun NumberTile?.spoken(): String = if (this == null) "Hidden tile" else "$this".replaceFirstChar(Char::titlecase)
 
-internal object NumberTileLook : PieceLook(R.string.tiles, aspect = 1.36f, corner = 0.1f, R.plurals.tiles_described) {
+internal object NumberTileLook : PieceLook(aspect = 1.36f, corner = 0.1f, R.plurals.tiles_described) {
     override val isAllFace get() = true
     override val isSorted get() = true
     override val rack get() = Color(0xFF1D3C8F)

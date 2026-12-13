@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -85,7 +86,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     override val name = "Shut the Box"
     override val players = 1..6
     override val options = listOf(tilesOption, roundsOption)
-    override val medium = PieceKind.DIE
+    override val category = GameCategory.DICE
     override val hasHands = false
     override val isPassedAround = true
 

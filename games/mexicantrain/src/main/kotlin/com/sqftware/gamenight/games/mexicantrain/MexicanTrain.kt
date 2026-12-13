@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -69,7 +70,7 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     override val name = "Mexican Train"
     override val wire = 60
-    override val medium = PieceKind.DOMINO
+    override val category = GameCategory.TILES
     override val players = 2..8
     override val options = listOf(roundsOption, doublesOption, showMoves)
     override val hasHands = true

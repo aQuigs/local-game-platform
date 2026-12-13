@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.games.millionaire
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -116,7 +116,7 @@ object Millionaire : Stocked<MillionaireState> {
     override val name = "Who Wants to Be a Millionaire"
     override val players = 2..8
     override val options = listOf(timedOption)
-    override val medium = PieceKind.PANEL
+    override val category = GameCategory.SHOWS
     override val wire = 66
     override val hasHands = true
     override val takesTurns = false

@@ -25,10 +25,10 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.ui.Picture
 
 /**
- * How a kind of piece is shown: what it is [called], how tall it is and how round its [corner]s are, in its widths, and how a
+ * How a kind of piece is shown: how tall it is and how round its [corner]s are, in its widths, and how a
  * pile of so many is [described].
  */
-abstract class PieceLook(@param:StringRes val called: Int, val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
+abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
 
@@ -107,10 +107,9 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.BADGE -> BadgeLook
     PieceKind.COIN -> CoinLook
     PieceKind.SPOON -> SpoonLook
-    PieceKind.PEG, PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.TRAY -> PegLook
+    PieceKind.PEG, PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.TRAY, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE -> WholeLook
     PieceKind.GEM -> GemLook
     PieceKind.PIN -> PinLook
-    PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE -> WordsLook
     PieceKind.STONE -> StoneLook
     PieceKind.MARBLE -> MarbleLook
     PieceKind.CHIP -> ChipLook
@@ -131,7 +130,7 @@ private val StoneLook = OrbLook(row = 2, "stone")
 private val MarbleLook = OrbLook(row = 0, "marble")
 private val ChipLook = OrbLook(row = 3, "chip", isMarker = true)
 
-private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
+private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     override val isSorted get() = true
 
     @Composable
@@ -142,7 +141,7 @@ private object CardLook : PieceLook(R.string.cards, CARD_ASPECT, CARD_CORNER, R.
     }
 }
 
-private object DeedLook : PieceLook(R.string.cards, aspect = 1.14f, corner = 0.03f, R.plurals.pile_described) {
+private object DeedLook : PieceLook(aspect = 1.14f, corner = 0.03f, R.plurals.pile_described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val deed = piece as? Deed
@@ -153,7 +152,7 @@ private object DeedLook : PieceLook(R.string.cards, aspect = 1.14f, corner = 0.0
     }
 }
 
-private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plurals.dice_described) {
+private object DieLook : PieceLook(aspect = 1f, DIE_CORNER, R.plurals.dice_described) {
     override val isAllFace get() = true
     override val pick get() = R.string.table_pick_die
 
@@ -170,7 +169,7 @@ private object DieLook : PieceLook(R.string.dice, aspect = 1f, DIE_CORNER, R.plu
     }
 }
 
-private object DominoLook : PieceLook(R.string.tiles, aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
+private object DominoLook : PieceLook(aspect = 2f, corner = 0.14f, R.plurals.dominoes_described) {
     override val isAllFace get() = true
     override val rack get() = Color(0xFF8F5A2B)
     override val pick get() = R.string.table_pick_tile
@@ -180,7 +179,7 @@ private object DominoLook : PieceLook(R.string.tiles, aspect = 2f, corner = 0.14
         (piece as? Domino).let { DominoFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
 }
 
-private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.checkers_described) {
+private object CheckerLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.checkers_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_checker
     override val turn get() = R.string.table_turn_checker
@@ -192,30 +191,29 @@ private object CheckerLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5
     }
 }
 
-private val CoinLook = PicturedLook("COIN", R.string.cards, aspect = 1f, corner = 0.5f, R.plurals.coins_described)
-private val SpoonLook = PicturedLook("SPOON", R.string.cards, aspect = 1f, corner = 0.2f, R.plurals.spoons_described)
-private val BagLook = PicturedLook("BAG", R.string.words, aspect = 1.1f, corner = 0.2f, R.plurals.tiles_described)
+private val CoinLook = PicturedLook("COIN", aspect = 1f, corner = 0.5f, R.plurals.coins_described)
+private val SpoonLook = PicturedLook("SPOON", aspect = 1f, corner = 0.2f, R.plurals.spoons_described)
+private val BagLook = PicturedLook("BAG", aspect = 1.1f, corner = 0.2f, R.plurals.tiles_described)
 
 /** Of pieces that all look alike: one [picture]. */
-private class PicturedLook(private val picture: String, called: Int, aspect: Float, corner: Float, described: Int) : PieceLook(called, aspect, corner, described) {
+private class PicturedLook(private val picture: String, aspect: Float, corner: Float, described: Int) : PieceLook(aspect, corner, described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue(picture), modifier.size(width, width * aspect))
 }
 
-private val PegLook = NoLook(R.string.board)
-private val WordsLook = NoLook(R.string.words)
-private val ShowLook = NoLook(R.string.shows, R.plurals.panels_described, isFilling = true)
-private val PropLook = NoLook(R.string.shows, R.plurals.panels_described, isFilling = true, isBuiltIn = true)
+private val WholeLook = NoLook()
+private val ShowLook = NoLook(R.plurals.panels_described, isFilling = true)
+private val PropLook = NoLook(R.plurals.panels_described, isFilling = true, isBuiltIn = true)
 
 /** Of a pile that is drawn whole, or takes up all of its place on a board. */
-private class NoLook(called: Int, described: Int = R.plurals.pieces_described, override val isFilling: Boolean = false, override val isBuiltIn: Boolean = false) : PieceLook(called, aspect = 1f, corner = 0f, described) {
+private class NoLook(described: Int = R.plurals.pieces_described, override val isFilling: Boolean = false, override val isBuiltIn: Boolean = false) : PieceLook(aspect = 1f, corner = 0f, described) {
     override val pick get() = R.string.table_pick_one
 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Unit
 }
 
-private object MarkLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+private object MarkLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
 
     @Composable
@@ -224,7 +222,7 @@ private object MarkLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, 
     }
 }
 
-private object ChessmanLook : PieceLook(R.string.board, aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+private object ChessmanLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 

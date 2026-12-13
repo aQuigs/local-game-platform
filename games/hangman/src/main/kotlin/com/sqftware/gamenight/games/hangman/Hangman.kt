@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Gallows
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -73,7 +74,7 @@ object Hangman : Game<HangmanState> {
     override val wire = 59
     override val players = 2..8
     override val options = listOf(missesOption, wordsOption, numbersOption, batOption)
-    override val medium = PieceKind.PAPER
+    override val category = GameCategory.WORDS
     override val hasHands = false
 
     /** Whoever thinks up a word types it where nobody else looks. */

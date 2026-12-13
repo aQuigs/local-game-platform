@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -73,7 +73,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val name: String get() = game.name
     override val players: IntRange get() = game.players
     override val options: List<RuleOption<*>> get() = game.options
-    override val medium: PieceKind get() = game.medium
+    override val category: GameCategory get() = game.category
     override val hasHands: Boolean get() = game.hasHands
 
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)

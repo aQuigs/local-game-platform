@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.boggle
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.LetterDie
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -75,7 +76,7 @@ object Boggle : Game<BoggleState> {
     override val name = "Boggle"
     override val players = 1..8
     override val options = listOf(pointsOption)
-    override val medium = PieceKind.PAPER
+    override val category = GameCategory.WORDS
     override val hasHands = true
     override val takesTurns = false
 
