@@ -208,6 +208,10 @@ class NearbyPlayTest : PhonesNearby() {
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         await("music back in sight") { music.isPlaying }
 
+        val timesStarted = music.timesStarted
+        ann.does { change(cues.copy(musicVolume = 0.2f)) }
+        await("the music turned down") { music.volume == 0.2f }
+        assertEquals("the same music goes on", timesStarted, music.timesStarted)
         ann.does { change(cues.copy(music = false)) }
         await("the music off") { !music.isPlaying }
 
@@ -219,7 +223,22 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
-    fun aReminderAskedForDuringATurnComesInThatTurn() {
+    fun aNewSoundVolumeIsHeardAsItIsChosen() {
+        val ann = phone("Ann")
+        show(ann)
+        compose.waitForIdle()
+        assertEquals("before", emptyList<Float>(), given.volumes)
+
+        ann.does { change(cues.copy(soundVolume = 0.2f)) }
+        compose.waitForIdle()
+        ann.does { change(cues.copy(vibration = false)) }
+        compose.waitForIdle()
+
+        assertEquals("after", listOf(0.2f), given.volumes)
+    }
+
+    @Test
+    fun aReminderAskedForDuringATurnComesInThatTurnWhateverElseIsChanged() {
         val ann = phone("Ann")
         val bea = phone("Bea")
         show(ann)
@@ -234,7 +253,10 @@ class NearbyPlayTest : PhonesNearby() {
         compose.openAtTable("Sound")
         tap("20 sec")
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(20_500)
+        compose.mainClock.advanceTimeBy(10_000)
+        ann.does { change(cues.copy(soundVolume = 0.2f)) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(10_500)
 
         assertEquals("after", 2, given.felt.count { it == Cue.YOUR_TURN })
     }

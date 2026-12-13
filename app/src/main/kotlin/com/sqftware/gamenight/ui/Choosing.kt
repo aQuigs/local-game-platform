@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -10,22 +11,33 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.platform.CueSettings
+import java.text.NumberFormat
 
 private const val GRAY = 0.38f
 
@@ -43,6 +55,31 @@ fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, 
     ) {
         Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
         Switch(on, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** How loud something is to be, of [CueSettings.volumes] in steps of a tenth. */
+@Composable
+fun VolumeRow(label: String, volume: Float, tag: String, enabled: Boolean, onChange: (Float) -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val state = remember { SliderState(volume, steps = 8, trackRange = CueSettings.volumes) }
+    state.value = volume
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(2f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
+        Slider(
+            state,
+            onChange,
+            Modifier.weight(3f).systemGestureExclusion().testTag(tag).semantics {
+                contentDescription = label
+                // Or the lowest is read out as 0%, which it is not
+                stateDescription = NumberFormat.getPercentInstance().format(volume)
+            },
+            enabled,
+            interactionSource = touches,
+            // Material's own is so thin that at its loudest half of a finger on it is past the slider
+            thumb = { SliderDefaults.Thumb(touches, enabled = enabled, thumbSize = DpSize(20.dp, 20.dp)) },
+        )
     }
 }
 
