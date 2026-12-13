@@ -74,7 +74,7 @@ object Blackjack : CardGame<BlackjackState> {
     val tiesOption = RuleOption.Switch("blackjack.ties", "Dealer wins ties", default = false)
 
     override val name = "Blackjack"
-    override val players = 2..5
+    override val players = 1..5
     override val options = listOf(
         handsOption,
         chipsOption,
@@ -101,7 +101,7 @@ object Blackjack : CardGame<BlackjackState> {
     private val usualBets = listOf(10, 20, 50, 100)
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
-        "Have the most chips after ${rules[handsOption]} hands. Everyone starts with ${rules[chipsOption]} and plays against the dealer, not each other. " +
+        "Have the most chips after ${rules[handsOption]} hands. Everyone starts with ${rules[chipsOption]} and plays against the dealer, not each other, so you can also play alone. " +
             "The ${if (rules[decksOption] == 1) "deck is" else "${rules[decksOption]} decks are"} shuffled ${if (rules[shuffleOption]) "before every hand" else "only when few cards are left"}.",
         "Bet up to ${rules[biggestBetOption]}, and you get two cards. Get closer to $BEST than the dealer without going over. " +
             "Number cards count what they say, jacks, queens and kings 10, and aces 1 or 11, whichever is better.",
@@ -181,7 +181,7 @@ object Blackjack : CardGame<BlackjackState> {
         return whole.copy(piles = whole.piles.filter { it.id !in unsplit })
     }
 
-    override fun notice(state: BlackjackState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
+    override fun notice(state: BlackjackState, seat: Seat): Notice? = outcome(state)?.lastWord(with = "${state.chips.values.first()} chips") ?: when {
         state.won != null -> Notice("The dealer has ${state.table.dealer.worth()}")
         state.isShuffleDue -> Notice("The dealer shuffles")
         state.isDealersTurn -> Notice("The dealer plays")

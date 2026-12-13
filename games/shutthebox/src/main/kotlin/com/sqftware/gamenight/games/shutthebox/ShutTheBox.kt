@@ -83,7 +83,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     val roundsOption = RuleOption.Pick("shutTheBox.rounds", "Rounds", choices = listOf(1, 3, 5), default = 1)
 
     override val name = "Shut the Box"
-    override val players = 2..6
+    override val players = 1..6
     override val options = listOf(tilesOption, roundsOption)
     override val medium = PieceKind.DIE
     override val hasHands = false
@@ -105,7 +105,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
         val rounds = rules[roundsOption]
 
         return listOf(
-            "Shut as many of the $tiles tiles as you can. The numbers still up at the end of your turn are added up, and the lowest score wins.",
+            "Shut as many of the $tiles tiles as you can. The numbers still up at the end of your turn are added up, and the lowest score wins. You can also play alone, for as low a score as you can get.",
             "On your turn, roll both dice, then tap tiles that add up to exactly what you rolled. With an 8, you could shut the 8, the 1 and 7, the 1, 2 and 5, and so on.",
             "Then roll again. Until you do, you can tap a tile you just shut to put it back up.",
             "Once every tile above $ONE is shut, you can roll one die or two.",
@@ -118,8 +118,9 @@ object ShutTheBox : Game<ShutTheBoxState> {
         val random = Random(seed)
         val first = seats(players).random(random)
         val tiles = rules[tilesOption]
+        val said = if (players == 1) Notice("Roll the dice") else Notice("goes first", first)
 
-        return ShutTheBoxState(random.nextLong(), tiles, rules[roundsOption], first, seats(players).associate { setOf(it) to 0 }, (1..tiles).toSet(), Notice("goes first", first))
+        return ShutTheBoxState(random.nextLong(), tiles, rules[roundsOption], first, seats(players).associate { setOf(it) to 0 }, (1..tiles).toSet(), said)
     }
 
     override fun choices(state: ShutTheBoxState, seat: Seat): List<Choice<ShutTheBoxState>> = when {
@@ -132,7 +133,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     /** What a roll comes to, which nobody is to be told before the dice are still, and who has won, which comes after how the last turn ended. */
     override fun onward(state: ShutTheBoxState): ShutTheBoxState? = when {
-        state.stage == Stage.OVER -> ending(state)?.let { state.copy(stage = Stage.DONE, said = it.lastWord()) }
+        state.stage == Stage.OVER -> ending(state)?.let { state.copy(stage = Stage.DONE, said = state.lastWord(it)) }
         state.stage != Stage.THROWN -> null
         state.up.canMake(state.left) -> state.copy(stage = Stage.SHUTTING, said = Notice("rolls ${state.left} to shut", state.turn))
         else -> state.stuck()
@@ -146,6 +147,12 @@ object ShutTheBox : Game<ShutTheBoxState> {
         state.rounds == 1 && state.isShut -> wonBy(setOf(state.turnAt(state.turns - 1)), state.players)
         state.turns == state.rounds * state.players -> state.scores.outcome(lowestWins = true)
         else -> null
+    }
+
+    private fun ShutTheBoxState.lastWord(ending: Outcome): Notice {
+        val total = scores.values.first()
+
+        return if (players == 1 && total == 0) Notice("You shut the box!", sound = Sound.CHEER) else ending.lastWord(with = "a score of $total")
     }
 
     override fun view(state: ShutTheBoxState, seat: Seat): TableView {

@@ -448,4 +448,11 @@ class BlackjackTest {
         assertShuffled("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C")
         assertShuffled("10C 9C 8D 9D KS 7H 2C 3C 4C 5C 6C 7C", with(Blackjack.shuffleOption, true))
     }
+
+    @Test
+    fun aPlayerAloneIsToldTheChipsTheyEndWith() {
+        val last = Blackjack.laidOut(players = 1, cards("10C KS 9D 8H").reversed()).copy(hand = 10)
+
+        assertEquals(Notice("You end with 110 chips"), Blackjack.notice(last.saying(a, bet(10)).saying(a, stand), a))
+    }
 }

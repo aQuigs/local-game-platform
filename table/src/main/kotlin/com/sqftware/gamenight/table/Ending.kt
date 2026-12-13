@@ -37,6 +37,9 @@ data class Repeats<P>(private val times: Map<P, Int> = emptyMap()) {
     }
 }
 
+/** As the other, or where a player alone had nobody to beat, what they end [with]. */
+fun Outcome.lastWord(with: String): Notice = if (places.sumOf { it.size } == 1) Notice("You end with $with") else lastWord()
+
 /** The last word of a game, in which the seats of a [side] win together. */
 fun Outcome.lastWord(side: Int = 1): Notice {
     val winners = places.first()

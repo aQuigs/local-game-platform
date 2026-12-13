@@ -174,4 +174,11 @@ class YahtzeeTest : GameContract<YahtzeeState>(Yahtzee) {
         assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Yahtzee.outcome(over))
         assertEquals(Notice("wins the game", ann), Yahtzee.view(over, bob).notice)
     }
+
+    @Test
+    fun aPlayerAloneIsToldTheirTotal() {
+        val last = turn("13466").copy(scored = mapOf(ann to allBut(Box.CHANCE)))
+
+        assertEquals(Notice("You end with 20 points"), Yahtzee.view(last.make(ann, Move.Score(Box.CHANCE.label, 20)), ann).notice)
+    }
 }
