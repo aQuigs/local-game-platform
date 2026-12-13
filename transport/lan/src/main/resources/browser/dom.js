@@ -13,6 +13,9 @@ export function h(tag, { onclick = null, onsubmit = null, ...attributes } = {}, 
     return node;
 }
 
+/** A row of a table, with each of `columns` in a `cell`. */
+export const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
+
 /** Something to read over the whole page, which a click anywhere on it closes. */
 export const overAll = (title, content, onclick) => h('div', { class: 'over', onclick }, h('section', { class: 'sheet' }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));
 

@@ -115,6 +115,41 @@ class NextGameNearbyTest : PhonesNearby() {
     }
 
     @Test
+    fun aLineupIsPlayedOneGameAfterAnotherForPoints() {
+        val bea = phone("Bea")
+        show(phone("Ann"))
+        hostByTouch()
+        bea.joins()
+        awaitText("Bea")
+
+        tap("Game night")
+        tap("War")
+        tap("Golf")
+        compose.onNodeWithText("Start the night").assertIsNotEnabled()
+        tap("Hearts")
+        shoot("lineup-picking")
+        tap("Start the night")
+        awaitText("Deal to 2 players")
+        compose.back()
+        awaitText("Up next")
+        shoot("lineup-lobby")
+        tap("Deal")
+        awaitDescribed("Ann: Deck, 26 cards")
+        playToTheEnd(here = Seat(0), other = bea)
+
+        awaitText("Play Golf")
+        shoot("lineup-over")
+        assertEquals(listOf(1, 0), bea.visit().place?.lineup?.scores?.map { it.total })
+        tap("Back to the lobby")
+        awaitText("Played")
+        shoot("lineup-lobby-after-one")
+        await("Bea to hear what is next") { bea.visit().place?.run { game == "Golf" && lineup?.next == "Golf" } == true }
+
+        tap("End")
+        await("the night ended") { bea.visit().place?.lineup == null }
+    }
+
+    @Test
     fun aVoteCanFollowAGameAndBeCalledOff() {
         val bea = phone("Bea")
         show(phone("Ann"))

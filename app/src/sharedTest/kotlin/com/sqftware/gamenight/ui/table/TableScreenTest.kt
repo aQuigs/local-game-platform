@@ -28,8 +28,11 @@ import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.pixels
+import com.sqftware.gamenight.platform.Lineup
+import com.sqftware.gamenight.platform.Points
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.settle
+import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
 import com.sqftware.gamenight.table.Move
@@ -58,12 +61,12 @@ class TableScreenTest {
     private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
     private val guest = Role.Guest("Ann", onLeave = { done += "leave" })
 
-    private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann)))) {
+    private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann))), lineup: Lineup? = null) {
         val link = stillTable(if (role is Role.Guest) bea else ann, players.map { it.seat }, ending.takeIf { over })
 
         compose.setContent {
             GameNightTheme {
-                TableScreen(players, listOf(link), role)
+                TableScreen(players, listOf(link), role, lineup = lineup)
             }
         }
 
@@ -94,6 +97,33 @@ class TableScreenTest {
 
         compose.onNodeWithText("1st Bea").assertExists()
         compose.onNodeWithText("2nd Ann").assertExists()
+    }
+
+    @Test
+    fun aLineupGoesOnToItsNextGame() {
+        show(Role.Host(onInvite = {}, onPlayAgain = {}, onLobby = {}, onVote = {}, upNext = "Hearts" to { done += "next" }, onLeave = {}), over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 1, listOf(Points("Bea", 1, gained = 1), Points("Ann", 0))))
+
+        compose.onNodeWithText("+1").assertExists()
+        compose.onNodeWithText("Play again").assertDoesNotExist()
+        compose.onNodeWithText("Play Hearts").performClick()
+
+        assertEquals(listOf("next"), done)
+    }
+
+    @Test
+    fun theLastGameOfALineupSaysWhoWonTheNight() {
+        show(guest, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 2), Points("Bea", 1, gained = 1))))
+
+        compose.onNodeWithText("Ann wins the night!").assertExists()
+        compose.shoot("lineup-won")
+    }
+
+    @Test
+    fun aLineupCanBeATie() {
+        show(host, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 1), Points("Bea", 1, gained = 1))))
+
+        compose.onNodeWithText("The night is a tie: Ann, Bea").assertExists()
+        compose.onNodeWithText("Play again").assertExists()
     }
 
     @Test

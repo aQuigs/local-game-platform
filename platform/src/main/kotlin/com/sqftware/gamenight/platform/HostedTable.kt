@@ -118,6 +118,11 @@ class HostedTable(
         if (changed) sign.value = Sign(host, game.name)
     }
 
+    /** As [Room.shownToAll]. */
+    fun shownToAll(games: List<Game<*>>) = room.shownToAll(games)
+
+    fun lineUp(games: List<String>?) = room.lineUp(games)
+
     fun takeVote(games: List<Game<*>>) = room.takeVote(games)
 
     fun callOffVote() = room.callOffVote()

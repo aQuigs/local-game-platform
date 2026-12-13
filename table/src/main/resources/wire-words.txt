@@ -222,3 +222,7 @@
 81 ResultLine label:String measure:Measure= numbers:list<Int?>
 81 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
 81 type Chart Count Course ResultLine Results
+82 FromHost.seated lineup:Lineup?=
+82 Lineup games:list<String> played:Int= scores:list<Points>=
+82 Points gained:Int= player:String total:Int
+82 type Lineup Points

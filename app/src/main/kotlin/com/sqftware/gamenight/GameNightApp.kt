@@ -37,6 +37,7 @@ import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.lobby.HostVote
 import com.sqftware.gamenight.ui.lobby.InviteBack
+import com.sqftware.gamenight.ui.lobby.LineupScreen
 import com.sqftware.gamenight.ui.lobby.WaysIn
 import com.sqftware.gamenight.ui.look.LookScreen
 import com.sqftware.gamenight.ui.setup.NextSetupScreen
@@ -245,14 +246,23 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     val ballot = place.ballot
     val next = screen.next
     val takeVote = { table.takeVote(Catalog) }
+    // A table kept from before an update may have had a game up next that is not there anymore
+    val upNext = place.lineup?.next?.let { name -> Catalog.find { it.name == name } }
     var isInviting by rememberSaveable { mutableStateOf(false) }
 
     when {
         link != null -> {
-            val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
+            val role = Role.Host(
+                onInvite = { isInviting = true },
+                onPlayAgain = table::deal,
+                onLobby = { model.gather(screen, upNext) },
+                onVote = takeVote,
+                upNext = upNext?.let { it.name to { model.setUpNext(screen, it) } },
+                onLeave = model::home,
+            )
 
             WithSettings(model) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, lineup = place.lineup) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
@@ -294,12 +304,24 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onBack = { screen.changing = false },
         )
 
+        screen.liningUp -> LineupScreen(
+            table.shownToAll(Catalog),
+            model.favorites,
+            model.category,
+            seated = place.players.size,
+            onCategory = { model.category = it },
+            onStart = { model.lineUp(screen, it) },
+            onBack = { screen.liningUp = false },
+        )
+
         else -> HostLobby(
             place,
             takes = screen.setup.game.players,
             waysIn(screen, model),
             onChangeGame = { screen.changing = true },
             onVote = takeVote,
+            onLineUp = { screen.liningUp = true },
+            onEndLineup = { table.lineUp(null) },
             onDeal = table::deal,
             onClear = table::clearBoard,
             onClose = model::home,
@@ -345,7 +367,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
                     } else {
                         val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
+                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, lineup = place.lineup) { model.notebooks[place.match, it] }
                     }
                 }
             }

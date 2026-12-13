@@ -33,6 +33,7 @@ private val FILES = mapOf(
     "move.js" to ContentType.Text.JavaScript,
     "seal.js" to ContentType.Text.JavaScript,
     "sjcl.js" to ContentType.Text.JavaScript,
+    "lineup.js" to ContentType.Text.JavaScript,
     "offer.js" to ContentType.Text.JavaScript,
     "chain.js" to ContentType.Text.JavaScript,
     "chat.js" to ContentType.Text.JavaScript,

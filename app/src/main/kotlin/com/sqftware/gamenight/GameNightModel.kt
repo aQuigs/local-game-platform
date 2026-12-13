@@ -94,6 +94,9 @@ sealed interface Screen {
         /** Whether the host is picking another game. */
         var changing: Boolean by mutableStateOf(false)
 
+        /** Whether the host is picking the games of a lineup. */
+        var liningUp: Boolean by mutableStateOf(false)
+
         /** The game picked or voted for, while the host sets it up. */
         var next: Setup? by mutableStateOf(null)
     }
@@ -379,6 +382,26 @@ class GameNightModel(
             if (to == hosting.table.seated) hosting.table.deal()
         }
         hosting.next = null
+    }
+
+    /** Plays [games] one after another for points at [hosting]'s table. */
+    fun lineUp(hosting: Screen.Hosting, games: List<Game<*>>) {
+        hosting.table.lineUp(games.map { it.name })
+        hosting.liningUp = false
+        setUpNext(hosting, games.first())
+    }
+
+    /** Has the host of [hosting]'s table set up [game], which a lineup has up next there. */
+    fun setUpNext(hosting: Screen.Hosting, game: Game<*>) {
+        gather(hosting, game)
+        hosting.next = next(game)
+    }
+
+    /** Puts any game away and goes back to the lobby, which waits to deal the one [upNext] in a lineup, if any, by the house rules last played with. */
+    fun gather(hosting: Screen.Hosting, upNext: Game<*>?) {
+        upNext?.let { change(hosting, next(it)) }
+        // It may take fewer than there are by now, for the host to pick another
+        hosting.table.gather()
     }
 
     /** Lets in friends who are not nearby. [address] is the router's, when the player has opened it by hand. */

@@ -98,6 +98,49 @@ class NextGameTest {
     }
 
     @Test
+    fun aLineupCountsItsGamesForPointsOneAfterAnotherUntilItIsOver() = runTest {
+        val bea = seated("Bea")
+        room.lineUp(listOf("Countdown", "Duel"))
+        room.deal()
+        winOneGame(bea.link())
+
+        val one = checkNotNull(bea.guest.visit.first { it.place?.lineup?.played == 1 }.place?.lineup)
+        assertEquals("Duel", one.next)
+        assertEquals(1, one.scores.sumOf { it.total })
+
+        room.change(duel, Rules.DEFAULT)
+        room.deal()
+        winOneGame(bea.guest.visit.first { it.place?.game == "Duel" && it.place?.link != null }.place!!.link!!)
+        assertEquals("over, until another game is dealt", null, room.place.first { it.lineup?.played == 2 }.lineup?.next)
+
+        room.deal()
+        assertNull(room.place.first().lineup)
+    }
+
+    @Test
+    fun aGameDealtInsteadOfTheOneUpNextTakesItsPlace() = runTest {
+        val bea = seated("Bea")
+        room.lineUp(listOf("Countdown", "Duel"))
+        room.deal()
+        winOneGame(bea.link())
+
+        // As where more are at the table by now than the next one takes
+        room.deal()
+
+        assertEquals(listOf("Countdown", "Countdown"), room.place.first().lineup?.games)
+    }
+
+    @Test
+    fun aGameOfALineupThatIsCutShortIsStillToBePlayed() = runTest {
+        seated("Bea")
+        room.lineUp(listOf("Countdown", "Duel"))
+        room.deal()
+        room.gather()
+
+        assertEquals("Countdown", room.place.first().lineup?.next)
+    }
+
+    @Test
     fun everyoneVotesForAsManyGamesAsTheyLikeAndSeesTheVotes() = runTest {
         val bea = seated("Bea")
         room.takeVote(games)

@@ -7,7 +7,7 @@ import java.time.Instant
 import kotlinx.serialization.Serializable
 
 // More than come to a night, and few enough to scroll through
-private const val MOST_STANDINGS = 20
+internal const val MOST_STANDINGS = 20
 
 private val NIGHT_OVER = Duration.ofHours(6)
 

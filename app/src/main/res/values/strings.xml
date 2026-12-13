@@ -212,6 +212,20 @@
     <string name="vote_play_winner">Play the winner</string>
     <string name="vote_break_tie">Break the tie</string>
 
+    <string name="lineup">Game night</string>
+    <string name="lineup_text">Pick %1$d to %2$d games to play one after another. Each gives you a point for everyone you beat. The most points win the night.</string>
+    <string name="lineup_tab">Picked</string>
+    <string name="lineup_none">No games picked yet.</string>
+    <string name="lineup_count">Games picked: %1$d</string>
+    <string name="lineup_start">Start the night</string>
+    <string name="lineup_end">End</string>
+    <string name="lineup_next">Up next</string>
+    <string name="lineup_played">Played</string>
+    <string name="lineup_wins">%1$s wins the night!</string>
+    <string name="lineup_tie">The night is a tie: %1$s</string>
+    <string name="lineup_after">After game %1$d of %2$d</string>
+    <string name="lineup_points">Points</string>
+
     <string name="chat">Chat</string>
     <string name="chat_unread">Chat, %1$d unread</string>
     <string name="chat_empty">Nobody has said anything yet.</string>

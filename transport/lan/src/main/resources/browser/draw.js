@@ -1,9 +1,10 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
-import { h, overAll, update } from './dom.js';
+import { h, overAll, row, update } from './dom.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
 import { drawPiece } from './pieces.js';
+import { linedUp, lineupScores } from './lineup.js';
 import { invite, player } from './seal.js';
 import { laySets } from './sets.js';
 import { table } from './table.js';
@@ -61,6 +62,7 @@ function lobby({ place, returning, chat }, act) {
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${host} to deal`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
+        place.lineup && [h('h3', {}, 'Game night'), linedUp(place.lineup), lineupScores(place.lineup)],
         standings(place),
         guide(place),
     );
@@ -99,8 +101,6 @@ function vote({ place, returning, chat }, medium, act) {
 }
 
 function standings({ standings: tonight = [] }) {
-    const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
-
     return tonight.length > 0 && h('table', { class: 'standings' },
         row('th', 'Tonight', 'Played', 'Won', 'Lost'),
         tonight.map(({ player, tally: { played, won = 0, lost = 0 } }) => row('td', player, played, won, lost)),
