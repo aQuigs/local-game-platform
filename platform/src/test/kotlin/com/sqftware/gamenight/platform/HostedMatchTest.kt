@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.takes
+import com.sqftware.gamenight.table.taking
 import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -77,6 +78,35 @@ class HostedMatchTest {
         first.take(2, seen = 7)
 
         assertEquals(0, first.snapshots.first().version)
+    }
+
+    @Test
+    fun theLogHasTheDealEveryChangeAndTheStatesTheyLedToButNothingRefused() {
+        first.take(2, seen = 0)
+        first.take(1, seen = 1)
+        second.take(1, seen = 1)
+
+        val log = """
+            0: ${Countdown.State(left = 10, Seat(0), players = 2)}
+
+            1 ${Seat(0)} ${taking(2)}
+            2 ${Seat(1)} ${taking(1)}
+
+            1: ${Countdown.State(left = 8, Seat(1), players = 2)}
+            2: ${Countdown.State(left = 7, Seat(0), players = 2)}
+        """.trimIndent()
+        links.forEach { assertEquals(log, it.log?.invoke()) }
+    }
+
+    @Test
+    fun aLongLogKeepsEveryChangeButOnlyItsLatestStates() {
+        val dealt = Match.start(Dwindling, players = 1, Rules.DEFAULT, seed = 0)
+        val log = GameLog(dealt)
+        generateSequence(dealt) { it.timeUp() }.drop(1).take(100).forEach { log.add("Time up", it) }
+
+        val (_, changes, states) = log.written().split("\n\n")
+        assertEquals((1..100).map { "$it Time up" }, changes.lines())
+        assertEquals((71..100).map { "$it" }, states.lines().map { it.substringBefore(":") })
     }
 
     @Test

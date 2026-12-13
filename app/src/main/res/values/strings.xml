@@ -350,6 +350,7 @@
     <string name="race_go">Go!</string>
     <string name="table_leave_title">Leave this game?</string>
     <string name="table_leave_text">Leaving ends it for everyone.</string>
+    <string name="copy_log">Copy game log</string>
     <string name="table_end">End game</string>
     <string name="table_end_title">End this game?</string>
     <string name="table_end_text">Going back to the lobby ends this game for everyone and keeps the table. Closing the table sends everyone home.</string>
