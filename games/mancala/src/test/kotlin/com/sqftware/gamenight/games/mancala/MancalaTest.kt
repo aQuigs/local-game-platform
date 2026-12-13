@@ -91,6 +91,29 @@ class MancalaTest : GameContract<MancalaState>(Mancala) {
     }
 
     @Test
+    fun inAnAvalancheALastStoneAmongOthersScoopsThemUpAndKeepsGoing() {
+        val first = Mancala.play(turn("1 3 0 0 0 1 0", "1 1 0 1 1 1 0").copy(avalanche = true), ann, Move.Take(pile(0), hand(ann)))
+        val steps = generateSequence(first, Mancala::onward).toList()
+
+        // The last stone is seen to land before the pit is scooped up
+        assertEquals(listOf(3 to 1, 4 to 0, 0 to 4, 0 to 3), steps.take(4).map { it.holes[1].size to it.hand.size })
+        assertTrue(steps.dropLast(1).all { Mancala.waitingOn(it, emptySet()) == setOf(ann) })
+
+        steps.last().assertCounts("0 0 1 1 1 0 1", "0 2 1 1 1 1 0")
+        assertEquals(bob, steps.last().turn)
+    }
+
+    @Test
+    fun anAvalancheCapturesNothingAndGoesAgainFromItsStore() {
+        turn("1 0 4 4 4 4 2", "4 4 4 4 5 4 0").copy(avalanche = true).scoop(1).run {
+            assertCounts("0 1 4 4 4 4 2", "4 4 4 4 5 4 0")
+            assertEquals(bob, turn)
+        }
+
+        assertEquals(ann, turn("4 4 4 4 4 4 3", "4 4 4 4 4 4 0").copy(avalanche = true).scoop(3).turn)
+    }
+
+    @Test
     fun aLapAroundTheBoardCanCaptureInThePitItBeganIn() {
         val caught = turn("13 1 1 1 1 1 0", "1 1 1 1 1 1 0").scoop(1)
 

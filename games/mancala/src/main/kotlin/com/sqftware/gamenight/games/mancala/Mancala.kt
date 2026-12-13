@@ -59,15 +59,22 @@ data class MancalaState(
     /** Both seats, if it is a tie. */
     val winners: Set<Seat> = emptySet(),
     val said: Notice? = Notice("goes first", turn),
-)
+    val avalanche: Boolean = false,
+) {
+    /** Whether the last stone has landed among others, which are to be scooped up with it. */
+    val keepsGoing: Boolean get() = avalanche && hand.isEmpty() && last != null && last != store(ownerOf(last)) && holes[last].size > 1
+
+    val isSowing: Boolean get() = hand.isNotEmpty() || keepsGoing
+}
 
 /** Mancala, as it is played in America: a seat sows the stones of one of its pits around the board, to end with the most in its store. */
 object Mancala : Game<MancalaState> {
     val stonesOption = RuleOption.Pick("mancala.stones", "Stones in each pit", choices = listOf(3, 4, 5, 6), default = 4)
+    val avalancheOption = RuleOption.Switch("mancala.avalanche", "Avalanche", default = false)
 
     override val name = "Mancala"
     override val players = 2..2
-    override val options = listOf(stonesOption)
+    override val options = listOf(stonesOption, avalancheOption)
     override val medium = PieceKind.CHECKER
     override val hasHands = false
 
@@ -77,7 +84,11 @@ object Mancala : Game<MancalaState> {
         "Get the most stones into your store. The six pits down the left are yours, or along the bottom of a wide screen, and your store is at the end of them. Every pit starts with ${rules[stonesOption]} stones.",
         "On your turn, tap one of your pits to scoop up its stones. They drop one at a time down your side, into your store and up the other side, but never into the other player's store.",
         "If the last one lands in your store, go again.",
-        "If it lands in an empty pit of yours, and there are stones across from it, you capture those and your own. Tap them to put them in your store.",
+        if (rules[avalancheOption]) {
+            "If it lands in a pit with stones in it, on either side, you scoop them all up and keep going from there. Your turn ends when it lands in an empty pit. Nothing is captured."
+        } else {
+            "If it lands in an empty pit of yours, and there are stones across from it, you capture those and your own. Tap them to put them in your store."
+        },
         "The game ends when either player's pits are all empty. The other player puts what is left in their own store.",
     )
 
@@ -86,7 +97,7 @@ object Mancala : Game<MancalaState> {
         val each = rules[stonesOption]
         val stones = List(each * PITS * players) { Orb(colors[it % colors.size]) }.shuffled(random).chunked(each).iterator()
 
-        return MancalaState(List(HOLES) { if (it == store(ownerOf(it))) emptyList() else stones.next() }, seats(players).random(random))
+        return MancalaState(List(HOLES) { if (it == store(ownerOf(it))) emptyList() else stones.next() }, seats(players).random(random), avalanche = rules[avalancheOption])
     }
 
     override fun choices(state: MancalaState, seat: Seat): List<Choice<MancalaState>> = when {
@@ -95,9 +106,13 @@ object Mancala : Game<MancalaState> {
         else -> pits(seat).filter { state.holes[it].isNotEmpty() }.map { pit -> Move.Take(pile(pit), hand(seat)).then { state.scooped(pit) } }
     }
 
-    override fun waitingOn(state: MancalaState, able: Set<Seat>): Set<Seat> = if (state.hand.isEmpty()) able else setOf(state.turn)
+    override fun waitingOn(state: MancalaState, able: Set<Seat>): Set<Seat> = if (state.isSowing) setOf(state.turn) else able
 
-    override fun onward(state: MancalaState): MancalaState? = if (state.hand.isEmpty()) null else state.sown()
+    override fun onward(state: MancalaState): MancalaState? = when {
+        state.keepsGoing -> state.scooped(checkNotNull(state.last))
+        state.isSowing -> state.sown()
+        else -> null
+    }
 
     override fun pause(state: MancalaState): Duration = 350.milliseconds
 
@@ -106,7 +121,7 @@ object Mancala : Game<MancalaState> {
     override fun view(state: MancalaState, seat: Seat): TableView = TableView(
         List(HOLES) { state.seen(it, seat) } + seats(2).map { PileView(hand(it), "", PileLayout.ROW, if (it == state.turn) state.hand else emptyList(), kind = PieceKind.GEM) },
         state.said,
-        ask = if (state.hand.isNotEmpty()) "" else if (state.won.isEmpty()) "Scoop up one of your pits" else "Tap those stones to put them in your store",
+        ask = if (state.isSowing) "" else if (state.won.isEmpty()) "Scoop up one of your pits" else "Tap those stones to put them in your store",
     )
 
     /** As it lies in front of [seat], whose own pits go down the left side to its store. */
@@ -136,7 +151,8 @@ object Mancala : Game<MancalaState> {
     /** Once the last stone is in [hole]. */
     private fun MancalaState.landed(hole: Int): MancalaState = when {
         hole == store(turn) -> passed(turn, Notice("goes again", turn))
-        hole in pits(turn) && holes[hole].size == 1 && holes[opposite(hole)].isNotEmpty() -> winning(setOf(hole, opposite(hole)), "captures")
+        keepsGoing -> this
+        !avalanche && hole in pits(turn) && holes[hole].size == 1 && holes[opposite(hole)].isNotEmpty() -> winning(setOf(hole, opposite(hole)), "captures")
         else -> passed(turn.other)
     }
 
