@@ -66,7 +66,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "arrow", "blocks", "cars", "catseyes", "cliff", "climber", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "pouch", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "thumbprint", "tokens", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "arrow", "blocks", "cars", "catseyes", "chutespawns", "cliff", "climber", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "pouch", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "thumbprint", "tokens", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
@@ -112,7 +112,7 @@ fun Route.page(browsers: Browsers) {
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }
-    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, rows: ${it.rows} }" } }
+    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
     serve("/app.js", ContentType.Text.JavaScript) {
