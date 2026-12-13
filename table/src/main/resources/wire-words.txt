@@ -218,3 +218,7 @@
 81 PiecePlace pile:PileId position:Int
 81 arrange pieces:list<PiecePlace> to:list<PileId>
 81 type PiecePlace arrange
+82 Deck PACE
+82 Print PACE_1 PACE_10 PACE_11 PACE_12 PACE_2 PACE_3 PACE_4 PACE_5 PACE_7 PACE_8 PACE_SORRY
+82 PrintedBoard SLIDES
+82 token.picture 86 87 88 89
