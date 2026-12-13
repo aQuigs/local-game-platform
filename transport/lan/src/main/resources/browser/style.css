@@ -868,7 +868,6 @@ div.cell.fan { pointer-events: none; }
 .card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
 .token i, .car > i, .spinner i { position: absolute; inset: 0; }
-.token i { background-image: url(tokens.webp); background-size: 600% 1500%; }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
 .spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
 .arrow i { background-image: url(arrow.webp); }
@@ -982,8 +981,8 @@ div.cell.fan { pointer-events: none; }
 }
 
 /* As large as the height left to it allows, which is all that nothing else needs */
-.table:has(.cardmat, .horseshoe, .perfection, .slides, .board.disc, .bedroom) .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
-.table:has(.cardmat, .horseshoe, .perfection, .slides, .board.disc, .bedroom) {
+.table:has(.board.unframed) .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
+.table:has(.board.unframed) {
     .controls { flex-wrap: nowrap; }
     .buttons { flex: none; }
 }
@@ -996,7 +995,7 @@ div.cell.fan { pointer-events: none; }
     @media (max-height: 700px) { --rest: 358px; gap: 4px; }
     @media (orientation: landscape) { --rest: 74px; .far .group { --card: clamp(40px, 6vw, 84px); } }
 }
-.table:has(.cardmat, .horseshoe, .perfection, .slides, .board.disc) {
+.table:has(.board.unframed:where(:not(.bedroom))) {
     --rest: 352px;
 
     /* Up to eleven, in rows of six */
@@ -1007,6 +1006,8 @@ div.cell.fan { pointer-events: none; }
     .partner:not(.away) small:not(.facts) { display: none; }
     .far .group { display: none; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
+    /* With no cards and one row of players */
+    &:has(.chutes, .candyland) { --rest: 282px; }
     /* Two lines of it, for the board to stay where it is */
     &:not(:has(.hand)) .notice { min-height: 3.2rem; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }

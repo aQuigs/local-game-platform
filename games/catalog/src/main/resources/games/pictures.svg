@@ -107,6 +107,29 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M23.1 21.6C23.1 20.8 23.7 20.1 24.6 20.1C25.4 20.1 26.1 20.8 26.1 21.6C26.1 22.4 25.4 23.1 24.6 23.1C23.7 23.1 23.1 22.4 23.1 21.6Z"/>
     </symbol>
 
+    <symbol id="CandyLand" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="#1e1b16" stroke-width="18" d="M13 51C32 59 54 52 50 38C46 26 30 38 18 30"/>
+        <path fill="none" stroke="#ea3e48" stroke-width="14" d="M13 51C32 59 54 52 50 38C46 26 30 38 18 30"/>
+        <path fill="none" stroke="#fbd52c" stroke-width="14" stroke-linecap="butt" d="M22 53.700C27 54.800 32 55 37 53.800"/>
+        <path fill="none" stroke="#1f7fd0" stroke-width="14" stroke-linecap="butt" d="M37 53.800C43 52.500 48 49 50 44"/>
+        <path fill="none" stroke="#2ba457" stroke-width="14" stroke-linecap="butt" d="M50 44C51 41 50.500 38 48.500 35.500"/>
+        <path fill="none" stroke="#f58a32" stroke-width="14" stroke-linecap="butt" d="M48.500 35.500C45 31.500 38 32 32 32.500"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M20 24L20 46"/>
+        <path fill="none" stroke="#fffdf8" stroke-width="2" d="M20 24L20 46"/>
+        <path fill="#f2578f" stroke="#1e1b16" d="M4 18C4 9.200 11.200 4 20 4C28.800 4 36 9.200 36 18C36 26.800 28.800 33 20 33C11.200 33 4 26.800 4 18Z"/>
+        <path fill="none" stroke="#fffdf8" stroke-width="3.500" d="M20 18.500C23 16 20 12.500 16.500 14C11 16.500 13 25.500 20 26C28 26.500 31 18 28 12.500"/>
+    </symbol>
+
+    <symbol id="ChutesandLadders" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#8fc431" stroke="#1e1b16" d="M4 9Q4 4 9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55Z"/>
+        <path fill="#6aa628" stroke="none" d="M5 5L23 5L23 23L5 23ZM41 5L59 5L59 23L41 23ZM23 23L41 23L41 41L23 41ZM5 41L23 41L23 59L5 59ZM41 41L59 41L59 59L41 59Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="7" d="M12 54L24 12M24 58L36 16"/>
+        <path fill="none" stroke="#f2bd5f" stroke-width="3.5" d="M12 54L24 12M24 58L36 16M14.5 46L26.5 49.5M17 37L29 40.5M19.5 28L31.5 31.5M22 19L34 22.5"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="13" d="M50 12C34 22 60 32 46 52"/>
+        <path fill="none" stroke="#d9322c" stroke-width="9" d="M50 12C34 22 60 32 46 52"/>
+        <path fill="none" stroke="#ff9a8c" stroke-width="2" d="M47 14C34 23 57 33 44 50"/>
+    </symbol>
+
     <symbol id="Clue" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#b5793f" stroke="#1e1b16" d="M38.5 43.5L43.5 38.5L58.5 53.5Q60.5 55.5 58.5 57.5L57.5 58.5Q55.5 60.5 53.5 58.5Z"/>
         <path fill="#d6ecf2" stroke="#1e1b16" d="M4 25C4 13.4 13.4 4 25 4C36.6 4 46 13.4 46 25C46 36.6 36.6 46 25 46C13.4 46 4 36.6 4 25Z"/>

@@ -230,7 +230,13 @@
 83 ResultLine label:String measure:Measure= numbers:list<Int?>
 83 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
 83 type Chart Count Course ResultLine Results
-84 FromHost.seated lineup:Lineup?=
-84 Lineup games:list<String> played:Int= scores:list<Points>=
-84 Points gained:Int= player:String total:Int
-84 type Lineup Points
+85 PrintedBoard CHUTES
+85 token.picture 1000 1001 1002 1003
+86 Deck CANDY
+86 Print BLUE_DOUBLE BLUE_SINGLE CANDY_HEART GINGERBREAD GREEN_DOUBLE GREEN_SINGLE GUMDROP ICE_CREAM_FLOAT LOLLIPOP ORANGE_DOUBLE ORANGE_SINGLE PEANUT_BRITTLE PEPPERMINT_STICK PURPLE_DOUBLE PURPLE_SINGLE RED_DOUBLE RED_SINGLE YELLOW_DOUBLE YELLOW_SINGLE
+86 PrintedBoard CANDYLAND
+86 token.picture 2000 2001 2002 2003
+87 FromHost.seated lineup:Lineup?=
+87 Lineup games:list<String> played:Int= scores:list<Points>=
+87 Points gained:Int= player:String total:Int
+87 type Lineup Points
