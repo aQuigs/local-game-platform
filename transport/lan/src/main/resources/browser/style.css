@@ -673,7 +673,7 @@ div.cell.fan { pointer-events: none; }
 .printed .cell:is(.moved, .threatened, .won)::before { content: ""; border-radius: 50%; background: #e6b95ccc; box-shadow: 0 0 0 1.5px #fff, 0 0 3px 3px #000a; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
 .printed .cell.won::before { box-shadow: 0 0 0 3px var(--gold), 0 0 3px 4px #000a; }
-.cell.can:has(.spinner)::after { border-radius: 50%; }
+.cell.can:has(.spinner, .TIMER)::after { border-radius: 50%; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 .choices .cell.can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
@@ -814,6 +814,12 @@ div.cell.fan { pointer-events: none; }
 .card.panel.JOURNAL { border-radius: 5px; background: linear-gradient(90deg, #0000 91%, #050506 0 93.5%, #0000 0), linear-gradient(#2e2e33, #141417); color: #d9c79a; }
 .card.panel.PAGE { background: linear-gradient(90deg, #0000 5%, #d98c88 0 calc(5% + 1px), #0000 0), repeating-linear-gradient(#0000 0 calc(100% / 6 - 1px), #b9cbe0 0 calc(100% / 6)), #f7f1df; color: var(--ink); }
 
+/* Those of a party game, as the app's DiscPanels has them */
+.card.panel.WINDOW { color: #0d0d0d; font-weight: 400; }
+.card.panel.TIMER { border-radius: 50%; }
+.panel.TIMER::before { content: ""; position: absolute; inset: 6.9% 7.8% 8.7% 5.6%; border-radius: 50%; background: radial-gradient(closest-side, #fff, #7dffe6); opacity: 0; animation: tick var(--ticks, 0s) infinite; }
+@keyframes tick { from { opacity: .75; } 70% { opacity: 0; } }
+
 /* A card with a word on it, and what is laid over it, as the app's BadgeFace has them */
 .card.badge, .badges .card.empty { height: calc(var(--card) * .64); border-radius: calc(var(--card) * .06); overflow: hidden; }
 .card.badge { --ink: #f3e3cc; --faint: #8a7e6c; background: var(--ink); box-shadow: var(--ring, 0 1px 3px #0006); color: #000; text-transform: uppercase; white-space: nowrap; }
@@ -831,7 +837,7 @@ div.cell.fan { pointer-events: none; }
 .card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
 .token i, .car > i, .spinner i { position: absolute; inset: 0; }
-.token i { background-image: url(tokens.webp); background-size: 600% 500%; }
+.token i { background-image: url(tokens.webp); background-size: 600% 600%; }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
 .spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
 .card.pictureCard, .pictureCards .card.empty { height: calc(var(--card) * 1.5); border-radius: calc(var(--card) * .06); }
@@ -944,10 +950,10 @@ div.cell.fan { pointer-events: none; }
 }
 
 /* As large as the height left to it allows, which is all that nothing else needs */
-.table:has(.cardmat) {
+.table:has(.cardmat, .horseshoe, .board.disc) {
     --rest: 352px;
 
-    .board.board.cardmat { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
+    .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
     .controls { flex-wrap: nowrap; }
     .buttons { flex: none; }
     /* Up to eleven, in rows of six */
@@ -958,12 +964,32 @@ div.cell.fan { pointer-events: none; }
     .partner:not(.away) small:not(.facts) { display: none; }
     .far .group { display: none; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
+    /* Two lines of it, for the board to stay where it is */
+    &:not(:has(.hand)) .notice { min-height: 3.2rem; }
+    &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }
 
+    @media (max-width: 480px), (max-height: 520px) {
+        .buttons:has(> :nth-child(3)) button { padding-inline: 6px; font-size: .8rem; }
+    }
     @media (max-height: 700px) {
         --rest: 281px;
         &:has(.far > :nth-child(7)) { --rest: 306px; }
+        &:has(.far > :nth-child(13)) { --rest: 318px; }
     }
-    @media (orientation: landscape) { &.table.table { --rest: 58px; } }
+    @media (orientation: landscape) {
+        &.table.table { --rest: 58px; }
+
+        &.table.table:not(:has(.hand)) {
+            --rest: 88px;
+
+            display: grid;
+            grid: auto auto 1fr / auto minmax(0, 1fr);
+            gap: 6px 24px;
+
+            .shared { grid-area: 1 / 1 / 4; }
+            .near { justify-content: flex-end; }
+        }
+    }
 }
 
 /* What is drawn from is beside what was last said, to leave the board the height */
@@ -1535,7 +1561,7 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
     /* Beside the set of a show, five of them to a row and no higher than their words, for all of it and the buttons to be seen on the smallest phone */
     .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { row-gap: 2px; }
-    .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
+    .table:has(.studio, .horseshoe, .board.disc):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
     .table:has(.studio) .far:has(> :nth-child(5)) .name { gap: 0; min-height: 2rem; line-height: 1.2; }
     .far:has(> :nth-child(6)) ~ .shared .studio { --room: calc((100dvh - 342px) / var(--rows)); }
     /* Room for two lines of each, so that the cards stay where they are */

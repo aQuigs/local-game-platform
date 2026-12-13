@@ -83,8 +83,9 @@ private const val CARDS_BESIDE_BOARD = 0.9f
 private const val ABREAST = 4
 private const val MOST_ABREAST = 5f
 
-/** More than this take two even over a board and a hand. */
-private const val MOST_OVER_BOARD = 7
+/** More than this take several rows even over a board, and two over a board and a hand. */
+private const val MOST_OVER_BOARD = 9
+private const val MOST_OVER_BOARD_AND_HAND = 7
 
 /**
  * A pile where it lies, under any that lies [over] it and amid those [around] it or in [chains] from it. A pile [fanned] is a hand whose cards
@@ -323,10 +324,10 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val isCrowded: Boolean = across.size > ABREAST
 
     /** Whether they are in one row even so, and share what the table's corners take of its width. */
-    val sharesCorners: Boolean = isCrowded && board?.isLaid == false && !(isTight && across.size > MOST_OVER_BOARD)
+    val sharesCorners: Boolean = isCrowded && board?.isLaid == false && across.size <= if (isTight) MOST_OVER_BOARD_AND_HAND else MOST_OVER_BOARD
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val rowCount = if (!isCrowded || sharesCorners) 1 else if (board?.isLaid == false) 2 else maxOf(2, ceil(across.size / MOST_ABREAST).toInt())
+    private val rowCount = if (!isCrowded || sharesCorners) 1 else if (isTight && board?.isLaid == false) 2 else maxOf(2, ceil(across.size / MOST_ABREAST).toInt())
     private val rows = List(rowCount) { across.subList(across.size * it / rowCount, across.size * (it + 1) / rowCount) }
 
     /** Those across the table. None of the rows is shorter than the first, which has the corner to keep clear of. */

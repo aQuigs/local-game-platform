@@ -158,15 +158,21 @@ enum class Shade {
     TRIANGLE_DOWN,
 }
 
-/** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. */
-enum class PrintedBoard(val columns: Int, val rows: Int) {
+/** A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. Where that has bare table in it too, it is not [isFramed]. */
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
     ROAD(120, 100),
 
     /** Ten by ten playing cards, with bare table beside them for a deck and its discards. */
-    CARDMAT(119, 152),
+    CARDMAT(119, 152, isFramed = false),
+
+    /** A score track, with bare table under it for a [PanelMake.TIMER]. */
+    HORSESHOE(120, 124, isFramed = false),
+
+    /** A round player for a wheel of words, with a [PanelMake.WINDOW] in it and a button at its side. */
+    DISC(120, 124, isFramed = false),
 
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
@@ -248,6 +254,7 @@ enum class Sound {
 
     /** Of time running out. */
     TIME_UP,
+    BUZZER,
 
     NIGHTFALL,
     DAWN,
@@ -275,7 +282,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. */
+/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -297,6 +304,7 @@ data class TableView(
     val draws: Int? = null,
     val cash: List<Int> = emptyList(),
     val hidesMoves: Boolean = false,
+    val ticks: Int? = null,
 ) {
     /** The piles in which there is more to see by peeking. */
     val secrets: List<PileId> get() = piles.filter { it.secret.isNotEmpty() }.map { it.id }

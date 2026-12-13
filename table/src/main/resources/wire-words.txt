@@ -181,3 +181,8 @@
 73 Deck NUMERAL
 74 PieceKind CHIP
 74 PrintedBoard CARDMAT
+75 PanelMake TIMER WINDOW
+75 PrintedBoard DISC HORSESHOE
+75 Sound BUZZER
+75 TableView ticks:Int?=
+75 token.picture 30 31

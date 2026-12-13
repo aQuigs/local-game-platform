@@ -122,6 +122,12 @@ enum class PanelMake {
     /** A black notebook that is closed, and a page of one. */
     JOURNAL,
     PAGE,
+
+    /** Of a [PrintedBoard.DISC], with a word behind its glass. */
+    WINDOW,
+
+    /** A button as large as a hand, which lights up each time that the table's timer ticks. */
+    TIMER,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

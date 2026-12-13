@@ -58,6 +58,8 @@ const MAKES = {
     TRAPDOOR: { across: .7, high: .8 },
     JOURNAL: { across: .7, high: .5 },
     PAGE: { across: .86, high: .9 },
+    WINDOW: { across: .94, high: 1 },
+    TIMER: { across: 1, high: 1 },
 };
 
 /** Those that show how much of the table's time is left. */

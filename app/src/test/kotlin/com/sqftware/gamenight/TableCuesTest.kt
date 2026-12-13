@@ -311,9 +311,9 @@ class TableCuesTest {
     private val tableCues = TableCues { settings }
     private val games = MutableStateFlow(emptyList<SeatLink>())
 
-    private fun TestScope.follow(vararg links: SeatLink) {
+    private fun TestScope.follow(vararg links: SeatLink, ticks: Boolean = true) {
         games.value = links.toList()
-        backgroundScope.launch { tableCues.follow(games, cues) }
+        backgroundScope.launch { tableCues.follow(games, cues, ticks) }
         runCurrent()
     }
 
@@ -332,6 +332,39 @@ class TableCuesTest {
     private fun TestScope.wait(seconds: Int) {
         advanceTimeBy(seconds.seconds)
         runCurrent()
+    }
+
+    private fun ticking(every: Int?, vararg cards: String) = shown(cards.joinToString(" ")).run { copy(view = view.copy(ticks = every)) }
+
+    @Test
+    fun aTimerTicksAtItsOwnPaceWhateverIsPlayedUntilItStops() = runTest {
+        val link = WrittenLink()
+        follow(link)
+        show(link, ticking(400))
+        wait(1)
+        assertEquals(3, cues.heard.size)
+
+        show(link, ticking(400, "7H"))
+        assertEquals(1, cues.heard.count { it != Cue.TICK })
+        advanceTimeBy(199)
+        assertEquals(3, cues.heard.count { it == Cue.TICK })
+
+        show(link, ticking(100, "7H"))
+        wait(1)
+        assertEquals(14, cues.heard.count { it == Cue.TICK })
+
+        show(link, ticking(null, "7H"))
+        wait(5)
+        assertEquals(14, cues.heard.count { it == Cue.TICK })
+        assertEquals(emptyList<Cue>(), cues.felt)
+    }
+
+    @Test
+    fun aTimerIsHeardOnlyWhereItIsToTick() = runTest {
+        follow(WrittenLink(ticking(400)), ticks = false)
+        wait(5)
+
+        assertEquals(emptyList<Cue>(), cues.heard)
     }
 
     @Test

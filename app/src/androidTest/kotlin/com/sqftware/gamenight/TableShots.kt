@@ -26,6 +26,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.clue.Clue
@@ -85,6 +86,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -452,6 +454,23 @@ class TableShots {
             pick(move.from, move.positions.single())
             compose.shoot("sequence-$players-pick")
         }
+    }
+
+    @Test
+    fun aTurnOfCatchPhrase() {
+        for (players in listOf(4, 9, 16)) {
+            for ((name, board, isTicking) in listOf(Triple("press", PrintedBoard.DISC, false), Triple("word", PrintedBoard.DISC, true), Triple("ticking", PrintedBoard.HORSESHOE, true))) {
+                CatchPhrase.shoot(HandTable(players), "catchphrase-$players-$name") { now -> now.view.board == board && (now.view.ticks != null) == isTicking }
+            }
+        }
+
+        // No timer runs out on those who play at random
+        val (table, me) = HandTable(4).let { it to it.me }
+        val ready = (1L..500).firstNotNullOf { seed -> CatchPhrase.onward(CatchPhrase.start(4, Rules.DEFAULT, seed))?.takeIf { it.holder == me } }
+        val buzzed = generateSequence(CatchPhrase.play(ready, me, CatchPhrase.legalMoves(ready, me).single())) { CatchPhrase.timeUp(it) }.elementAt(3)
+
+        show(table, listOf(WrittenLink(me, CatchPhrase.view(buzzed, me), CatchPhrase.legalMoves(buzzed, me))), host, game = CatchPhrase)
+        compose.shoot("catchphrase-steal")
     }
 
     @Test

@@ -26,7 +26,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Where spotting a move is part of playing well, as in Kings in the Corner, chess or rummy, the table doesn't tell its players what they can do, unless its setup shows possible moves (off): a wrong try comes back, saying no more than why (`Game.tries`). Elsewhere, as in Hearts, what can't be played is dimmed.
 - A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - A game sounds as it does in person: each sound is a recording that the owner picked by ear.
-- Only the phone that hosts plays music, so that a room of phones does not play over itself, and it gives way to anything else that phone plays.
+- Only the phone that hosts plays music, or ticks with a timer, so that a room of phones does not play over itself, and its music gives way to anything else that phone plays.
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.

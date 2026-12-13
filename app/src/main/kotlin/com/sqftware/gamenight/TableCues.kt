@@ -105,6 +105,7 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.NIGHTFALL -> Cue.NIGHTFALL
     Sound.DAWN -> Cue.DAWN
     Sound.TIME_UP -> Cue.TIME_UP
+    Sound.BUZZER -> Cue.BUZZER
 }
 
 private fun isHeardOtherwise(before: TableView, now: TableView): Boolean {
@@ -136,10 +137,10 @@ class TableCues(private val settings: () -> CueSettings) {
     // Kept between one follow and the next, since a line that is back or a screen that is rebuilt goes on with the same game
     private var last: Pair<SeatLink, Snapshot>? = null
 
-    /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues]. */
-    suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues) = games.distinctUntilChanged().collectLatest { links ->
+    /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer if it [ticks] here. */
+    suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, ticks: Boolean) = games.distinctUntilChanged().collectLatest { links ->
         // Any of several seats will do: what the others do shows in its view too
-        links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1) } ?: cues.callOff()
+        links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1, ticks) } ?: cues.callOff()
     }
 
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
@@ -149,7 +150,7 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean) = coroutineScope {
+    private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean, ticks: Boolean) = coroutineScope {
         // The call was taken down with the line, and a turn already told of is not told again
         if (!shared && lastShown(link)?.isTurnOf(link.seat) == true) {
             cues.call()
@@ -180,6 +181,17 @@ class TableCues(private val settings: () -> CueSettings) {
         // Not on a phone everyone plays around, where it is always someone's turn
         if (!shared) {
             launch { remind(link, cues) }
+        }
+
+        if (ticks) {
+            launch { tick(link, cues) }
+        }
+    }
+
+    private suspend fun tick(link: SeatLink, cues: Cues) = link.snapshots.map { it.view.ticks }.distinctUntilChanged().collectLatest { every ->
+        while (every != null) {
+            cues.give(Cue.TICK)
+            delay(every.milliseconds)
         }
     }
 

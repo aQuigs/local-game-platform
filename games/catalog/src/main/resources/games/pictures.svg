@@ -68,6 +68,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M20 53C14 48.5 12 45.5 12 42C12 39 14 37 16.5 37C18.2 37 19.4 38 20 39.4C20.6 38 21.8 37 23.5 37C26 37 28 39 28 42C28 45.5 26 48.5 20 53Z"/>
     </symbol>
 
+    <symbol id="CatchPhrase" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2b2a2c" stroke="#1e1b16" d="M3 32C3 16.5 15.5 4 31 4C46.5 4 59 16.5 59 32C59 47.5 46.5 60 31 60C15.5 60 3 47.5 3 32Z"/>
+        <path fill="#12a58f" stroke="#1e1b16" d="M47 11L53 11Q62 21 62 32Q62 43 53 53L47 53Z"/>
+        <path fill="#4a50c4" stroke="#1e1b16" d="M5.5 32C5.5 19.6 16.7 9.5 30.5 9.5C44.3 9.5 55.5 19.6 55.5 32C55.5 44.4 44.3 54.5 30.5 54.5C16.7 54.5 5.5 44.4 5.5 32Z"/>
+        <path fill="#fff" stroke="#1e1b16" d="M13 23L47 23L47 33L13 33Z"/>
+        <path fill="none" stroke="#1e1b16" d="M18 28L27 28M32 28L42 28"/>
+        <path fill="none" stroke="#2e3390" stroke-width="3" d="M15 45Q20 38 25 41Q29 45 24 51"/>
+    </symbol>
+
     <symbol id="Checkers" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#6a4725" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="#e0c48f" stroke="none" d="M8 8L56 8L56 56L8 56Z"/>

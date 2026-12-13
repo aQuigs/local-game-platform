@@ -55,7 +55,7 @@ private const val LONGEST = 300
 
 /**
  * How a panel is drawn, the [ink] of its words, and their share of it: of its width, of its height, and of that above them. What leads up to
- * them is in [leadInk], and is where [lead] has it. It is drawn with how much time is left, from 1 to 0, or is a [picture] of a [sheet],
+ * them is in [leadInk], and is where [lead] has it. It is drawn with how much time is left, from 1 to 0, or whether it ticks, as 1 or 0, or is a [picture] of a [sheet],
  * which is ringed along its [outline] if it does not fill its cell. As `MAKES` in panels.js.
  */
 internal class PanelLook(
@@ -68,6 +68,7 @@ internal class PanelLook(
     val sheet: PictureSheet? = null,
     val picture: Int = 0,
     val outline: Shape? = null,
+    val weight: FontWeight = FontWeight.Bold,
     val draw: DrawScope.(left: Float) -> Unit = {},
 )
 
@@ -127,6 +128,8 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.TRAPDOOR -> Trapdoor
     PanelMake.JOURNAL -> Journal
     PanelMake.PAGE -> Page
+    PanelMake.WINDOW -> DiscWindow
+    PanelMake.TIMER -> TickingTimer
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -214,7 +217,7 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val look = panel.make.look
     // Nothing else is drawn again as it runs
     val running = timer.takeIf { panel.make == PanelMake.CLOCK || panel.make == PanelMake.LIGHT }
-    val left by running.left()
+    val left by if (panel.make == PanelMake.TIMER) atTick(LocalTicks.current) else running.left()
     val read = running?.takeIf { panel.make == PanelMake.CLOCK }?.seconds(left)?.toString() ?: panel.words
     val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 
@@ -225,7 +228,7 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
 
         @Composable
         fun Print(text: String, share: Float, size: Float = sizeOf(text, width / height, share), ink: Color = look.ink) {
-            if (text.isNotEmpty()) PanelText(text, height * size, ink, if (look.lead == Lead.BESIDE) TextAlign.Start else TextAlign.Center)
+            if (text.isNotEmpty()) PanelText(text, height * size, ink, look.weight, if (look.lead == Lead.BESIDE) TextAlign.Start else TextAlign.Center)
         }
 
         Box(Modifier.size(maxWidth, maxHeight * look.above + height), Alignment.BottomCenter) {
@@ -250,9 +253,9 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
 }
 
 @Composable
-private fun PanelText(words: String, size: Dp, ink: Color, align: TextAlign) {
+private fun PanelText(words: String, size: Dp, ink: Color, weight: FontWeight, align: TextAlign) {
     val isLine = ' ' !in words
-    val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, FontWeight.Bold, fontFamily = Lettering, textAlign = align, lineBreak = LineBreak.Heading)
+    val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, weight, fontFamily = Lettering, textAlign = align, lineBreak = LineBreak.Heading)
 
     // The font asks for more room around its lines than a panel has
     if (isLine) PrintedLine(words, size, style) else Text(words, Modifier.wrapContentHeight(unbounded = true), style = style.copy(lineHeight = LINE.em))
