@@ -148,14 +148,7 @@ object CasinoWar : CardGame<CasinoWarState> {
         )
     }
 
-    // Still on one who plays alone while the cards are dealt, or it would be their turn again after each hand
-    override fun waitingOn(state: CasinoWarState, able: Set<Seat>) = with(state) {
-        when {
-            !isPlaying -> stakes.awaited intersect able
-            toAnswer.isEmpty() && stakes.playing.size == 1 -> stakes.playing
-            else -> toAnswer
-        }
-    }
+    override fun waitingOn(state: CasinoWarState, able: Set<Seat>) = state.toAnswer.ifEmpty { state.stakes.waitedOn(state.isPlaying, able) }
 
     /** The dealer's card comes after the others, for all to see what it does to them. */
     override fun onward(state: CasinoWarState): CasinoWarState? = with(state) {

@@ -159,5 +159,5 @@ export function heard(was, shown) {
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 
-    return [...moved, ...Object.keys(others).filter((cue) => others[cue])];
+    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue])])];
 }

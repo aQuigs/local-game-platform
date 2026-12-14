@@ -80,10 +80,11 @@ class GameListTest {
     @Test
     fun aSwipeToFewerGamesMovesNothingAboveThem() {
         showFrom(GameCategory.CARDS)
+        val start = tab(GameCategory.CARDS).getUnclippedBoundsInRoot().top
 
         compose.onRoot().performTouchInput { swipe(percentOffset(0.5f, 0.7f), percentOffset(0.5f, 0.6f), durationMillis = 1000) }
         val place = tab(GameCategory.CARDS).getUnclippedBoundsInRoot().top
-        assertTrue("scrolled, with the tabs in view: $place", place in 50.dp..200.dp)
+        assertTrue("scrolled from $start, with the tabs in view: $place", place > 50.dp && place < start - 20.dp)
 
         swipe(from = 0.8f, to = 0.2f)
 

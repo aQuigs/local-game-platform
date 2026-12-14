@@ -57,7 +57,10 @@ private val craps = PictureSheet(R.drawable.craps)
 private val roulette = PictureSheet(R.drawable.roulette)
 private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
 private val casinoWar = PictureSheet(R.drawable.casino_war)
-private val crapsAdded = PictureSheet(R.drawable.crapsadded)
+private val baccarat = PictureSheet(R.drawable.baccarat)
+
+/** What only some houses print on a board. */
+private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
 
 private val pouch = PictureSheet(R.drawable.pouch)
 
@@ -113,13 +116,14 @@ internal object PictureCardLook : PieceLook(aspect = 1.5f, corner = 0.06f, R.plu
 @Composable
 internal fun Modifier.pictured(board: PrintedBoard, spaces: Set<PilePlace.Cell>): Modifier {
     val added = spaces.filter { it.shade == Shade.ADDED }.ifEmpty { return pictured(board) }
-    val print = crapsAdded.read(LocalResources.current)
+    val sheet = extras[board] ?: return pictured(board)
+    val print = sheet.read(LocalResources.current)
 
     return pictured(board).drawBehind {
         val (across, down) = size.width / board.columns to size.height / board.rows
 
         for (space in added) {
-            clipRect(space.column * across, space.row * down, (space.column + space.columns) * across, (space.row + space.rows) * down) { with(crapsAdded) { draw(print, 0) } }
+            clipRect(space.column * across, space.row * down, (space.column + space.columns) * across, (space.row + space.rows) * down) { with(sheet) { draw(print, 0) } }
         }
     }
 }
@@ -142,5 +146,6 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.ROULETTE -> pictured(roulette)
     PrintedBoard.ROULETTE_SINGLE -> pictured(rouletteSingle)
     PrintedBoard.CASINO_WAR -> pictured(casinoWar)
+    PrintedBoard.BACCARAT -> pictured(baccarat)
     PrintedBoard.STUDIO -> studio()
 }

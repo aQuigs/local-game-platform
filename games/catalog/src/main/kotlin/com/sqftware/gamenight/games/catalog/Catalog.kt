@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.catalog
 
+import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.bananagrams.Bananagrams
 import com.sqftware.gamenight.games.blackjack.Blackjack
@@ -100,6 +101,7 @@ import com.sqftware.gamenight.table.Game
  * [GamePictures]: the app offers it, and the tests over all games play it.
  */
 val Catalog: List<Game<*>> = listOf(
+    Baccarat,
     Backgammon,
     Bananagrams,
     Blackjack,

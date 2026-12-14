@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.bananagrams.Bananagrams
 import com.sqftware.gamenight.games.bananagrams.BananagramsState
 import com.sqftware.gamenight.games.bananagrams.Grid
@@ -970,6 +971,14 @@ class TableShots {
             CasinoWar.shoot(table, "casinowar-$players-tie") { Move.Say("Go to war") in it.moves }
             CasinoWar.shoot(table, "casinowar-$players-war") { now -> now.view.ask.isNotEmpty() && now.view.piles.any { it.id.name == "dealer" && it.pieces.size > 1 } }
         }
+    }
+
+    @Test
+    fun aHandOfBaccarat() {
+        fun Snapshot.hasWon() = "wins" in view.notice?.text.orEmpty() && view.gained > 0
+
+        for (players in listOf(1, 4, 8)) Baccarat.shoot(HandTable(players), "baccarat-$players") { it.hasWon() }
+        Baccarat.shoot(HandTable(2), "baccarat-no-pairs", Rules.DEFAULT.with(Baccarat.pairsOption, false)) { it.hasWon() }
     }
 
     @Test
