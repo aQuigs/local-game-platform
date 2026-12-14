@@ -21,6 +21,8 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
     private val bob = Seat(1)
     private val roll = Move.Roll(ShutTheBox.dice)
 
+    private val cumulative = Rules.DEFAULT.with(ShutTheBox.cumulativeOption, true)
+
     private fun rounds(count: Int) = Rules.DEFAULT.with(ShutTheBox.roundsOption, count)
 
     /** Ann's turn, which is the first, with these tiles [up] before she rolls. */
@@ -164,6 +166,48 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         val turns = generateSequence(ShutTheBox.start(3, rounds(3), seed = 1).copy(first = ann)) { it.copy(turns = it.turns + 1) }
 
         assertEquals(listOf(0, 1, 2, 1, 2, 0, 2, 0, 1), turns.take(9).map { it.turn.index }.toList())
+    }
+
+    @Test
+    fun inACumulativeGameASeatGoesOnWithTheTilesItLeftUp() {
+        val annStuck = turn(1, 9, rules = cumulative).rolling(2, 6)
+        assertEquals(listOf<Move>(ShutTheBox.setUp), ShutTheBox.legalMoves(annStuck, bob))
+
+        val bobs = ShutTheBox.play(annStuck, bob, ShutTheBox.setUp)
+        assertEquals((1..9).toSet(), bobs.up)
+
+        val anns = ShutTheBox.play(bobs.copy(up = setOf(2, 3)).rolling(6, 6), ann, ShutTheBox.setUp)
+        assertEquals(setOf(1, 9), anns.up)
+        assertEquals(listOf(Fact("Score", "10", setOf(ann)), Fact("Score", "5", setOf(bob))), ShutTheBox.view(anns, bob).facts)
+
+        val again = anns.rolling(4, 5).touching(9).rolling(5)
+        assertEquals(listOf(Fact("Score", "1", setOf(ann)), Fact("Score", "5", setOf(bob))), ShutTheBox.view(again, bob).facts)
+    }
+
+    @Test
+    fun theFirstToShutTheirBoxWinsACumulativeGame() {
+        val three = ShutTheBox.start(3, cumulative.with(ShutTheBox.roundsOption, 3), seed = 1).copy(first = ann)
+        val bobs = ShutTheBox.play(three.copy(up = setOf(1, 9)).rolling(2, 6), bob, ShutTheBox.setUp)
+        val shut = bobs.copy(up = setOf(3, 5)).rolling(2, 6).touching(3, 5, seat = bob)
+
+        assertEquals(Outcome(listOf(setOf(bob), setOf(ann), setOf(Seat(2)))), ShutTheBox.outcome(checkNotNull(ShutTheBox.onward(shut))))
+    }
+
+    @Test
+    fun seatsTakeTurnsInOneOrderInACumulativeGame() {
+        val start = ShutTheBox.start(3, cumulative, seed = 1).copy(first = ann)
+
+        assertEquals(listOf(0, 1, 2, 0, 1, 2), (0..5).map { start.turnAt(it).index })
+    }
+
+    @Test
+    fun aPlayerAloneRollsOnInACumulativeGameUntilTheBoxIsShut() {
+        val stuck = ShutTheBox.start(1, cumulative, seed = 1).copy(up = setOf(3, 5)).rolling(6, 6)
+        assertEquals(setOf(3, 5), stuck.up)
+        assertEquals(listOf(ShutTheBox.rollOne, ShutTheBox.rollTwo), stuck.says())
+
+        val over = checkNotNull(ShutTheBox.onward(stuck.rolling(2, 6).touching(3, 5)))
+        assertEquals(Notice("You shut the box in 2 turns!", sound = Sound.CHEER), ShutTheBox.view(over, ann).notice)
     }
 
     @Test

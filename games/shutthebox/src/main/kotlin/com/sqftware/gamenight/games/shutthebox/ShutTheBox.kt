@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.shutthebox
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
@@ -53,9 +54,12 @@ data class ShutTheBoxState(
     /** Feeds each roll and moves on with every use, so a replay rolls the same dice. */
     val seed: Long,
     val tiles: Int,
-    val rounds: Int,
+    /** How many are played, or null where each seat goes on with the tiles it left up, until one has shut them all. */
+    val rounds: Int?,
     val first: Seat,
     val scores: Scores,
+    /** The tiles that are up as each seat's next turn starts. */
+    val boxes: Map<Seat, Set<Int>>,
     /** The tiles that are still up. */
     val up: Set<Int>,
     val said: Notice,
@@ -72,7 +76,8 @@ data class ShutTheBoxState(
 ) {
     val players: Int get() = scores.size
 
-    /** Another seat starts each round. */
+    val isCumulative: Boolean get() = rounds == null
+
     val turn: Seat get() = turnAt(turns)
 
     /** What is left to shut of the roll. */
@@ -80,17 +85,19 @@ data class ShutTheBoxState(
 
     val isShut: Boolean get() = up.isEmpty()
 
-    fun turnAt(turn: Int) = Seat((first.index + turn + turn / players) % players)
+    /** Another seat starts each round, unless the rounds are one long race. */
+    fun turnAt(turn: Int) = Seat((first.index + turn + if (isCumulative) 0 else turn / players) % players)
 }
 
 /** Shut the Box: in turn, each seat shuts tiles that add up to what it rolls, until it cannot. The lowest sum of tiles left up wins. */
 object ShutTheBox : Game<ShutTheBoxState> {
     val tilesOption = RuleOption.Pick("shutTheBox.tiles", "Tiles", choices = listOf(9, 10, 12), default = 9)
     val roundsOption = RuleOption.Pick("shutTheBox.rounds", "Rounds", choices = listOf(1, 3, 5), default = 1)
+    val cumulativeOption = RuleOption.Switch("shutTheBox.cumulative", "Cumulative", default = false)
 
     override val name = "Shut the Box"
     override val players = 1..6
-    override val options = listOf(tilesOption, roundsOption)
+    override val options = listOf(tilesOption, roundsOption, cumulativeOption)
     override val category = GameCategory.DICE
     override val hasHands = false
     override val isPassedAround = true
@@ -98,6 +105,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     val dice = PileId("dice")
 
     internal val raise = Move.Say("Raise the tiles")
+    internal val setUp = Move.Say("Set up your tiles")
     internal val rollOne = Move.Say("Roll one")
     internal val rollTwo = Move.Say("Roll two")
 
@@ -109,29 +117,40 @@ object ShutTheBox : Game<ShutTheBoxState> {
     override fun howToPlay(rules: Rules): List<String> {
         val tiles = rules[tilesOption]
         val rounds = rules[roundsOption]
+        val isCumulative = rules[cumulativeOption]
 
         return listOf(
-            "Shut as many of the $tiles tiles as you can. The numbers still up at the end of your turn are added up, and the lowest score wins. You can also play alone, for as low a score as you can get.",
+            if (isCumulative) {
+                "Everyone has their own $tiles tiles, and the first to shut them all wins. Your score is the total of your tiles still up. You can also play alone, in as few turns as you can."
+            } else {
+                "Shut as many of the $tiles tiles as you can. The numbers still up at the end of your turn are added up, and the lowest score wins. You can also play alone, for as low a score as you can get."
+            },
             "On your turn, roll both dice, then tap tiles that add up to exactly what you rolled. With an 8, you could shut the 8, the 1 and 7, the 1, 2 and 5, and so on.",
             "Then roll again. Until you do, you can tap a tile you just shut to put it back up.",
             "Once every tile above $ONE is shut, you can roll one die or two.",
             "Your turn ends when no tiles add up to what you rolled.",
-            if (rounds == 1) "Shut every tile, and you win on the spot." else "Play $rounds rounds. The lowest total wins. Shut every tile, and you score nothing for that turn.",
+            when {
+                isCumulative -> "On your next turn, pick up where you left off: the tiles you shut stay shut."
+                rounds == 1 -> "Shut every tile, and you win on the spot."
+                else -> "Play $rounds rounds. The lowest total wins. Shut every tile, and you score nothing for that turn."
+            },
         )
     }
 
     override fun start(players: Int, rules: Rules, seed: Long): ShutTheBoxState {
         val random = Random(seed)
         val first = seats(players).random(random)
-        val tiles = rules[tilesOption]
+        val tiles = (1..rules[tilesOption]).toSet()
+        val rounds = rules[roundsOption].takeUnless { rules[cumulativeOption] }
+        val score = if (rounds == null) tiles.sum() else 0
         val said = if (players == 1) Notice("Roll the dice") else Notice("goes first", first)
 
-        return ShutTheBoxState(random.nextLong(), tiles, rules[roundsOption], first, seats(players).associate { setOf(it) to 0 }, (1..tiles).toSet(), said)
+        return ShutTheBoxState(random.nextLong(), tiles.size, rounds, first, seats(players).associate { setOf(it) to score }, seats(players).associateWith { tiles }, tiles, said)
     }
 
     override fun choices(state: ShutTheBoxState, seat: Seat): List<Choice<ShutTheBoxState>> = when {
         seat != state.turn || state.stage == Stage.DONE -> emptyList()
-        state.stage == Stage.OVER -> listOf(raise.then { state.raised() })
+        state.stage == Stage.OVER -> listOf((if (state.isCumulative) setUp else raise).then { state.raised() })
         state.stage == Stage.ROLLING -> state.rollings()
         state.left == 0 -> state.raisings() + state.rollings()
         else -> state.raisings() + state.shuttings()
@@ -150,6 +169,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     override fun outcome(state: ShutTheBoxState) = ending(state).takeIf { state.stage == Stage.DONE }
 
     private fun ending(state: ShutTheBoxState): Outcome? = when {
+        state.rounds == null -> state.scores.outcome(lowestWins = true).takeIf { state.isShut }
         state.rounds == 1 && state.isShut -> wonBy(setOf(state.turnAt(state.turns - 1)), state.players)
         state.turns == state.rounds * state.players -> state.scores.outcome(lowestWins = true)
         else -> null
@@ -157,7 +177,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     override val stats: Stats<ShutTheBoxState> = Stats(
         count("Rolls") { seat -> this.seat == seat && starts { it.stage == Stage.THROWN } },
-        sum("Tiles shut") { seat -> if (isTurnOver && before.turn == seat) after.tiles - after.up.size else 0 },
+        sum("Tiles shut") { seat -> if (moveOf(seat) is Move.Flip) -added { it.up.size } else 0 },
         count("Boxes shut") { seat -> isTurnOver && before.turn == seat && after.isShut },
         rounds = Rounds("round", points = ShutTheBoxState::scores) { isTurnOver && (after.turns % after.players == 0 || ending(after) != null) },
     )
@@ -166,8 +186,9 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     private fun ShutTheBoxState.lastWord(ending: Outcome): Notice {
         val total = scores.values.first()
+        val within = if (isCumulative) " in ${Count(turns, "turn", "turns")}" else ""
 
-        return if (players == 1 && total == 0) Notice("You shut the box!", sound = Sound.CHEER) else ending.lastWord(with = "a score of $total")
+        return if (players == 1 && total == 0) Notice("You shut the box$within!", sound = Sound.CHEER) else ending.lastWord(with = "a score of $total")
     }
 
     override fun view(state: ShutTheBoxState, seat: Seat): TableView {
@@ -186,7 +207,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
             rolls = state.rolls,
             tally = if (state.stage == Stage.SHUTTING && state.left > 0) "${state.left}" else "",
         )
-        val round = Fact("Round", "${state.turns / state.players + 1} of ${state.rounds}").takeIf { state.rounds > 1 && state.turns < state.rounds * state.players }
+        val round = state.rounds?.takeIf { it > 1 && state.turns < it * state.players }?.let { Fact("Round", "${state.turns / state.players + 1} of $it") }
         // To have scored nothing yet would look like the best there is
         val scores = state.scores.facts().map { fact -> if ((0 until state.turns).any { state.turnAt(it) in fact.seats }) fact else fact.copy(value = "–") }
 
@@ -227,9 +248,17 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     private fun ShutTheBoxState.stuck() = over(Notice("rolls $left, is stuck, and scores ${up.sum()}", turn, Sound.BUST))
 
-    private fun ShutTheBoxState.over(said: Notice) = copy(turns = turns + 1, stage = Stage.OVER, scores = scores.adding { if (turn in it) up.sum() else 0 }, said = said)
+    private fun ShutTheBoxState.over(said: Notice) = copy(
+        turns = turns + 1,
+        // Alone, a seat has its tiles before it already
+        stage = if (isCumulative && players == 1 && !isShut) Stage.ROLLING else Stage.OVER,
+        boxes = if (isCumulative) boxes + (turn to up) else boxes,
+        scores = if (isCumulative) scores + (setOf(turn) to up.sum()) else scores.adding { if (turn in it) up.sum() else 0 },
+        said = said,
+    )
 
-    private fun ShutTheBoxState.raised() = copy(stage = Stage.ROLLING, up = (1..tiles).toSet(), shut = emptySet(), said = Notice("raises the tiles", turn))
+    private fun ShutTheBoxState.raised() =
+        copy(stage = Stage.ROLLING, up = boxes.getValue(turn), shut = emptySet(), said = Notice(if (isCumulative) "sets up their tiles" else "raises the tiles", turn))
 }
 
 /** Whether any of these add up to [sum]. */
