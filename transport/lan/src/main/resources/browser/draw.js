@@ -23,7 +23,7 @@ export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
         update(page, fresh);
         fitTable();
         laySets();
-    }, mine.played);
+    }, mine);
 }
 
 function screen(state, offer, mine, medium, act) {

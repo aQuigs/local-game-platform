@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.center
@@ -114,8 +113,13 @@ class Drawn(var view: TableView? = null) {
     val piles = mutableMapOf<PileId, Lie>()
     val cards = mutableMapOf<PiecePlace, Lie>()
 
-    /** Where the table's own corner is on screen. */
-    var corner: Offset by mutableStateOf(Offset.Zero)
+    /** Where the whole table is on screen. */
+    var table: Lie by mutableStateOf(Lie(Offset.Zero, high = 0f))
+
+    val corner: Offset get() = table.box.topLeft
+
+    /** The middle of its board, or with none of all of it. */
+    val middle: Offset get() = (piles[purse(seat = null)] ?: table).middle
 
     /** What the last move was made with, until it is seen. */
     var played: Set<PiecePlace> = emptySet()
@@ -282,7 +286,7 @@ fun Flying(flight: Flight, view: TableView) {
     val squaredUp = view.piles.filter { it.layout == PileLayout.STACK || it.layout == PileLayout.ASIDE }.map { it.id }
 
     // From the left in any language, as where a card was on screen is measured
-    Box(Modifier.fillMaxSize().onGloballyPositioned { drawn.corner = it.positionInRoot() }, AbsoluteAlignment.TopLeft) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { drawn.table = it.lie() }, AbsoluteAlignment.TopLeft) {
         if (flight.isUnderWay) {
             // Cards that go from one place to one other go as one
             for (leg in flight.legs.associateBy { it.from to if (it.to.pile in squaredUp) it.to.pile else it.to }.values) {

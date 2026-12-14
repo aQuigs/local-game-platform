@@ -74,6 +74,8 @@ object IndianPoker : CardGame<IndianPokerState> {
     override val options = listOf(handsOption, chipsOption, raiseOption)
     override val category = GameCategory.GAMBLING
     override val hasHands = true
+    // The first to tell of what each seat has in all
+    override val wire = 99
 
     override fun howToPlay(rules: Rules) = listOf(
         "Everyone can see your card but you. Bet that it's the highest, or scare the others into folding. " +
@@ -169,7 +171,7 @@ object IndianPoker : CardGame<IndianPokerState> {
         return if (over) Outcome(richest + state.contenders.out.reversed()) else null
     }
 
-    override fun takings(state: IndianPokerState) = Takings(seats(state.chips.size).map(state.chips::getValue), startedWith = state.rules[chipsOption])
+    override fun takings(state: IndianPokerState) = Takings(seats(state.chips.size).map { state.chips.getValue(it) + (state.potOf[it] ?: 0) }, startedWith = state.rules[chipsOption])
 
     override val stats: Stats<IndianPokerState> = Stats(
         count("Pots won") { seat -> isSettled && seat in after.won },
@@ -196,7 +198,10 @@ object IndianPoker : CardGame<IndianPokerState> {
     /** Nobody is left to bet, or only one who has nothing to call and nobody who could answer a bet. */
     private val IndianPokerState.isBettingOver get() = !isAnteing && won.isEmpty() && (toBet.isEmpty() || toBet.all { bets.getValue(it) == highest } && funded.size <= 1)
 
-    private val IndianPokerState.inPot get() = won.ifEmpty { bets }.values.sum()
+    /** What of the pot is whose: what each seat has put in until the hand is over, and then what it won. */
+    private val IndianPokerState.potOf get() = won.ifEmpty { bets }
+
+    private val IndianPokerState.inPot get() = potOf.values.sum()
 
     private val IndianPokerState.live get() = contenders.stillIn - folded
 

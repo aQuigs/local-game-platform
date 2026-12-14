@@ -229,17 +229,17 @@ class FlightTest {
         val start = Roulette.start(1, Rules.DEFAULT, seed = 1)
         val bet = Roulette.view(start, table.me).piles.first { it.isToBetOn && it.label == "17" }.id
 
-        fun paid(amount: Int, gained: Int = 0) = Roulette.view(start, table.me).run { copy(piles = piles.map { if (it.id == bet) it.copy(chips = listOf(5), paid = amount) else it }, gained = gained) }
+        fun paid(amount: Int, has: Int) = Roulette.view(start, table.me).run { copy(piles = piles.map { if (it.id == bet) it.copy(chips = listOf(5), paid = amount) else it }, bankrolls = listOf(has)) }
 
         fun topAfter(millis: Long): Float {
             compose.mainClock.advanceTimeBy(millis)
 
             return top(payoutTag(bet))
         }
-        val sum = hasTestTag(payoutTag(purse(seat = null)))
-        view = paid(0)
+        val sum = hasTestTag(payoutTag(purse(table.me)))
+        view = paid(0, has = 200)
         show()
-        compose.runOnUiThread { view = paid(175, gained = 170) }
+        compose.runOnUiThread { view = paid(175, has = 370) }
         compose.waitForIdle()
 
         val (coming, there, going) = listOf(topAfter(150), topAfter(700), topAfter(900))
@@ -251,23 +251,23 @@ class FlightTest {
         compose.mainClock.advanceTimeBy(1000)
         assertFalse(compose.shows(hasTestTag(payoutTag(bet))))
 
-        compose.runOnUiThread { view = paid(35) }
+        compose.runOnUiThread { view = paid(175, has = 350) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(700)
-        assertTrue(compose.shows(hasTestTag(payoutTag(bet))))
+        assertTrue("paid as much again", compose.shows(hasTestTag(payoutTag(bet))))
         assertFalse("with less won than lost", compose.shows(sum))
     }
 
     @Test
     fun aWinThatWasThereBeforeTheTableWasSeenIsNotPaidAgain() {
-        val won = Roulette.view(Roulette.start(1, Rules.DEFAULT, seed = 1), table.me).run { copy(piles = piles.map { if (it.isToBetOn) it.copy(chips = listOf(5), paid = 5) else it }, gained = 5) }
+        val won = Roulette.view(Roulette.start(1, Rules.DEFAULT, seed = 1), table.me).run { copy(piles = piles.map { if (it.isToBetOn) it.copy(chips = listOf(5), paid = 5) else it }, bankrolls = listOf(205)) }
         view = won
         show()
         compose.runOnUiThread { view = won.copy(ask = "Place your bets") }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(700)
 
-        assertFalse(compose.shows(hasTestTag(payoutTag(purse(seat = null)))))
+        assertFalse(compose.shows(hasTestTag(payoutTag(purse(table.me)))))
     }
 
     @Test

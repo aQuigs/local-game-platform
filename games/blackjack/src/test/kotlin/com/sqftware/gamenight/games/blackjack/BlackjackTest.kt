@@ -172,7 +172,8 @@ class BlackjackTest {
 
         val over = doubled.saying(b, stand)
 
-        assertEquals("a won 20 with its 20, and b lost its 20", listOf(listOf(25, 5, 5, 5), emptyList()), over.chips())
+        assertEquals("a is paid beside its bet, and b lost its", listOf(listOf(5, 5, 5, 5), emptyList()), over.chips())
+        assertEquals(listOf(20, 0), listOf(a, b).map { over.shown(it).paid })
         assertEquals(emptyList<Int>(), over.saying(a, nextHand).shown(a).chips)
     }
 
@@ -470,7 +471,7 @@ class BlackjackTest {
 
         val one = hand("2C 10C KS 2D 9D 9H 2S 3S 4S 5S 8S", with(Blackjack.fiveCardsOption, true)).saying(a, split, hit, hit, hit)
 
-        assertEquals("what it won is no bet", listOf("Chips" to "80", "Bet" to "10", "16, 10" to ""), one.facts(a))
+        assertEquals("what it won is no bet", listOf("Chips" to "90", "Bet" to "10", "16, 10" to ""), one.facts(a))
     }
 
     @Test

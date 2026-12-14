@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { GOES_ON } from './heard.js';
+import { keyOf } from './offer.js';
 import { drawBill, drawChips, short, sum } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
@@ -200,14 +201,23 @@ function payChips(before, page) {
 /** With its middle in that of a box. */
 const at = ({ x, y, width, height }, up = 0) => ({ translate: `calc(${x + width / 2}px - 50%) calc(${y + height / 2 - up}px - 50%)` });
 
-/** What each bet that won was paid, and where, by the key of its place. */
-const wins = (page) => new Map([...page.querySelectorAll('[data-won-at]')].map((node) => [node.dataset.wonAt, { paid: Number(node.dataset.paid), isOnBoard: node.matches('.cell'), box: node.getBoundingClientRect() }]));
+/**
+ * Throws chips to each bet that won, and on to whoever bet them, and says how far that puts them ahead over what is said of their chips, or where it is this
+ * seat, large in the middle of the table, as the app's `Payout` has it.
+ */
+function payOut({ seat, bets, ahead }, page) {
+    const name = page.querySelector(`[data-purse-of="${seat}"]`);
+    if (!name) return;
 
-/** Throws chips to bets that have won, and on to whoever bet them if they go `to` one, and says over a box what was gained, as the app's `Payout` has it. */
-function payOut(won, gain, over, to) {
     const timing = { duration: PAYOUT, fill: 'both' };
+    const boxOf = (of) => page.querySelector(of)?.getBoundingClientRect();
+    const purse = name.getBoundingClientRect();
+    const isOwn = name.matches('.near *');
 
-    won.forEach(({ paid, box }, index) => {
+    bets.forEach(({ id, paid }, index) => {
+        const box = boxOf(`[data-won-at="${CSS.escape(keyOf(id))}"]`);
+        if (!box) return;
+
         const chips = h('div', { class: 'payout' }, drawChips(fewest(paid, WORTHS, 10), paid));
         const late = LATER * Math.min(index, MOST_LATER);
         const above = at({ ...box.toJSON(), y: 0, height: 0 }, 40);
@@ -217,35 +227,25 @@ function payOut(won, gain, over, to) {
             { ...above, offset: late, easing: 'ease-out' },
             { ...at(box), offset: late + .2 },
             { ...at(box), opacity: 1, offset: GOES_ON / PAYOUT, easing: 'ease-in-out' },
-            { ...at(to ?? box), opacity: to ? 1 : 0, offset: .85 },
-            { ...at(to ?? box), opacity: 0, offset: .86 },
-            { ...at(to ?? box), opacity: 0 },
+            { ...at(purse), opacity: 1, offset: .85 },
+            { ...at(purse), opacity: 0, offset: .86 },
+            { ...at(purse), opacity: 0 },
         ], timing);
     });
 
-    if (!(gain > 0)) return;
+    if (!ahead) return;
 
-    const said = h('b', { class: `payout sum ${to ? 'large' : ''}` }, `+${short(gain)}`);
-    const high = to ? 60 : 34;
+    const said = h('b', { class: `payout sum ${isOwn ? 'large' : ''}` }, `+${short(ahead)}`);
+    const rise = isOwn ? 36 : 0;
+    const over = isOwn ? boxOf('[data-purse-of="bank"]') ?? boxOf('.table') : (name.querySelector('.facts') ?? name).getBoundingClientRect();
     document.body.append(said);
     send(said, [
         { ...at(over), scale: 0 },
-        { ...at(over, high * .08), scale: 0, offset: .12, easing: 'cubic-bezier(.34, 1.56, .64, 1)' },
-        { ...at(over, high * .18), scale: 1, offset: .3 },
-        { ...at(over, high * .5), scale: 1, opacity: 1, offset: .85 },
-        { ...at(over, high * .6), scale: 1, opacity: 0 },
+        { ...at(over, rise * .12), scale: 0, offset: .12, easing: 'cubic-bezier(.34, 1.56, .64, 1)' },
+        { ...at(over, rise * .3), scale: 1, offset: .3 },
+        { ...at(over, rise * .85), scale: 1, opacity: 1, offset: .85 },
+        { ...at(over, rise), scale: 1, opacity: 0 },
     ], timing);
-}
-
-/** All that is won on a board as one, and each hand for itself. */
-function payWins(before, page) {
-    const fresh = [...wins(page)].filter(([key, { paid }]) => paid !== before.get(key)?.paid).map(([, win]) => win);
-    const bets = fresh.filter(({ isOnBoard }) => isOnBoard);
-
-    const board = page.querySelector('.board');
-
-    if (bets.length) payOut(bets, Number(board.dataset.gained), board.getBoundingClientRect(), page.querySelector('.near .name').getBoundingClientRect());
-    for (const win of fresh.filter((each) => !each.isOnBoard)) payOut([win], win.paid, { ...win.box.toJSON(), height: 0 });
 }
 
 /** Over the whole page, since what is at either end may be cut off. */
@@ -260,14 +260,12 @@ function payBills(before, page) {
 }
 
 /**
- * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`. One seen both
+ * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, and who has `won`. One seen both
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
-export function flying(page, change, played) {
+export function flying(page, change, { played, won }) {
     const shown = panels(page);
-    const match = () => page.querySelector('.table')?.dataset.match;
-    const was = match();
-    const [before, held, had, won, told] = [look(page, played), purses(page), cash(page), wins(page), page.querySelector('.notice')?.textContent];
+    const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
     change();
@@ -275,8 +273,7 @@ export function flying(page, change, played) {
 
     payChips(held, page);
     payBills(had, page);
-    // Not once more for one who comes back to a table
-    if (match() === was) payWins(won, page);
+    for (const win of won) payOut(win, page);
     openPanels(shown, page);
     // Nothing has come from a board to the cards that take its place
     if (isChoosing() !== wasChoosing) return;

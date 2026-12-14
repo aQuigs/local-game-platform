@@ -31,7 +31,7 @@ export const COASTING = 3500;
 export const PINS = 3;
 const APART = 45;
 
-// When the chips that a layout has paid go on to whoever bet them, in milliseconds
+// When the chips that bets are paid go on to whoever bet them, in milliseconds
 export const GOES_ON = 1430;
 
 // Of the ball on the pockets of a roulette wheel: after how long, how many before its own, and how high it then hops
@@ -115,7 +115,16 @@ function hasMoved(of, before, now) {
 const staked = ({ piles }) => write(piles.filter(({ chips, theirs }) => chips?.length || theirs?.length).map(({ id, chips, theirs }) => [id, chips, theirs]));
 
 /** The bets that have won, as the app's `paid`. */
-const paid = (before, now) => now.piles.filter(({ id, paid: won }) => won && won !== before.piles.find((pile) => write(pile.id) === write(id))?.paid);
+const paid = (before, now) => now.piles.filter(({ id, paid: won }) => won && (won !== before.piles.find((pile) => write(pile.id) === write(id))?.paid || write(now.bankrolls) !== write(before.bankrolls)));
+
+/** Who has just won, with what their bets were paid and how far they have come out ahead, as the app's `wins`. */
+export function wins(was, shown, own) {
+    const [before, now] = comparable(was, shown);
+    const bets = paid(before, now);
+
+    return (now.bankrolls ?? []).map((has, seat) => ({ seat, bets: bets.filter(({ id }) => (id.seat ?? own) === seat), ahead: Math.max(has - (before.bankrolls?.[seat] ?? has), 0) }))
+        .filter(({ bets, ahead }) => bets.length > 0 || ahead > 0);
+}
 
 /** When each of so many pins passes the pointer. Those too close to be told apart are heard as fewer. */
 const passed = (pins) => Array.from({ length: pins }, (_, pin) => Math.trunc(COASTING * (1 - Math.sqrt((pin + .5) / pins))))
@@ -137,13 +146,13 @@ const STRUCK = { roulette: 'BALL_STRUCK', prizeWheel: 'PIN_PASSED' };
 /** What is heard of a prop, each with when, as the app's `Prop.beats`. */
 export const beats = (prop) => [...(prop.type === 'roulette' ? [['BALL_ROLLED', 0]] : []), ...hits(prop).map((at) => [STRUCK[prop.type] ?? 'PROP_HIT', at])];
 
-/** What is heard of the marbles of a tube and of chips that a layout has paid, each with when, as the app's `later`. */
+/** What is heard of the marbles of a tube and of chips that bets were paid, each with when, as the app's `later`. */
 export function later(was, shown) {
     const [before, now] = comparable(was, shown);
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).some(isOnBoard) ? [['CHIPS_MOVED', GOES_ON]] : [])];
+    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : [])];
 }
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */

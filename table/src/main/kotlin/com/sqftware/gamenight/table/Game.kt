@@ -164,7 +164,10 @@ interface Game<S> {
     /** Null while the game is still being played. */
     fun outcome(state: S): Outcome?
 
-    /** What [state], in which the game is over, leaves each seat with, or null for a game that is not played for money, or not for each seat's own. */
+    /**
+     * What [state] leaves each seat with, or null for a game that is not played for money, or not for each seat's own. Asked once the game is over, and in a gambling game
+     * all along, with what each seat has bet and not lost: a table shows by it who wins.
+     */
     fun takings(state: S): Takings? = null
 
     /** What there is to know of a game of it once it is over, which every game says for itself, or that it has [Stats.none]. */

@@ -350,7 +350,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. All that its seat bet on a board has just [gained] it so much, or lost it if less than nothing. */
+/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -373,7 +373,9 @@ data class TableView(
     val cash: List<Int> = emptyList(),
     val hidesMoves: Boolean = false,
     val ticks: Int? = null,
+    // Only an older host still says so, of what its seat won
     val gained: Int = 0,
+    val bankrolls: List<Int> = emptyList(),
 ) {
     /** The piles in which there is more to see by peeking. */
     val secrets: List<PileId> get() = piles.filter { it.secret.isNotEmpty() }.map { it.id }

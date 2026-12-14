@@ -49,6 +49,15 @@ private const val HALO_BEATS = 0.12f
 
 private fun DrawScope.ringedIn(gold: Color, past: Float) = drawRoundRect(gold, Offset(-past, -past), Size(size.width + past * 2, size.height + past * 2), CornerRadius(size.width / 2 + past))
 
+/** In gold, which beats, once these chips [haveWon]. */
+@Composable
+private fun Modifier.ringed(haveWon: Boolean): Modifier {
+    val beat by beating(haveWon)
+    val gold = LocalTableColors.current.playable
+
+    return if (haveWon) drawBehind { ringedIn(gold, size.width * (HALO + HALO_BEATS * beat)) } else this
+}
+
 fun chipsTag(id: PileId) = "chips:${pileTag(id)}"
 
 fun theirsTag(id: PileId) = "theirs:${pileTag(id)}"
@@ -72,7 +81,7 @@ fun Stake(pile: PileView, owner: SeatUi?, card: Dp, modifier: Modifier) {
         contentAlignment = Alignment.BottomCenter,
     ) { chips ->
         if (chips.isNotEmpty()) {
-            ChipStack(chips, card * CHIP, Modifier.testTag(chipsTag(pile.id)))
+            ChipStack(chips, card * CHIP, Modifier.testTag(chipsTag(pile.id)).ringed(pile.paid > 0))
         }
     }
 }
@@ -96,9 +105,6 @@ internal fun Bets(pile: PileView, wide: Dp, modifier: Modifier) {
         val across = ((maxWidth - others) / 2).coerceIn(if (hasRoomPast) 0.dp else wide * BEHIND, (wide + others) / 2)
         val up = wide * sqrt((CLEAR * CLEAR - (across / wide).let { it * it }).coerceAtLeast(0f))
 
-        val beat by beating(pile.paid > 0)
-        val gold = LocalTableColors.current.playable
-
         @Composable
         fun Bet(chips: List<Int>, width: Dp, across: Dp, up: Dp, tag: String, modifier: Modifier = Modifier) {
             if (chips.isEmpty()) return
@@ -116,6 +122,6 @@ internal fun Bets(pile: PileView, wide: Dp, modifier: Modifier) {
         }
 
         Bet(pile.theirs, others, across, up, theirsTag(pile.id))
-        Bet(pile.chips, wide, 0.dp, 0.dp, chipsTag(pile.id), if (pile.paid > 0) Modifier.drawBehind { ringedIn(gold, size.width * (HALO + HALO_BEATS * beat)) } else Modifier)
+        Bet(pile.chips, wide, 0.dp, 0.dp, chipsTag(pile.id), Modifier.ringed(pile.paid > 0))
     }
 }

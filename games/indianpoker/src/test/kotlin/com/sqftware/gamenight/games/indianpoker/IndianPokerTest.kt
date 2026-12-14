@@ -28,9 +28,11 @@ class IndianPokerContractTest : CardGameContract<IndianPokerState>(IndianPoker) 
     @Test
     fun noChipIsEverMadeOrLost() = everyMatch { match, told ->
         val state = match.state
+        val all = match.seats.size * state.rules[IndianPoker.chipsOption]
 
         assertTrue(told, state.chips.values.all { it >= 0 })
-        assertEquals(told, match.seats.size * state.rules[IndianPoker.chipsOption], IndianPoker.stakes(state).values.sumOf { it.sum() })
+        assertEquals(told, all, IndianPoker.stakes(state).values.sumOf { it.sum() })
+        assertEquals("$told: each is some seat's, in the pot too", all, IndianPoker.takings(state).each.sum())
     }
 
     @Test

@@ -145,9 +145,12 @@ data class Stakes<P>(
 
         return PileView(
             id, label, PileLayout.STACK, emptyList(), place, kind = PieceKind.CASINO_CHIP,
-            chips = chips(on(bets[seat])), theirs = chips((bets - seat).values.sumOf(::on)), paid = on(last?.paid?.get(seat)),
+            chips = chips(on(bets[seat])), theirs = chips((bets - seat).values.sumOf(::on)), paid = paid(seat, shows),
         )
     }
+
+    /** What the bets of [seat] on these [places] have just won. */
+    fun paid(seat: Seat, places: Collection<P>): Int = places.sumOf { last?.paid?.get(seat)?.get(it) ?: 0 }
 
     fun rackAt(place: PilePlace) = PileView(rack, "Chips", PileLayout.SUPPLY, worths.map(::CasinoChip), place, kind = PieceKind.CASINO_CHIP)
 

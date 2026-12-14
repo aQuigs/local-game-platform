@@ -68,7 +68,7 @@ data class TwentyOneState(
     val hand: Int,
     /** Feeds each shuffle and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
-    /** What is bet on each hand, on a match and as insurance. What a hand wins lies with its bet until the next one. */
+    /** What is bet on each hand, on a match and as insurance. A bet that wins lies with its hand until the next one. */
     val stakes: Stakes<PileId>,
     val stage: Stage = Stage.BETTING,
     /** What each seat that has bet had before it did. */
@@ -135,8 +135,8 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
 
     override val category = GameCategory.GAMBLING
     override val hasHands = false
-    // The first to tell of what each bet has won
-    override val wire = 92
+    // The first to tell of what each seat has in all
+    override val wire = 99
 
     protected fun opening(rules: Rules) = listOf(
         "Have the most chips at the end. Everyone starts with ${limits.stack(rules).grouped} and plays against the dealer, not each other, so you can also play alone.",
@@ -211,7 +211,7 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
 
         return whole.copy(
             piles = whole.piles.filter { it.pieces.isNotEmpty() || it.id.seat == null || it.id == hand(it.id.owner) }.map { pile ->
-                val paid = pile.id.bets.sumOf { state.stakes.last?.paid?.get(pile.id.seat)?.get(it) ?: 0 }
+                val paid = pile.id.seat?.let { state.stakes.paid(it, pile.id.bets) } ?: 0
 
                 pile.copy(paid = paid, glow = if (pile.id == marked) pile.pieces.indices.associateWith { Glow.MOVED } else emptyMap())
             },
@@ -511,8 +511,16 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
 
     private fun TwentyOneState.winsOnFive(hand: PileId) = house.winsOnFive && table[hand].run { size >= MANY_CARDS && !isBust }
 
-    private fun TwentyOneState.settled(hands: Set<PileId>) =
-        copy(stakes = stakes.settle { _, bet, chips -> Settled(mapOf(bet to if (bet in hands) returned(bet, chips) else chips)) }, undecided = undecided - hands)
+    /** A bet that wins stays with its hand, and only its winnings are paid. */
+    private fun TwentyOneState.settled(hands: Set<PileId>): TwentyOneState {
+        val after = stakes.settle { _, bet, chips ->
+            val returned = if (bet in hands) returned(bet, chips) else chips
+
+            Settled(mapOf(bet to minOf(returned, chips)), paid = maxOf(returned - chips, 0))
+        }
+
+        return copy(stakes = after, undecided = undecided - hands)
+    }
 
     private fun TwentyOneState.insuranceSettled(times: Int) =
         copy(stakes = stakes.settle { seat, bet, chips -> if (bet == insurance(seat)) Settled(emptyMap(), paid = times * chips) else Settled(mapOf(bet to chips)) })

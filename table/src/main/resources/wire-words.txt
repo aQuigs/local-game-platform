@@ -262,3 +262,4 @@
 97 PieceColor GRAY
 97 block isTall:Boolean= number:Int?=
 98 PrintedBoard BACCARAT
+99 TableView bankrolls:list<Int>=

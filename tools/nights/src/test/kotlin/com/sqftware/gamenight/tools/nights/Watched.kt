@@ -43,8 +43,10 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     fun snapshot(version: Int, seat: Seat): Snapshot? = steps[version]?.let { step ->
         val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { offered(version, it).isNotEmpty() })
 
-        Snapshot(version, game.view(step.state, seat), offered(version, seat), offeredSince(version, seat), toAct, game.outcome(step.state), promptedSince(version, seat))
+        Snapshot(version, game.view(step.state, seat).copy(bankrolls = bankrolls(step.state)), offered(version, seat), offeredSince(version, seat), toAct, game.outcome(step.state), promptedSince(version, seat))
     }
+
+    private fun bankrolls(state: S) = if (game.category == GameCategory.GAMBLING) game.takings(state)!!.each else emptyList()
 
     private fun promptedSince(version: Int, seat: Seat): List<Int?> {
         fun prompts(version: Int, seat: Seat) = game.offered(steps.getValue(version).state, seat).associate { it.move to it.prompt }
@@ -115,6 +117,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     }
 
     override fun outcome(state: Step<S>) = game.outcome(state.state)
+
+    override fun takings(state: Step<S>) = game.takings(state.state)
 
     // The contract plays every game for those
     override val stats = Stats.none<Step<S>>()

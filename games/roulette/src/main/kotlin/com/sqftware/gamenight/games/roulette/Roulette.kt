@@ -58,8 +58,8 @@ object Roulette : Game<RouletteState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first to tell of what each bet has won
-    override val wire = 92
+    // The first to tell of what each seat has in all
+    override val wire = 99
 
     private val layouts = listOf(false, true).associateWith(::Layout)
 
@@ -126,7 +126,6 @@ object Roulette : Game<RouletteState> {
             outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: called(seat),
             facts(),
             board = layout.board,
-            gained = stakes.gained(seat),
             ask = if (seat in awaited) "Place your bets" else "",
         )
     }

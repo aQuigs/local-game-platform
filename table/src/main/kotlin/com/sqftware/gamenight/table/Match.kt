@@ -54,6 +54,9 @@ class Match<S> private constructor(
 
     val takings: Takings? get() = if (outcome == null) null else game.takings(state)
 
+    /** Told by the match and not by its game, for no gambling game to forget to show who wins. */
+    private val bankrolls: List<Int> = if (game.category == GameCategory.GAMBLING) checkNotNull(game.takings(state)) { "${game.name} tells of no chips" }.each else emptyList()
+
     private val next: S? = if (outcome == null) game.onward(state) else null
 
     private val choices: Map<Seat, List<Choice<S>>> = seats.associateWith { seat ->
@@ -142,7 +145,7 @@ class Match<S> private constructor(
 
     private fun view(seat: Seat): TableView {
         // Alike for every seat, since a phone that several share shows what one of them sees
-        val view = game.view(state, seat).copy(hidesMoves = tries.values.any { it.isNotEmpty() })
+        val view = game.view(state, seat).copy(hidesMoves = tries.values.any { it.isNotEmpty() }, bankrolls = bankrolls)
 
         // What was tried from a hand is nobody else's business, nor what was while they were all busy with their own
         val why = refusals[seat] ?: if (!game.hasHands && game.takesTurns) refusals.entries.firstOrNull()?.let { (other, why) -> "${other.named}: $why" } else null
