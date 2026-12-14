@@ -58,6 +58,7 @@ import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
 import com.sqftware.gamenight.ui.visit.PartedScreen
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 
 /**
  * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
@@ -239,7 +240,10 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 @Composable
 private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (String) -> Unit) {
     val needNewLink = stringResource(R.string.invite_moved)
-    LaunchedEffect(Unit) { if (screen.table.hasMoved()) onTell(needNewLink) }
+    LaunchedEffect(Unit) {
+        // The lobby has no menu, and its invite is in plain sight
+        screen.table.stranded.collect { if (screen.table.place.first().link != null) onTell(needNewLink) }
+    }
 
     val place = screen.table.place.collectAsState(initial = null).value ?: return
 

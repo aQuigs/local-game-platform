@@ -6,13 +6,13 @@ import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -36,7 +36,7 @@ class HostedTable(
     private val reachedBy = MutableStateFlow(emptyList<String>())
     private val inviting = MutableStateFlow<Invitation?>(null)
     private var lastInviting: Job? = null
-    private val invitedBefore = unfinished?.invite
+    private val strandings = Channel<Unit>(Channel.CONFLATED)
 
     /** Where the host's own player stands. */
     val place: Flow<Place> get() = room.place
@@ -54,6 +54,9 @@ class HostedTable(
 
     /** Null until friends elsewhere are invited. */
     val invitation: StateFlow<Invitation?> get() = inviting
+
+    /** Each time the table is open to friends elsewhere again, but not where the last invite led: they need a new one. */
+    val stranded: Flow<Unit> = strandings.receiveAsFlow()
 
     /** Fails with a [java.io.IOException] if the table cannot be opened. */
     suspend fun stay(neighborhood: Neighborhood, presence: Presence) = presence.during(Stay.Hosting) {
@@ -102,12 +105,13 @@ class HostedTable(
     }
 
     private fun follow(invitation: Invitation) {
-        if (invitation is Invitation.Open) room.invited(invitation.code)
+        if (invitation is Invitation.Open) {
+            // Guests hear on their lines of a move from one open invite to the next
+            if (inviting.value !is Invitation.Open && room.invite !in setOf(null, invitation.code)) strandings.trySend(Unit)
+            room.invited(invitation.code)
+        }
         inviting.value = invitation
     }
-
-    /** Answers once a table that was cut short is open to friends elsewhere again: whether those invited before need a new invite. */
-    suspend fun hasMoved(): Boolean = invitedBefore != null && inviting.filterIsInstance<Invitation.Open>().first().code != invitedBefore
 
     fun leave() {
         left.complete()
