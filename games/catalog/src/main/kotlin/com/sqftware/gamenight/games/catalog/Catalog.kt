@@ -24,6 +24,7 @@ import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud
+import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
@@ -121,6 +122,7 @@ val Catalog: List<Game<*>> = listOf(
     DontWakeDaddy,
     Euchre,
     FamilyFeud,
+    Farkle,
     Flip7,
     FourInARow,
     Fs,

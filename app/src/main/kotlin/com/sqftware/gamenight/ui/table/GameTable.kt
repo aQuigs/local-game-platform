@@ -272,7 +272,7 @@ fun GameTable(
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
-                    AmongTheCards {
+                    AmongTheCards(tallyAbove = true) {
                         FarthestSeats(Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
@@ -399,10 +399,10 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
  * a player's font scale enlarges these only so far.
  */
 @Composable
-fun AmongTheCards(content: @Composable () -> Unit) {
+fun AmongTheCards(tallyAbove: Boolean = false, content: @Composable () -> Unit) {
     val device = LocalDensity.current
 
-    CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), content)
+    CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), LocalTallyAbove provides tallyAbove, content = content)
 }
 
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line, and what [isShort] of room shrinks to fit on it. */

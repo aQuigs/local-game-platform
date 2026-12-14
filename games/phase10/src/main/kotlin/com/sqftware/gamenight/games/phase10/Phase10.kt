@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.choices
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.inTurnAfter

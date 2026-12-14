@@ -20,7 +20,7 @@ sealed interface RuleOption<T : Any> {
         private val words: Map<Int, String> = emptyMap(),
         private val most: Map<Int, Int> = emptyMap(),
     ) : RuleOption<Int> {
-        fun said(choice: Int): String = words[choice] ?: "$choice"
+        fun said(choice: Int): String = words[choice] ?: choice.grouped
 
         /** The most players [choice] is enough for, if that is fewer than [players]. */
         fun limit(choice: Int, players: Int): Int? = most[choice]?.takeIf { it < players }

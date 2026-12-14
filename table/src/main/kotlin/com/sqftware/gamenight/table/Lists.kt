@@ -2,3 +2,6 @@ package com.sqftware.gamenight.table
 
 /** These but for one of each of [others]. */
 fun <T> List<T>.without(others: List<T>): List<T> = others.toMutableList().let { left -> filterNot(left::remove) }
+
+/** The positions of every choice of these, of one or more. */
+fun List<*>.choices(): List<List<Int>> = (1 until (1 shl size)).map { choice -> indices.filter { choice shr it and 1 == 1 } }

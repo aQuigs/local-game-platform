@@ -45,6 +45,7 @@ import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
@@ -1057,6 +1058,24 @@ class TableShots {
 
         Pig.shoot(HandTable(3), "pig-two-dice", Rules.DEFAULT.with(Pig.twoDiceOption, true)) { it.view.piles.single().tally.length > 2 }
         Pig.shoot(HandTable(2), "pig-bust") { "loses" in it.view.notice?.text.orEmpty() }
+    }
+
+    @Test
+    fun aTurnOfFarkle() {
+        fun shoot(players: Int, name: String, shown: (Snapshot) -> Boolean) = Farkle.shoot(HandTable(players), "farkle-$name", shown = shown)
+        fun pickBest(now: Snapshot) = pick(Farkle.dice, *now.moves.filterIsInstance<Move.Play>().maxBy { it.positions.size }.positions.toIntArray())
+        fun Snapshot.kept() = view.piles.single { it.id == Farkle.kept }.pieces.size
+        fun Snapshot.says(words: String) = words in view.notice?.text.orEmpty()
+
+        shoot(3, "rolled") { it.kept() == 0 && it.says("worth") }
+        pickBest(shoot(3, "kept") { it.kept() == 3 && it.moves.any { move -> move is Move.Say } })
+        compose.shoot("farkle-picked")
+        shoot(3, "hot") { it.says("hot dice") }
+        shoot(3, "farkled") { it.says("farkles") }
+
+        pickBest(shoot(8, "8") { now -> now.kept() == 4 && now.says("worth") && now.view.facts.any { "Last round" in it.label } })
+        shootTurned("farkle-8")
+        Farkle.shootWon("farkle")
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.phase10
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.choices
 import com.sqftware.gamenight.table.isWild
 
 internal const val HIGHEST = 12
@@ -71,9 +72,6 @@ data class Part(val kind: Kind, val size: Int) {
     /** The positions of every choice of cards in [held] that make it. */
     fun among(held: List<ColorCard>): List<List<Int>> = held.choices().filter { it.size >= size && kind.fit(emptyList(), held, it) != null }
 }
-
-/** The positions of every choice of these. */
-internal fun List<*>.choices(): List<List<Int>> = (1 until (1 shl size)).map { choice -> indices.filter { choice shr it and 1 == 1 } }
 
 private fun List<Any>.counted() = groupingBy { it }.eachCount()
 

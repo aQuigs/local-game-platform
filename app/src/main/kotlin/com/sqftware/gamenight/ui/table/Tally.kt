@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,9 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** The height it takes over a pile. */
 internal val TallyRoom = 76.dp
+
+/** Whether the table has the height for a tally over a pile, as any has but on a phone on its side. */
+internal val LocalTallyAbove = compositionLocalOf { false }
 
 private const val BUMP = 1.5f
 
