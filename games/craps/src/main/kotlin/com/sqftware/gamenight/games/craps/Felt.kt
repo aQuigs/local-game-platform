@@ -2,6 +2,8 @@ package com.sqftware.gamenight.games.craps
 
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
 
 /**
@@ -19,7 +21,7 @@ internal object Felt {
     val dice = PileId("dice")
     val puck = PileId("puck")
 
-    val diceCell = bare(80, 108, 38, 30)
+    val diceCell = bare(80, 120, 38, 18)
     val rackCell = bare(8, 140, 104, 15)
 
     private const val PUCK = 9
@@ -49,14 +51,8 @@ internal object Felt {
         return Spot("Come, $point", box(point, row = 11, rows = 9), *come, Bet.Place(point), shows = come.toList())
     }
 
-    val spots: List<Spot> =
-        line(isDont = false, bare(10, 72, 108, 10), around = bare(2, 2, 8, 70), odds = bare(2, 83, 116, 8)) +
-            line(isDont = true, bare(17, 62, 78, 10), around = bare(10, 31, 7, 31), odds = bare(95, 62, 23, 10)) +
-            listOf(
-                Spot("Come", bare(17, 31, 101, 16), Bet.Come(isDont = false)),
-                Spot("Don't come", bare(10, 2, 12, 17), Bet.Come(isDont = true)),
-                Spot("Field", bare(20, 47, 98, 15), Bet.field),
-            ) +
+    private val always: List<Spot> =
+        line(isDont = true, bare(17, 62, 78, 10), around = bare(10, 31, 7, 31), odds = bare(95, 62, 23, 10)) +
             POINTS.flatMap { point ->
                 listOf(
                     Spot("Don't come, $point", box(point, row = 2, rows = 9), Bet.Odds(isDont = true, point), Bet.ComeOn(point, isDont = true)),
@@ -74,6 +70,32 @@ internal object Felt {
                 Spot("Boxcars", bare(53, 113, 25, 9), Bet.only(12)),
                 Spot("Eleven", bare(2, 122, 76, 8), Bet.only(11)),
                 Spot("Any seven", bare(2, 130, 76, 8), Bet.anySeven),
-                Spot("Any craps", bare(80, 93, 38, 13), Bet.anyCraps),
+                Spot("Don't come", bare(10, 2, 12, 17), Bet.Come(isDont = true)),
             )
+
+    /** All that this house takes bets on, of which some make others smaller. */
+    fun spots(rules: Rules): List<Spot> = always + buildList {
+        val (hasHorn, hasAll, hasBig) = listOf(Craps.hornOption, Craps.allOption, Craps.bigOption).map { rules[it] }
+        val end = if (hasBig) 107 else 118
+
+        addAll(line(isDont = false, bare(10, 72, 108, 10), around = bare(2, 2, 8, 70), odds = if (hasAll) added(62, 83, 56, 8) else bare(2, 83, 116, 8)))
+        add(Spot("Come", bare(17, 31, end - 17, 16), Bet.Come(isDont = false)))
+        add(Spot("Field", if (rules[Craps.fieldOption]) added(20, 47, end - 20, 15) else bare(20, 47, end - 20, 15), Bet.field(isTriple = rules[Craps.fieldOption])))
+        add(Spot("Any craps", if (hasHorn) added(80, 93, 19, 13) else bare(80, 93, 38, 13), Bet.anyCraps))
+
+        if (hasHorn) {
+            add(Spot("World", added(99, 93, 19, 13), Bet.world))
+            add(Spot("Horn", added(80, 106, 19, 13), Bet.horn))
+            add(Spot("C and E", added(99, 106, 19, 13), Bet.crapsEleven))
+        }
+        if (hasAll) {
+            add(Spot("All small", added(2, 83, 20, 8), Bet.small))
+            add(Spot("Make 'em all", added(22, 83, 20, 8), Bet.all))
+            add(Spot("All tall", added(42, 83, 20, 8), Bet.tall))
+        }
+        if (hasBig) {
+            add(Spot("Big 6", added(107, 31, 11, 16), Bet.Big(6)))
+            add(Spot("Big 8", added(107, 47, 11, 15), Bet.Big(8)))
+        }
+    }
 }

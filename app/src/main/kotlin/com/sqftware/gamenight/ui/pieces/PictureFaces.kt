@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
@@ -20,7 +23,9 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 
@@ -49,6 +54,7 @@ private val slides = PictureSheet(R.drawable.slides)
 private val chutes = PictureSheet(R.drawable.chutes)
 private val candyland = PictureSheet(R.drawable.candyland)
 private val craps = PictureSheet(R.drawable.craps)
+private val crapsAdded = PictureSheet(R.drawable.crapsadded)
 
 private val pouch = PictureSheet(R.drawable.pouch)
 
@@ -100,8 +106,23 @@ internal object PictureCardLook : PieceLook(aspect = 1.5f, corner = 0.06f, R.plu
     }
 }
 
+/** [board], with the print of its own that each of these [spaces] has. */
 @Composable
-internal fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
+internal fun Modifier.pictured(board: PrintedBoard, spaces: Set<PilePlace.Cell>): Modifier {
+    val added = spaces.filter { it.shade == Shade.ADDED }.ifEmpty { return pictured(board) }
+    val print = crapsAdded.read(LocalResources.current)
+
+    return pictured(board).drawBehind {
+        val (across, down) = size.width / board.columns to size.height / board.rows
+
+        for (space in added) {
+            clipRect(space.column * across, space.row * down, (space.column + space.columns) * across, (space.row + space.rows) * down) { with(crapsAdded) { draw(print, 0) } }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.MANSION -> pictured(mansion)
     PrintedBoard.STREETS -> pictured(streets)
     PrintedBoard.WORLD -> pictured(world)

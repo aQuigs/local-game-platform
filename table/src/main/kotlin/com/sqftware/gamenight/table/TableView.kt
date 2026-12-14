@@ -128,6 +128,9 @@ enum class Shade {
     /** With nothing of its own to see, as a space of a [PrintedBoard] is. Where all are, there is no board, and what lies there is laid out on the table. */
     BARE,
 
+    /** As a [BARE] one, with print of its own on a [PrintedBoard], which not every such board has there. */
+    ADDED,
+
     /** Where cards to choose from are laid out, in place of the board and all that is on it. */
     CHOICE,
 
@@ -208,6 +211,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
 /** Where something lies on a picture of a board, which shows through. */
 fun bare(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(column, row, Shade.BARE, columns, rows)
+
+/** Likewise, with print of its own. */
+fun added(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(column, row, Shade.ADDED, columns, rows)
 
 /** Why a place in a pile is to be looked at. */
 enum class Glow {

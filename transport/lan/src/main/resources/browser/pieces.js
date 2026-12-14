@@ -181,7 +181,8 @@ export const spokenBets = ({ chips, theirs }) => [chips?.length && `${sum(chips)
 /** What lies on a place to bet so `wide` and `tall`, of chips so wide as `own`, as the app's `Bets` has it. */
 export function drawBets({ chips = [], theirs = [] }, wide, tall, own) {
     const others = own * OF_OTHERS;
-    const across = Math.min(Math.max((wide - others) / 2, own * BEHIND), (own + others) / 2);
+    const hasRoomPast = (tall - others * (1 + THICK)) / 2 >= own * CLEAR;
+    const across = Math.min(Math.max((wide - others) / 2, hasRoomPast ? 0 : own * BEHIND), (own + others) / 2);
     const up = Math.sqrt(Math.max((own * CLEAR) ** 2 - across ** 2, 0));
 
     function bet(stack, width, across, up) {

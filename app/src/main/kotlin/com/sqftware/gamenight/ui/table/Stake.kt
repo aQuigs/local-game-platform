@@ -69,7 +69,7 @@ internal val PileView.bets: List<String>
 
 /**
  * What lies on a place to bet, each stack with what it comes to: its seat's own in the middle, of chips so [wide] however small the place is, and that
- * of all others smaller at its right, partly behind it where there is no more room.
+ * of all others smaller at its right, or past it in a long and narrow place, partly behind it where there is no more room.
  */
 @Composable
 internal fun Bets(pile: PileView, wide: Dp, modifier: Modifier) {
@@ -78,7 +78,8 @@ internal fun Bets(pile: PileView, wide: Dp, modifier: Modifier) {
     BoxWithConstraints(modifier, AbsoluteAlignment.BottomLeft) {
         val look = pile.kind.look
         val others = wide * OF_OTHERS
-        val across = ((maxWidth - others) / 2).coerceIn(wide * BEHIND, (wide + others) / 2)
+        val hasRoomPast = (maxHeight - others * look.aspect) / 2 >= wide * CLEAR
+        val across = ((maxWidth - others) / 2).coerceIn(if (hasRoomPast) 0.dp else wide * BEHIND, (wide + others) / 2)
         val up = wide * sqrt((CLEAR * CLEAR - (across / wide).let { it * it }).coerceAtLeast(0f))
 
         @Composable

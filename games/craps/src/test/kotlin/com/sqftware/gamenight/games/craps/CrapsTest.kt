@@ -25,6 +25,7 @@ import org.junit.Test
 class CrapsTest : GameContract<CrapsState>(Craps) {
     private val ann = Seat(0)
     private val bob = Seat(1)
+    private val everyBet = listOf(Craps.hornOption, Craps.allOption, Craps.bigOption, Craps.fieldOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
 
     // Every seat may bet before every throw, which makes for long games
     override val seeds = 1L..1L
@@ -56,7 +57,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
 
     private fun CrapsState.up() = stakes.on(ann)
 
-    private fun spot(label: String) = Felt.spots.first { it.label == label }.pile
+    private fun spot(label: String) = Felt.spots(everyBet).first { it.label == label }.pile
 
     /** With the chip at [position] of the rack, which are 1, 5, 25 and 100. */
     private fun CrapsState.betting(label: String, position: Int) = Craps.making(this, ann, Move.Play(rack, listOf(position), spot(label), most = 1))
@@ -156,12 +157,67 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
             Bet.anyCraps to listOf(Triple(6, 6, 35), Triple(5, 6, -5)),
             Bet.only(11) to listOf(Triple(5, 6, 75), Triple(1, 2, -5)),
             Bet.only(2) to listOf(Triple(1, 1, 150)),
-            Bet.field to listOf(Triple(1, 1, 10), Triple(6, 6, 10), Triple(4, 5, 5), Triple(3, 5, -5)),
+            Bet.field(isTriple = false) to listOf(Triple(1, 1, 10), Triple(6, 6, 10), Triple(4, 5, 5), Triple(3, 5, -5)),
+            Bet.field(isTriple = true) to listOf(Triple(1, 1, 10), Triple(6, 6, 15)),
+            Bet.horn to listOf(Triple(5, 6, 15), Triple(3, 4, -5)),
+            Bet.world to listOf(Triple(1, 1, 26), Triple(1, 2, 11), Triple(3, 4, 0), Triple(3, 5, -5)),
+            Bet.crapsEleven to listOf(Triple(1, 2, 15), Triple(5, 6, 35), Triple(3, 4, -5)),
         )
 
         for ((bet, throws) in bets) {
             for ((first, second, won) in throws) assertEquals("$bet, $first-$second", won, shooting(bet to 5, point = 5).won(first, second))
         }
+    }
+
+    /** The horn, say, is worth as much as a chip on each of four numbers. */
+    @Test
+    fun aSplitBetWinsAsMuchAsItsPartsDo() {
+        val parts = mapOf(
+            Bet.horn to listOf(2, 3, 11, 12).map { Bet.only(it) },
+            Bet.world to listOf(2, 3, 11, 12).map { Bet.only(it) } + Bet.anySeven,
+            Bet.crapsEleven to listOf(Bet.anyCraps, Bet.only(11)),
+        )
+
+        for ((split, bets) in parts) {
+            for ((first, second) in listOf(1 to 1, 1 to 2, 3 to 4, 2 to 2, 5 to 6, 6 to 6)) {
+                val apart = shooting(*bets.map { it to 1 }.toTypedArray(), point = 5).won(first, second)
+
+                assertEquals("$split, $first-$second", apart, shooting(split to bets.size, point = 5).won(first, second))
+            }
+        }
+    }
+
+    @Test
+    fun bigSixWinsOnAComeOutTooAndForLess() {
+        assertEquals(listOf(6, -6, 0), listOf(2 to 4, 3 to 4, 4 to 4).map { (first, second) -> shooting(Bet.Big(6) to 6).won(first, second) })
+    }
+
+    @Test
+    fun allSmallWinsOnceEachOfItsNumbersCameUpBeforeASeven() {
+        val start = shooting(rules = everyBet).betting("All small", 1).betting("Make 'em all", 1)
+        val most = listOf(1 to 1, 1 to 2, 6 to 5, 2 to 2, 4 to 1).fold(start) { state, (first, second) -> state.throwing(first, second) }
+
+        assertEquals(mapOf<Bet, Int>(Bet.small to 5, Bet.all to 5), most.up())
+        assertEquals(150, most.won(3, 3))
+        assertEquals(mapOf<Bet, Int>(Bet.all to 5), most.throwing(3, 3).up())
+        assertEquals(-10, most.won(3, 4))
+    }
+
+    @Test
+    fun theyAreBetOnAndTakenBackOnlyBeforeTheFirstThrowSinceASeven() {
+        val start = shooting(Bet.pass to 10, rules = everyBet)
+        val thrown = start.throwing(2, 2)
+
+        assertEquals(listOf(true, false, true), listOf(start, thrown, thrown.throwing(3, 4).copy(shooter = ann)).map { spot("All tall") in it.open() })
+        assertEquals(listOf(true, false), start.betting("All tall", 1).let { listOf(it, it.throwing(2, 2)) }.map { spot("All tall") in it.back() })
+    }
+
+    @Test
+    fun aHouseTakesOnlyTheBetsItHas() {
+        val labels = { rules: Rules -> Craps.view(shooting(rules = rules), ann).piles.map { it.label }.toSet() }
+
+        assertEquals(setOf("All small", "All tall", "Make 'em all", "Big 6", "Big 8"), labels(everyBet) - labels(Rules.DEFAULT))
+        assertEquals(setOf("Horn", "World", "C and E"), labels(Rules.DEFAULT) - labels(Rules.DEFAULT.with(Craps.hornOption, false)))
     }
 
     @Test
@@ -266,7 +322,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
         fun PilePlace.Cell.squares() = (column until column + columns).flatMap { across -> (row until row + rows).map { across to it } }
 
         for (point in POINTS + null) {
-            val covered = (listOf(Felt.diceCell, Felt.rackCell, Felt.puckCell(point)) + Felt.spots.map { Felt.cellOf(it, point) }).flatMap { it.squares() }
+            val covered = (listOf(Felt.diceCell, Felt.rackCell, Felt.puckCell(point)) + Felt.spots(everyBet).map { Felt.cellOf(it, point) }).flatMap { it.squares() }
 
             assertEquals("$point", covered.distinct().size, covered.size)
             assertTrue(covered.all { (column, row) -> column in 0 until 120 && row in 0 until 155 })

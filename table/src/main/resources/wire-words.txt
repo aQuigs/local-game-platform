@@ -249,3 +249,4 @@
 88 Standing gained:Int= score:Int=
 88 type Goal
 89 Prize MONEY
+90 Shade ADDED
