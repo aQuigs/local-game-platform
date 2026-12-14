@@ -136,6 +136,7 @@ class HostedNightTest {
     /** One that ends after so many hands, whatever is dealt. */
     @Test
     fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
+        tap("Gambling")
         val players = opensATableOf("Indian Poker")
 
         playsByTouch()
