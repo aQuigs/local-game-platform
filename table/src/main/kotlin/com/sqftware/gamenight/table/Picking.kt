@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PiecePlace(val pile: PileId, val position: Int)
 
-val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != null
+val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != null && place !is PilePlace.Cell
 
 /** Whether a table shows what it is called. */
 val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayout.HEAP, PileLayout.LOOSE) && label.isNotEmpty() && place !is PilePlace.Cell

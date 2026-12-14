@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.rack
+import com.sqftware.gamenight.table.sameBets
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,17 +127,17 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     @Test
     fun aWinningBetStaysAndTheLastBetsCanBePutBack() {
         val bets = game().betting("Red").betting("17").betting("17")
-        assertFalse("nothing to repeat", Roulette.sameBets in Roulette.legalMoves(bets, ann))
+        assertFalse("nothing to repeat", sameBets in Roulette.legalMoves(bets, ann))
 
         val after = bets.landing(1)
         assertEquals(mapOf(Bet.red to 5), after.stakes.on(ann))
         assertEquals(200 - 10, after.stakes.chips[ann])
 
-        val again = Roulette.making(after, ann, Roulette.sameBets)
+        val again = Roulette.making(after, ann, sameBets)
         assertEquals(bets.stakes.on(ann), again.stakes.on(ann))
         assertEquals(after.stakes.worth(ann), again.stakes.worth(ann))
-        assertEquals("in place of any other", again.stakes, Roulette.making(after.betting("Black"), ann, Roulette.sameBets).stakes)
-        assertFalse(Roulette.sameBets in Roulette.legalMoves(again, ann))
+        assertEquals("in place of any other", again.stakes, Roulette.making(after.betting("Black"), ann, sameBets).stakes)
+        assertFalse(sameBets in Roulette.legalMoves(again, ann))
     }
 
     @Test

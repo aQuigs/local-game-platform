@@ -21,9 +21,12 @@ fun <S> Match<S>.next(random: Random): Match<S>? =
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
  * It flicks nearly straight ahead.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words.
+ * Late at a casino's table, it goes home.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
+    goingHome(random)?.let { return it }
+
     val bids = (if (view.hasKeyboard) emptyList() else moves).mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
     if (bids.isNotEmpty()) {
         return Move.Say("${bids.random(random)}")

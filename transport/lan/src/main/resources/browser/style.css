@@ -1028,7 +1028,9 @@ div.cell.fan { pointer-events: none; }
     .far > .seat > .name.name { height: auto; min-height: 0; }
     /* Which its color says */
     .partner:not(.away) small:not(.facts) { display: none; }
-    .far .group { display: none; }
+    &:not(:has(.casino_war)) .far .group { display: none; }
+    /* Two beside each other in a war, with five to a row */
+    &:has(.casino_war) .far .group { --card: min(34px, 100vw / 11 - 8px); }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
@@ -1037,11 +1039,15 @@ div.cell.fan { pointer-events: none; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }
     /* Likewise for what each player has, which changes with every bet */
     @media (orientation: portrait) {
-        &:has(.craps, .roulette) {
+        &:has(.craps, .roulette, .casino_war) {
             --rest: 299px; --lines: 2;
 
             &:has(.far > :nth-child(3)) { --rest: 333px; --lines: 4; }
             &:has(.far > :nth-child(5)) { --rest: 361px; --lines: 2.6; }
+            /* With their cards under them, in one row of five at most */
+            &:has(.casino_war) { --rest: 357px; }
+            &:has(.casino_war):has(.far > :nth-child(3)) { --rest: 391px; }
+            &:has(.casino_war):has(.far > :nth-child(5)) { --rest: 384px; --lines: 3; }
             .far:not(:has(> :nth-child(5))) > .seat { flex: 1 1 0; }
             .far > .seat > .name.name { flex-flow: column; align-items: center; justify-content: flex-start; height: calc(1.5rem + var(--lines) * 1.1rem); text-align: center; }
         }
@@ -1667,7 +1673,7 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
     /* Beside the set of a show, five of them to a row and no higher than their words, for all of it and the buttons to be seen on the smallest phone */
     .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { row-gap: 2px; }
-    .table:has(.studio, .horseshoe, .perfection, .board.disc):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
+    .table:has(.studio, .horseshoe, .perfection, .board.disc, .casino_war):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
     .table:has(.studio) .far:has(> :nth-child(5)) .name { gap: 0; min-height: 2rem; line-height: 1.2; }
     .far:has(> :nth-child(6)) ~ .shared .studio { --room: calc((100dvh - 342px) / var(--rows)); }
     /* Room for two lines of each, so that the cards stay where they are */

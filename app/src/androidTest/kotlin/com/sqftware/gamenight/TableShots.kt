@@ -34,6 +34,7 @@ import com.sqftware.gamenight.games.bananagrams.Grid
 import com.sqftware.gamenight.games.bananagrams.Hand as Tiles
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.candyland.CandyLand
+import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
@@ -886,6 +887,16 @@ class TableShots {
 
         show(two, listOf(WrittenLink(two.me, over.view, over.moves, over.toAct, over.outcome)), host, game = this)
         compose.shoot("$name-won")
+    }
+
+    @Test
+    fun aHandOfCasinoWar() {
+        for (players in listOf(2, 4, 6)) {
+            val table = HandTable(players)
+
+            CasinoWar.shoot(table, "casinowar-$players-tie") { Move.Say("Go to war") in it.moves }
+            CasinoWar.shoot(table, "casinowar-$players-war") { now -> now.view.ask.isNotEmpty() && now.view.piles.any { it.id.name == "dealer" && it.pieces.size > 1 } }
+        }
     }
 
     @Test

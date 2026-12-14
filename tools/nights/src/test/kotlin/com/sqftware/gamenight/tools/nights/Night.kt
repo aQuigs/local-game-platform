@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import java.io.IOException
@@ -475,7 +476,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** Everyone with a move to make makes one, or most do. Answers whether anyone had one. */
     private fun everyonePlays(): Boolean {
-        val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() }.shuffled(random)
+        val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() && !screen.now.hasGoneHome }.shuffled(random)
 
         for ((_, screen) in able) {
             if (random.nextInt(8) == 0) continue

@@ -76,6 +76,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c0362c" stroke="none" d="M20 53C14 48.5 12 45.5 12 42C12 39 14 37 16.5 37C18.2 37 19.4 38 20 39.4C20.6 38 21.8 37 23.5 37C26 37 28 39 28 42C28 45.5 26 48.5 20 53Z"/>
     </symbol>
 
+    <symbol id="CasinoWar" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M5 7.6L25.7 3.2Q29 2.5 29.7 5.9L36.6 38.3Q37.4 41.7 34 42.4L13.3 46.8Q10 47.5 9.3 44.1L2.4 11.7Q1.6 8.3 5 7.6Z"/>
+        <path fill="#1e1b16" stroke="none" d="M17.8 17.1C23.4 21.1 27.2 22.7 28 26.3C28.6 29.2 26.8 31 24.9 31.4C23.5 31.7 22.4 31.3 21.6 30.7L24.7 35L18.8 36.2L19.8 31C19.4 31.9 18.6 32.7 17.2 33C15.3 33.4 12.9 32.5 12.2 29.6C11.5 26 14.4 23 17.8 17.1Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M38.3 3.2L59 7.6Q62.4 8.3 61.6 11.7L54.7 44.1Q54 47.5 50.7 46.8L30 42.4Q26.6 41.7 27.4 38.3L34.3 5.9Q35 2.5 38.3 3.2Z"/>
+        <path fill="#c8242c" stroke="none" d="M42.6 34C38.1 27.6 35.8 23.9 36.6 20.3C37.2 17.3 39.8 15.8 42.1 16.3C43.9 16.6 45.1 18.1 45.6 20.1C46.7 18.4 48.4 17.6 50.2 18C52.6 18.5 54.3 21 53.7 23.9C52.9 27.5 49.3 30 42.6 34Z"/>
+        <path fill="#2c6b46" stroke="#1e1b16" d="M19.5 49A12.5 12.5 0 1 1 44.5 49A12.5 12.5 0 1 1 19.5 49Z"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="3.4" d="M41.8 54.6L40.3 53.8M32 60.3L32 58.6M22.2 54.6L23.7 53.8M22.2 43.4L23.7 44.2M32 37.7L32 39.4M41.8 43.3L40.3 44.2"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.4" d="M25.8 49A6.2 6.2 0 1 1 38.2 49A6.2 6.2 0 1 1 25.8 49Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2" d="M28.8 46L35.2 52M35.2 46L28.8 52"/>
+    </symbol>
+
     <symbol id="CatchPhrase" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2b2a2c" stroke="#1e1b16" d="M3 32C3 16.5 15.5 4 31 4C46.5 4 59 16.5 59 32C59 47.5 46.5 60 31 60C15.5 60 3 47.5 3 32Z"/>
         <path fill="#12a58f" stroke="#1e1b16" d="M47 11L53 11Q62 21 62 32Q62 43 53 53L47 53Z"/>
