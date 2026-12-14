@@ -24,7 +24,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -156,6 +158,15 @@ internal fun PrintedLine(text: String, size: Dp, style: TextStyle, modifier: Mod
 
     // The font asks for more room around a line than a card has
     Text(text, modifier.height(size * 1.15f).wrapContentHeight(unbounded = true), softWrap = false, style = style.copy(fontSize = fontSize))
+}
+
+/** A line of type in white with a dark edge, to be read on anything of any color. */
+@Composable
+internal fun OutlinedLine(text: String, size: Dp) {
+    val white = TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering)
+    val outline = white.copy(Color(0xFF14100A), drawStyle = with(LocalDensity.current) { Stroke((size * 0.19f).toPx(), join = StrokeJoin.Round) })
+
+    Box { for (style in listOf(outline, white)) PrintedLine(text, size, style) }
 }
 
 /** Drawn rather than written: as text, a suit comes out as a color emoji on many phones, in the phone's own style. */

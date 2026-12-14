@@ -1,4 +1,4 @@
-package com.sqftware.gamenight.cards
+package com.sqftware.gamenight.table
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -76,6 +76,9 @@ class Match<S> private constructor(
         if (unchanged) previous.offeredSince.getValue(seat) else version
     }
 
+    /** Since when each seat has had pieces to arrange. With none for a while, those it gets then may be for something else. */
+    private val arrangingSince: Map<Seat, Int> = moves.filterValues { offered -> offered.any { it is Move.Arrange } }.mapValues { (seat, _) -> previous?.arrangingSince?.get(seat) ?: version }
+
     private val lastMoved: Map<Seat, Int> = previous?.lastMoved.orEmpty() + listOfNotNull(mover).associateWith { version }
 
     private class Prompt(val by: Any, val since: Int)
@@ -150,7 +153,7 @@ class Match<S> private constructor(
      * The match after [seat] makes [move], or null when that is not offered or is stale. A move is stale once its seat has
      * moved, unless this one [standsAlone], or been offered other moves, since the snapshot numbered [seen], as when a second tap
      * lands after the first was played. Seats acting at once do not make each other stale. A move they race to make is good for as long as what
-     * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see. One of a [Move.Arrange] is good until its seat moves.
+     * prompted it, and stale once that has gone, as when the card it slaps has been covered by one its seat had yet to see. One of a [Move.Arrange] is good until its seat moves, or has none to arrange.
      * [took] is how long after that the move was made, where it is known. One that was only a try changes nothing but what is said.
      */
     fun play(seat: Seat, move: Move, seen: Int, took: Duration? = null): Match<S>? {
@@ -191,7 +194,7 @@ class Match<S> private constructor(
     /** Whether [play] would. A move it would not accept now, it will never accept. */
     fun accepts(seat: Seat, move: Move, seen: Int): Boolean {
         val offered = moves.getValue(seat).firstOrNull { it.covers(move) } ?: return false
-        val since = if (offered is Move.Arrange) 0 else timedFrom(seat, move)
+        val since = if (offered is Move.Arrange) arrangingSince.getValue(seat) else timedFrom(seat, move)
 
         return seen in maxOf(lastMoved[seat]?.takeUnless { standsAlone(seat, move) } ?: 0, since)..version
     }

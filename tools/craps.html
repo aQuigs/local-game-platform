@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+Draws one end of a craps table, after the printed felts of casinos in the United States, set out anew for a phone: where a chip comes to lie, the print leaves
+room for it. Save the picture it shows by its title, in app/src/main/res/drawable-nodpi, as PrintedBoard.CRAPS has it, ten pixels to a square.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #1d5c3f">
+<script type="module">
+const [W, H, RAIL] = [1200, 1550, 1395];
+const T = { cloth: '#0d5f96', light: 'rgba(130,215,255,.28)', dark: 'rgba(0,12,34,.62)', leaf: 'rgba(170,225,255,.11)', vein: 'rgba(0,14,40,.24)', panel: 'rgba(0,20,48,.36)', dont: '#3f9fd0' };
+const [CREAM, YELLOW, RED, BLACK] = ['#fdf8ea', '#ffdf4f', '#e0202b', '#10130f'];
+const SLAB = 'Superclarendon';
+
+let seed = 11;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function picture(title, draw) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, title, id: title });
+    const g = canvas.getContext('2d');
+    g.textBaseline = 'middle'; g.lineJoin = 'round';
+    draw(g);
+    document.body.append(canvas);
+}
+
+const ramp = (gradient, stops) => { stops.forEach(([at, color]) => gradient.addColorStop(at, color)); return gradient; };
+const gold = (g) => ramp(g.createLinearGradient(0, 0, W * .6, H), [[0, '#fbe9a6'], [.16, '#d8a93c'], [.34, '#fdf0b8'], [.52, '#cf9c30'], [.7, '#f9e49a'], [.86, '#d1a038'], [1, '#f7df8e']]);
+
+/** A flower of the damask about its middle, each leaf mirrored. */
+function damask(g, x, y, size) {
+    g.save(); g.translate(x, y); g.scale(size, size);
+    for (const side of [-1, 1]) {
+        g.save(); g.scale(side, 1); g.fillStyle = T.leaf; g.strokeStyle = T.vein; g.lineWidth = .018;
+        const leaf = (...curve) => { g.beginPath(); g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); g.fill(); g.stroke(); };
+        leaf(0, -.95, .3, -.72, .3, -.42, 0, -.18, .1, -.5, .08, -.7, 0, -.95);
+        leaf(.04, -.12, .5, -.3, .56, -.72, .34, -.86, .82, -.8, .9, -.18, .04, .02);
+        leaf(.04, .06, .62, .02, .86, .34, .66, .62, .6, .34, .4, .2, .04, .2);
+        leaf(.02, .26, .34, .3, .4, .66, 0, .98, .12, .7, .12, .5, .02, .26);
+        leaf(.36, .62, .5, .6, .6, .74, .46, .94, .34, .86, .3, .72, .36, .62);
+        g.restore();
+    }
+    g.beginPath(); g.arc(0, -.02, .085, 0, 7); g.fillStyle = T.leaf; g.fill();
+    g.restore();
+}
+
+/** Cloth with the house's damask woven in, lit from above, and the rail with its ridged rack to stand chips in. */
+function cloth(g) {
+    g.fillStyle = T.cloth; g.fillRect(0, 0, W, H);
+    for (let down = -1; down < 11; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
+    for (let i = 0; i < 90000; i++) { g.fillStyle = random() < .5 ? 'rgba(0,20,20,.09)' : 'rgba(210,255,240,.05)'; g.fillRect(random() * W, random() * RAIL, 1 + random() * 3, 1); }
+    g.fillStyle = ramp(g.createRadialGradient(W * .55, H * .36, 60, W * .55, H * .36, 1080), [[0, T.light], [.45, 'rgba(0,0,0,0)'], [1, T.dark]]); g.fillRect(0, 0, W, RAIL);
+
+    g.fillStyle = ramp(g.createLinearGradient(0, RAIL - 30, 0, RAIL), [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']]); g.fillRect(0, RAIL - 30, W, 30);
+    g.fillStyle = ramp(g.createLinearGradient(0, RAIL, 0, H), [[0, '#a85a35'], [.07, '#7a351d'], [.14, '#2a0f08'], [.5, '#5a2616'], [.84, '#743521'], [.9, '#b0663f'], [1, '#5f2917']]); g.fillRect(0, RAIL, W, H - RAIL);
+    for (let x = 4; x < W; x += 11) { g.fillStyle = 'rgba(15,3,0,.34)'; g.fillRect(x, RAIL + 22, 4, 108); g.fillStyle = 'rgba(255,190,140,.13)'; g.fillRect(x + 4, RAIL + 22, 2, 108); }
+    g.fillStyle = gold(g); g.fillRect(0, RAIL, W, 5);
+}
+
+function line(g, width = 5) { g.strokeStyle = gold(g); g.lineWidth = width; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 2; g.shadowOffsetY = 1; g.stroke(); g.shadowColor = 'transparent'; }
+
+function panel(g, path, fill = T.panel, width = 5) { g.beginPath(); path(); g.fillStyle = fill; g.fill(); if (width) line(g, width); }
+
+const box = (g, x, y, w, h, fill, width) => panel(g, () => g.rect(x, y, w, h), fill, width);
+
+function said(g, text, x, y, size, { color = CREAM, align = 'center', turn = 0, font = SLAB, weight = 900, italic = false, outline, spacing = 0 } = {}) {
+    g.save(); g.translate(x, y); g.rotate(turn);
+    g.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`; g.textAlign = align; g.letterSpacing = `${spacing}px`;
+    if (color !== BLACK) { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 3; g.shadowOffsetY = 2; }
+    if (outline) { g.strokeStyle = outline[0]; g.lineWidth = outline[1]; g.strokeText(text, 0, size * .04); g.shadowColor = 'transparent'; }
+    g.fillStyle = color; g.fillText(text, 0, size * .04); g.restore();
+}
+
+/** Each letter turned along a circle, the middle of them at [middle]. */
+function curved(g, text, x, y, radius, middle, size, color, inward = false) {
+    g.save(); g.font = `900 ${size}px ${SLAB}`; g.textAlign = 'center'; g.fillStyle = color;
+    const widths = [...text].map((letter) => g.measureText(letter).width + size * .05), whole = widths.reduce((sum, width) => sum + width, 0);
+    let at = -whole / 2;
+    [...text].forEach((letter, i) => {
+        const turn = middle + (inward ? -1 : 1) * (at + widths[i] / 2) / radius; at += widths[i];
+        g.save(); g.translate(x + radius * Math.cos(turn), y + radius * Math.sin(turn)); g.rotate(turn + (inward ? -1 : 1) * Math.PI / 2); g.fillText(letter, 0, 0); g.restore();
+    });
+    g.restore();
+}
+
+const PIPS = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
+const [IVORY, SCARLET, INK] = [['#ffffff', '#e4dfcf', BLACK], ['#ee3038', '#a80e17', '#ffffff'], ['#2a2d28', '#050605', '#ffffff']];
+
+/** Two dice with their left edge at x, about the line y, or one over the other. */
+function dice(g, first, second, x, y, size, [face, shade, pip], upright = false) {
+    [first, second].forEach((number, at) => {
+        const [left, top] = upright ? [x, y - size / 2 + at * size * 1.14] : [x + at * size * 1.14, y - size / 2];
+        g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 3; g.fillStyle = ramp(g.createLinearGradient(left, top, left + size, top + size), [[0, face], [1, shade]]);
+        g.beginPath(); g.roundRect(left, top, size, size, size * .15); g.fill(); g.restore();
+        g.fillStyle = pip;
+        for (const [across, down] of PIPS[number]) { g.beginPath(); g.arc(left + size / 2 + across * size * .27, top + size / 2 + down * size * .27, size * .1, 0, 7); g.fill(); }
+    });
+}
+
+/** What a bet is on at its left, and what it pays at its right. */
+function proposition(g, x, y, w, h, what, pays, size = 31) {
+    box(g, x, y, w, h, T.panel, 4); what(x + 18, y + h / 2); said(g, pays, x + w - 16, y + h / 2, size, { align: 'right', color: YELLOW });
+}
+
+const POINTS = [['4', '9 to 5'], ['5', '7 to 5'], ['SIX', '7 to 6'], ['8', '7 to 6'], ['NINE', '7 to 5'], ['10', '9 to 5']];
+
+/** A number that the Field pays more for. */
+function ringed(g, number, x) {
+    g.beginPath(); g.arc(x, 552, 36, 0, 7); g.fillStyle = T.panel; g.fill(); g.strokeStyle = YELLOW; g.lineWidth = 4; g.stroke();
+    said(g, number, x, 552, 42, { color: YELLOW }); curved(g, 'PAYS DOUBLE', x, 552, 50, -Math.PI / 2, 18, YELLOW);
+}
+
+function felt(g) {
+    cloth(g);
+
+    // The pass line goes around the corner, with the don't pass bar inside of it
+    panel(g, () => { g.moveTo(1180, 20); g.lineTo(100, 20); g.lineTo(20, 80); g.lineTo(20, 650); g.arcTo(20, 820, 190, 820, 170); g.lineTo(1180, 820); g.closePath(); }, T.panel, 7);
+    panel(g, () => { g.moveTo(100, 310); g.lineTo(100, 620); g.arcTo(100, 720, 200, 720, 100); g.lineTo(1180, 720); g.lineTo(1180, 620); g.lineTo(210, 620); g.arcTo(170, 620, 170, 580, 40); g.lineTo(170, 310); g.closePath(); }, T.dont, 5);
+    box(g, 100, 20, 120, 290, T.dont);
+    g.beginPath(); g.moveTo(1180, 730); g.lineTo(202, 730); g.arcTo(90, 730, 90, 618, 112); g.lineTo(90, 28); line(g, 2.5);
+
+    said(g, 'PASS LINE', 56, 350, 50, { turn: Math.PI / 2, spacing: 4 });
+    said(g, 'PASS', 588, 778, 62, { align: 'right', spacing: 5 }); said(g, 'LINE', 716, 778, 62, { align: 'left', spacing: 5 });
+    said(g, 'Don’t Pass Bar', 135, 444, 26, { turn: Math.PI / 2, italic: true, color: BLACK }); dice(g, 6, 6, 118, 588, 34, SCARLET, true);
+    said(g, 'Don’t Pass', 512, 671, 46, { align: 'right', italic: true, color: BLACK }); said(g, 'Bar', 628, 671, 46, { align: 'left', italic: true, color: BLACK }); dice(g, 6, 6, 768, 671, 46, SCARLET);
+
+    g.save(); g.setLineDash([16, 10]);
+    for (const [x, y, w, h] of [[958, 634, 208, 72], [20, 836, 1160, 72]]) { g.beginPath(); g.roundRect(x, y, w, h, 14); g.strokeStyle = x > 900 ? 'rgba(10,20,14,.65)' : gold(g); g.lineWidth = 3; g.stroke(); }
+    g.restore();
+    said(g, 'Odds', 1062, 671, 36, { italic: true, color: BLACK }); said(g, 'PASS LINE', 518, 872, 36, { align: 'right', color: YELLOW, spacing: 3 }); said(g, 'ODDS', 672, 872, 36, { align: 'left', color: YELLOW, spacing: 3 });
+
+    ['Don’t', 'Come', 'Bar'].forEach((word, at) => said(g, word, 160, 54 + at * 38, 30, { italic: true, color: BLACK })); dice(g, 6, 6, 114, 245, 42, SCARLET);
+    POINTS.forEach(([number, pays], at) => {
+        const x = 220 + at * 160, isWord = number.length > 2;
+        box(g, x, 20, 160, 290);
+        g.beginPath(); for (const y of [106, 112, 200, 206]) { g.moveTo(x, y); g.lineTo(x + 160, y); } line(g, 2.5);
+        said(g, number, x + 80, isWord ? 143 : 141, isWord ? (number === 'NINE' ? 43 : 52) : 62, { color: YELLOW, turn: isWord ? -.14 : 0 }); said(g, pays, x + 80, 184, 20);
+    });
+
+    [...'COME'].forEach((letter, at) => said(g, letter, 675 + (at - 1.5) * 190, 392, 146, { color: RED, outline: [gold(g), 11] }));
+
+    // The Field, under an arch
+    panel(g, () => { g.moveTo(1180, 470); g.lineTo(330, 470); g.bezierCurveTo(240, 470, 196, 540, 190, 620); g.lineTo(1180, 620); g.closePath(); }, T.panel, 5);
+    said(g, 'FIELD', 690, 491, 30, { color: YELLOW, spacing: 8 });
+    [['3', 440, 554], ['4', 540, 549], ['9', 776, 547], ['10', 846, 550], ['11', 917, 554]].forEach(([number, x, y]) => said(g, number, x, y, 46, { color: YELLOW }));
+    for (const [x, y] of [[490, 552], [592, 548], [738, 547], [805, 548], [881, 552]]) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = YELLOW; g.fill(); }
+    ringed(g, '2', 336); ringed(g, '12', 1007);
+
+    // The bets in the middle of the table, the hardways first
+    [[[3, 3, '9 to 1'], [5, 5, '7 to 1']], [[4, 4, '9 to 1'], [2, 2, '7 to 1']]].forEach((row, down) => row.forEach(([first, second, pays], across) =>
+        proposition(g, 20 + across * 380, 930 + down * 100, 380, 100, (x, y) => dice(g, first, second, x, y, 58, IVORY), pays)));
+    [[1, 2, '15 to 1'], [1, 1, '30 to 1'], [6, 6, '30 to 1']].forEach(([first, second, pays], at) =>
+        proposition(g, 20 + at * 253.3, 1130, 253.3, 90, (x, y) => dice(g, first, second, x - 6, y, 38, SCARLET), pays, 24));
+    proposition(g, 20, 1220, 760, 80, (x, y) => { dice(g, 5, 6, x, y, 52, SCARLET); said(g, 'ELEVEN', x + 138, y, 40, { align: 'left' }); }, '15 to 1', 40);
+    proposition(g, 20, 1300, 760, 80, (x, y) => said(g, 'ANY SEVEN', x, y, 46, { align: 'left', color: RED, outline: [CREAM, 6] }), '4 to 1', 40);
+    g.beginPath(); g.rect(20, 930, 760, 450); line(g, 7);
+    proposition(g, 800, 930, 380, 130, (x, y) => ['ANY', 'CRAPS'].forEach((word, at) => said(g, word, x, y - 22 + at * 46, 38, { align: 'left', color: YELLOW })), '7 to 1');
+    g.beginPath(); g.rect(800, 930, 380, 130); line(g, 7);
+}
+
+picture('craps', felt);
+</script>

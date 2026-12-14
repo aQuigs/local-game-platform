@@ -146,7 +146,8 @@ export function drawSpots(count) {
 const CHIPS = 10;
 const STACKS = 4;
 
-export const drawChips = (chips) => chips?.length > 0 && h('div', { class: 'chips' }, chips.slice(0, CHIPS).map((worth) => h('div', { class: `chip of-${worth}` })));
+// With any `number` there is on the top one
+export const drawChips = (chips, number) => chips?.length > 0 && h('div', { class: 'chips' }, chips.slice(0, CHIPS).map((worth, at, { length }) => h('div', { class: `chip of-${worth}` }, number && at === length - 1 && h('b', { style: `--figures: ${`${number}`.length}` }, `${number}`))));
 
 // The paper of each bill of a classic Monopoly set, as in the app's Bill.kt
 const PAPERS = { 500: '#f9ae14', 100: '#fbd98c', 50: '#8ccbd9', 20: '#9cddb4', 10: '#f5ec8e', 5: '#f2bfcb', 1: '#f6f5f1' };
@@ -162,6 +163,35 @@ export function drawStacks(chips = []) {
     }).slice(0, STACKS);
 
     return h('div', { class: 'stacks', style: `--stacks: ${stacks.length}` }, stacks);
+}
+
+// How thick a chip is, as in the app's ChipStack.kt, and how the chips of others on a place to bet lie by its own, as in Stake.kt: so wide, at most so far behind them, and clear of them by so much
+const THICK = .12;
+const OF_OTHERS = .75;
+const BEHIND = .6;
+const CLEAR = .76;
+
+export const sum = (chips = []) => chips.reduce((all, each) => all + each, 0);
+
+/** Whether it is a place to bet that is printed on a board. */
+export const isToBetOn = ({ kind, pieces }) => kind === 'CASINO_CHIP' && !pieces.length;
+
+export const spokenBets = ({ chips, theirs }) => [chips?.length && `${sum(chips)} bet`, theirs?.length && `${sum(theirs)} bet by others`].filter(Boolean).join(', ');
+
+/** What lies on a place to bet so `wide` and `tall`, of chips so wide as `own`, as the app's `Bets` has it. */
+export function drawBets({ chips = [], theirs = [] }, wide, tall, own) {
+    const others = own * OF_OTHERS;
+    const across = Math.min(Math.max((wide - others) / 2, own * BEHIND), (own + others) / 2);
+    const up = Math.sqrt(Math.max((own * CLEAR) ** 2 - across ** 2, 0));
+
+    function bet(stack, width, across, up) {
+        const under = (tall - width * (1 + THICK)) / 2 + up;
+        const fit = Math.max(Math.floor(((tall - under) / width - 1) / THICK), 1);
+
+        return stack.length > 0 && h('div', { class: 'bet', style: `--chip-wide: ${width}; --left: ${(wide - width) / 2 + across}; --under: ${under}` }, drawChips(stack.slice(0, fit), sum(stack)));
+    }
+
+    return [bet(theirs, others, across, up), bet(chips, own, 0, 0)];
 }
 
 export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
@@ -505,6 +535,9 @@ function drawLetterTile(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+const drawCasinoChip = (pile, position, looks = '', onclick = undefined) =>
+    h(onclick ? 'button' : 'div', { class: `card man casino-chip ${looks}`, onclick, 'aria-label': LOOKS.CASINO_CHIP.spoken(pile.pieces[position]) }, drawChips([pile.pieces[position].worth], pile.pieces[position].worth));
+
 const drawBag = (pile, position, looks = '', onclick = undefined) =>
     h(onclick ? 'button' : 'div', { class: `card bag ${looks}`, onclick, 'aria-label': 'bag of tiles', ...followed(pile) }, carved('BAG'));
 
@@ -542,6 +575,7 @@ export const LOOKS = {
     PIN: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} peg` },
     STONE: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color, isMark }) => `${color} ${isMark ? 'mark' : 'stone'}` },
     CHIP: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} chip` },
+    CASINO_CHIP: { draw: drawCasinoChip, pile: '', aspect: 1 + THICK, isThick: true, pick: 'Pick a chip', spoken: ({ worth }) => `$${worth} chip` },
     SOLDIER: { draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
     PIG: { draw: drawPig, pile: 'dice' },
     PANEL: { draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },

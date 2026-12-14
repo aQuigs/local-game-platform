@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
@@ -79,6 +80,16 @@ class OfferedTest {
         val again = Offered().then(0, listOf(anyTwo, slap)).making(anyTwo.copy(positions = listOf(1))).then(1, listOf(anyTwo))
 
         assertEquals(emptyList<Move>(), again.live(seen = 0))
+    }
+
+    @Test
+    fun whatThereIsToArrangeIsHeldOnlyWhereThereWasNothingBefore() {
+        val (rack, spots) = PileId("rack") to listOf(PileId("red"), PileId("black"))
+        fun bets(vararg chips: Int) = Move.Arrange(chips.map { PiecePlace(rack, it) }, spots)
+        val first = Offered().then(0, listOf(bets(0, 1)))
+
+        assertEquals(listOf(bets(0)), first.making(Move.Play(rack, listOf(0), spots[0], most = 1)).then(1, listOf(bets(0))).live(seen = 0))
+        assertEquals(emptyList<Move>(), first.then(1, emptyList()).then(2, listOf(bets(0, 1))).live(seen = 1))
     }
 
     @Test

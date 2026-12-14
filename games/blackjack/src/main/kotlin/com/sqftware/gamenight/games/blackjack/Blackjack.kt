@@ -4,12 +4,12 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.chips
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
@@ -97,6 +98,7 @@ object Blackjack : CardGame<BlackjackState> {
         softOption,
         tiesOption,
     )
+    override val category = GameCategory.GAMBLING
     override val hasHands = false
 
     private const val BEST = 21

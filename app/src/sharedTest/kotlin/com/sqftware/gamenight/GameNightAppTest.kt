@@ -147,26 +147,26 @@ class GameNightAppTest : PhonesNearby() {
 
     @Test
     fun aFavoriteGameIsListedFirstEvenTheNextTimeTheAppRunsUntilItIsNoLongerOne() {
-        val games = listOf("Blackjack", "Hearts", "War")
+        val games = listOf("Cribbage", "Hearts", "War")
         val favorites = SavedFavorites(TestStore())
         fun star(game: String) = compose.onNodeWithContentDescription("Favorite $game").scrollIntoView().performClick()
         fun place(game: String) = compose.onNodeWithText(game).getUnclippedBoundsInRoot()
         fun assertListed(vararg names: String) = assertEquals(names.toList(), games.sortedWith(compareBy({ place(it).top }, { place(it).left })))
         show(phone("Ann", favorites = favorites))
-        assertListed("Blackjack", "Hearts", "War")
+        assertListed("Cribbage", "Hearts", "War")
 
         star("War")
-        assertListed("War", "Blackjack", "Hearts")
-        assertTrue("only favorites are over the line", place("War").bottom < place("Blackjack").top)
+        assertListed("War", "Cribbage", "Hearts")
+        assertTrue("only favorites are over the line", place("War").bottom < place("Cribbage").top)
         star("Hearts")
-        assertListed("Hearts", "War", "Blackjack")
+        assertListed("Hearts", "War", "Cribbage")
 
         show(phone("Ann", favorites = favorites))
-        assertListed("Hearts", "War", "Blackjack")
+        assertListed("Hearts", "War", "Cribbage")
         shoot("home-favorites")
 
         star("War")
-        assertListed("Hearts", "Blackjack", "War")
+        assertListed("Hearts", "Cribbage", "War")
     }
 
     @Test

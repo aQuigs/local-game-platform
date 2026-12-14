@@ -66,7 +66,7 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
     // What glows makes no sound, nor does what only one seat sees or a space that is listed only to be in reach, and chips make their own
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), secret = emptyList()) }) }
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList()) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
@@ -74,7 +74,7 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
 /** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
 private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
 
-private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() }.associate { it.id to it.chips }
+private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() || it.theirs.isNotEmpty() }.associate { it.id to (it.chips to it.theirs) }
 
 /** What is heard as a piece comes to another pile or is rolled. */
 private val PieceKind.heard: Cue? get() = when (this) {
@@ -89,7 +89,7 @@ private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
     PieceKind.MARBLE -> Cue.MARBLE_MOVED
-    PieceKind.CHIP -> Cue.CHIPS_MOVED
+    PieceKind.CHIP, PieceKind.CASINO_CHIP -> Cue.CHIPS_MOVED
     PieceKind.DIE -> Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN

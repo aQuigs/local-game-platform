@@ -73,6 +73,7 @@ export class Offer {
     #roll;
     #spread;
     #hidesMoves;
+    #supplies;
 
     constructor(view, moves, picked, chosen, isWaitedOn = false) {
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.pieces)]));
@@ -86,6 +87,7 @@ export class Offer {
 
         this.#spread = new Set(view.piles.filter(({ layout }) => layout === 'SPREAD').map(({ id }) => keyOf(id)));
         this.#hidesMoves = view.hidesMoves;
+        this.#supplies = new Set(view.piles.filter(({ layout }) => layout === 'SUPPLY').map(({ id }) => keyOf(id)));
         this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
         for (const play of this.#plays) {
             if (!this.#playsFrom.has(from(play))) this.#playsFrom.set(from(play), []);
@@ -107,7 +109,7 @@ export class Offer {
         this.points = new Map(kind('point').map((point) => [point.seat, point]));
         [this.#roll] = kind('roll');
         this.keeps = this.#roll?.kept?.length > 0;
-        this.sources = new Set([...this.#playsFrom.keys(), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...(this.keeps ? [keyOf(this.#roll.pile)] : [])]);
+        this.sources = new Set([...this.#playsFrom.keys(), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...(this.keeps ? [keyOf(this.#roll.pile)] : []), ...(this.#supplies.has(picked?.from) ? [picked.from] : [])]);
         this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));
 
         const whole = takes.filter((take) => !this.lifts.has(from(take)));
@@ -117,8 +119,9 @@ export class Offer {
         this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
 
         const isFor = (move) => !picked.offered || picked.offered.some((was) => was === move || isSame(was, move) || (was.type === 'arrange' && covers(was, move)));
-        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#inHand(view, moves));
+        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#inHand(view, moves));
         this.pick = pick && { ...pick, offered: moves.length ? moves : pick.offered };
+        this.staysPicked = this.#supplies.has(this.pick?.from);
         this.rolling = this.#rolling(view);
         this.onlyTurn = flips.length === 1 && onlyTurns ? flips[0] : null;
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
@@ -131,7 +134,7 @@ export class Offer {
         this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
-        const taken = whole.filter((take) => (!this.pick || cells.has(from(take))) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
+        const taken = whole.filter((take) => (!this.pick || cells.has(from(take)) && !this.staysPicked) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
         const said = this.says.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
         const pointed = view.piles.filter(({ id, secret }) => !secret && this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
         const touches = [...[...flips, ...taken].map((move) => [from(move), move]), ...said, ...(typed ? touched(this.typed) : []), ...pointed];
@@ -163,7 +166,7 @@ export class Offer {
     }
 
     canPlay(pile, position) {
-        return this.#canKeep(pile, position) || this.#playsOf(pile, position).length > 0 || this.#swapsOf(pile, position).length > 0;
+        return (this.staysPicked && this.isPicked(pile, position)) || this.#canKeep(pile, position) || this.#playsOf(pile, position).length > 0 || this.#swapsOf(pile, position).length > 0;
     }
 
     canTouch(pile, position) {
@@ -208,7 +211,7 @@ export class Offer {
     #inHand(view, moves) {
         const plays = this.#plays;
         const [first] = plays;
-        if (!first || !plays.every(({ from, positions }) => isSame([from, positions], [first.from, first.positions]))) return null;
+        if (!first || this.#supplies.has(keyOf(first.from)) || !plays.every(({ from, positions }) => isSame([from, positions], [first.from, first.positions]))) return null;
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)));

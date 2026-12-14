@@ -120,7 +120,7 @@ const act = {
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (['roll', 'write'].includes(move.type)) chosen = null;
-        spent = move.type === 'play' || (move.type === 'take' && picked?.from === keyOf(move.from));
+        spent = !offer()?.staysPicked && (move.type === 'play' || (move.type === 'take' && picked?.from === keyOf(move.from)));
         fresh = { ...fresh, hasMoved: true };
         line.play(move);
     },
@@ -255,8 +255,13 @@ function changed() {
         // A piece that lay under another may now be where that was, with a click meant for that on its way
         const isUncovered = (move, text) => move.type !== 'say' && raced.has(text) && !offered.raced?.has(text);
 
+        // What there is to arrange changes with every play, and is the same to its player
+        const arranged = [...before].find(([text]) => JSON.parse(text).type === 'arrange')?.[1];
+
         live = new Map(moves.map((move, index) => {
             const text = written[index];
+            if (move.type === 'arrange') return [text, arranged ?? now + settle];
+
             const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(text) && !raced.has(text))));
             const since = isUncovered(move, text) ? undefined : before.get(text);
 

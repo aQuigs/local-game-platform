@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -70,6 +71,7 @@ object IndianPoker : CardGame<IndianPokerState> {
     override val name = "Indian Poker"
     override val players = 2..8
     override val options = listOf(handsOption, chipsOption, raiseOption)
+    override val category = GameCategory.GAMBLING
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf(
