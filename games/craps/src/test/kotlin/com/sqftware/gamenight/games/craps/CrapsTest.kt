@@ -8,12 +8,12 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
-import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.goingHome
+import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
@@ -34,8 +34,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     override fun choose(snapshot: Snapshot, random: Random): Move {
         snapshot.goingHome(random)?.let { return it }
 
-        // Few leave at once, for there to be a game
-        val move = snapshot.moves.random(random).let { if (it == cashOut && random.nextInt(8) > 0) snapshot.moves.random(random) else it }
+        val move = snapshot.mostlyStaying(random)
         val bets = snapshot.moves.firstNotNullOfOrNull { (it as? Move.Arrange)?.plays }
 
         return when {

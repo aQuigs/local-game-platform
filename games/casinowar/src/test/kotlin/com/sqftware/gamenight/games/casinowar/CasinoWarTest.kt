@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.sameBets
 import kotlin.random.Random
@@ -40,8 +41,7 @@ class CasinoWarContractTest : CardGameContract<CasinoWarState>(CasinoWar) {
     override fun choose(snapshot: Snapshot, random: Random): Move {
         snapshot.goingHome(random)?.let { return it }
 
-        // Few leave at once, for there to be a game
-        val move = snapshot.moves.random(random).let { if (it == cashOut && random.nextInt(8) > 0) snapshot.moves.random(random) else it }
+        val move = snapshot.mostlyStaying(random)
 
         return deal.takeIf { it in snapshot.moves && random.nextBoolean() } ?: (move as? Move.Arrange)?.plays?.random(random) ?: move
     }

@@ -13,3 +13,6 @@ fun Snapshot.goingHome(random: Random): Move? {
 
     return cashOut.takeIf { it in going } ?: going.randomOrNull(random)
 }
+
+/** Any move, though few leave at once, for there to be a game. */
+fun Snapshot.mostlyStaying(random: Random): Move = moves.random(random).let { if (it == cashOut && random.nextInt(8) > 0) moves.random(random) else it }
