@@ -103,7 +103,7 @@ class HostedTableTest {
     fun aHostWhoChangesNetworksIsShownNoInviteUntilThereIsANewOne() = runTest {
         var moves: (Invitation) -> Unit = {}
         val moving = object : Internet by TestInternet() {
-            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (String) -> T): T {
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, key: String?, whileOpen: suspend (String) -> T): T {
                 moves = onMoved
                 return whileOpen("home")
             }
@@ -128,7 +128,7 @@ class HostedTableTest {
     @Test
     fun aHostWhoLeavesWhileTheRouterIsBeingAskedAsksItNoMore() = runTest {
         val asking = object : Internet by TestInternet() {
-            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (String) -> T): T = awaitCancellation()
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, key: String?, whileOpen: suspend (String) -> T): T = awaitCancellation()
         }
         open()
         val inviting = backgroundScope.launch { table.invite(asking) }

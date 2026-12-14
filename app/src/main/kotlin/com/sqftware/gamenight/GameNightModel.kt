@@ -350,7 +350,7 @@ class GameNightModel(
         if (kept.host == null) play(setup, kept) else host(setup, kept)
     }
 
-    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it, or opens it again for a game [cutShort] there. */
+    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it, or opens it again for a game [cutShort] there, to friends elsewhere too if they were invited. */
     fun host(setup: Screen.Setup, cutShort: KeptGame? = null) {
         // Whoever was at the table knows its host by the name they had
         val table = HostedTable(setup.game, cutShort?.host ?: player.name, setup.rules, seeds, night, look.written, pace, stock, saved, cutShort)
@@ -371,6 +371,7 @@ class GameNightModel(
                 if (screen === hosting) show(setup.copy(unopened = true))
             }
         }
+        if (cutShort?.isInvitedTo == true) invite(hosting, address = null)
     }
 
     /** A game to play next at a table that is open. */

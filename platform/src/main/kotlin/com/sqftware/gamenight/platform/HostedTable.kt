@@ -82,7 +82,7 @@ class HostedTable(
             val invites = inviting.map { (it as? Invitation.Open)?.code }
 
             try {
-                internet.open(sign.value, address, { room.serve(it, invites) }, onMoved = { inviting.value = it }) { first ->
+                internet.open(sign.value, address, { room.serve(it, invites) }, onMoved = { inviting.value = it }, room.invite()) { first ->
                     inviting.value = Invitation.Open(first)
                     awaitCancellation()
                 }

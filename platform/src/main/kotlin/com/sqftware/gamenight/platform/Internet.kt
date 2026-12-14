@@ -57,6 +57,7 @@ interface Internet : Route {
      * [whileOpen] is given. The router is asked to let them in, or failing that a relay, unless its owner has seen to that and says its [address].
      * The table may move: [onMoved] is given the invite that is good from then on, and those who came by the last have a while to follow.
      * It is also told while there is none, as when this device has just changed networks, which is then put right as soon as it can be.
+     * Opened again with the same [key], which is a secret, it is the table that earlier invites led to.
      */
-    suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit = {}, whileOpen: suspend (invite: String) -> T): T
+    suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit = {}, key: String? = null, whileOpen: suspend (invite: String) -> T): T
 }

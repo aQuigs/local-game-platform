@@ -31,8 +31,8 @@ class DirectInternet(
     private val networks: Flow<String> = networksJoined(),
     private val page: Route.() -> Unit = {},
 ) : Internet {
-    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (invite: String) -> T): T {
-        val secret = Invite.newSecret()
+    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, key: String?, whileOpen: suspend (invite: String) -> T): T {
+        val secret = key?.let(Invite::secretOf) ?: Invite.newSecret()
         // The network whose router its owner has seen to, or none while offline
         var home = ""
         val ways = networks.map { network ->

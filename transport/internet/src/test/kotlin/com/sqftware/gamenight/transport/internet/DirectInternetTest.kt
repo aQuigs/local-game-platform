@@ -47,9 +47,9 @@ class DirectInternetTest {
     private val room = Room(Countdown, host = "Ann")
     private val sign = Sign("Ann", Countdown.name)
 
-    private fun invited(test: suspend CoroutineScope.(invite: String) -> Unit) = runBlocking(Dispatchers.Default) {
+    private fun invited(key: String? = null, test: suspend CoroutineScope.(invite: String) -> Unit) = runBlocking(Dispatchers.Default) {
         withTimeout(60_000) {
-            internet.open(sign, address = null, room::serve) { invite -> test(invite) }
+            internet.open(sign, address = null, room::serve, key = key) { invite -> test(invite) }
             coroutineContext.cancelChildren()
         }
     }
@@ -153,5 +153,16 @@ class DirectInternetTest {
 
         runBlocking { assertTrue(failure() is UnreachableException) }
         invited { assertTrue("not even at the next one", failure() is OldInviteException) }
+    }
+
+    @Test
+    fun anInviteIsGoodAgainOnceItsTableIsOpenedAgain() {
+        var invite = ""
+        invited(key = "Ann's") { invite = it }
+
+        invited(key = "Ann's") {
+            assertEquals(invite, it)
+            assertEquals(listOf("Ann", "Bea"), visit(internet, internet.tableAt(invite)!!, "Bea").first.place().players)
+        }
     }
 }

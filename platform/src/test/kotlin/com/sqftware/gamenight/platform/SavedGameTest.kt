@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -155,5 +156,26 @@ class SavedGameTest {
         reopened.deal()
         assertEquals(10, reopened.hostLink().snapshots.first().left)
         assertTrue("as another game", reopened.place.first().match != place.match)
+    }
+
+    @Test
+    fun aTableCutShortKeepsTheKeyToItsInvites() = runTest {
+        suspend fun cutShort(happens: Room.() -> Unit): Pair<Room, KeptGame> {
+            val room = Room(Countdown, host = "Ann", saved = saved())
+            backgroundScope.join(room, "Bea").place()
+            room.happens()
+
+            return room to checkNotNull(saved().unfinished())
+        }
+
+        assertFalse(cutShort { deal() }.second.isInvitedTo)
+
+        val fromTheLobby = cutShort { invite(); deal() }
+        val midGame = cutShort { deal(); invite() }
+
+        for ((room, unfinished) in listOf(fromTheLobby, midGame)) {
+            assertTrue(unfinished.isInvitedTo)
+            assertEquals(room.invite(), Room(Countdown, host = "Ann", unfinished = unfinished).invite())
+        }
     }
 }
