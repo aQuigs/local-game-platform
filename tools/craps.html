@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
 Draws one end of a craps table, after the printed felts of casinos in the United States, set out anew for a phone: where a chip comes to lie, the print leaves
-room for it. Save the picture it shows by its title, in app/src/main/res/drawable-nodpi, as PrintedBoard.CRAPS has it, ten pixels to a square.
+room for it. Save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the felt as PrintedBoard.CRAPS has it, ten pixels to a square, and what
+only some houses print on it, which Felt lays over that where it says so.
 -->
 <meta charset="utf-8">
 <body style="margin: 0; background: #1d5c3f">
@@ -103,10 +104,18 @@ function proposition(g, x, y, w, h, what, pays, size = 31) {
 const POINTS = [['4', '9 to 5'], ['5', '7 to 5'], ['SIX', '7 to 6'], ['8', '7 to 6'], ['NINE', '7 to 5'], ['10', '9 to 5']];
 
 /** A number that the Field pays more for. */
-function ringed(g, number, x) {
+function ringed(g, number, pays, x) {
     g.beginPath(); g.arc(x, 552, 36, 0, 7); g.fillStyle = T.panel; g.fill(); g.strokeStyle = YELLOW; g.lineWidth = 4; g.stroke();
-    said(g, number, x, 552, 42, { color: YELLOW }); curved(g, 'PAYS DOUBLE', x, 552, 50, -Math.PI / 2, 18, YELLOW);
+    said(g, number, x, 552, 42, { color: YELLOW }); curved(g, `PAYS ${pays}`, x, 552, 50, -Math.PI / 2, 18, YELLOW);
 }
+
+const TWELVE = 1007;
+
+const anyCraps = (g, w) => {
+    box(g, 800, 930, w, 130, T.panel, 4);
+    if (w < 200) { said(g, 'ANY CRAPS', 800 + w / 2, 954, 23, { color: YELLOW }); return said(g, '7 to 1', 800 + w / 2, 1038, 26); }
+    said(g, 'ANY', 818, 973, 38, { align: 'left', color: YELLOW }); said(g, 'CRAPS', 818, 1019, 38, { align: 'left', color: YELLOW }); said(g, '7 to 1', 1164, 995, 34, { align: 'right' });
+};
 
 function felt(g) {
     cloth(g);
@@ -142,7 +151,7 @@ function felt(g) {
     said(g, 'FIELD', 690, 491, 30, { color: YELLOW, spacing: 8 });
     [['3', 440, 554], ['4', 540, 549], ['9', 776, 547], ['10', 846, 550], ['11', 917, 554]].forEach(([number, x, y]) => said(g, number, x, y, 46, { color: YELLOW }));
     for (const [x, y] of [[490, 552], [592, 548], [738, 547], [805, 548], [881, 552]]) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = YELLOW; g.fill(); }
-    ringed(g, '2', 336); ringed(g, '12', 1007);
+    ringed(g, '2', 'DOUBLE', 336); ringed(g, '12', 'DOUBLE', TWELVE);
 
     // The bets in the middle of the table, the hardways first
     [[[3, 3, '9 to 1'], [5, 5, '7 to 1']], [[4, 4, '9 to 1'], [2, 2, '7 to 1']]].forEach((row, down) => row.forEach(([first, second, pays], across) =>
@@ -152,9 +161,44 @@ function felt(g) {
     proposition(g, 20, 1220, 760, 80, (x, y) => { dice(g, 5, 6, x, y, 52, SCARLET); said(g, 'ELEVEN', x + 138, y, 40, { align: 'left' }); }, '15 to 1', 40);
     proposition(g, 20, 1300, 760, 80, (x, y) => said(g, 'ANY SEVEN', x, y, 46, { align: 'left', color: RED, outline: [CREAM, 6] }), '4 to 1', 40);
     g.beginPath(); g.rect(20, 930, 760, 450); line(g, 7);
-    proposition(g, 800, 930, 380, 130, (x, y) => ['ANY', 'CRAPS'].forEach((word, at) => said(g, word, x, y - 22 + at * 46, 38, { align: 'left', color: YELLOW })), '7 to 1');
+    anyCraps(g, 380);
     g.beginPath(); g.rect(800, 930, 380, 130); line(g, 7);
 }
 
+/** What some houses print, each over bare cloth that hides what is below it. The app cuts each out along its place, so a line that nothing lies beyond is inside of that. */
+function added(g) {
+    const bare = (x, y, w, h, shade = true) => { g.drawImage(plain, x, y, w, h, x, y, w, h); if (shade) { g.fillStyle = T.panel; g.fillRect(x, y, w, h); } };
+
+    bare(945, 474, 124, 142); g.fillStyle = T.panel; g.fillRect(945, 474, 124, 142); ringed(g, '12', 'TRIPLE', TWELVE);
+
+    bare(1070, 310, 112, 310);
+    [['6', 310, 160], ['8', 470, 150]].forEach(([number, y, h]) => { box(g, 1072.5, y, 107.5, h, T.panel); said(g, 'BIG', 1126, y + 22, 24); said(g, number, 1126, y + h - 22, 42, { color: RED, outline: [CREAM, 6] }); });
+
+    bare(10, 825, 1180, 90, false);
+    [['ALL SMALL', '30 to 1'], ['MAKE ’EM ALL', '150 to 1'], ['ALL TALL', '30 to 1']].forEach(([name, pays], at) => {
+        box(g, 20 + at * 200, 836, 200, 71.5, T.panel, 4); said(g, name, 120 + at * 200, 851, 20, { color: YELLOW }); said(g, pays, 120 + at * 200, 894, 20);
+    });
+    g.save(); g.setLineDash([16, 10]); g.strokeStyle = gold(g); g.lineWidth = 3; g.beginPath(); g.roundRect(640, 836, 538, 71, 14); g.stroke(); g.restore();
+    said(g, 'ODDS', 664, 872, 36, { align: 'left', color: YELLOW, spacing: 3 });
+
+    bare(795, 925, 395, 270, false);
+    anyCraps(g, 190);
+    for (const [x, y] of [[990, 930], [800, 1060], [990, 1060]]) box(g, x, y, 190, 130, T.panel, 4);
+    globe(g, 1085, 995, 59); said(g, 'WORLD', 1085, 954, 28, { outline: ['#123c6b', 6] }); said(g, 'BET', 1085, 1038, 28, { outline: ['#123c6b', 6] });
+    said(g, 'HORN', 895, 1084, 32, { color: YELLOW }); said(g, 'BET', 895, 1168, 32, { color: YELLOW });
+    for (const [letter, x] of [['C', 1036], ['E', 1134]]) { g.beginPath(); g.arc(x, 1125, 37, 0, 7); g.fillStyle = CREAM; g.fill(); g.strokeStyle = BLACK; g.lineWidth = 4; g.stroke(); said(g, letter, x, 1125, 46, { color: '#c4161f' }); }
+    g.beginPath(); g.rect(803, 930, 374, 256.5); line(g, 6);
+}
+
+function globe(g, x, y, r) {
+    g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = ramp(g.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r), [[0, '#6cc0f2'], [1, '#17508c']]); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2;
+    for (const wide of [.35, .75]) { g.beginPath(); g.ellipse(0, 0, r * wide, r, 0, 0, 7); g.stroke(); }
+    g.beginPath(); g.moveTo(0, -r); g.lineTo(0, r); g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(-r * .87, -r * .5); g.lineTo(r * .87, -r * .5); g.moveTo(-r * .87, r * .5); g.lineTo(r * .87, r * .5); g.stroke();
+    g.restore();
+}
+
+const plain = document.createElement('canvas'); plain.width = W; plain.height = H; cloth(plain.getContext('2d')); seed = 11;
 picture('craps', felt);
+picture('crapsadded', added);
 </script>

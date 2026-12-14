@@ -50,17 +50,17 @@ internal fun trueOdds(point: Int): Pays = when (point) {
 
 /** Something to bet on. */
 sealed interface Bet {
-    /** What [thrown] does to it, where [point] was the one to make, or null on a come-out. */
-    fun after(thrown: Throw, point: Int?): Verdict
+    /** What [thrown] does to it, where [point] was the one to make, or null on a come-out, and [since] is all that came up since the last seven, this included. */
+    fun after(thrown: Throw, point: Int?, since: Set<Int>): Verdict
 
     /** A bet with the shooter, or if it [isDont], against. */
     data class Line(val isDont: Boolean) : Bet {
-        override fun after(thrown: Throw, point: Int?) = if (point == null) first(thrown.total, isDont) ?: Verdict.Stands else later(thrown.total, point, isDont)
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = if (point == null) first(thrown.total, isDont) ?: Verdict.Stands else later(thrown.total, point, isDont)
     }
 
     /** A line bet of its own, for which the next throw is the first. Nobody makes one on a come-out, so a seven takes it down. */
     data class Come(val isDont: Boolean) : Bet {
-        override fun after(thrown: Throw, point: Int?): Verdict = when (val verdict = first(thrown.total, isDont)) {
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>): Verdict = when (val verdict = first(thrown.total, isDont)) {
             null -> Verdict.Travels(ComeOn(thrown.total, isDont))
             is Verdict.Wins -> verdict.copy(comesDown = thrown.total == SEVEN)
             else -> verdict
@@ -69,7 +69,7 @@ sealed interface Bet {
 
     /** A [Come] that has a point of its own. */
     data class ComeOn(val number: Int, val isDont: Boolean) : Bet {
-        override fun after(thrown: Throw, point: Int?) = later(thrown.total, number, isDont, Verdict.Wins(even, comesDown = true))
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = later(thrown.total, number, isDont, Verdict.Wins(even, comesDown = true))
     }
 
     /** What is added to a [Line], or with a [number] to a [ComeOn]. With the shooter, it is off on a come-out. */
@@ -77,7 +77,7 @@ sealed interface Bet {
         /** The bet it goes with. */
         val flat: Bet get() = if (number == null) Line(isDont) else ComeOn(number, isDont)
 
-        override fun after(thrown: Throw, point: Int?): Verdict {
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>): Verdict {
             val target = checkNotNull(number ?: point)
             val verdict = later(thrown.total, target, isDont, Verdict.Wins(trueOdds(target).run { if (isDont) against else this }, comesDown = true))
 
@@ -93,19 +93,33 @@ sealed interface Bet {
             else -> Pays(7, per = 6)
         }
 
-        override fun after(thrown: Throw, point: Int?) = if (point == null) Verdict.Stands else later(thrown.total, number, wins = Verdict.Wins(pays))
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = if (point == null) Verdict.Stands else later(thrown.total, number, wins = Verdict.Wins(pays))
     }
 
     /** On a pair, before any other way to come to its [number]. */
     data class Hard(val number: Int) : Bet {
         val pays = Pays(if (number == 4 || number == 10) 7 else 9)
 
-        override fun after(thrown: Throw, point: Int?) = if (thrown.total == number && !thrown.isPair) Verdict.Loses else later(thrown.total, number, wins = Verdict.Wins(pays))
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = if (thrown.total == number && !thrown.isPair) Verdict.Loses else later(thrown.total, number, wins = Verdict.Wins(pays))
+    }
+
+    /** As a [Place], for less, but never off. */
+    data class Big(val number: Int) : Bet {
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = later(thrown.total, number)
+    }
+
+    /** On all of the [numbers] coming up before a seven. */
+    data class Every(val numbers: Set<Int>, val pays: Pays) : Bet {
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = when {
+            thrown.total == SEVEN -> Verdict.Loses
+            since.containsAll(numbers) -> Verdict.Wins(pays, comesDown = true)
+            else -> Verdict.Stands
+        }
     }
 
     /** On the next throw alone, by what it comes to. */
     data class OneThrow(val pays: Map<Int, Pays>) : Bet {
-        override fun after(thrown: Throw, point: Int?) = pays[thrown.total]?.let { Verdict.Wins(it) } ?: Verdict.Loses
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = pays[thrown.total]?.let { Verdict.Wins(it) } ?: Verdict.Loses
     }
 
     companion object {
@@ -113,7 +127,17 @@ sealed interface Bet {
         val dontPass = Line(isDont = true)
         val anySeven = OneThrow(mapOf(SEVEN to Pays(4)))
         val anyCraps = OneThrow(craps.associateWith { Pays(7) })
-        val field = OneThrow(listOf(3, 4, 9, 10, 11).associateWith { even } + listOf(2, 12).associateWith { Pays(2) })
+
+        // Each is split evenly between some of those on one throw, and wins what is left of what one of them does once the others have lost
+        val horn = OneThrow(listOf(2, 12).associateWith { Pays(27, per = 4) } + listOf(3, 11).associateWith { Pays(3) })
+        val world = OneThrow(listOf(2, 12).associateWith { Pays(26, per = 5) } + listOf(3, 11).associateWith { Pays(11, per = 5) } + (SEVEN to Pays(0)))
+        val crapsEleven = OneThrow(craps.associateWith { Pays(3) } + (11 to Pays(7)))
+
+        val small = Every((2..6).toSet(), Pays(30))
+        val tall = Every((8..12).toSet(), Pays(30))
+        val all = Every(small.numbers + tall.numbers, Pays(150))
+
+        fun field(isTriple: Boolean) = OneThrow(listOf(3, 4, 9, 10, 11).associateWith { even } + (2 to Pays(2)) + (12 to Pays(if (isTriple) 3 else 2)))
 
         fun only(number: Int) = OneThrow(mapOf(number to Pays(if (number == 2 || number == 12) 30 else 15)))
 

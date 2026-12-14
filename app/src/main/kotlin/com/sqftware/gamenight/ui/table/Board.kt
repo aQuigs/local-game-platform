@@ -235,8 +235,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     val isLaid = printed == null && cells.keys.all { it.shade == Shade.BARE && it.dye == null }
 
     val ground = when {
-        printed?.isFramed == false -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed) }
-        printed != null -> Ground(Ridge, aspect = 1f) { Modifier.pictured(printed) }
+        printed?.isFramed == false -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed, cells.keys) }
+        printed != null -> Ground(Ridge, aspect = 1f) { Modifier.pictured(printed, cells.keys) }
         slant != null -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
         isLaid -> Ground(Color.Transparent, frame = 0.dp)
         marquee != null -> marquee.ground
@@ -280,7 +280,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         if (pile.layout == PileLayout.FAN) return fanned(pile, size, box)
         if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
-        if (cell.shade == Shade.BARE || cell.shade == Shade.CHOICE) return inRows(pile, size, box)
+        if (cell.shade in listOf(Shade.BARE, Shade.ADDED, Shade.CHOICE)) return inRows(pile, size, box)
         if (pictured != null) return pile.spreadOver(box, cell, if (pictured.hides) 0.98f else 0.9f)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
@@ -686,7 +686,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
         // Which are printed, or not there
-        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN -> return this
+        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.ADDED, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN -> return this
         Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
         Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)
         Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))

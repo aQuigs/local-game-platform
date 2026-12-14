@@ -59,6 +59,8 @@ data class CrapsState(
     val said: Notice,
     /** The number to make before a seven, or null on a come-out. */
     val point: Int? = null,
+    /** Each number that came up since the last seven. */
+    val since: Set<Int> = emptySet(),
     /** Those who let the shooter go on without a bet of theirs, until the dice pass. */
     val idle: Set<Seat> = emptySet(),
     /** What each seat won by the last throw, or lost if less than nothing. */
@@ -78,14 +80,19 @@ object Craps : Game<CrapsState> {
     /** In times the bet they go with. */
     internal val oddsOption = RuleOption.Pick("craps.odds", "Highest odds", choices = listOf(2, BY_POINT, 10), default = BY_POINT, words = mapOf(2 to "2x", BY_POINT to "3-4-5x", 10 to "10x"))
 
+    internal val hornOption = RuleOption.Switch("craps.horn", "Horn, World, and C and E bets", default = true)
+    internal val allOption = RuleOption.Switch("craps.all", "All Small, All Tall and Make 'Em All", default = false)
+    internal val bigOption = RuleOption.Switch("craps.big", "Big 6 and Big 8", default = false)
+    internal val fieldOption = RuleOption.Switch("craps.field", "The Field pays triple on 12", default = false)
+
     override val name = "Craps"
     override val players = 1..8
-    override val options = listOf(chipsOption, oddsOption)
+    override val options = listOf(chipsOption, oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first with chips to bet with on a printed felt
-    override val wire = 87
+    // The first with print that not every house has
+    override val wire = 90
 
     /** Three times on 4 and 10, four on 5 and 9, and five on 6 and 8, which all win as much. */
     private const val BY_POINT = 345
@@ -93,7 +100,7 @@ object Craps : Game<CrapsState> {
     internal val noBet = Move.Say("No bet")
     internal val roll = Move.Roll(Felt.dice)
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
         "Have the most chips at the end. Everyone starts with ${rules[chipsOption]} and bets against the house, not each other, so you can also play alone.",
         "There is no last roll. Once no bet of yours is on the table, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
         "Tap a chip, then tap where to bet it. It stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet.",
@@ -103,7 +110,11 @@ object Craps : Game<CrapsState> {
         "Once a bet has a point, tap it again to put odds on it, which pay what they are truly worth. " +
             "With the shooter, their limit is ${rules[oddsOption].let { if (it == BY_POINT) "3 times your bet on 4 and 10, 4 times on 5 and 9, and 5 times on 6 and 8" else "$it times your bet" }}. Against, it is what wins as much as that. A Come bet is on its number by then. A Pass Line or Come bet with a point has to stay, but its odds can come back.",
         "Tap a number to place a bet on it. It wins each time that number comes up before a 7, but not on a come-out roll. Bets of 5 on 4, 5, 9 and 10 and of 6 on 6 and 8 pay in full, as winnings are rounded down.",
-        "The Field wins or loses on the next roll: 3, 4, 9, 10 and 11 pay 1:1, and 2 and 12 pay 2:1. Any Craps is on 2, 3 or 12 coming next, and the bets in the box are on the dice they show coming next, but for the white pairs. Those, the hardways, win if their number comes up as a pair before it does any other way or a 7 does.",
+        "The Field wins or loses on the next roll: 3, 4, 9, 10 and 11 pay 1:1, 2 pays 2:1 and 12 pays ${Bet.field(rules[fieldOption]).pays[12]}. Any Craps is on 2, 3 or 12 coming next, and the bets in the box are on the dice they show coming next, but for the white pairs. Those, the hardways, win if their number comes up as a pair before it does any other way or a 7 does.",
+        ("The Horn splits your bet between 2, 3, 11 and 12 on the next roll, the World between those and a 7, and C and E between any craps and 11. Each pays what one part wins less what the others lose, so on a 7 the World only keeps your bet. " +
+            "To be paid in full, bet 4 at a time on the Horn, 5 on the World and 2 on C and E.").takeIf { rules[hornOption] },
+        "All Small wins if 2, 3, 4, 5 and 6 all come up before a 7, All Tall if 8, 9, 10, 11 and 12 do, and Make 'Em All if all ten do. Bet on them before the first roll of the game, or the first after a 7. Then they have to stay.".takeIf { rules[allOption] },
+        "Big 6 and Big 8 win when their number comes up before a 7, on a come-out roll too. They pay less than a bet placed on the same number.".takeIf { rules[bigOption] },
         "A bet that wins stays where it is, for you to take back or leave, and only what it won goes to your chips. So the Pass Line stays for the next come-out roll. Odds, and Come bets that moved to a number, come back with what they won.",
     )
 
@@ -114,19 +125,31 @@ object Craps : Game<CrapsState> {
             byPoint("Odds on", ::trueOdds) +
             byPoint("Odds against") { trueOdds(it).against } +
             byPoint("Place") { Bet.Place(it).pays } +
+            listOf("Field" to "1:1") +
+            (if (rules[fieldOption]) listOf("Field on 2" to "2:1", "Field on 12" to "3:1") else listOf("Field on 2 or 12" to "2:1")) +
             listOf(
-                "Field" to "1:1",
-                "Field on 2 or 12" to "2:1",
                 "Hard 4 or 10" to "${Bet.Hard(4).pays}",
                 "Hard 6 or 8" to "${Bet.Hard(6).pays}",
                 "Any Craps" to "7:1",
                 "Any Seven" to "4:1",
                 "3 or 11" to "15:1",
                 "2 or 12" to "30:1",
-            )
+            ) +
+            (if (rules[hornOption]) splits else emptyList()) +
+            (if (rules[allOption]) listOf("All Small or All Tall" to "${Bet.small.pays}", "Make 'Em All" to "${Bet.all.pays}") else emptyList()) +
+            (if (rules[bigOption]) listOf("Big 6 or Big 8" to "1:1") else emptyList())
 
         return worths.map { (name, worth) -> Worth(name, worth, PieceKind.CASINO_CHIP, pieces = emptyList()) }
     }
+
+    private val splits = listOf(
+        "Horn on 2 or 12" to "${Bet.horn.pays[12]}",
+        "Horn on 3 or 11" to "${Bet.horn.pays[11]}",
+        "World on 2 or 12" to "${Bet.world.pays[12]}",
+        "World on 3 or 11" to "${Bet.world.pays[11]}",
+        "C and E on 2, 3 or 12" to "${Bet.crapsEleven.pays[12]}",
+        "C and E on 11" to "${Bet.crapsEleven.pays[11]}",
+    )
 
     override fun start(players: Int, rules: Rules, seed: Long): CrapsState {
         val random = Random(seed)
@@ -139,9 +162,10 @@ object Craps : Game<CrapsState> {
     override fun choices(state: CrapsState, seat: Seat): List<Choice<CrapsState>> = with(state) {
         if (seat in stakes.left) return listOf(buyIn.then { copy(stakes = stakes.back(seat)) })
 
-        val open = Felt.spots.mapNotNull { spot -> spot.bets.firstOrNull { room(seat, it) > 0 }?.let { spot.pile to it } }.toMap()
+        val spots = Felt.spots(rules)
+        val open = spots.mapNotNull { spot -> spot.bets.firstOrNull { room(seat, it) > 0 }?.let { spot.pile to it } }.toMap()
         val bets = betting(stakes.chips.getValue(seat), open.keys.toList())?.thenPlayed { made -> putting(seat, open.getValue(made.to), made.staked) }
-        val back = Felt.spots.mapNotNull { spot -> spot.shows.firstOrNull { stakes.on(seat, it) > 0 && mayTakeBack(it) }?.let { bet -> Move.Take(spot.pile, rack).then { takingBack(seat, bet) } } }
+        val back = spots.mapNotNull { spot -> spot.shows.firstOrNull { stakes.on(seat, it) > 0 && mayTakeBack(it) }?.let { bet -> Move.Take(spot.pile, rack).then { takingBack(seat, bet) } } }
 
         listOfNotNull(
             bets,
@@ -176,7 +200,7 @@ object Craps : Game<CrapsState> {
 
     override fun view(state: CrapsState, seat: Seat): TableView = with(state) {
         val (own, others) = stakes.on(seat) to stakes.besides(seat)
-        val places = Felt.spots.map { spot ->
+        val places = Felt.spots(rules).map { spot ->
             fun of(bets: Map<Bet, Int>) = chips(spot.shows.sumOf { bets[it] ?: 0 })
 
             PileView(spot.pile, spot.label, PileLayout.STACK, emptyList(), Felt.cellOf(spot, point), chips = of(own), kind = PieceKind.CASINO_CHIP, theirs = of(others))
@@ -204,6 +228,7 @@ object Craps : Game<CrapsState> {
 
     private fun CrapsState.facts(): List<Fact> = buildList {
         add(if (point == null) Fact("Come-out roll") else Fact("Point", "$point"))
+        if (rules[allOption] && since.isNotEmpty()) add(Fact("Rolled", since.sorted().joinToString(" ")))
 
         for (seat in stakes.chips.keys) {
             val whose = setOf(seat)
@@ -231,6 +256,7 @@ object Craps : Game<CrapsState> {
         is Bet.Come -> if (point == null) 0 else Int.MAX_VALUE
         is Bet.Odds -> (bet.number ?: point)?.let { highestOdds(stakes.on(seat, bet.flat), it, bet.isDont) - stakes.on(seat, bet) } ?: 0
         is Bet.ComeOn -> 0
+        is Bet.Every -> if (since.isEmpty()) Int.MAX_VALUE else 0
         else -> Int.MAX_VALUE
     }
 
@@ -244,10 +270,11 @@ object Craps : Game<CrapsState> {
 
     private fun CrapsState.putting(seat: Seat, bet: Bet, amount: Int) = copy(stakes = stakes.put(seat, bet, minOf(amount, room(seat, bet))), idle = idle - seat)
 
-    /** A bet with the shooter that has a point is there to stay. */
+    /** A bet with the shooter that has a point is there to stay, as is one on numbers of which some may have come up. */
     private fun CrapsState.mayTakeBack(bet: Bet): Boolean = when (bet) {
         Bet.pass -> point == null
         is Bet.ComeOn -> bet.isDont
+        is Bet.Every -> since.isEmpty()
         else -> true
     }
 
@@ -269,10 +296,11 @@ object Craps : Game<CrapsState> {
     }
 
     private fun CrapsState.settled(): CrapsState {
-        val after = stakes.settle { _, bet, amount -> bet.settled(amount, bet.after(dice, point)) }
+        val all = if (dice.total == SEVEN) emptySet() else since + dice.total
+        val after = stakes.settle { _, bet, amount -> bet.settled(amount, bet.after(dice, point, all)) }
         val isSevenOut = point != null && dice.total == SEVEN
         val next = if (point == null) dice.total.takeIf { it in POINTS } else point.takeIf { it != dice.total && !isSevenOut }
-        val paid = copy(stakes = after, point = next, isRolling = false, won = stakes.chips.keys.associateWith { after.worth(it) - stakes.worth(it) }, said = dice.called(point))
+        val paid = copy(stakes = after, point = next, since = all, isRolling = false, won = stakes.chips.keys.associateWith { after.worth(it) - stakes.worth(it) }, said = dice.called(point))
 
         return if (isSevenOut || next == null && !paid.canShoot(shooter)) paid.passed() else paid
     }

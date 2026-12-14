@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.betting
 import com.sqftware.gamenight.table.rack
@@ -52,7 +53,8 @@ class FeltTest {
     private val edge = PileId("edge")
     private val high = PileId("high")
     private val side = PileId("side")
-    private val cells = mapOf(low to bare(2, 122, 76, 8), edge to bare(102, 2, 16, 9), side to bare(2, 2, 8, 70), high to bare(17, 31, 101, 16))
+    private val box = PileId("box")
+    private val cells = mapOf(low to bare(2, 122, 76, 8), edge to bare(102, 2, 16, 9), side to added(2, 2, 8, 70), box to bare(22, 2, 7, 9), high to bare(17, 31, 101, 16))
     private val all = checkNotNull(betting(chips = 200, on = cells.keys.toList()))
 
     private val played = mutableListOf<Move>()
@@ -134,7 +136,7 @@ class FeltTest {
     }
 
     @Test
-    fun whatIsBetLiesInTheMiddleOfItsPlaceWithThatOfOthersSmallerAtItsRight() {
+    fun whatIsBetLiesInTheMiddleOfItsPlaceWithThatOfOthersSmallerAtItsRightOrPastItInANarrowOne() {
         chips = cells.mapValues { listOf(25, 5, 5) }
         theirs = cells.mapValues { listOf(100, 25) }
         show()
@@ -145,7 +147,8 @@ class FeltTest {
             assertEquals("$pile", cell.center.x, own.center.x, 1f)
             assertEquals("$pile", cell.bottom - cell.center.y, own.bottom - cell.center.y + (cell.height - own.width * 1.12f) / 2, 1f)
             assertEquals("$pile: as large on any", bounds(pileTag(low)).width / 76 * 120 / 17, own.width, 1f)
-            assertTrue("$pile: $others beside $own", others.width < own.width && others.left > own.center.x)
+            assertTrue("$pile: $others beside $own", others.width < own.width && if (pile == side) others.left > cell.left - 1 && others.right < cell.right + 1 && others.bottom < own.center.y else others.left > own.center.x)
+            assertTrue("$pile: $others is past $cell", others.top > cell.top - cell.width / 3)
             // Where its number is
             assertTrue("$pile: $own hides $others", (Offset(others.center.x, others.bottom - others.width / 2) - Offset(own.center.x, own.bottom - own.width / 2)).getDistance() > own.width * 0.7f)
         }
